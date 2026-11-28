@@ -1,7 +1,6 @@
-import { after, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createWorkspaceRequestServices } from '@/feature/architecture/infrastructure/runtime/workspace-runtime';
-import { runWorkspaceWorkerOnce } from '@/feature/architecture/infrastructure/runtime/analysis-worker-runtime';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,11 +46,6 @@ export async function POST(
     path: body.data.path,
     signal: request.signal,
   });
-  if (result.kind === 'queued') {
-    after(async () => {
-      await runWorkspaceWorkerOnce().catch(() => undefined);
-    });
-  }
   return privateJson(result);
 }
 

@@ -1,4 +1,5 @@
 import { and, eq, gt, sql } from 'drizzle-orm';
+import { session } from '../access/schema-auth-sqlite';
 import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
 import {
   analysisJob,
@@ -26,12 +27,27 @@ export class SqliteWorkspacePublicationWriter implements WorkspacePublicationWri
       actor.role !== 'maintainer' ||
       actor.workspaceId !== aggregate.state.id ||
       actor.repositoryId !== aggregate.state.repositoryId ||
-      actor.sessionExpiresAt <= Date.now() ||
       actor.bootstrapMaintainer !== true
     )
       return 'denied';
 
     return this.db.transaction((transaction) => {
+      const now = Date.now();
+      if (actor.sessionExpiresAt <= now || now - actor.repositoryVerifiedAt >= 60_000)
+        return 'denied';
+      const currentSession = transaction
+        .select({ id: session.id })
+        .from(session)
+        .where(
+          and(
+            eq(session.id, actor.sessionId),
+            eq(session.userId, actor.userId),
+            gt(session.expiresAt, new Date(now)),
+          ),
+        )
+        .get();
+      if (currentSession === undefined) return 'denied';
+
       const exists = transaction
         .select({ id: architectureWorkspace.id })
         .from(architectureWorkspace)
@@ -51,7 +67,6 @@ export class SqliteWorkspacePublicationWriter implements WorkspacePublicationWri
         return grant?.role === 'maintainer' ? 'conflict' : 'denied';
       }
       if (input.expectedVersion !== 0) return 'conflict';
-      const now = Date.now();
       transaction
         .insert(architectureWorkspace)
         .values({

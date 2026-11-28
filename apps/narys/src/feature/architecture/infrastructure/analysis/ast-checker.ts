@@ -55,28 +55,29 @@ function callOwner(call: Node, boundaries: ReadonlySet<string>): Node | null {
 }
 
 /** Checks a direct syntactic call without treating nested callable bodies as their parent's code. */
-function hasExpectedCall(
+function findExpectedCallOwner(
   root: Node,
   language: 'python' | 'typescript',
   functionName: string,
   calleeName: string,
   line: number,
-): boolean {
+): Node | undefined {
   const python = language === 'python';
   const boundaries = python ? pythonBoundaries : typeScriptBoundaries;
   const callType = python ? 'call' : 'call_expression';
-  return root.descendantsOfType(callType).some((call) => {
+  for (const call of root.descendantsOfType(callType)) {
     if (
       call.startPosition.row + 1 !== line ||
       call.childForFieldName('function')?.text !== calleeName
     )
-      return false;
+      continue;
     const owner = callOwner(call, boundaries);
     const declaredFunction = python
       ? owner?.type === 'function_definition'
       : owner?.type === 'function_declaration' || owner?.type === 'method_definition';
-    return declaredFunction && owner?.childForFieldName('name')?.text === functionName;
-  });
+    if (declaredFunction && owner?.childForFieldName('name')?.text === functionName) return owner;
+  }
+  return undefined;
 }
 
 function unconfirmed(candidate: Candidate, reason: string): SourceCheckResult {
@@ -173,24 +174,22 @@ export class AstSourceChecker implements SourceChecks {
       if (parsedTree === null || parsedTree.rootNode.hasError) {
         return unconfirmed(candidate, 'The source file did not parse within the selected grammar.');
       }
-      const checksPassed = source.expectedCalls.every((expected) =>
-        hasExpectedCall(
+      const checkedCalls = [];
+      for (const call of source.expectedCalls) {
+        const owner = findExpectedCallOwner(
           parsedTree.rootNode,
           language === 'python' ? 'python' : 'typescript',
-          expected.functionName,
-          expected.callee,
-          expected.line,
-        ),
-      );
-      if (!checksPassed) {
-        return unconfirmed(
-          candidate,
-          'The bounded syntax checks did not establish the proposed source relationship.',
+          call.functionName,
+          call.callee,
+          call.line,
         );
-      }
-
-      if (source.expectedCalls.length === 0) {
-        return unconfirmed(candidate, 'The candidate has no concrete source calls to check.');
+        if (owner === undefined) {
+          return unconfirmed(
+            candidate,
+            'The bounded syntax checks did not establish the proposed source relationship.',
+          );
+        }
+        checkedCalls.push({ call, owner: owner.startIndex });
       }
 
       const excerpt = lines.slice(source.startLine - 1, source.endLine).join('\n');
@@ -210,14 +209,14 @@ export class AstSourceChecker implements SourceChecks {
           endLine: source.endLine,
         }),
       });
-      const checkedCalls = source.expectedCalls.map(
-        (call) => `${call.functionName}() calls ${call.callee} at line ${call.line}`,
+      const names = checkedCalls.map(
+        ({ call }) => `${call.functionName}() calls ${call.callee} at line ${call.line}`,
       );
       const parsedObservation = ObservationViewSchema.parse({
         id: candidate.id,
         scopeId: 'root',
         title: 'Source relationships',
-        description: `The pinned syntax tree confirms ${checkedCalls.join('; ')}.`,
+        description: `The pinned syntax tree confirms ${names.join('; ')}.`,
         status: 'supported',
         evidence,
       });
@@ -247,10 +246,14 @@ export class AstSourceChecker implements SourceChecks {
         kind: string;
         evidenceClaimId: string;
       }[];
-      const fileKey = createHash('sha256').update(source.path).digest('hex').slice(0, 16);
-      for (const call of source.expectedCalls) {
-        const functionElementId = `function-${fileKey}-${call.functionName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-        const calleeElementId = `symbol-${fileKey}-${call.callee.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      for (const { call, owner } of checkedCalls) {
+        const scopeKey = createHash('sha256')
+          .update(JSON.stringify([source.path, owner, call.functionName]))
+          .digest('hex')
+          .slice(0, 24);
+        const calleeKey = createHash('sha256').update(call.callee).digest('hex').slice(0, 24);
+        const functionElementId = `function-${scopeKey}`;
+        const calleeElementId = `symbol-${scopeKey}-${calleeKey}`;
         elements.set(functionElementId, {
           id: functionElementId,
           scopeId: 'root',

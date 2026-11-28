@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,14 +27,8 @@ import { WorkspaceQueries } from '../../src/feature/architecture/application/wor
 import {
   createFlaskJsonAreaFixture,
   FLASK_JSON_AREA,
-  FLASK_JSON_PATH,
   FLASK_JSON_REVISION,
 } from '../fixtures/flask-json-area';
-
-const flaskFileId = createHash('sha256').update(FLASK_JSON_PATH).digest('hex').slice(0, 16);
-const jsonifyId = `function-${flaskFileId}-jsonify`;
-const responseClassId = `symbol-${flaskFileId}-current-app-response-class`;
-const dumpsId = `symbol-${flaskFileId}-dumps`;
 
 const directories: string[] = [];
 
@@ -56,6 +49,7 @@ describe('private starting-map publication', () => {
 
     try {
       const access = new FixtureWorkspaceAccess();
+      access.persistSession(database.db, 'maintainer-session');
       const fixture = createFlaskJsonAreaFixture();
       const workspaces = new SqliteWorkspaceRepository(database.db);
       const writer = new SqliteWorkspacePublicationWriter(database.db);
@@ -93,6 +87,30 @@ describe('private starting-map publication', () => {
         queries.read({ sessionId: null, workspaceId: 'narys-private', query: { kind: 'summary' } }),
       ).resolves.toEqual({ kind: 'denied' });
 
+      const expiresDuringSetup = new WorkspaceCommands({
+        access,
+        workspaces,
+        publicationWriter: writer,
+        repository: {
+          ...fixture.repository,
+          async resolveArea(input) {
+            const result = await fixture.repository.resolveArea(input);
+            database.db.delete(session).where(eq(session.id, 'maintainer-session')).run();
+            return result;
+          },
+        },
+      });
+      await expect(
+        expiresDuringSetup.configure({
+          sessionId: 'maintainer-session',
+          workspaceId: 'narys-private',
+          repositoryId: 'pallets/flask',
+          path: FLASK_JSON_AREA,
+          signal: new AbortController().signal,
+        }),
+      ).resolves.toEqual({ kind: 'denied' });
+      expect(workspaces.load('narys-private')).toBeUndefined();
+      access.persistSession(database.db, 'maintainer-session');
       await expect(
         commands.configure({
           sessionId: 'maintainer-session',
@@ -111,7 +129,6 @@ describe('private starting-map publication', () => {
           signal: new AbortController().signal,
         }),
       ).resolves.toEqual({ kind: 'already-configured' });
-      access.persistSession(database.db, 'maintainer-session');
       access.persistSession(database.db, 'viewer-session');
       await expect(
         queries.read({
@@ -145,19 +162,16 @@ describe('private starting-map publication', () => {
           scopes: [{ id: 'root', parentId: null, label: FLASK_JSON_AREA }],
           elements: [
             {
-              id: jsonifyId,
               scopeId: 'root',
               name: 'jsonify()',
               evidenceClaimId: 'flask-jsonify-response',
             },
             {
-              id: responseClassId,
               scopeId: 'root',
               name: 'current_app.response_class',
               evidenceClaimId: 'flask-jsonify-response',
             },
             {
-              id: dumpsId,
               scopeId: 'root',
               name: 'dumps',
               evidenceClaimId: 'flask-jsonify-response',
@@ -165,16 +179,10 @@ describe('private starting-map publication', () => {
           ],
           relationships: [
             {
-              id: `call-${jsonifyId}-${responseClassId}`,
-              sourceElementId: jsonifyId,
-              targetElementId: responseClassId,
               kind: 'calls',
               evidenceClaimId: 'flask-jsonify-response',
             },
             {
-              id: `call-${jsonifyId}-${dumpsId}`,
-              sourceElementId: jsonifyId,
-              targetElementId: dumpsId,
               kind: 'calls',
               evidenceClaimId: 'flask-jsonify-response',
             },
@@ -244,6 +252,7 @@ describe('private starting-map publication', () => {
 
     try {
       const access = new FixtureWorkspaceAccess();
+      access.persistSession(database.db, 'maintainer-session');
       const fixture = createFlaskJsonAreaFixture();
       const proposal = CandidateStartingMapSchema.parse(
         await fixture.model.propose({
@@ -314,7 +323,6 @@ describe('private starting-map publication', () => {
         path: FLASK_JSON_AREA,
         signal: new AbortController().signal,
       });
-      access.persistSession(database.db, 'maintainer-session');
       await expect(
         worker.runDueWork({ now: Date.now(), signal: new AbortController().signal }),
       ).resolves.toEqual({
@@ -372,6 +380,73 @@ describe('private starting-map publication', () => {
       database.close();
     }
   });
+  it.each([false, true])(
+    'publishes an explicit evidence gap when the model has no supported relationships (empty proposal %s)',
+    async (emptyProposal) => {
+      const directory = mkdtempSync(join(tmpdir(), 'narys-unconfirmed-map-'));
+      directories.push(directory);
+      const path = join(directory, 'narys.sqlite');
+      SqliteMigrations.apply(path);
+      const database = SqliteDatabase.open(path);
+      try {
+        const access = new FixtureWorkspaceAccess();
+        const sessionId = 'maintainer-session';
+        const workspaceId = 'narys-private';
+        const signal = new AbortController().signal;
+        access.persistSession(database.db, sessionId);
+        const fixture = createFlaskJsonAreaFixture();
+        const workspaces = new SqliteWorkspaceRepository(database.db);
+        const publicationWriter = new SqliteWorkspacePublicationWriter(database.db);
+        const commands = new WorkspaceCommands({
+          access,
+          workspaces,
+          publicationWriter,
+          repository: fixture.repository,
+        });
+        await expect(
+          commands.configure({
+            sessionId,
+            workspaceId,
+            repositoryId: 'pallets/flask',
+            path: FLASK_JSON_AREA,
+            signal,
+          }),
+        ).resolves.toEqual({ kind: 'queued' });
+        const worker = new AnalysisWorker({
+          workspaces,
+          analysisReads: new SqliteAnalysisReadAdapter(database.db),
+          publicationWriter,
+          jobs: new SqliteAnalysisJobs(database.db),
+          repository: fixture.repository,
+          sourceChecks: fixture.sourceChecks,
+          model: {
+            async propose(input) {
+              const proposal = CandidateStartingMapSchema.parse(await fixture.model.propose(input));
+              return {
+                observations: emptyProposal
+                  ? []
+                  : proposal.observations.filter((candidate) => candidate.source === null),
+              };
+            },
+          },
+        });
+        await worker.runDueWork({ now: Date.now(), workspaceId, signal });
+        expect(workspaces.load(workspaceId)?.aggregate.currentMap).toMatchObject({
+          commit: FLASK_JSON_REVISION,
+          observations: [
+            {
+              id: emptyProposal ? 'starting-map-coverage' : 'flask-default-provider',
+              status: 'unconfirmed',
+            },
+          ],
+          elements: [],
+          relationships: [],
+        });
+      } finally {
+        database.close();
+      }
+    },
+  );
 });
 
 class FixtureWorkspaceAccess {
@@ -411,6 +486,7 @@ class FixtureWorkspaceAccess {
     database
       .insert(user)
       .values({ id, name: id, email: id + '@example.test' })
+      .onConflictDoNothing()
       .run();
     database
       .insert(session)

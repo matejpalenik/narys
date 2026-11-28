@@ -92,3 +92,38 @@ it('keeps reserved characters in a pinned source link and accepts the same link 
     }),
   ).toBeDefined();
 });
+
+it('keeps distinct same-name declarations in one source file separate', async () => {
+  const path = 'src/jobs.ts';
+  const content = 'class First { run() { prepare(); } }\nclass Second { run() { complete(); } }\n';
+  const checker = new AstSourceChecker();
+  const checks = await Promise.all(
+    ['prepare', 'complete'].map((callee, index) =>
+      checker.check({
+        repository: { id: 'example/pilot', owner: 'example', name: 'pilot', url },
+        workspaceId: 'pilot',
+        revision,
+        selectedPath: 'src',
+        files: [{ path, content }],
+        candidate: {
+          id: `call-${callee}`,
+          scopeId: 'root',
+          title: 'Method call',
+          description: 'Candidate relationship.',
+          uncertainty: null,
+          source: {
+            path,
+            startLine: index + 1,
+            endLine: index + 1,
+            expectedCalls: [{ functionName: 'run', callee, line: index + 1 }],
+          },
+        },
+      }),
+    ),
+  );
+  const sources = checks.flatMap((result) =>
+    result.relationships.map((edge) => edge.sourceElementId),
+  );
+  expect(sources).toHaveLength(2);
+  expect(new Set(sources).size).toBe(2);
+});

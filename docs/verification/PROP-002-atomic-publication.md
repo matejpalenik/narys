@@ -19,7 +19,7 @@ The Vitest harness executes the actual SQLite transaction and lease code. A temp
 
 ## Results
 
-The harness rejected an expired lease, a replaced lease, a stale workspace version and a transition from another workspace. An interrupted write rolled back both staged changes. A fresh lease recovered once after reopening, and replay left the single publication intact. In isolated variants, removing the lease expiry predicate or removing the transaction caused the corresponding check to fail.
+Setup refused to queue work when the authorized session ended during source loading. The harness rejected an expired lease, a replaced lease, a stale workspace version and a transition from another workspace. An interrupted write rolled back both staged changes. A fresh lease recovered once after reopening, and replay left the single publication intact. In isolated variants, removing the lease expiry predicate or removing the transaction caused the corresponding check to fail.
 
 ## Limits and maintenance
 

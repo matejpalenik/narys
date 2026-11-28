@@ -78,6 +78,33 @@ function configure(database: NarysDatabase, id = workspaceId): StartingMap {
     configuredBy: userId,
   });
   if (aggregate === undefined) throw new Error('Invalid verification fixture workspace.');
+  database
+    .insert(user)
+    .values({ id: userId, name: 'Fixture user', email: 'fixture@example.test' })
+    .onConflictDoNothing()
+    .run();
+  database
+    .insert(session)
+    .values({
+      id: sessionId,
+      userId,
+      token: 'fixture-token',
+      expiresAt: new Date(now + 300_000),
+      updatedAt: new Date(now),
+    })
+    .onConflictDoNothing()
+    .run();
+  database
+    .insert(account)
+    .values({
+      id: 'fixture-account',
+      accountId: githubAccountId,
+      providerId: 'github',
+      userId,
+      updatedAt: new Date(now),
+    })
+    .onConflictDoNothing()
+    .run();
   const saved = new SqliteWorkspacePublicationWriter(database).saveConfiguration({
     aggregate,
     expectedVersion: 0,
@@ -159,31 +186,6 @@ function signedInQueries(
   databasePath: string,
   bootstrap = false,
 ): WorkspaceQueries {
-  database
-    .insert(user)
-    .values({ id: userId, name: 'Fixture user', email: 'fixture@example.test' })
-    .run();
-  database
-    .insert(session)
-    .values({
-      id: sessionId,
-      userId,
-      token: 'fixture-token',
-      expiresAt: new Date(now + 300_000),
-      updatedAt: new Date(now),
-    })
-    .run();
-  database
-    .insert(account)
-    .values({
-      id: 'fixture-account',
-      accountId: githubAccountId,
-      providerId: 'github',
-      userId,
-      updatedAt: new Date(now),
-    })
-    .run();
-
   const accessStore = new BetterAuthWorkspaceAccessStore({
     database,
     auth: GitHubAuth.create({ environment: StarterSettings.create(databasePath), database }),

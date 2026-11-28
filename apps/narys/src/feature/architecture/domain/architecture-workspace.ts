@@ -156,13 +156,7 @@ export class ArchitectureWorkspace {
               observation.status === ObservationStatus.supported,
           ),
       );
-    if (
-      !validObservations ||
-      !validElements ||
-      !validRelationships ||
-      elements.length === 0 ||
-      relationships.length === 0
-    )
+    if (!validObservations || !validElements || !validRelationships || observations.length === 0)
       return undefined;
     return {
       workspaceId: this.state.id,

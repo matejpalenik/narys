@@ -1,3 +1,4 @@
+import { ObservationStatus } from '../domain/observations';
 import type { Observation } from '../domain/observations';
 import type { ArchitectureElement, ArchitectureRelationship } from '../domain/observations';
 import {
@@ -105,6 +106,16 @@ export class AnalysisWorker {
       );
       signal.throwIfAborted();
       const observations = checked.map((result) => result.observation);
+      if (observations.length === 0) {
+        observations.push({
+          id: 'starting-map-coverage',
+          scopeId: 'root',
+          title: 'Architecture coverage',
+          description: 'No checked architectural relationships are available for this area.',
+          status: ObservationStatus.unconfirmed,
+          uncertainty: 'The analysis returned no candidate observations at this revision.',
+        });
+      }
       const elements = AnalysisWorker.firstById(checked.flatMap((result) => result.elements));
       const relationships = AnalysisWorker.firstById(
         checked.flatMap((result) => result.relationships),

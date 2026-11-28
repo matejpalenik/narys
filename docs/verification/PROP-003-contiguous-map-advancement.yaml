@@ -47,8 +47,10 @@ assumptions:
   - The SQLite harness separately checks selected application and persistence transitions.
 bounds:
   - Three revisions and two intervals, with 19,607 nonempty sequences of one to five events.
-  - Earlier failure and recovery, independent and dependent later analysis, recheck, stale lease, and interrupted write.
+  - >-
+    Earlier failure and recovery, independent and dependent later analysis, recheck, stale lease,
+    and interrupted write.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: null
-covered_inputs_digest: null
-status: draft
+last_synchronized: e6083277c4560dd37c3c2dc5ffbcf2945d406270
+covered_inputs_digest: 9dd345f69542e87a17d37e1a10d4956eac9f3266e20f47b31e93a740c1f8609a
+status: synchronized

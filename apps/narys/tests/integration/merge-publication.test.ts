@@ -185,7 +185,7 @@ function flaskHistory(fetcher: typeof fetch) {
   };
 }
 
-function flaskFetch(): typeof fetch {
+function flaskFetch(record = syntheticFlaskClaim): typeof fetch {
   const pins = new Map([
     [flask.before.revision, { side: 'before', files: flask.before.files }],
     [flask.after.revision, { side: 'after', files: flask.after.files }],
@@ -229,7 +229,7 @@ function flaskFetch(): typeof fetch {
         merged: true,
         commits: 1,
         title: 'add JSON provider interface',
-        body: `${motivation}\n${syntheticFlaskClaim}`,
+        body: `${motivation}\n${record}`,
         // The reported base is deliberately unrelated to the actual immediate before revision.
         base: { ref: branch, repo: { full_name: 'pallets/flask' }, sha: '7'.repeat(40) },
       });
@@ -436,6 +436,42 @@ it('publishes pinned Flask responsibility and possible divergence and replays bo
       scopeId: 'root',
     }).map.commit,
   ).toBe(flask.before.revision);
+});
+
+it('keeps a default serializer quotation within an uncertain sentence unconfirmed', async () => {
+  const app = setup({
+    repository: flask.repository,
+    path: flask.selectedPath,
+    revision: flask.before.revision,
+  });
+  const fetcher = flaskFetch(`We cannot tell whether ${syntheticFlaskClaim}`);
+  const run = app.worker(flaskHistory(fetcher));
+  app.model.mockResolvedValue({
+    rationale: null,
+    assertions: [
+      {
+        quotation: { record: 0, quote: syntheticFlaskClaim },
+        kind: 'default-serializer',
+        side: 'after',
+        path: null,
+        owner: null,
+        callee: null,
+        expected: null,
+        serializer: 'orjson',
+      },
+    ],
+  });
+  await run();
+  await run();
+  const [merge] = app.read().recent ?? [];
+  if (merge === undefined) throw new Error('Expected the source-backed Flask comparison.');
+  const review = app.read({
+    kind: 'canvas',
+    context: { comparisonId: merge.id, side: 'after', commit: flask.after.revision },
+    scopeId: 'root',
+  });
+  expect(review.map.observations?.map(({ status }) => status)).not.toContain('possible-divergence');
+  expect(review.map.observations?.map(({ status }) => status)).toContain('unconfirmed');
 });
 
 const a = 'a'.repeat(40);

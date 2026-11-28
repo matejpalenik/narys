@@ -8,7 +8,7 @@ import type {
   WorkspaceMapView,
   WorkspaceProgress,
 } from "../../../../../apps/narys/src/feature/architecture/view-contract";
-import type { CanvasInspection } from "../../../../../apps/narys/src/feature/architecture/ui/canvas";
+import type { CanvasInspection } from "../../../../../apps/narys/src/feature/architecture/ui/canvas-inspection";
 import { flaskPullRequest, flaskRevisions, flaskSourceUrl } from "./flask-reference";
 
 const responsibilityClaim = "response-owner-change";

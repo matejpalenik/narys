@@ -1,7 +1,7 @@
 import { CircleHelp, TriangleAlert } from 'lucide-react';
 import { Button } from '../../../ui/primitives/button';
 import { WorkspaceObservationStatus, type WorkspaceMapView } from '../view-contract';
-import type { InspectClaim } from './canvas';
+import type { InspectClaim } from './canvas-inspection';
 
 /** A projected status and claim ID from the visible revision. */
 export type WorkspaceMapObservation = NonNullable<WorkspaceMapView['observations']>[number];

@@ -73,12 +73,12 @@ export class GitHubIntegrationHistory {
           branchHistory = await this.firstParent(context, tip, lease.frontier);
         } catch (anchoredError) {
           if (!(anchoredError instanceof UnverifiedBranchHistory)) throw anchoredError;
-          branchHistory = await this.recoverIndependentHistory(context, tip, lease);
+          branchHistory = await this.recoverIndependentHistory(context, tip, lease, branch);
           gap =
             'The earlier branch history is unresolved. Verified later revisions remain available separately.';
         }
       } else {
-        branchHistory = await this.recoverIndependentHistory(context, tip, lease);
+        branchHistory = await this.recoverIndependentHistory(context, tip, lease, branch);
         gap =
           'The earlier branch history is unresolved. Verified later revisions remain available separately.';
       }
@@ -174,10 +174,12 @@ export class GitHubIntegrationHistory {
     context: GitHubReadContext,
     tip: GitHubCommit,
     lease: IntegrationScanLease,
+    branch: string,
   ): Promise<{ readonly previous: GitHubCommit; readonly commits: readonly GitHubCommit[] }> {
     const boundary = lease.signals.find(
       (signal) =>
         signal.kind === GitHubSignalKind.branchPush &&
+        signal.branch === branch &&
         !signal.forced &&
         signal.revisions.after === tip.sha &&
         signal.revisions.before !== lease.frontier,
@@ -208,6 +210,7 @@ export class GitHubIntegrationHistory {
           context,
           `/commits?sha=${encodeURIComponent(predecessor)}&per_page=${reconciliationBatch}`,
           z.array(commitSchema),
+          'pinned-predecessor',
         );
         for (const record of batch) cached.set(record.sha, record);
       }
@@ -264,6 +267,7 @@ export class GitHubIntegrationHistory {
     context: GitHubReadContext,
     path: string,
     schema: z.ZodType<T>,
+    missing?: 'pinned-predecessor',
   ): Promise<T> {
     const response = await (this.options.fetcher ?? fetch)(context.base + path, {
       headers: {
@@ -275,6 +279,8 @@ export class GitHubIntegrationHistory {
       signal: context.signal,
       redirect: 'error',
     });
+    if (response.status === 404 && missing === 'pinned-predecessor')
+      throw new UnverifiedBranchHistory('GitHub did not return the pinned first parent.');
     if (!response.ok) throw new Error(`GitHub history request returned ${response.status}.`);
     return schema.parse(await response.json());
   }

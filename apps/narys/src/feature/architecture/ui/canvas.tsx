@@ -36,20 +36,10 @@ import {
   type WorkspaceMapView,
 } from '../view-contract';
 import { CanvasControls } from './canvas-controls';
+import type { CanvasInspection, InspectClaim } from './canvas-inspection';
 import { Button } from '../../../ui/primitives/button';
 import { CodeSymbolCard, type CodeSymbol } from './code-symbol-card';
 import { MapObservationMark, type WorkspaceMapObservation } from './map-observation-mark';
-
-/** Identifies an evidence claim to inspect inside the visible map scope. */
-export interface CanvasInspection {
-  readonly id: string;
-  readonly claimId: string;
-  readonly scopeId: string;
-  readonly label: string;
-}
-
-/** Opens an inspection and stores its keyboard focus origin. */
-export type InspectClaim = (selection: CanvasInspection, opener: HTMLElement) => void;
 
 /** Reframes the canvas around existing nodes on explicit exploration. */
 export interface CanvasFraming {

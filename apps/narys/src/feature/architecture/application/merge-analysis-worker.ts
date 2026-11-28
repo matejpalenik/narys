@@ -172,10 +172,15 @@ export class MergeAnalysisWorker {
       if (record === undefined || seen.has(record.summary)) continue;
       seen.add(record.summary);
       const { kind, side, path, owner, callee, expected, serializer } = assertion;
+      const completeStatement = this.isCompleteStatement(
+        record.summary,
+        inputs[assertion.quotation.record]?.text,
+      );
       if (
         kind === IntegrationAssertionKind.defaultSerializer &&
         serializer !== null &&
         side === 'after' &&
+        completeStatement &&
         this.statesDefaultSerializer(record.summary, serializer)
       ) {
         assertions.push({
@@ -189,7 +194,7 @@ export class MergeAnalysisWorker {
         owner !== null &&
         callee !== null &&
         expected !== null &&
-        this.isCompleteStatement(record.summary, inputs[assertion.quotation.record]?.text) &&
+        completeStatement &&
         this.statesCall(record.summary, owner, callee, side, expected)
       ) {
         assertions.push({
@@ -231,14 +236,11 @@ export class MergeAnalysisWorker {
     const record = quotation.toLowerCase().replaceAll('`', '');
     const library = serializer.toLowerCase().trim();
     if (!/^[a-z_][a-z0-9_.-]*$/.test(library)) return false;
-    if (/\b(?:could|can|might|optional|instead|never|not|no)\b/.test(record)) return false;
     const tokens = library.replaceAll('.', '\\.').replaceAll('-', '\\-');
-    return new RegExp(
-      [
-        `\\b${tokens} (?:is|became|becomes|is used as|is now) (?:the |our )?default (?:json )?serializ(?:er|ation)\\b`,
-        `\\bdefault (?:json )?serializ(?:er|ation) (?:is|became|becomes|is now|uses) ${tokens}\\b`,
-      ].join('|'),
-    ).test(record);
+    const role = '(?:the |our )?default (?:json )?serializ(?:er|ation)';
+    const libraryFirst = `${tokens} (?:is|became|becomes|is used as|is now) ${role}`;
+    const roleFirst = `${role} (?:is|became|becomes|is now|uses) ${tokens}`;
+    return new RegExp(`^(?:${libraryFirst}|${roleFirst})[.!]?$`).test(record);
   }
 
   private isCompleteStatement(quotation: string, record: string | undefined): boolean {

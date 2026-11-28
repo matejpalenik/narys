@@ -10,7 +10,7 @@ import {
   type WorkspaceMapView,
   type WorkspaceProgress,
 } from '../view-contract';
-import type { CanvasInspection, InspectClaim } from './canvas';
+import type { CanvasInspection, InspectClaim } from './canvas-inspection';
 import { EvidencePanel } from './evidence-panel';
 import { RevisionSwitch } from './revision-switch';
 

@@ -23,12 +23,8 @@ import {
 } from '../view-contract';
 import { WorkspaceProjectBar } from './workspace-project-bar';
 import { WorkspaceNotice } from './workspace-entry';
-import {
-  ArchitectureCanvas,
-  type CanvasFraming,
-  type CanvasInspection,
-  type InspectClaim,
-} from './canvas';
+import { ArchitectureCanvas, type CanvasFraming } from './canvas';
+import type { CanvasInspection, InspectClaim } from './canvas-inspection';
 import { ArchitectureInspector } from './inspector';
 import { MapObservationMark } from './map-observation-mark';
 import {

@@ -9,7 +9,7 @@ import {
   type WorkspaceMapView,
   type WorkspaceReadResult,
 } from '../view-contract';
-import type { InspectClaim } from './canvas';
+import type { InspectClaim } from './canvas-inspection';
 import { GitHubSessionAction } from './github-session-action';
 import { WorkspaceSurface } from './workspace-surface';
 import { WorkspaceReadDenied, WorkspaceViewClient } from './workspace-view-client';

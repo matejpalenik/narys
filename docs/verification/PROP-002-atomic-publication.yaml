@@ -9,8 +9,8 @@ model: null
 harness: apps/narys/tests/integration/workspace-properties.test.ts
 command: pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: fee5395840b8c80b7f59e9e3773bbce249aa070e
-covered_inputs_digest: e803b29f944aa4eb89b0cd48ea2f664d80ab270b365320c864a3f8de3047b362
+last_synchronized: 4bf38732ea2cdbdf3e1d0ff362155ceab874121c
+covered_inputs_digest: 1960add434581fd2521fff71e873797f34d0cf85cf21611a5c526ec4a19ee912
 status: synchronized
 id: PROP-002
 property: >-
@@ -44,7 +44,10 @@ coverage:
     - docs/verification/PROP-001-revision-bound-disclosure.md
     - docs/verification/PROP-002-atomic-publication.md
     - apps/narys/src
-    - apps/narys/scripts/worker-once.ts
+    - apps/narys/scripts
+    - apps/narys/next.config.ts
+    - compose.yaml
+    - Dockerfile
     - apps/narys/tests
     - apps/narys/playwright.config.ts
     - apps/narys/package.json

@@ -1,0 +1,254 @@
+import { fileURLToPath } from 'node:url';
+import { Language, Parser, type Node, type Tree } from 'web-tree-sitter';
+import type { Observation } from '../../domain/observations';
+import type { RepositoryReadFile } from '../../application/repository-reader';
+import type { SourceCheckResult, SourceChecks } from '../../application/analysis-worker';
+import { CandidateSchema, type Candidate } from '../../application/candidate-contract';
+import { ObservationViewSchema, SourceEvidenceSchema } from '../../view-contract';
+
+const maxFiles = 80;
+const maxFileBytes = 256_000;
+const maxTotalBytes = 1_500_000;
+
+const pythonWasm = fileURLToPath(import.meta.resolve('tree-sitter-python/tree-sitter-python.wasm'));
+const typescriptWasm = fileURLToPath(
+  import.meta.resolve('tree-sitter-typescript/tree-sitter-typescript.wasm'),
+);
+const tsxWasm = fileURLToPath(import.meta.resolve('tree-sitter-typescript/tree-sitter-tsx.wasm'));
+let languages:
+  | Promise<{ readonly python: Language; readonly typescript: Language; readonly tsx: Language }>
+  | undefined;
+
+function loadLanguages() {
+  languages ??= (async () => {
+    await Parser.init();
+    const [python, typescript, tsx] = await Promise.all([
+      Language.load(pythonWasm),
+      Language.load(typescriptWasm),
+      Language.load(tsxWasm),
+    ]);
+    return { python, typescript, tsx };
+  })();
+  return languages;
+}
+
+function hasExpectedCall(
+  root: Node,
+  language: 'python' | 'typescript',
+  functionName: string,
+  calleeName: string,
+  line: number,
+): boolean {
+  const functionTypes =
+    language === 'python' ? ['function_definition'] : ['function_declaration', 'method_definition'];
+  const callType = language === 'python' ? 'call' : 'call_expression';
+  return root.descendantsOfType(functionTypes).some((fn) => {
+    if (fn.childForFieldName('name')?.text !== functionName) return false;
+    return fn.descendantsOfType(callType).some((call) => {
+      const callee = call.childForFieldName('function') ?? call.childForFieldName('expression');
+      return call.startPosition.row + 1 === line && callee?.text === calleeName;
+    });
+  });
+}
+
+function areaContains(selectedPath: string, sourcePath: string): boolean {
+  const normalized = selectedPath.replace(/\/$/, '');
+  return selectedPath.endsWith('/')
+    ? sourcePath.startsWith(`${normalized}/`)
+    : sourcePath === normalized;
+}
+
+function unconfirmed(candidate: Candidate, reason: string): SourceCheckResult {
+  const parsed = ObservationViewSchema.parse({
+    id: candidate.id,
+    scopeId: candidate.scopeId,
+    title: candidate.title,
+    description: candidate.description,
+    status: 'unconfirmed',
+    uncertainty: reason,
+  });
+  const observation: Observation = {
+    id: parsed.id,
+    scopeId: parsed.scopeId,
+    title: parsed.title,
+    description: parsed.description,
+    status: 'unconfirmed',
+    ...(parsed.uncertainty === undefined ? {} : { uncertainty: parsed.uncertainty }),
+  };
+  return { observation, elements: [], relationships: [] };
+}
+
+/** Applies bounded Python and TypeScript syntax-tree checks and derives supported facts from known patterns. */
+export class AstSourceChecker implements SourceChecks {
+  async check(input: {
+    readonly repository: {
+      readonly id: string;
+      readonly owner: string;
+      readonly name: string;
+      readonly url: string;
+    };
+    readonly workspaceId: string;
+    readonly revision: string;
+    readonly selectedPath: string;
+    readonly candidate: Candidate;
+    readonly files: readonly RepositoryReadFile[];
+  }): Promise<SourceCheckResult> {
+    const candidate = CandidateSchema.parse(input.candidate);
+    if (candidate.uncertainty !== null || candidate.source === null) {
+      return unconfirmed(candidate, candidate.uncertainty ?? 'No decisive source was provided.');
+    }
+
+    const totalBytes = input.files.reduce(
+      (total, file) => total + Buffer.byteLength(file.content),
+      0,
+    );
+    const file = input.files.find((item) => item.path === candidate.source?.path);
+    const source = candidate.source;
+    const lines = file?.content.split('\n');
+    const validSource =
+      input.files.length <= maxFiles &&
+      totalBytes <= maxTotalBytes &&
+      file !== undefined &&
+      Buffer.byteLength(file.content) <= maxFileBytes &&
+      areaContains(input.selectedPath, source.path) &&
+      source.startLine <= source.endLine &&
+      source.endLine - source.startLine < 40 &&
+      lines !== undefined &&
+      source.endLine <= lines.length &&
+      source.expectedCalls.length > 0 &&
+      source.expectedCalls.every(
+        (expected) => expected.line >= source.startLine && expected.line <= source.endLine,
+      );
+    if (!validSource || file === undefined || lines === undefined) {
+      return unconfirmed(
+        candidate,
+        'The candidate source is outside the selected area or exceeds the bounded check.',
+      );
+    }
+
+    const language = source.path.endsWith('.py')
+      ? 'python'
+      : source.path.endsWith('.tsx')
+        ? 'tsx'
+        : 'typescript';
+    if (!['.py', '.ts', '.tsx'].some((extension) => source.path.endsWith(extension))) {
+      return unconfirmed(
+        candidate,
+        'The source language is not supported by the bounded syntax checks.',
+      );
+    }
+
+    const loaded = await loadLanguages();
+    const parser = new Parser();
+    const grammar =
+      language === 'python' ? loaded.python : language === 'tsx' ? loaded.tsx : loaded.typescript;
+    parser.setLanguage(grammar);
+    let tree: Tree | null = null;
+    try {
+      const parsedTree = parser.parse(file.content);
+      tree = parsedTree;
+      if (parsedTree === null || parsedTree.rootNode.hasError) {
+        return unconfirmed(candidate, 'The source file did not parse within the selected grammar.');
+      }
+      const checksPassed = source.expectedCalls.every((expected) =>
+        hasExpectedCall(
+          parsedTree.rootNode,
+          language === 'python' ? 'python' : 'typescript',
+          expected.functionName,
+          expected.callee,
+          expected.line,
+        ),
+      );
+      if (!checksPassed) {
+        return unconfirmed(
+          candidate,
+          'The bounded syntax checks did not establish the proposed source relationship.',
+        );
+      }
+
+      if (source.expectedCalls.length === 0) {
+        return unconfirmed(candidate, 'The candidate has no concrete source calls to check.');
+      }
+
+      const excerpt = lines.slice(source.startLine - 1, source.endLine).join('\n');
+      const evidence = SourceEvidenceSchema.parse({
+        workspaceId: input.workspaceId,
+        scopeId: 'root',
+        claimId: candidate.id,
+        revision: input.revision,
+        path: source.path,
+        startLine: source.startLine,
+        endLine: source.endLine,
+        excerpt,
+        url: `${input.repository.url}/blob/${input.revision}/${source.path}#L${source.startLine}-L${source.endLine}`,
+      });
+      const checkedCalls = source.expectedCalls.map(
+        (call) => `${call.functionName}() calls ${call.callee} at line ${call.line}`,
+      );
+      const parsedObservation = ObservationViewSchema.parse({
+        id: candidate.id,
+        scopeId: 'root',
+        title: 'Source relationships',
+        description: `The pinned syntax tree confirms ${checkedCalls.join('; ')}.`,
+        status: 'supported',
+        evidence,
+      });
+      const observation: Observation = {
+        id: parsedObservation.id,
+        scopeId: parsedObservation.scopeId,
+        title: parsedObservation.title,
+        description: parsedObservation.description,
+        status: 'supported',
+        evidence,
+      };
+      const elements = new Map<
+        string,
+        {
+          id: string;
+          scopeId: string;
+          name: string;
+          responsibility: string;
+          evidenceClaimId: string;
+        }
+      >();
+      const relationships = [] as {
+        id: string;
+        scopeId: string;
+        sourceElementId: string;
+        targetElementId: string;
+        kind: string;
+        evidenceClaimId: string;
+      }[];
+      for (const call of source.expectedCalls) {
+        const functionElementId = `function-${call.functionName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+        const calleeElementId = `symbol-${call.callee.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+        elements.set(functionElementId, {
+          id: functionElementId,
+          scopeId: 'root',
+          name: `${call.functionName}()`,
+          responsibility: `Contains the checked ${call.functionName} function.`,
+          evidenceClaimId: observation.id,
+        });
+        elements.set(calleeElementId, {
+          id: calleeElementId,
+          scopeId: 'root',
+          name: call.callee,
+          responsibility: 'Is the called symbol in the pinned source.',
+          evidenceClaimId: observation.id,
+        });
+        relationships.push({
+          id: `call-${functionElementId}-${calleeElementId}`,
+          scopeId: 'root',
+          sourceElementId: functionElementId,
+          targetElementId: calleeElementId,
+          kind: 'calls',
+          evidenceClaimId: observation.id,
+        });
+      }
+      return { observation, elements: [...elements.values()], relationships };
+    } finally {
+      tree?.delete();
+      parser.delete();
+    }
+  }
+}

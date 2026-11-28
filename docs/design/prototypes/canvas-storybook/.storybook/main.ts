@@ -8,7 +8,11 @@ const config: StorybookConfig = {
     disableTelemetry: true,
     allowedHosts: ["cytoplasm-erratic-cache.ngrok-free.dev"],
   },
-  viteFinal: (vite) => ({ ...vite, plugins: [...(vite.plugins ?? []), tailwindcss()] }),
+  viteFinal: (vite) => ({
+    ...vite,
+    plugins: [...(vite.plugins ?? []), tailwindcss()],
+    resolve: { ...vite.resolve, dedupe: [...(vite.resolve?.dedupe ?? []), "react", "react-dom"] },
+  }),
 };
 
 export default config;

@@ -1,0 +1,15 @@
+.git
+.agents
+.codex
+.github
+docs
+**/.env*
+**/.data
+**/*.sqlite*
+**/node_modules
+**/.next
+**/.turbo
+**/coverage
+**/playwright-report
+**/test-results
+**/*.tsbuildinfo

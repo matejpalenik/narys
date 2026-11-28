@@ -2,7 +2,10 @@ import Database from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import * as schema from '../../access/schema-auth-sqlite';
+import * as authSchema from '../../access/schema-auth-sqlite';
+import * as architectureSchema from './schema-sqlite';
+
+const schema = { ...authSchema, ...architectureSchema };
 
 /** Server-side Drizzle database for the starter's auth schema. */
 export type NarysDatabase = BetterSQLite3Database<typeof schema>;

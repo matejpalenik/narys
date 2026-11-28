@@ -1,0 +1,58 @@
+name: narys
+
+x-narys-service: &narys-service
+  image: narys:local
+  build:
+    context: .
+  init: true
+  volumes:
+    - narys-data:/data
+
+x-narys-settings: &narys-settings
+  DATABASE_PATH: /data/narys.sqlite
+  BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
+  GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?Set GITHUB_CLIENT_ID}
+  GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?Set GITHUB_CLIENT_SECRET}
+
+x-narys-installation: &narys-installation
+  NARYS_WORKSPACE_ID: ${NARYS_WORKSPACE_ID:-narys-private}
+  NARYS_REPOSITORY_ID: ${NARYS_REPOSITORY_ID:?Set NARYS_REPOSITORY_ID}
+  GITHUB_APP_ID: ${GITHUB_APP_ID:?Set GITHUB_APP_ID}
+  GITHUB_INSTALLATION_ID: ${GITHUB_INSTALLATION_ID:?Set GITHUB_INSTALLATION_ID}
+  GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:?Set GITHUB_APP_PRIVATE_KEY}
+
+services:
+  migrate:
+    <<: *narys-service
+    environment: *narys-settings
+    command: [pnpm, db:migrate]
+
+  web:
+    <<: *narys-service
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: [*narys-settings, *narys-installation]
+      NARYS_BOOTSTRAP_GITHUB_IDS: ${NARYS_BOOTSTRAP_GITHUB_IDS:-}
+    ports:
+      - '127.0.0.1:${NARYS_WEB_PORT:-3000}:3000'
+
+  worker:
+    <<: *narys-service
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *narys-installation
+      DATABASE_PATH: /data/narys.sqlite
+      NARYS_MODEL_PROVIDER: ${NARYS_MODEL_PROVIDER:?Set NARYS_MODEL_PROVIDER}
+      NARYS_MODEL_NAME: ${NARYS_MODEL_NAME:?Set NARYS_MODEL_NAME}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+    command: [pnpm, --filter, '@narys/app', worker]
+
+volumes:
+  narys-data:

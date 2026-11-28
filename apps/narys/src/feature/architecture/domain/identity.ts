@@ -1,0 +1,33 @@
+const commitPattern = /^[a-f0-9]{40}$/i;
+
+/** A full, immutable Git commit identity. */
+export class CommitSha {
+  private constructor(readonly value: string) {}
+
+  /** Decodes untrusted text into a normalized full SHA. */
+  static decode(input: unknown): CommitSha | undefined {
+    return typeof input === 'string' && commitPattern.test(input)
+      ? new CommitSha(input.toLowerCase())
+      : undefined;
+  }
+}
+
+/** A repository-relative file or directory with no path traversal. */
+export class RepositoryPath {
+  private constructor(readonly value: string) {}
+
+  /** Decodes an external repository path and rejects traversal or control characters. */
+  static decode(input: unknown): RepositoryPath | undefined {
+    if (
+      typeof input !== 'string' ||
+      input.length < 1 ||
+      input.length > 240 ||
+      input.startsWith('/') ||
+      input.includes('\\') ||
+      /[\u0000-\u001f]/.test(input) ||
+      input.split('/').some((segment) => segment === '.' || segment === '..')
+    )
+      return undefined;
+    return new RepositoryPath(input);
+  }
+}

@@ -1,0 +1,92 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import {
+  WorkspaceSurface,
+  type WorkspaceSurfaceProps,
+} from "../../../../../apps/narys/src/feature/architecture/ui/workspace";
+import type { CanvasInspection } from "../../../../../apps/narys/src/feature/architecture/ui/canvas";
+
+const revision = "c356c6da5f25ba70bd53448ff1d1bf6ad6967fd5";
+const source =
+  "https://github.com/pallets/flask/blob/" + revision + "/src/flask/json/__init__.py#L300-L303";
+const area = "src/flask/json";
+const claimId = "jsonify-response";
+
+const meta = {
+  title: "Narys/Architecture canvas/Private starting map",
+  component: WorkspaceSurface,
+  parameters: { layout: "fullscreen" },
+} satisfies Meta<typeof WorkspaceSurface>;
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+function StartingMapSpecimen(props: WorkspaceSurfaceProps) {
+  const [selection, setSelection] = useState<CanvasInspection>();
+  const [opener, setOpener] = useState<HTMLElement>();
+  const inspected = selection
+    ? {
+      title: selection.label,
+      revision,
+      loading: false,
+      observation: {
+        id: claimId,
+        scopeId: "root",
+        title: "JSON response construction",
+        description: "jsonify() calls the application response class and passes the serialized value from dumps().",
+        status: "supported" as const,
+        evidence: {
+          workspaceId: "flask-fixture",
+          scopeId: "root",
+          claimId,
+          revision,
+          path: "src/flask/json/__init__.py",
+          startLine: 300,
+          endLine: 303,
+          excerpt: "    return current_app.response_class(\n        f\"{dumps(data, indent=indent, separators=separators)}\\n\",\n        mimetype=current_app.config[\"JSONIFY_MIMETYPE\"],\n    )",
+          url: source,
+        },
+      },
+    }
+    : undefined;
+  return (
+    <WorkspaceSurface
+      {...props}
+      selectedId={selection?.id ?? null}
+      onInspect={(next, element) => { setSelection(next); setOpener(element); }}
+      onDismiss={() => { setSelection(undefined); requestAnimationFrame(() => opener?.focus()); }}
+      inspection={inspected}
+    />
+  );
+}
+
+const shared = { scopeId: "root", selectedId: null, onScope: () => undefined, onInspect: () => undefined, onDismiss: () => undefined };
+
+export const Setup: Story = {
+  args: { ...shared, map: { status: "unavailable" }, setup: { busy: false, message: undefined, onSubmit: () => undefined } },
+};
+
+export const Building: Story = {
+  args: { ...shared, map: { status: "building", path: area, commit: revision } },
+};
+
+export const StartingMap: Story = {
+  render: (args) => <StartingMapSpecimen {...args} />,
+  args: {
+    ...shared,
+    map: {
+      status: "published",
+      path: area,
+      commit: revision,
+      scopes: [{ id: "root", label: area, parentId: null }],
+      elements: [
+        { id: "jsonify", scopeId: "root", name: "jsonify()", evidenceClaimId: claimId },
+        { id: "response-class", scopeId: "root", name: "current_app.response_class", evidenceClaimId: claimId },
+      ],
+      relationships: [
+        { id: "response-call", scopeId: "root", sourceElementId: "jsonify", targetElementId: "response-class", kind: "calls", evidenceClaimId: claimId },
+      ],
+      observations: [{ id: claimId, status: "supported" }],
+    },
+  },
+};

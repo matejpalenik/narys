@@ -8,6 +8,20 @@
       "when": 1795885554168,
       "tag": "0000_auth_starter",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795889620504,
+      "tag": "0001_whole_brood",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795890425321,
+      "tag": "0002_furry_the_fallen",
+      "breakpoints": true
     }
   ]
 }

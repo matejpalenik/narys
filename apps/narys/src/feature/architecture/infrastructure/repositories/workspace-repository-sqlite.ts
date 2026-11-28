@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
 import { architecturePublication, architectureWorkspace } from '../adapters/sqlite/schema-sqlite';
 import type { LoadedArchitecture, WorkspaceRepository } from '../../application/workspace-ports';
@@ -22,7 +22,12 @@ export class SqliteWorkspaceRepository implements WorkspaceRepository {
         : this.db
             .select()
             .from(architecturePublication)
-            .where(eq(architecturePublication.workspaceId, workspaceId))
+            .where(
+              and(
+                eq(architecturePublication.workspaceId, workspaceId),
+                eq(architecturePublication.revision, row.currentRevision),
+              ),
+            )
             .get();
     return WorkspacePersistenceMapperSqlite.toLoadedArchitecture(row, publication?.payload);
   }

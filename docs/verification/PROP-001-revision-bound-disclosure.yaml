@@ -7,17 +7,20 @@ tool:
   version: 5.1.2
 model: null
 harness: apps/narys/tests/integration/workspace-properties.test.ts
-command: pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
+command: >-
+  pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
+  tests/integration/merge-publication.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
 last_synchronized: ce287fd988309c98dfdf99c7ee71f7897543918f
 covered_inputs_digest: b3ff9fd697b6303f95fb7632a6d6d894c50f1106954b594b4ad290a4dc034770
 status: synchronized
 id: PROP-001
 property: >-
-  The private starting map returns an excerpt only in the authorized workspace, scope, claim and
-  commit.
+  A private map or comparison returns an excerpt only in the authorized workspace, scope, claim,
+  revision and applicable comparison side.
 requirement_refs:
   - SPEC-004
+  - SPEC-007
   - SPEC-021
   - SPEC-024
   - REQ-004
@@ -32,8 +35,9 @@ coverage:
     - WorkspaceAccess.authorize
     - BetterAuthWorkspaceAccessStore
     - SqliteWorkspaceReadAdapter.read
+    - MergeComparisonViewSchema
   protected_state:
-    - private starting-map source excerpts
+    - private source excerpts for starting maps and both comparison sides
     - session and current workspace access
   dependencies:
     - SPEC.md
@@ -68,4 +72,4 @@ bounds:
   - >-
     Role revocation with a warm repository check, revocation before the read snapshot, and a
     fixed-clock expiry boundary.
-  - Starting map only.
+  - Pinned Flask comparison with wrong revision, side, scope and comparison cases.

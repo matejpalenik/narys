@@ -1,6 +1,6 @@
 import type { WorkspaceAccessPort } from './workspace-access';
 import type { WorkspaceReadPort } from './workspace-ports';
-import type { ObservationView, WorkspaceMapView, WorkspaceQuery } from '../view-contract';
+import type { WorkspaceQuery, WorkspaceReadResult } from '../view-contract';
 
 /** Selects the workspace and view to resolve for the current request session. */
 export interface ReadWorkspaceQuery {
@@ -12,12 +12,7 @@ export interface ReadWorkspaceQuery {
 }
 
 export type WorkspaceQueryResult =
-  | {
-      readonly kind: 'workspace';
-      readonly map: WorkspaceMapView;
-      readonly observation?: ObservationView;
-    }
-  | { readonly kind: 'denied' };
+  ({ readonly kind: 'workspace' } & WorkspaceReadResult) | { readonly kind: 'denied' };
 
 /** Authorizes each request before resolving a map summary or revision-bound observation. */
 export class WorkspaceQueries {

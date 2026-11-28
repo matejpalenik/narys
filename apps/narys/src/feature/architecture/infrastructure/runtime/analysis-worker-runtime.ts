@@ -1,6 +1,15 @@
 import { resolve } from 'node:path';
 import { WorkerEnvironmentParser, type WorkerEnvironment } from '@/config/worker-environment';
-import { AnalysisWorker, type WorkerRunResult } from '../../application/analysis-worker';
+import {
+  AnalysisWorker,
+  WorkerRunKind,
+  type WorkerRunResult,
+} from '../../application/analysis-worker';
+import { MergeAnalysisWorker } from '../../application/merge-analysis-worker';
+import { IntegrationSourceChecker } from '../analysis/integration-source-checker';
+import { GitHubIntegrationHistory } from '../github/github-integration-history';
+import { SqliteMergeStore } from '../stores/merge-store-sqlite';
+import { SqliteMergePublicationWriter } from '../writers/merge-publication-writer-sqlite';
 import type { TanStackAiRoute } from '../inference/tanstack-ai-adapter';
 import { TanStackAiAdapter } from '../inference/tanstack-ai-adapter';
 import { AstSourceChecker } from '../analysis/ast-checker';
@@ -42,9 +51,9 @@ export async function runWorkspaceWorkerOnce(
       repositoryId,
       privateKey: environment.GITHUB_APP_PRIVATE_KEY,
     });
-    const repository = new GitHubRepositoryReader({
-      accessToken: () => installationToken.get(signal),
-    });
+    const githubOptions = { accessToken: () => installationToken.get(signal) };
+    const repository = new GitHubRepositoryReader(githubOptions);
+    const history = new GitHubIntegrationHistory(githubOptions);
     const model = new TanStackAiAdapter(modelRoute(environment));
     const worker = new AnalysisWorker({
       workspaces,
@@ -55,11 +64,25 @@ export async function runWorkspaceWorkerOnce(
       model,
       sourceChecks: new AstSourceChecker(),
     });
-    return await worker.runDueWork({
+    const run = {
       now: input.now ?? Date.now(),
       signal,
       workspaceId: environment.NARYS_WORKSPACE_ID,
+    };
+    const initial = await worker.runDueWork(run);
+    if (initial.kind === WorkerRunKind.processed) return initial;
+    const merges = new MergeAnalysisWorker({
+      workspaces,
+      model,
+      sourceChecks: new IntegrationSourceChecker(),
+      operations: new SqliteMergeStore(database.db),
+      publicationWriter: new SqliteMergePublicationWriter(database.db),
+      repository: {
+        discover: history.discover.bind(history),
+        readIntegrationAt: repository.readIntegrationAt.bind(repository),
+      },
     });
+    return await merges.runDueWork(run);
   } finally {
     database.close();
   }

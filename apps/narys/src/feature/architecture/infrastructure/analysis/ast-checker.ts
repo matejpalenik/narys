@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import { Language, Parser, type Node, type Tree } from 'web-tree-sitter';
+import type { Node } from 'web-tree-sitter';
 import { RepositoryPath } from '../../domain/identity';
 import {
   SourceElementKind,
@@ -12,62 +11,17 @@ import type { SourceCheckResult, SourceChecks } from '../../application/analysis
 import { CandidateSchema, type Candidate } from '../../application/candidate-contract';
 import { ObservationViewSchema, SourceEvidenceSchema } from '../../view-contract';
 
-const maxFiles = 80;
-const maxFileBytes = 256_000;
-const maxTotalBytes = 1_500_000;
-
-const pythonWasm = fileURLToPath(import.meta.resolve('tree-sitter-python/tree-sitter-python.wasm'));
-const typescriptWasm = fileURLToPath(
-  import.meta.resolve('tree-sitter-typescript/tree-sitter-typescript.wasm'),
-);
-const tsxWasm = fileURLToPath(import.meta.resolve('tree-sitter-typescript/tree-sitter-tsx.wasm'));
-let languages:
-  | Promise<{ readonly python: Language; readonly typescript: Language; readonly tsx: Language }>
-  | undefined;
-
-function loadLanguages() {
-  languages ??= (async () => {
-    await Parser.init();
-    const [python, typescript, tsx] = await Promise.all([
-      Language.load(pythonWasm),
-      Language.load(typescriptWasm),
-      Language.load(tsxWasm),
-    ]);
-    return { python, typescript, tsx };
-  })();
-  return languages;
-}
-
-const pythonBoundaries = new Set(['function_definition', 'lambda', 'class_definition']);
-const typeScriptBoundaries = new Set([
-  'function_declaration',
-  'generator_function_declaration',
-  'method_definition',
-  'function_expression',
-  'generator_function',
-  'arrow_function',
-  'class_declaration',
-  'class',
-]);
-
-/** Finds the closest callable or class body that owns the syntax of a call. */
-function callOwner(call: Node, boundaries: ReadonlySet<string>): Node | null {
-  for (let parent = call.parent; parent !== null; parent = parent.parent) {
-    if (boundaries.has(parent.type)) return parent;
-  }
-  return null;
-}
+import { SourceLanguage, SourceSyntax } from './source-syntax';
 
 /** Checks a direct syntactic call without treating nested callable bodies as their parent's code. */
 function findExpectedCallOwner(
   root: Node,
-  language: 'python' | 'typescript',
+  language: SourceLanguage,
   functionName: string,
   calleeName: string,
   line: number,
 ): Node | undefined {
-  const python = language === 'python';
-  const boundaries = python ? pythonBoundaries : typeScriptBoundaries;
+  const python = language === SourceLanguage.python;
   const callType = python ? 'call' : 'call_expression';
   for (const call of root.descendantsOfType(callType)) {
     if (
@@ -75,13 +29,12 @@ function findExpectedCallOwner(
       call.childForFieldName('function')?.text !== calleeName
     )
       continue;
-    const owner = callOwner(call, boundaries);
+    const owner = SourceSyntax.owner(call, language);
     const declaredFunction = python
       ? owner?.type === 'function_definition'
       : owner?.type === 'function_declaration' || owner?.type === 'method_definition';
     if (!declaredFunction || owner?.childForFieldName('name')?.text !== functionName) continue;
-    const body = owner.childForFieldName('body');
-    if (body && call.startIndex >= body.startIndex && call.endIndex <= body.endIndex) return owner;
+    if (SourceSyntax.insideBody(call, owner)) return owner;
   }
   return undefined;
 }
@@ -126,19 +79,14 @@ export class AstSourceChecker implements SourceChecks {
       return unconfirmed(candidate, candidate.uncertainty ?? 'No decisive source was provided.');
     }
 
-    const totalBytes = input.files.reduce(
-      (total, file) => total + Buffer.byteLength(file.content),
-      0,
-    );
     const file = input.files.find((item) => item.path === candidate.source?.path);
     const source = candidate.source;
     const sourcePath = RepositoryPath.decode(source.path);
     const lines = file?.content.split('\n');
     const validSource =
-      input.files.length <= maxFiles &&
-      totalBytes <= maxTotalBytes &&
+      SourceSyntax.withinBounds(input.files) &&
       file !== undefined &&
-      Buffer.byteLength(file.content) <= maxFileBytes &&
+      SourceSyntax.boundedFile(file) &&
       sourcePath !== undefined &&
       RepositoryPath.decode(input.selectedPath)?.contains(sourcePath.value) === true &&
       source.startLine <= source.endLine &&
@@ -156,35 +104,20 @@ export class AstSourceChecker implements SourceChecks {
       );
     }
 
-    const language = source.path.endsWith('.py')
-      ? 'python'
-      : source.path.endsWith('.tsx')
-        ? 'tsx'
-        : 'typescript';
-    if (!['.py', '.ts', '.tsx'].some((extension) => source.path.endsWith(extension))) {
+    const language = SourceSyntax.language(source.path);
+    if (language === undefined) {
       return unconfirmed(
         candidate,
         'The source language is not supported by the bounded syntax checks.',
       );
     }
 
-    const loaded = await loadLanguages();
-    const parser = new Parser();
-    const grammar =
-      language === 'python' ? loaded.python : language === 'tsx' ? loaded.tsx : loaded.typescript;
-    parser.setLanguage(grammar);
-    let tree: Tree | null = null;
-    try {
-      const parsedTree = parser.parse(file.content);
-      tree = parsedTree;
-      if (parsedTree === null || parsedTree.rootNode.hasError) {
-        return unconfirmed(candidate, 'The source file did not parse within the selected grammar.');
-      }
+    const result = await SourceSyntax.inspect(file, language, (root) => {
       const checkedCalls = [];
       for (const call of source.expectedCalls) {
         const owner = findExpectedCallOwner(
-          parsedTree.rootNode,
-          language === 'python' ? 'python' : 'typescript',
+          root,
+          language,
           call.functionName,
           call.callee,
           call.line,
@@ -197,8 +130,8 @@ export class AstSourceChecker implements SourceChecks {
         }
         const isMethod =
           owner.type === 'method_definition' ||
-          (language === 'python' &&
-            callOwner(owner, pythonBoundaries)?.type === 'class_definition');
+          (language === SourceLanguage.python &&
+            SourceSyntax.owner(owner, language)?.type === 'class_definition');
         checkedCalls.push({
           call,
           owner: owner.startIndex,
@@ -294,9 +227,9 @@ export class AstSourceChecker implements SourceChecks {
         });
       }
       return { observation, elements: [...elements.values()], relationships };
-    } finally {
-      tree?.delete();
-      parser.delete();
-    }
+    });
+    return (
+      result ?? unconfirmed(candidate, 'The source file did not parse within the selected grammar.')
+    );
   }
 }

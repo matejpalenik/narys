@@ -238,3 +238,214 @@
     transition: none !important;
   }
 }
+
+.narys-workspace .narys-merge-progress:not(:empty) {
+  display: grid;
+  gap: 0.35rem;
+  margin-block-start: 0.55rem;
+  color: var(--muted);
+}
+
+.narys-merge-progress p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.narys-workspace .narys-merge-list,
+.narys-workspace .narys-review-facts {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.narys-merge-list button {
+  display: flex;
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  padding: 0.55rem;
+  border: 1px solid transparent;
+  text-align: start;
+  white-space: normal;
+}
+
+.narys-merge-list button[aria-pressed='true'] {
+  border-inline-start-color: var(--accent);
+  background: var(--accent-surface);
+}
+
+.narys-merge-list code {
+  display: block;
+  margin-block-start: 0.15rem;
+  color: var(--muted);
+  font: 0.75rem var(--mono);
+}
+
+.narys-workspace .revision-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-block: 1rem 0;
+}
+
+.narys-workspace .revision-switch button {
+  min-height: 2.5rem;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.narys-workspace .revision-switch button + button {
+  border-inline-start-width: 0;
+}
+
+.narys-workspace .revision-switch button[aria-pressed='true'] {
+  border-block-end: 2px solid var(--accent);
+  background: var(--accent-surface);
+  color: var(--text);
+}
+
+.narys-workspace .revision-switch code {
+  font: 0.75rem var(--mono);
+}
+
+.narys-workspace .narys-review-section {
+  display: grid;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.narys-review-section h3 {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.narys-workspace .narys-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.narys-ownership {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--border);
+}
+
+.narys-ownership > div {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.45rem 0.6rem;
+}
+
+.narys-ownership > div + div {
+  border-inline-start: 1px solid var(--border);
+}
+
+.narys-ownership [data-current='true'] {
+  background: var(--accent-surface);
+}
+
+.narys-ownership dt {
+  color: var(--muted);
+  font: 0.72rem var(--mono);
+}
+
+.narys-ownership dd {
+  margin: 0;
+}
+
+.narys-review-facts li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+}
+
+.narys-change-label {
+  border-inline-start: 2px solid var(--accent);
+  padding-inline-start: 0.35rem;
+  color: var(--muted);
+  font: 0.68rem var(--mono);
+  text-transform: capitalize;
+}
+
+.narys-change-label[data-change='removed'] {
+  border-inline-start-style: dashed;
+}
+
+.narys-workspace .code-symbol[data-change='removed'] {
+  border-style: dashed;
+}
+
+.narys-workspace .code-symbol[data-change='added']:not([aria-pressed='true']),
+.narys-workspace .code-symbol[data-change='modified']:not([aria-pressed='true']) {
+  border-inline-start-color: var(--accent);
+}
+
+.narys-edge-label .narys-change-label {
+  align-self: center;
+}
+
+.narys-map .code-symbol-qualifier {
+  display: grid;
+  justify-items: end;
+  gap: 0.1rem;
+}
+
+.narys-map .code-symbol-qualifier .narys-change-label {
+  font-size: 0.59rem;
+}
+
+.narys-workspace .narys-canvas-header > label {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.55rem;
+}
+
+@media (max-width: 30rem) {
+  .narys-workspace .project-bar,
+  .narys-workspace .project-actions {
+    gap: 0.35rem;
+  }
+
+  .narys-workspace .project-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+.narys-workspace .narys-review-section {
+  margin-block-start: 0.75rem;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 0.65rem;
+}
+
+.narys-workspace .narys-review-actions {
+  margin-block-start: 0.7rem;
+}
+
+.narys-workspace .narys-review-section .inspector-reference {
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
+  justify-content: flex-start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.narys-workspace .narys-merge-list[data-review-active='true'] {
+  max-height: 9rem;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.narys-merge-list button:focus-visible {
+  outline-offset: -2px;
+}

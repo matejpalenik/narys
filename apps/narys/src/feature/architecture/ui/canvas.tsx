@@ -16,11 +16,16 @@ import {
   type EdgeProps,
   type ReactFlowInstance,
   type Viewport,
+  type XYPosition,
   type Node,
   type NodeProps,
 } from '@xyflow/react';
-import { useEffect, useMemo, useRef } from 'react';
-import { WorkspaceElementKind, type WorkspaceMapView } from '../view-contract';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  WorkspaceElementKind,
+  type MergeComparisonView,
+  type WorkspaceMapView,
+} from '../view-contract';
 import { CanvasControls } from './canvas-controls';
 import { Button } from '../../../ui/primitives/button';
 import { CodeSymbolCard, type CodeSymbol } from './code-symbol-card';
@@ -42,6 +47,9 @@ export interface ArchitectureCanvasProps {
   readonly scopeId: string;
   readonly selectedId: string | null;
   readonly inspecting: boolean;
+  readonly measureTitleBottom?: (() => number | undefined) | undefined;
+  readonly comparisonId?: string | undefined;
+  readonly changes?: MergeComparisonView['changes'] | undefined;
   readonly onInspect: InspectClaim;
 }
 
@@ -50,6 +58,8 @@ interface InspectionData extends Record<string, unknown> {
   readonly inspection: CanvasInspection;
   readonly onInspect: InspectClaim;
   readonly active: boolean;
+  readonly change?: MergeComparisonView['changes'][number]['kind'] | undefined;
+  readonly label?: string;
 }
 
 /** Represents a source-level node in React Flow. */
@@ -73,6 +83,7 @@ function SourceNodeFace({ data }: NodeProps<SourceNode>) {
         symbol={data.symbol}
         controlId={data.inspection.id}
         selected={data.active}
+        change={data.change}
         onInspect={(event) => data.onInspect(data.inspection, event.currentTarget)}
       />
       <Handle type="source" position={Position.Right} isConnectable={false} />
@@ -98,14 +109,21 @@ function ObservedEdge(props: EdgeProps<SourceEdge>) {
             size="xs"
             type="button"
             className="narys-edge-label nodrag nopan"
+            data-map-control={data.inspection.id}
             aria-label={data.inspection.label}
+            aria-description={data.change}
             aria-pressed={data.active}
             style={{
               transform: 'translate(-50%, -50%) translate(' + labelX + 'px, ' + labelY + 'px)',
             }}
             onClick={(event) => data.onInspect(data.inspection, event.currentTarget)}
           >
-            Calls
+            {data.label}
+            {data.change && (
+              <span className="narys-change-label" data-change={data.change}>
+                {data.change}
+              </span>
+            )}
           </Button>
         </EdgeLabelRenderer>
       )}
@@ -113,7 +131,7 @@ function ObservedEdge(props: EdgeProps<SourceEdge>) {
   );
 }
 
-function WorkspaceCanvasControls() {
+function WorkspaceCanvasControls({ onFit }: { readonly onFit: () => void }) {
   const flow = useReactFlow();
   return (
     <CanvasControls
@@ -124,9 +142,7 @@ function WorkspaceCanvasControls() {
       onZoomOut={() => {
         void flow.zoomOut();
       }}
-      onFit={() => {
-        void flow.fitView({ padding: 0.24, maxZoom: 1.15 });
-      }}
+      onFit={onFit}
     />
   );
 }
@@ -134,58 +150,100 @@ function WorkspaceCanvasControls() {
 const nodeTypes = { source: SourceNodeFace };
 const edgeTypes = { observed: ObservedEdge };
 
+/** Assigns stable positions for observed identities inside one comparison scope. */
+class CanvasLayout {
+  /** Keeps an existing slot for every surviving identity and appends new ones without collisions. */
+  static positions(
+    previous: ReadonlyMap<string, XYPosition> | undefined,
+    elements: NonNullable<WorkspaceMapView['elements']>,
+    relationships: WorkspaceMapView['relationships'],
+  ): ReadonlyMap<string, XYPosition> {
+    if (previous && elements.every(({ id }) => previous.has(id))) return previous;
+    const positions = new Map(previous);
+    const targets = new Set(relationships?.map((relation) => relation.targetElementId));
+    const rows = [0, 0];
+    for (const position of positions.values()) {
+      const column = position.x === 0 ? 0 : 1;
+      rows[column] = Math.max(rows[column] ?? 0, position.y / 116 + 1);
+    }
+    for (const { id } of elements) {
+      if (positions.has(id)) continue;
+      const column = targets.has(id) ? 1 : 0;
+      const row = rows[column] ?? 0;
+      rows[column] = row + 1;
+      positions.set(id, { x: column * 432, y: row * 116 });
+    }
+    return positions;
+  }
+}
+
 /** Renders the supplied elements and explicit directed relationships as a read-only map. */
 export function ArchitectureCanvas({
   map,
   scopeId,
   selectedId,
   inspecting,
+  measureTitleBottom,
+  comparisonId,
+  changes,
   onInspect,
 }: ArchitectureCanvasProps) {
   const frameElement = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance<SourceNode, SourceEdge>>(null);
-  const originalViewport = useRef<Viewport>(null);
-  useEffect(() => {
+  const [ready, setReady] = useState(false);
+  const [layouts, setLayouts] = useState<ReadonlyMap<string, ReadonlyMap<string, XYPosition>>>(
+    () => new Map(),
+  );
+  const viewports = useRef(new Map<string, Viewport>());
+  const previousViewportKey = useRef<string>(undefined);
+  const layoutKey = (comparisonId ?? 'current') + '/' + scopeId;
+  const viewportKey = layoutKey + (inspecting ? '/overlay' : '/full');
+  const elements = useMemo(
+    () => (map.elements ?? []).filter((element) => element.scopeId === scopeId),
+    [map.elements, scopeId],
+  );
+  const previous = layouts.get(layoutKey);
+  const positions = CanvasLayout.positions(previous, elements, map.relationships);
+  const hasElements = elements.length > 0;
+  if (hasElements && previous !== positions) {
+    setLayouts(new Map(layouts).set(layoutKey, positions));
+  }
+
+  const fitCanvas = useCallback(() => {
     const instance = flow.current;
     const element = frameElement.current;
-    if (!instance || !element || !globalThis.matchMedia('(min-width: 64rem)').matches) return;
-    if (inspecting) originalViewport.current ??= instance.getViewport();
+    if (!instance || !element) return;
+    const bounds = instance.getNodesBounds(instance.getNodes());
+    const canvasTop = element.getBoundingClientRect().top;
+    const headerBottom = measureTitleBottom?.() ?? canvasTop;
+    const titleInset = Math.max(0, headerBottom - canvasTop) + 24;
+    const height = Math.max(120, element.clientHeight - titleInset - 56);
+    const viewport = getViewportForBounds(bounds, element.clientWidth, height, 0.2, 1.15, 0.24);
+    void instance.setViewport({ ...viewport, y: viewport.y + titleInset });
+  }, [measureTitleBottom]);
+
+  useEffect(() => {
+    const instance = flow.current;
+    if (!ready || !instance || !hasElements || previousViewportKey.current === viewportKey) return;
+    const oldKey = previousViewportKey.current;
+    if (oldKey !== undefined) viewports.current.set(oldKey, instance.getViewport());
     const frame = requestAnimationFrame(() => {
-      if (inspecting) {
-        const bounds = instance.getNodesBounds(instance.getNodes());
-        const viewport = getViewportForBounds(
-          bounds,
-          element.clientWidth,
-          element.clientHeight,
-          0.2,
-          1.15,
-          0.24,
-        );
-        void instance.setViewport(viewport);
-      } else if (originalViewport.current) {
-        void instance.setViewport(originalViewport.current);
-        originalViewport.current = null;
-      }
+      const viewport = viewports.current.get(viewportKey);
+      if (viewport) void instance.setViewport(viewport);
+      else fitCanvas();
+      previousViewportKey.current = viewportKey;
     });
     return () => cancelAnimationFrame(frame);
-  }, [inspecting]);
+  }, [fitCanvas, hasElements, ready, viewportKey]);
+
   const { nodes, edges } = useMemo(() => {
-    const elements = (map.elements ?? []).filter((element) => element.scopeId === scopeId);
     const byId = new Map(elements.map((element) => [element.id, element]));
-    const targets = new Set(
-      (map.relationships ?? [])
-        .filter((relationship) => relationship.scopeId === scopeId)
-        .map((relationship) => relationship.targetElementId),
-    );
-    let startCount = 0;
-    let endCount = 0;
+    const marks = new Map(changes?.map(({ subjectId, kind }) => [subjectId, kind]));
     const nodes: SourceNode[] = elements.map((element) => {
-      const destination = targets.has(element.id);
-      const row = destination ? endCount++ : startCount++;
       return {
         id: element.id,
         type: 'source',
-        position: { x: destination ? 432 : 0, y: row * 116 },
+        position: positions.get(element.id) ?? { x: 0, y: 0 },
         initialWidth: 292,
         initialHeight: 42,
         draggable: false,
@@ -203,6 +261,7 @@ export function ArchitectureCanvas({
           },
           onInspect,
           active: selectedId === element.id,
+          change: marks.get(element.id),
         },
       };
     });
@@ -212,40 +271,46 @@ export function ArchitectureCanvas({
       const to = byId.get(relationship.targetElementId);
       if (relationship.scopeId !== scopeId || from === undefined || to === undefined) continue;
       const active = selectedId === relationship.id;
+      const change = marks.get(relationship.id);
+      const label = relationship.kind
+        ? relationship.kind[0]?.toUpperCase() + relationship.kind.slice(1).replaceAll('-', ' ')
+        : 'Relationship';
+      const stroke = active ? '#0f62fe' : '#525252';
       edges.push({
         id: relationship.id,
         type: 'observed',
         source: from.id,
         target: to.id,
-        markerEnd: { type: MarkerType.ArrowClosed, color: active ? '#0f62fe' : '#525252' },
-        style: { stroke: active ? '#0f62fe' : '#525252' },
+        markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
+        style: { stroke, ...(change === 'removed' ? { strokeDasharray: '6 4' } : {}) },
         data: {
           inspection: {
             id: relationship.id,
             claimId: relationship.evidenceClaimId,
             scopeId,
-            label: 'Inspect call from ' + from.name + ' to ' + to.name,
+            label: 'Inspect ' + label.toLowerCase() + ' from ' + from.name + ' to ' + to.name,
           },
           onInspect,
           active,
+          label,
+          change,
         },
       });
     }
     return { nodes, edges };
-  }, [map.elements, map.relationships, onInspect, scopeId, selectedId]);
+  }, [changes, elements, map.relationships, onInspect, positions, scopeId, selectedId]);
 
   return (
     <div ref={frameElement} className="narys-map" aria-label="Architecture map">
       <ReactFlow
         onInit={(instance) => {
           flow.current = instance;
+          setReady(true);
         }}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        fitView
-        fitViewOptions={{ padding: 0.24, maxZoom: 1.15 }}
         minZoom={0.2}
         maxZoom={2}
         nodesDraggable={false}
@@ -256,7 +321,7 @@ export function ArchitectureCanvas({
         proOptions={{ hideAttribution: true }}
       >
         <Background gap={24} size={1} color="var(--grid)" />
-        {nodes.length > 0 && <WorkspaceCanvasControls />}
+        {nodes.length > 0 && <WorkspaceCanvasControls onFit={fitCanvas} />}
       </ReactFlow>
     </div>
   );

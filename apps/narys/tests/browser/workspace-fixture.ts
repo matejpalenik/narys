@@ -5,6 +5,7 @@ import { writeFileSync, rmSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
+import { WorkspaceMergeFixture } from './workspace-merge-fixture';
 import { StarterSettings } from '../fixtures/starter-settings';
 import { SqliteDatabase } from '../../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
 import {
@@ -73,7 +74,11 @@ export class WorkspaceFixture {
       await this.signIn(identity, response);
       return;
     }
+    const merges = new WorkspaceMergeFixture(workspaceId, this.options.databasePath);
     if (path === '/process') await this.processJob();
+    else if (path === '/merges/queue') merges.queue();
+    else if (path === '/merges/queue-unrelated') merges.queueUnrelated();
+    else if (path === '/merges/publish') await merges.publish();
     else if (path === '/claims/revoke-maintainer') this.changeAccess('revoke-maintainer');
     else if (path === '/claims/revoke' || path === '/claims/restore' || path === '/claims/expire') {
       this.changeAccess(path.slice('/claims/'.length));

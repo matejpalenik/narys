@@ -2,6 +2,7 @@
 export const ObservationStatus = Object.freeze({
   supported: 'supported',
   unconfirmed: 'unconfirmed',
+  possibleDivergence: 'possible-divergence',
 } as const);
 export type ObservationStatus = (typeof ObservationStatus)[keyof typeof ObservationStatus];
 

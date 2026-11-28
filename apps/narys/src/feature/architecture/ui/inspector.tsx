@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { ObservationView } from '../view-contract';
+import { WorkspaceObservationStatus, type ObservationView } from '../view-contract';
 import { EvidenceDisclosure, EvidencePanel, EvidenceStatus } from './evidence-panel';
 
 /** Describes one observation inspection in the current revision. */
@@ -27,6 +27,13 @@ export function ArchitectureInspector({
   }, []);
   const claim = observation && 'status' in observation ? observation : undefined;
   const evidence = claim?.evidence;
+  const confidence =
+    claim &&
+    {
+      [WorkspaceObservationStatus.supported]: 'Supported by source',
+      [WorkspaceObservationStatus.unconfirmed]: 'Unconfirmed',
+      [WorkspaceObservationStatus.possibleDivergence]: 'Possible divergence',
+    }[claim.status];
 
   return (
     <EvidencePanel
@@ -51,9 +58,17 @@ export function ArchitectureInspector({
           <p role="status">Evidence is unavailable in this revision.</p>
         ) : (
           <>
-            <EvidenceStatus kind={claim.status}>
-              {claim.status === 'supported' ? 'Supported by source' : 'Unconfirmed'}
-            </EvidenceStatus>
+            {confidence && (
+              <EvidenceStatus
+                kind={
+                  claim.status === WorkspaceObservationStatus.possibleDivergence
+                    ? 'divergence'
+                    : claim.status
+                }
+              >
+                {confidence}
+              </EvidenceStatus>
+            )}
             <p>{claim.description}</p>
             {claim.uncertainty && <p>{claim.uncertainty}</p>}
             {evidence && (

@@ -26,6 +26,7 @@ export interface EvidencePanelProps {
   readonly titleRef?: Ref<HTMLHeadingElement> | undefined;
   readonly leading?: ReactNode;
   readonly meta?: ReactNode;
+  readonly dismissLabel?: string;
   readonly onDismiss?: (() => void) | undefined;
   readonly onKeyDown?: KeyboardEventHandler<HTMLElement> | undefined;
   readonly children: ReactNode;
@@ -40,6 +41,7 @@ export function EvidencePanel({
   leading,
   meta,
   onDismiss,
+  dismissLabel = 'Close inspector',
   onKeyDown,
   children,
 }: EvidencePanelProps) {
@@ -61,7 +63,7 @@ export function EvidencePanel({
                 size="icon-sm"
                 className="dismiss"
                 type="button"
-                aria-label="Close inspector"
+                aria-label={dismissLabel}
                 onClick={onDismiss}
               >
                 <X size={17} aria-hidden="true" />

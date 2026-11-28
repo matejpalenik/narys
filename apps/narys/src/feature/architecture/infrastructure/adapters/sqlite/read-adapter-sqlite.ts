@@ -1,12 +1,24 @@
-import { and, eq, gt } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, ne, notExists, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
 import type {
   ReadAuthorizedWorkspaceView,
   WorkspaceReadPort,
 } from '../../../application/workspace-ports';
-import type { WorkspaceQuery, WorkspaceReadResult } from '../../../view-contract';
+import {
+  MergeComparisonViewSchema,
+  type WorkspaceQuery,
+  type WorkspaceReadResult,
+} from '../../../view-contract';
 import { RepositoryPath } from '../../../domain/identity';
 import type { StartingMap } from '../../../domain/observations';
-import { architecturePublication, architectureWorkspace, workspaceGrant } from './schema-sqlite';
+import {
+  architecturePublication,
+  architectureWorkspace,
+  githubDelivery,
+  mergeIntegration,
+  mergeScan,
+  workspaceGrant,
+} from './schema-sqlite';
 import type { NarysDatabase } from './database-sqlite';
 import { session } from '../../access/schema-auth-sqlite';
 import { WorkspacePersistenceMapperSqlite } from '../../mappers/workspace-persistence-mapper-sqlite';
@@ -39,7 +51,7 @@ function asMapView(map: StartingMap | undefined, path: string) {
         evidenceClaimId,
       }),
     ),
-    observations: map.observations.map(({ id, status }) => ({ id, status })),
+    observations: map.observations.map(({ id, scopeId, status }) => ({ id, scopeId, status })),
   };
 }
 
@@ -126,28 +138,171 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
       workspace.currentRevision === null ? undefined : readRevision(workspace.currentRevision);
     if (workspace.currentRevision !== null && current === undefined) return unavailable();
     const map = asMapView(current, workspace.selectedPath);
-    if (query.kind === 'summary') return { map };
+    if (query.kind === 'summary') return { map, ...this.readMergeSummary(snapshot, workspaceId) };
+
+    const context = query.context;
+    if ('comparisonId' in context) {
+      const row = snapshot
+        .select()
+        .from(mergeIntegration)
+        .where(
+          and(
+            eq(mergeIntegration.workspaceId, workspaceId),
+            eq(mergeIntegration.id, context.comparisonId),
+          ),
+        )
+        .get();
+      const comparison = MergeComparisonViewSchema.safeParse(row?.comparison);
+      if (row === undefined || !comparison.success) return unavailable();
+      const { side } = context;
+      const commit = side === 'before' ? row.before : row.after;
+      if (
+        comparison.data.entry.id !== row.id ||
+        comparison.data.entry.revisions.before !== row.before ||
+        comparison.data.entry.revisions.after !== row.after ||
+        (query.context.commit !== undefined && query.context.commit !== commit)
+      )
+        return unavailable();
+      const payload = side === 'before' ? row.beforeMap : row.afterMap?.focused;
+      if (payload == null) return unavailable();
+      const revisionMap = WorkspacePersistenceMapperSqlite.decodeStartingMap(payload);
+      if (
+        revisionMap.workspaceId !== workspaceId ||
+        revisionMap.repositoryId !== workspace.repositoryId ||
+        revisionMap.path !== workspace.selectedPath ||
+        revisionMap.commit !== commit ||
+        !revisionMap.scopes.some(({ id }) => id === query.scopeId)
+      )
+        return unavailable();
+      if (query.kind === 'canvas') {
+        return { map: asMapView(revisionMap, workspace.selectedPath), comparison: comparison.data };
+      }
+      return this.withObservation(revisionMap, workspace, query, false);
+    }
+
+    if (query.kind === 'canvas') return unavailable();
     const revisionMap =
       current?.commit === query.context.commit ? current : readRevision(query.context.commit);
     if (revisionMap === undefined) return { map, observation: { kind: 'unavailable' } };
+    return this.withObservation(
+      revisionMap,
+      workspace,
+      query,
+      revisionMap.commit === workspace.initialRevision,
+    );
+  }
+
+  private readMergeSummary(
+    snapshot: Pick<NarysDatabase, 'select'>,
+    workspaceId: string,
+  ): Pick<WorkspaceReadResult, 'progress' | 'recent'> {
+    const scan = snapshot
+      .select()
+      .from(mergeScan)
+      .where(eq(mergeScan.workspaceId, workspaceId))
+      .get();
+    const receipt = snapshot
+      .select({ sequence: githubDelivery.sequence })
+      .from(githubDelivery)
+      .where(
+        and(
+          eq(githubDelivery.workspaceId, workspaceId),
+          gt(githubDelivery.sequence, scan?.watermark ?? 0),
+        ),
+      )
+      .get();
+    const pending = snapshot
+      .select({
+        failure: mergeIntegration.failure,
+        integration: mergeIntegration.integration,
+        status: mergeIntegration.status,
+      })
+      .from(mergeIntegration)
+      .where(
+        and(
+          eq(mergeIntegration.workspaceId, workspaceId),
+          eq(mergeIntegration.superseded, false),
+          ne(mergeIntegration.status, 'complete'),
+        ),
+      )
+      .orderBy(mergeIntegration.nextAttemptAt)
+      .limit(100)
+      .all();
+    const coarse = alias(mergeIntegration, 'coarse_listing');
+    const activeCoarse = snapshot
+      .select({ id: coarse.id })
+      .from(coarse)
+      .where(
+        and(
+          eq(coarse.workspaceId, workspaceId),
+          eq(coarse.id, sql`json_extract(${mergeIntegration.integration}, '$.replaces')`),
+          eq(coarse.superseded, false),
+        ),
+      );
+    const eligible = snapshot
+      .select({ comparison: mergeIntegration.comparison })
+      .from(mergeIntegration)
+      .where(
+        and(
+          eq(mergeIntegration.workspaceId, workspaceId),
+          eq(mergeIntegration.superseded, false),
+          isNotNull(mergeIntegration.comparison),
+          notExists(activeCoarse),
+        ),
+      )
+      .orderBy(
+        desc(sql`json_extract(${mergeIntegration.integration}, '$.committedAt')`),
+        desc(mergeIntegration.id),
+      )
+      .limit(20)
+      .all();
+    const gaps = pending.flatMap(({ failure, integration }) => {
+      if (failure === null) return [];
+      const label =
+        integration.attribution.kind === 'pull-request'
+          ? `PR #${integration.attribution.number}`
+          : `${integration.revisions.before.slice(0, 8)} → ${integration.revisions.after.slice(0, 8)}`;
+      return [{ label, reason: failure }];
+    });
+    if (scan?.failure != null) gaps.unshift({ label: 'Branch history', reason: scan.failure });
+    return {
+      progress: {
+        checking:
+          receipt !== undefined ||
+          scan?.leaseToken != null ||
+          pending.some(({ status }) => status === 'queued' || status === 'running'),
+        gaps,
+      },
+      recent: eligible.flatMap(({ comparison }) => {
+        const decoded = MergeComparisonViewSchema.safeParse(comparison);
+        return decoded.success ? [decoded.data.entry] : [];
+      }),
+    };
+  }
+
+  private withObservation(
+    revisionMap: StartingMap,
+    workspace: typeof architectureWorkspace.$inferSelect,
+    query: Extract<WorkspaceQuery, { readonly kind: 'observation' }>,
+    requireAreaEvidence: boolean,
+  ): WorkspaceReadResult {
+    const map = asMapView(revisionMap, workspace.selectedPath);
     const observation = revisionMap.observations.find(
       (item) => item.id === query.target.id && item.scopeId === query.scopeId,
     );
-    if (observation === undefined) return { map, observation: { kind: 'unavailable' } };
-    if (observation.status === 'unconfirmed') {
-      const { id, scopeId, title, description, status, uncertainty } = observation;
-      return { map, observation: { id, scopeId, title, description, status, uncertainty } };
-    }
+    if (observation === undefined) return unavailable();
     const evidence = observation.evidence;
+    if (observation.status === 'unconfirmed' && evidence === undefined) return { map, observation };
     const source = RepositoryPath.decode(evidence?.path);
     if (
       evidence === undefined ||
-      evidence.workspaceId !== workspaceId ||
+      evidence.workspaceId !== workspace.id ||
       evidence.scopeId !== query.scopeId ||
       evidence.claimId !== observation.id ||
       evidence.revision !== query.context.commit ||
       source === undefined ||
-      RepositoryPath.decode(workspace.selectedPath)?.contains(source.value) !== true ||
+      (requireAreaEvidence &&
+        RepositoryPath.decode(workspace.selectedPath)?.contains(source.value) !== true) ||
       evidence.url !==
         source.linkToGitHub({
           repositoryUrl: workspace.repositoryUrl,
@@ -156,7 +311,7 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
           endLine: evidence.endLine,
         })
     )
-      return { map, observation: { kind: 'unavailable' } };
+      return unavailable();
     return { map, observation };
   }
 }

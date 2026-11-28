@@ -22,6 +22,13 @@
       "when": 1795890425321,
       "tag": "0002_furry_the_fallen",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1795902699764,
+      "tag": "0003_architecture-merge-review",
+      "breakpoints": true
     }
   ]
 }

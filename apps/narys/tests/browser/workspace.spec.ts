@@ -8,6 +8,8 @@ import {
 } from '../fixtures/flask-json-area';
 
 const appOrigin = 'http://127.0.0.1:4318';
+import { FLASK_JSON_AFTER_REVISION } from '../fixtures/flask-json-comparison';
+
 const controls = 'http://127.0.0.1:4319';
 const workspace = '/api/workspaces/flask-pilot';
 const pathWithoutTrailingSlash = FLASK_JSON_AREA.slice(0, -1);
@@ -56,6 +58,7 @@ test('a maintainer queues setup and a viewer inspects the privately published re
   browser,
   page,
 }) => {
+  test.setTimeout(65_000);
   await test.step('deny unsigned access and bound a signed-in session to provider expiry', async () => {
     await WorkspaceJourney.expectDenied(page.request);
     const context = await browser.newContext({ baseURL: appOrigin });
@@ -229,6 +232,119 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     await expect(signIn).toBeVisible();
     await expect(inspector).toHaveCount(0);
 
+    await WorkspaceJourney.signIn(page, 'viewer');
+  });
+
+  await test.step('review the published Flask comparison and preserve its protected viewport through polling', async () => {
+    await WorkspaceJourney.action(page.request, '/merges/queue');
+    const recent = page.locator('header').getByRole('button', { name: 'Recent merges' });
+    await recent.press('Enter');
+    await expect(page.getByRole('status').getByText('Checking latest merges')).toBeVisible({
+      timeout: 8_000,
+    });
+    await expect(page.getByRole('heading', { name: 'Recent merges' })).toBeFocused();
+    await WorkspaceJourney.action(page.request, '/merges/publish');
+    const merge = page.getByRole('button', { name: /PR #4692/ });
+    await expect(merge).toBeVisible();
+    await expect(page.getByRole('status').getByText('Checking latest merges')).toHaveCount(0);
+    await merge.press('Enter');
+    const panel = page.getByRole('complementary');
+    await expect(
+      panel.getByRole('definition').filter({ hasText: 'DefaultJSONProvider.response()' }),
+    ).toBeVisible();
+    await expect(panel.getByText('Deployment unconfirmed.')).toBeVisible();
+    await expect(panel.getByRole('link', { name: /Read record/ })).toHaveAttribute(
+      'href',
+      'https://github.com/pallets/flask/pull/4692',
+    );
+    const after = panel.getByRole('button', { name: /^After/ });
+    await expect(after).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      page.getByText(FLASK_JSON_AFTER_REVISION.slice(0, 12), { exact: true }),
+    ).toBeVisible();
+    await panel.getByRole('button', { name: /^Before/ }).press('Enter');
+    await expect(page.getByText(FLASK_JSON_REVISION.slice(0, 12), { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Inspect jsonify()', exact: true }),
+    ).toBeVisible();
+    const zoom = page
+      .getByRole('group', { name: 'Canvas tools' })
+      .getByRole('button', { name: 'Zoom in' });
+    const viewport = page.locator('.react-flow__viewport');
+    const beforeZoom = await viewport.evaluate((element) => element.style.transform);
+    await zoom.press('Enter');
+    await expect
+      .poll(() => viewport.evaluate((element) => element.style.transform))
+      .not.toBe(beforeZoom);
+    const zoomed = await viewport.evaluate((element) => element.style.transform);
+    const direct = panel.getByRole('button', { name: 'Inspect implementation' });
+    await direct.focus();
+    await WorkspaceJourney.action(page.request, '/merges/queue-unrelated');
+    await expect(page.getByRole('status').getByText('Checking latest merges')).toBeVisible({
+      timeout: 8_000,
+    });
+    await expect(direct).toBeFocused();
+    expect(await viewport.evaluate((element) => element.style.transform)).toBe(zoomed);
+    await WorkspaceJourney.action(page.request, '/merges/publish');
+    await expect(page.getByRole('status').getByText('Checking latest merges')).toHaveCount(0);
+    await expect(
+      page.getByRole('list', { name: 'Recent architecture merges' }).getByRole('listitem'),
+    ).toHaveCount(1);
+    await expect(panel.getByRole('button', { name: /^Before/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(await viewport.evaluate((element) => element.style.transform)).toBe(zoomed);
+    await expect(direct).toBeFocused();
+
+    await direct.press('Enter');
+    await expect(panel.getByRole('heading')).toBeFocused();
+    await panel.getByRole('button', { name: /^Inspect source at/ }).press('Enter');
+    await expect(panel.getByRole('link')).toHaveAttribute('href', pinnedSource);
+    const pinnedUrl = page.url();
+    const selected = new URL(pinnedUrl).searchParams;
+    expect(selected.get('side')).toBe('before');
+    expect(selected.get('revision')).toBe(FLASK_JSON_REVISION);
+    expect(selected.get('scope')).toBe('root');
+    await page.reload();
+    await panel.getByRole('button', { name: /^Inspect source at/ }).press('Enter');
+    await expect(panel.getByRole('link')).toHaveAttribute('href', pinnedSource);
+    await page.keyboard.press('Escape');
+
+    const relationship = panel.getByRole('button', {
+      name: 'jsonify() → current_app.response_class',
+      exact: true,
+    });
+    await relationship.press('Enter');
+    await panel.getByRole('button', { name: /^Inspect source at/ }).press('Enter');
+    await expect(panel.getByRole('link')).toHaveAttribute('href', pinnedSource);
+    await page.keyboard.press('Escape');
+    await expect(relationship).toBeFocused();
+
+    await panel.getByRole('button', { name: 'Explore on canvas' }).press('Enter');
+    const guided = page.locator('.narys-map [data-map-control]:focus');
+    await expect(guided).toHaveCount(1);
+    await guided.press('Enter');
+    await panel.getByRole('button', { name: /^Inspect source at/ }).press('Enter');
+    await expect(panel.getByRole('link')).toHaveAttribute('href', new RegExp(FLASK_JSON_REVISION));
+    await page.keyboard.press('Escape');
+    await expect(guided).toHaveCount(1);
+    await panel.getByRole('button', { name: 'Close comparison' }).press('Enter');
+    await expect(merge).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(recent).toBeFocused();
+    await expect(page.getByRole('complementary')).toHaveCount(0);
+
+    await page.goto(pinnedUrl);
+    await panel.getByRole('button', { name: /^Inspect source at/ }).press('Enter');
+    await expect(panel.getByRole('link')).toHaveAttribute('href', pinnedSource);
+    await WorkspaceJourney.action(page.request, '/claims/revoke');
+    const denied = await page.request.get(
+      `${workspace}/view?kind=canvas&comparisonId=${selected.get('comparison')}&side=before&commit=${FLASK_JSON_REVISION}&scopeId=root`,
+    );
+    expect(denied.status()).toBe(404);
+    expect(denied.headers()['cache-control']).toContain('no-store');
+    await expect(panel).toHaveCount(0, { timeout: 8_000 });
     await WorkspaceJourney.signIn(page, 'viewer');
   });
 

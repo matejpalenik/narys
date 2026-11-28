@@ -15,6 +15,10 @@ class WorkspaceBoundary {
     .update(`blob ${WorkspaceBoundary.blob.length}\0`)
     .update(WorkspaceBoundary.blob)
     .digest('hex');
+  private static readonly oversized = Buffer.from(
+    '// This test file exceeds the starting-map input limit.\n'.repeat(1_000),
+  );
+  private static readonly oversizedSha = 'b'.repeat(40);
   private static readonly treeSha = 'a'.repeat(40);
   private static readonly repository = 'pallets/flask';
   private static readonly repositoryPath = '/repos/pallets/flask';
@@ -118,7 +122,22 @@ class WorkspaceBoundary {
     if (path === `${base}/git/trees/${this.treeSha}`) {
       return Response.json({
         truncated: false,
-        tree: [{ path: FLASK_JSON_PATH, type: 'blob', sha: this.blobSha, size: this.blob.length }],
+        tree: [
+          {
+            path: 'src/oversized.ts',
+            type: 'blob',
+            sha: this.oversizedSha,
+            size: this.oversized.length,
+          },
+          { path: FLASK_JSON_PATH, type: 'blob', sha: this.blobSha, size: this.blob.length },
+        ],
+      });
+    }
+    if (path === `${base}/git/blobs/${this.oversizedSha}`) {
+      return Response.json({
+        encoding: 'base64',
+        content: this.oversized.toString('base64'),
+        size: this.oversized.length,
       });
     }
     if (path === `${base}/git/blobs/${this.blobSha}`) {

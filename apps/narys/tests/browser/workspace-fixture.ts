@@ -1,3 +1,4 @@
+import { SqliteWorkspaceRoles } from '../../src/feature/architecture/infrastructure/stores/workspace-role-store-sqlite';
 import { spawn } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { writeFileSync, rmSync } from 'node:fs';
@@ -10,10 +11,7 @@ import {
   account,
   session,
 } from '../../src/feature/architecture/infrastructure/access/schema-auth-sqlite';
-import {
-  repositoryAccessVerification,
-  workspaceGrant,
-} from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
+import { repositoryAccessVerification } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 
 const workspaceId = 'flask-pilot';
 
@@ -141,29 +139,27 @@ export class WorkspaceFixture {
     const database = SqliteDatabase.open(this.options.databasePath);
     try {
       const accountId = action === 'revoke-maintainer' ? '401' : '402';
+      if (action !== 'expire') {
+        const result = new SqliteWorkspaceRoles(database.db).change({
+          workspaceId,
+          githubAccountId: accountId,
+          role: action === 'restore' ? 'viewer' : 'none',
+        });
+        if (result !== 'saved') throw new Error(`Could not change the fixture role: ${result}.`);
+        return;
+      }
       const linked = database.db
         .select({ userId: account.userId })
         .from(account)
         .where(eq(account.accountId, accountId))
         .get();
       if (linked === undefined)
-        throw new Error('Sign in to the fixture account before changing access.');
-      const grant = { workspaceId, userId: linked.userId };
-      if (action === 'restore') {
-        database.db
-          .insert(workspaceGrant)
-          .values({ ...grant, role: 'viewer', createdAt: Date.now() })
-          .onConflictDoNothing()
-          .run();
-      } else if (action === 'expire') {
-        database.db
-          .update(session)
-          .set({ expiresAt: new Date(Date.now() - 1000) })
-          .where(eq(session.userId, linked.userId))
-          .run();
-      } else {
-        database.db.delete(workspaceGrant).where(eq(workspaceGrant.userId, linked.userId)).run();
-      }
+        throw new Error('Sign in to the fixture account before expiring access.');
+      database.db
+        .update(session)
+        .set({ expiresAt: new Date(Date.now() - 1000) })
+        .where(eq(session.userId, linked.userId))
+        .run();
     } finally {
       database.close();
     }

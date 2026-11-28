@@ -1,6 +1,5 @@
 import 'server-only';
 
-import { resolve } from 'node:path';
 import { Environment, type AppEnvironment } from '@/config/environment';
 import { WorkspaceAccess } from '../../application/workspace-access';
 import { WorkspaceCommands } from '../../application/workspace-commands';
@@ -41,7 +40,7 @@ export async function createWorkspaceRequestServices(
   headers: Headers,
 ): Promise<WorkspaceRequestServices> {
   const environment = Environment.parse(process.env);
-  const path = resolve(process.cwd(), environment.DATABASE_PATH);
+  const path = environment.DATABASE_PATH;
   if (cached === undefined || cached.path !== path) {
     cached?.database.close();
     const database = SqliteDatabase.open(path);
@@ -91,7 +90,6 @@ export async function createWorkspaceRequestServices(
     commands: new WorkspaceCommands({ access, workspaces, publicationWriter: writer, repository }),
     queries: new WorkspaceQueries({
       access,
-      workspaces,
       readPort: new SqliteWorkspaceReadAdapter(database.db),
     }),
   };

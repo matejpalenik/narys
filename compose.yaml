@@ -15,9 +15,12 @@ x-narys-settings: &narys-settings
   GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?Set GITHUB_CLIENT_ID}
   GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?Set GITHUB_CLIENT_SECRET}
 
-x-narys-installation: &narys-installation
+x-narys-workspace: &narys-workspace
   NARYS_WORKSPACE_ID: ${NARYS_WORKSPACE_ID:-narys-private}
   NARYS_REPOSITORY_ID: ${NARYS_REPOSITORY_ID:?Set NARYS_REPOSITORY_ID}
+  # Worker credentials are supplied to the analysis service below.
+
+x-narys-installation: &narys-installation
   GITHUB_APP_ID: ${GITHUB_APP_ID:?Set GITHUB_APP_ID}
   GITHUB_INSTALLATION_ID: ${GITHUB_INSTALLATION_ID:?Set GITHUB_INSTALLATION_ID}
   GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:?Set GITHUB_APP_PRIVATE_KEY}
@@ -34,7 +37,7 @@ services:
       migrate:
         condition: service_completed_successfully
     environment:
-      <<: [*narys-settings, *narys-installation]
+      <<: [*narys-settings, *narys-workspace]
       NARYS_BOOTSTRAP_GITHUB_IDS: ${NARYS_BOOTSTRAP_GITHUB_IDS:-}
     ports:
       - '127.0.0.1:${NARYS_WEB_PORT:-3000}:3000'
@@ -45,7 +48,7 @@ services:
       migrate:
         condition: service_completed_successfully
     environment:
-      <<: *narys-installation
+      <<: [*narys-workspace, *narys-installation]
       DATABASE_PATH: /data/narys.sqlite
       NARYS_MODEL_PROVIDER: ${NARYS_MODEL_PROVIDER:?Set NARYS_MODEL_PROVIDER}
       NARYS_MODEL_NAME: ${NARYS_MODEL_NAME:?Set NARYS_MODEL_NAME}

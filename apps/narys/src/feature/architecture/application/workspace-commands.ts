@@ -1,3 +1,4 @@
+import { StartingMapModelInput } from './candidate-contract';
 import { ArchitectureWorkspace } from '../domain/architecture-workspace';
 import { RepositoryPath } from '../domain/identity';
 import type { WorkspacePublicationWriter } from './workspace-ports';
@@ -68,6 +69,15 @@ export class WorkspaceCommands {
         path: path.value,
         signal: input.signal,
       });
+      if (
+        StartingMapModelInput.encode({
+          path: path.value,
+          revision: area.revision,
+          files: area.files,
+        }) === undefined
+      )
+        return { kind: 'invalid-path' };
+
       const aggregate = ArchitectureWorkspace.configure({
         id: input.workspaceId,
         repositoryId: area.repository.id,

@@ -12,16 +12,16 @@ The Vitest harness exercises real application authorization and persistence agai
 
 | Check                                                               | Relevant code                                                                             |
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Session and current role before protected reads                     | `WorkspaceQueries.read`, `WorkspaceAccess.authorize` and `BetterAuthWorkspaceAccessStore` |
+| Session and current role before and within the SQLite read snapshot | `WorkspaceQueries.read`, `WorkspaceAccess.authorize` and `BetterAuthWorkspaceAccessStore` |
 | Requested workspace and revision isolate the publication            | Workspace view route and `SqliteWorkspaceReadAdapter.read`                                |
 | Stored evidence must match the workspace, scope, claim and revision | `SqliteWorkspaceReadAdapter.read` and `WorkspacePersistenceMapperSqlite`                  |
 | Report an unconfirmed observation without source                    | `SqliteWorkspaceReadAdapter.read` and the browser evidence inspector                      |
 
 ## Results
 
-The correct context returned the expected excerpt. Changed contexts and mismatched stored evidence returned unavailable. Expired sessions and revoked roles were denied, including a formerly authorized bootstrap maintainer with a warm repository check. The browser journey verified an exact revision-pinned link, checked that the retained excerpt matches the unmodified upstream file, and exercised current access at the HTTP boundary.
+The correct context returned the expected excerpt. The harness covers all 16 combinations of matching or mismatching workspace, scope, claim and revision. Mismatched stored evidence also returned unavailable. Expired sessions and revoked roles were denied, including a formerly authorized bootstrap maintainer with a warm repository check. The browser journey verified an exact revision-pinned link, checked that the retained excerpt matches the unmodified upstream file, and exercised current access at the HTTP boundary.
 
-Isolated changes that removed the publication revision predicate or current-role rejection caused the targeted property checks to fail. The delivered code passed the unchanged checks.
+Isolated changes that removed the publication revision predicate or current-role rejection caused the targeted property checks to fail. The delivered code passed the unchanged checks. A separate assertion covers revocation between authorization and the SQLite snapshot.
 
 ## Limits and maintenance
 

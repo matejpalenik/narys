@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RepositoryPath } from '../../domain/identity';
 import type { GitHubUserAccess, RepositoryAccessResult } from '../../application/workspace-access';
 import type {
   ReadRepositoryAt,
@@ -140,7 +141,8 @@ export class GitHubRepositoryReader implements RepositoryReader {
     token: string,
     signal: AbortSignal,
   ): Promise<readonly RepositoryReadFile[]> {
-    const normalized = selectedPath.endsWith('/') ? selectedPath.slice(0, -1) : selectedPath;
+    const area = RepositoryPath.decode(selectedPath);
+    if (area === undefined) throw new Error('The selected repository path is invalid.');
     const tree = await this.getJson(
       `${repositoryUrl(repositoryId)}/git/trees/${encodeURIComponent(treeSha)}?recursive=1`,
       token,
@@ -151,9 +153,7 @@ export class GitHubRepositoryReader implements RepositoryReader {
     const sourceFiles = tree.tree
       .filter(
         (entry) =>
-          entry.type === 'blob' &&
-          isSupportedSource(entry.path) &&
-          isWithinArea(normalized, entry.path),
+          entry.type === 'blob' && isSupportedSource(entry.path) && area.contains(entry.path),
       )
       .sort((left, right) => left.path.localeCompare(right.path));
     if (sourceFiles.length === 0 || sourceFiles.length > maxFiles)
@@ -219,8 +219,4 @@ function githubHeaders(token: string): HeadersInit {
 
 function isSupportedSource(path: string): boolean {
   return /\.(?:py|ts|tsx)$/.test(path);
-}
-
-function isWithinArea(selectedPath: string, sourcePath: string): boolean {
-  return sourcePath === selectedPath || sourcePath.startsWith(`${selectedPath}/`);
 }

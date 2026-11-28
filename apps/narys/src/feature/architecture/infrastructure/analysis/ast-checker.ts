@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Language, Parser, type Node, type Tree } from 'web-tree-sitter';
+import { RepositoryPath } from '../../domain/identity';
 import type { Observation } from '../../domain/observations';
 import type { RepositoryReadFile } from '../../application/repository-reader';
 import type { SourceCheckResult, SourceChecks } from '../../application/analysis-worker';
@@ -32,6 +34,27 @@ function loadLanguages() {
   return languages;
 }
 
+const pythonBoundaries = new Set(['function_definition', 'lambda', 'class_definition']);
+const typeScriptBoundaries = new Set([
+  'function_declaration',
+  'generator_function_declaration',
+  'method_definition',
+  'function_expression',
+  'generator_function',
+  'arrow_function',
+  'class_declaration',
+  'class',
+]);
+
+/** Finds the closest callable or class body that owns the syntax of a call. */
+function callOwner(call: Node, boundaries: ReadonlySet<string>): Node | null {
+  for (let parent = call.parent; parent !== null; parent = parent.parent) {
+    if (boundaries.has(parent.type)) return parent;
+  }
+  return null;
+}
+
+/** Checks a direct syntactic call without treating nested callable bodies as their parent's code. */
 function hasExpectedCall(
   root: Node,
   language: 'python' | 'typescript',
@@ -39,23 +62,21 @@ function hasExpectedCall(
   calleeName: string,
   line: number,
 ): boolean {
-  const functionTypes =
-    language === 'python' ? ['function_definition'] : ['function_declaration', 'method_definition'];
-  const callType = language === 'python' ? 'call' : 'call_expression';
-  return root.descendantsOfType(functionTypes).some((fn) => {
-    if (fn.childForFieldName('name')?.text !== functionName) return false;
-    return fn.descendantsOfType(callType).some((call) => {
-      const callee = call.childForFieldName('function') ?? call.childForFieldName('expression');
-      return call.startPosition.row + 1 === line && callee?.text === calleeName;
-    });
+  const python = language === 'python';
+  const boundaries = python ? pythonBoundaries : typeScriptBoundaries;
+  const callType = python ? 'call' : 'call_expression';
+  return root.descendantsOfType(callType).some((call) => {
+    if (
+      call.startPosition.row + 1 !== line ||
+      call.childForFieldName('function')?.text !== calleeName
+    )
+      return false;
+    const owner = callOwner(call, boundaries);
+    const declaredFunction = python
+      ? owner?.type === 'function_definition'
+      : owner?.type === 'function_declaration' || owner?.type === 'method_definition';
+    return declaredFunction && owner?.childForFieldName('name')?.text === functionName;
   });
-}
-
-function areaContains(selectedPath: string, sourcePath: string): boolean {
-  const normalized = selectedPath.replace(/\/$/, '');
-  return selectedPath.endsWith('/')
-    ? sourcePath.startsWith(`${normalized}/`)
-    : sourcePath === normalized;
 }
 
 function unconfirmed(candidate: Candidate, reason: string): SourceCheckResult {
@@ -104,13 +125,15 @@ export class AstSourceChecker implements SourceChecks {
     );
     const file = input.files.find((item) => item.path === candidate.source?.path);
     const source = candidate.source;
+    const sourcePath = RepositoryPath.decode(source.path);
     const lines = file?.content.split('\n');
     const validSource =
       input.files.length <= maxFiles &&
       totalBytes <= maxTotalBytes &&
       file !== undefined &&
       Buffer.byteLength(file.content) <= maxFileBytes &&
-      areaContains(input.selectedPath, source.path) &&
+      sourcePath !== undefined &&
+      RepositoryPath.decode(input.selectedPath)?.contains(sourcePath.value) === true &&
       source.startLine <= source.endLine &&
       source.endLine - source.startLine < 40 &&
       lines !== undefined &&
@@ -119,7 +142,7 @@ export class AstSourceChecker implements SourceChecks {
       source.expectedCalls.every(
         (expected) => expected.line >= source.startLine && expected.line <= source.endLine,
       );
-    if (!validSource || file === undefined || lines === undefined) {
+    if (!validSource || file === undefined || lines === undefined || sourcePath === undefined) {
       return unconfirmed(
         candidate,
         'The candidate source is outside the selected area or exceeds the bounded check.',
@@ -180,7 +203,12 @@ export class AstSourceChecker implements SourceChecks {
         startLine: source.startLine,
         endLine: source.endLine,
         excerpt,
-        url: `${input.repository.url}/blob/${input.revision}/${source.path}#L${source.startLine}-L${source.endLine}`,
+        url: sourcePath.linkToGitHub({
+          repositoryUrl: input.repository.url,
+          revision: input.revision,
+          startLine: source.startLine,
+          endLine: source.endLine,
+        }),
       });
       const checkedCalls = source.expectedCalls.map(
         (call) => `${call.functionName}() calls ${call.callee} at line ${call.line}`,
@@ -219,9 +247,10 @@ export class AstSourceChecker implements SourceChecks {
         kind: string;
         evidenceClaimId: string;
       }[];
+      const fileKey = createHash('sha256').update(source.path).digest('hex').slice(0, 16);
       for (const call of source.expectedCalls) {
-        const functionElementId = `function-${call.functionName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-        const calleeElementId = `symbol-${call.callee.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+        const functionElementId = `function-${fileKey}-${call.functionName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+        const calleeElementId = `symbol-${fileKey}-${call.callee.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
         elements.set(functionElementId, {
           id: functionElementId,
           scopeId: 'root',

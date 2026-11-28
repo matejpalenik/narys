@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, lte, or, sql } from 'drizzle-orm';
+import { analysisAttemptTimeoutMs } from '../../application/analysis-worker';
 import type { AnalysisJobs, AnalysisLease, JobFailure } from '../../application/workspace-ports';
 import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
 import { analysisJob } from '../adapters/sqlite/schema-sqlite';
 
-const leaseDurationMs = 30_000;
+/** Leaves a short commit window after the worker's network and analysis deadline. */
+export const leaseDurationMs = analysisAttemptTimeoutMs + 10_000;
 
 /** Persists setup work and claims due jobs with a compare-and-swap lease. */
 export class SqliteAnalysisJobs implements AnalysisJobs {
@@ -84,6 +86,7 @@ export class SqliteAnalysisJobs implements AnalysisJobs {
           eq(analysisJob.workspaceId, input.lease.workspaceId),
           eq(analysisJob.status, 'running'),
           eq(analysisJob.leaseToken, input.lease.token),
+          gt(analysisJob.leaseExpiresAt, Date.now()),
         ),
       )
       .run();

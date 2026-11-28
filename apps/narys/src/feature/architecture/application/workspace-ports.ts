@@ -43,6 +43,7 @@ export interface AnalysisJobs {
   }): 'recorded' | 'lease-lost';
 }
 
+/** Binds the proposed starting map to the current durable version and worker lease. */
 export interface CommitWorkspacePublication {
   readonly transition: StartingMap;
   readonly expectedVersion: number;
@@ -66,9 +67,14 @@ export interface AnalysisReadPort {
   loadWorkspace(lease: AnalysisLease): AnalysisContext | undefined;
 }
 
+/** Carries the authorized scope and the exact requested view into the SQLite read snapshot. */
+export interface ReadAuthorizedWorkspaceView {
+  readonly access: AccessGrant;
+  readonly query: WorkspaceQuery;
+}
+
+/** Resolves private projections only while the local session and role remain valid. */
 export interface WorkspaceReadPort {
-  read(input: {
-    readonly workspaceId: string;
-    readonly query: WorkspaceQuery;
-  }): WorkspaceReadResult;
+  repositoryForAccess(workspaceId: string): string | undefined;
+  read(input: ReadAuthorizedWorkspaceView): WorkspaceReadResult | undefined;
 }

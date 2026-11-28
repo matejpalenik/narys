@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { count, eq } from 'drizzle-orm';
 import { SqliteDatabase } from '../../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
 import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/migrations/migrate-sqlite';
@@ -10,19 +11,36 @@ import { SqliteWorkspacePublicationWriter } from '../../src/feature/architecture
 import { SqliteWorkspaceReadAdapter } from '../../src/feature/architecture/infrastructure/adapters/sqlite/read-adapter-sqlite';
 import { SqliteWorkspaceRepository } from '../../src/feature/architecture/infrastructure/repositories/workspace-repository-sqlite';
 import { SqliteAnalysisReadAdapter } from '../../src/feature/architecture/infrastructure/adapters/sqlite/analysis-read-adapter-sqlite';
-import { architecturePublication } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
+import {
+  session,
+  user,
+} from '../../src/feature/architecture/infrastructure/access/schema-auth-sqlite';
+import type { NarysDatabase } from '../../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import {
+  architecturePublication,
+  workspaceGrant,
+} from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
+import { TanStackAiAdapter } from '../../src/feature/architecture/infrastructure/inference/tanstack-ai-adapter';
+import { CandidateStartingMapSchema } from '../../src/feature/architecture/application/candidate-contract';
 import { AnalysisWorker } from '../../src/feature/architecture/application/analysis-worker';
 import { WorkspaceCommands } from '../../src/feature/architecture/application/workspace-commands';
 import { WorkspaceQueries } from '../../src/feature/architecture/application/workspace-queries';
 import {
   createFlaskJsonAreaFixture,
   FLASK_JSON_AREA,
+  FLASK_JSON_PATH,
   FLASK_JSON_REVISION,
 } from '../fixtures/flask-json-area';
+
+const flaskFileId = createHash('sha256').update(FLASK_JSON_PATH).digest('hex').slice(0, 16);
+const jsonifyId = `function-${flaskFileId}-jsonify`;
+const responseClassId = `symbol-${flaskFileId}-current-app-response-class`;
+const dumpsId = `symbol-${flaskFileId}-dumps`;
 
 const directories: string[] = [];
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const directory of directories.splice(0)) {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -59,7 +77,6 @@ describe('private starting-map publication', () => {
       });
       const queries = new WorkspaceQueries({
         access,
-        workspaces,
         readPort: new SqliteWorkspaceReadAdapter(database.db),
       });
 
@@ -94,6 +111,8 @@ describe('private starting-map publication', () => {
           signal: new AbortController().signal,
         }),
       ).resolves.toEqual({ kind: 'already-configured' });
+      access.persistSession(database.db, 'maintainer-session');
+      access.persistSession(database.db, 'viewer-session');
       await expect(
         queries.read({
           sessionId: 'viewer-session',
@@ -126,19 +145,19 @@ describe('private starting-map publication', () => {
           scopes: [{ id: 'root', parentId: null, label: FLASK_JSON_AREA }],
           elements: [
             {
-              id: 'function-jsonify',
+              id: jsonifyId,
               scopeId: 'root',
               name: 'jsonify()',
               evidenceClaimId: 'flask-jsonify-response',
             },
             {
-              id: 'symbol-current-app-response-class',
+              id: responseClassId,
               scopeId: 'root',
               name: 'current_app.response_class',
               evidenceClaimId: 'flask-jsonify-response',
             },
             {
-              id: 'symbol-dumps',
+              id: dumpsId,
               scopeId: 'root',
               name: 'dumps',
               evidenceClaimId: 'flask-jsonify-response',
@@ -146,16 +165,16 @@ describe('private starting-map publication', () => {
           ],
           relationships: [
             {
-              id: 'call-function-jsonify-symbol-current-app-response-class',
-              sourceElementId: 'function-jsonify',
-              targetElementId: 'symbol-current-app-response-class',
+              id: `call-${jsonifyId}-${responseClassId}`,
+              sourceElementId: jsonifyId,
+              targetElementId: responseClassId,
               kind: 'calls',
               evidenceClaimId: 'flask-jsonify-response',
             },
             {
-              id: 'call-function-jsonify-symbol-dumps',
-              sourceElementId: 'function-jsonify',
-              targetElementId: 'symbol-dumps',
+              id: `call-${jsonifyId}-${dumpsId}`,
+              sourceElementId: jsonifyId,
+              targetElementId: dumpsId,
               kind: 'calls',
               evidenceClaimId: 'flask-jsonify-response',
             },
@@ -216,7 +235,7 @@ describe('private starting-map publication', () => {
     }
   });
 
-  it('keeps a failed analysis queued and publishes one complete result after retry', async () => {
+  it('retries only the configured local provider and publishes one map with shared nodes', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'narys-starting-map-retry-'));
     directories.push(directory);
     const databasePath = join(directory, 'narys.sqlite');
@@ -225,7 +244,50 @@ describe('private starting-map publication', () => {
 
     try {
       const access = new FixtureWorkspaceAccess();
-      const fixture = createFlaskJsonAreaFixture({ failFirstModelCall: true });
+      const fixture = createFlaskJsonAreaFixture();
+      const proposal = CandidateStartingMapSchema.parse(
+        await fixture.model.propose({
+          path: FLASK_JSON_AREA,
+          revision: FLASK_JSON_REVISION,
+          files: [],
+          signal: new AbortController().signal,
+        }),
+      );
+      const supports = proposal.observations.flatMap((candidate) => {
+        const source = candidate.source;
+        if (source === null) return [candidate];
+        return source.expectedCalls.map((call, index) => ({
+          ...candidate,
+          id: candidate.id + '-' + index,
+          source: { ...source, expectedCalls: [call] },
+        }));
+      });
+      const destinations: string[] = [];
+      const transport: typeof fetch = (input, init) => {
+        const request = new Request(input, init);
+        destinations.push(request.url);
+        if (destinations.length === 1) return Promise.reject(new Error('Fixture Ollama offline.'));
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              model: 'narys-test-model',
+              message: { role: 'assistant', content: JSON.stringify({ observations: supports }) },
+              done: true,
+            }) + '\n',
+          ),
+        );
+      };
+      vi.stubEnv('OPENAI_API_KEY', 'test-only-openai');
+      vi.stubEnv('ANTHROPIC_API_KEY', 'test-only-anthropic');
+      const model = new TanStackAiAdapter(
+        {
+          provider: 'ollama',
+          baseUrl: 'http://127.0.0.1:11434',
+          model: 'narys-test-model',
+          maxOutputTokens: 8000,
+        },
+        transport,
+      );
       const workspaces = new SqliteWorkspaceRepository(database.db);
       const writer = new SqliteWorkspacePublicationWriter(database.db);
       const jobs = new SqliteAnalysisJobs(database.db);
@@ -241,7 +303,7 @@ describe('private starting-map publication', () => {
         publicationWriter: writer,
         jobs,
         repository: fixture.repository,
-        model: fixture.model,
+        model,
         sourceChecks: fixture.sourceChecks,
       });
 
@@ -252,17 +314,23 @@ describe('private starting-map publication', () => {
         path: FLASK_JSON_AREA,
         signal: new AbortController().signal,
       });
+      access.persistSession(database.db, 'maintainer-session');
       await expect(
         worker.runDueWork({ now: Date.now(), signal: new AbortController().signal }),
       ).resolves.toEqual({
         kind: 'processed',
       });
-      expect(
-        new SqliteWorkspaceReadAdapter(database.db).read({
+      const queries = new WorkspaceQueries({
+        access,
+        readPort: new SqliteWorkspaceReadAdapter(database.db),
+      });
+      await expect(
+        queries.read({
+          sessionId: 'maintainer-session',
           workspaceId: 'narys-private',
           query: { kind: 'summary' },
         }),
-      ).toMatchObject({ map: { status: 'building' } });
+      ).resolves.toMatchObject({ map: { status: 'building' } });
       await expect(
         worker.runDueWork({ now: Date.now() + 60_000, signal: new AbortController().signal }),
       ).resolves.toEqual({
@@ -273,6 +341,27 @@ describe('private starting-map publication', () => {
       ).resolves.toEqual({
         kind: 'idle',
       });
+      await expect(
+        queries.read({
+          sessionId: 'maintainer-session',
+          workspaceId: 'narys-private',
+          query: { kind: 'summary' },
+        }),
+      ).resolves.toMatchObject({
+        map: {
+          status: 'published',
+          relationships: [
+            expect.objectContaining({ evidenceClaimId: 'flask-jsonify-response-0' }),
+            expect.objectContaining({ evidenceClaimId: 'flask-jsonify-response-1' }),
+          ],
+        },
+      });
+      const current = workspaces.load('narys-private')?.aggregate.currentMap;
+      expect(current?.elements.filter((element) => element.name === 'jsonify()')).toHaveLength(1);
+      expect(destinations).toEqual([
+        'http://127.0.0.1:11434/api/chat',
+        'http://127.0.0.1:11434/api/chat',
+      ]);
       const publicationCount = database.db
         .select({ value: count() })
         .from(architecturePublication)
@@ -315,6 +404,35 @@ class FixtureWorkspaceAccess {
         repositoryVerifiedAt: Date.now(),
       },
     });
+  }
+
+  persistSession(database: NarysDatabase, id: string): void {
+    const now = Date.now();
+    database
+      .insert(user)
+      .values({ id, name: id, email: id + '@example.test' })
+      .run();
+    database
+      .insert(session)
+      .values({
+        id,
+        userId: id,
+        token: id,
+        expiresAt: new Date(now + 60_000),
+        updatedAt: new Date(now),
+      })
+      .run();
+    if (id === 'viewer-session') {
+      database
+        .insert(workspaceGrant)
+        .values({
+          workspaceId: 'narys-private',
+          userId: id,
+          role: 'viewer',
+          createdAt: now,
+        })
+        .run();
+    }
   }
 
   revoke(sessionId: string): void {

@@ -20,3 +20,15 @@ docker compose --env-file apps/narys/.env.local up --build
 Open [Narys](http://localhost:3000), sign in, and select a file or folder in the repository. The worker continues after you close the browser. Reopen the workspace to inspect the revision, source-supported relationships, and unconfirmed observations.
 
 Use `docker compose --env-file apps/narys/.env.local logs worker` to check whether the worker is running. Keep the local SQLite volume when restarting the services.
+
+## Assign workspace access
+
+After the map is configured, ask a teammate to sign in once with GitHub. Record their numeric GitHub account ID. They must also have GitHub access to the connected repository.
+
+From the repository root, assign the viewer role with the actual account ID:
+
+```bash
+docker compose --env-file apps/narys/.env.local exec web pnpm --filter @narys/app workspace:role viewer 12345
+```
+
+Use `maintainer` to grant that role or `none` to withdraw the role. A signed-in user can reload after a role changes.

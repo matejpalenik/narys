@@ -34,8 +34,10 @@ import {
   workspaceGrant,
 } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/migrations/migrate-sqlite';
-import { SqliteWorkspaceRepository } from '../../src/feature/architecture/infrastructure/repositories/workspace-repository-sqlite';
-import { SqliteAnalysisJobs } from '../../src/feature/architecture/infrastructure/stores/job-store-sqlite';
+import {
+  leaseDurationMs,
+  SqliteAnalysisJobs,
+} from '../../src/feature/architecture/infrastructure/stores/job-store-sqlite';
 import { SqliteWorkspacePublicationWriter } from '../../src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite';
 import { StarterSettings } from '../fixtures/starter-settings';
 
@@ -50,7 +52,7 @@ const userId = 'fixture-user';
 const sessionId = 'fixture-session';
 const githubAccountId = '10001';
 const now = 1_800_000_000_000;
-const leaseDuration = 30_000;
+
 const evidence: SourceEvidence = {
   workspaceId,
   scopeId: 'root',
@@ -86,7 +88,7 @@ function configure(database: NarysDatabase, id = workspaceId): StartingMap {
       userId,
       bootstrapMaintainer: true,
       role: WorkspaceRole.maintainer,
-      sessionExpiresAt: now + 120_000,
+      sessionExpiresAt: now + 300_000,
       repositoryVerifiedAt: now,
     },
   });
@@ -167,7 +169,7 @@ function signedInQueries(
       id: sessionId,
       userId,
       token: 'fixture-token',
-      expiresAt: new Date(now + 120_000),
+      expiresAt: new Date(now + 300_000),
       updatedAt: new Date(now),
     })
     .run();
@@ -200,7 +202,6 @@ function signedInQueries(
       bootstrapGitHubIds: new Set(bootstrap ? [githubAccountId] : []),
       now: Date.now,
     }),
-    workspaces: new SqliteWorkspaceRepository(database),
     readPort: new SqliteWorkspaceReadAdapter(database),
   });
 }
@@ -244,26 +245,36 @@ describe('PROP-001 revision-bound disclosure', () => {
       }),
     ).toBe('saved');
     const queries = signedInQueries(db, databasePath);
-    const request = { sessionId, workspaceId, query: observationQuery };
-    await expect(queries.read(request)).resolves.toMatchObject({
-      kind: 'workspace',
-      observation: { evidence },
-    });
-    await expect(
-      queries.read({ ...request, workspaceId: otherWorkspaceId }),
-    ).resolves.toMatchObject({
-      kind: 'workspace',
-      observation: { kind: 'unavailable' },
-    });
-    for (const query of [
-      { ...observationQuery, scopeId: 'other-scope' },
-      { ...observationQuery, target: { ...observationQuery.target, id: 'other-claim' } },
-      { ...observationQuery, context: { ...observationQuery.context, commit: otherRevision } },
-    ]) {
-      await expect(queries.read({ ...request, query })).resolves.toMatchObject({
-        kind: 'workspace',
-        observation: { kind: 'unavailable' },
-      });
+    for (const wrongWorkspace of [false, true]) {
+      for (const wrongScope of [false, true]) {
+        for (const wrongClaim of [false, true]) {
+          for (const wrongRevision of [false, true]) {
+            const result = await queries.read({
+              sessionId,
+              workspaceId: wrongWorkspace ? otherWorkspaceId : workspaceId,
+              query: {
+                ...observationQuery,
+                scopeId: wrongScope ? 'other-scope' : observationQuery.scopeId,
+                target: {
+                  ...observationQuery.target,
+                  id: wrongClaim ? 'other-claim' : observationQuery.target.id,
+                },
+                context: {
+                  ...observationQuery.context,
+                  commit: wrongRevision ? otherRevision : revision,
+                },
+              },
+            });
+            expect(result).toMatchObject({
+              kind: 'workspace',
+              observation:
+                wrongWorkspace || wrongScope || wrongClaim || wrongRevision
+                  ? { kind: 'unavailable' }
+                  : { evidence },
+            });
+          }
+        }
+      }
     }
   });
 
@@ -331,6 +342,39 @@ describe('PROP-001 revision-bound disclosure', () => {
     },
   );
 
+  it('rechecks the local role in the same snapshot used to read protected source', async () => {
+    const { db } = connection;
+    const transition = configure(db);
+    expect(
+      new SqliteWorkspacePublicationWriter(db).commitPublication({
+        transition,
+        expectedVersion: 1,
+        lease: lease(db),
+      }),
+    ).toBe('saved');
+    await expect(
+      signedInQueries(db, databasePath).read({
+        sessionId,
+        workspaceId,
+        query: observationQuery,
+      }),
+    ).resolves.toMatchObject({ observation: { evidence } });
+
+    const read = new SqliteWorkspaceReadAdapter(db);
+    const authorized = {
+      workspaceId,
+      repositoryId,
+      sessionId,
+      userId,
+      role: WorkspaceRole.maintainer,
+      bootstrapMaintainer: false,
+      sessionExpiresAt: now + 300_000,
+      repositoryVerifiedAt: now,
+    };
+    db.delete(workspaceGrant).where(eq(workspaceGrant.workspaceId, workspaceId)).run();
+    expect(read.read({ access: authorized, query: observationQuery })).toBeUndefined();
+  });
+
   it('denies an expired session while the repository check is still fresh', async () => {
     const { db } = connection;
     configure(db);
@@ -351,7 +395,7 @@ describe('PROP-002 atomic starting publication', () => {
     const transition = configure(db);
     const oldLease = lease(db);
     const writer = new SqliteWorkspacePublicationWriter(db);
-    vi.setSystemTime(now + leaseDuration);
+    vi.setSystemTime(now + leaseDurationMs);
 
     const expired = publicationState(db);
     expect(writer.commitPublication({ transition, expectedVersion: 1, lease: oldLease })).toBe(
@@ -409,6 +453,7 @@ describe('PROP-002 atomic starting publication', () => {
   it('rolls back staged evidence and the map pointer before job completion, then recovers once after reopening', () => {
     const { db } = connection;
     const transition = configure(db);
+    signedInQueries(db, databasePath);
     const activeLease = lease(db);
     const initial = publicationState(db);
     db.run(
@@ -441,13 +486,23 @@ describe('PROP-002 atomic starting publication', () => {
     const reopened = connection.db;
     expect(publicationState(reopened)).toEqual(initial);
     const read = new SqliteWorkspaceReadAdapter(reopened);
-    expect(read.read({ workspaceId, query: observationQuery })).toMatchObject({
+    const access = {
+      workspaceId,
+      repositoryId,
+      sessionId,
+      userId,
+      role: WorkspaceRole.maintainer,
+      bootstrapMaintainer: false,
+      sessionExpiresAt: now + 300_000,
+      repositoryVerifiedAt: now,
+    };
+    expect(read.read({ access, query: observationQuery })).toMatchObject({
       map: { status: 'building' },
       observation: { kind: 'unavailable' },
     });
 
     reopened.run(sql.raw('DROP TRIGGER interrupt_starting_publication'));
-    vi.setSystemTime(now + leaseDuration);
+    vi.setSystemTime(now + leaseDurationMs);
     const recoveryLease = lease(reopened);
     const writer = new SqliteWorkspacePublicationWriter(reopened);
     expect(writer.commitPublication({ transition, expectedVersion: 1, lease: recoveryLease })).toBe(
@@ -460,7 +515,12 @@ describe('PROP-002 atomic starting publication', () => {
       { status: 'complete', leaseToken: null, leaseExpiresAt: null },
     ]);
     expect(completed.workspaces).toMatchObject([{ currentRevision: revision, version: 2 }]);
-    expect(read.read({ workspaceId, query: observationQuery })).toMatchObject({
+    expect(
+      read.read({
+        access: { ...access, repositoryVerifiedAt: Date.now() },
+        query: observationQuery,
+      }),
+    ).toMatchObject({
       map: { status: 'published', commit: revision },
       observation: { evidence },
     });

@@ -1,7 +1,8 @@
 import type { WorkspaceAccessPort } from './workspace-access';
-import type { WorkspaceRepository, WorkspaceReadPort } from './workspace-ports';
+import type { WorkspaceReadPort } from './workspace-ports';
 import type { ObservationView, WorkspaceMapView, WorkspaceQuery } from '../view-contract';
 
+/** Selects the workspace and view to resolve for the current request session. */
 export interface ReadWorkspaceQuery {
   readonly sessionId: string | null;
   readonly workspaceId: string;
@@ -23,15 +24,14 @@ export class WorkspaceQueries {
   constructor(
     private readonly deps: {
       readonly access: WorkspaceAccessPort;
-      readonly workspaces: WorkspaceRepository;
       readonly readPort: WorkspaceReadPort;
     },
   ) {}
 
   /** Resolves the workspace's repository identity before authorizing its protected read. */
   async read(input: ReadWorkspaceQuery): Promise<WorkspaceQueryResult> {
-    const loaded = this.deps.workspaces.load(input.workspaceId);
-    const repositoryId = loaded?.aggregate.state.repositoryId ?? input.repositoryId;
+    const repositoryId =
+      this.deps.readPort.repositoryForAccess(input.workspaceId) ?? input.repositoryId;
     const access = await this.deps.access.authorize({
       sessionId: input.sessionId,
       workspaceId: input.workspaceId,
@@ -40,7 +40,7 @@ export class WorkspaceQueries {
       signal: input.signal ?? new AbortController().signal,
     });
     if (access.kind !== 'allow') return { kind: 'denied' };
-    const result = this.deps.readPort.read({ workspaceId: input.workspaceId, query: input.query });
-    return { kind: 'workspace', ...result };
+    const result = this.deps.readPort.read({ access: access.grant, query: input.query });
+    return result === undefined ? { kind: 'denied' } : { kind: 'workspace', ...result };
   }
 }

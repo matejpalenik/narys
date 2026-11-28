@@ -10,6 +10,7 @@ import {
 const appOrigin = 'http://127.0.0.1:4318';
 const controls = 'http://127.0.0.1:4319';
 const workspace = '/api/workspaces/flask-pilot';
+const pathWithoutTrailingSlash = FLASK_JSON_AREA.slice(0, -1);
 const summary = `${workspace}/view?kind=summary`;
 const claimId = 'flask-jsonify-response';
 const pinnedSource = `https://github.com/pallets/flask/blob/${FLASK_JSON_REVISION}/${FLASK_JSON_PATH}#L300-L303`;
@@ -85,7 +86,12 @@ test('a maintainer queues setup and a viewer inspects the privately published re
   await test.step('submit the area as maintainer and end the session before processing', async () => {
     await WorkspaceJourney.signIn(page, 'maintainer');
     await expect(page.getByRole('heading', { name: 'Set up the starting map' })).toBeVisible();
-    await page.getByLabel('Repository path').fill(FLASK_JSON_AREA);
+    await page.getByLabel('Repository path').fill('src/oversized.ts');
+    await page.getByRole('button', { name: 'Generate starting map' }).click();
+    await expect(
+      page.getByText('Choose an existing file or a smaller folder in the tracked branch.'),
+    ).toBeVisible();
+    await page.getByLabel('Repository path').fill(pathWithoutTrailingSlash);
     await page.getByRole('button', { name: 'Generate starting map' }).click();
     await expect(page.getByRole('heading', { name: 'Building the starting map' })).toBeVisible();
 
@@ -101,7 +107,7 @@ test('a maintainer queues setup and a viewer inspects the privately published re
 
   await test.step('open the approved revision, disclose its source and inspect the analysis gap', async () => {
     await WorkspaceJourney.signIn(page, 'viewer');
-    await expect(page.getByRole('heading', { name: FLASK_JSON_AREA })).toBeVisible();
+    await expect(page.getByRole('heading', { name: pathWithoutTrailingSlash })).toBeVisible();
     await expect(page.getByText(FLASK_JSON_REVISION.slice(0, 12), { exact: true })).toBeVisible();
     expect((await page.request.get(summary)).headers()['cache-control']).toContain('no-store');
 

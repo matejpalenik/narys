@@ -382,7 +382,7 @@ export function ArchitectureWorkspace({
     setup.isError || setup.data === 'temporarily-unavailable'
       ? 'The repository could not be checked. Try again.'
       : setup.data === 'invalid-path'
-        ? 'Enter a file or folder that exists in the tracked branch.'
+        ? 'Choose an existing file or a smaller folder in the tracked branch.'
         : setup.data === 'denied'
           ? 'Your current account cannot configure this workspace.'
           : undefined;

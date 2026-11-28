@@ -48,6 +48,9 @@ export interface RunDueAnalysis {
   readonly workspaceId?: string;
 }
 
+/** Maximum time for one source-read, inference and analysis attempt. */
+export const analysisAttemptTimeoutMs = 110_000;
+
 export const WorkerRunKind = Object.freeze({ idle: 'idle', processed: 'processed' } as const);
 export type WorkerRunResult = { readonly kind: (typeof WorkerRunKind)[keyof typeof WorkerRunKind] };
 
@@ -69,6 +72,7 @@ export class AnalysisWorker {
   async runDueWork(input: RunDueAnalysis): Promise<WorkerRunResult> {
     const lease = this.deps.jobs.leaseDue(input.now, input.workspaceId);
     if (lease === undefined) return { kind: WorkerRunKind.idle };
+    const signal = AbortSignal.any([input.signal, AbortSignal.timeout(analysisAttemptTimeoutMs)]);
     try {
       const context = this.deps.analysisReads.loadWorkspace(lease);
       const loaded = this.deps.workspaces.load(lease.workspaceId);
@@ -78,17 +82,17 @@ export class AnalysisWorker {
         repositoryId: lease.repositoryId,
         path: lease.path,
         revision: lease.revision,
-        signal: input.signal,
+        signal,
       });
       const raw = await this.deps.model.propose({
         path: lease.path,
         revision: lease.revision,
         files,
-        signal: input.signal,
+        signal,
       });
       const candidates = CandidateStartingMapSchema.parse(raw);
       const checked = await Promise.all(
-        candidates.observations.map((candidate) =>
+        AnalysisWorker.firstById(candidates.observations).map((candidate) =>
           this.deps.sourceChecks.check({
             repository: context.repository,
             workspaceId: lease.workspaceId,
@@ -99,9 +103,12 @@ export class AnalysisWorker {
           }),
         ),
       );
+      signal.throwIfAborted();
       const observations = checked.map((result) => result.observation);
-      const elements = checked.flatMap((result) => result.elements);
-      const relationships = checked.flatMap((result) => result.relationships);
+      const elements = AnalysisWorker.firstById(checked.flatMap((result) => result.elements));
+      const relationships = AnalysisWorker.firstById(
+        checked.flatMap((result) => result.relationships),
+      );
       const transition = loaded.aggregate.publishStartingMap({
         revision: lease.revision,
         observations,
@@ -117,16 +124,30 @@ export class AnalysisWorker {
       if (result === 'conflict') {
         this.deps.jobs.recordFailure({
           lease,
-          outcome: { message: 'analysis-unavailable', retryAt: input.now + 1_000 },
+          outcome: {
+            message: 'analysis-unavailable',
+            retryAt: Math.max(input.now, Date.now()) + 1_000,
+          },
         });
       }
       return { kind: WorkerRunKind.processed };
     } catch {
       this.deps.jobs.recordFailure({
         lease,
-        outcome: { message: 'analysis-unavailable', retryAt: input.now + 30_000 },
+        outcome: {
+          message: 'analysis-unavailable',
+          retryAt: Math.max(input.now, Date.now()) + 30_000,
+        },
       });
       return { kind: WorkerRunKind.processed };
     }
+  }
+  /** Keeps the first independently checked evidence reference for each graph identity. */
+  private static firstById<T extends { readonly id: string }>(records: readonly T[]): readonly T[] {
+    const distinct = new Map<string, T>();
+    for (const record of records) {
+      if (!distinct.has(record.id)) distinct.set(record.id, record);
+    }
+    return [...distinct.values()];
   }
 }

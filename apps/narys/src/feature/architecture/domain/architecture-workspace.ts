@@ -102,19 +102,26 @@ export class ArchitectureWorkspace {
           return false;
         if (observation.status === ObservationStatus.unconfirmed) return true;
         const evidence = observation.evidence;
+        const source = RepositoryPath.decode(evidence?.path);
         return (
           evidence !== undefined &&
           evidence.workspaceId === this.state.id &&
           evidence.scopeId === observation.scopeId &&
           evidence.claimId === observation.id &&
           evidence.revision === revision.value &&
-          RepositoryPath.decode(evidence.path) !== undefined &&
+          source !== undefined &&
+          RepositoryPath.decode(this.state.path)?.contains(source.value) === true &&
           evidence.startLine > 0 &&
           evidence.endLine >= evidence.startLine &&
           evidence.endLine - evidence.startLine < 40 &&
           evidence.excerpt.length > 0 &&
           evidence.url ===
-            `${this.state.repositoryUrl}/blob/${revision.value}/${evidence.path}#L${evidence.startLine}-L${evidence.endLine}`
+            source.linkToGitHub({
+              repositoryUrl: this.state.repositoryUrl,
+              revision: revision.value,
+              startLine: evidence.startLine,
+              endLine: evidence.endLine,
+            })
         );
       });
     const elements = [...input.elements];

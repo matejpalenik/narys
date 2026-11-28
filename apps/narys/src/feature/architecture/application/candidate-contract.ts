@@ -39,3 +39,22 @@ export interface ProposeCandidates {
   readonly files: readonly RepositoryReadFile[];
   readonly signal: AbortSignal;
 }
+
+/** Encodes the same bounded source input during setup and provider inference. */
+export class StartingMapModelInput {
+  /** Returns no payload when the selected area exceeds the starter analysis limit. */
+  static encode(input: Omit<ProposeCandidates, 'signal'>): string | undefined {
+    const payload = JSON.stringify({
+      path: input.path,
+      revision: input.revision,
+      files: input.files.map(({ path, content }) => ({
+        path,
+        lines: content
+          .split('\n')
+          .map((line, index) => String(index + 1) + ': ' + line)
+          .join('\n'),
+      })),
+    });
+    return Buffer.byteLength(payload) <= 48_000 ? payload : undefined;
+  }
+}

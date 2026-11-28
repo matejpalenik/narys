@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { CandidateModel } from '../../application/analysis-worker';
 import {
   CandidateStartingMapSchema,
+  StartingMapModelInput,
   type CandidateStartingMap,
   type ProposeCandidates,
 } from '../../application/candidate-contract';
@@ -18,7 +19,6 @@ const Provider = Object.freeze({
 } as const);
 const openAiBase = 'https://api.openai.com/v1';
 const anthropicBase = 'https://api.anthropic.com';
-const evidenceByteLimit = 48_000;
 const maxOutputTokens = z.number().int().min(512).max(32_000);
 const apiKey = z.string().trim().min(1);
 
@@ -90,19 +90,8 @@ export class TanStackAiAdapter implements CandidateModel {
 
   /** Returns shape-checked candidates from the configured destination only. */
   async propose(input: ProposeCandidates): Promise<CandidateStartingMap> {
-    const data = JSON.stringify({
-      path: input.path,
-      revision: input.revision,
-      files: input.files.map(({ path, content }) => ({
-        path,
-        lines: content
-          .split('\n')
-          .map((line, index) => String(index + 1) + ': ' + line)
-          .join('\n'),
-      })),
-    });
-    if (Buffer.byteLength(data) > evidenceByteLimit)
-      throw new Error('Analysis evidence exceeds the worker limit.');
+    const data = StartingMapModelInput.encode(input);
+    if (data === undefined) throw new Error('Analysis evidence exceeds the worker limit.');
 
     const route = this.#route;
     const destination = new URL(

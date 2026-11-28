@@ -24,7 +24,6 @@ type Story = StoryObj<typeof meta>;
 
 function StartingMapSpecimen(props: WorkspaceSurfaceProps) {
   const [selection, setSelection] = useState<CanvasInspection>();
-  const [opener, setOpener] = useState<HTMLElement>();
   const inspected = selection
     ? {
       title: selection.label,
@@ -54,8 +53,8 @@ function StartingMapSpecimen(props: WorkspaceSurfaceProps) {
     <WorkspaceSurface
       {...props}
       selectedId={selection?.id ?? null}
-      onInspect={(next, element) => { setSelection(next); setOpener(element); }}
-      onDismiss={() => { setSelection(undefined); requestAnimationFrame(() => opener?.focus()); }}
+      onInspect={setSelection}
+      onDismiss={() => setSelection(undefined)}
       inspection={inspected}
     />
   );

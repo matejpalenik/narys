@@ -128,7 +128,8 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     await expect(inspector.getByText('Supported by source')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(inspector).toHaveCount(0);
-    await node.press('Enter');
+    await expect(node).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(inspector.getByText('Supported by source')).toBeVisible();
     await expect(inspector.getByRole('heading')).toBeFocused();
     await inspector.getByRole('button', { name: /^Inspect source at/ }).press('Enter');

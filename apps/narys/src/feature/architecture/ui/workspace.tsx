@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleHelp, GitBranch, Lock } from 'lucide-react';
 import { parseAsString, useQueryStates } from 'nuqs';
-import { useCallback, useRef, type FormEvent } from 'react';
+import { useCallback, useLayoutEffect, useRef, type FormEvent } from 'react';
 import { z } from 'zod';
 import { Badge } from '../../../ui/primitives/badge';
 import { Input } from '../../../ui/primitives/input';
@@ -17,7 +17,7 @@ import {
   type ObservationView,
   type WorkspaceMapView,
 } from '../view-contract';
-import { ArchitectureCanvas, type CanvasInspection, type InspectClaim } from './canvas';
+import { ArchitectureCanvas, type InspectClaim } from './canvas';
 import { ArchitectureInspector } from './inspector';
 import './workspace.css';
 
@@ -171,6 +171,27 @@ export function WorkspaceSurface({
   inspection,
   setup,
 }: WorkspaceSurfaceProps) {
+  const inspecting = inspection !== undefined;
+  const opener = useRef<HTMLElement>(null);
+  const returnFocus = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (inspecting) return;
+    const target = returnFocus.current;
+    returnFocus.current = null;
+    if (target?.isConnected) target.focus({ preventScroll: true });
+  }, [inspecting]);
+  const inspect = useCallback<InspectClaim>(
+    (value, element) => {
+      opener.current = element;
+      returnFocus.current = null;
+      onInspect(value, element);
+    },
+    [onInspect],
+  );
+  function dismiss(): void {
+    returnFocus.current = opener.current;
+    onDismiss();
+  }
   const gaps =
     map.observations?.filter((observation) => observation.status === 'unconfirmed') ?? [];
   return (
@@ -180,7 +201,7 @@ export function WorkspaceSurface({
       data-look="carbon"
       data-schematic="true"
       aria-label="Architecture Workspace"
-      data-inspecting={inspection !== undefined}
+      data-inspecting={inspecting}
     >
       <WorkspaceProjectBar
         repository={repository}
@@ -197,8 +218,8 @@ export function WorkspaceSurface({
             map={map}
             scopeId={scopeId}
             selectedId={selectedId}
-            inspecting={inspection !== undefined}
-            onInspect={onInspect}
+            inspecting={inspecting}
+            onInspect={inspect}
           />
         )}
         <div className="map-title narys-canvas-header">
@@ -238,7 +259,7 @@ export function WorkspaceSurface({
                   variant="outline"
                   aria-pressed={selectedId === 'observation:' + gap.id}
                   onClick={(event) =>
-                    onInspect(
+                    inspect(
                       {
                         id: 'observation:' + gap.id,
                         claimId: gap.id,
@@ -301,7 +322,7 @@ export function WorkspaceSurface({
           <ArchitectureInspector
             key={inspection.revision + '/' + selectedId}
             {...inspection}
-            onClose={onDismiss}
+            onClose={dismiss}
           />
         )}
       </div>
@@ -319,7 +340,6 @@ export function ArchitectureWorkspace({
   const [{ scope, claim, selection }, setNavigation] = useQueryStates(navigation, {
     history: 'push',
   });
-  const opener = useRef<HTMLElement>(null);
   const queryClient = useQueryClient();
   const workspaceKey = ['architecture-workspace', workspaceId];
   const summary = useQuery({
@@ -401,19 +421,12 @@ export function ArchitectureWorkspace({
         : setup.data === 'denied'
           ? 'Your current account cannot configure this workspace.'
           : undefined;
-  const inspect = useCallback(
-    (value: CanvasInspection, element: HTMLElement) => {
-      opener.current = element;
+  const inspect = useCallback<InspectClaim>(
+    (value) => {
       void setNavigation({ scope: value.scopeId, claim: value.claimId, selection: value.id });
     },
     [setNavigation],
   );
-  const close = useCallback(() => {
-    void setNavigation({ claim: null, selection: null }).then(() => {
-      if (opener.current?.isConnected) opener.current.focus();
-    });
-  }, [setNavigation]);
-
   const inspection =
     commit && claim
       ? {
@@ -437,7 +450,9 @@ export function ArchitectureWorkspace({
         void setNavigation({ scope: id, claim: null, selection: null });
       }}
       onInspect={inspect}
-      onDismiss={close}
+      onDismiss={() => {
+        void setNavigation({ claim: null, selection: null });
+      }}
       inspection={inspection}
       setup={
         !summary.isError && canConfigure && !map.path

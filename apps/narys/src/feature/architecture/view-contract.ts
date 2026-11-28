@@ -37,6 +37,17 @@ export const WorkspaceQuerySchema = z.discriminatedUnion('kind', [
 ]);
 export type WorkspaceQuery = z.infer<typeof WorkspaceQuerySchema>;
 
+/** Identifies a syntax role available to the browser in a map response. */
+export const WorkspaceElementKind = Object.freeze({
+  function: 'function',
+  method: 'method',
+  call: 'call',
+} as const);
+/** Decodes a checked role from the workspace transport. */
+export const WorkspaceElementKindSchema = z.enum(WorkspaceElementKind);
+/** Represents the optional code role sent with an element. */
+export type WorkspaceElementKind = z.infer<typeof WorkspaceElementKindSchema>;
+
 export const SourceEvidenceSchema = sourceEvidenceSchema;
 export type ObservationView = z.infer<typeof observationSchema> | { readonly kind: 'unavailable' };
 
@@ -57,6 +68,7 @@ export interface WorkspaceMapView {
     readonly id: string;
     readonly scopeId: string;
     readonly name: string;
+    readonly kind?: WorkspaceElementKind | undefined;
     readonly evidenceClaimId: string;
   }[];
   readonly relationships?: readonly {

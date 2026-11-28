@@ -2,7 +2,11 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Language, Parser, type Node, type Tree } from 'web-tree-sitter';
 import { RepositoryPath } from '../../domain/identity';
-import type { Observation } from '../../domain/observations';
+import {
+  SourceElementKind,
+  type ArchitectureElement,
+  type Observation,
+} from '../../domain/observations';
 import type { RepositoryReadFile } from '../../application/repository-reader';
 import type { SourceCheckResult, SourceChecks } from '../../application/analysis-worker';
 import { CandidateSchema, type Candidate } from '../../application/candidate-contract';
@@ -75,7 +79,9 @@ function findExpectedCallOwner(
     const declaredFunction = python
       ? owner?.type === 'function_definition'
       : owner?.type === 'function_declaration' || owner?.type === 'method_definition';
-    if (declaredFunction && owner?.childForFieldName('name')?.text === functionName) return owner;
+    if (!declaredFunction || owner?.childForFieldName('name')?.text !== functionName) continue;
+    const body = owner.childForFieldName('body');
+    if (body && call.startIndex >= body.startIndex && call.endIndex <= body.endIndex) return owner;
   }
   return undefined;
 }
@@ -189,11 +195,18 @@ export class AstSourceChecker implements SourceChecks {
             'The bounded syntax checks did not establish the proposed source relationship.',
           );
         }
-        checkedCalls.push({ call, owner: owner.startIndex });
+        checkedCalls.push({
+          call,
+          owner: owner.startIndex,
+          kind:
+            owner.type === 'method_definition'
+              ? SourceElementKind.method
+              : SourceElementKind.function,
+        });
       }
 
       const excerpt = lines.slice(source.startLine - 1, source.endLine).join('\n');
-      const evidence = SourceEvidenceSchema.parse({
+      const checkedEvidence = SourceEvidenceSchema.safeParse({
         workspaceId: input.workspaceId,
         scopeId: 'root',
         claimId: candidate.id,
@@ -209,14 +222,23 @@ export class AstSourceChecker implements SourceChecks {
           endLine: source.endLine,
         }),
       });
+      if (!checkedEvidence.success) {
+        return unconfirmed(candidate, 'The exact source excerpt exceeds the evidence contract.');
+      }
+      const evidence = checkedEvidence.data;
       const names = checkedCalls.map(
         ({ call }) => `${call.functionName}() calls ${call.callee} at line ${call.line}`,
       );
+      const detailedDescription = `The pinned syntax tree confirms ${names.join('; ')}.`;
+      const description = ObservationViewSchema.shape.description.safeParse(detailedDescription)
+        .success
+        ? detailedDescription
+        : `The pinned syntax tree confirms ${checkedCalls.length} calls. Inspect the source for the checked call sites.`;
       const parsedObservation = ObservationViewSchema.parse({
         id: candidate.id,
         scopeId: 'root',
         title: 'Source relationships',
-        description: `The pinned syntax tree confirms ${names.join('; ')}.`,
+        description,
         status: 'supported',
         evidence,
       });
@@ -228,16 +250,7 @@ export class AstSourceChecker implements SourceChecks {
         status: 'supported',
         evidence,
       };
-      const elements = new Map<
-        string,
-        {
-          id: string;
-          scopeId: string;
-          name: string;
-          responsibility: string;
-          evidenceClaimId: string;
-        }
-      >();
+      const elements = new Map<string, ArchitectureElement>();
       const relationships = [] as {
         id: string;
         scopeId: string;
@@ -246,7 +259,7 @@ export class AstSourceChecker implements SourceChecks {
         kind: string;
         evidenceClaimId: string;
       }[];
-      for (const { call, owner } of checkedCalls) {
+      for (const { call, owner, kind } of checkedCalls) {
         const scopeKey = createHash('sha256')
           .update(JSON.stringify([source.path, owner, call.functionName]))
           .digest('hex')
@@ -258,6 +271,7 @@ export class AstSourceChecker implements SourceChecks {
           id: functionElementId,
           scopeId: 'root',
           name: `${call.functionName}()`,
+          kind,
           responsibility: `Contains the checked ${call.functionName} function.`,
           evidenceClaimId: observation.id,
         });
@@ -265,6 +279,7 @@ export class AstSourceChecker implements SourceChecks {
           id: calleeElementId,
           scopeId: 'root',
           name: call.callee,
+          kind: SourceElementKind.call,
           responsibility: 'Is the called symbol in the pinned source.',
           evidenceClaimId: observation.id,
         });

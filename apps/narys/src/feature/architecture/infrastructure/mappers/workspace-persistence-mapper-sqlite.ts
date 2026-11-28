@@ -1,3 +1,4 @@
+import { SourceElementKind } from '../../domain/observations';
 import { z } from 'zod';
 import {
   ArchitectureWorkspace,
@@ -31,6 +32,7 @@ const startingMapSchema = z.object({
       id: z.string(),
       scopeId: z.string(),
       name: z.string(),
+      kind: z.enum(SourceElementKind).optional(),
       responsibility: z.string(),
       evidenceClaimId: z.string(),
     }),

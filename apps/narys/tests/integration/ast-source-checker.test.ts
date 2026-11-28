@@ -127,3 +127,108 @@ it('keeps distinct same-name declarations in one source file separate', async ()
   expect(sources).toHaveLength(2);
   expect(new Set(sources).size).toBe(2);
 });
+
+it.each([
+  { path: 'src/defaults.py', content: 'def outer(value=decisive()): return confirmed(value)\n' },
+  {
+    path: 'src/defaults.ts',
+    content: 'function outer(value = decisive()) { return confirmed(value); }\n',
+  },
+])('limits call evidence to the function body in $path', async ({ path, content }) => {
+  const checker = new AstSourceChecker();
+  const results = await Promise.all(
+    ['decisive', 'confirmed'].map((callee) =>
+      checker.check({
+        repository: { id: 'example/pilot', owner: 'example', name: 'pilot', url },
+        workspaceId: 'pilot',
+        revision,
+        selectedPath: 'src',
+        files: [{ path, content }],
+        candidate: {
+          id: `call-${callee}`,
+          scopeId: 'root',
+          title: 'Function call',
+          description: 'Candidate relationship.',
+          uncertainty: null,
+          source: {
+            path,
+            startLine: 1,
+            endLine: 1,
+            expectedCalls: [{ functionName: 'outer', callee, line: 1 }],
+          },
+        },
+      }),
+    ),
+  );
+  expect(results.map((result) => result.observation.status)).toEqual(['unconfirmed', 'supported']);
+  expect(results.map((result) => result.relationships.length)).toEqual([0, 1]);
+});
+
+it('retains every checked relationship and exact source when the generated explanation is long', async () => {
+  const path = 'src/checkout.py';
+  const owner = 'complete_the_selected_checkout_operation';
+  const callees = Array.from(
+    { length: 8 },
+    (_, index) => `collect_and_verify_the_checkout_result_for_step_${index}`,
+  );
+  const content = [`def ${owner}():`, ...callees.map((callee) => `    ${callee}()`)].join('\n');
+  const result = await new AstSourceChecker().check({
+    repository: { id: 'example/pilot', owner: 'example', name: 'pilot', url },
+    workspaceId: 'pilot',
+    revision,
+    selectedPath: 'src',
+    files: [{ path, content }],
+    candidate: {
+      id: 'checkout-calls',
+      scopeId: 'root',
+      title: 'Checkout responsibilities',
+      description: 'Candidate relationships.',
+      uncertainty: null,
+      source: {
+        path,
+        startLine: 1,
+        endLine: 9,
+        expectedCalls: callees.map((callee, index) => ({
+          functionName: owner,
+          callee,
+          line: index + 2,
+        })),
+      },
+    },
+  });
+  expect(result.observation).toMatchObject({
+    status: 'supported',
+    evidence: { excerpt: content, startLine: 1, endLine: 9 },
+  });
+  expect(result.observation.description.length).toBeLessThanOrEqual(500);
+  expect(result.relationships).toHaveLength(8);
+  expect(result.elements.map((element) => element.name)).toEqual([`${owner}()`, ...callees]);
+});
+
+it('keeps an overlong exact excerpt unconfirmed instead of publishing a truncated source link', async () => {
+  const path = 'src/generated.py';
+  const content = 'def outer():\n    return decisive()  # ' + 'x'.repeat(8_100);
+  const result = await new AstSourceChecker().check({
+    repository: { id: 'example/pilot', owner: 'example', name: 'pilot', url },
+    workspaceId: 'pilot',
+    revision,
+    selectedPath: 'src',
+    files: [{ path, content }],
+    candidate: {
+      id: 'overlong-excerpt',
+      scopeId: 'root',
+      title: 'Function call',
+      description: 'Candidate relationship.',
+      uncertainty: null,
+      source: {
+        path,
+        startLine: 1,
+        endLine: 2,
+        expectedCalls: [{ functionName: 'outer', callee: 'decisive', line: 2 }],
+      },
+    },
+  });
+  expect(result.observation.status).toBe('unconfirmed');
+  expect(result.observation.evidence).toBeUndefined();
+  expect(result.relationships).toEqual([]);
+});

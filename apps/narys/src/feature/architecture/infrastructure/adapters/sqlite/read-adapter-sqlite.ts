@@ -22,10 +22,11 @@ function asMapView(map: StartingMap | undefined, path: string) {
     path: map.path,
     commit: map.commit,
     scopes: map.scopes,
-    elements: map.elements.map(({ id, scopeId, name, evidenceClaimId }) => ({
+    elements: map.elements.map(({ id, scopeId, name, kind, evidenceClaimId }) => ({
       id,
       scopeId,
       name,
+      kind,
       evidenceClaimId,
     })),
     relationships: map.relationships.map(

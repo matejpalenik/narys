@@ -36,11 +36,22 @@ export interface ArchitectureScope {
   readonly label: string;
 }
 
+/** Identifies the syntax verified for a starting-map element. */
+export const SourceElementKind = Object.freeze({
+  function: 'function',
+  method: 'method',
+  call: 'call',
+} as const);
+
+/** Selects one checked source element classification. */
+export type SourceElementKind = (typeof SourceElementKind)[keyof typeof SourceElementKind];
+
 /** A node's identity is separate from its name and is bound to a source-backed claim. */
 export interface ArchitectureElement {
   readonly id: string;
   readonly scopeId: string;
   readonly name: string;
+  readonly kind?: SourceElementKind | undefined;
   readonly responsibility: string;
   readonly evidenceClaimId: string;
 }

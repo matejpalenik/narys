@@ -195,13 +195,14 @@ export class AstSourceChecker implements SourceChecks {
             'The bounded syntax checks did not establish the proposed source relationship.',
           );
         }
+        const isMethod =
+          owner.type === 'method_definition' ||
+          (language === 'python' &&
+            callOwner(owner, pythonBoundaries)?.type === 'class_definition');
         checkedCalls.push({
           call,
           owner: owner.startIndex,
-          kind:
-            owner.type === 'method_definition'
-              ? SourceElementKind.method
-              : SourceElementKind.function,
+          kind: isMethod ? SourceElementKind.method : SourceElementKind.function,
         });
       }
 

@@ -233,6 +233,7 @@ export function WorkspaceSurface({
                   key={gap.id}
                   type="button"
                   className="narys-outline"
+                  data-kind="unconfirmed"
                   size="sm"
                   variant="outline"
                   aria-pressed={selectedId === 'observation:' + gap.id}

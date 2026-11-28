@@ -346,11 +346,7 @@
 .narys[data-look="carbon"] :is(.graph-node, .inspector) { box-shadow: none; }
 .narys[data-look="carbon"] .graph-node { border-left-width: 1px; }
 .narys[data-look="carbon"] .graph-node[data-status="unconfirmed"] { --node-line: var(--border); border-top: 2px solid var(--warning-marker); }
-.narys[data-look="carbon"] :is(.graph-node[data-status="unconfirmed"] .node-status, .status-tag[data-kind="unconfirmed"]) svg {
-  border-radius: 50%;
-  background: var(--warning-marker);
-  color: var(--text);
-}
+
 .narys[data-look="carbon"] .graph-node[data-status="supported"] .node-icon { background: var(--accent-surface); color: var(--accent); }
 .narys[data-look="carbon"] .revision-switch { gap: 0; padding: 0; }
 .narys[data-look="carbon"] .revision-switch button[aria-pressed="true"] { background: var(--accent-surface); border-color: transparent; border-bottom-color: var(--outline); }

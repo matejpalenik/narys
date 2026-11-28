@@ -476,3 +476,11 @@
   :is([data-slot='button'], [data-slot='collapsible-trigger']):focus-visible {
   box-shadow: none;
 }
+
+.narys[data-look='carbon']
+  :is(.graph-node[data-status='unconfirmed'] .node-status, [data-kind='unconfirmed'])
+  > svg {
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--warning-marker);
+}

@@ -232,3 +232,32 @@ it('keeps an overlong exact excerpt unconfirmed instead of publishing a truncate
   expect(result.observation.evidence).toBeUndefined();
   expect(result.relationships).toEqual([]);
 });
+
+it('labels a checked Python class method as a method on the canvas', async () => {
+  const path = 'src/service.py';
+  const result = await new AstSourceChecker().check({
+    repository: { id: 'example/pilot', owner: 'example', name: 'pilot', url },
+    workspaceId: 'pilot',
+    revision,
+    selectedPath: 'src',
+    files: [{ path, content: 'class Service:\n    def run(self):\n        return execute()\n' }],
+    candidate: {
+      id: 'service-run',
+      scopeId: 'root',
+      title: 'Service execution',
+      description: 'Candidate relationship.',
+      uncertainty: null,
+      source: {
+        path,
+        startLine: 2,
+        endLine: 3,
+        expectedCalls: [{ functionName: 'run', callee: 'execute', line: 3 }],
+      },
+    },
+  });
+  expect(result.observation.status).toBe('supported');
+  expect(result.elements.map(({ name, kind }) => ({ name, kind }))).toEqual([
+    { name: 'run()', kind: 'method' },
+    { name: 'execute', kind: 'call' },
+  ]);
+});

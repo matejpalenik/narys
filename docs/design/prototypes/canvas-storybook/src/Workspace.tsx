@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDownRight, ArrowLeft, ArrowRight, ChevronRight, GitBranch, GitMerge, History, Layers3, LogIn, ScanLine, TriangleAlert } from "lucide-react";
+import { ArrowDownRight, ArrowLeft, ArrowRight, ChevronRight, GitMerge, History, LogIn, ScanLine, TriangleAlert } from "lucide-react";
 import { ArchitectureGraph, mapControlId, type Direction, type MapSelection } from "./ArchitectureGraph";
+import { WorkspaceProjectBar } from "../../../../../apps/narys/src/feature/architecture/ui/workspace-project-bar";
 import { Button } from "./components/ui/button";
 import { ChangeDetails, Inspector, ObservationDetails } from "./Inspector";
 import { RevisionSwitch, type RevisionSide } from "./RevisionSwitch";
@@ -195,13 +196,7 @@ export function Workspace({
   return (
     <main className="narys" data-direction={direction} data-schematic={schematic || undefined}
       data-look={look ?? (direction === "dark" ? "graphite" : undefined)} aria-label="Narys architecture workspace">
-      <header className="project-bar">
-        <div className="project-identity">
-          <span className="brand"><span className="brand-mark"><Layers3 size={17} aria-hidden="true" /></span><strong>Narys</strong></span>
-          <span className="project-separator" aria-hidden="true">/</span>
-          <span className="project-name">{model.repository}</span><span className="branch"><GitBranch size={14} aria-hidden="true" /> {model.branch}</span>
-        </div>
-        <div className="project-actions">
+      <WorkspaceProjectBar repository={model.repository} branch={model.branch} actions={<>
           {model.transition && <Button variant="ghost" size="sm" type="button" aria-label={model.transition.accessibleLabel}
             aria-disabled={simulationComplete} onClick={() => setSimulationComplete(true)}>{model.transition.label}</Button>}
           {model.public && <Button variant="ghost" size="sm" className="utility-button sign-in" type="button" onClick={() => setShowSignInNote(open => !open)}>
@@ -211,8 +206,7 @@ export function Workspace({
             onClick={() => openPanel({ kind: "recent" })}>
             <History size={16} aria-hidden="true" /> <span>Recent merges</span>
           </Button>
-        </div>
-      </header>
+      </>} />
 
       <div className="stage" ref={stage}>
         <div className="map-title">

@@ -123,8 +123,12 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     const node = page.getByRole('button', { name: 'Inspect jsonify()', exact: true });
     await expect(node).toHaveAttribute('data-slot', 'button');
     await expect(node.getByText('Function', { exact: true })).toBeVisible();
-    await node.press('Enter');
     const inspector = page.getByRole('complementary');
+    await node.click({ timeout: 3500 });
+    await expect(inspector.getByText('Supported by source')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(inspector).toHaveCount(0);
+    await node.press('Enter');
     await expect(inspector.getByText('Supported by source')).toBeVisible();
     await expect(inspector.getByRole('heading')).toBeFocused();
     await inspector.getByRole('button', { name: /^Inspect source at/ }).press('Enter');

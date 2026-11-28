@@ -56,6 +56,11 @@
   width: 292px;
 }
 
+/* React Flow disables pointer events on read-only node wrappers. */
+.narys-map .code-symbol {
+  pointer-events: auto;
+}
+
 .narys-map .react-flow__handle {
   width: 7px;
   height: 7px;

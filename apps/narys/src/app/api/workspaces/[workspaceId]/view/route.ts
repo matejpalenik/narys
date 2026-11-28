@@ -12,6 +12,7 @@ export async function GET(
 ) {
   const { workspaceId } = await context.params;
   const services = await createWorkspaceRequestServices(request.headers);
+  if (workspaceId !== services.workspaceId) return privateJson({ error: 'unavailable' }, 404);
   const params = new URL(request.url).searchParams;
   let input: unknown;
   if (params.get('kind') === 'summary') {

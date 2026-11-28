@@ -24,7 +24,6 @@ export class GitHubAuth {
           clientId: environment.GITHUB_CLIENT_ID,
           clientSecret: environment.GITHUB_CLIENT_SECRET,
           disableDefaultScope: true,
-          scope: ['read:user', 'user:email', 'repo'],
         },
       },
       account: {

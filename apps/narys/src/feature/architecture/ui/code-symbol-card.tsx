@@ -8,7 +8,7 @@ const symbolMarks = {
   Method: 'M',
   Type: 'T',
   Module: '□',
-  Call: '↗',
+  Call: '()',
   Symbol: '·',
 } as const;
 

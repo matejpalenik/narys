@@ -17,13 +17,20 @@ const meta = {
   title: "Narys/Architecture canvas/Private starting map",
   component: WorkspaceSurface,
   parameters: { layout: "fullscreen" },
+  render: (args) => <PrivateWorkspaceSpecimen {...args} />,
 } satisfies Meta<typeof WorkspaceSurface>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-function StartingMapSpecimen(props: WorkspaceSurfaceProps) {
+function SignedOutSpecimen() {
+  return <WorkspaceEntry message="Sign in with GitHub to open your private architecture workspace."
+    action={<GitHubSessionControl onAction={() => undefined} />} />;
+}
+
+function PrivateWorkspaceSpecimen(props: WorkspaceSurfaceProps) {
   const [selection, setSelection] = useState<CanvasInspection>();
+  const [signedIn, setSignedIn] = useState(true);
   const inspected = selection
     ? {
       title: selection.label,
@@ -49,23 +56,23 @@ function StartingMapSpecimen(props: WorkspaceSurfaceProps) {
       },
     }
     : undefined;
-  return (
+  return signedIn ? (
     <WorkspaceSurface
       {...props}
+      sessionAction={<GitHubSessionControl signedIn onAction={() => setSignedIn(false)} />}
       selectedId={selection?.id ?? null}
       onInspect={setSelection}
       onDismiss={() => setSelection(undefined)}
       inspection={inspected}
     />
-  );
+  ) : <SignedOutSpecimen />;
 }
 
 const shared = { repository: "pallets/flask", scopeId: "root", selectedId: null, onScope: () => undefined, onInspect: () => undefined, onDismiss: () => undefined };
 
 export const SignedOut: Story = {
   args: { ...shared, map: { status: "unavailable" } },
-  render: () => <WorkspaceEntry message="Sign in with GitHub to open your private architecture workspace."
-    action={<GitHubSessionControl onAction={() => undefined} />} />,
+  render: () => <SignedOutSpecimen />,
 };
 
 export const Setup: Story = {
@@ -77,7 +84,6 @@ export const Building: Story = {
 };
 
 export const StartingMap: Story = {
-  render: (args) => <StartingMapSpecimen {...args} />,
   args: {
     ...shared,
     map: {

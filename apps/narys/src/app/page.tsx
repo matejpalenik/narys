@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { WorkspaceEntry } from '@/feature/architecture/ui/workspace-entry';
-import { GitHubSignIn } from '@/feature/architecture/ui/github-sign-in';
+import { GitHubSessionAction } from '@/feature/architecture/ui/github-session-action';
 import { ArchitectureWorkspace } from '@/feature/architecture/ui';
 import type { WorkspaceMapView } from '@/feature/architecture/view-contract';
 import { createWorkspaceRequestServices } from '@/feature/architecture/infrastructure/runtime/workspace-runtime';
@@ -20,7 +20,7 @@ export default async function HomePage() {
     return (
       <WorkspaceEntry
         message="Workspace setup is unavailable. Check the server configuration."
-        action={<GitHubSignIn />}
+        action={<GitHubSessionAction />}
       />
     );
   }
@@ -29,7 +29,7 @@ export default async function HomePage() {
     return (
       <WorkspaceEntry
         message="Sign in with GitHub to open your private architecture workspace."
-        action={<GitHubSignIn />}
+        action={<GitHubSessionAction />}
       />
     );
   }
@@ -39,7 +39,7 @@ export default async function HomePage() {
     return (
       <WorkspaceEntry
         message="Workspace setup is unavailable. Check the server configuration."
-        action={<GitHubSignIn />}
+        action={<GitHubSessionAction signedIn />}
       />
     );
   }

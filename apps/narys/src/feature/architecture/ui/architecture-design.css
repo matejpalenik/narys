@@ -453,6 +453,7 @@
 }
 .narys .code-symbol:not(:has(.code-symbol-members)) .code-symbol-heading {
   border-bottom: 0;
+  background: var(--scheme-paper);
 }
 .narys .inspector-topline > .dismiss:only-child {
   margin-inline-start: auto;

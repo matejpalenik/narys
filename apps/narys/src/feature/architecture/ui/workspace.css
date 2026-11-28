@@ -27,6 +27,19 @@
   color: var(--muted);
 }
 
+.narys-workspace .project-actions:has([role='alert']) {
+  flex-wrap: wrap;
+  flex-shrink: 1;
+  justify-content: flex-end;
+}
+
+.narys-workspace .project-actions [role='alert'] {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: right;
+}
+
 .narys-canvas-shell {
   position: relative;
   isolation: isolate;
@@ -207,6 +220,16 @@
   .narys-workspace .narys-canvas-header {
     inset: 16px auto auto 16px;
     max-width: calc(100% - 32px);
+  }
+}
+
+@media (max-width: 30rem) {
+  .narys-workspace .project-bar {
+    padding-inline: 12px;
+  }
+
+  .narys-workspace .project-identity {
+    gap: 8px;
   }
 }
 

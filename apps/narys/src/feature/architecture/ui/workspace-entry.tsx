@@ -61,7 +61,7 @@ export interface GitHubSessionControlProps {
   readonly onAction: () => void;
 }
 
-/** Renders the same sign-in action in the app and in its Storybook states. */
+/** Renders the session action in the app and its Storybook states. */
 export function GitHubSessionControl({
   signedIn,
   disabled,
@@ -72,8 +72,9 @@ export function GitHubSessionControl({
     <>
       <Button
         type="button"
-        variant="default"
-        className="narys-primary"
+        variant={signedIn ? 'outline' : 'default'}
+        size={signedIn ? 'sm' : 'default'}
+        className={signedIn ? 'narys-outline' : 'narys-primary'}
         disabled={disabled}
         onClick={onAction}
       >

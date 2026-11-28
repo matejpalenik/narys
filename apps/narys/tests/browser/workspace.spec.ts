@@ -96,11 +96,7 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     await page.getByRole('button', { name: 'Generate starting map' }).click();
     await expect(page.getByRole('heading', { name: 'Building the starting map' })).toBeVisible();
 
-    const signedOut = await page.request.post('/api/auth/sign-out', {
-      headers: { Origin: new URL(page.url()).origin },
-    });
-    expect(signedOut.ok()).toBe(true);
-    await page.goto('/');
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Sign in with GitHub' })).toBeVisible();
     await WorkspaceJourney.action(page.request, '/process');
     await WorkspaceJourney.expectDenied(page.request);
@@ -123,9 +119,23 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     const node = page.getByRole('button', { name: 'Inspect jsonify()', exact: true });
     await expect(node).toHaveAttribute('data-slot', 'button');
     await expect(node.getByText('Function', { exact: true })).toBeVisible();
+    const call = page.getByRole('button', {
+      name: 'Inspect current_app.response_class',
+      exact: true,
+    });
+    await expect(call.getByText('Call', { exact: true })).toBeVisible();
+    await expect(call.locator('.code-symbol-mark')).toHaveText('()');
+    await expect(call.locator('.code-symbol-heading')).toHaveCSS(
+      'background-color',
+      'rgb(255, 255, 255)',
+    );
     const inspector = page.getByRole('complementary');
     await node.click({ timeout: 3500 });
     await expect(inspector.getByText('Supported by source')).toBeVisible();
+    await expect(node.locator('.code-symbol-heading')).toHaveCSS(
+      'background-color',
+      'rgb(255, 255, 255)',
+    );
     await page.keyboard.press('Escape');
     await expect(inspector).toHaveCount(0);
     await expect(node).toBeFocused();
@@ -140,6 +150,7 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     const wideViewport = page.viewportSize();
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(inspector.getByRole('link')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     expect(
       await inspector
@@ -191,6 +202,34 @@ test('a maintainer queues setup and a viewer inspects the privately published re
       data: { path: FLASK_JSON_AREA },
     });
     expect(await setup.json()).toEqual({ kind: 'denied' });
+  });
+
+  await test.step('end the viewer session from an open inspection', async () => {
+    await page.getByRole('button', { name: 'Inspect jsonify()', exact: true }).click();
+    const inspector = page.getByRole('complementary');
+    await inspector.getByRole('button', { name: /^Inspect source at/ }).click();
+    await expect(inspector.getByRole('link')).toHaveAttribute('href', pinnedSource);
+    const inspectionUrl = page.url();
+
+    const signOut = page.getByRole('button', { name: 'Sign out', exact: true });
+    await page.route('**/api/auth/sign-out', (route) => route.abort(), { times: 1 });
+    await signOut.click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Could not sign out' })).toBeVisible();
+    await expect(inspector.getByRole('link')).toBeVisible();
+    await signOut.press('Enter');
+    const signIn = page.getByRole('button', { name: 'Sign in with GitHub' });
+    await expect(signIn).toBeVisible();
+    await expect(page).toHaveURL(appOrigin + '/');
+    await expect(inspector).toHaveCount(0);
+    await WorkspaceJourney.expectDenied(page.request);
+    await page.goBack();
+    await expect(signIn).toBeVisible();
+    await expect(inspector).toHaveCount(0);
+    await page.goto(inspectionUrl);
+    await expect(signIn).toBeVisible();
+    await expect(inspector).toHaveCount(0);
+
+    await WorkspaceJourney.signIn(page, 'viewer');
   });
 
   await test.step('enforce current role, repo access and session for the next protected request', async () => {

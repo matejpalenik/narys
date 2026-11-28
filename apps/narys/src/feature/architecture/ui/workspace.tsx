@@ -3,13 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CircleHelp, GitBranch, Lock } from 'lucide-react';
 import { parseAsString, useQueryStates } from 'nuqs';
-import { useCallback, useLayoutEffect, useRef, type FormEvent } from 'react';
+import { useCallback, useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { z } from 'zod';
 import { Badge } from '../../../ui/primitives/badge';
 import { Input } from '../../../ui/primitives/input';
 import { NativeSelect, NativeSelectOption } from '../../../ui/primitives/native-select';
 import { WorkspaceProjectBar } from './workspace-project-bar';
 import { WorkspaceNotice } from './workspace-entry';
+import { GitHubSessionAction } from './github-session-action';
 import { Button } from '../../../ui/primitives/button';
 import {
   ObservationViewSchema,
@@ -144,6 +145,7 @@ export interface WorkspaceSetup {
 export interface WorkspaceSurfaceProps {
   readonly map: WorkspaceMapView;
   readonly repository?: string | undefined;
+  readonly sessionAction?: ReactNode;
   readonly scopeId: string;
   readonly selectedId: string | null;
   readonly onScope: (scope: string) => void;
@@ -163,6 +165,7 @@ function configureArea(event: FormEvent<HTMLFormElement>, setup: WorkspaceSetup)
 export function WorkspaceSurface({
   map,
   repository,
+  sessionAction,
   scopeId,
   selectedId,
   onScope,
@@ -206,10 +209,13 @@ export function WorkspaceSurface({
       <WorkspaceProjectBar
         repository={repository}
         actions={
-          <Badge className="narys-private" variant="outline">
-            <Lock size={12} aria-hidden="true" />
-            Private workspace
-          </Badge>
+          <>
+            <Badge className="narys-private" variant="outline">
+              <Lock size={12} aria-hidden="true" />
+              Private workspace
+            </Badge>
+            {sessionAction}
+          </>
         }
       />
       <div className="narys-canvas-shell">
@@ -443,6 +449,7 @@ export function ArchitectureWorkspace({
   return (
     <WorkspaceSurface
       repository={summary.isError ? undefined : repository}
+      sessionAction={<GitHubSessionAction signedIn />}
       map={map}
       scopeId={scopeId}
       selectedId={selection}

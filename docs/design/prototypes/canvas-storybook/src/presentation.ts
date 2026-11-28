@@ -2,17 +2,9 @@ import type { ArchitectureChange, ConnectionKind } from "./architecture-visuals"
 
 export type Confidence = "supported" | "unconfirmed";
 
-export interface SourceExcerpt {
-  path: string;
-  code: string;
-  label?: string;
-  range?: string;
-  href?: string;
-}
-
-export type SourceEvidence =
-  | { kind: "available"; excerpts: readonly [SourceExcerpt, ...SourceExcerpt[]]; expanded?: boolean }
-  | { kind: "unavailable"; reason: string };
+import type { EvidencePresentation } from "../../../../../apps/narys/src/feature/architecture/ui/evidence-panel";
+export type SourceEvidence = EvidencePresentation;
+export type { SourceExcerpt } from "../../../../../apps/narys/src/feature/architecture/ui/evidence-panel";
 
 export type Claim =
   | { kind: Confidence; text: string }

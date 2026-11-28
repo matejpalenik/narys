@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '../feature/architecture/ui/architecture-design.css';
 
 :root {
   background: #f4f4f4;

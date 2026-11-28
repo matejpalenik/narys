@@ -1,0 +1,71 @@
+# Input digest is SHA-256 of the Git ls-tree -r output at last_synchronized.
+# Pass the coverage.dependencies paths after --, with no pathspec expansion.
+schema_version: 1
+method: empirical
+tool:
+  name: Vitest
+  version: 5.1.2
+model: null
+harness: apps/narys/tests/integration/workspace-properties.test.ts
+command: pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
+verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
+last_synchronized: ce287fd988309c98dfdf99c7ee71f7897543918f
+covered_inputs_digest: b3ff9fd697b6303f95fb7632a6d6d894c50f1106954b594b4ad290a4dc034770
+status: synchronized
+id: PROP-001
+property: >-
+  The private starting map returns an excerpt only in the authorized workspace, scope, claim and
+  commit.
+requirement_refs:
+  - SPEC-004
+  - SPEC-021
+  - SPEC-024
+  - REQ-004
+  - REQ-005
+coverage:
+  paths:
+    - apps/narys/src/feature/architecture/**
+    - apps/narys/src/app/api/**
+    - apps/narys/tests/**
+  symbols:
+    - WorkspaceQueries.read
+    - WorkspaceAccess.authorize
+    - BetterAuthWorkspaceAccessStore
+    - SqliteWorkspaceReadAdapter.read
+  protected_state:
+    - private starting-map source excerpts
+    - session and current workspace access
+  dependencies:
+    - SPEC.md
+    - REVIEW.md
+    - docs/adr/adr-0013-workspace-access.md
+    - docs/adr/adr-0019-revision-bound-evidence.md
+    - docs/epics/v1-first-slice-program-design.md
+    - docs/requirements
+    - docs/verification/PROP-001-revision-bound-disclosure.md
+    - docs/verification/PROP-002-atomic-publication.md
+    - apps/narys/src
+    - apps/narys/scripts
+    - apps/narys/next.config.ts
+    - compose.yaml
+    - Dockerfile
+    - apps/narys/tests
+    - apps/narys/playwright.config.ts
+    - apps/narys/package.json
+    - pnpm-lock.yaml
+    - turbo.json
+    - .github/workflows/verify.yml
+    - .agents/skills/verify-workspace-properties/SKILL.md
+assumptions:
+  - Uses a fresh database with the repository migrations.
+  - >-
+    The harness controls repository access and does not test external GitHub installation
+    permissions.
+bounds:
+  - >-
+    All sixteen combinations of matching workspace, scope, claim and revision, plus individual
+    mismatches in stored evidence.
+  - >-
+    Role revocation with a warm repository check, revocation before the read snapshot, and a
+    fixed-clock expiry boundary.
+  - Starting map only.

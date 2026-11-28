@@ -1,9 +1,10 @@
+import { Button } from "./components/ui/button";
 import { useLayoutEffect, useRef, useState } from "react";
 import {
-  ControlButton, Controls, EdgeLabelRenderer, Handle, MarkerType, Position, ReactFlow, useReactFlow,
+  EdgeLabelRenderer, Handle, MarkerType, Position, ReactFlow, useReactFlow,
   type Edge, type EdgeProps, type Node, type NodeProps,
 } from "@xyflow/react";
-import { Maximize, Minus, Plus } from "lucide-react";
+import { CanvasControls } from "../../../../../apps/narys/src/feature/architecture/ui/canvas-controls";
 import { ArchitectureNodeFace, type NodePresentation } from "./ArchitectureNodeFace";
 import { ConnectionSample, ConnectionStroke, connectionNames } from "./architecture-visuals";
 import { Inspector } from "./Inspector";
@@ -45,10 +46,10 @@ function DensityTile({ data }: NodeProps<DensityNode>) {
       {data.incoming && <Handle className="graph-handle" id="upper" type="target" position={Position.Top} />}
       {data.lowerIncoming && <Handle className="graph-handle" id="lower" type="target" position={Position.Bottom} />}
       {data.outgoing && <Handle className="graph-handle" id="output" type="source" position={Position.Bottom} />}
-      <button className="specimen-node nodrag nopan" type="button" aria-label={`Inspect ${data.presentation.name}`}
+      <Button variant="ghost" size="sm" className="specimen-node nodrag nopan" type="button" aria-label={`Inspect ${data.presentation.name}`}
         aria-pressed={data.active} data-selected={data.active || undefined} data-density-control={data.id} onClick={data.inspect}>
         <ArchitectureNodeFace node={data.presentation} />
-      </button>
+      </Button>
       {data.incoming && <span className="schematic-port" data-port="top" aria-hidden="true" />}
       {(data.outgoing || data.lowerIncoming) && <span className="schematic-port" data-port="bottom" aria-hidden="true" />}
     </div>
@@ -77,11 +78,11 @@ function DensityConnection({ data, sourceX, sourceY, targetX, targetY, markerEnd
         <path className="density-hitbox" d={path} onClick={data.inspect} aria-hidden="true" />
       </g>
       <EdgeLabelRenderer>
-        <button type="button" className="density-label nodrag nopan" data-visible={data.showLabel} data-density-control={data.id}
+        <Button variant="ghost" size="sm" type="button" className="density-label nodrag nopan" data-visible={data.showLabel} data-density-control={data.id}
           aria-pressed={data.active} aria-label={`Inspect ${data.sourceName} to ${data.targetName}, ${data.label}`}
           style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${laneY}px)` }} onClick={data.inspect}>
           {data.label}
-        </button>
+        </Button>
       </EdgeLabelRenderer>
     </>
   );
@@ -107,11 +108,8 @@ function DensityControls({ focusIds }: { focusIds: string[] }) {
   }
 
   return (
-    <Controls position="bottom-right" showZoom={false} showFitView={false} showInteractive={false}>
-      <ControlButton aria-label="Zoom In" title="Zoom In" onClick={() => zoom(1.2)}><Plus aria-hidden="true" /></ControlButton>
-      <ControlButton aria-label="Zoom Out" title="Zoom Out" onClick={() => zoom(1 / 1.2)}><Minus aria-hidden="true" /></ControlButton>
-      <ControlButton aria-label="Fit View" title="Fit View" onClick={() => void fitView(fitOptions)}><Maximize aria-hidden="true" /></ControlButton>
-    </Controls>
+    <CanvasControls className="density-map-tools" onZoomIn={() => zoom(1.2)} onZoomOut={() => zoom(1 / 1.2)}
+      onFit={() => void fitView(fitOptions)} />
   );
 }
 
@@ -197,20 +195,20 @@ export function DensityFixture({ model: { inventory, links, label, tileWidth, he
               const matches = relatedLinks.filter(link => (incoming ? link.target : link.source) === selection.id);
               return matches.length > 0 && <section key={direction} aria-label={direction === "incoming" ? "Incoming relationships" : "Outgoing relationships"}>
                 <h3>{incoming ? "Incoming" : "Outgoing"} <span>{matches.length}</span></h3>
-                {matches.map(link => <button className="density-evidence-row" key={link.id} type="button"
+                {matches.map(link => <Button variant="ghost" size="sm" className="density-evidence-row" key={link.id} type="button"
                   onClick={() => inspect({ kind: "edge", id: link.id }, selection.id)}>
                   <strong>{inventory[incoming ? link.source : link.target].name}</strong>
                   <span>{link.label} · {connectionNames[link.kind]}</span>
-                </button>)}
+                </Button>)}
               </section>;
             })}
           </>}
           {selectedLink && <>
             <div className="density-route-description">
-              {(["source", "target"] as const).map(end => <button className="density-evidence-row" key={end} type="button"
+              {(["source", "target"] as const).map(end => <Button variant="ghost" size="sm" className="density-evidence-row" key={end} type="button"
                 onClick={() => inspect({ kind: "node", id: selectedLink[end] })}>
                 <strong>{inventory[selectedLink[end]].name}</strong><span>{end === "source" ? "From" : "To"}</span>
-              </button>)}
+              </Button>)}
             </div>
             <ConnectionSample kind={selectedLink.kind} />
           </>}

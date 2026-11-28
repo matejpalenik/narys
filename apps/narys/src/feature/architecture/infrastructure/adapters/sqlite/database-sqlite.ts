@@ -2,7 +2,11 @@ import Database from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
-import * as schema from '../../access/schema-auth-sqlite';
+import * as authSchema from '../../access/schema-auth-sqlite';
+import * as architectureSchema from './schema-sqlite';
+import migrationJournal from '../../migrations/sqlite/meta/_journal.json';
+
+const schema = { ...authSchema, ...architectureSchema };
 
 /** Server-side Drizzle database for the starter's auth schema. */
 export type NarysDatabase = BetterSQLite3Database<typeof schema>;
@@ -31,9 +35,32 @@ export class SqliteDatabase {
     this.connection.close();
   }
 
+  private static requireCurrentMigrations(connection: Database.Database): void {
+    const table = connection
+      .prepare(
+        "SELECT name FROM sqlite_schema WHERE type = 'table' AND name = '__drizzle_migrations'",
+      )
+      .get();
+    if (table === undefined) throw new Error('Run the Narys SQLite migrations before startup.');
+
+    const applied = connection
+      .prepare<[], { readonly created_at: number }>(
+        'SELECT created_at FROM __drizzle_migrations ORDER BY created_at',
+      )
+      .all();
+    const expected = migrationJournal.entries;
+    if (
+      applied.length !== expected.length ||
+      expected.some((entry, index) => entry.when !== applied[index]?.created_at)
+    ) {
+      throw new Error('Narys SQLite migration history is incompatible with this release.');
+    }
+  }
+
   private static connect(path: string, fileMustExist: boolean): SqliteDatabase {
     const connection = new Database(path, { fileMustExist, timeout: 1000 });
     try {
+      if (fileMustExist) SqliteDatabase.requireCurrentMigrations(connection);
       connection.pragma('foreign_keys = ON');
       connection.pragma('journal_mode = WAL');
       return new SqliteDatabase(connection);

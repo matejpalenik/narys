@@ -1,0 +1,1 @@
+ALTER TABLE `analysis_job` ADD `repository_id` text NOT NULL;

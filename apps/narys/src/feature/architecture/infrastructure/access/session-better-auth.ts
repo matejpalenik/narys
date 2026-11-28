@@ -1,6 +1,7 @@
 import type { AppEnvironment } from '@/config/environment';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { betterAuth } from 'better-auth';
+import { and, eq } from 'drizzle-orm';
 import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
 import * as schema from './schema-auth-sqlite';
 
@@ -26,12 +27,38 @@ export class GitHubAuth {
           disableDefaultScope: true,
         },
       },
+      disabledPaths: ['/get-access-token', '/refresh-token'],
       account: {
         encryptOAuthTokens: true,
         accountLinking: { enabled: false },
       },
       advanced: { disableOriginCheck: false, disableCSRFCheck: false },
       session: { expiresIn: 8 * 60 * 60, disableSessionRefresh: true },
+      databaseHooks: {
+        session: {
+          create: {
+            before: (session) => {
+              const account = database
+                .select({ expiresAt: schema.account.accessTokenExpiresAt })
+                .from(schema.account)
+                .where(
+                  and(
+                    eq(schema.account.userId, session.userId),
+                    eq(schema.account.providerId, 'github'),
+                  ),
+                )
+                .get();
+              const expiresAt = account?.expiresAt;
+              if (expiresAt === undefined || expiresAt === null || expiresAt >= session.expiresAt) {
+                return Promise.resolve();
+              }
+              return Promise.resolve({ data: { expiresAt } });
+            },
+          },
+        },
+      },
     });
   }
 }
+
+export type GitHubAuthInstance = ReturnType<typeof GitHubAuth.create>;

@@ -136,6 +136,8 @@ Lead with the result. Use concise tables, diagrams, and simple examples where th
 
 Use `design-experience` for material UX decisions and `design-system` for material visual rules or component foundation. Read applicable EXPERIENCE.md, SPEC.md, DESIGN.md and actual tokens/components/stories before UI work. Reuse the approved UI foundation; propose shadcn/ui and Storybook for new compatible React frontends. Do not install or update specialist skills without authorization. Keep prototypes isolated, and obtain production authorization before promotion. Verify actual rendered behavior, accessibility, consistency and applicable integrated tasks. Do not refresh visual baselines to conceal regressions. Use the shared experience contract; skip these activities for non-UI work.
 
+Narys uses shadcn/ui primitives for production UI controls and surfaces. Compose product-specific UI from those primitives and the approved design tokens. Build and verify every new UI component in Storybook before using it in a production view. Storybook and the app import the same application-owned components, theme, and styles. Keep fixtures and archived explorations out of the production dependency graph.
+
 ## Repository-specific configuration
 
 The production workspace root is the pnpm and Turborepo monorepo. The Next.js application is `apps/narys`. Interpret `src/` and test paths in the first-slice design relative to that package. The existing Storybook prototype has its own lockfile and stays under `docs/design/prototypes/canvas-storybook/`.

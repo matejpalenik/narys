@@ -1,5 +1,3 @@
-import 'server-only';
-
 import { resolve } from 'node:path';
 import { WorkerEnvironmentParser, type WorkerEnvironment } from '@/config/worker-environment';
 import { AnalysisWorker, type WorkerRunResult } from '../../application/analysis-worker';

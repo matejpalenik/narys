@@ -1,20 +1,16 @@
+import { readFileSync } from 'node:fs';
 import type { CandidateModel } from '../../src/feature/architecture/application/analysis-worker';
 import type { RepositoryReader } from '../../src/feature/architecture/application/repository-reader';
 import { AstSourceChecker } from '../../src/feature/architecture/infrastructure/analysis/ast-checker';
 
 export const FLASK_JSON_AREA = 'src/flask/json/' as const;
-/** Four pinned lines from Flask's BSD-3-Clause source file, rendered in a minimal parser-valid test wrapper. See the upstream Flask LICENSE at this revision. */
+/** The Flask PR #4692 before revision. Its unmodified source and license are in ./flask. */
 export const FLASK_JSON_REVISION = 'c356c6da5f25ba70bd53448ff1d1bf6ad6967fd5' as const;
-
-const flaskPath = 'src/flask/json/__init__.py';
-const source = [
-  ...Array.from({ length: 298 }, () => ''),
-  'def jsonify(data, indent=None, separators=None):',
-  '    return current_app.response_class(',
-  '        f"{dumps(data, indent=indent, separators=separators)}\\n",',
-  '        mimetype=current_app.config["JSONIFY_MIMETYPE"],',
-  '    )',
-].join('\n');
+export const FLASK_JSON_PATH = 'src/flask/json/__init__.py';
+export const FLASK_JSON_SOURCE = readFileSync(
+  new URL('./flask/json-before.txt', import.meta.url),
+  'utf8',
+);
 
 export function createFlaskJsonAreaFixture(
   options: { readonly failFirstModelCall?: boolean } = {},
@@ -35,14 +31,14 @@ export function createFlaskJsonAreaFixture(
           url: 'https://github.com/pallets/flask',
         },
         revision: FLASK_JSON_REVISION,
-        files: [{ path: flaskPath, content: source }],
+        files: [{ path: FLASK_JSON_PATH, content: FLASK_JSON_SOURCE }],
       });
     },
     readAt(input) {
       if (input.repositoryId !== 'pallets/flask' || input.revision !== FLASK_JSON_REVISION) {
         return Promise.reject(new Error('The controlled fixture has no source at that revision.'));
       }
-      return Promise.resolve([{ path: flaskPath, content: source }]);
+      return Promise.resolve([{ path: FLASK_JSON_PATH, content: FLASK_JSON_SOURCE }]);
     },
   };
   const model: CandidateModel = {
@@ -60,7 +56,7 @@ export function createFlaskJsonAreaFixture(
             description: 'A model claim that the independent source checker must verify.',
             uncertainty: null,
             source: {
-              path: flaskPath,
+              path: FLASK_JSON_PATH,
               startLine: 300,
               endLine: 303,
               expectedCalls: [

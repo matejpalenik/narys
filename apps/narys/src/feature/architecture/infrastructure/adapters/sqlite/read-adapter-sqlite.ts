@@ -78,15 +78,14 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
     const observation = revisionMap.observations.find(
       (item) => item.id === query.target.id && item.scopeId === query.scopeId,
     );
-    if (
-      observation === undefined ||
-      observation.status !== 'supported' ||
-      observation.evidence === undefined
-    ) {
-      return { map, observation: { kind: 'unavailable' } };
+    if (observation === undefined) return { map, observation: { kind: 'unavailable' } };
+    if (observation.status === 'unconfirmed') {
+      const { id, scopeId, title, description, status, uncertainty } = observation;
+      return { map, observation: { id, scopeId, title, description, status, uncertainty } };
     }
     const evidence = observation.evidence;
     if (
+      evidence === undefined ||
       evidence.workspaceId !== input.workspaceId ||
       evidence.scopeId !== query.scopeId ||
       evidence.claimId !== observation.id ||

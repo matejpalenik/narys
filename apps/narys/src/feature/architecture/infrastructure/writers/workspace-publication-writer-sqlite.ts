@@ -121,6 +121,7 @@ export class SqliteWorkspacePublicationWriter implements WorkspacePublicationWri
           .get();
         if (
           workspace === undefined ||
+          workspace.id !== input.transition.workspaceId ||
           workspace.version !== input.expectedVersion ||
           workspace.repositoryId !== input.transition.repositoryId ||
           workspace.initialRevision !== input.transition.commit ||

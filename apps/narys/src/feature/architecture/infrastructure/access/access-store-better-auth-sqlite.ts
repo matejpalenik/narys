@@ -7,7 +7,11 @@ import type {
 import { account, session } from './schema-auth-sqlite';
 import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
 import type { GitHubAuthInstance } from './session-better-auth';
-import { workspaceGrant, repositoryAccessVerification } from '../adapters/sqlite/schema-sqlite';
+import {
+  architectureWorkspace,
+  workspaceGrant,
+  repositoryAccessVerification,
+} from '../adapters/sqlite/schema-sqlite';
 
 /** Reads live Better Auth sessions, local workspace roles, and decrypted OAuth access tokens. */
 export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
@@ -45,6 +49,17 @@ export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
       )
       .get();
     return row?.role === 'maintainer' || row?.role === 'viewer' ? row.role : undefined;
+  }
+
+  /** Reports whether setup has already persisted the workspace. */
+  workspaceExists(workspaceId: string): boolean {
+    return (
+      this.deps.database
+        .select({ id: architectureWorkspace.id })
+        .from(architectureWorkspace)
+        .where(eq(architectureWorkspace.id, workspaceId))
+        .get() !== undefined
+    );
   }
 
   githubAccountId(userId: string): string | undefined {

@@ -25,6 +25,8 @@ export interface WorkspaceAccessStore {
     readonly workspaceId: string;
     readonly userId: string;
   }): WorkspaceRole | undefined;
+  /** Allows bootstrap access only until the workspace has been configured. */
+  workspaceExists(workspaceId: string): boolean;
   githubAccountId(userId: string): string | undefined;
   accessToken(userId: string): string | undefined | Promise<string | undefined>;
   lastVerifiedAt(input: {
@@ -92,6 +94,7 @@ export class WorkspaceAccess implements WorkspaceAccessPort {
     });
     const bootstrapMaintainer =
       role === undefined &&
+      !this.deps.store.workspaceExists(input.workspaceId) &&
       this.deps.bootstrapGitHubIds.has(this.deps.store.githubAccountId(session.userId) ?? '');
     const effectiveRole = role ?? (bootstrapMaintainer ? WorkspaceRole.maintainer : undefined);
     if (

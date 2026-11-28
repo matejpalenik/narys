@@ -1,5 +1,6 @@
+import { WorkspaceProjectBar } from "../../../../../apps/narys/src/feature/architecture/ui/workspace-project-bar";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowLeft, GitBranch, GitMerge, Layers3 } from "lucide-react";
+import { ArrowLeft, GitMerge } from "lucide-react";
 import { CodeSymbolCard, type CodeSymbol } from "./CodeSymbolCard";
 import { Button } from "./components/ui/button";
 import { ChangeDetails, Inspector, ObservationDetails } from "./Inspector";
@@ -77,19 +78,12 @@ export function CodeChangeWorkspace({ comparison }: { comparison: CodeComparison
 
   return <main ref={workspace} className="narys code-comparison" data-direction="light" data-look="carbon" data-schematic="true"
     aria-label={`${comparison.repository} architecture workspace`} onKeyDown={handleEscape}>
-    <header className="project-bar">
-      <div className="project-identity">
-        <span className="brand"><span className="brand-mark"><Layers3 size={17} aria-hidden="true" /></span><strong>Narys</strong></span>
-        <span className="project-separator" aria-hidden="true">/</span><span className="project-name">{comparison.repository}</span>
-        <span className="branch"><GitBranch size={14} aria-hidden="true" /> {comparison.branch}</span>
-      </div>
-      <div className="project-actions">
+    <WorkspaceProjectBar repository={comparison.repository} branch={comparison.branch} actions={
         <Button variant="outline" size="sm" ref={prButton} type="button" aria-expanded={inspection?.kind === "merge"}
           aria-controls={inspection ? "code-inspector" : undefined} onClick={() => openMerge()}>
           <GitMerge size={15} aria-hidden="true" /> {mergeLabel}
         </Button>
-      </div>
-    </header>
+    } />
     <div className="stage">
       <div className="map-title code-comparison-title">
         <p className="scope-qualifier">{comparison.subject}</p>

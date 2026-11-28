@@ -4,12 +4,12 @@ import '@xyflow/react/style.css';
 import {
   Background,
   BaseEdge,
-  Controls,
   EdgeLabelRenderer,
   Handle,
   MarkerType,
   Position,
   ReactFlow,
+  useReactFlow,
   getSmoothStepPath,
   getViewportForBounds,
   type Edge,
@@ -20,8 +20,10 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import { useEffect, useMemo, useRef } from 'react';
-import type { WorkspaceMapView } from '../view-contract';
-import { ArchitectureNodeFace } from './architecture-node-face';
+import { WorkspaceElementKind, type WorkspaceMapView } from '../view-contract';
+import { CanvasControls } from './canvas-controls';
+import { Button } from '../../../ui/primitives/button';
+import { CodeSymbolCard, type CodeSymbol } from './code-symbol-card';
 
 /** Identifies an evidence claim to inspect inside the visible map scope. */
 export interface CanvasInspection {
@@ -51,7 +53,13 @@ interface InspectionData extends Record<string, unknown> {
 }
 
 /** Represents a source-level node in React Flow. */
-type SourceNode = Node<InspectionData, 'source'>;
+type SourceNode = Node<InspectionData & { readonly symbol: CodeSymbol }, 'source'>;
+
+const symbolKinds = {
+  [WorkspaceElementKind.function]: 'Function',
+  [WorkspaceElementKind.method]: 'Method',
+  [WorkspaceElementKind.call]: 'Call',
+} as const;
 
 /** Represents an inspectable source relationship in React Flow. */
 type SourceEdge = Edge<InspectionData, 'observed'>;
@@ -60,15 +68,13 @@ function SourceNodeFace({ data }: NodeProps<SourceNode>) {
   return (
     <>
       <Handle type="target" position={Position.Left} isConnectable={false} />
-      <button
-        type="button"
-        className="narys-map-node nodrag nopan"
-        aria-label={'Inspect ' + data.inspection.label}
-        aria-pressed={data.active}
-        onClick={(event) => data.onInspect(data.inspection, event.currentTarget)}
-      >
-        <ArchitectureNodeFace name={data.inspection.label} />
-      </button>
+      <CodeSymbolCard
+        className="nodrag nopan"
+        symbol={data.symbol}
+        controlId={data.inspection.id}
+        selected={data.active}
+        onInspect={(event) => data.onInspect(data.inspection, event.currentTarget)}
+      />
       <Handle type="source" position={Position.Right} isConnectable={false} />
     </>
   );
@@ -87,7 +93,9 @@ function ObservedEdge(props: EdgeProps<SourceEdge>) {
       />
       {data && (
         <EdgeLabelRenderer>
-          <button
+          <Button
+            variant="ghost"
+            size="xs"
             type="button"
             className="narys-edge-label nodrag nopan"
             aria-label={data.inspection.label}
@@ -98,10 +106,28 @@ function ObservedEdge(props: EdgeProps<SourceEdge>) {
             onClick={(event) => data.onInspect(data.inspection, event.currentTarget)}
           >
             Calls
-          </button>
+          </Button>
         </EdgeLabelRenderer>
       )}
     </>
+  );
+}
+
+function WorkspaceCanvasControls() {
+  const flow = useReactFlow();
+  return (
+    <CanvasControls
+      className="narys-map-tools"
+      onZoomIn={() => {
+        void flow.zoomIn();
+      }}
+      onZoomOut={() => {
+        void flow.zoomOut();
+      }}
+      onFit={() => {
+        void flow.fitView({ padding: 0.24, maxZoom: 1.15 });
+      }}
+    />
   );
 }
 
@@ -159,11 +185,16 @@ export function ArchitectureCanvas({
       return {
         id: element.id,
         type: 'source',
-        position: { x: destination ? 380 : 0, y: row * 116 },
-        initialWidth: 232,
-        initialHeight: 64,
+        position: { x: destination ? 432 : 0, y: row * 116 },
+        initialWidth: 292,
+        initialHeight: 42,
         draggable: false,
         data: {
+          symbol: {
+            name: element.name,
+            kind: element.kind === undefined ? 'Symbol' : symbolKinds[element.kind],
+            members: [],
+          },
           inspection: {
             id: element.id,
             claimId: element.evidenceClaimId,
@@ -224,8 +255,8 @@ export function ArchitectureCanvas({
         elementsSelectable={false}
         proOptions={{ hideAttribution: true }}
       >
-        <Background gap={21} size={1} color="#c6c6c6" />
-        {nodes.length > 0 && <Controls position="bottom-left" showInteractive={false} />}
+        <Background gap={24} size={1} color="var(--grid)" />
+        {nodes.length > 0 && <WorkspaceCanvasControls />}
       </ReactFlow>
     </div>
   );

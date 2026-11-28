@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { GitHubSessionControl, WorkspaceEntry } from "../../../../../apps/narys/src/feature/architecture/ui/workspace-entry";
 import {
   WorkspaceSurface,
   type WorkspaceSurfaceProps,
@@ -60,7 +61,13 @@ function StartingMapSpecimen(props: WorkspaceSurfaceProps) {
   );
 }
 
-const shared = { scopeId: "root", selectedId: null, onScope: () => undefined, onInspect: () => undefined, onDismiss: () => undefined };
+const shared = { repository: "pallets/flask", scopeId: "root", selectedId: null, onScope: () => undefined, onInspect: () => undefined, onDismiss: () => undefined };
+
+export const SignedOut: Story = {
+  args: { ...shared, map: { status: "unavailable" } },
+  render: () => <WorkspaceEntry message="Sign in with GitHub to open your private architecture workspace."
+    action={<GitHubSessionControl onAction={() => undefined} />} />,
+};
 
 export const Setup: Story = {
   args: { ...shared, map: { status: "unavailable" }, setup: { busy: false, message: undefined, onSubmit: () => undefined } },
@@ -80,8 +87,8 @@ export const StartingMap: Story = {
       commit: revision,
       scopes: [{ id: "root", label: area, parentId: null }],
       elements: [
-        { id: "jsonify", scopeId: "root", name: "jsonify()", evidenceClaimId: claimId },
-        { id: "response-class", scopeId: "root", name: "current_app.response_class", evidenceClaimId: claimId },
+        { id: "jsonify", scopeId: "root", name: "jsonify()", kind: "function", evidenceClaimId: claimId },
+        { id: "response-class", scopeId: "root", name: "current_app.response_class", kind: "call", evidenceClaimId: claimId },
       ],
       relationships: [
         { id: "response-call", scopeId: "root", sourceElementId: "jsonify", targetElementId: "response-class", kind: "calls", evidenceClaimId: claimId },
@@ -89,4 +96,8 @@ export const StartingMap: Story = {
       observations: [{ id: claimId, status: "supported" }],
     },
   },
+};
+
+export const AccessUnavailable: Story = {
+  args: { ...shared, repository: undefined, map: { status: "unavailable" } },
 };

@@ -2,6 +2,7 @@
 
 import { createAuthClient } from 'better-auth/react';
 import { useState } from 'react';
+import { GitHubSessionControl } from './workspace-entry';
 
 const authClient = createAuthClient();
 
@@ -29,24 +30,13 @@ export function GitHubSignIn() {
   }
 
   return (
-    <>
-      <button
-        type="button"
-        disabled={isPending || submitting}
-        className="min-h-12 bg-[#0f62fe] px-4 text-white hover:bg-[#0043ce] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0f62fe] disabled:opacity-60"
-        onClick={() => {
-          submit().catch(() =>
-            setError('GitHub authentication could not be completed. Try again.'),
-          );
-        }}
-      >
-        {signedIn ? 'Sign out' : 'Sign in with GitHub'}
-      </button>
-      {error || sessionError ? (
-        <p role="alert" className="mt-4 text-sm text-[#a2191f]">
-          {error ?? 'Your session could not be checked. Try again.'}
-        </p>
-      ) : null}
-    </>
+    <GitHubSessionControl
+      signedIn={signedIn}
+      disabled={isPending || submitting}
+      error={error ?? (sessionError ? 'Your session could not be checked. Try again.' : undefined)}
+      onAction={() => {
+        submit().catch(() => setError('GitHub authentication could not be completed. Try again.'));
+      }}
+    />
   );
 }

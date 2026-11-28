@@ -86,6 +86,7 @@ test('a maintainer queues setup and a viewer inspects the privately published re
   await test.step('submit the area as maintainer and end the session before processing', async () => {
     await WorkspaceJourney.signIn(page, 'maintainer');
     await expect(page.getByRole('heading', { name: 'Set up the starting map' })).toBeVisible();
+    await expect(page.getByLabel('Repository path')).toHaveAttribute('data-slot', 'input');
     await page.getByLabel('Repository path').fill('src/oversized.ts');
     await page.getByRole('button', { name: 'Generate starting map' }).click();
     await expect(
@@ -108,19 +109,39 @@ test('a maintainer queues setup and a viewer inspects the privately published re
   await test.step('open the approved revision, disclose its source and inspect the analysis gap', async () => {
     await WorkspaceJourney.signIn(page, 'viewer');
     await expect(page.getByRole('heading', { name: pathWithoutTrailingSlash })).toBeVisible();
+    await expect(page.getByRole('main')).toHaveAttribute('data-look', 'carbon');
+    await expect(page.getByRole('group', { name: 'Canvas tools' }).getByRole('button')).toHaveCount(
+      3,
+    );
+    await expect(page.locator('.narys-map .react-flow')).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    );
     await expect(page.getByText(FLASK_JSON_REVISION.slice(0, 12), { exact: true })).toBeVisible();
     expect((await page.request.get(summary)).headers()['cache-control']).toContain('no-store');
 
     const node = page.getByRole('button', { name: 'Inspect jsonify()', exact: true });
+    await expect(node).toHaveAttribute('data-slot', 'button');
+    await expect(node.getByText('Function', { exact: true })).toBeVisible();
     await node.press('Enter');
     const inspector = page.getByRole('complementary');
     await expect(inspector.getByText('Supported by source')).toBeVisible();
     await expect(inspector.getByRole('heading')).toBeFocused();
-    await inspector.getByText('Inspect source', { exact: true }).press('Enter');
+    await inspector.getByRole('button', { name: /^Inspect source at/ }).press('Enter');
     await expect(inspector.getByRole('link')).toHaveAttribute('href', pinnedSource);
     await expect(
       inspector.getByText('mimetype=current_app.config', { exact: false }),
     ).toBeVisible();
+    const wideViewport = page.viewportSize();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(inspector.getByRole('link')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    expect(
+      await inspector
+        .locator('.inspector-body')
+        .evaluate((body) => body.scrollWidth - body.clientWidth),
+    ).toBe(0);
+    if (wideViewport) await page.setViewportSize(wideViewport);
     await page.keyboard.press('Escape');
     await expect(inspector).toHaveCount(0);
     await expect(node).toBeFocused();
@@ -128,7 +149,7 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     await page.getByRole('button', { name: 'Unconfirmed observation' }).click();
     await expect(inspector.getByText('Unconfirmed', { exact: true })).toBeVisible();
     await expect(inspector.getByText('remains unchecked', { exact: false })).toBeVisible();
-    await expect(inspector.getByText('Inspect source', { exact: true })).toHaveCount(0);
+    await expect(inspector.getByRole('button', { name: /^Inspect source at/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
   });
 

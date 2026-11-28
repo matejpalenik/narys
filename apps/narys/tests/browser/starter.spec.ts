@@ -11,6 +11,7 @@ test('the starter sends a signed-out browser to GitHub to authorize the applicat
   const origin = new URL(page.url()).origin;
   const signIn = page.getByRole('button', { name: 'Sign in with GitHub' });
   await expect(signIn).toBeEnabled();
+  await expect(signIn).toHaveAttribute('data-slot', 'button');
   await signIn.focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/^https:\/\/github\.com\/login\/oauth\/authorize\?/);

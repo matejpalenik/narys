@@ -50,7 +50,7 @@ function ComponentCard({ data }: NodeProps<ArchitectureNode>) {
       <Handle className="graph-handle" type="target" id="left" position={Position.Left} />
       <Handle className="graph-handle" type="target" id="top" position={Position.Top} />
       <Handle className="graph-handle" type="target" id="bottom" position={Position.Bottom} />
-      <button className={`${data.schematic ? "schematic-node-button" : "node-button"} nodrag nopan`} type="button"
+      <Button variant="ghost" size="sm" className={`${data.schematic ? "schematic-node-button" : "node-button"} nodrag nopan`} type="button"
         onClick={data.open} aria-label={`Inspect ${node.name}`}
         data-map-control={mapControlId({ kind: "component", id: node.id })}
         aria-pressed={data.schematic ? data.selected : undefined}
@@ -67,7 +67,7 @@ function ComponentCard({ data }: NodeProps<ArchitectureNode>) {
         {data.status === "unconfirmed" && <span className="node-status"><CircleHelp size={13} /> Unconfirmed</span>}
         {data.status === "supported" && <span className="node-status"><Supported size={13} /> Source-backed change</span>}
         </>}
-      </button>
+      </Button>
       <Handle className="graph-handle" type="source" id="right" position={Position.Right} />
       <Handle className="graph-handle" type="source" id="bottom" position={Position.Bottom} />
       <Handle className="graph-handle" type="source" id="top" position={Position.Top} />
@@ -89,7 +89,7 @@ function RelationshipLink(props: EdgeProps<ArchitectureEdge>) {
             className={data.selected ? "schematic-connection-selected" : undefined} />
         : <BaseEdge id={id} path={path} markerEnd={markerEnd} className={active ? "graph-line graph-line-active" : "graph-line"} />}
       <EdgeLabelRenderer>
-        <button
+        <Button variant="ghost" size="sm"
           className="edge-button nodrag nopan"
           data-active={active}
           data-change={data.change}
@@ -104,7 +104,7 @@ function RelationshipLink(props: EdgeProps<ArchitectureEdge>) {
         >
           {data.change && data.change !== "unchanged" ? <ChangeMark change={data.change} /> : !data.schematic && active && <span aria-hidden="true">+</span>}
           {relationship.label}
-        </button>
+        </Button>
       </EdgeLabelRenderer>
     </>
   );

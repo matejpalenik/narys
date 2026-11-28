@@ -1,71 +1,23 @@
-import { useId, type ReactNode, type Ref } from "react";
-import { ArrowRight, Braces, Check, ChevronDown, CircleHelp, ExternalLink, TriangleAlert, X } from "lucide-react";
+import { useId } from "react";
+import { ArrowRight, Braces, ChevronDown, ExternalLink } from "lucide-react";
 import { ArchitectureNodeFace, type NodePresentation } from "./ArchitectureNodeFace";
 import { ChangeMark, ConfidenceMark } from "./architecture-visuals";
-import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
 import type { RevisionSide } from "./RevisionSwitch";
 import type {
-  ChangePresentation, Claim, ContextAction, DeploymentEvidence, ObservationPresentation, RecordedIntent, ReferenceLink, SourceEvidence,
+  ChangePresentation, Claim, ContextAction, DeploymentEvidence, ObservationPresentation, RecordedIntent, ReferenceLink,
 } from "./presentation";
 
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../../../../../apps/narys/src/ui/primitives/collapsible";
+import { EvidenceDisclosure, EvidenceStatus } from "../../../../../apps/narys/src/feature/architecture/ui/evidence-panel";
+export { EvidencePanel as Inspector } from "../../../../../apps/narys/src/feature/architecture/ui/evidence-panel";
+
 type ActionHandler = (action: Exclude<ContextAction, { kind: "unavailable" }>) => void;
-
-export function Inspector({ id, title, titleRef, leading, meta, onDismiss, children, layout = "overlay" }: {
-  id?: string;
-  layout?: "overlay" | "docked";
-  title: string;
-  titleRef?: Ref<HTMLHeadingElement>;
-  leading?: ReactNode;
-  meta?: ReactNode;
-  onDismiss?: () => void;
-  children: ReactNode;
-}) {
-  const heading = useId();
-  return <aside className={layout === "docked" ? "density-inspector" : "inspector"} id={id} aria-labelledby={heading}>
-    <div className="inspector-heading">
-      {(leading || onDismiss) && <div className="inspector-topline">
-        {leading}
-        {onDismiss && <Button variant="outline" size="icon-sm" className="dismiss" type="button" aria-label="Close inspector" onClick={onDismiss}>
-          <X size={17} aria-hidden="true" />
-        </Button>}
-      </div>}
-      {meta}
-      <h2 id={heading} tabIndex={-1} ref={titleRef}>{title}</h2>
-    </div>
-    <div className="inspector-body">{children}</div>
-  </aside>;
-}
-
-function EvidenceStatus({ kind, children }: { kind: "supported" | "unconfirmed" | "divergence"; children: string }) {
-  const Icon = kind === "supported" ? Check : kind === "divergence" ? TriangleAlert : CircleHelp;
-  return <Badge variant="outline" className="status-tag" data-kind={kind}><Icon size={13} aria-hidden="true" />{children}</Badge>;
-}
 
 function Reference({ link }: { link: ReferenceLink }) {
   return <a className="inspector-reference" href={link.href} target="_blank" rel="noreferrer">
     {link.label}<ExternalLink size={13} aria-hidden="true" />
   </a>;
-}
-
-function EvidenceDisclosure({ evidence, revision }: { evidence?: SourceEvidence; revision: string }) {
-  if (!evidence) return null;
-  if (evidence.kind === "unavailable") return <div className="detail-section" aria-label="Source evidence">
-    <h3>Source temporarily unavailable</h3><p>{evidence.reason}</p><code>{revision}</code>
-  </div>;
-  return <details className="evidence-disclosure" open={evidence.expanded}>
-    <summary><Braces size={16} aria-hidden="true" /><span>Inspect source at <code>{revision}</code></span><ChevronDown size={15} aria-hidden="true" /></summary>
-    <div className="source-excerpts">
-      {evidence.excerpts.map(({ label, path, range, href, code }) => {
-        const reference = range ? `${path} · ${range}` : path;
-        return <div key={reference}>
-          {label && <p>{label}</p>}
-          {href ? <a className="inspector-reference" href={href} target="_blank" rel="noreferrer"><code>{reference}</code><ExternalLink size={13} aria-hidden="true" /></a> : <code>{reference}</code>}
-          <pre>{code}</pre>
-        </div>;
-      })}
-    </div>
-  </details>;
 }
 
 function Claims({ values, revision }: { values?: readonly Claim[]; revision: string }) {
@@ -122,10 +74,14 @@ export function ChangeDetails({ value, side, revision, intent, deployment, onAct
       <h3>{intent.kind === "documented" && intent.href ? "Documented intent" : "Why"}</h3>
       {intent.kind === "missing" ? <p>Missing rationale</p>
         : intent.href ? <><p>{intent.text}</p><Reference link={{ href: intent.href, label: intent.reference }} /></>
-        : <details className="rationale-disclosure">
-          <summary className="source-reference"><Braces size={14} aria-hidden="true" />{intent.reference}<ChevronDown size={14} aria-hidden="true" /></summary>
-          <p><strong>Documented intent</strong> · {intent.text}</p>
-        </details>}
+        : <Collapsible className="rationale-disclosure">
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" className="source-reference h-auto whitespace-normal rounded-none p-0" type="button">
+              <Braces size={14} aria-hidden="true" />{intent.reference}<ChevronDown size={14} aria-hidden="true" />
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent><p><strong>Documented intent</strong> · {intent.text}</p></CollapsibleContent>
+        </Collapsible>}
       {intent.kind === "documented" && intent.outcome && <p><strong>{intent.outcome.label}</strong> · {intent.outcome.text}</p>}
     </section>
     <EvidenceDisclosure evidence={value.evidence} revision={revision} />

@@ -6,9 +6,14 @@ import { parseAsString, useQueryStates } from 'nuqs';
 import { useCallback, useRef, type FormEvent } from 'react';
 import { z } from 'zod';
 import { Badge } from '../../../ui/primitives/badge';
+import { Input } from '../../../ui/primitives/input';
+import { NativeSelect, NativeSelectOption } from '../../../ui/primitives/native-select';
+import { WorkspaceProjectBar } from './workspace-project-bar';
+import { WorkspaceNotice } from './workspace-entry';
 import { Button } from '../../../ui/primitives/button';
 import {
   ObservationViewSchema,
+  WorkspaceElementKindSchema,
   type ObservationView,
   type WorkspaceMapView,
 } from '../view-contract';
@@ -33,6 +38,7 @@ const mapView = z.object({
         id: z.string(),
         scopeId: z.string(),
         name: z.string(),
+        kind: WorkspaceElementKindSchema.optional(),
         evidenceClaimId: z.string(),
       }),
     )
@@ -114,6 +120,7 @@ class WorkspaceViewClient {
 /** Supplies a server-authorized starting snapshot and permission hint to the browser. */
 export interface ArchitectureWorkspaceProps {
   readonly workspaceId: string;
+  readonly repository?: string | undefined;
   readonly initialView: WorkspaceMapView;
   readonly canConfigure: boolean;
 }
@@ -136,6 +143,7 @@ export interface WorkspaceSetup {
 /** Supplies authorized data and event handlers to the production Canvas surface. */
 export interface WorkspaceSurfaceProps {
   readonly map: WorkspaceMapView;
+  readonly repository?: string | undefined;
   readonly scopeId: string;
   readonly selectedId: string | null;
   readonly onScope: (scope: string) => void;
@@ -154,6 +162,7 @@ function configureArea(event: FormEvent<HTMLFormElement>, setup: WorkspaceSetup)
 /** Composes the Canvas, configured revision, setup form, and contextual evidence inspector. */
 export function WorkspaceSurface({
   map,
+  repository,
   scopeId,
   selectedId,
   onScope,
@@ -166,18 +175,22 @@ export function WorkspaceSurface({
     map.observations?.filter((observation) => observation.status === 'unconfirmed') ?? [];
   return (
     <main
-      className="narys-workspace"
+      className="narys narys-workspace"
+      data-direction="light"
+      data-look="carbon"
+      data-schematic="true"
       aria-label="Architecture Workspace"
       data-inspecting={inspection !== undefined}
     >
-      <header className="narys-shell">
-        <span className="narys-wordmark">Narys</span>
-        <span>Architecture Workspace</span>
-        <Badge className="narys-private" variant="outline">
-          <Lock size={12} aria-hidden="true" />
-          Private workspace
-        </Badge>
-      </header>
+      <WorkspaceProjectBar
+        repository={repository}
+        actions={
+          <Badge className="narys-private" variant="outline">
+            <Lock size={12} aria-hidden="true" />
+            Private workspace
+          </Badge>
+        }
+      />
       <div className="narys-canvas-shell">
         {map.status === 'published' && (
           <ArchitectureCanvas
@@ -188,7 +201,8 @@ export function WorkspaceSurface({
             onInspect={onInspect}
           />
         )}
-        <div className="narys-canvas-header">
+        <div className="map-title narys-canvas-header">
+          <p className="scope-qualifier">Architecture Workspace</p>
           <h1>{map.path ?? 'Architecture'}</h1>
           {map.commit && (
             <p className="narys-revision">
@@ -200,13 +214,16 @@ export function WorkspaceSurface({
           {(map.scopes?.length ?? 0) > 1 && (
             <label>
               Scope
-              <select value={scopeId} onChange={(event) => onScope(event.currentTarget.value)}>
+              <NativeSelect
+                value={scopeId}
+                onChange={(event) => onScope(event.currentTarget.value)}
+              >
                 {map.scopes?.map((scope) => (
-                  <option key={scope.id} value={scope.id}>
+                  <NativeSelectOption key={scope.id} value={scope.id}>
                     {scope.label}
-                  </option>
+                  </NativeSelectOption>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           )}
           {gaps.length > 0 && (
@@ -239,31 +256,28 @@ export function WorkspaceSurface({
           )}
         </div>
         {map.status === 'published' && (map.elements?.length ?? 0) === 0 && (
-          <section className="narys-empty" role="status">
-            <h2>No source-supported elements</h2>
+          <WorkspaceNotice title="No source-supported elements" status>
             <p>
               Open an unconfirmed observation to inspect what could not be established at this
               revision.
             </p>
-          </section>
+          </WorkspaceNotice>
         )}
         {map.status === 'building' && (
-          <section className="narys-empty" aria-live="polite">
-            <h2>Building the starting map</h2>
+          <WorkspaceNotice title="Building the starting map" status>
             <p>
               Narys is checking source at the selected revision. You can close this page and return
               when it’s ready.
             </p>
-          </section>
+          </WorkspaceNotice>
         )}
         {map.status === 'unavailable' &&
           (setup ? (
-            <section className="narys-empty" aria-labelledby="narys-setup-title">
-              <h2 id="narys-setup-title">Set up the starting map</h2>
+            <WorkspaceNotice title="Set up the starting map">
               <p>Choose a file or folder in the connected repository.</p>
               <form onSubmit={(event) => configureArea(event, setup)}>
                 <label htmlFor="narys-setup-path">Repository path</label>
-                <input
+                <Input
                   id="narys-setup-path"
                   name="path"
                   required
@@ -276,12 +290,11 @@ export function WorkspaceSurface({
                 </Button>
                 {setup.message && <p role="status">{setup.message}</p>}
               </form>
-            </section>
+            </WorkspaceNotice>
           ) : (
-            <section className="narys-empty" role="status">
-              <h2>Architecture map unavailable</h2>
+            <WorkspaceNotice title="Architecture map unavailable" status>
               <p>Check your workspace access or return after a maintainer sets up an area.</p>
-            </section>
+            </WorkspaceNotice>
           ))}
         {inspection && (
           <ArchitectureInspector
@@ -298,6 +311,7 @@ export function WorkspaceSurface({
 /** Presents the private map and resolves each source disclosure at its selected revision. */
 export function ArchitectureWorkspace({
   workspaceId,
+  repository,
   initialView,
   canConfigure,
 }: ArchitectureWorkspaceProps) {
@@ -414,6 +428,7 @@ export function ArchitectureWorkspace({
 
   return (
     <WorkspaceSurface
+      repository={summary.isError ? undefined : repository}
       map={map}
       scopeId={scopeId}
       selectedId={selection}

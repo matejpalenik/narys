@@ -41,3 +41,9 @@ jobs:
       - run: pnpm test:integration
       - run: pnpm --filter @narys/app exec playwright install --with-deps chromium
       - run: pnpm test:browser
+      - name: Install pinned Storybook dependencies
+        run: npm ci
+        working-directory: docs/design/prototypes/canvas-storybook
+      - name: Verify the shared design components in Storybook
+        run: npm run typecheck && npm run build-storybook
+        working-directory: docs/design/prototypes/canvas-storybook

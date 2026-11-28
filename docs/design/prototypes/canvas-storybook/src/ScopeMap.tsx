@@ -22,10 +22,10 @@ export function ScopeMap({ diagram, layout, panelVisible, selected, onSelect }: 
             return <div className="scope-step" key={item.id}>
               {"symbol" in item
                 ? <CodeSymbolCard symbol={item.symbol} selected={selected === item.id} controlId={`observation-${item.id}`} onInspect={() => onSelect(item.id)} />
-                : <button className="scope-node" type="button" data-map-control={`observation-${item.id}`} aria-label={`Inspect ${item.node.name}`}
+                : <Button variant="ghost" size="sm" className="scope-node" type="button" data-map-control={`observation-${item.id}`} aria-label={`Inspect ${item.node.name}`}
                   aria-pressed={selected === item.id} onClick={() => onSelect(item.id)}>
                   <ArchitectureNodeFace node={item.node} />
-                </button>}
+                </Button>}
               {relation && <RelationshipControl relation={relation} controlId={`observation-${relation.id}`}
                 selected={selected === relation.id} onInspect={() => onSelect(relation.id)} />}
             </div>;

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { RecordedIntegrationChecks } from '../../../application/merge-ports';
 import type { GitHubSignal, TrackedIntegration } from '../../../domain/integration';
 import type { MergeComparisonView } from '../../../view-contract';
 import type { StartingMap } from '../../../domain/observations';
@@ -166,6 +167,10 @@ export const mergeIntegration = sqliteTable(
     afterMap: text('after_map', { mode: 'json' }).$type<{
       readonly focused: StartingMap;
       readonly area: StartingMap;
+      readonly checkedAgainst: string | null;
+      readonly needsRecheck?: true;
+      readonly recordedChecks?: RecordedIntegrationChecks;
+      readonly analyzedAttribution: TrackedIntegration['attribution']['kind'];
     }>(),
     comparison: text('comparison', { mode: 'json' }).$type<MergeComparisonView>(),
     advancesMap: integer('advances_map', { mode: 'boolean' }).notNull().default(false),

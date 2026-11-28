@@ -473,6 +473,131 @@ function stubbedRepository(fixture: IntegrationFixture): IntegrationRepository {
   };
 }
 
+it.each([
+  {
+    kind: 'unconfirmed',
+    quote: 'checkout redirects retries through a configurable strategy.',
+    checkout: 'strategies[mode]()',
+    record: null,
+    expectedStatus: 'unconfirmed',
+    expectedCall: null,
+  },
+  {
+    kind: 'call',
+    quote: 'Documentation for checkout and api.retry.',
+    checkout: 'record.event()',
+    record: null,
+    expectedStatus: 'unconfirmed',
+    expectedCall: 'present',
+  },
+  {
+    kind: 'call',
+    quote: 'checkout calls api.retry',
+    checkout: 'record.event()',
+    record: 'We cannot tell whether checkout calls api.retry.',
+    expectedStatus: 'unconfirmed',
+    expectedCall: 'present',
+  },
+  {
+    kind: 'call',
+    quote: 'checkout calls api.retry.',
+    checkout: 'record.event()',
+    record: null,
+    expectedStatus: 'possible-divergence',
+    expectedCall: 'present',
+  },
+  {
+    kind: 'call',
+    quote: 'checkout does not call api.retry.',
+    checkout: 'api.retry()',
+    record: null,
+    expectedStatus: 'possible-divergence',
+    expectedCall: 'absent',
+  },
+] as const)(
+  'checks recorded assertion $quote against its pinned source and original context',
+  async ({ kind, quote, checkout, record, expectedStatus, expectedCall }) => {
+    const app = setup({ repository: repo, path, revision: a });
+    const interval = {
+      ...syntheticIntegration(a, b, 128),
+      records: [{ text: record ?? quote, source: 'PR #128', url: `${repo.url}/pull/128` }],
+    };
+    app.model.mockResolvedValue({
+      rationale: null,
+      assertions: [
+        {
+          quotation: { record: 0, quote },
+          kind,
+          side: 'after',
+          path,
+          owner: 'checkout',
+          callee: kind === 'call' ? 'api.retry' : null,
+          expected: expectedCall,
+          serializer: null,
+        },
+      ],
+    });
+    const run = app.worker(
+      stubbedRepository({
+        discover: () => ({ frontier: b, integrations: [interval] }),
+        readIntegrationAt: ({ revision }) => [
+          {
+            path,
+            content: `function checkout() { return ${checkout}; }\nfunction worker() { return ${revision === a ? 'queue.get()' : 'api.retry()'}; }`,
+          },
+        ],
+      }),
+    );
+    await run();
+    await run();
+    const [entry] = app.read().recent ?? [];
+    if (!entry)
+      throw new Error('Expected separate Worker source changes to publish the comparison.');
+    const context = {
+      kind: 'comparison',
+      comparisonId: entry.id,
+      side: 'after',
+      commit: b,
+    } as const;
+    const view = app.read({ kind: 'canvas', context, scopeId: 'root' });
+    const readClaim = (id: string) =>
+      app.read({ kind: 'observation', context, scopeId: 'root', target: { kind: 'change', id } })
+        .observation;
+    const divergence = view.map.observations?.find(
+      ({ status }) => status === 'possible-divergence',
+    );
+    if (expectedStatus === 'possible-divergence') {
+      if (!divergence)
+        throw new Error('Expected the explicit call assertion to contradict source.');
+      expect(readClaim(divergence.id)).toMatchObject({
+        status: expectedStatus,
+        evidence: { revision: b, path },
+      });
+      return;
+    }
+    expect(divergence).toBeUndefined();
+    const element = view.map.elements?.find(({ name }) => name === 'checkout()');
+    if (!element) throw new Error('Expected the independently checked Checkout declaration.');
+    const uncertainty = view.map.observations?.find(({ status }) => status === 'unconfirmed');
+    expect(uncertainty).toMatchObject({ subjectId: element.id });
+    if (!uncertainty) throw new Error('Expected a separate unconfirmed observation.');
+    expect(
+      view.comparison?.affectedBehavior.some(({ claimId }) => claimId === uncertainty.id),
+    ).toBe(true);
+    expect(readClaim(element.evidenceClaimId)).toMatchObject({
+      status: 'supported',
+      evidence: { revision: b, path },
+    });
+    expect(readClaim(uncertainty.id)).toMatchObject({ status: 'unconfirmed', description: quote });
+    expect(readClaim(uncertainty.id)).not.toHaveProperty('evidence');
+    if (kind === 'unconfirmed') {
+      expect(
+        view.map.relationships?.some(({ sourceElementId }) => sourceElementId === element.id),
+      ).toBe(false);
+    }
+  },
+);
+
 it('keeps an earlier gap while publishing an independent later comparison, then advances after recovery', async () => {
   const app = setup({ repository: repo, path, revision: a });
   let previousUnavailable = true;
@@ -542,6 +667,8 @@ it('keeps an earlier gap while publishing an independent later comparison, then 
   previousUnavailable = false;
   app.advance(30_001);
   await run();
+  expect(app.read().map.commit).toBe(b);
+  await run();
   expect(app.read()).toMatchObject({
     map: { commit: c },
     recent: [{ attribution: { number: 129 } }, { attribution: { number: 128 } }],
@@ -608,6 +735,8 @@ it('rolls back staged merge evidence when the map pointer write fails and does n
   expect(app.read().recent).toEqual([]);
   app.advance(30_001);
   await run();
+  expect(app.read().map.commit).toBe(b);
+  await run();
   expect(app.read()).toMatchObject({
     map: { commit: c },
     recent: [{ attribution: { number: 128 } }],
@@ -671,8 +800,10 @@ it('keeps a later dependent assertion unconfirmed while publishing its independe
   });
   expect(review.map.elements?.map(({ name }) => name)).toContain('evidence.read');
   expect(review.map.elements?.map(({ name }) => name)).not.toContain('api.retry');
+  const retry = review.map.elements?.find(({ name }) => name === 'retry()');
+  if (!retry) throw new Error('Expected a source-backed declaration for the unresolved owner.');
   const unconfirmed = review.map.observations?.find(
-    ({ status, id }) => status === 'unconfirmed' && id.startsWith('recorded-claim-'),
+    ({ status, subjectId }) => status === 'unconfirmed' && subjectId === retry.id,
   );
   if (unconfirmed === undefined)
     throw new Error('Expected the dependent assertion to remain unconfirmed.');
@@ -686,59 +817,71 @@ it('keeps a later dependent assertion unconfirmed while publishing its independe
   ).toMatchObject({ status: 'unconfirmed', description: quotation });
 });
 
-it('shows uncertain branch attribution until an exact partition replaces it atomically', async () => {
-  const app = setup({ repository: repo, path, revision: a });
-  const coarse: TrackedIntegration = {
-    ...syntheticIntegration(a, c, 129),
-    attribution: { kind: 'branch', reason: 'Individual PR attribution is unconfirmed.' },
-    commits: [b, c],
-  };
-  let partition = false;
-  const run = app.worker(
-    stubbedRepository({
-      discover: () => ({
-        frontier: c,
-        integrations: partition
-          ? [syntheticIntegration(a, b, 128), syntheticIntegration(b, c, 129)]
-          : [coarse],
+it.each(['pull-request', 'branch'] as const)(
+  'shows uncertain branch attribution until an exact partition with an earlier %s replaces it atomically',
+  async (earlierKind) => {
+    const app = setup({ repository: repo, path, revision: a });
+    const coarse: TrackedIntegration = {
+      ...syntheticIntegration(a, c, 129),
+      attribution: { kind: 'branch', reason: 'Individual PR attribution is unconfirmed.' },
+      commits: [b, c],
+    };
+    const exactEarlier = syntheticIntegration(a, b, 128);
+    const earlier =
+      earlierKind === 'branch'
+        ? {
+            ...exactEarlier,
+            attribution: {
+              kind: 'branch' as const,
+              reason: 'Earlier PR attribution is unconfirmed.',
+            },
+          }
+        : exactEarlier;
+    let partition = false;
+    const run = app.worker(
+      stubbedRepository({
+        discover: () => ({
+          frontier: c,
+          integrations: partition ? [earlier, syntheticIntegration(b, c, 129)] : [coarse],
+        }),
+        readIntegrationAt: ({ revision }) => [
+          {
+            path,
+            content: `function retry() { return ${revision === a ? 'checkout' : revision === b ? 'queue' : 'api'}.retry(); }`,
+          },
+        ],
       }),
-      readIntegrationAt: ({ revision }) => [
-        {
-          path,
-          content: `function retry() { return ${revision === a ? 'checkout' : revision === b ? 'queue' : 'api'}.retry(); }`,
-        },
-      ],
-    }),
-  );
-  await run();
-  await run();
-  const originalEntry = app.read().recent?.[0];
-  expect(originalEntry).toMatchObject({
-    attribution: { kind: 'branch' },
-    revisions: { before: a, after: c },
-  });
-  if (originalEntry === undefined) throw new Error('Expected an uncertain branch comparison.');
+    );
+    await run();
+    await run();
+    const originalEntry = app.read().recent?.[0];
+    expect(originalEntry).toMatchObject({
+      attribution: { kind: 'branch' },
+      revisions: { before: a, after: c },
+    });
+    if (originalEntry === undefined) throw new Error('Expected an uncertain branch comparison.');
 
-  partition = true;
-  app.advance(60_001);
-  await run();
-  await run();
-  expect(app.read().recent?.map(({ id }) => id)).toEqual([originalEntry.id]);
-  await run();
-  expect(app.read().recent).toMatchObject([
-    { attribution: { kind: 'pull-request', number: 129 }, revisions: { before: b, after: c } },
-    { attribution: { kind: 'pull-request', number: 128 }, revisions: { before: a, after: b } },
-  ]);
-  expect(app.read().map.commit).toBe(c);
-  expect(app.db.select().from(architecturePublication).all()).toHaveLength(2);
-  expect(
-    app.read({
-      kind: 'canvas',
-      context: { comparisonId: originalEntry.id, side: 'before', commit: a },
-      scopeId: 'root',
-    }).comparison?.entry.attribution.kind,
-  ).toBe('branch');
-});
+    partition = true;
+    app.advance(60_001);
+    await run();
+    await run();
+    expect(app.read().recent?.map(({ id }) => id)).toEqual([originalEntry.id]);
+    await run();
+    expect(app.read().recent).toMatchObject([
+      { attribution: { kind: 'pull-request', number: 129 }, revisions: { before: b, after: c } },
+      { attribution: { kind: earlierKind }, revisions: { before: a, after: b } },
+    ]);
+    expect(app.read().map.commit).toBe(c);
+    expect(app.db.select().from(architecturePublication).all()).toHaveLength(2);
+    expect(
+      app.read({
+        kind: 'canvas',
+        context: { comparisonId: originalEntry.id, side: 'before', commit: a },
+        scopeId: 'root',
+      }).comparison?.entry.attribution.kind,
+    ).toBe('branch');
+  },
+);
 
 it('does not use a complete coarse comparison to skip a known unresolved integration', async () => {
   const app = setup({ repository: repo, path, revision: a });
@@ -792,4 +935,136 @@ it('does not use a complete coarse comparison to skip a known unresolved integra
       scopeId: 'root',
     }).map.commit,
   ).toBe(b);
+});
+
+it('preserves a source-supported rename when an isolated comparison catches up to the current map', async () => {
+  const app = setup({ repository: repo, path, revision: a });
+  let earlierAvailable = false;
+  const run = app.worker(
+    stubbedRepository({
+      discover: () => ({
+        frontier: c,
+        integrations: [syntheticIntegration(a, b, 128), syntheticIntegration(b, c, 129)],
+      }),
+      readIntegrationAt: ({ revision }) => {
+        if (revision === a && !earlierAvailable)
+          throw new Error('Earlier source is temporarily unavailable.');
+        const content =
+          revision === a
+            ? 'function run() { return queue.retry(); }'
+            : revision === b
+              ? 'function process() { return queue.retry(); }'
+              : 'function process() { return api.retry(); }';
+        return [{ path, content }];
+      },
+    }),
+  );
+  await run();
+  await run();
+  await run();
+
+  const isolated = app.read();
+  expect(isolated.map.commit).toBe(a);
+  expect(isolated.progress?.gaps).toHaveLength(1);
+  const entry = isolated.recent?.[0];
+  if (!entry) throw new Error('Expected the independently checked later comparison.');
+  const readPreview = () =>
+    app.read({
+      kind: 'canvas',
+      context: { comparisonId: entry.id, side: 'after', commit: c },
+      scopeId: 'root',
+    });
+  const savedPreview = readPreview();
+  const previewClaim = savedPreview.map.observations?.find(
+    ({ status }) => status === 'supported',
+  )?.id;
+  if (!previewClaim) throw new Error('Expected a revision-bound claim in the isolated preview.');
+  const readPreviewClaim = () =>
+    app.read({
+      kind: 'observation',
+      context: { kind: 'comparison', comparisonId: entry.id, side: 'after', commit: c },
+      scopeId: 'root',
+      target: { kind: 'change', id: previewClaim },
+    }).observation;
+  const evidence = readPreviewClaim();
+
+  earlierAvailable = true;
+  app.advance(30_001);
+  await run(); // Recover A → B without copying the unaligned preview into the current map.
+  const baseline = app.read();
+  expect(baseline.map.commit).toBe(b);
+  expect(baseline.progress).toMatchObject({ checking: true, gaps: [] });
+  const baselineId = baseline.map.elements?.find(({ name }) => name === 'process()')?.id;
+  if (!baselineId) throw new Error('Expected the checked rename in the recovered B map.');
+  expect(app.model).toHaveBeenCalledTimes(2);
+
+  await run(); // Re-read pinned B and C and recheck area identity against the recovered B map.
+  const current = app.read();
+  expect(current.map.commit).toBe(c);
+  expect(current.map.elements?.find(({ name }) => name === 'process()')?.id).toBe(baselineId);
+  expect(readPreview()).toEqual(savedPreview);
+  expect(readPreviewClaim()).toEqual(evidence);
+  expect(app.model).toHaveBeenCalledTimes(2);
+});
+
+it('replaces a provisionally leased coarse interval when its exact partition is discovered first', async () => {
+  const app = setup({ repository: repo, path, revision: a });
+  const coarse: TrackedIntegration = {
+    ...syntheticIntegration(a, c, 129),
+    attribution: { kind: 'branch', reason: 'Individual PR attribution is unconfirmed.' },
+    commits: [b, c],
+  };
+  let partition = false;
+  const run = app.worker(
+    stubbedRepository({
+      discover: () => ({
+        frontier: c,
+        integrations: partition
+          ? [syntheticIntegration(a, b, 128), syntheticIntegration(b, c, 129)]
+          : [coarse],
+      }),
+      readIntegrationAt: ({ revision }) => [
+        {
+          path,
+          content: `function retry() { return ${revision === a ? 'checkout' : revision === b ? 'queue' : 'api'}.retry(); }`,
+        },
+      ],
+    }),
+  );
+
+  await run(); // The earlier scan has queued the broad comparison but it is still unpublished.
+  const revoked = app.store.claimAnalysis(app.workspaceId, app.now());
+  if (!revoked) throw new Error('Expected an active coarse lease.');
+  partition = true;
+  app.advance(60_001);
+  await run(); // The next scan partitions and cancels the outstanding coarse job.
+  const canceled = app.db
+    .select()
+    .from(mergeIntegration)
+    .where(eq(mergeIntegration.id, revoked.id))
+    .get();
+  expect(canceled).toMatchObject({ superseded: true, leaseToken: null, comparison: null });
+  app.store.failAnalysis(revoked, 'Late worker should be fenced.', app.now());
+  expect(
+    app.db.select().from(mergeIntegration).where(eq(mergeIntegration.id, revoked.id)).get(),
+  ).toEqual(canceled);
+
+  await run();
+  expect(app.read().map.commit).toBe(b);
+  await run();
+  expect(app.read()).toMatchObject({
+    map: { commit: c },
+    recent: [
+      { attribution: { kind: 'pull-request', number: 129 } },
+      { attribution: { kind: 'pull-request', number: 128 } },
+    ],
+    progress: { checking: false, gaps: [] },
+  });
+  expect(
+    app.db
+      .select()
+      .from(architecturePublication)
+      .all()
+      .map(({ revision }) => revision),
+  ).toEqual([a, b, c]);
 });

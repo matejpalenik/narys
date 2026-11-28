@@ -1,9 +1,14 @@
-import { and, eq, isNotNull } from 'drizzle-orm';
-import type { TrackedIntegration } from '../../domain/integration';
+import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
+import type { IntegrationRevisions, TrackedIntegration } from '../../domain/integration';
 import type { NarysTransaction } from '../adapters/sqlite/database-sqlite';
 import { mergeIntegration } from '../adapters/sqlite/schema-sqlite';
 
-/** Tracks complete PR partitions of an older ambiguous listing without discarding its saved comparison. */
+interface PartitionInterval {
+  readonly revisions: IntegrationRevisions;
+  readonly attributed: boolean;
+}
+
+/** Tracks complete partitions of an older ambiguous listing without discarding its saved comparison. */
 export class SqliteMergeListings {
   private constructor() {}
 
@@ -16,26 +21,41 @@ export class SqliteMergeListings {
       .select()
       .from(mergeIntegration)
       .where(
-        and(
-          eq(mergeIntegration.workspaceId, workspaceId),
-          eq(mergeIntegration.superseded, false),
-          isNotNull(mergeIntegration.comparison),
-        ),
+        and(eq(mergeIntegration.workspaceId, workspaceId), eq(mergeIntegration.superseded, false)),
       )
       .all()
       .filter(({ integration }) => integration.attribution.kind === 'branch');
-    const byBefore = new Map(
-      proposed
-        .filter(({ attribution }) => attribution.kind === 'pull-request')
-        .map(({ revisions }) => [revisions.before, revisions.after]),
-    );
+    const intervals = proposed.map(({ revisions, attribution }) => ({
+      revisions,
+      attributed: attribution.kind === 'pull-request',
+    }));
     const parents = new Map<string, string>();
     for (const branch of branchRows) {
-      for (const before of this.completePartition(byBefore, branch.before, branch.after)) {
+      for (const before of this.completePartition(intervals, branch.before, branch.after)) {
         parents.set(before, branch.id);
       }
     }
     return parents;
+  }
+
+  /** Cancels overlapping provisional work before it can publish when its exact partition is known. */
+  static discardUnpublished(
+    tx: NarysTransaction,
+    workspaceId: string,
+    ids: readonly string[],
+  ): void {
+    if (ids.length === 0) return;
+    tx.update(mergeIntegration)
+      .set({ superseded: true, leaseToken: null, leaseExpiresAt: null })
+      .where(
+        and(
+          eq(mergeIntegration.workspaceId, workspaceId),
+          inArray(mergeIntegration.id, ids),
+          isNull(mergeIntegration.comparison),
+          ne(mergeIntegration.status, 'complete'),
+        ),
+      )
+      .run();
   }
 
   static replaceReady(tx: NarysTransaction, workspaceId: string): void {
@@ -57,8 +77,11 @@ export class SqliteMergeListings {
     for (const [parent, complete] of parts) {
       const coarse = rows.find(({ id }) => id === parent);
       if (coarse === undefined || !complete.some(({ comparison }) => comparison !== null)) continue;
-      const byBefore = new Map(complete.map(({ before, after }) => [before, after]));
-      if (this.completePartition(byBefore, coarse.before, coarse.after).length > 1) {
+      const intervals = complete.map(({ integration }) => ({
+        revisions: integration.revisions,
+        attributed: integration.attribution.kind === 'pull-request',
+      }));
+      if (this.completePartition(intervals, coarse.before, coarse.after).length > 1) {
         tx.update(mergeIntegration)
           .set({ superseded: true })
           .where(
@@ -70,18 +93,28 @@ export class SqliteMergeListings {
   }
 
   private static completePartition(
-    byBefore: ReadonlyMap<string, string>,
+    intervals: readonly PartitionInterval[],
     before: string,
     after: string,
   ): readonly string[] {
+    const outgoing = new Map<string, PartitionInterval[]>();
+    for (const interval of intervals) {
+      const from = interval.revisions.before;
+      const existing = outgoing.get(from) ?? [];
+      existing.push(interval);
+      outgoing.set(from, existing);
+    }
     const visited = new Set<string>();
     let cursor = before;
+    let hasNamedPullRequest = false;
     while (cursor !== after && !visited.has(cursor)) {
       visited.add(cursor);
-      const next = byBefore.get(cursor);
+      const candidates = outgoing.get(cursor);
+      const next = candidates?.length === 1 ? candidates[0] : undefined;
       if (next === undefined) return [];
-      cursor = next;
+      hasNamedPullRequest ||= next.attributed;
+      cursor = next.revisions.after;
     }
-    return cursor === after && visited.size > 1 ? [...visited] : [];
+    return cursor === after && visited.size > 1 && hasNamedPullRequest ? [...visited] : [];
   }
 }

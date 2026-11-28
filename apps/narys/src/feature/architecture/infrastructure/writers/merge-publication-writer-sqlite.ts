@@ -20,7 +20,7 @@ export class SqliteMergePublicationWriter implements MergePublicationWriter {
 
   /** Atomically commits pinned evidence, comparison, job outcome and any continuous map advancement. */
   commitPublication(input: CommitIntegration): 'saved' | 'conflict' | 'lease-lost' {
-    const { lease, transition, presentation, expectedVersion, now } = input;
+    const { lease, transition, presentation, recordedChecks, expectedVersion, now } = input;
     try {
       return this.db.transaction(
         (tx) => {
@@ -41,6 +41,10 @@ export class SqliteMergePublicationWriter implements MergePublicationWriter {
             row.before !== transition.revisions.before ||
             row.after !== transition.revisions.after ||
             row.integration.attribution.kind !== lease.integration.attribution.kind ||
+            (lease.recheck !== undefined &&
+              (row.afterMap?.needsRecheck !== true ||
+                row.beforeMap === null ||
+                workspace.currentRevision !== row.before)) ||
             (presentation !== undefined &&
               (presentation.entry.id !== row.id ||
                 presentation.entry.revisions.before !== row.before ||
@@ -48,14 +52,23 @@ export class SqliteMergePublicationWriter implements MergePublicationWriter {
           )
             return 'conflict';
           const complete = transition.advancesMap;
+          const preserved = lease.recheck === undefined ? null : row.afterMap;
+          const checkedAgainst =
+            complete && workspace.currentRevision === row.before ? row.before : null;
           tx.update(mergeIntegration)
             .set({
-              beforeMap: transition.analysis.before,
+              beforeMap: preserved === null ? transition.analysis.before : row.beforeMap,
               afterMap: {
-                focused: transition.analysis.after,
+                focused: preserved?.focused ?? transition.analysis.after,
                 area: transition.analysis.areaAfter ?? transition.analysis.after,
+                checkedAgainst,
+                analyzedAttribution: row.integration.attribution.kind,
+                ...(lease.recheck !== undefined && !complete
+                  ? { needsRecheck: true as const }
+                  : {}),
+                ...(recordedChecks === undefined ? {} : { recordedChecks }),
               },
-              comparison: presentation ?? null,
+              comparison: preserved === null ? (presentation ?? null) : row.comparison,
               advancesMap: complete,
               status: complete ? 'complete' : 'retry',
               failure: complete
@@ -119,6 +132,17 @@ export class SqliteMergePublicationWriter implements MergePublicationWriter {
         .get();
       if (next?.beforeMap == null || next.afterMap == null || this.hasUnresolvedInterior(tx, next))
         break;
+      if (next.afterMap.checkedAgainst !== currentRevision) {
+        tx.update(mergeIntegration)
+          .set({
+            status: 'queued',
+            nextAttemptAt: now,
+            afterMap: { ...next.afterMap, needsRecheck: true },
+          })
+          .where(eq(mergeIntegration.id, next.id))
+          .run();
+        break;
+      }
       const comparison = next.comparison;
       const accepted = aggregate.acceptIntegration(next.integration.revisions, {
         before: next.beforeMap,

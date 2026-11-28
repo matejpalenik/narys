@@ -20,15 +20,25 @@ import {
   type Node,
   type NodeProps,
 } from '@xyflow/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type Ref,
+} from 'react';
 import {
   WorkspaceElementKind,
+  WorkspaceObservationStatus,
   type MergeComparisonView,
   type WorkspaceMapView,
 } from '../view-contract';
 import { CanvasControls } from './canvas-controls';
 import { Button } from '../../../ui/primitives/button';
 import { CodeSymbolCard, type CodeSymbol } from './code-symbol-card';
+import { MapObservationMark, type WorkspaceMapObservation } from './map-observation-mark';
 
 /** Identifies an evidence claim to inspect inside the visible map scope. */
 export interface CanvasInspection {
@@ -41,6 +51,11 @@ export interface CanvasInspection {
 /** Opens an inspection and stores its keyboard focus origin. */
 export type InspectClaim = (selection: CanvasInspection, opener: HTMLElement) => void;
 
+/** Reframes the canvas around existing nodes on explicit exploration. */
+export interface CanvasFraming {
+  fitTargets(ids: readonly string[]): void;
+}
+
 /** Supplies the current graph and selection independent of its viewport. */
 export interface ArchitectureCanvasProps {
   readonly map: WorkspaceMapView;
@@ -50,6 +65,8 @@ export interface ArchitectureCanvasProps {
   readonly measureTitleBottom?: (() => number | undefined) | undefined;
   readonly comparisonId?: string | undefined;
   readonly changes?: MergeComparisonView['changes'] | undefined;
+  readonly primaryNodes?: readonly string[] | undefined;
+  readonly ref?: Ref<CanvasFraming>;
   readonly onInspect: InspectClaim;
 }
 
@@ -63,7 +80,14 @@ interface InspectionData extends Record<string, unknown> {
 }
 
 /** Represents a source-level node in React Flow. */
-type SourceNode = Node<InspectionData & { readonly symbol: CodeSymbol }, 'source'>;
+type SourceNode = Node<
+  InspectionData & {
+    readonly symbol: CodeSymbol;
+    readonly selectedId: string | null;
+    readonly uncertainty: readonly WorkspaceMapObservation[];
+  },
+  'source'
+>;
 
 const symbolKinds = {
   [WorkspaceElementKind.function]: 'Function',
@@ -86,6 +110,20 @@ function SourceNodeFace({ data }: NodeProps<SourceNode>) {
         change={data.change}
         onInspect={(event) => data.onInspect(data.inspection, event.currentTarget)}
       />
+      {data.uncertainty.length > 0 && (
+        <div className="narys-node-uncertainty">
+          {data.uncertainty.map((observation) => (
+            <MapObservationMark
+              key={observation.id}
+              observation={observation}
+              scopeId={data.inspection.scopeId}
+              subjectLabel={data.symbol.name}
+              selectedId={data.selectedId}
+              onInspect={data.onInspect}
+            />
+          ))}
+        </div>
+      )}
       <Handle type="source" position={Position.Right} isConnectable={false} />
     </>
   );
@@ -157,22 +195,28 @@ class CanvasLayout {
     previous: ReadonlyMap<string, XYPosition> | undefined,
     elements: NonNullable<WorkspaceMapView['elements']>,
     relationships: WorkspaceMapView['relationships'],
+    primaryNodes: readonly string[],
   ): ReadonlyMap<string, XYPosition> {
     if (previous && elements.every(({ id }) => previous.has(id))) return previous;
     const positions = new Map(previous);
     const targets = new Set(relationships?.map((relation) => relation.targetElementId));
-    const rows = [0, 0];
-    for (const position of positions.values()) {
-      const column = position.x === 0 ? 0 : 1;
-      rows[column] = Math.max(rows[column] ?? 0, position.y / 116 + 1);
+    const reservedRows = primaryNodes.length > 0 ? 4 : 0;
+    const available = new Set(elements.map(({ id }) => id));
+    const occupied = new Set([...positions.values()].map(({ x, y }) => x + '/' + y));
+    const nextRow = new Map<number, number>();
+    const assign = (id: string, primary: boolean): void => {
+      if (positions.has(id)) return;
+      const x = targets.has(id) ? 432 : 0;
+      let row = primary ? 0 : (nextRow.get(x) ?? reservedRows);
+      while (occupied.has(x + '/' + row * 116)) row++;
+      positions.set(id, { x, y: row * 116 });
+      occupied.add(x + '/' + row * 116);
+      if (!primary) nextRow.set(x, row + 1);
+    };
+    for (const id of primaryNodes) {
+      if (available.has(id)) assign(id, true);
     }
-    for (const { id } of elements) {
-      if (positions.has(id)) continue;
-      const column = targets.has(id) ? 1 : 0;
-      const row = rows[column] ?? 0;
-      rows[column] = row + 1;
-      positions.set(id, { x: column * 432, y: row * 116 });
-    }
+    for (const { id } of elements) assign(id, false);
     return positions;
   }
 }
@@ -186,6 +230,8 @@ export function ArchitectureCanvas({
   measureTitleBottom,
   comparisonId,
   changes,
+  primaryNodes = [],
+  ref,
   onInspect,
 }: ArchitectureCanvasProps) {
   const frameElement = useRef<HTMLDivElement>(null);
@@ -203,24 +249,30 @@ export function ArchitectureCanvas({
     [map.elements, scopeId],
   );
   const previous = layouts.get(layoutKey);
-  const positions = CanvasLayout.positions(previous, elements, map.relationships);
+  const positions = CanvasLayout.positions(previous, elements, map.relationships, primaryNodes);
   const hasElements = elements.length > 0;
   if (hasElements && previous !== positions) {
     setLayouts(new Map(layouts).set(layoutKey, positions));
   }
 
-  const fitCanvas = useCallback(() => {
-    const instance = flow.current;
-    const element = frameElement.current;
-    if (!instance || !element) return;
-    const bounds = instance.getNodesBounds(instance.getNodes());
-    const canvasTop = element.getBoundingClientRect().top;
-    const headerBottom = measureTitleBottom?.() ?? canvasTop;
-    const titleInset = Math.max(0, headerBottom - canvasTop) + 24;
-    const height = Math.max(120, element.clientHeight - titleInset - 56);
-    const viewport = getViewportForBounds(bounds, element.clientWidth, height, 0.2, 1.15, 0.24);
-    void instance.setViewport({ ...viewport, y: viewport.y + titleInset });
-  }, [measureTitleBottom]);
+  const fitCanvas = useCallback(
+    (targetIds: readonly string[] = []) => {
+      const instance = flow.current;
+      const element = frameElement.current;
+      if (!instance || !element) return;
+      const nodes = instance.getNodes();
+      const targets = targetIds.length > 0 ? nodes.filter(({ id }) => targetIds.includes(id)) : [];
+      const bounds = instance.getNodesBounds(targets.length > 0 ? targets : nodes);
+      const canvasTop = element.getBoundingClientRect().top;
+      const headerBottom = measureTitleBottom?.() ?? canvasTop;
+      const titleInset = Math.max(0, headerBottom - canvasTop) + 24;
+      const height = Math.max(120, element.clientHeight - titleInset - 56);
+      const viewport = getViewportForBounds(bounds, element.clientWidth, height, 0.04, 1.15, 0.24);
+      void instance.setViewport({ ...viewport, y: viewport.y + titleInset });
+    },
+    [measureTitleBottom],
+  );
+  useImperativeHandle(ref, () => ({ fitTargets: fitCanvas }), [fitCanvas]);
 
   useEffect(() => {
     const instance = flow.current;
@@ -230,14 +282,27 @@ export function ArchitectureCanvas({
     const frame = requestAnimationFrame(() => {
       const viewport = viewports.current.get(viewportKey);
       if (viewport) void instance.setViewport(viewport);
-      else fitCanvas();
+      else fitCanvas(primaryNodes);
       previousViewportKey.current = viewportKey;
     });
     return () => cancelAnimationFrame(frame);
-  }, [fitCanvas, hasElements, ready, viewportKey]);
+  }, [fitCanvas, hasElements, primaryNodes, ready, viewportKey]);
 
   const { nodes, edges } = useMemo(() => {
     const byId = new Map(elements.map((element) => [element.id, element]));
+    const uncertaintyBySubject = new Map<string, WorkspaceMapObservation[]>();
+    for (const observation of map.observations ?? []) {
+      if (
+        observation.subjectId === undefined ||
+        observation.status === WorkspaceObservationStatus.supported ||
+        (observation.scopeId ?? scopeId) !== scopeId ||
+        !byId.has(observation.subjectId)
+      )
+        continue;
+      const attached = uncertaintyBySubject.get(observation.subjectId) ?? [];
+      attached.push(observation);
+      uncertaintyBySubject.set(observation.subjectId, attached);
+    }
     const marks = new Map(changes?.map(({ subjectId, kind }) => [subjectId, kind]));
     const nodes: SourceNode[] = elements.map((element) => {
       return {
@@ -261,6 +326,8 @@ export function ArchitectureCanvas({
           },
           onInspect,
           active: selectedId === element.id,
+          selectedId,
+          uncertainty: uncertaintyBySubject.get(element.id) ?? [],
           change: marks.get(element.id),
         },
       };
@@ -298,7 +365,16 @@ export function ArchitectureCanvas({
       });
     }
     return { nodes, edges };
-  }, [changes, elements, map.relationships, onInspect, positions, scopeId, selectedId]);
+  }, [
+    changes,
+    elements,
+    map.observations,
+    map.relationships,
+    onInspect,
+    positions,
+    scopeId,
+    selectedId,
+  ]);
 
   return (
     <div ref={frameElement} className="narys-map" aria-label="Architecture map">
@@ -311,7 +387,7 @@ export function ArchitectureCanvas({
         edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        minZoom={0.2}
+        minZoom={0.04}
         maxZoom={2}
         nodesDraggable={false}
         nodesConnectable={false}
@@ -321,7 +397,7 @@ export function ArchitectureCanvas({
         proOptions={{ hideAttribution: true }}
       >
         <Background gap={24} size={1} color="var(--grid)" />
-        {nodes.length > 0 && <WorkspaceCanvasControls onFit={fitCanvas} />}
+        {nodes.length > 0 && <WorkspaceCanvasControls onFit={() => fitCanvas()} />}
       </ReactFlow>
     </div>
   );

@@ -1,10 +1,11 @@
 'use client';
 
-import { CircleHelp, GitBranch, History, Lock, TriangleAlert } from 'lucide-react';
+import { GitBranch, History, Lock } from 'lucide-react';
 import {
   useCallback,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -22,9 +23,20 @@ import {
 } from '../view-contract';
 import { WorkspaceProjectBar } from './workspace-project-bar';
 import { WorkspaceNotice } from './workspace-entry';
-import { ArchitectureCanvas, type CanvasInspection, type InspectClaim } from './canvas';
+import {
+  ArchitectureCanvas,
+  type CanvasFraming,
+  type CanvasInspection,
+  type InspectClaim,
+} from './canvas';
 import { ArchitectureInspector } from './inspector';
-import { RecentMergesPanel, MergeProgress, type WorkspaceMerges } from './recent-merges';
+import { MapObservationMark } from './map-observation-mark';
+import {
+  ComparisonActions,
+  RecentMergesPanel,
+  MergeProgress,
+  type WorkspaceMerges,
+} from './recent-merges';
 import './workspace.css';
 
 /** Captures a focused inspection independent of displayed map state. */
@@ -94,6 +106,19 @@ export function WorkspaceSurface({
   const recentMergesOpener = useRef<HTMLButtonElement>(null);
   const returnToRecentMerges = useRef(false);
   const canvasShell = useRef<HTMLDivElement>(null);
+  const canvasFraming = useRef<CanvasFraming>(null);
+  const comparison = merges?.selection?.comparison;
+  const side = merges?.selection?.side;
+  const primaryNodes = useMemo(
+    () => (comparison && side ? ComparisonActions.primaryNodes(map, comparison, side) : []),
+    [comparison, map, side],
+  );
+  const frameTargets = useCallback(
+    (id: string) => {
+      canvasFraming.current?.fitTargets(primaryNodes.length > 0 ? primaryNodes : [id]);
+    },
+    [primaryNodes],
+  );
   const canvasTitle = useRef<HTMLDivElement>(null);
   const measureTitleBottom = useCallback(
     () => canvasTitle.current?.getBoundingClientRect().bottom,
@@ -120,11 +145,12 @@ export function WorkspaceSurface({
     const target = guidedFocus.current;
     if (!target || target.scopeId !== scopeId || map.status !== 'published') return;
     const frame = requestAnimationFrame(() => {
+      frameTargets(target.id);
       mapControl(canvasShell.current, target.id)?.focus({ preventScroll: true });
       guidedFocus.current = null;
     });
     return () => cancelAnimationFrame(frame);
-  }, [map.status, scopeId]);
+  }, [frameTargets, map.status, scopeId]);
   const opener = useRef<HTMLElement>(null);
   const returnFocus = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -157,6 +183,7 @@ export function WorkspaceSurface({
   }
   function explore(value: CanvasInspection, element: HTMLElement): void {
     if (value.scopeId === scopeId) {
+      frameTargets(value.id);
       mapControl(canvasShell.current, value.id)?.focus({ preventScroll: true });
       return;
     }
@@ -176,11 +203,15 @@ export function WorkspaceSurface({
     returnToRecentMerges.current = true;
     merges?.onClosePanel();
   }
+  const visibleNodeIds = new Set(
+    map.elements?.filter((element) => element.scopeId === scopeId).map(({ id }) => id),
+  );
   const gaps =
     map.observations?.filter(
       (observation) =>
         observation.status !== WorkspaceObservationStatus.supported &&
-        (observation.scopeId ?? scopeId) === scopeId,
+        (observation.scopeId ?? scopeId) === scopeId &&
+        (observation.subjectId === undefined || !visibleNodeIds.has(observation.subjectId)),
     ) ?? [];
   return (
     <main
@@ -221,8 +252,10 @@ export function WorkspaceSurface({
       <div className="narys-canvas-shell" ref={canvasShell}>
         {(map.status === 'published' || merges?.selection?.loading === true) && (
           <ArchitectureCanvas
+            ref={canvasFraming}
             map={map}
             scopeId={scopeId}
+            primaryNodes={primaryNodes}
             selectedId={selectedId}
             inspecting={overlay}
             measureTitleBottom={measureTitleBottom}
@@ -275,37 +308,15 @@ export function WorkspaceSurface({
           )}
           {gaps.length > 0 && (
             <div className="narys-gaps" aria-label="Unconfirmed observations">
-              {gaps.map((gap) => {
-                const divergence = gap.status === WorkspaceObservationStatus.possibleDivergence;
-                const label = divergence ? 'Possible divergence' : 'Unconfirmed observation';
-                const Icon = divergence ? TriangleAlert : CircleHelp;
-                return (
-                  <Button
-                    key={gap.id}
-                    type="button"
-                    className="narys-outline"
-                    data-kind={divergence ? 'divergence' : 'unconfirmed'}
-                    data-map-control={'observation:' + gap.id}
-                    size="sm"
-                    variant="outline"
-                    aria-pressed={selectedId === 'observation:' + gap.id}
-                    onClick={(event) =>
-                      inspect(
-                        {
-                          id: 'observation:' + gap.id,
-                          claimId: gap.id,
-                          scopeId,
-                          label,
-                        },
-                        event.currentTarget,
-                      )
-                    }
-                  >
-                    <Icon size={14} aria-hidden="true" />
-                    {label}
-                  </Button>
-                );
-              })}
+              {gaps.map((gap) => (
+                <MapObservationMark
+                  key={gap.id}
+                  observation={gap}
+                  scopeId={scopeId}
+                  selectedId={selectedId}
+                  onInspect={inspect}
+                />
+              ))}
             </div>
           )}
         </div>

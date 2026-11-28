@@ -102,19 +102,24 @@ export class MergeAnalysisWorker {
         signal,
       }),
     ]);
-    const candidate = this.sourceChanged(before, after)
-      ? IntegrationCandidatesSchema.parse(
-          await this.deps.model.proposeIntegration({
-            path,
-            revisions,
-            before,
-            after,
-            records: integration.records,
-            signal,
-          }),
-        )
-      : { rationale: null, assertions: [] };
-    const records = this.checkedRecords(candidate, integration.records);
+    const records: CheckedRecords =
+      lease.recheck === undefined
+        ? this.checkedRecords(
+            this.sourceChanged(before, after)
+              ? IntegrationCandidatesSchema.parse(
+                  await this.deps.model.proposeIntegration({
+                    path,
+                    revisions,
+                    before,
+                    after,
+                    records: integration.records,
+                    signal,
+                  }),
+                )
+              : { rationale: null, assertions: [] },
+            integration.records,
+          )
+        : { rationale: { kind: 'missing' }, ...lease.recheck };
     const analysis = await this.deps.sourceChecks.compare({
       repository,
       workspaceId,
@@ -129,10 +134,12 @@ export class MergeAnalysisWorker {
     const transition = loaded.aggregate.acceptIntegration(revisions, completeAnalysis);
     if (transition === undefined)
       throw new Error('Integration claims did not match the checked revisions.');
-    const presentation = this.presentation(lease, completeAnalysis, records);
+    const presentation =
+      lease.recheck === undefined ? this.presentation(lease, completeAnalysis, records) : undefined;
     const result = this.deps.publicationWriter.commitPublication({
       lease,
       transition,
+      recordedChecks: { assertions: records.assertions, unresolved: records.unresolved },
       expectedVersion: loaded.version,
       ...(presentation === undefined ? {} : { presentation }),
       now: now(),
@@ -182,6 +189,7 @@ export class MergeAnalysisWorker {
         owner !== null &&
         callee !== null &&
         expected !== null &&
+        this.isCompleteStatement(record.summary, inputs[assertion.quotation.record]?.text) &&
         this.statesCall(record.summary, owner, callee, side, expected)
       ) {
         assertions.push({
@@ -191,6 +199,14 @@ export class MergeAnalysisWorker {
           owner,
           callee,
           expected,
+          quotation: record.summary,
+        });
+      } else if (path !== null && owner !== null) {
+        assertions.push({
+          kind: IntegrationSourceAssertionKind.unconfirmed,
+          side,
+          path,
+          owner,
           quotation: record.summary,
         });
       } else {
@@ -225,6 +241,20 @@ export class MergeAnalysisWorker {
     ).test(record);
   }
 
+  private isCompleteStatement(quotation: string, record: string | undefined): boolean {
+    if (record === undefined) return false;
+    const normalized = quotation.replace(/[.!]$/, '');
+    return record.split(/(?<=[.!?])\s+|\r?\n/).some(
+      (sentence) =>
+        sentence
+          .trim()
+          .replace(/^[-*]\s+/, '')
+          .replace(/\s+/g, ' ')
+          .replace(/[.!]$/, '') === normalized,
+    );
+  }
+
+  /** Checks a narrow declarative grammar; conditional and multi-revision calls remain unconfirmed. */
   private statesCall(
     quotation: string,
     owner: string,
@@ -232,25 +262,23 @@ export class MergeAnalysisWorker {
     side: 'before' | 'after',
     expected: 'present' | 'absent',
   ): boolean {
-    const statement = quotation.toLowerCase().replaceAll('`', '');
-    const declaresPrior = /\b(?:before|previously|formerly)\b/.test(statement);
-    const declaresAbsence = /\b(?:does not|never)\b/.test(statement);
-    if (
-      /\b(?:adds|added|now|moved|removed|removes|replaced|replaces|swapped|migrated|no longer|stops)\b/.test(
-        statement,
-      )
-    ) {
-      // A one-sided AST check cannot establish a claim about both revisions.
-      return false;
-    }
-    const ownerName = owner.split('.').at(-1)?.toLowerCase();
-    if (ownerName === undefined || (declaresPrior && side !== 'before')) return false;
-    return (
-      (expected === 'absent') === declaresAbsence &&
-      !/\b(?:could|can|might|should)\b/.test(statement) &&
-      statement.includes(ownerName) &&
-      statement.includes(callee.toLowerCase())
+    const statement = quotation.replaceAll('`', '').trim();
+    const symbol = '[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*';
+    const call = new RegExp(
+      `^(?:(before|previously|formerly|after|currently)[:,]?\\s+)?(${symbol})(?:\\(\\))?\\s+(calls|called|does not call|did not call|never calls|never called)\\s+(${symbol})(?:\\(\\))?[.!]?$`,
+      'i',
     );
+    const match = call.exec(statement);
+    if (!match) return false;
+    const [, marker, subject, verb, target] = match;
+    if (!verb || subject !== owner || target !== callee) return false;
+    const prior =
+      marker !== undefined && ['before', 'previously', 'formerly'].includes(marker.toLowerCase());
+    const action = verb.toLowerCase();
+    const past = action.includes('called') || action === 'did not call';
+    if ((side === 'before') !== prior || past !== prior) return false;
+    const negative = action.includes(' not ') || action.startsWith('never ');
+    return (expected === 'absent') === negative;
   }
 
   private originalQuotation(

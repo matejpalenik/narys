@@ -56,7 +56,7 @@ export class GitHubIntegrationHistory {
       throw new Error('Tracked repository identity changed.');
     const branch = metadata.default_branch;
     const tip = await this.read(context, `/commits/${encodeURIComponent(branch)}`, commitSchema);
-    const lateBranch = this.revisitCoarseInterval(lease);
+    const lateBranch = this.revisitCoarseInterval(lease, branch);
     if (tip.sha === lease.frontier && lateBranch === undefined)
       return { frontier: tip.sha, integrations: [] };
     let branchHistory: {
@@ -138,21 +138,33 @@ export class GitHubIntegrationHistory {
     };
   }
 
-  private revisitCoarseInterval(lease: IntegrationScanLease): string | undefined {
-    const pendingPulls = lease.newSignals.filter(
-      (signal) => signal.kind === GitHubSignalKind.mergedPr,
-    );
-    if (pendingPulls.length === 0) return undefined;
-    const unresolved = pendingPulls.some(
+  private revisitCoarseInterval(lease: IntegrationScanLease, branch: string): string | undefined {
+    const fresh = lease.newSignals.filter((signal) => signal.branch === branch);
+    const unresolved = fresh.some(
       (signal) =>
+        signal.kind === GitHubSignalKind.mergedPr &&
         !lease.known.some(
           ({ attribution }) =>
             attribution.kind === 'pull-request' && attribution.number === signal.number,
         ),
     );
-    if (!unresolved) return undefined;
     const branchEntries = lease.known
-      .filter(({ attribution }) => attribution.kind === 'branch')
+      .filter(
+        (entry) =>
+          entry.branch === branch &&
+          entry.attribution.kind === 'branch' &&
+          (unresolved ||
+            fresh.some(
+              (signal) =>
+                signal.kind === GitHubSignalKind.branchPush &&
+                !signal.forced &&
+                entry.commits?.some(
+                  (commit) =>
+                    commit !== entry.revisions.after &&
+                    (commit === signal.revisions.before || commit === signal.revisions.after),
+                ),
+            )),
+      )
       .sort((left, right) => right.committedAt.localeCompare(left.committedAt))
       .slice(0, 12);
     return branchEntries.at(-1)?.revisions.before;

@@ -60,6 +60,7 @@ function decodeObservation(input: unknown): Observation {
     status: parsed.status,
     ...(parsed.evidence === undefined ? {} : { evidence: parsed.evidence }),
     ...(parsed.uncertainty === undefined ? {} : { uncertainty: parsed.uncertainty }),
+    ...(parsed.subjectId === undefined ? {} : { subjectId: parsed.subjectId }),
   };
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowLeft, ArrowRight, GitMerge, History, TriangleAlert } from 'lucide-react';
-import { useLayoutEffect, useRef, type MouseEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Button } from '../../../ui/primitives/button';
 import {
   RevisionSide,
@@ -55,7 +55,7 @@ function mergeTitle(attribution: MergeListEntry['attribution']): string {
 }
 
 /** Creates revision-specific actions from observations actually present in the selected map. */
-class ComparisonActions {
+export class ComparisonActions {
   /** Resolves a supported map target or an available, possibly unconfirmed, standalone claim. */
   static inspection(
     map: WorkspaceMapView,
@@ -78,8 +78,54 @@ class ComparisonActions {
     };
   }
 
+  /** Finds the primary responsibility and its evidence-bearing path on the selected side. */
+  static primaryNodes(
+    map: WorkspaceMapView,
+    comparison: MergeComparisonView,
+    side: RevisionSide,
+  ): readonly string[] {
+    const transfer = comparison.responsibilityChanges[0];
+    if (!transfer || !map.elements) return [];
+    const relationships = map.relationships ?? [];
+    const evidence = relationships.find(
+      ({ evidenceClaimId }) => evidenceClaimId === transfer[side].claimId,
+    );
+    const owner =
+      evidence?.sourceElementId ??
+      map.elements.find(({ evidenceClaimId }) => evidenceClaimId === transfer[side].claimId)?.id;
+    if (!owner) return [];
+    // The former owner may remain the call entry point on the after side. Only match a unique label.
+    const former = map.elements.filter(({ name }) => name === transfer.before.owner);
+    const entry = former.length === 1 ? former[0]?.id : undefined;
+    const bridge =
+      entry && entry !== owner
+        ? relationships.find(
+            ({ sourceElementId, targetElementId }) =>
+              sourceElementId === entry &&
+              relationships.some(
+                (relationship) =>
+                  relationship.sourceElementId === targetElementId &&
+                  relationship.targetElementId === owner,
+              ),
+          )?.targetElementId
+        : undefined;
+    return Array.from(
+      new Set(
+        [entry, bridge, owner, evidence?.targetElementId].filter(
+          (id): id is string => id !== undefined,
+        ),
+      ),
+    );
+  }
+
   /** Finds a visible architectural subject suitable for guided canvas exploration. */
   static canvasTarget(map: WorkspaceMapView, comparison: MergeComparisonView, side: RevisionSide) {
+    const primary = this.primaryNodes(map, comparison, side)[0];
+    const primaryElement = map.elements?.find(({ id }) => id === primary);
+    if (primaryElement) {
+      const { id, evidenceClaimId, name, scopeId } = primaryElement;
+      return this.inspection(map, evidenceClaimId, name, scopeId, id);
+    }
     const subjects = comparison.changes.filter((change) =>
       side === RevisionSide.before ? change.kind !== 'added' : change.kind !== 'removed',
     );
@@ -236,29 +282,6 @@ function ComparisonDetails({
           </ul>
         </section>
       )}
-      {changesForSide.length > 0 && (
-        <section className="detail-section narys-review-section">
-          <h3>Architectural changes</h3>
-          <ul className="narys-review-facts">
-            {changesForSide.map(({ kind, subjectId, label, target }) => (
-              <li key={kind + '/' + subjectId}>
-                <span className="narys-change-label" data-change={kind}>
-                  {kind}
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="link"
-                  className="inspector-reference"
-                  onClick={(event) => onInspect(target, event.currentTarget)}
-                >
-                  {label}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       <section className="detail-section narys-review-section">
         <h3>Recorded rationale</h3>
         {rationale.kind === 'recorded' ? (
@@ -292,6 +315,29 @@ function ComparisonDetails({
           <p>Deployment unconfirmed.</p>
         )}
       </section>
+      {changesForSide.length > 0 && (
+        <section className="detail-section narys-review-section">
+          <h3>Architectural changes</h3>
+          <ul className="narys-review-facts">
+            {changesForSide.map(({ kind, subjectId, label, target }) => (
+              <li key={kind + '/' + subjectId}>
+                <span className="narys-change-label" data-change={kind}>
+                  {kind}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="link"
+                  className="inspector-reference"
+                  onClick={(event) => onInspect(target, event.currentTarget)}
+                >
+                  {label}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
@@ -307,6 +353,7 @@ export function RecentMergesPanel({
 }: RecentMergesPanelProps) {
   const { entries, selection } = merges;
   const selectedId = selection?.id;
+  const [retainedEntry, setRetainedEntry] = useState<MergeListEntry>();
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const previousId = useRef<string>(undefined);
@@ -325,16 +372,27 @@ export function RecentMergesPanel({
     heading.current?.focus({ preventScroll: true });
   }, [selectedId]);
 
-  const entry = selection?.comparison?.entry ?? selection?.entry;
+  const entry =
+    selection?.comparison?.entry ??
+    selection?.entry ??
+    (retainedEntry?.id === selectedId ? retainedEntry : undefined);
+  const listedEntry = entry ?? (selectedId === undefined ? retainedEntry : undefined);
   const listedEntries =
-    entry && !entries.some(({ id }) => id === entry.id) ? [entry, ...entries] : entries;
-  const close = selection ? merges.onCloseDetails : merges.onClosePanel;
+    listedEntry && !entries.some(({ id }) => id === listedEntry.id)
+      ? [listedEntry, ...entries]
+      : entries;
+  function closeDetails(): void {
+    if (entry) setRetainedEntry(entry);
+    merges.onCloseDetails();
+  }
+  const close = selection ? closeDetails : merges.onClosePanel;
   function selectMerge(event: MouseEvent<HTMLButtonElement>, merge: MergeListEntry): void {
     if (merge.id === selectedId) {
       heading.current?.focus({ preventScroll: true });
       return;
     }
     event.currentTarget.focus({ preventScroll: true });
+    setRetainedEntry(merge);
     merges.onSelect(merge);
   }
 
@@ -349,7 +407,7 @@ export function RecentMergesPanel({
       dismissLabel={selection ? 'Close comparison' : 'Close recent merges'}
       leading={
         selection ? (
-          <Button type="button" variant="ghost" size="sm" onClick={merges.onCloseDetails}>
+          <Button type="button" variant="ghost" size="sm" onClick={closeDetails}>
             <ArrowLeft size={15} aria-hidden="true" /> Recent merges
           </Button>
         ) : (

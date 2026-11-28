@@ -155,6 +155,12 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     await expect(inspector.getByRole('link')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const projectBar = page.locator('header');
+    const identity = await projectBar.locator('.project-identity').boundingBox();
+    const actions = await projectBar.locator('.project-actions').boundingBox();
+    expect(identity).not.toBeNull();
+    expect(actions).not.toBeNull();
+    if (identity && actions) expect(identity.y + identity.height).toBeLessThanOrEqual(actions.y);
     expect(
       await inspector
         .locator('.inspector-body')
@@ -259,6 +265,35 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     );
     const after = panel.getByRole('button', { name: /^After/ });
     await expect(after).toHaveAttribute('aria-pressed', 'true');
+    const providerCard = page.getByRole('button', {
+      name: 'Inspect DefaultJSONProvider.response()',
+      exact: true,
+    });
+    await expect
+      .poll(async () => (await providerCard.boundingBox())?.width ?? 0)
+      .toBeGreaterThan(175);
+    const nodeCount = page.locator('.narys-map .react-flow__node');
+    expect(await nodeCount.count()).toBeGreaterThan(35);
+    await page.getByRole('button', { name: 'Fit view' }).click();
+    await expect
+      .poll(() =>
+        nodeCount.evaluateAll((nodes) => {
+          const bounds = nodes[0]?.closest('.narys-map')?.getBoundingClientRect();
+          return (
+            bounds !== undefined &&
+            nodes.every((node) => {
+              const rect = node.getBoundingClientRect();
+              return rect.top >= bounds.top && rect.bottom <= bounds.bottom;
+            })
+          );
+        }),
+      )
+      .toBeTruthy();
+    await panel.getByRole('button', { name: 'Explore on canvas' }).press('Enter');
+    await expect(
+      page.getByRole('button', { name: 'Inspect jsonify()', exact: true }),
+    ).toBeFocused();
+
     await expect(
       page.getByText(FLASK_JSON_AFTER_REVISION.slice(0, 12), { exact: true }),
     ).toBeVisible();
@@ -272,7 +307,7 @@ test('a maintainer queues setup and a viewer inspects the privately published re
       .getByRole('button', { name: 'Zoom in' });
     const viewport = page.locator('.react-flow__viewport');
     const beforeZoom = await viewport.evaluate((element) => element.style.transform);
-    await zoom.press('Enter');
+    await zoom.click();
     await expect
       .poll(() => viewport.evaluate((element) => element.style.transform))
       .not.toBe(beforeZoom);

@@ -122,6 +122,7 @@ export interface AcceptedIntegration {
 export const IntegrationSourceAssertionKind = Object.freeze({
   defaultSerializer: 'default-serializer',
   call: 'call',
+  unconfirmed: 'unconfirmed',
 } as const);
 
 export type IntegrationSourceAssertion =
@@ -137,5 +138,12 @@ export type IntegrationSourceAssertion =
       readonly owner: string;
       readonly callee: string;
       readonly expected: 'present' | 'absent';
+      readonly quotation: string;
+    }
+  | {
+      readonly kind: typeof IntegrationSourceAssertionKind.unconfirmed;
+      readonly side: 'before' | 'after';
+      readonly path: string;
+      readonly owner: string;
       readonly quotation: string;
     };

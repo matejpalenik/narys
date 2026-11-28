@@ -150,6 +150,9 @@ export class SqliteMergeStore implements MergeOperations {
             now,
           );
         }
+        SqliteMergeListings.discardUnpublished(tx, lease.workspaceId, [
+          ...new Set(replacementParents.values()),
+        ]);
         SqliteMergeListings.replaceReady(tx, lease.workspaceId);
         return true;
       },
@@ -209,6 +212,13 @@ export class SqliteMergeStore implements MergeOperations {
           .get();
         if (row === undefined) return undefined;
         const token = randomUUID();
+        const priorAnalysis = row.afterMap;
+        const recheck =
+          workspace.currentRevision === row.before &&
+          priorAnalysis?.needsRecheck === true &&
+          priorAnalysis.analyzedAttribution === row.integration.attribution.kind
+            ? (priorAnalysis.recordedChecks ?? { assertions: [], unresolved: [] })
+            : undefined;
         tx.update(mergeIntegration)
           .set({
             status: 'running',
@@ -231,6 +241,7 @@ export class SqliteMergeStore implements MergeOperations {
             url: workspace.repositoryUrl,
           },
           path: workspace.selectedPath,
+          ...(recheck === undefined ? {} : { recheck }),
         };
       },
       { behavior: 'immediate' },
@@ -268,11 +279,14 @@ export class SqliteMergeStore implements MergeOperations {
       .values({ id, workspaceId, before, after, integration, nextAttemptAt: now })
       .onConflictDoNothing()
       .run();
-    if (inserted.changes === 1 || integration.attribution.kind !== 'pull-request') return;
+    if (inserted.changes === 1) return;
     const row = tx.select().from(mergeIntegration).where(eq(mergeIntegration.id, id)).get();
     if (row === undefined) return;
-    if (row.integration.attribution.kind !== 'branch') {
-      if (row.integration.replaces === undefined && integration.replaces !== undefined) {
+    if (
+      row.integration.attribution.kind !== 'branch' ||
+      integration.attribution.kind !== 'pull-request'
+    ) {
+      if (integration.replaces !== undefined && row.integration.replaces !== integration.replaces) {
         tx.update(mergeIntegration)
           .set({ integration: { ...row.integration, replaces: integration.replaces } })
           .where(eq(mergeIntegration.id, id))
@@ -318,6 +332,7 @@ export class SqliteMergeStore implements MergeOperations {
     return and(
       eq(mergeIntegration.workspaceId, lease.workspaceId),
       eq(mergeIntegration.id, lease.id),
+      eq(mergeIntegration.superseded, false),
       eq(mergeIntegration.status, 'running'),
       eq(mergeIntegration.leaseToken, lease.token),
       gt(mergeIntegration.leaseExpiresAt, now),

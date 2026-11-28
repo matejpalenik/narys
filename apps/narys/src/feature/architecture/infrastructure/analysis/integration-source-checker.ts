@@ -1,6 +1,8 @@
 import { RepositoryPath } from '../../domain/identity';
 import {
   ArchitectureChangeKind,
+  IntegrationSourceAssertionKind,
+  type IntegrationSourceAssertion,
   type AffectedBehavior,
   type ArchitectureChange,
   type IntegrationSourceComparison,
@@ -13,32 +15,24 @@ import { PythonProviderBindings, type PythonProviderBinding } from './python-pro
 import { SourceRevision, type DirectCall, type PinnedSourceRevision } from './source-revision';
 import { RevisionSide } from '../../view-contract';
 
-/** Concrete recorded assertions with a repeatable corresponding source check. */
-export const IntegrationSourceClaimKind = Object.freeze({
-  defaultSerializer: 'default-serializer',
-  call: 'call',
-} as const);
-
-/** A concrete claim about the module configured to perform default serialization. */
-interface DefaultSerializerClaim {
-  readonly kind: typeof IntegrationSourceClaimKind.defaultSerializer;
-  readonly serializer: string;
-  readonly quotation?: string;
-}
-
-/** A recorded assertion about one syntactic call and the revision it describes. */
-interface RecordedCallClaim {
-  readonly kind: typeof IntegrationSourceClaimKind.call;
-  readonly side: RevisionSide;
-  readonly path: string;
-  readonly owner: string;
-  readonly callee: string;
-  readonly expected: 'present' | 'absent';
-  readonly quotation: string;
-}
+/** Concrete recorded assertions supported by the comparison checker. */
+export const IntegrationSourceClaimKind = IntegrationSourceAssertionKind;
 
 /** A candidate assertion extracted from an attributed PR or commit record. */
-export type IntegrationSourceClaim = DefaultSerializerClaim | RecordedCallClaim;
+export type IntegrationSourceClaim = IntegrationSourceAssertion;
+
+type DefaultSerializerClaim = Extract<
+  IntegrationSourceClaim,
+  { readonly kind: typeof IntegrationSourceClaimKind.defaultSerializer }
+>;
+type RecordedCallClaim = Extract<
+  IntegrationSourceClaim,
+  { readonly kind: typeof IntegrationSourceClaimKind.call }
+>;
+type RecordedUnconfirmedClaim = Extract<
+  IntegrationSourceClaim,
+  { readonly kind: typeof IntegrationSourceClaimKind.unconfirmed }
+>;
 
 /** Exact source inventories and any applicable recorded claims for one integration. */
 export interface CompareIntegrationSource extends SourceMapIdentity {
@@ -154,6 +148,7 @@ export class IntegrationSourceChecker {
       }
     }
 
+    const transferChanges = new Map<string, ArchitectureChange>();
     for (const key of keys) {
       if (renamedKeys.has(key)) continue;
       const previous = prior.get(key);
@@ -167,8 +162,6 @@ export class IntegrationSourceChecker {
       )
         continue;
       const changed = changedKeys.has(key);
-      // A checked transfer directs review to its participants and other named source claims.
-      if (moved.size > 0 && !transfer && !namedOwners.has(key)) continue;
       if (!changed && changedKeys.size > 0 && !namedOwners.has(key)) continue;
 
       previous?.calls.forEach((call) => before.addCall(call));
@@ -192,11 +185,12 @@ export class IntegrationSourceChecker {
           });
           const implementation = transfer.after.owner;
           const priorImplementation = beforeSource.owner(implementation.path, implementation.name);
-          changes.push({
+          const subjectId = after.ownerId(implementation);
+          transferChanges.set(subjectId, {
             kind: priorImplementation
               ? ArchitectureChangeKind.modified
               : ArchitectureChangeKind.added,
-            subjectId: after.ownerId(implementation),
+            subjectId,
             claimId: newClaim.id,
           });
         }
@@ -216,6 +210,14 @@ export class IntegrationSourceChecker {
       after,
     );
     affectedBehavior.push(...checkedCalls);
+    const unresolved = claims.filter(
+      (claim) => claim.kind === IntegrationSourceClaimKind.unconfirmed,
+    );
+    const unresolvedBefore = unresolved.filter(({ side }) => side === RevisionSide.before);
+    const unresolvedAfter = unresolved.filter(({ side }) => side === RevisionSide.after);
+    this.checkNamedUncertainty(unresolvedBefore, beforeSource, path, before);
+    affectedBehavior.push(...this.checkNamedUncertainty(unresolvedAfter, afterSource, path, after));
+    this.checkNamedUncertainty(unresolvedAfter, afterSource, path, areaAfter);
     const serializers = claims.filter(
       (claim) => claim.kind === IntegrationSourceClaimKind.defaultSerializer,
     );
@@ -231,7 +233,10 @@ export class IntegrationSourceChecker {
       before: before.snapshot(),
       after: after.snapshot(),
       areaAfter: areaAfter.snapshot(),
-      changes,
+      changes: [
+        ...transferChanges.values(),
+        ...changes.filter(({ subjectId }) => !transferChanges.has(subjectId)),
+      ],
       responsibilityChanges,
       affectedBehavior,
       complete,
@@ -472,6 +477,7 @@ export class IntegrationSourceChecker {
         description: `The available source does not establish the implementation behind ${call.target}.`,
         location: call.location,
         status: ObservationStatus.unconfirmed,
+        subjectId: map.ownerId(call.owner),
         uncertainty:
           'The imported receiver, its configuration, or the target implementation could not be resolved.',
       });
@@ -481,6 +487,37 @@ export class IntegrationSourceChecker {
         claimId: observation.id,
       });
     }
+  }
+
+  private checkNamedUncertainty(
+    claims: readonly RecordedUnconfirmedClaim[],
+    source: SourceRevision,
+    selectedPath: RepositoryPath,
+    map: CheckedSourceMap,
+  ): AffectedBehavior[] {
+    return claims.map(({ path, owner, quotation }) => {
+      const mentionsOwner = quotation
+        .match(/[a-zA-Z_$][\w$]*(?:\.[a-zA-Z_$][\w$]*)*/g)
+        ?.includes(owner);
+      const declaration =
+        mentionsOwner && selectedPath.contains(path) ? source.owner(path, owner) : undefined;
+      const subjectId = declaration && map.ensureDeclaration(declaration);
+      const item = map.addClaim({
+        id: CheckedSourceMap.id('record-unconfirmed', path, owner, quotation),
+        title: 'Unconfirmed recorded claim',
+        description: quotation,
+        uncertainty: 'The pinned source checks did not establish this recorded claim.',
+        ...(subjectId === undefined ? {} : { subjectId }),
+      });
+      return {
+        scopeId: item.scopeId,
+        label:
+          item.subjectId === undefined
+            ? 'A recorded claim remains unconfirmed'
+            : `Recorded claim unconfirmed for ${owner}()`,
+        claimId: item.id,
+      };
+    });
   }
 
   private checkRecordedCalls(
@@ -512,6 +549,8 @@ export class IntegrationSourceChecker {
             ? `The pinned ${claim.owner}() body calls ${claim.callee}.`
             : `The checked ${claim.owner}() body has no direct ${claim.callee} call.`;
       const description = `${claim.quotation.slice(0, 499 - outcome.length)} ${outcome}`;
+      const subjectId =
+        inspected === undefined && declaration ? map.ensureDeclaration(declaration) : undefined;
       const item = map.addClaim({
         id: CheckedSourceMap.id(
           'record-call',
@@ -523,6 +562,7 @@ export class IntegrationSourceChecker {
         ),
         title: 'Recorded call claim',
         description,
+        ...(subjectId === undefined ? {} : { subjectId }),
         ...(inspected === undefined
           ? {}
           : {

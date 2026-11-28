@@ -172,6 +172,14 @@ export class ArchitectureWorkspace {
         )
           return false;
         if (
+          observation.subjectId !== undefined &&
+          (observation.status !== ObservationStatus.unconfirmed ||
+            !elements.some(
+              ({ id, scopeId }) => id === observation.subjectId && scopeId === observation.scopeId,
+            ))
+        )
+          return false;
+        if (
           observation.status === ObservationStatus.unconfirmed &&
           observation.evidence === undefined
         )

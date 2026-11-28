@@ -5,7 +5,7 @@ import type {
   IntegrationSourceComparison,
   TrackedIntegration,
 } from '../domain/integration';
-import type { StartingMap } from '../domain/observations';
+import type { Observation, StartingMap } from '../domain/observations';
 import type { MergeComparisonView } from '../view-contract';
 import type { RepositoryDescriptor, RepositoryReadFile } from './repository-reader';
 
@@ -51,6 +51,13 @@ export interface IntegrationAnalysisLease {
   readonly integration: TrackedIntegration;
   readonly repository: RepositoryDescriptor;
   readonly path: string;
+  readonly recheck?: RecordedIntegrationChecks;
+}
+
+/** Original checked record input used to refresh only a previously isolated area map. */
+export interface RecordedIntegrationChecks {
+  readonly assertions: readonly IntegrationSourceAssertion[];
+  readonly unresolved: readonly Observation[];
 }
 
 /** Couples a checked comparison, accepted transition and the lease/version they were built under. */
@@ -58,6 +65,7 @@ export interface CommitIntegration {
   readonly lease: IntegrationAnalysisLease;
   readonly transition: AcceptedIntegration;
   readonly presentation?: MergeComparisonView;
+  readonly recordedChecks?: RecordedIntegrationChecks;
   readonly expectedVersion: number;
   readonly now: number;
 }

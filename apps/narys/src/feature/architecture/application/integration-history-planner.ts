@@ -85,14 +85,6 @@ export class IntegrationHistoryPlanner {
         if (outside.pullNumbers.includes(pull.number)) continue;
         if (end - beginning + 1 === pull.commitCount) {
           start = beginning;
-        } else if (
-          beginning === end &&
-          !observedPushes.some(
-            ({ before, after }) => after === ending.sha && before !== previousSha,
-          )
-        ) {
-          // A single introduced commit with a confirmed outside predecessor is a squash.
-          start = end;
         }
       }
       if (start !== undefined) intervals.set(start, { start, end, pull });

@@ -33,6 +33,7 @@ interface SourceClaim {
   readonly location?: SyntaxLocation;
   readonly uncertainty?: string;
   readonly status?: ObservationStatus;
+  readonly subjectId?: string;
 }
 
 /** Projects checked syntax into one revision's evidence claims and graph. */
@@ -75,6 +76,19 @@ export class CheckedSourceMap {
       this.addOwner(owner, observation.id, 'Declares the named function in the pinned source.');
     }
     return observation;
+  }
+
+  /** Keeps a checked owner visible even when its behavior could not be resolved. */
+  ensureDeclaration(owner: OwnerDeclaration): string | undefined {
+    const id = this.ownerId(owner);
+    if (this.elements.has(id)) return id;
+    const claim = this.addDeclaration(owner, {
+      id: CheckedSourceMap.id('declaration', id),
+      title: 'Source declaration',
+      description: `${owner.name}() is declared in the pinned source.`,
+      location: owner.location,
+    });
+    return claim.status === ObservationStatus.supported ? id : undefined;
   }
 
   /** Registers a literal call and its own exact source alongside its declaring owner. */
@@ -192,6 +206,11 @@ export class CheckedSourceMap {
       status,
       ...(evidence?.success === true ? { evidence: evidence.data } : {}),
       ...(uncertainty === undefined ? {} : { uncertainty }),
+      ...(status === ObservationStatus.unconfirmed &&
+      input.subjectId !== undefined &&
+      this.elements.has(input.subjectId)
+        ? { subjectId: input.subjectId }
+        : {}),
     };
     this.observations.set(observation.id, observation);
     return observation;

@@ -133,7 +133,7 @@
 
 .narys-map-tools {
   position: absolute;
-  z-index: 3;
+  z-index: 5;
   bottom: 20px;
   left: 24px;
   display: flex;
@@ -409,14 +409,17 @@
 }
 
 @media (max-width: 30rem) {
-  .narys-workspace .project-bar,
-  .narys-workspace .project-actions {
-    gap: 0.35rem;
+  .narys-workspace .project-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.45rem;
+    padding-block: 0.55rem;
   }
 
   .narys-workspace .project-actions {
+    gap: 0.35rem;
     flex-wrap: wrap;
-    justify-content: flex-end;
+    justify-content: flex-start;
   }
 }
 
@@ -448,4 +451,14 @@
 
 .narys-merge-list button:focus-visible {
   outline-offset: -2px;
+}
+
+.narys-node-uncertainty {
+  position: absolute;
+  inset: calc(100% + 4px) auto auto 0;
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  pointer-events: auto;
 }

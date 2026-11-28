@@ -51,7 +51,12 @@ function asMapView(map: StartingMap | undefined, path: string) {
         evidenceClaimId,
       }),
     ),
-    observations: map.observations.map(({ id, scopeId, status }) => ({ id, scopeId, status })),
+    observations: map.observations.map(({ id, scopeId, status, subjectId }) => ({
+      id,
+      scopeId,
+      status,
+      ...(subjectId === undefined ? {} : { subjectId }),
+    })),
   };
 }
 

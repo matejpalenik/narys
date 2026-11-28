@@ -412,3 +412,72 @@ it('keeps identical declaration bodies independent when the rename is ambiguous'
   expect(result.before.elements.map(({ id }) => id)).not.toContain(after?.id);
   expect(result.after.observations.some(({ title }) => title === 'Declaration rename')).toBe(false);
 });
+
+it('keeps independent source changes in a comparison that also has a checked responsibility transfer', async () => {
+  const flask = createFlaskJsonComparisonSource();
+  const path = 'src/flask/json/__init__.py';
+  const beforeRevision = 'e'.repeat(40);
+  const afterRevision = 'f'.repeat(40);
+  const withRetry = (files: typeof flask.before.files, receiver: string) =>
+    files.map((file) =>
+      file.path === path
+        ? {
+            ...file,
+            content: `${file.content}\n\ndef process_jobs():\n    return ${receiver}.retry()\n`,
+          }
+        : file,
+    );
+  const result = await new IntegrationSourceChecker().compare({
+    ...example,
+    selectedPath: flask.selectedPath,
+    before: { revision: beforeRevision, files: withRetry(flask.before.files, 'checkout') },
+    after: { revision: afterRevision, files: withRetry(flask.after.files, 'worker') },
+  });
+
+  const transfer = result.responsibilityChanges.find(({ before }) => before.owner === 'jsonify()');
+  expect(transfer?.after.owner).toBe('DefaultJSONProvider.response()');
+  expect(
+    result.before.observations.find(({ id }) => id === transfer?.before.claimId)?.evidence
+      ?.revision,
+  ).toBe(beforeRevision);
+  expect(
+    result.after.observations.find(({ id }) => id === transfer?.after.claimId)?.evidence?.revision,
+  ).toBe(afterRevision);
+  const provider = result.after.elements.find(
+    ({ name }) => name === 'DefaultJSONProvider.response()',
+  );
+  const providerChanges = result.changes.filter(({ subjectId }) => subjectId === provider?.id);
+  expect(providerChanges.map(({ claimId }) => claimId)).toEqual([transfer?.after.claimId]);
+  const formerOwner = result.before.elements.find(({ name }) => name === 'process_jobs()');
+  const resultingOwner = result.after.elements.find(({ name }) => name === 'process_jobs()');
+  expect(formerOwner?.id).toBeDefined();
+  expect(resultingOwner?.id).toBe(formerOwner?.id);
+  const formerCall = result.before.relationships.find(
+    ({ sourceElementId }) => sourceElementId === formerOwner?.id,
+  );
+  const resultingCall = result.after.relationships.find(
+    ({ sourceElementId }) => sourceElementId === resultingOwner?.id,
+  );
+  expect(result.changes.find(({ subjectId }) => subjectId === formerCall?.id)?.kind).toBe(
+    'removed',
+  );
+  expect(result.changes.find(({ subjectId }) => subjectId === resultingCall?.id)?.kind).toBe(
+    'added',
+  );
+  const formerEvidence = result.before.observations.find(
+    ({ id }) => id === formerCall?.evidenceClaimId,
+  )?.evidence;
+  const resultingEvidence = result.after.observations.find(
+    ({ id }) => id === resultingCall?.evidenceClaimId,
+  )?.evidence;
+  expect(formerEvidence).toMatchObject({
+    revision: beforeRevision,
+    path,
+    excerpt: '    return checkout.retry()',
+  });
+  expect(resultingEvidence).toMatchObject({
+    revision: afterRevision,
+    path,
+    excerpt: '    return worker.retry()',
+  });
+});

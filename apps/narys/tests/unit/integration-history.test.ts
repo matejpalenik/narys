@@ -108,4 +108,24 @@ describe('First-parent attribution', () => {
       attribution: { kind: 'branch' },
     });
   });
+
+  it('preserves a branch comparison when sparse associations cannot distinguish a squash from a rebase', () => {
+    const commits = [commit(first, [before], []), commit(second, [first], [128])];
+    const pulls = [pull(128, second, 2)];
+
+    const recovered = plan(commits, pulls);
+    expect(recovered).toHaveLength(1);
+    expect(recovered[0]).toMatchObject({
+      attribution: { kind: 'branch' },
+      revisions: { before, after: second },
+    });
+
+    expect(plan(commits, pulls, [push(first, second)])).toMatchObject([
+      { attribution: { kind: 'branch' }, revisions: { before, after: first } },
+      {
+        attribution: { kind: 'pull-request', number: 128 },
+        revisions: { before: first, after: second },
+      },
+    ]);
+  });
 });

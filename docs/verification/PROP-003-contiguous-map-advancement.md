@@ -14,8 +14,10 @@ Removing the model's continuity guard gives a witness with an earlier failure fo
 
 ## Correspondence and limits
 
-The SQLite harness exercises `SqliteMergePublicationWriter.commitPublication` and `ArchitectureWorkspace.advanceIntegration`. An earlier source read fails. The later comparison is visible at its own before and after revisions while the main Canvas stays at the starting revision. After the retry establishes the earlier interval, the store rechecks the completed chain and advances the map. The original comparison still resolves at the same revisions.
+The SQLite harness exercises `SqliteMergePublicationWriter.commitPublication` and `ArchitectureWorkspace.advanceIntegration`. An earlier source read fails. The later comparison is visible at its own before and after revisions while the main Canvas stays at the starting revision. After the retry establishes the earlier interval, the worker rechecks the later area against the newly available before map. The checked rename keeps its canvas identity when the map advances. The original comparison and its evidence remain readable at their pinned revisions. The recheck uses the existing record assertions and makes zero new model calls.
 
-In a disposable copy, removing the aggregate's before-revision check and allowing the store to select any complete noncurrent endpoint advanced the map to the later revision while the earlier gap still appeared. The SQLite harness detected that mismatch.
+The harness also exercises a late partition that arrives while an overlapping branch job still holds a lease. The exact intervals replace the queued work and the stale lease cannot publish it. Previously published branch comparisons remain addressable when a complete partition replaces their Recent merges entry.
+
+In disposable copies, removing the unresolved-interior guard let a coarse comparison advance the map past an open gap. Removing the exact-before recheck let a cached comparison advance the current map before identity was reconciled. The SQLite harness detected both violations.
 
 The model bounds the ordering check to two intervals. The application witness covers selected SQLite transitions under controlled ordering. Neither method checks provider quality, arbitrary histories, or all SQLite lock schedules.

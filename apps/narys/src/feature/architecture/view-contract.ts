@@ -42,6 +42,7 @@ export const ObservationViewSchema = z
     status: z.enum(WorkspaceObservationStatus),
     evidence: SourceEvidenceSchema.optional(),
     uncertainty: z.string().max(500).optional(),
+    subjectId: identifierSchema.optional(),
   })
   .refine(
     (value) =>
@@ -93,6 +94,7 @@ export const WorkspaceMapViewSchema = z.object({
         id: identifierSchema,
         scopeId: identifierSchema.optional(),
         status: z.enum(WorkspaceObservationStatus),
+        subjectId: identifierSchema.optional(),
       }),
     )
     .readonly()

@@ -9,8 +9,8 @@ model: null
 harness: apps/narys/tests/integration/workspace-properties.test.ts
 command: pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: f294e8361b1a6457a46a5b3feb1983804c60cada
-covered_inputs_digest: 478cfe437f62410a0b6d9338942006b7d005474350d5ed891061086a0ddc2c49
+last_synchronized: fcbe7baf43a59b82010cd3a59516dc24536acf25
+covered_inputs_digest: 281b2d206933f2c5616cb8bf95aa4f884a7a62de9db7943c0da207f204ae1af5
 status: synchronized
 id: PROP-002
 property: >-

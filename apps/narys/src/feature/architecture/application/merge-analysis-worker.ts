@@ -87,7 +87,7 @@ export class MergeAnalysisWorker {
     const { revisions } = integration;
     const loaded = this.deps.workspaces.load(workspaceId);
     if (loaded === undefined) throw new Error('The Architecture Workspace is unavailable.');
-    const prior = lease.comparisonBefore ?? loaded.aggregate.currentMap;
+    const prior = lease.enrichment?.before ?? loaded.aggregate.currentMap;
     const [before, after] = await Promise.all([
       this.deps.repository.readIntegrationAt({
         repositoryId: repository.id,
@@ -102,7 +102,7 @@ export class MergeAnalysisWorker {
         signal,
       }),
     ]);
-    const records: CheckedRecords =
+    const proposed: CheckedRecords =
       lease.recheck === undefined
         ? this.checkedRecords(
             this.sourceChanged(before, after)
@@ -120,6 +120,20 @@ export class MergeAnalysisWorker {
             integration.records,
           )
         : { rationale: { kind: 'missing' }, ...lease.recheck };
+    const records: CheckedRecords =
+      lease.enrichment === undefined
+        ? proposed
+        : {
+            ...proposed,
+            assertions: [
+              ...new Map(
+                [...lease.enrichment.assertions, ...proposed.assertions].map((assertion) => [
+                  JSON.stringify(assertion),
+                  assertion,
+                ]),
+              ).values(),
+            ],
+          };
     const analysis = await this.deps.sourceChecks.compare({
       repository,
       workspaceId,
@@ -128,6 +142,7 @@ export class MergeAnalysisWorker {
       after: { revision: revisions.after, files: after },
       recordedClaims: records.assertions,
       ...(prior?.commit === revisions.before ? { priorMap: prior } : {}),
+      ...(lease.enrichment === undefined ? {} : { publishedAfter: lease.enrichment.after }),
     });
     signal.throwIfAborted();
     const completeAnalysis = this.withUnconfirmedClaims(analysis, records.unresolved);

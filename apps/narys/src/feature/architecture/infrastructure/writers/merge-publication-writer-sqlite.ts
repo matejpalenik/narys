@@ -55,9 +55,7 @@ export class SqliteMergePublicationWriter implements MergePublicationWriter {
           const preserved = lease.recheck === undefined ? null : row.afterMap;
           // An enriched comparison can have been checked against an older isolated preview.
           const checkedAgainst =
-            complete &&
-            workspace.currentRevision === row.before &&
-            lease.comparisonBefore === undefined
+            complete && workspace.currentRevision === row.before && lease.enrichment === undefined
               ? row.before
               : null;
           tx.update(mergeIntegration)

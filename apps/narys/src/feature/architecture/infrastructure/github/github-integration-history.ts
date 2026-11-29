@@ -3,11 +3,7 @@ import {
   IntegrationHistoryPlanner,
   type BranchCommit,
 } from '../../application/integration-history-planner';
-import {
-  branchScanIntervalMs,
-  type IntegrationDiscovery,
-  type IntegrationScanLease,
-} from '../../application/merge-ports';
+import type { IntegrationDiscovery, IntegrationScanLease } from '../../application/merge-ports';
 import { GitHubSignalKind, type TrackedIntegration } from '../../domain/integration';
 import type { GitHubRepositoryReaderOptions } from './github-api';
 
@@ -77,7 +73,7 @@ export class GitHubIntegrationHistory {
     if (tip.sha === lease.frontier && lateBranch === undefined) {
       return {
         frontier: tip.sha,
-        integrations: await this.retryPullAttribution(context, lease, branch, tip),
+        ...(await this.retryPullAttribution(context, lease, branch, tip)),
       };
     }
     let branchHistory: GitHubBranchHistory;
@@ -113,7 +109,7 @@ export class GitHubIntegrationHistory {
     lease: IntegrationScanLease,
     branch: string,
     tip: GitHubCommit,
-  ): Promise<readonly TrackedIntegration[]> {
+  ): Promise<Pick<IntegrationDiscovery, 'integrations' | 'attributionCursor'>> {
     const mergeHints = new Set(
       lease.signals.flatMap((signal) =>
         signal.kind === GitHubSignalKind.mergedPr &&
@@ -131,38 +127,38 @@ export class GitHubIntegrationHistory {
           entry.attribution.kind === 'branch' &&
           mergeHints.has(entry.revisions.after),
       )
-      .sort((left, right) => right.committedAt.localeCompare(left.committedAt));
-    if (pending.length === 0) return [];
-    const batchCount = Math.ceil(pending.length / maxRevisitedIntervals);
-    const batch = Math.floor(lease.startedAt / branchScanIntervalMs) % batchCount;
-    const offset = batch * maxRevisitedIntervals;
-    const results = await this.inBatches(
-      pending.slice(offset, offset + maxRevisitedIntervals),
-      async ({ revisions: { before, after } }) => {
-        try {
-          if ((await this.associatedPullNumbers(context, after)).length !== 1) return [];
-          const end =
-            tip.sha === after ? tip : await this.read(context, `/commits/${after}`, commitSchema);
-          if (end.sha !== after)
-            throw new UnverifiedBranchHistory('GitHub did not return the pinned interval end.');
-          const history = await this.firstParent(context, end, before);
-          const intervals = await this.planHistory(context, lease, branch, history);
-          return intervals.some(({ attribution }) => attribution.kind === 'pull-request')
-            ? intervals
-            : [];
-        } catch (error) {
-          context.signal.throwIfAborted();
-          // Missing optional history does not invalidate an already verified branch frontier.
-          if (
-            error instanceof UnverifiedBranchHistory ||
-            (error instanceof GitHubHistoryRequestError && error.status === 404)
-          )
-            return [];
-          throw error;
-        }
-      },
-    );
-    return results.flat();
+      .map(({ revisions }) => ({ revisions, key: `${revisions.after}/${revisions.before}` }))
+      .sort((left, right) => right.key.localeCompare(left.key));
+    const cursor = lease.attributionCursor;
+    const next = cursor === null ? 0 : pending.findIndex(({ key }) => key < cursor);
+    const offset = next === -1 ? 0 : next;
+    const batch = pending.slice(offset, offset + maxRevisitedIntervals);
+    const last = batch.at(-1);
+    if (last === undefined) return { integrations: [] };
+    const results = await this.inBatches(batch, async ({ revisions: { before, after } }) => {
+      try {
+        if ((await this.associatedPullNumbers(context, after)).length !== 1) return [];
+        const end =
+          tip.sha === after ? tip : await this.read(context, `/commits/${after}`, commitSchema);
+        if (end.sha !== after)
+          throw new UnverifiedBranchHistory('GitHub did not return the pinned interval end.');
+        const history = await this.firstParent(context, end, before);
+        const intervals = await this.planHistory(context, lease, branch, history);
+        return intervals.some(({ attribution }) => attribution.kind === 'pull-request')
+          ? intervals
+          : [];
+      } catch (error) {
+        context.signal.throwIfAborted();
+        // Missing optional history does not invalidate an already verified branch frontier.
+        if (
+          error instanceof UnverifiedBranchHistory ||
+          (error instanceof GitHubHistoryRequestError && error.status === 404)
+        )
+          return [];
+        throw error;
+      }
+    });
+    return { integrations: results.flat(), attributionCursor: last.key };
   }
 
   private async planHistory(

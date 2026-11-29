@@ -31,6 +31,7 @@ import {
   architectureWorkspace,
   githubDelivery,
   mergeIntegration,
+  mergeScan,
   workspaceGrant,
 } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 import { IntegrationSourceChecker } from '../../src/feature/architecture/infrastructure/analysis/integration-source-checker';
@@ -572,6 +573,7 @@ it('attributes the Narys #5 comparison after GitHub links its merge commit on a 
   documents.set(`/commits/${after}/pulls?per_page=100`, [{ number: 5 }, { number: 6 }]);
   app.advance(60_001);
   await run();
+  expect(app.db.select().from(mergeScan).get()?.attributionCursor).toBe(`${after}/${before}`);
   expect(app.read().recent).toEqual(initial.recent);
   expect(app.model).toHaveBeenCalledTimes(1);
 
@@ -1275,77 +1277,114 @@ it('replaces a provisionally leased coarse interval when its exact partition is 
   ).toEqual([a, b, c]);
 });
 
-it('keeps bookmarked evidence addressable when PR attribution arrives after an earlier rename', async () => {
-  const app = setup({ repository: repo, path, revision: a });
-  let tip = b;
-  let attributed = false;
-  const earlier = syntheticIntegration(a, b, 128);
-  const later = syntheticIntegration(b, c, 129);
-  const run = app.worker(
-    stubbedRepository({
-      discover: () => ({
-        frontier: tip,
-        integrations:
-          tip === b
-            ? [earlier]
-            : [
+it.each(['queue.retry()', 'null'])(
+  'keeps bookmarked evidence after attributing an interval whose renamed owner previously returned %s',
+  async (previousBody) => {
+    const app = setup({ repository: repo, path, revision: a });
+    let tip = b;
+    let attributed = false;
+    const earlier = syntheticIntegration(a, b, 128);
+    const recordedCall = 'process calls api.retry.';
+    const later = {
+      ...syntheticIntegration(b, c, 129),
+      records: [{ source: 'Commit cccccccc', text: recordedCall, url: `${repo.url}/commit/${c}` }],
+    };
+    app.model.mockImplementation(({ revisions }) =>
+      Promise.resolve({
+        rationale: null,
+        assertions:
+          revisions.after === c && !attributed
+            ? [
                 {
-                  ...later,
-                  attribution: attributed
-                    ? later.attribution
-                    : { kind: 'branch', reason: 'Association pending.' },
+                  quotation: { record: 0, quote: recordedCall },
+                  kind: 'call',
+                  side: 'after',
+                  path,
+                  owner: 'process',
+                  callee: 'api.retry',
+                  expected: 'present',
+                  serializer: null,
                 },
-              ],
+              ]
+            : [],
       }),
-      readIntegrationAt: ({ revision }) => [
-        {
-          path,
-          content:
-            revision === a
-              ? 'function run() { return queue.retry(); }'
-              : revision === b
-                ? 'function process() { return queue.retry(); }'
-                : 'function process() { return api.retry(); }',
-        },
-      ],
-    }),
-  );
+    );
+    const run = app.worker(
+      stubbedRepository({
+        discover: () => ({
+          frontier: tip,
+          integrations:
+            tip === b
+              ? [earlier]
+              : [
+                  {
+                    ...later,
+                    attribution: attributed
+                      ? later.attribution
+                      : { kind: 'branch', reason: 'Association pending.' },
+                  },
+                ],
+        }),
+        readIntegrationAt: ({ revision }) => [
+          {
+            path,
+            content:
+              revision === a
+                ? `function run() { return ${previousBody}; }`
+                : revision === b
+                  ? `function process() { return ${previousBody}; }`
+                  : 'function process() { return api.retry(); }',
+          },
+        ],
+      }),
+    );
 
-  await run();
-  await run();
-  const ownerId = app.read().map.elements?.find(({ name }) => name === 'process()')?.id;
-  expect(app.read().map.commit).toBe(b);
-  expect(ownerId).toBeDefined();
+    await run();
+    await run();
+    const ownerId = app.read().map.elements?.find(({ name }) => name === 'process()')?.id;
+    expect(app.read().map.commit).toBe(b);
+    expect(ownerId).toBeDefined();
 
-  tip = c;
-  app.advance(60_001);
-  await run();
-  await run();
-  const entry = app.read().recent?.find(({ revisions }) => revisions.after === c);
-  if (entry === undefined) throw new Error('Expected the original branch comparison.');
-  expect(entry.attribution.kind).toBe('branch');
-  expect(app.read().map.commit).toBe(c);
-  const context = { comparisonId: entry.id, side: 'after', commit: c } as const;
-  const view = () => app.read({ kind: 'canvas', context, scopeId: 'root' });
-  expect(view().map.elements?.find(({ name }) => name === 'process()')?.id).toBe(ownerId);
-  const claimId = view().comparison?.changes.find(({ kind }) => kind === 'added')?.claimId;
-  if (claimId === undefined) throw new Error('Expected a supported added call.');
-  const readEvidence = () =>
-    app.read({
-      kind: 'observation',
-      context: { kind: 'comparison', ...context },
-      scopeId: 'root',
-      target: { kind: 'change', id: claimId },
-    }).observation;
-  const originalEvidence = readEvidence();
-  expect(originalEvidence).toMatchObject({ status: 'supported', evidence: { revision: c } });
+    tip = c;
+    app.advance(60_001);
+    await run();
+    await run();
+    const entry = app.read().recent?.find(({ revisions }) => revisions.after === c);
+    if (entry === undefined) throw new Error('Expected the original branch comparison.');
+    expect(entry.attribution.kind).toBe('branch');
+    expect(app.read().map.commit).toBe(c);
+    const context = { comparisonId: entry.id, side: 'after', commit: c } as const;
+    const view = () => app.read({ kind: 'canvas', context, scopeId: 'root' });
+    expect(view().map.elements?.find(({ name }) => name === 'process()')?.id).toBe(ownerId);
+    const claimId = view().comparison?.changes.find(({ kind }) => kind === 'added')?.claimId;
+    if (claimId === undefined) throw new Error('Expected a supported added call.');
+    const recordClaimId = view().map.observations?.find(({ id }) =>
+      id.startsWith('record-call-'),
+    )?.id;
+    if (recordClaimId === undefined) throw new Error('Expected a checked commit assertion.');
+    const readEvidence = (id: string) =>
+      app.read({
+        kind: 'observation',
+        context: { kind: 'comparison', ...context },
+        scopeId: 'root',
+        target: { kind: 'change', id },
+      }).observation;
+    const originalEvidence = readEvidence(claimId);
+    const recordEvidence = readEvidence(recordClaimId);
+    expect(originalEvidence).toMatchObject({ status: 'supported', evidence: { revision: c } });
+    expect(recordEvidence).toMatchObject({ status: 'supported', evidence: { revision: c } });
 
-  attributed = true;
-  app.advance(60_001);
-  await run();
-  await run();
+    attributed = true;
+    app.advance(60_001);
+    await run();
+    await run();
 
-  expect(view().comparison?.entry.attribution).toMatchObject({ kind: 'pull-request', number: 129 });
-  expect(view().map.elements?.find(({ name }) => name === 'process()')?.id).toBe(ownerId);
-  expect(readEvidence()).toEqual(originalEvidence);
-});
+    expect(view().comparison?.entry.attribution).toMatchObject({
+      kind: 'pull-request',
+      number: 129,
+    });
+    expect(view().map.elements?.find(({ name }) => name === 'process()')?.id).toBe(ownerId);
+    expect(readEvidence(claimId)).toEqual(originalEvidence);
+    expect(readEvidence(recordClaimId)).toEqual(recordEvidence);
+  },
+);

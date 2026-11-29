@@ -22,7 +22,7 @@ it('revisits an older branch comparison when a late push establishes an interior
     ...identity,
     frontier: after,
     token: 'test-lease',
-    startedAt: Date.UTC(2026, 0, 1),
+    attributionCursor: null,
     watermark: 2,
     newSignals: [push],
     signals: [
@@ -115,7 +115,7 @@ it.each([404, 403])(
       repositoryId,
       frontier: a,
       token: 'test-lease',
-      startedAt: Date.UTC(2026, 0, 1),
+      attributionCursor: null,
       watermark: 1,
       newSignals: [push],
       signals: [push],
@@ -223,7 +223,7 @@ function settledHistory(count: number, linkedNumber: number, missingNumber?: num
     repositoryId,
     frontier: revision(count + 1),
     token: 'test-lease',
-    startedAt,
+    attributionCursor: null,
     watermark: count,
     known,
     signals: known.map(({ revisions }, index) => ({
@@ -241,15 +241,20 @@ function settledHistory(count: number, linkedNumber: number, missingNumber?: num
   return { history, lease, probes };
 }
 
-it('rotates bounded association probes so an older eligible interval is revisited', async () => {
+it('resumes bounded attribution retries from the saved position after a restart', async () => {
   const { history, lease, probes } = settledHistory(13, 1);
   const signal = new AbortController().signal;
   const first = await history.discover(lease, signal);
-  expect(first).toEqual({ frontier: lease.frontier, integrations: [] });
+  expect(first).toMatchObject({ frontier: lease.frontier, integrations: [] });
+  const cursor = first.attributionCursor;
+  expect(cursor).toBeDefined();
   expect(probes.size).toBe(12);
 
   probes.clear();
-  const second = await history.discover({ ...lease, startedAt: lease.startedAt + 60_000 }, signal);
+  const second = await history.discover(
+    { ...lease, token: 'restarted-worker', attributionCursor: cursor ?? null },
+    signal,
+  );
   expect(second.frontier).toBe(lease.frontier);
   expect(second.integrations).toMatchObject([
     { revisions: lease.known[0]?.revisions, attribution: { kind: 'pull-request', number: 1 } },

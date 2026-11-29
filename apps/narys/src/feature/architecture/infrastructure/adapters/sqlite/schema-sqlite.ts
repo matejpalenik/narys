@@ -132,6 +132,7 @@ export const mergeScan = sqliteTable('merge_scan', {
     .references(() => architectureWorkspace.id, { onDelete: 'cascade' }),
   frontier: text('frontier').notNull(),
   watermark: integer('watermark').notNull().default(0),
+  attributionCursor: text('attribution_cursor'),
   nextScanAt: integer('next_scan_at').notNull(),
   leaseToken: text('lease_token'),
   leaseExpiresAt: integer('lease_expires_at'),

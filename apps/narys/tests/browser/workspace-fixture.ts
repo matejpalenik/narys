@@ -77,6 +77,7 @@ export class WorkspaceFixture {
     const merges = new WorkspaceMergeFixture(workspaceId, this.options.databasePath);
     if (path === '/process') await this.processJob();
     else if (path === '/merges/queue') merges.queue();
+    else if (path === '/merges/queue-unattributed') merges.queue('branch');
     else if (path === '/merges/queue-unrelated') merges.queueUnrelated();
     else if (path === '/merges/publish') await merges.publish();
     else if (path === '/claims/revoke-maintainer') this.changeAccess('revoke-maintainer');

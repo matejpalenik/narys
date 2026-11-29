@@ -16,7 +16,10 @@ import type {
   RepositoryReadFile,
 } from '../../src/feature/architecture/application/repository-reader';
 import type { AccessGrant } from '../../src/feature/architecture/application/workspace-access';
-import type { TrackedIntegration } from '../../src/feature/architecture/domain/integration';
+import {
+  GitHubSignalKind,
+  type TrackedIntegration,
+} from '../../src/feature/architecture/domain/integration';
 import {
   session,
   user,
@@ -436,6 +439,172 @@ it('publishes pinned Flask responsibility and possible divergence and replays bo
       scopeId: 'root',
     }).map.commit,
   ).toBe(flask.before.revision);
+});
+
+it('attributes the Narys #5 comparison after GitHub links its merge commit on a later scan', async () => {
+  const repository = {
+    owner: 'matejpalenik',
+    name: 'narys',
+    id: 'matejpalenik/narys',
+    url: 'https://github.com/matejpalenik/narys',
+  };
+  const path =
+    'apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts';
+  const before = '03a86bc08f0f47f14d0761df2368fad945c8606b';
+  const after = 'f072516b7548543578fec7687c068dd9914e998c';
+  const prHead = '59bcdca60cb4ba84dc13a0a626dcb34f704efa90';
+  const title = 'feat(architecture): review source-backed changes after merge';
+  const rationale =
+    'Engineers can compare the actual branch revisions and inspect the pinned source.';
+  const commit = (sha: string, parents: string[]) => ({
+    sha,
+    parents: parents.map((parent) => ({ sha: parent })),
+    commit: { message: title, committer: { date: '2026-11-29T08:17:07Z' } },
+  });
+  const documents = new Map<string, unknown>([
+    ['', { full_name: repository.id, default_branch: branch }],
+    ['/commits/main', commit(after, [before, prHead])],
+    [`/commits?sha=${before}&per_page=100`, [commit(before, [])]],
+    [`/commits/${before}/pulls?per_page=100`, []],
+    [`/commits/${after}/pulls?per_page=100`, []],
+    [
+      '/pulls/5',
+      {
+        number: 5,
+        merged: true,
+        merge_commit_sha: after,
+        base: { ref: branch, repo: { full_name: repository.id } },
+        title,
+        body: rationale,
+        commits: 8,
+      },
+    ],
+  ]);
+  const history = new GitHubIntegrationHistory({
+    accessToken: () => Promise.resolve('fixture-app-installation-token'),
+    fetcher: (input) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      const endpoint = url.pathname.slice(`/repos/${repository.id}`.length) + url.search;
+      if (!documents.has(endpoint)) throw new Error('Unexpected fixture request for ' + endpoint);
+      return Promise.resolve(Response.json(documents.get(endpoint)));
+    },
+  });
+  const app = setup({ repository, path, revision: before });
+  const run = app.worker({
+    discover: history.discover.bind(history),
+    readIntegrationAt: ({ revision }) =>
+      Promise.resolve([
+        {
+          path,
+          // Reduced source retains the original call and the new merge-analysis path.
+          content:
+            revision === before
+              ? 'async function runWorkspaceWorkerOnce() { return await worker.runDueWork(run); }'
+              : `async function runWorkspaceWorkerOnce() {
+                   const initial = await worker.runDueWork(run);
+                   if (initial.kind === 'processed') return initial;
+                   return await merges.runDueWork(run);
+                 }`,
+        },
+      ]),
+  });
+  app.model.mockImplementation(({ records }) => {
+    const record = records.findIndex(({ source }) => source === 'PR #5');
+    return Promise.resolve({
+      rationale: record === -1 ? null : { record, quote: rationale },
+      assertions: [],
+    });
+  });
+
+  const signal = {
+    workspaceId: app.workspaceId,
+    repositoryId: repository.id,
+    installationId: '1',
+    branch,
+  };
+  app.store.recordDelivery(
+    {
+      ...signal,
+      kind: GitHubSignalKind.mergedPr,
+      deliveryId: 'pr-5',
+      number: 5,
+      mergeCommit: after,
+    },
+    app.now(),
+  );
+  app.store.recordDelivery(
+    {
+      ...signal,
+      kind: GitHubSignalKind.branchPush,
+      deliveryId: 'push-5',
+      revisions: { before, after },
+      forced: false,
+    },
+    app.now(),
+  );
+  await run();
+  await run();
+  const initial = app.read();
+  const entry = initial.recent?.[0];
+  expect(initial).toMatchObject({
+    map: { commit: after },
+    recent: [{ revisions: { before, after }, attribution: { kind: 'branch' } }],
+  });
+  if (entry === undefined) throw new Error('Expected the initially unattributed comparison.');
+  const context = { comparisonId: entry.id, side: 'after', commit: after } as const;
+  const canvas = { kind: 'canvas', context, scopeId: 'root' } as const;
+  const claimId = app
+    .read(canvas)
+    .comparison?.changes.find(({ kind }) => kind === 'added')?.claimId;
+  if (claimId === undefined) throw new Error('Expected a checked addition in the comparison.');
+  const evidence = {
+    kind: 'observation',
+    context: { kind: 'comparison', ...context },
+    scopeId: 'root',
+    target: { kind: 'change', id: claimId },
+  } as const;
+  const pinnedEvidence = app.read(evidence).observation;
+  expect(pinnedEvidence).toMatchObject({
+    status: 'supported',
+    evidence: { revision: after, path },
+  });
+
+  documents.set(`/commits/${after}/pulls?per_page=100`, [{ number: 5 }, { number: 6 }]);
+  app.advance(60_001);
+  await run();
+  expect(app.read().recent).toEqual(initial.recent);
+  expect(app.model).toHaveBeenCalledTimes(1);
+
+  documents.set(`/commits/${after}/pulls?per_page=100`, [{ number: 5 }]);
+  app.advance(60_001);
+  await run();
+  await run();
+  expect(app.read()).toMatchObject({
+    map: { commit: after },
+    recent: [
+      {
+        id: entry.id,
+        revisions: { before, after },
+        attribution: { kind: 'pull-request', number: 5 },
+      },
+    ],
+  });
+  expect(app.read(canvas).comparison).toMatchObject({
+    rationale: {
+      kind: 'recorded',
+      source: 'PR #5',
+      url: `${repository.url}/pull/5`,
+      summary: rationale,
+    },
+  });
+  expect(app.read(evidence).observation).toEqual(pinnedEvidence);
+  app.advance(60_001);
+  await run();
+  expect((await run()).kind).toBe('idle');
+  expect(app.model).toHaveBeenCalledTimes(2);
+  expect(app.db.select().from(githubDelivery).all()).toHaveLength(2);
+  expect(app.db.select().from(mergeIntegration).all()).toHaveLength(1);
+  expect(app.db.select().from(architecturePublication).all()).toHaveLength(2);
 });
 
 it('keeps a default serializer quotation within an uncertain sentence unconfirmed', async () => {

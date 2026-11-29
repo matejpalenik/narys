@@ -4,7 +4,7 @@ import {
   type BranchCommit,
 } from '../../application/integration-history-planner';
 import type { IntegrationDiscovery, IntegrationScanLease } from '../../application/merge-ports';
-import { GitHubSignalKind } from '../../domain/integration';
+import { GitHubSignalKind, type TrackedIntegration } from '../../domain/integration';
 import type { GitHubRepositoryReaderOptions } from './github-api';
 
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
@@ -33,6 +33,7 @@ const pullSchema = z.object({
 const githubApi = 'https://api.github.com';
 const maxBranchCommits = 512;
 const reconciliationBatch = 100;
+const maxRevisitedIntervals = 12;
 
 interface GitHubReadContext {
   readonly base: string;
@@ -41,6 +42,12 @@ interface GitHubReadContext {
 }
 
 type GitHubCommit = z.infer<typeof commitSchema>;
+
+/** Pinned first-parent commits and the predecessor of the first commit in that range. */
+interface GitHubBranchHistory {
+  readonly previous: GitHubCommit;
+  readonly commits: readonly GitHubCommit[];
+}
 
 class UnverifiedBranchHistory extends Error {}
 
@@ -57,12 +64,13 @@ export class GitHubIntegrationHistory {
     const branch = metadata.default_branch;
     const tip = await this.read(context, `/commits/${encodeURIComponent(branch)}`, commitSchema);
     const lateBranch = this.revisitCoarseInterval(lease, branch);
-    if (tip.sha === lease.frontier && lateBranch === undefined)
-      return { frontier: tip.sha, integrations: [] };
-    let branchHistory: {
-      readonly previous: GitHubCommit;
-      readonly commits: readonly GitHubCommit[];
-    };
+    if (tip.sha === lease.frontier && lateBranch === undefined) {
+      return {
+        frontier: tip.sha,
+        integrations: await this.retryPullAttribution(context, lease, branch, tip),
+      };
+    }
+    let branchHistory: GitHubBranchHistory;
     let gap: string | undefined;
     try {
       branchHistory = await this.firstParent(context, tip, lateBranch ?? lease.frontier);
@@ -83,7 +91,59 @@ export class GitHubIntegrationHistory {
           'The earlier branch history is unresolved. Verified later revisions remain available separately.';
       }
     }
-    const { previous, commits } = branchHistory;
+    return {
+      frontier: gap === undefined ? tip.sha : lease.frontier,
+      ...(gap === undefined ? {} : { gap }),
+      integrations: await this.planHistory(context, lease, branch, branchHistory),
+    };
+  }
+
+  private async retryPullAttribution(
+    context: GitHubReadContext,
+    lease: IntegrationScanLease,
+    branch: string,
+    tip: GitHubCommit,
+  ): Promise<readonly TrackedIntegration[]> {
+    const mergeHints = new Set(
+      lease.signals.flatMap((signal) =>
+        signal.kind === GitHubSignalKind.mergedPr &&
+        signal.branch === branch &&
+        signal.mergeCommit !== undefined
+          ? [signal.mergeCommit]
+          : [],
+      ),
+    );
+    // A processed receipt is still a useful hint if GitHub had not indexed the association yet.
+    const pending = lease.known
+      .filter(
+        (entry) =>
+          entry.branch === branch &&
+          entry.attribution.kind === 'branch' &&
+          mergeHints.has(entry.revisions.after),
+      )
+      .sort((left, right) => right.committedAt.localeCompare(left.committedAt))
+      .slice(0, maxRevisitedIntervals);
+    const results = await this.inBatches(pending, async ({ revisions: { before, after } }) => {
+      if ((await this.associatedPullNumbers(context, after)).length !== 1) return [];
+      const end =
+        tip.sha === after ? tip : await this.read(context, `/commits/${after}`, commitSchema);
+      if (end.sha !== after)
+        throw new UnverifiedBranchHistory('GitHub did not return the pinned interval end.');
+      const history = await this.firstParent(context, end, before);
+      const intervals = await this.planHistory(context, lease, branch, history);
+      return intervals.some(({ attribution }) => attribution.kind === 'pull-request')
+        ? intervals
+        : [];
+    });
+    return results.flat();
+  }
+
+  private async planHistory(
+    context: GitHubReadContext,
+    lease: IntegrationScanLease,
+    branch: string,
+    { previous, commits }: GitHubBranchHistory,
+  ): Promise<readonly TrackedIntegration[]> {
     const [branchCommits, previousCommit] = await Promise.all([
       this.inBatches(commits, (commit) => this.withPullNumbers(context, commit)),
       this.withPullNumbers(context, previous),
@@ -124,18 +184,14 @@ export class GitHubIntegrationHistory {
           ]
         : [],
     );
-    return {
-      frontier: gap === undefined ? tip.sha : lease.frontier,
-      ...(gap === undefined ? {} : { gap }),
-      integrations: IntegrationHistoryPlanner.plan({
-        repositoryId: lease.repositoryId,
-        branch,
-        previous: previousCommit,
-        commits: branchCommits,
-        pulls: eligible,
-        signals: lease.signals,
-      }),
-    };
+    return IntegrationHistoryPlanner.plan({
+      repositoryId: lease.repositoryId,
+      branch,
+      previous: previousCommit,
+      commits: branchCommits,
+      pulls: eligible,
+      signals: lease.signals,
+    });
   }
 
   private revisitCoarseInterval(lease: IntegrationScanLease, branch: string): string | undefined {
@@ -166,7 +222,7 @@ export class GitHubIntegrationHistory {
             )),
       )
       .sort((left, right) => right.committedAt.localeCompare(left.committedAt))
-      .slice(0, 12);
+      .slice(0, maxRevisitedIntervals);
     return branchEntries.at(-1)?.revisions.before;
   }
 
@@ -175,7 +231,7 @@ export class GitHubIntegrationHistory {
     tip: GitHubCommit,
     lease: IntegrationScanLease,
     branch: string,
-  ): Promise<{ readonly previous: GitHubCommit; readonly commits: readonly GitHubCommit[] }> {
+  ): Promise<GitHubBranchHistory> {
     const boundary = lease.signals.find(
       (signal) =>
         signal.kind === GitHubSignalKind.branchPush &&
@@ -193,7 +249,7 @@ export class GitHubIntegrationHistory {
     context: GitHubReadContext,
     tip: GitHubCommit,
     frontier: string,
-  ): Promise<{ readonly previous: GitHubCommit; readonly commits: readonly GitHubCommit[] }> {
+  ): Promise<GitHubBranchHistory> {
     const queue: GitHubCommit[] = [];
     let current = tip;
     const cached = new Map([[tip.sha, tip]]);
@@ -225,19 +281,26 @@ export class GitHubIntegrationHistory {
     context: GitHubReadContext,
     commit: GitHubCommit,
   ): Promise<BranchCommit> {
-    const pulls = await this.read(
-      context,
-      `/commits/${commit.sha}/pulls?per_page=100`,
-      pullNumbersSchema,
-    );
-    if (pulls.length === 100) throw new Error('Commit pull-request history is not bounded.');
     return {
       sha: commit.sha,
       parents: commit.parents.map(({ sha: parent }) => parent),
       committedAt: commit.commit.committer.date,
       message: commit.commit.message,
-      pullNumbers: [...new Set(pulls.map(({ number }) => number))],
+      pullNumbers: await this.associatedPullNumbers(context, commit.sha),
     };
+  }
+
+  private async associatedPullNumbers(
+    context: GitHubReadContext,
+    revision: string,
+  ): Promise<readonly number[]> {
+    const pulls = await this.read(
+      context,
+      `/commits/${revision}/pulls?per_page=100`,
+      pullNumbersSchema,
+    );
+    if (pulls.length === 100) throw new Error('Commit pull-request history is not bounded.');
+    return [...new Set(pulls.map(({ number }) => number))];
   }
 
   private async inBatches<Input, Output>(

@@ -242,7 +242,7 @@ test('a maintainer queues setup and a viewer inspects the privately published re
   });
 
   await test.step('review the published Flask comparison and preserve its protected viewport through polling', async () => {
-    await WorkspaceJourney.action(page.request, '/merges/queue');
+    await WorkspaceJourney.action(page.request, '/merges/queue-unattributed');
     const recent = page.locator('header').getByRole('button', { name: 'Recent merges' });
     await recent.press('Enter');
     await expect(page.getByRole('status').getByText('Checking latest merges')).toBeVisible({
@@ -250,11 +250,21 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     });
     await expect(page.getByRole('heading', { name: 'Recent merges' })).toBeFocused();
     await WorkspaceJourney.action(page.request, '/merges/publish');
-    const merge = page.getByRole('button', { name: /PR #4692/ });
-    await expect(merge).toBeVisible();
+    const branchUpdate = page.getByRole('button', { name: /^Branch update/ });
+    await expect(branchUpdate).toBeVisible();
     await expect(page.getByRole('status').getByText('Checking latest merges')).toHaveCount(0);
-    await merge.press('Enter');
+    await branchUpdate.press('Enter');
     const panel = page.getByRole('complementary');
+    await expect(panel.getByText(/PR attribution unconfirmed/)).toBeVisible();
+    const comparisonUrl = page.url();
+    const inspect = panel.getByRole('button', { name: 'Inspect implementation' });
+    await inspect.focus();
+    await WorkspaceJourney.action(page.request, '/merges/queue');
+    await WorkspaceJourney.action(page.request, '/merges/publish');
+    await expect(panel.getByRole('heading', { name: /PR #4692/ })).toBeVisible({ timeout: 8_000 });
+    await expect(page).toHaveURL(comparisonUrl);
+    await expect(inspect).toBeFocused();
+    const merge = page.getByRole('button', { name: /PR #4692/ });
     await expect(
       panel.getByRole('definition').filter({ hasText: 'DefaultJSONProvider.response()' }),
     ).toBeVisible();

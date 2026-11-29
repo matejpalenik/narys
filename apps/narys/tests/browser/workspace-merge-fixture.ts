@@ -46,8 +46,8 @@ export class WorkspaceMergeFixture {
     private readonly databasePath: string,
   ) {}
 
-  /** Queues both intervals so Playwright can control when each outcome becomes visible. */
-  queue(): void {
+  /** Queues the comparison with the attribution GitHub has established so far. */
+  queue(attribution: 'branch' | 'pull-request' = 'pull-request'): void {
     const database = SqliteDatabase.open(this.databasePath);
     try {
       const store = new SqliteMergeStore(database.db);
@@ -58,7 +58,7 @@ export class WorkspaceMergeFixture {
           workspaceId: this.workspaceId,
           repositoryId: 'pallets/flask',
           installationId: '123',
-          deliveryId: 'browser-flask-merge-delivery',
+          deliveryId: 'browser-flask-merge-' + attribution,
           branch: 'main',
           revisions: { before: FLASK_JSON_REVISION, after: followUpRevision },
           forced: false,
@@ -72,7 +72,15 @@ export class WorkspaceMergeFixture {
           lease,
           {
             frontier: followUpRevision,
-            integrations: [architecturalMerge],
+            integrations: [
+              attribution === 'pull-request'
+                ? architecturalMerge
+                : {
+                    ...architecturalMerge,
+                    attribution: { kind: 'branch', reason: 'GitHub association is pending.' },
+                    records: [],
+                  },
+            ],
           },
           now,
         )
@@ -159,12 +167,15 @@ export class WorkspaceMergeFixture {
                 changes: analysis.changes,
                 responsibilityChanges: analysis.responsibilityChanges,
                 affectedBehavior: analysis.affectedBehavior,
-                rationale: {
-                  kind: 'recorded' as const,
-                  summary: recordedRationale,
-                  source: 'PR #4692',
-                  url: pullRequestUrl,
-                },
+                rationale:
+                  lease.integration.attribution.kind === 'pull-request'
+                    ? {
+                        kind: 'recorded' as const,
+                        summary: recordedRationale,
+                        source: 'PR #4692',
+                        url: pullRequestUrl,
+                      }
+                    : { kind: 'missing' as const },
                 deployment: { kind: 'unconfirmed' as const },
               },
             }),

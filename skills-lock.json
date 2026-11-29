@@ -99,6 +99,13 @@
       "skillPath": "skills/shadcn/SKILL.md",
       "computedHash": "388962d16c7a4f13aaeee0d8f128e50a87df8553d42ef7988c39c0e1c74a40e8"
     },
+    "storybook": {
+      "source": "Mindrally/skills",
+      "commit": "7682ca77710e0971eab4e0ae5dddfa281aea0ba5",
+      "sourceType": "github",
+      "skillPath": "storybook/SKILL.md",
+      "computedHash": "1bcdfd3c780ef69f07a77c3e8a5ece75524e48d0ebe2a78116f5cf44de838c7d"
+    },
     "tanstack-ai": {
       "source": "tanstack-skills/tanstack-skills",
       "commit": "6f5521ecbdfbfa3d54d335eba6c8b4df0b804c03",

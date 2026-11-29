@@ -18,4 +18,10 @@ For canvas/gesture interfaces, test keyboard access and a simple non-drag pointe
 
 Use the project's approved canonical commands and browser environment. Inspect output, not merely exit status when a check is advisory or skipped. Record candidate/base, fixture, story IDs, browser/viewport/theme, observed result and evidence path. For visual baselines, show actual differences and seek approval for a material new baseline. A snapshot update does not fix a defect. If required rendering, browser or integration evidence is unavailable, mark the check blocked and do not claim visual acceptance. Use supervised preview or an authorized repair to obtain it. See [Storybook accessibility tests](https://storybook.js.org/docs/writing-tests/accessibility-testing), [interaction tests](https://storybook.js.org/docs/writing-tests/interaction-testing) and [visual tests](https://storybook.js.org/docs/writing-tests/visual-testing).
 
+## Storybook-to-app comparison before review
+
+For a project that uses Storybook, check that each changed production component, state, or composition has a corresponding story. Check that the story and app use the same shared source, theme, and styles. Where the project adopts shadcn, check reuse or adaptation and review the documented reason for any custom component.
+
+Render the relevant story and the changed app flow on the same candidate. Match fixture data, displayed state, viewport and theme where possible. Exercise the affected interaction, including keyboard and focus behaviour where applicable. Account for differences introduced by routing, permissions, or live data. Report unexplained mismatches as review findings. Link the story, app route or reproduction, and observed result in the PR. Use the [review walkthrough](pr.md#review-walkthrough) to show user-visible behaviour.
+
 Example: AC-01 requires an operator to see a failed run and request recovery. Use a failed-run story for visible state and controls, a keyboard interaction test for access, and an integrated browser task to verify the approved recovery request and resulting state. The story alone does not establish that the real request was authorized or executed.

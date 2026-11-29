@@ -27,7 +27,11 @@
 
 <!-- Include formal property bounds, correspondence, sync revision and evaluation results when applicable. List required checks not run and why. Never report an unrun check as passed. -->
 
-<!-- UI only: Link actual Storybook/browser results and visual comparisons for the checked revision, fixture, viewport/theme and applicable UX/DS refs. Report material visual baseline changes and missing evidence explicitly. -->
+<!-- UI only: Link the paired Storybook story and running-app result for the checked revision, state, viewport/theme and applicable UX/DS refs. Explain any shadcn exception, material visual differences, and missing evidence. -->
+
+### Review walkthrough
+
+<!-- For reviewer-visible UI or operator workflows: link a short normal-speed recording of what changed and what was verified. Include the revision, scenario, environment, whether it used a fixture, replay, or live integration, and any observed gaps. Review the clip for secrets before sharing and confirm playback. If unavailable, give the reason and link permitted evidence. Remove this section when it does not apply. -->
 
 ## Rollout
 

@@ -87,7 +87,7 @@ export class MergeAnalysisWorker {
     const { revisions } = integration;
     const loaded = this.deps.workspaces.load(workspaceId);
     if (loaded === undefined) throw new Error('The Architecture Workspace is unavailable.');
-    const prior = loaded.aggregate.currentMap;
+    const prior = lease.comparisonBefore ?? loaded.aggregate.currentMap;
     const [before, after] = await Promise.all([
       this.deps.repository.readIntegrationAt({
         repositoryId: repository.id,

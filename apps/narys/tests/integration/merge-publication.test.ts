@@ -578,6 +578,7 @@ it('attributes the Narys #5 comparison after GitHub links its merge commit on a 
   documents.set(`/commits/${after}/pulls?per_page=100`, [{ number: 5 }]);
   app.advance(60_001);
   await run();
+  expect(app.read().recent).toEqual(initial.recent);
   await run();
   expect(app.read()).toMatchObject({
     map: { commit: after },
@@ -1272,4 +1273,79 @@ it('replaces a provisionally leased coarse interval when its exact partition is 
       .all()
       .map(({ revision }) => revision),
   ).toEqual([a, b, c]);
+});
+
+it('keeps bookmarked evidence addressable when PR attribution arrives after an earlier rename', async () => {
+  const app = setup({ repository: repo, path, revision: a });
+  let tip = b;
+  let attributed = false;
+  const earlier = syntheticIntegration(a, b, 128);
+  const later = syntheticIntegration(b, c, 129);
+  const run = app.worker(
+    stubbedRepository({
+      discover: () => ({
+        frontier: tip,
+        integrations:
+          tip === b
+            ? [earlier]
+            : [
+                {
+                  ...later,
+                  attribution: attributed
+                    ? later.attribution
+                    : { kind: 'branch', reason: 'Association pending.' },
+                },
+              ],
+      }),
+      readIntegrationAt: ({ revision }) => [
+        {
+          path,
+          content:
+            revision === a
+              ? 'function run() { return queue.retry(); }'
+              : revision === b
+                ? 'function process() { return queue.retry(); }'
+                : 'function process() { return api.retry(); }',
+        },
+      ],
+    }),
+  );
+
+  await run();
+  await run();
+  const ownerId = app.read().map.elements?.find(({ name }) => name === 'process()')?.id;
+  expect(app.read().map.commit).toBe(b);
+  expect(ownerId).toBeDefined();
+
+  tip = c;
+  app.advance(60_001);
+  await run();
+  await run();
+  const entry = app.read().recent?.find(({ revisions }) => revisions.after === c);
+  if (entry === undefined) throw new Error('Expected the original branch comparison.');
+  expect(entry.attribution.kind).toBe('branch');
+  expect(app.read().map.commit).toBe(c);
+  const context = { comparisonId: entry.id, side: 'after', commit: c } as const;
+  const view = () => app.read({ kind: 'canvas', context, scopeId: 'root' });
+  expect(view().map.elements?.find(({ name }) => name === 'process()')?.id).toBe(ownerId);
+  const claimId = view().comparison?.changes.find(({ kind }) => kind === 'added')?.claimId;
+  if (claimId === undefined) throw new Error('Expected a supported added call.');
+  const readEvidence = () =>
+    app.read({
+      kind: 'observation',
+      context: { kind: 'comparison', ...context },
+      scopeId: 'root',
+      target: { kind: 'change', id: claimId },
+    }).observation;
+  const originalEvidence = readEvidence();
+  expect(originalEvidence).toMatchObject({ status: 'supported', evidence: { revision: c } });
+
+  attributed = true;
+  app.advance(60_001);
+  await run();
+  await run();
+
+  expect(view().comparison?.entry.attribution).toMatchObject({ kind: 'pull-request', number: 129 });
+  expect(view().map.elements?.find(({ name }) => name === 'process()')?.id).toBe(ownerId);
+  expect(readEvidence()).toEqual(originalEvidence);
 });

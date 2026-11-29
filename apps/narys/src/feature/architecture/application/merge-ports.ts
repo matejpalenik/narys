@@ -9,6 +9,9 @@ import type { Observation, StartingMap } from '../domain/observations';
 import type { MergeComparisonView } from '../view-contract';
 import type { RepositoryDescriptor, RepositoryReadFile } from './repository-reader';
 
+/** Delay between successful scheduled branch scans. */
+export const branchScanIntervalMs = 60_000;
+
 /** A persisted scan working set. Signals newer than the watermark must remain outstanding. */
 export interface IntegrationScanLease {
   readonly workspaceId: string;
@@ -16,6 +19,8 @@ export interface IntegrationScanLease {
   readonly frontier: string;
   readonly token: string;
   readonly watermark: number;
+  /** Selects the scheduled attribution retry batch. */
+  readonly startedAt: number;
   readonly signals: readonly GitHubSignal[];
   readonly newSignals: readonly GitHubSignal[];
   readonly known: readonly TrackedIntegration[];
@@ -52,6 +57,8 @@ export interface IntegrationAnalysisLease {
   readonly repository: RepositoryDescriptor;
   readonly path: string;
   readonly recheck?: RecordedIntegrationChecks;
+  /** The original before map when enriching a saved comparison with PR attribution. */
+  readonly comparisonBefore?: StartingMap;
 }
 
 /** Original checked record input used to refresh only a previously isolated area map. */

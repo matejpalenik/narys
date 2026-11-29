@@ -18,7 +18,7 @@ The SQLite harness exercises `SqliteMergePublicationWriter.commitPublication` an
 
 The harness also exercises a late partition that arrives while an overlapping branch job still holds a lease. The exact intervals replace the queued work and the stale lease cannot publish it. Previously published branch comparisons remain addressable when a complete partition replaces their Recent merges entry.
 
-The Narys #5 regression uses its live before and after revisions and a delayed GitHub association fixture. A scheduled scan revisits the published branch comparison after both receipts have been acknowledged. Ambiguous associations leave it unconfirmed. A corroborated association upgrades the same comparison and retains its pinned evidence without adding another map publication.
+The Narys #5 regression uses its live before and after revisions and a delayed GitHub association fixture. A scheduled scan revisits the published branch comparison after both receipts have been acknowledged. Ambiguous associations leave it unconfirmed. A corroborated association upgrades the same comparison when its records are checked and retains its pinned evidence without adding another map publication. A separate replay keeps a bookmarked claim available after attribution arrives for an interval whose owner inherited its identity from an earlier rename.
 
 In disposable copies, removing the unresolved-interior guard let a coarse comparison advance the map past an open gap. Removing the exact-before recheck let a cached comparison advance the current map before identity was reconciled. The SQLite harness detected both violations.
 

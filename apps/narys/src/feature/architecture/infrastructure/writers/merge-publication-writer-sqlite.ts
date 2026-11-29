@@ -53,8 +53,13 @@ export class SqliteMergePublicationWriter implements MergePublicationWriter {
             return 'conflict';
           const complete = transition.advancesMap;
           const preserved = lease.recheck === undefined ? null : row.afterMap;
+          // An enriched comparison can have been checked against an older isolated preview.
           const checkedAgainst =
-            complete && workspace.currentRevision === row.before ? row.before : null;
+            complete &&
+            workspace.currentRevision === row.before &&
+            lease.comparisonBefore === undefined
+              ? row.before
+              : null;
           tx.update(mergeIntegration)
             .set({
               beforeMap: preserved === null ? transition.analysis.before : row.beforeMap,

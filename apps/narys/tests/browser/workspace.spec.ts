@@ -261,6 +261,10 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     await inspect.focus();
     await WorkspaceJourney.action(page.request, '/merges/queue');
     await WorkspaceJourney.action(page.request, '/merges/publish');
+    await WorkspaceJourney.action(page.request, '/merges/queue-unrelated');
+    await expect(page.getByRole('status').getByText('Checking latest merges')).toBeVisible({
+      timeout: 8_000,
+    });
     await expect(panel.getByRole('heading', { name: /PR #4692/ })).toBeVisible({ timeout: 8_000 });
     await expect(page).toHaveURL(comparisonUrl);
     await expect(inspect).toBeFocused();
@@ -338,7 +342,6 @@ test('a maintainer queues setup and a viewer inspects the privately published re
     const zoomed = await viewport.evaluate((element) => element.style.transform);
     const direct = panel.getByRole('button', { name: 'Inspect implementation' });
     await direct.focus();
-    await WorkspaceJourney.action(page.request, '/merges/queue-unrelated');
     await expect(page.getByRole('status').getByText('Checking latest merges')).toBeVisible({
       timeout: 8_000,
     });

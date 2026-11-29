@@ -1,13 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { and, asc, desc, eq, gt, lte, or, sql } from 'drizzle-orm';
-import type {
-  IntegrationAnalysisLease,
-  IntegrationDiscovery,
-  IntegrationScanLease,
-  MergeOperations,
+import {
+  branchScanIntervalMs,
+  type IntegrationAnalysisLease,
+  type IntegrationDiscovery,
+  type IntegrationScanLease,
+  type MergeOperations,
 } from '../../application/merge-ports';
 import type { GitHubSignal } from '../../domain/integration';
-import { MergeComparisonViewSchema } from '../../view-contract';
 import type { NarysDatabase, NarysTransaction } from '../adapters/sqlite/database-sqlite';
 import {
   architectureWorkspace,
@@ -18,7 +18,6 @@ import {
 import { SqliteMergeListings } from './merge-listings-sqlite';
 import { leaseDurationMs } from './job-store-sqlite';
 
-const scanIntervalMs = 60_000;
 const scanRetryMs = 30_000;
 const batchSize = 100;
 
@@ -109,6 +108,7 @@ export class SqliteMergeStore implements MergeOperations {
           repositoryId: workspace.repositoryId,
           frontier: scan.frontier,
           token,
+          startedAt: now,
           watermark: pending.at(-1)?.sequence ?? scan.watermark,
           signals: [...pending, ...recent].map(({ signal }) => signal),
           newSignals: pending.map(({ signal }) => signal),
@@ -128,7 +128,7 @@ export class SqliteMergeStore implements MergeOperations {
           .set({
             frontier: discovery.frontier,
             watermark: lease.watermark,
-            nextScanAt: now + (discovery.gap === undefined ? scanIntervalMs : scanRetryMs),
+            nextScanAt: now + (discovery.gap === undefined ? branchScanIntervalMs : scanRetryMs),
             leaseToken: null,
             leaseExpiresAt: null,
             failure: discovery.gap ?? null,
@@ -213,6 +213,11 @@ export class SqliteMergeStore implements MergeOperations {
         if (row === undefined) return undefined;
         const token = randomUUID();
         const priorAnalysis = row.afterMap;
+        const comparisonBefore =
+          priorAnalysis?.analyzedAttribution === 'branch' &&
+          row.integration.attribution.kind === 'pull-request'
+            ? row.beforeMap
+            : null;
         const recheck =
           workspace.currentRevision === row.before &&
           priorAnalysis?.needsRecheck === true &&
@@ -242,6 +247,7 @@ export class SqliteMergeStore implements MergeOperations {
           },
           path: workspace.selectedPath,
           ...(recheck === undefined ? {} : { recheck }),
+          ...(comparisonBefore === null ? {} : { comparisonBefore }),
         };
       },
       { behavior: 'immediate' },
@@ -294,20 +300,11 @@ export class SqliteMergeStore implements MergeOperations {
       }
       return;
     }
-    const comparison = MergeComparisonViewSchema.safeParse(row.comparison);
+    // Publish the PR label with the checked PR records rather than exposing a partially updated review.
     tx.update(mergeIntegration)
       .set({
         integration,
-        ...(comparison.success
-          ? {
-              comparison: {
-                ...comparison.data,
-                entry: { ...comparison.data.entry, attribution: integration.attribution },
-              },
-              status: 'queued' as const,
-              nextAttemptAt: now,
-            }
-          : {}),
+        ...(row.comparison === null ? {} : { status: 'queued' as const, nextAttemptAt: now }),
       })
       .where(eq(mergeIntegration.id, id))
       .run();

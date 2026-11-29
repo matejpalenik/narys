@@ -3,7 +3,11 @@ import {
   IntegrationHistoryPlanner,
   type BranchCommit,
 } from '../../application/integration-history-planner';
-import type { IntegrationDiscovery, IntegrationScanLease } from '../../application/merge-ports';
+import {
+  branchScanIntervalMs,
+  type IntegrationDiscovery,
+  type IntegrationScanLease,
+} from '../../application/merge-ports';
 import { GitHubSignalKind, type TrackedIntegration } from '../../domain/integration';
 import type { GitHubRepositoryReaderOptions } from './github-api';
 
@@ -50,6 +54,12 @@ interface GitHubBranchHistory {
 }
 
 class UnverifiedBranchHistory extends Error {}
+
+class GitHubHistoryRequestError extends Error {
+  constructor(readonly status: number) {
+    super(`GitHub history request returned ${status}.`);
+  }
+}
 
 /** Reconciles the tracked branch with GitHub using first-parent history and authoritative PR records. */
 export class GitHubIntegrationHistory {
@@ -121,20 +131,37 @@ export class GitHubIntegrationHistory {
           entry.attribution.kind === 'branch' &&
           mergeHints.has(entry.revisions.after),
       )
-      .sort((left, right) => right.committedAt.localeCompare(left.committedAt))
-      .slice(0, maxRevisitedIntervals);
-    const results = await this.inBatches(pending, async ({ revisions: { before, after } }) => {
-      if ((await this.associatedPullNumbers(context, after)).length !== 1) return [];
-      const end =
-        tip.sha === after ? tip : await this.read(context, `/commits/${after}`, commitSchema);
-      if (end.sha !== after)
-        throw new UnverifiedBranchHistory('GitHub did not return the pinned interval end.');
-      const history = await this.firstParent(context, end, before);
-      const intervals = await this.planHistory(context, lease, branch, history);
-      return intervals.some(({ attribution }) => attribution.kind === 'pull-request')
-        ? intervals
-        : [];
-    });
+      .sort((left, right) => right.committedAt.localeCompare(left.committedAt));
+    if (pending.length === 0) return [];
+    const batchCount = Math.ceil(pending.length / maxRevisitedIntervals);
+    const batch = Math.floor(lease.startedAt / branchScanIntervalMs) % batchCount;
+    const offset = batch * maxRevisitedIntervals;
+    const results = await this.inBatches(
+      pending.slice(offset, offset + maxRevisitedIntervals),
+      async ({ revisions: { before, after } }) => {
+        try {
+          if ((await this.associatedPullNumbers(context, after)).length !== 1) return [];
+          const end =
+            tip.sha === after ? tip : await this.read(context, `/commits/${after}`, commitSchema);
+          if (end.sha !== after)
+            throw new UnverifiedBranchHistory('GitHub did not return the pinned interval end.');
+          const history = await this.firstParent(context, end, before);
+          const intervals = await this.planHistory(context, lease, branch, history);
+          return intervals.some(({ attribution }) => attribution.kind === 'pull-request')
+            ? intervals
+            : [];
+        } catch (error) {
+          context.signal.throwIfAborted();
+          // Missing optional history does not invalidate an already verified branch frontier.
+          if (
+            error instanceof UnverifiedBranchHistory ||
+            (error instanceof GitHubHistoryRequestError && error.status === 404)
+          )
+            return [];
+          throw error;
+        }
+      },
+    );
     return results.flat();
   }
 
@@ -344,7 +371,7 @@ export class GitHubIntegrationHistory {
     });
     if (response.status === 404 && missing === 'pinned-predecessor')
       throw new UnverifiedBranchHistory('GitHub did not return the pinned first parent.');
-    if (!response.ok) throw new Error(`GitHub history request returned ${response.status}.`);
+    if (!response.ok) throw new GitHubHistoryRequestError(response.status);
     return schema.parse(await response.json());
   }
 }

@@ -126,19 +126,13 @@ export function ArchitectureWorkspace({
   const compared = comparisonQuery.isError ? undefined : comparisonQuery.data;
   const comparisonAttribution = compared?.comparison?.entry.attribution.kind;
   const listedAttribution = listedComparison?.attribution.kind;
-  const checkingMerges = summary.data?.progress?.checking === true;
   const refetchComparison = comparisonQuery.refetch;
   useEffect(() => {
     // Refresh the existing cache entry after the worker has checked the newly linked PR records.
-    if (
-      authorized &&
-      comparisonAttribution === 'branch' &&
-      listedAttribution === 'pull-request' &&
-      !checkingMerges
-    ) {
+    if (authorized && comparisonAttribution === 'branch' && listedAttribution === 'pull-request') {
       void refetchComparison();
     }
-  }, [authorized, checkingMerges, comparisonAttribution, listedAttribution, refetchComparison]);
+  }, [authorized, comparisonAttribution, listedAttribution, refetchComparison]);
   const map = authorized
     ? comparison === null
       ? (summary.data?.map ?? unavailable)

@@ -39,6 +39,8 @@ services:
     environment:
       <<: [*narys-settings, *narys-workspace]
       NARYS_BOOTSTRAP_GITHUB_IDS: ${NARYS_BOOTSTRAP_GITHUB_IDS:-}
+      GITHUB_INSTALLATION_ID: ${GITHUB_INSTALLATION_ID:?Set GITHUB_INSTALLATION_ID}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
     ports:
       - '127.0.0.1:${NARYS_WEB_PORT:-3000}:3000'
 

@@ -1,0 +1,60 @@
+# Input digest is SHA-256 of the Git ls-tree -r output at last_synchronized.
+# Pass the coverage.dependencies paths after --, with no pathspec expansion.
+schema_version: 1
+id: PROP-003
+property: An earlier unresolved interval prevents the displayed map from advancing past it.
+requirement_refs:
+  - SPEC-012
+  - SPEC-021
+  - SPEC-022
+  - SPEC-023
+  - CONF-014
+method: model-check
+tool:
+  name: Vitest
+  version: 5.1.2
+model: apps/narys/tests/integration/merge-continuity-model.test.ts
+harness: apps/narys/tests/integration/merge-publication.test.ts
+command: >-
+  pnpm --filter @narys/app exec vitest run tests/integration/merge-continuity-model.test.ts
+  tests/integration/merge-publication.test.ts
+coverage:
+  paths:
+    - apps/narys/src/feature/architecture/**
+    - apps/narys/tests/**
+  symbols:
+    - ArchitectureWorkspace.acceptIntegration
+    - ArchitectureWorkspace.advanceIntegration
+    - MergeAnalysisWorker.runDueWork
+    - SqliteMergePublicationWriter.commitPublication
+  protected_state:
+    - last supported map revision
+    - analyzed and unresolved integration intervals
+    - independently supported comparisons at the interval's own revisions
+  dependencies:
+    - SPEC.md
+    - REVIEW.md
+    - docs/adr/adr-0019-revision-bound-evidence.md
+    - docs/epics/v1-first-slice-program-design.md
+    - docs/requirements
+    - docs/verification/PROP-003-contiguous-map-advancement.md
+    - apps/narys/src
+    - apps/narys/tests
+    - apps/narys/package.json
+    - pnpm-lock.yaml
+    - .agents/skills/verify-workspace-properties/SKILL.md
+assumptions:
+  - The model enumerates completed transitions. Its fault events leave committed state unchanged.
+  - The SQLite harness separately checks selected application and persistence transitions.
+bounds:
+  - Three revisions and two intervals, with 19,607 nonempty sequences of one to five events.
+  - >-
+    Earlier failure and recovery, independent and dependent later analysis, recheck, stale lease,
+    and interrupted write.
+  - >-
+    A recovered rename followed by exact-before recheck and a late partition racing a leased
+    coarse interval.
+verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
+last_synchronized: 7c5f4aa880cf02a206a180822ba6203b3ed7a754
+covered_inputs_digest: 7d8b8451cd7da79f6006efda8814e7b5f5113d8fb7865f6d370a04e2ecaadf8c
+status: synchronized

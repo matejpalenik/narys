@@ -11,6 +11,9 @@ const schema = { ...authSchema, ...architectureSchema };
 /** Server-side Drizzle database for the starter's auth schema. */
 export type NarysDatabase = BetterSQLite3Database<typeof schema>;
 
+/** The guarded Drizzle handle available only during an open SQLite transaction. */
+export type NarysTransaction = Parameters<Parameters<NarysDatabase['transaction']>[0]>[0];
+
 /** Owns a SQLite connection and the server-side Drizzle client. */
 export class SqliteDatabase {
   readonly db: NarysDatabase;

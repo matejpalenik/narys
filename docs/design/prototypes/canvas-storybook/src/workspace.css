@@ -3,6 +3,9 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "../../../../../apps/narys/src/feature/architecture/ui/architecture-design.css";
 
+@source "../../../../../apps/narys/src/ui/primitives";
+@source "../../../../../apps/narys/src/feature/architecture/ui";
+
 @custom-variant dark (&:where([data-direction="dark"], [data-direction="dark"] *));
 
 .narys {

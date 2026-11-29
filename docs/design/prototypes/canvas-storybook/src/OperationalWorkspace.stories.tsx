@@ -5,7 +5,7 @@ import {
   WorkspaceSurface,
   type WorkspaceSurfaceProps,
 } from "../../../../../apps/narys/src/feature/architecture/ui/workspace";
-import type { CanvasInspection } from "../../../../../apps/narys/src/feature/architecture/ui/canvas";
+import type { CanvasInspection } from "../../../../../apps/narys/src/feature/architecture/ui/canvas-inspection";
 
 const revision = "c356c6da5f25ba70bd53448ff1d1bf6ad6967fd5";
 const source =

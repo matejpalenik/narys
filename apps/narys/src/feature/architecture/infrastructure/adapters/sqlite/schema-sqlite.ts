@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { RecordedIntegrationChecks } from '../../../application/merge-ports';
+import type { GitHubSignal, TrackedIntegration } from '../../../domain/integration';
+import type { MergeComparisonView } from '../../../view-contract';
 import type { StartingMap } from '../../../domain/observations';
 
 /** One configured repository area and the current complete map revision. */
@@ -103,5 +106,82 @@ export const repositoryAccessVerification = sqliteTable(
       table.sessionId,
       table.repositoryId,
     ),
+  ],
+);
+
+/** Accepted delivery and its scan wake-up. An unread sequence number is outstanding work. */
+export const githubDelivery = sqliteTable(
+  'github_delivery',
+  {
+    sequence: integer('sequence').primaryKey({ autoIncrement: true }),
+    workspaceId: text('workspace_id').notNull(),
+    deliveryId: text('delivery_id').notNull(),
+    signal: text('signal', { mode: 'json' }).$type<GitHubSignal>().notNull(),
+    recordedAt: integer('recorded_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('github_delivery_id_unique').on(table.workspaceId, table.deliveryId),
+    index('github_delivery_watermark_idx').on(table.workspaceId, table.sequence),
+  ],
+);
+
+/** A leased scan advances the branch frontier and consumes only the captured delivery watermark. */
+export const mergeScan = sqliteTable('merge_scan', {
+  workspaceId: text('workspace_id')
+    .primaryKey()
+    .references(() => architectureWorkspace.id, { onDelete: 'cascade' }),
+  frontier: text('frontier').notNull(),
+  watermark: integer('watermark').notNull().default(0),
+  nextScanAt: integer('next_scan_at').notNull(),
+  leaseToken: text('lease_token'),
+  leaseExpiresAt: integer('lease_expires_at'),
+  failure: text('failure'),
+});
+
+/** An independently retried first-parent interval and its immutable checked comparison. */
+export const mergeIntegration = sqliteTable(
+  'merge_integration',
+  {
+    id: text('id').primaryKey(),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .references(() => architectureWorkspace.id, { onDelete: 'cascade' }),
+    before: text('before').notNull(),
+    after: text('after').notNull(),
+    integration: text('integration', { mode: 'json' })
+      .$type<
+        TrackedIntegration & {
+          readonly replaces?: string;
+        }
+      >()
+      .notNull(),
+    status: text('status', { enum: ['queued', 'running', 'retry', 'complete'] })
+      .notNull()
+      .default('queued'),
+    attempts: integer('attempts').notNull().default(0),
+    nextAttemptAt: integer('next_attempt_at').notNull(),
+    leaseToken: text('lease_token'),
+    leaseExpiresAt: integer('lease_expires_at'),
+    failure: text('failure'),
+    beforeMap: text('before_map', { mode: 'json' }).$type<StartingMap>(),
+    afterMap: text('after_map', { mode: 'json' }).$type<{
+      readonly focused: StartingMap;
+      readonly area: StartingMap;
+      readonly checkedAgainst: string | null;
+      readonly needsRecheck?: true;
+      readonly recordedChecks?: RecordedIntegrationChecks;
+      readonly analyzedAttribution: TrackedIntegration['attribution']['kind'];
+    }>(),
+    comparison: text('comparison', { mode: 'json' }).$type<MergeComparisonView>(),
+    advancesMap: integer('advances_map', { mode: 'boolean' }).notNull().default(false),
+    superseded: integer('superseded', { mode: 'boolean' }).notNull().default(false),
+  },
+  (table) => [
+    uniqueIndex('merge_integration_revision_pair_unique').on(
+      table.workspaceId,
+      table.before,
+      table.after,
+    ),
+    index('merge_integration_due_idx').on(table.workspaceId, table.status, table.nextAttemptAt),
   ],
 );

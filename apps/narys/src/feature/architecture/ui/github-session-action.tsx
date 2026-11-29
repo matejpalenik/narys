@@ -9,10 +9,11 @@ const authClient = createAuthClient();
 /** Supplies the session state established by the server. */
 export interface GitHubSessionActionProps {
   readonly signedIn?: boolean;
+  readonly onSignedOut?: () => void;
 }
 
 /** Starts GitHub OAuth or ends the current Narys session through Better Auth. */
-export function GitHubSessionAction({ signedIn = false }: GitHubSessionActionProps) {
+export function GitHubSessionAction({ signedIn = false, onSignedOut }: GitHubSessionActionProps) {
   const [error, setError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const failureMessage = signedIn
@@ -30,6 +31,7 @@ export function GitHubSessionAction({ signedIn = false }: GitHubSessionActionPro
       if (result.error) {
         setError(failureMessage);
       } else if (signedIn) {
+        onSignedOut?.();
         window.location.replace('/');
       }
     } catch {

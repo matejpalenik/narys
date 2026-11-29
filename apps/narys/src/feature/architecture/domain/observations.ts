@@ -2,6 +2,7 @@
 export const ObservationStatus = Object.freeze({
   supported: 'supported',
   unconfirmed: 'unconfirmed',
+  possibleDivergence: 'possible-divergence',
 } as const);
 export type ObservationStatus = (typeof ObservationStatus)[keyof typeof ObservationStatus];
 
@@ -27,6 +28,8 @@ export interface Observation {
   readonly status: ObservationStatus;
   readonly evidence?: SourceEvidence;
   readonly uncertainty?: string;
+  /** The source-supported element affected by this unconfirmed observation at this revision. */
+  readonly subjectId?: string;
 }
 
 /** A map area has explicit parentage so navigation is never inferred from array order. */

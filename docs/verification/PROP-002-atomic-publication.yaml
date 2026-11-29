@@ -7,16 +7,19 @@ tool:
   version: 5.1.2
 model: null
 harness: apps/narys/tests/integration/workspace-properties.test.ts
-command: pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
+command: >-
+  pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
+  tests/integration/merge-publication.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: ce287fd988309c98dfdf99c7ee71f7897543918f
-covered_inputs_digest: b3ff9fd697b6303f95fb7632a6d6d894c50f1106954b594b4ad290a4dc034770
+last_synchronized: 7c5f4aa880cf02a206a180822ba6203b3ed7a754
+covered_inputs_digest: 5a18fa07a32cacdd975eee054261a8f76086a6de125d4404ecd198a677c364f8
 status: synchronized
 id: PROP-002
 property: >-
-  The initial map, evidence, current pointer and job completion publish together under the current
-  lease and version.
+  A starting map or integration comparison, its evidence, any new map pointer and job completion
+  publish together under the current lease and version.
 requirement_refs:
+  - SPEC-012
   - SPEC-020
   - SPEC-021
   - REQ-001
@@ -29,9 +32,11 @@ coverage:
     - ArchitectureWorkspace.publishStartingMap
     - SqliteAnalysisJobs.leaseDue
     - SqliteWorkspacePublicationWriter.commitPublication
+    - SqliteMergePublicationWriter.commitPublication
     - SqliteWorkspaceReadAdapter.read
   protected_state:
     - starting map and retained evidence
+    - retained comparison and its before and after evidence
     - workspace revision pointer and version
     - leased analysis job and completion
   dependencies:
@@ -65,3 +70,4 @@ bounds:
     Two workspace identities, a fixed starting revision, current and stale versions, and two
     sequential leases.
   - One interrupted completion followed by reopen, recovery, and replay.
+  - Comparison transaction aborted at the map pointer write and committed after recovery.

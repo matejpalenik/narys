@@ -1,4 +1,6 @@
+import { posix } from 'node:path';
 import { z } from 'zod';
+import type { ReadIntegrationAt } from '../../application/merge-ports';
 import { RepositoryPath } from '../../domain/identity';
 import type { GitHubUserAccess, RepositoryAccessResult } from '../../application/workspace-access';
 import type {
@@ -116,6 +118,18 @@ export class GitHubRepositoryReader implements RepositoryReader {
   }
 
   async readAt(input: ReadRepositoryAt): Promise<readonly RepositoryReadFile[]> {
+    return this.readPinned(input, false);
+  }
+
+  /** Reads the requested revision and follows bounded relative imports for comparison evidence. */
+  async readIntegrationAt(input: ReadIntegrationAt): Promise<readonly RepositoryReadFile[]> {
+    return this.readPinned(input, true);
+  }
+
+  private async readPinned(
+    input: ReadRepositoryAt,
+    followImports: boolean,
+  ): Promise<readonly RepositoryReadFile[]> {
     const token = await this.requireToken();
     const commit = await this.getJson(
       `${repositoryUrl(input.repositoryId)}/commits/${encodeURIComponent(input.revision)}`,
@@ -131,6 +145,7 @@ export class GitHubRepositoryReader implements RepositoryReader {
       input.path,
       token,
       input.signal,
+      followImports,
     );
   }
 
@@ -140,6 +155,7 @@ export class GitHubRepositoryReader implements RepositoryReader {
     selectedPath: string,
     token: string,
     signal: AbortSignal,
+    followImports = false,
   ): Promise<readonly RepositoryReadFile[]> {
     const area = RepositoryPath.decode(selectedPath);
     if (area === undefined) throw new Error('The selected repository path is invalid.');
@@ -150,36 +166,112 @@ export class GitHubRepositoryReader implements RepositoryReader {
       treeSchema,
     );
     if (tree.truncated) throw new Error('The selected repository tree exceeds the bounded reader.');
-    const sourceFiles = tree.tree
-      .filter(
-        (entry) =>
-          entry.type === 'blob' && isSupportedSource(entry.path) && area.contains(entry.path),
-      )
+    const byPath = new Map(
+      tree.tree
+        .filter(
+          (entry) =>
+            entry.type === 'blob' &&
+            isSupportedSource(entry.path) &&
+            RepositoryPath.decode(entry.path) !== undefined,
+        )
+        .map((entry) => [entry.path, entry]),
+    );
+    const pending = [...byPath.values()]
+      .filter(({ path }) => area.contains(path))
       .sort((left, right) => left.path.localeCompare(right.path));
-    if (sourceFiles.length === 0 || sourceFiles.length > maxFiles)
+    const primaryCount = pending.length;
+    if ((!followImports && primaryCount === 0) || primaryCount > maxFiles)
       throw new Error('The selected area is empty or exceeds the bounded reader.');
+    const selected = new Set(pending.map(({ path }) => path));
+    let scheduledBytes = pending.reduce((bytes, entry) => bytes + (entry.size ?? 0), 0);
     let totalBytes = 0;
     const files: RepositoryReadFile[] = [];
-    for (const entry of sourceFiles) {
-      if (entry.size === undefined || entry.size > maxFileBytes)
-        throw new Error('A selected source file exceeds the bounded reader.');
-      totalBytes += entry.size;
+    for (let index = 0; index < pending.length;) {
+      const batch = pending.slice(index, index + 6);
+      index += batch.length;
+      for (const entry of batch) {
+        if (entry.size === undefined || entry.size > maxFileBytes)
+          throw new Error('A selected source file exceeds the bounded reader.');
+        totalBytes += entry.size;
+      }
       if (totalBytes > maxTotalBytes)
         throw new Error('The selected source area exceeds the bounded reader.');
-      const blob = await this.getJson(
-        `${repositoryUrl(repositoryId)}/git/blobs/${encodeURIComponent(entry.sha)}`,
-        token,
-        signal,
-        blobSchema,
+      const loaded = await Promise.all(
+        batch.map(async (entry) => {
+          const blob = await this.getJson(
+            `${repositoryUrl(repositoryId)}/git/blobs/${encodeURIComponent(entry.sha)}`,
+            token,
+            signal,
+            blobSchema,
+          );
+          if (blob.size !== entry.size || blob.size > maxFileBytes)
+            throw new Error('Repository blob size did not match its tree entry.');
+          const bytes = Buffer.from(blob.content.replace(/\s/g, ''), 'base64');
+          if (bytes.length !== blob.size) throw new Error('Repository blob was incomplete.');
+          const content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+          return { path: entry.path, content };
+        }),
       );
-      if (blob.size !== entry.size || blob.size > maxFileBytes)
-        throw new Error('Repository blob size did not match its tree entry.');
-      const content = Buffer.from(blob.content.replace(/\s/g, ''), 'base64').toString('utf8');
-      if (Buffer.byteLength(content) !== blob.size)
-        throw new Error('Repository source is not bounded UTF-8 text.');
-      files.push({ path: entry.path, content });
+      files.push(...loaded);
+      if (!followImports) continue;
+      for (const file of loaded) {
+        for (const candidates of GitHubRepositoryReader.relativeImportPaths(file)) {
+          const match = candidates.flatMap((candidate) => {
+            const record = byPath.get(candidate);
+            return record === undefined ? [] : [record];
+          })[0];
+          if (
+            match === undefined ||
+            match.size === undefined ||
+            match.size > maxFileBytes ||
+            scheduledBytes + match.size > maxTotalBytes ||
+            selected.has(match.path)
+          )
+            continue;
+          // Imports provide extra context; the selected-area inventory itself must always be complete.
+          if (pending.length >= Math.min(primaryCount + 24, maxFiles)) break;
+          scheduledBytes += match.size;
+          selected.add(match.path);
+          pending.push(match);
+        }
+      }
     }
     return files;
+  }
+
+  private static relativeImportPaths({ path, content }: RepositoryReadFile): readonly string[][] {
+    const directory = posix.dirname(path);
+    if (path.endsWith('.py')) {
+      return [
+        ...content.matchAll(
+          /^\s*from[ \t]+(\.+)([A-Za-z_][\w.]*)?[ \t]+import[ \t]+([A-Za-z_]\w*)?/gm,
+        ),
+      ].flatMap((match) => {
+        const level = match[1]?.length ?? 1;
+        const name = match[2] ?? match[3];
+        if (name === undefined || !/^[\w.]+$/.test(name)) return [];
+        const prefix = posix.join(directory, '../'.repeat(level - 1), name.replaceAll('.', '/'));
+        return [[`${prefix}.py`, `${prefix}/__init__.py`]];
+      });
+    }
+    return [
+      ...content.matchAll(/(?:\bfrom[ \t]+|\bimport[ \t]+)['"]((?:\.{1,2}\/|@\/)[^'"\s]+)['"]/g),
+    ].flatMap((match) => {
+      const specifier = match[1];
+      if (specifier === undefined) return [];
+      const root = path.includes('/src/')
+        ? path.slice(0, path.lastIndexOf('/src/') + 5)
+        : path.startsWith('src/')
+          ? 'src/'
+          : undefined;
+      if (specifier.startsWith('@/') && root === undefined) return [];
+      const prefix =
+        specifier.startsWith('@/') && root !== undefined
+          ? posix.join(root, specifier.slice(2))
+          : posix.join(directory, specifier);
+      const stem = prefix.replace(/\.js$/, '');
+      return [[prefix, `${stem}.ts`, `${stem}.tsx`, `${stem}/index.ts`, `${stem}/index.tsx`]];
+    });
   }
 
   private async requireToken(): Promise<string> {
@@ -195,7 +287,11 @@ export class GitHubRepositoryReader implements RepositoryReader {
     signal: AbortSignal,
     schema: z.ZodType<T>,
   ): Promise<T> {
-    const response = await this.fetcher(url, { headers: githubHeaders(token), signal });
+    const response = await this.fetcher(url, {
+      headers: githubHeaders(token),
+      signal,
+      redirect: 'error',
+    });
     if (!response.ok) throw new Error(`GitHub source request returned ${response.status}.`);
     const raw: unknown = await response.json();
     return schema.parse(raw);

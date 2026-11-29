@@ -1,3 +1,9 @@
+import {
+  ArchitectureChangeKind,
+  type AcceptedIntegration,
+  type IntegrationRevisions,
+  type IntegrationSourceComparison,
+} from './integration';
 import { CommitSha, RepositoryPath } from './identity';
 import {
   ObservationStatus,
@@ -69,27 +75,92 @@ export class ArchitectureWorkspace {
   ): ArchitectureWorkspace | undefined {
     const aggregate = ArchitectureWorkspace.configure(input);
     if (aggregate === undefined || map === undefined) return aggregate;
-    if (map.workspaceId !== input.id || map.repositoryId !== input.repositoryId) return undefined;
-    const restored = aggregate.publishStartingMap({
-      revision: map.commit,
-      observations: map.observations,
-      elements: map.elements,
-      relationships: map.relationships,
-    });
-    return restored === undefined
-      ? undefined
-      : new ArchitectureWorkspace(aggregate.state, restored);
+    return aggregate.validMap(map, map.commit === aggregate.state.initialRevision)
+      ? new ArchitectureWorkspace(aggregate.state, map)
+      : undefined;
   }
 
   /** Accepts only a complete starting map whose claims, scopes, and relationship endpoints agree. */
   publishStartingMap(input: PublishStartingMapInput): StartingMap | undefined {
-    const revision = CommitSha.decode(input.revision);
-    if (revision === undefined || revision.value !== this.state.initialRevision) return undefined;
+    if (input.revision !== this.state.initialRevision || input.observations.length === 0)
+      return undefined;
     const scopes: readonly ArchitectureScope[] = [
       { id: 'root', parentId: null, label: this.state.path },
     ];
+    const map: StartingMap = {
+      workspaceId: this.state.id,
+      repositoryId: this.state.repositoryId,
+      path: this.state.path,
+      commit: input.revision,
+      scopes,
+      elements: [...input.elements],
+      relationships: [...input.relationships],
+      observations: [...input.observations],
+    };
+    return this.validMap(map, true) ? map : undefined;
+  }
+
+  /** Accepts independent comparisons even when a gap prevents advancing the current map. */
+  acceptIntegration(
+    revisions: IntegrationRevisions,
+    analysis: IntegrationSourceComparison,
+  ): AcceptedIntegration | undefined {
+    if (
+      revisions.before === revisions.after ||
+      analysis.before.commit !== revisions.before ||
+      analysis.after.commit !== revisions.after ||
+      !this.validMap(analysis.before) ||
+      !this.validMap(analysis.after) ||
+      (analysis.areaAfter !== undefined &&
+        (analysis.areaAfter.commit !== revisions.after || !this.validMap(analysis.areaAfter)))
+    )
+      return undefined;
+    const hasClaim = (map: StartingMap, claimId: string) =>
+      map.observations.some(
+        (claim) => claim.id === claimId && claim.status === ObservationStatus.supported,
+      );
+    const changesValid = analysis.changes.every((change) => {
+      const map = change.kind === ArchitectureChangeKind.removed ? analysis.before : analysis.after;
+      return (
+        hasClaim(map, change.claimId) &&
+        (map.elements.some(({ id }) => id === change.subjectId) ||
+          map.relationships.some(({ id }) => id === change.subjectId))
+      );
+    });
+    if (
+      !changesValid ||
+      !analysis.responsibilityChanges.every(
+        ({ before, after }) =>
+          hasClaim(analysis.before, before.claimId) && hasClaim(analysis.after, after.claimId),
+      ) ||
+      !analysis.affectedBehavior.every(({ scopeId, claimId }) =>
+        analysis.after.observations.some(
+          (claim) => claim.id === claimId && claim.scopeId === scopeId,
+        ),
+      )
+    )
+      return undefined;
+    return { revisions, analysis, advancesMap: analysis.complete };
+  }
+
+  /** A complete after map can replace only its own immediate, currently displayed before revision. */
+  advanceIntegration(accepted: AcceptedIntegration): StartingMap | undefined {
+    if (!accepted.advancesMap || this.currentMap?.commit !== accepted.revisions.before)
+      return undefined;
+    return accepted.analysis.areaAfter ?? accepted.analysis.after;
+  }
+
+  private validMap(map: StartingMap, requireAreaEvidence = false): boolean {
+    if (
+      map.workspaceId !== this.state.id ||
+      map.repositoryId !== this.state.repositoryId ||
+      map.path !== this.state.path ||
+      CommitSha.decode(map.commit)?.value !== map.commit ||
+      !this.validScopes(map.scopes)
+    )
+      return false;
+    const { scopes, observations, elements, relationships } = map;
     const scopeIds = new Set(scopes.map((scope) => scope.id));
-    const observations = [...input.observations];
     const observationIds = new Set(observations.map((observation) => observation.id));
     const validObservations =
       observationIds.size === observations.length &&
@@ -100,7 +171,19 @@ export class ArchitectureWorkspace {
           !isNonEmpty(observation.description)
         )
           return false;
-        if (observation.status === ObservationStatus.unconfirmed) return true;
+        if (
+          observation.subjectId !== undefined &&
+          (observation.status !== ObservationStatus.unconfirmed ||
+            !elements.some(
+              ({ id, scopeId }) => id === observation.subjectId && scopeId === observation.scopeId,
+            ))
+        )
+          return false;
+        if (
+          observation.status === ObservationStatus.unconfirmed &&
+          observation.evidence === undefined
+        )
+          return true;
         const evidence = observation.evidence;
         const source = RepositoryPath.decode(evidence?.path);
         return (
@@ -108,9 +191,10 @@ export class ArchitectureWorkspace {
           evidence.workspaceId === this.state.id &&
           evidence.scopeId === observation.scopeId &&
           evidence.claimId === observation.id &&
-          evidence.revision === revision.value &&
+          evidence.revision === map.commit &&
           source !== undefined &&
-          RepositoryPath.decode(this.state.path)?.contains(source.value) === true &&
+          (!requireAreaEvidence ||
+            RepositoryPath.decode(this.state.path)?.contains(source.value) === true) &&
           evidence.startLine > 0 &&
           evidence.endLine >= evidence.startLine &&
           evidence.endLine - evidence.startLine < 40 &&
@@ -118,13 +202,12 @@ export class ArchitectureWorkspace {
           evidence.url ===
             source.linkToGitHub({
               repositoryUrl: this.state.repositoryUrl,
-              revision: revision.value,
+              revision: map.commit,
               startLine: evidence.startLine,
               endLine: evidence.endLine,
             })
         );
       });
-    const elements = [...input.elements];
     const elementIds = new Set(elements.map((element) => element.id));
     const validElements =
       elementIds.size === elements.length &&
@@ -136,10 +219,10 @@ export class ArchitectureWorkspace {
           observations.some(
             (observation) =>
               observation.id === element.evidenceClaimId &&
+              observation.scopeId === element.scopeId &&
               observation.status === ObservationStatus.supported,
           ),
       );
-    const relationships = [...input.relationships];
     const relationshipIds = new Set(relationships.map((relationship) => relationship.id));
     const validRelationships =
       relationshipIds.size === relationships.length &&
@@ -153,20 +236,27 @@ export class ArchitectureWorkspace {
           observations.some(
             (observation) =>
               observation.id === relationship.evidenceClaimId &&
+              observation.scopeId === relationship.scopeId &&
               observation.status === ObservationStatus.supported,
           ),
       );
-    if (!validObservations || !validElements || !validRelationships || observations.length === 0)
-      return undefined;
-    return {
-      workspaceId: this.state.id,
-      repositoryId: this.state.repositoryId,
-      path: this.state.path,
-      commit: revision.value,
-      scopes,
-      elements,
-      relationships,
-      observations,
-    };
+    return validObservations && validElements && validRelationships;
+  }
+
+  private validScopes(scopes: readonly ArchitectureScope[]): boolean {
+    const byId = new Map(scopes.map((scope) => [scope.id, scope]));
+    const root = byId.get('root');
+    if (byId.size !== scopes.length || root === undefined || root.parentId !== null) return false;
+    return scopes.every((scope) => {
+      const visited = new Set([scope.id]);
+      let parent = scope.parentId;
+      while (parent !== null) {
+        const next = byId.get(parent);
+        if (next === undefined || visited.has(parent)) return false;
+        visited.add(parent);
+        parent = next.parentId;
+      }
+      return visited.has(root.id);
+    });
   }
 }

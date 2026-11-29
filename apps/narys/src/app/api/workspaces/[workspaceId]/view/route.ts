@@ -14,14 +14,24 @@ export async function GET(
   const services = await createWorkspaceRequestServices(request.headers);
   if (workspaceId !== services.workspaceId) return privateJson({ error: 'unavailable' }, 404);
   const params = new URL(request.url).searchParams;
+  const kind = params.get('kind');
+  const comparisonId = params.get('comparisonId');
+  const side = params.get('side');
+  const commit = params.get('commit');
+  const scopeId = params.get('scopeId');
   let input: unknown;
-  if (params.get('kind') === 'summary') {
+  if (kind === 'summary') {
     input = { kind: 'summary' };
-  } else if (params.get('kind') === 'observation') {
+  } else if (kind === 'canvas') {
+    input = { kind, context: { comparisonId, side, commit: commit ?? undefined }, scopeId };
+  } else if (kind === 'observation') {
     input = {
-      kind: 'observation',
-      context: { kind: 'map', commit: params.get('commit') },
-      scopeId: params.get('scopeId'),
+      kind,
+      context:
+        comparisonId === null && side === null
+          ? { kind: 'map', commit }
+          : { kind: 'comparison', comparisonId, side, commit },
+      scopeId,
       target: { kind: 'change', id: params.get('claimId') },
     };
   }

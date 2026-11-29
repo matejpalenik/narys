@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
+import type { MergeComparisonView } from '../view-contract';
 import { Button } from '../../../ui/primitives/button';
 
 const symbolMarks = {
@@ -25,6 +26,7 @@ export interface CodeSymbolCardProps {
   readonly selected: boolean;
   readonly controlId: string;
   readonly status?: ReactNode;
+  readonly change?: MergeComparisonView['changes'][number]['kind'] | undefined;
   readonly description?: string | undefined;
   readonly className?: string | undefined;
   readonly onInspect: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -36,6 +38,7 @@ export function CodeSymbolCard({
   selected,
   controlId,
   status,
+  change,
   description,
   className,
   onInspect,
@@ -46,8 +49,9 @@ export function CodeSymbolCard({
       variant="outline"
       type="button"
       data-map-control={controlId}
+      data-change={change}
       aria-label={`Inspect ${symbol.name}`}
-      aria-description={description ? `${symbol.kind}, ${description}` : symbol.kind}
+      aria-description={[symbol.kind, description, change].filter(Boolean).join(', ')}
       aria-pressed={selected}
       onClick={onInspect}
     >
@@ -56,7 +60,14 @@ export function CodeSymbolCard({
           {symbolMarks[symbol.kind]}
         </span>
         <strong>{symbol.name}</strong>
-        <small>{symbol.kind}</small>
+        <span className="code-symbol-qualifier">
+          <small>{symbol.kind}</small>
+          {change && (
+            <span className="narys-change-label" data-change={change}>
+              {change}
+            </span>
+          )}
+        </span>
       </span>
       {(symbol.members.length > 0 || status) && (
         <span className="code-symbol-members">

@@ -294,6 +294,20 @@ test('a maintainer queues setup and a viewer inspects the privately published re
       page.getByRole('button', { name: 'Inspect jsonify()', exact: true }),
     ).toBeFocused();
 
+    const canvasRelationship = page.getByRole('button', {
+      name: 'Inspect calls from jsonify() to current_app.json.response',
+      exact: true,
+    });
+    await canvasRelationship.press('Enter');
+    await panel.getByRole('button', { name: /^Inspect source at/ }).press('Enter');
+    await expect(panel.getByRole('link')).toHaveAttribute(
+      'href',
+      `https://github.com/pallets/flask/blob/${FLASK_JSON_AFTER_REVISION}/${FLASK_JSON_PATH}#L341-L341`,
+    );
+    await page.keyboard.press('Escape');
+    await expect(after).toHaveAttribute('aria-pressed', 'true');
+    await expect(canvasRelationship).toBeFocused();
+
     await expect(
       page.getByText(FLASK_JSON_AFTER_REVISION.slice(0, 12), { exact: true }),
     ).toBeVisible();

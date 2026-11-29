@@ -152,19 +152,43 @@ export function WorkspaceSurface({
   useLayoutEffect(() => {
     const openerElement = returnFocus.current;
     if (inspecting || !openerElement || map.status !== 'published') return;
+    returnFocus.current = null;
     const controlId = openerElement.dataset.mapControl;
-    const restore = () => {
-      const target =
-        controlId === undefined ? openerElement : mapControl(canvasShell.current, controlId);
-      if (target?.isConnected) target.focus({ preventScroll: true });
-    };
-    restore();
-    const frame = requestAnimationFrame(() => {
+    const shell = canvasShell.current;
+    if (controlId === undefined || shell === null) {
+      if (openerElement.isConnected) openerElement.focus({ preventScroll: true });
+      return;
+    }
+
+    const restore = () => mapControl(shell, controlId)?.focus({ preventScroll: true });
+    // React Flow may replace a relationship button after restoring the graph selection.
+    const observer = new MutationObserver(() => {
       if (document.activeElement === document.body) restore();
-      returnFocus.current = null;
     });
-    return () => cancelAnimationFrame(frame);
-  }, [inspecting, map.status, scopeId]);
+    const listeners = new AbortController();
+    const stop = () => {
+      observer.disconnect();
+      listeners.abort();
+    };
+    observer.observe(shell, { childList: true, subtree: true });
+    restore();
+    document.addEventListener(
+      'focusin',
+      (event) => {
+        if (event.target !== mapControl(shell, controlId)) stop();
+      },
+      { signal: listeners.signal },
+    );
+    document.addEventListener('pointerdown', stop, { capture: true, signal: listeners.signal });
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'Tab') stop();
+      },
+      { signal: listeners.signal },
+    );
+    return stop;
+  }, [inspecting, map.commit, map.status, scopeId]);
   const inspect = useCallback<InspectClaim>(
     (value, element) => {
       opener.current = element;

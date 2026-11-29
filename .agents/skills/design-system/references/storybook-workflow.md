@@ -30,7 +30,15 @@ DESIGN.md
 
 Existing shadcn `components/ui` can be the canonical component root. Do not create another layer of wrappers just to match this example. Storybook must import the actual application component source and the same theme/configuration. Mock external dependencies through public boundaries. Avoid production credentials and private data in stories or preview artifacts.
 
-## 2. Visual exploration and promotion
+## 2. Storybook-first implementation
+
+Use this workflow for production UI changes in projects that adopt Storybook.
+
+1. Discover the existing components and stories. In a shadcn project, check the project components and the official shadcn registry before designing custom UI. Prefer a shadcn component or composition that supplies the required behaviour, then adapt its tokens, variants, and interactions within the approved design. If no suitable composition exists, record the missing behaviour and the considered option in review. Keep the custom portion as small as possible.
+2. Build the change in the shared component source and add or update its Storybook story before wiring the change into the app. Use the installed Storybook skill when the project has adopted it. Exercise the new or changed state and its meaningful interactions in the rendered story. Reuse a matching story for unchanged components and add a composition story when the change depends on several components working together.
+3. Integrate the verified shared component in the app. Use the same theme and styles. Keep fixtures and experimental variants in Storybook. Perform the [paired app comparison](../../software-factory/references/ui-verification.md#storybook-to-app-comparison-before-review) before review.
+
+## 3. Visual exploration and promotion
 
 | Stage | Allowed result | Approval boundary |
 |---|---|---|
@@ -41,7 +49,7 @@ Existing shadcn `components/ui` can be the canonical component root. Do not crea
 
 Choose one representative task and fixture. Render alternatives with consistent data and viewport. Inspect layout, typography, grouping, hierarchy, interaction and adverse states. Use source-backed specialist guidance when choosing. Prefer minimal meaningful revisions after a direction is selected. Record links, story IDs, candidate revisions, and which alternatives were accepted/rejected. When unavailable, use a clearly provisional wireframe and require later rendered approval for material visual choices. Do not claim an arbitrary URL is accessible to the human. Provide a local command if necessary.
 
-## 3. Catalog and reusable contracts
+## 4. Catalog and reusable contracts
 
 Build needed foundations, primitives, components, patterns, product components and representative compositions. Start with compositions; extract shared patterns only when justified. The catalog is not a required checklist of components. A single initial foundation can be a coherent enabling slice. Component APIs are typed, with meaningful props and variants rather than a flag for every screen. Keep state near its owner. Reuse composition over global variants. Theme through semantic roles in the canonical token source, not per-screen hard-coded values. Avoid duplicating generated registry code or styles across features. Do not reinitialize or overwrite customized shadcn files without an approved diff.
 
@@ -56,7 +64,7 @@ Build needed foundations, primitives, components, patterns, product components a
 
 Use stable story identifiers and meaningful story names. Do not invent variants or themes for coverage. Verify essential controls without pointer-only interaction. Record exact approved visual evidence and test scope; do not update a screenshot baseline merely because a candidate differs. Rendered approval establishes visual intent, not functional correctness. Review actual browser and app behavior for interactions that depend on routing, real integration or runtime data.
 
-## 4. Agent discovery and CI
+## 5. Agent discovery and CI
 
 Use Storybook's component docs, source and typed contracts as the discovery interface. If the installed version supports a reviewed MCP/manifest integration, approve tool scope and use it to inspect stories/components and run applicable checks. Keep the local source and story index as fallback. No external service or privileged connection is required. A missing optional specialist or MCP is not a defect if the relevant evidence can be obtained another way. Never substitute AI advice for the required checks.
 

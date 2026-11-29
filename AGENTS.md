@@ -75,6 +75,7 @@ Load a technology-specific skill only when its trigger matches the code, tests, 
 | Apply or review adopted TypeScript conventions for architecture, typing, and runtime validation | [`typescript-standards`](.agents/skills/typescript-standards/SKILL.md) |
 | Write or review React and Next.js code for performance, including data fetching and bundle size | [`vercel-react-best-practices`](.agents/skills/vercel-react-best-practices/SKILL.md) |
 | Find, add, customize, or compose shadcn/ui components, or work with registries and presets | [`shadcn`](.agents/skills/shadcn/SKILL.md) |
+| Build, update, document, or review components, compositions, and stories in Storybook | [`storybook`](.agents/skills/storybook/SKILL.md) |
 | Build accessible UI components or work with design tokens and component documentation | [`building-components`](.agents/skills/building-components/SKILL.md) |
 | Design reusable React component APIs or refactor component composition and shared state | [`vercel-composition-patterns`](.agents/skills/vercel-composition-patterns/SKILL.md) |
 | Verify changed Next.js behavior with a running development server and compatible browser tooling | [`next-dev-loop`](.agents/skills/next-dev-loop/SKILL.md) |
@@ -136,11 +137,15 @@ Lead with the result. Use concise tables, diagrams, and simple examples where th
 
 Use `design-experience` for material UX decisions and `design-system` for material visual rules or component foundation. Read applicable EXPERIENCE.md, SPEC.md, DESIGN.md and actual tokens/components/stories before UI work. Reuse the approved UI foundation; propose shadcn/ui and Storybook for new compatible React frontends. Do not install or update specialist skills without authorization. Keep prototypes isolated, and obtain production authorization before promotion. Verify actual rendered behavior, accessibility, consistency and applicable integrated tasks. Do not refresh visual baselines to conceal regressions. Use the shared experience contract; skip these activities for non-UI work.
 
-Narys uses shadcn/ui primitives for production UI controls and surfaces. Compose product-specific UI from those primitives and the approved design tokens. Build and verify every new UI component in Storybook before using it in a production view. Storybook and the app import the same application-owned components, theme, and styles. Keep fixtures and archived explorations out of the production dependency graph.
+Storybook is the working catalog for the Narys design system and component library. Apply this order to every production UI change, including new states, variants, and compositions.
+
+1. **Start with shadcn/ui.** Check the app's installed components and the official shadcn registry for the required behaviour. Reuse, compose, or adapt shadcn components with the approved tokens. Use a custom component only when no shadcn component or composition can provide the core behaviour. Explain that exception in the PR and use shadcn for suitable controls and surfaces around it.
+2. **Build and verify in Storybook first.** Use the `storybook` and `shadcn` skills for the relevant work. Add or update a story that demonstrates the changed behaviour, including a composition story when it depends on multiple components. Reuse an existing story when it already covers the exact state and behaviour. Render and exercise it before wiring the change into the app.
+3. **Integrate and compare before review.** Use the same application-owned component source, theme, and styles in both. Compare the changed state and interaction in the running app with the story, then link both in the PR. Keep stories, fixtures, and archived explorations outside production imports. [Storybook workflow](.agents/skills/design-system/references/storybook-workflow.md#2-storybook-first-implementation) · [UI review](.agents/skills/software-factory/references/ui-verification.md#storybook-to-app-comparison-before-review)
 
 ## Repository-specific configuration
 
-The production workspace root is the pnpm and Turborepo monorepo. The Next.js application is `apps/narys`. Interpret `src/` and test paths in the first-slice design relative to that package. The existing Storybook prototype has its own lockfile and stays under `docs/design/prototypes/canvas-storybook/`.
+The production workspace root is the pnpm and Turborepo monorepo. The Next.js application is `apps/narys`. Interpret `src/` and test paths in the first-slice design relative to that package. The active Storybook catalog uses the existing package and lockfile under `docs/design/prototypes/canvas-storybook/`. Follow its story locations and commands.
 
 Run `pnpm install --frozen-lockfile` at the root. Use `pnpm test`, `pnpm test:integration`, `pnpm test:browser`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm check:boundaries`, and `pnpm format:check` for application verification. `pnpm test:browser:install` installs the local Chromium dependency. See the [starter instructions](README.md#run-the-application-starter) for local settings, migrations, and `pnpm dev`.
 

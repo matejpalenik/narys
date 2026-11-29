@@ -16,6 +16,8 @@ export interface IntegrationScanLease {
   readonly frontier: string;
   readonly token: string;
   readonly watermark: number;
+  /** The last interval probed by a completed attribution retry batch. */
+  readonly attributionCursor: string | null;
   readonly signals: readonly GitHubSignal[];
   readonly newSignals: readonly GitHubSignal[];
   readonly known: readonly TrackedIntegration[];
@@ -26,6 +28,8 @@ export interface IntegrationDiscovery {
   readonly frontier: string;
   readonly integrations: readonly TrackedIntegration[];
   readonly gap?: string;
+  /** Advances the retry position only when a batch finishes. */
+  readonly attributionCursor?: string;
 }
 
 /** Worker access to GitHub history and immutable source. */
@@ -52,6 +56,14 @@ export interface IntegrationAnalysisLease {
   readonly repository: RepositoryDescriptor;
   readonly path: string;
   readonly recheck?: RecordedIntegrationChecks;
+  readonly enrichment?: IntegrationAttributionEnrichment;
+}
+
+/** Carries pinned inputs forward when adding PR records to a published branch comparison. */
+export interface IntegrationAttributionEnrichment {
+  readonly before: StartingMap;
+  readonly after: StartingMap;
+  readonly assertions: readonly IntegrationSourceAssertion[];
 }
 
 /** Original checked record input used to refresh only a previously isolated area map. */
@@ -94,6 +106,8 @@ export interface CheckIntegrationSource {
   readonly after: PinnedIntegrationSource;
   readonly recordedClaims: readonly IntegrationSourceAssertion[];
   readonly priorMap?: StartingMap;
+  /** The already published after map for the same revision pair, when enriching attribution. */
+  readonly publishedAfter?: StartingMap;
 }
 
 interface PinnedIntegrationSource {

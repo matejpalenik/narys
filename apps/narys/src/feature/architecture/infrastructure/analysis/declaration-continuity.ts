@@ -15,6 +15,7 @@ interface DeclarationInterval extends SourceMapIdentity {
   readonly after: SourceRevision;
   readonly path: RepositoryPath | undefined;
   readonly priorMap?: StartingMap;
+  readonly publishedAfter?: StartingMap;
 }
 
 /** Resolves stable declaration identity over exactly one independently checked interval. */
@@ -28,16 +29,24 @@ export class DeclarationContinuity {
 
   /** Matches unchanged declarations and unique replacements, then reserves their existing IDs. */
   static check(input: DeclarationInterval): DeclarationContinuity {
-    const priorIds = this.priorIds(input);
+    const priorIds = this.publishedIds(input, input.before, input.priorMap);
     const beforeIds = this.allocate(input.before, priorIds);
     const renames = this.renames(input);
-    const stableAfter = new Map<string, string>();
+    // The original comparison may have omitted a declaration from its focused before map.
+    const stableAfter = this.publishedIds(input, input.after, input.publishedAfter);
+    const reservedAfter = new Set(stableAfter.values());
     for (const [key, id] of beforeIds) {
-      if (input.after.declarations.has(key)) stableAfter.set(key, id);
+      if (input.after.declarations.has(key) && !stableAfter.has(key) && !reservedAfter.has(id))
+        stableAfter.set(key, id);
     }
     for (const rename of renames) {
       const existing = beforeIds.get(rename.before.key);
-      if (existing !== undefined) stableAfter.set(rename.after.key, existing);
+      if (
+        existing !== undefined &&
+        !stableAfter.has(rename.after.key) &&
+        !reservedAfter.has(existing)
+      )
+        stableAfter.set(rename.after.key, existing);
     }
     return new DeclarationContinuity(
       beforeIds,
@@ -84,35 +93,38 @@ export class DeclarationContinuity {
     return groups;
   }
 
-  private static priorIds(input: DeclarationInterval): Map<string, string> {
-    const { before, selectedPath, repository, workspaceId, priorMap } = input;
+  private static publishedIds(
+    { selectedPath, repository, workspaceId }: SourceMapIdentity,
+    source: SourceRevision,
+    map: StartingMap | undefined,
+  ): Map<string, string> {
     if (
-      !priorMap ||
-      priorMap.commit !== before.revision ||
-      priorMap.path !== selectedPath ||
-      priorMap.repositoryId !== repository.id ||
-      priorMap.workspaceId !== workspaceId
+      !map ||
+      map.commit !== source.revision ||
+      map.path !== selectedPath ||
+      map.repositoryId !== repository.id ||
+      map.workspaceId !== workspaceId
     )
       return new Map();
 
     const observations = new Map(
-      priorMap.observations.map((observation) => [observation.id, observation]),
+      map.observations.map((observation) => [observation.id, observation]),
     );
     const matches = new Map<string, string[]>();
-    for (const element of priorMap.elements) {
+    for (const element of map.elements) {
       const observation = observations.get(element.evidenceClaimId);
       const evidence = observation?.evidence;
       if (
         element.scopeId !== 'root' ||
         !element.name.endsWith('()') ||
         observation?.status !== ObservationStatus.supported ||
-        evidence?.revision !== before.revision ||
+        evidence?.revision !== source.revision ||
         evidence.workspaceId !== workspaceId ||
         evidence.scopeId !== element.scopeId ||
         evidence.claimId !== observation.id
       )
         continue;
-      const owner = before.owner(evidence.path, element.name.slice(0, -2));
+      const owner = source.owner(evidence.path, element.name.slice(0, -2));
       if (!owner || owner.kind !== element.kind) continue;
       const identities = matches.get(owner.key) ?? [];
       identities.push(element.id);

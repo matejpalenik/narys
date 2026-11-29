@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
+import { mergeScan } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 import { CandidateStartingMapSchema } from '../../src/feature/architecture/application/candidate-contract';
 import { SqliteDatabase } from '../../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
 import { SqliteWorkspaceReadAdapter } from '../../src/feature/architecture/infrastructure/adapters/sqlite/read-adapter-sqlite';
@@ -18,13 +19,13 @@ const workspaceId = 'legacy-workspace';
 const userId = 'legacy-user';
 const sessionId = 'legacy-session';
 
-/** Creates the exact pre-merge-review migration history in a disposable folder. */
-function prepareStartingMapMigrations(directory: string): string {
-  const folder = join(directory, 'starting-map-migrations');
+/** Copies the exact migration history used by an older release. */
+function prepareMigrations(directory: string, tags: readonly string[]): string {
+  const folder = join(directory, 'previous-migrations');
   mkdirSync(join(folder, 'meta'), { recursive: true });
-  const entries = migrationJournal.entries.slice(0, startingMapTags.length);
-  expect(entries.map(({ tag }) => tag)).toEqual(startingMapTags);
-  for (const tag of startingMapTags) {
+  const entries = migrationJournal.entries.slice(0, tags.length);
+  expect(entries.map(({ tag }) => tag)).toEqual(tags);
+  for (const tag of tags) {
     const file = fileURLToPath(
       new URL(
         '../../src/feature/architecture/infrastructure/migrations/sqlite/' + tag + '.sql',
@@ -89,7 +90,7 @@ it('upgrades an existing protected starting map and preserves its pinned evidenc
       observations: results.map(({ observation }) => observation),
     });
 
-    migrate(drizzle(before), { migrationsFolder: prepareStartingMapMigrations(directory) });
+    migrate(drizzle(before), { migrationsFolder: prepareMigrations(directory, startingMapTags) });
     before.transaction(() => {
       before
         .prepare('INSERT INTO user (id, name, email) VALUES (?, ?, ?)')
@@ -194,6 +195,58 @@ it('upgrades an existing protected starting map and preserves its pinned evidenc
       ]);
     } finally {
       stored.close();
+    }
+  } finally {
+    if (before.open) before.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+it('adds the retry position without resetting a saved branch scan', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'narys-attribution-upgrade-'));
+  const path = join(directory, 'narys.sqlite');
+  const before = new Database(path);
+  const revision = 'a'.repeat(40);
+
+  try {
+    migrate(drizzle(before), {
+      migrationsFolder: prepareMigrations(directory, [
+        ...startingMapTags,
+        '0003_architecture-merge-review',
+      ]),
+    });
+    before
+      .prepare(
+        `
+        INSERT INTO architecture_workspace
+          (id, repository_id, repository_owner, repository_name, repository_url, selected_path,
+           initial_revision, current_revision, configured_by, created_at)
+        VALUES (?, 'fixture/narys', 'fixture', 'narys', 'https://github.com/fixture/narys', 'src', ?, ?, ?, 1)
+      `,
+      )
+      .run(workspaceId, revision, revision, userId);
+    before
+      .prepare(
+        `
+        INSERT INTO merge_scan (workspace_id, frontier, watermark, next_scan_at)
+        VALUES (?, ?, 8, 120000)
+      `,
+      )
+      .run(workspaceId, revision);
+    before.close();
+
+    SqliteMigrations.apply(path);
+    const upgraded = SqliteDatabase.open(path);
+    try {
+      expect(upgraded.db.select().from(mergeScan).get()).toMatchObject({
+        workspaceId,
+        frontier: revision,
+        watermark: 8,
+        nextScanAt: 120_000,
+        attributionCursor: null,
+      });
+    } finally {
+      upgraded.close();
     }
   } finally {
     if (before.open) before.close();

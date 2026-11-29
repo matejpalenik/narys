@@ -41,6 +41,8 @@ export interface CompareIntegrationSource extends SourceMapIdentity {
   readonly recordedClaims?: readonly IntegrationSourceClaim[];
   /** Preserves already published identities only when this map has the exact before context. */
   readonly priorMap?: StartingMap;
+  /** Retains previously checked identities only in an exact after context. */
+  readonly publishedAfter?: StartingMap;
 }
 
 /** Checked calls and their optional explicit default binding for one declaring symbol. */

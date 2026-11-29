@@ -22,6 +22,7 @@ it('revisits an older branch comparison when a late push establishes an interior
     ...identity,
     frontier: after,
     token: 'test-lease',
+    attributionCursor: null,
     watermark: 2,
     newSignals: [push],
     signals: [
@@ -114,6 +115,7 @@ it.each([404, 403])(
       repositoryId,
       frontier: a,
       token: 'test-lease',
+      attributionCursor: null,
       watermark: 1,
       newSignals: [push],
       signals: [push],
@@ -154,6 +156,125 @@ it.each([404, 403])(
     expect(result.gap).toContain('earlier branch history is unresolved');
     expect(result.integrations).toMatchObject([
       { revisions: { before: c, after: d }, attribution: { kind: 'branch' } },
+    ]);
+  },
+);
+
+/** Simulates a settled branch with saved PR receipts and individually indexed intervals. */
+function settledHistory(count: number, linkedNumber: number, missingNumber?: number, status = 404) {
+  const repositoryId = 'fixture/narys';
+  const branch = 'main';
+  const workspaceId = 'fixture';
+  const startedAt = Date.UTC(2026, 0, 1);
+  const revision = (index: number) => index.toString(16).padStart(40, '0');
+  const known = Array.from({ length: count }, (_, index) => ({
+    branch,
+    committedAt: new Date(startedAt + index * 1_000).toISOString(),
+    revisions: { before: revision(index + 1), after: revision(index + 2) },
+    attribution: { kind: 'branch' as const, reason: 'Association pending.' },
+    records: [],
+    commits: [revision(index + 2)],
+  }));
+  const commit = (index: number) => ({
+    sha: revision(index),
+    parents: index > 1 ? [{ sha: revision(index - 1) }] : [],
+    commit: { message: 'Fixture change', committer: { date: new Date(startedAt).toISOString() } },
+  });
+  const linkedRevision = revision(linkedNumber + 1);
+  const documents = new Map<string, unknown>([
+    ['', { full_name: repositoryId, default_branch: branch }],
+    ['/commits/main', commit(count + 1)],
+    [`/commits/${linkedRevision}`, commit(linkedNumber + 1)],
+    [`/commits?sha=${revision(linkedNumber)}&per_page=100`, [commit(linkedNumber)]],
+    [
+      `/pulls/${linkedNumber}`,
+      {
+        number: linkedNumber,
+        merge_commit_sha: linkedRevision,
+        merged: true,
+        title: 'Change responsibility',
+        body: null,
+        commits: 1,
+        base: { ref: branch, repo: { full_name: repositoryId } },
+      },
+    ],
+  ]);
+  const probes = new Set<string>();
+  const history = new GitHubIntegrationHistory({
+    accessToken: () => Promise.resolve('fixture-token'),
+    fetcher: (input) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      const target = url.pathname.slice(`/repos/${repositoryId}`.length) + url.search;
+      const association = /^\/commits\/([a-f0-9]+)\/pulls\?per_page=100$/.exec(target)?.[1];
+      if (association !== undefined) {
+        probes.add(association);
+        if (missingNumber !== undefined && association === revision(missingNumber + 1))
+          return Promise.resolve(new Response(null, { status }));
+        return Promise.resolve(
+          Response.json(association === linkedRevision ? [{ number: linkedNumber }] : []),
+        );
+      }
+      if (!documents.has(target)) throw new Error('Unexpected fixture request for ' + target);
+      return Promise.resolve(Response.json(documents.get(target)));
+    },
+  });
+  const lease = {
+    workspaceId,
+    repositoryId,
+    frontier: revision(count + 1),
+    token: 'test-lease',
+    attributionCursor: null,
+    watermark: count,
+    known,
+    signals: known.map(({ revisions }, index) => ({
+      workspaceId,
+      repositoryId,
+      branch,
+      installationId: '8',
+      deliveryId: String(index + 1),
+      kind: GitHubSignalKind.mergedPr,
+      number: index + 1,
+      mergeCommit: revisions.after,
+    })),
+    newSignals: [],
+  };
+  return { history, lease, probes };
+}
+
+it('resumes bounded attribution retries from the saved position after a restart', async () => {
+  const { history, lease, probes } = settledHistory(13, 1);
+  const signal = new AbortController().signal;
+  const first = await history.discover(lease, signal);
+  expect(first).toMatchObject({ frontier: lease.frontier, integrations: [] });
+  const cursor = first.attributionCursor;
+  expect(cursor).toBeDefined();
+  expect(probes.size).toBe(12);
+
+  probes.clear();
+  const second = await history.discover(
+    { ...lease, token: 'restarted-worker', attributionCursor: cursor ?? null },
+    signal,
+  );
+  expect(second.frontier).toBe(lease.frontier);
+  expect(second.integrations).toMatchObject([
+    { revisions: lease.known[0]?.revisions, attribution: { kind: 'pull-request', number: 1 } },
+  ]);
+});
+
+it.each([404, 403])(
+  'handles HTTP %s while retrying one optional association independently of the branch scan',
+  async (status) => {
+    const { history, lease } = settledHistory(2, 1, 2, status);
+    const scan = history.discover(lease, new AbortController().signal);
+    if (status === 403) {
+      await expect(scan).rejects.toThrow('GitHub history request returned 403.');
+      return;
+    }
+    const result = await scan;
+    expect(result.gap).toBeUndefined();
+    expect(result.frontier).toBe(lease.frontier);
+    expect(result.integrations).toMatchObject([
+      { revisions: lease.known[0]?.revisions, attribution: { kind: 'pull-request', number: 1 } },
     ]);
   },
 );

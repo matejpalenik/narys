@@ -55,6 +55,6 @@ bounds:
     A recovered rename followed by exact-before recheck and a late partition racing a leased
     coarse interval.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 7c5f4aa880cf02a206a180822ba6203b3ed7a754
-covered_inputs_digest: 7d8b8451cd7da79f6006efda8814e7b5f5113d8fb7865f6d370a04e2ecaadf8c
+last_synchronized: 9ee2cd6b59cabc58530095a161dd0af42fbff770
+covered_inputs_digest: bcd1ec7d3b2c11efa3bc40bd2cbc23cd53a9d94d9d8416e897a70fdb65759574
 status: synchronized

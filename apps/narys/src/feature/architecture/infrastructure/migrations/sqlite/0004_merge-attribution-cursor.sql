@@ -1,0 +1,1 @@
+ALTER TABLE `merge_scan` ADD `attribution_cursor` text;

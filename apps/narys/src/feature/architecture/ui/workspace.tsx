@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { parseAsString, parseAsStringLiteral, useQueryStates } from 'nuqs';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   RevisionSide,
   type MergeListEntry,
@@ -90,8 +90,8 @@ export function ArchitectureWorkspace({
   const authorized = !denied && !summary.isError;
   const recent = summary.data?.recent ?? [];
   const selectedSide = side ?? RevisionSide.after;
-  const requestedScope =
-    scope ?? recent.find((entry) => entry.id === comparison)?.roots[selectedSide] ?? 'root';
+  const listedComparison = recent.find((entry) => entry.id === comparison);
+  const requestedScope = scope ?? listedComparison?.roots[selectedSide] ?? 'root';
   const comparisonQuery = useQuery({
     queryKey: [...workspaceKey, 'canvas', comparison, selectedSide, revision, requestedScope],
     enabled: authorized && comparison !== null,
@@ -124,6 +124,15 @@ export function ArchitectureWorkspace({
     },
   });
   const compared = comparisonQuery.isError ? undefined : comparisonQuery.data;
+  const comparisonAttribution = compared?.comparison?.entry.attribution.kind;
+  const listedAttribution = listedComparison?.attribution.kind;
+  const refetchComparison = comparisonQuery.refetch;
+  useEffect(() => {
+    // Refresh the existing cache entry after the worker has checked the newly linked PR records.
+    if (authorized && comparisonAttribution === 'branch' && listedAttribution === 'pull-request') {
+      void refetchComparison();
+    }
+  }, [authorized, comparisonAttribution, listedAttribution, refetchComparison]);
   const map = authorized
     ? comparison === null
       ? (summary.data?.map ?? unavailable)
@@ -194,8 +203,7 @@ export function ArchitectureWorkspace({
         }
       : undefined;
 
-  const comparisonEntry =
-    compared?.comparison?.entry ?? recent.find((entry) => entry.id === comparison);
+  const comparisonEntry = compared?.comparison?.entry ?? listedComparison;
 
   function selectMerge(entry: MergeListEntry): void {
     if (comparison === null) summaryFrame.current = { scope, selection };

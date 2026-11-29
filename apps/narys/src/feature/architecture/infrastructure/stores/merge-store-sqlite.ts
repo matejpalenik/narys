@@ -7,7 +7,6 @@ import type {
   MergeOperations,
 } from '../../application/merge-ports';
 import type { GitHubSignal } from '../../domain/integration';
-import { MergeComparisonViewSchema } from '../../view-contract';
 import type { NarysDatabase, NarysTransaction } from '../adapters/sqlite/database-sqlite';
 import {
   architectureWorkspace,
@@ -109,6 +108,7 @@ export class SqliteMergeStore implements MergeOperations {
           repositoryId: workspace.repositoryId,
           frontier: scan.frontier,
           token,
+          attributionCursor: scan.attributionCursor,
           watermark: pending.at(-1)?.sequence ?? scan.watermark,
           signals: [...pending, ...recent].map(({ signal }) => signal),
           newSignals: pending.map(({ signal }) => signal),
@@ -128,6 +128,7 @@ export class SqliteMergeStore implements MergeOperations {
           .set({
             frontier: discovery.frontier,
             watermark: lease.watermark,
+            attributionCursor: discovery.attributionCursor ?? lease.attributionCursor,
             nextScanAt: now + (discovery.gap === undefined ? scanIntervalMs : scanRetryMs),
             leaseToken: null,
             leaseExpiresAt: null,
@@ -213,6 +214,16 @@ export class SqliteMergeStore implements MergeOperations {
         if (row === undefined) return undefined;
         const token = randomUUID();
         const priorAnalysis = row.afterMap;
+        const enrichment =
+          row.beforeMap !== null &&
+          priorAnalysis?.analyzedAttribution === 'branch' &&
+          row.integration.attribution.kind === 'pull-request'
+            ? {
+                before: row.beforeMap,
+                after: priorAnalysis.focused,
+                assertions: priorAnalysis.recordedChecks?.assertions ?? [],
+              }
+            : undefined;
         const recheck =
           workspace.currentRevision === row.before &&
           priorAnalysis?.needsRecheck === true &&
@@ -242,6 +253,7 @@ export class SqliteMergeStore implements MergeOperations {
           },
           path: workspace.selectedPath,
           ...(recheck === undefined ? {} : { recheck }),
+          ...(enrichment === undefined ? {} : { enrichment }),
         };
       },
       { behavior: 'immediate' },
@@ -294,20 +306,11 @@ export class SqliteMergeStore implements MergeOperations {
       }
       return;
     }
-    const comparison = MergeComparisonViewSchema.safeParse(row.comparison);
+    // Publish the PR label with the checked PR records rather than exposing a partially updated review.
     tx.update(mergeIntegration)
       .set({
         integration,
-        ...(comparison.success
-          ? {
-              comparison: {
-                ...comparison.data,
-                entry: { ...comparison.data.entry, attribution: integration.attribution },
-              },
-              status: 'queued' as const,
-              nextAttemptAt: now,
-            }
-          : {}),
+        ...(row.comparison === null ? {} : { status: 'queued' as const, nextAttemptAt: now }),
       })
       .where(eq(mergeIntegration.id, id))
       .run();

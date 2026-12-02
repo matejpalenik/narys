@@ -80,6 +80,19 @@ export function firstMapFixture(input: {
       excerpt: item.excerpt,
       url: `https://github.com/${input.repositoryId}/blob/${input.commit}/${item.path}#L1-L1`,
     },
+    ...(item.id === 'call' && {
+      targetEvidence: {
+        workspaceId: input.workspaceId,
+        scopeId: scope.id,
+        claimId: item.id,
+        revision: input.commit,
+        path: 'src/worker.ts',
+        startLine: 1,
+        endLine: 1,
+        excerpt: 'runDueWork() { return this.jobs.claim(); }',
+        url: `https://github.com/${input.repositoryId}/blob/${input.commit}/src/worker.ts#L1-L1`,
+      },
+    }),
   }));
   const map: StartingMap = {
     ...input,

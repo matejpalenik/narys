@@ -31,7 +31,7 @@ const selectedModulesSchema = z.object({
 });
 const artifactPointer = z.object({ path: z.string(), digest: digestSchema });
 const manifestSchema = z.object({
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
   run: z.unknown(),
   inventory: digestSchema,
   scopes: z.array(
@@ -41,6 +41,8 @@ const manifestSchema = z.object({
       status: z.enum(AnalysisScopeStatus),
       reason: z.string().nullable(),
       index: digestSchema.nullable(),
+      sourcePaths: z.array(z.string()).optional(),
+      config: z.string().optional(),
     }),
   ),
 });
@@ -188,22 +190,33 @@ export class ExtractionBundle {
         ),
       ];
     const data = await this.manifest(indexed, indexed.index);
-    const scopes = data.scopes.map((item, index) => {
-      const root = this.projectRoot(item.project);
-      const eligible =
-        index < scopeLimit && item.id.startsWith('typescript:') && (root === '.' || safePath(root));
-      const status =
-        eligible && item.index
-          ? AnalysisScopeStatus.Queued
-          : eligible || item.status === AnalysisScopeStatus.Checked
-            ? AnalysisScopeStatus.Unexamined
-            : item.status;
+    let queued = 0;
+    const scopes = data.scopes.map((item) => {
+      const root = item.config ? dirname(item.config) : this.projectRoot(item.project);
+      if (!item.id.startsWith('typescript:') || (root !== '.' && !safePath(root))) {
+        return this.scope(this.scopeId(item.id), item.project, root, item.status, item.reason);
+      }
+      const assigned = Boolean(
+        item.index &&
+        data.version === 2 &&
+        item.sourcePaths?.length &&
+        item.config &&
+        safePath(item.config),
+      );
+      const eligible = assigned && queued < scopeLimit;
+      if (eligible) queued++;
+      const status = eligible ? AnalysisScopeStatus.Queued : AnalysisScopeStatus.Unexamined;
+      const reason = eligible
+        ? item.reason
+        : assigned
+          ? 'scope-limit'
+          : (item.reason ?? 'index-membership-unavailable');
       return this.scope(
-        `scope-${extractionDigest(item.id).slice(0, 20)}`,
+        this.scopeId(item.id),
         item.project,
         root,
         status,
-        item.reason ?? (index >= scopeLimit ? 'scope-limit' : null),
+        reason,
         item.index as ArtifactDigest | null,
       );
     });
@@ -232,6 +245,10 @@ export class ExtractionBundle {
     )
       throw new Error('Index manifest does not describe the pinned run.');
     return data;
+  }
+
+  private scopeId(id: string): string {
+    return `scope-${extractionDigest(id).slice(0, 20)}`;
   }
 
   private projectRoot(project: string): string {
@@ -270,13 +287,23 @@ export class ExtractionBundle {
     signal: AbortSignal,
   ): Promise<TaskAttempt> {
     const entries = await this.deps.source.readInventory(indexed.run, indexed.inventory, signal);
+    const data = indexed.index ? await this.manifest(indexed, indexed.index) : undefined;
+    const projects =
+      data?.version === 2
+        ? data.scopes.filter((item) => item.index && item.sourcePaths && item.config)
+        : [];
+    const project = projects.find(
+      (item) => this.scopeId(item.id) === scope.id && item.index === scope.index,
+    );
+    if (!project?.sourcePaths || !project.config || dirname(project.config) !== scope.root)
+      throw new Error('Assigned compiler project membership is unavailable.');
     const candidates = new Set(
       entries.flatMap((entry) => {
         const path = GitTreePath.toText(entry.path);
         return path &&
           (entry.mode === '100644' || entry.mode === '100755') &&
           safePath(path) &&
-          (this.isSource(path) || /(?:^|\/)(?:package|tsconfig[^/]*)\.json$/.test(path)) &&
+          (this.isSource(path) || path === project.config || /(?:^|\/)package\.json$/.test(path)) &&
           !/(?:^|\/)(?:node_modules|vendor|dist|\.git|\.agents|\.github|__tests__|fixtures)(?:\/|$)|(?:\.test|\.spec)\./i.test(
             path,
           )
@@ -284,22 +311,10 @@ export class ExtractionBundle {
           : [];
       }),
     );
-    const projects = indexed.index ? (await this.manifest(indexed, indexed.index)).scopes : [];
-    const roots = new Set([scope.root]);
-    const supported = new Set([scope.root]);
-    for (const project of projects) {
-      if (!project.id.startsWith('typescript:')) continue;
-      const root = this.projectRoot(project.project);
-      roots.add(root);
-      if (project.index) supported.add(root);
-    }
-    const owner = (path: string) => {
-      let directory = dirname(path);
-      while (directory !== '.' && !roots.has(directory)) directory = dirname(directory);
-      return roots.has(directory) ? directory : undefined;
-    };
-    const local = [...candidates]
-      .filter((path) => owner(path) === scope.root)
+    const supported = new Set(projects.flatMap((item) => item.sourcePaths ?? []));
+    const packagePath = scope.root === '.' ? 'package.json' : `${scope.root}/package.json`;
+    const local = [...new Set([project.config, packagePath, ...project.sourcePaths])]
+      .filter((path) => candidates.has(path))
       .sort(
         (left, right) =>
           this.priority(left) - this.priority(right) || left.localeCompare(right, 'en'),
@@ -337,8 +352,7 @@ export class ExtractionBundle {
         const target = resolved?.resolvedFileName.slice(1);
         if (!target || !candidates.has(target)) continue;
         links.push({ from: path, to: target });
-        const project = owner(target);
-        if (project !== undefined && supported.has(project) && !scoped.has(target)) {
+        if (supported.has(target) && !scoped.has(target)) {
           scoped.add(target);
           dependencies.push(target);
         }
@@ -412,6 +426,7 @@ export class ExtractionBundle {
       request: await this.deps.artifacts.write(Buffer.from(canonicalExtractionJson(request))),
       submissionKey: randomUUID(),
       selection,
+      compilerAssignmentVersion: 2,
       sourceComplete:
         allowed.size === scoped.size && links.length === scopedLinks.length && indexes.length > 0,
     };
@@ -491,6 +506,8 @@ export class ExtractionBundle {
 
   /** Builds a hosted file set from the trusted catalog and just the assigned pinned source. */
   async stage(attempt: TaskAttempt, signal: AbortSignal): Promise<ReadonlyMap<string, Uint8Array>> {
+    if (attempt.compilerAssignmentVersion !== 2)
+      throw new Error('Stored attempt does not have a checked compiler assignment.');
     const request = await this.request(attempt);
     const inventory = request.source.snapshotDigest as ArtifactDigest;
     await this.deps.source.readInventory(attempt.run, inventory, signal);

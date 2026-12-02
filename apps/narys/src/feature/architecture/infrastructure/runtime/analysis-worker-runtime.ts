@@ -104,7 +104,15 @@ export async function runWorkspaceWorkerOnce(
             timeout: 20_000,
           }),
           { model, spendLimitCents: limit },
-          { bundle: bundle.stage.bind(bundle), write: artifactStore.write.bind(artifactStore) },
+          {
+            bundle: bundle.stage.bind(bundle),
+            write: artifactStore.write.bind(artifactStore),
+            authorizeSource: async (attempt, signal) => {
+              if (attempt.run.source.sourceCodeRepository.id !== repositoryId)
+                throw new Error('Assigned repository does not match the installation token scope.');
+              await installationToken.refresh(signal);
+            },
+          },
         );
         return await new RepositoryExtraction({
           registry: bundle.registry,

@@ -31,6 +31,7 @@ const childResult = z.object({
   documents: z.array(z.string()),
   emptyPaths: z.array(z.string()),
   selectedPaths: z.array(z.string()).nullable(),
+  rootPaths: z.array(z.string()).nullable(),
   status: z.enum(['checked', 'unresolved', 'failed', 'solution']),
 });
 
@@ -47,6 +48,7 @@ interface ProjectResult {
   readonly examinedPaths: readonly string[];
   /** Repository paths selected by the compiler, including imports. Null means selection is unknown. */
   readonly selectedPaths: readonly string[] | null;
+  readonly rootPaths: readonly string[] | null;
 }
 
 interface IndexTool {
@@ -124,8 +126,8 @@ if (operation === 'discover') {
 const configFile = input;
 const config = readConfig(configFile, host);
 const references = referencePaths(config).filter(withinFixture);
-const report = (status, documents = [], selectedPaths = null, emptyPaths = []) =>
-  console.log(JSON.stringify({ documents, selectedPaths, emptyPaths, status }));
+const report = (status, documents = [], selectedPaths = null, emptyPaths = [], rootPaths = null) =>
+  console.log(JSON.stringify({ documents, selectedPaths, emptyPaths, rootPaths, status }));
 const incompleteReferences = references.length !== (config?.projectReferences?.length ?? 0);
 
 if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Error && d.code !== 18003)) {
@@ -164,7 +166,7 @@ if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Erro
     const indexedPaths = new Set(documents.map(file => path.resolve(fixture, file)));
     const incomplete = compilerErrors || incompleteReferences || config.fileNames.length === 0
       || config.fileNames.some(file => !indexedPaths.has(file) && !examinedWithoutIndex.has(file));
-    report(incomplete ? 'unresolved' : 'checked', documents, selectedPaths, emptyPaths);
+    report(incomplete ? 'unresolved' : 'checked', documents, selectedPaths, emptyPaths, config.fileNames.filter(withinFixture).map(relativePath));
   } catch {
     report('failed');
   }
@@ -285,10 +287,25 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
       ? await new LocalExtractionArtifacts(this.options.artifacts).write(
           Buffer.from(
             JSON.stringify({
-              version: 1,
+              version: 2,
               run,
               inventory: inventoryDigest,
-              scopes: coverage.map((outcome) => ({ id: projectIndexScopeId(outcome), ...outcome })),
+              scopes: coverage.map((outcome) => {
+                const project = results.find(
+                  (result) =>
+                    outcome.index !== null &&
+                    result.project.label === outcome.project &&
+                    result.coverage?.index === outcome.index,
+                );
+                return {
+                  id: projectIndexScopeId(outcome),
+                  ...outcome,
+                  ...(project?.rootPaths && {
+                    config: project.project.config,
+                    sourcePaths: project.rootPaths,
+                  }),
+                };
+              }),
             }),
           ),
         )
@@ -313,6 +330,7 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         coverage: { ...unavailable(project.label), status: AnalysisScopeStatus.Unexamined },
         examinedPaths: [],
         selectedPaths: null,
+        rootPaths: null,
       }));
 
     const stage = await mkdtemp(join(tmpdir(), 'narys-scip-'));
@@ -407,9 +425,9 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
       const result = childResult.parse(
         await this.runIndexTool(tool, ['index', resolve(tool.source, project.config), output]),
       );
-      const { documents, emptyPaths, selectedPaths, status } = result;
+      const { documents, emptyPaths, selectedPaths, rootPaths, status } = result;
       if (status === 'solution') {
-        return { project, coverage: null, examinedPaths: [], selectedPaths };
+        return { project, coverage: null, examinedPaths: [], selectedPaths, rootPaths };
       }
       if (status === 'failed') return unavailableProject(project);
       const index =
@@ -420,7 +438,13 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         status === 'unresolved'
           ? { ...missing(project.label), index }
           : { project: project.label, status: AnalysisScopeStatus.Checked, reason: null, index };
-      return { project, coverage, examinedPaths: [...documents, ...emptyPaths], selectedPaths };
+      return {
+        project,
+        coverage,
+        examinedPaths: [...documents, ...emptyPaths],
+        selectedPaths,
+        rootPaths,
+      };
     } catch (error) {
       if (tool.signal.aborted) throw error;
       return unavailableProject(project);
@@ -464,7 +488,13 @@ function compilerProject(config: string): Project {
 }
 
 function unavailableProject(project: Project): ProjectResult {
-  return { project, coverage: unavailable(project.label), examinedPaths: [], selectedPaths: null };
+  return {
+    project,
+    coverage: unavailable(project.label),
+    examinedPaths: [],
+    selectedPaths: null,
+    rootPaths: null,
+  };
 }
 
 function owningScope(path: string, roots: ReadonlySet<string>): string {

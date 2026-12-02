@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import type { IndexedRevision } from '../../src/feature/architecture/application/repository-analysis';
 import { GitTreePath } from '../../src/feature/architecture/domain/git-tree-path';
+import { AnalysisScopeStatus } from '../../src/feature/architecture/domain/repository-analysis';
 import {
   canonicalExtractionJson,
   ExtractionBundle,
@@ -34,6 +35,7 @@ it('admits only a concrete cross-project binding of the selected ontology at the
   const declaration = 'packages/jobs/src/queue.ts';
   const excluded = 'packages/jobs/src/queue.test.ts';
   const unrelated = 'packages/jobs/src/unrelated.ts';
+  const disjoint = 'packages/web/internal/secret-fixture.ts';
   const content = new Map([
     ['packages/web/package.json', '{"dependencies":{"next":"16.4.6"}}'],
     [route, 'export function GET(){ return new Response(); }'],
@@ -41,7 +43,11 @@ it('admits only a concrete cross-project binding of the selected ontology at the
       caller,
       "import { claimJob } from '../../jobs/src/queue';\nexport { type Other } from '../../jobs/src/unrelated';\nexport function dispatch(){ return claimJob(); }",
     ],
-    [declaration, 'export function claimJob(){ return 1; }'],
+    [declaration, '// Job declaration\nexport function claimJob(){ return 1; }'],
+    [disjoint, 'export const repositoryInternal = true;'],
+    ['packages/web/tsconfig.json', '{"include":["src"]}'],
+    ['packages/web/tsconfig.internal.json', '{"include":["internal"]}'],
+    ['packages/jobs/tsconfig.json', '{"include":["src"]}'],
     [excluded, '/** EXCLUDED_INDEX_DOCUMENT */'],
     [unrelated, 'export type Other = string;'],
     ['packages/jobs/package.json', '{"name":"@sample/jobs"}'],
@@ -97,23 +103,54 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     };
     const unfiltered = Buffer.from('SCIP with EXCLUDED_INDEX_DOCUMENT and source documentation');
     const rawIndex = await artifacts.write(unfiltered);
-    const scopes = ['packages/web', 'packages/jobs'].map((project) => ({
-      id: `typescript:${project}`,
-      project,
-      status: 'checked',
-      reason: null,
-      index: rawIndex,
-    }));
+    const scopes = [
+      ...Array.from({ length: 64 }, (_, position) => ({
+        id: `unsupported:${position}`,
+        project: `unsupported-${position}`,
+        status: 'unsupported',
+        reason: 'unsupported-language',
+        index: null,
+      })),
+      ...(
+        [
+          ['packages/web', 'packages/web/tsconfig.json', [caller, route]],
+          ['packages/jobs', 'packages/jobs/tsconfig.json', [declaration, unrelated]],
+          [
+            'packages/web/tsconfig.internal.json',
+            'packages/web/tsconfig.internal.json',
+            [disjoint],
+          ],
+        ] as const
+      ).map(([project, config, sourcePaths]) => ({
+        id: `typescript:${project}`,
+        project,
+        config,
+        sourcePaths,
+        status: 'checked',
+        reason: null,
+        index: rawIndex,
+      })),
+    ];
     const indexed: IndexedRevision = {
       run,
       inventory,
-      index: await write({ version: 1, run, inventory, scopes }),
+      index: await write({ version: 2, run, inventory, scopes }),
       registry: bundle.registry,
       projectScopeIds: scopes.map((scope) => scope.id),
     };
-    const scope = (await bundle.plan(indexed, signal)).find(
-      (candidate) => candidate.root === 'packages/web',
+    const plan = await bundle.plan(indexed, signal);
+    expect(plan.filter(({ status }) => status === AnalysisScopeStatus.Queued)).toHaveLength(3);
+    const scope = plan.find((candidate) => candidate.label === 'packages/web');
+    const internal = plan.find(
+      (candidate) => candidate.label === 'packages/web/tsconfig.internal.json',
     );
+    if (!internal) throw new Error('Missing disjoint project.');
+    const internalAttempt = await bundle.prepare(indexed, internal, null, signal);
+    expect([...(await bundle.request(internalAttempt)).scope.allowedPaths].sort()).toEqual([
+      disjoint,
+      'packages/web/package.json',
+      'packages/web/tsconfig.internal.json',
+    ]);
     if (!scope) throw new Error('Missing indexed web scope.');
     const selectionAttempt = await bundle.prepare(indexed, scope, null, signal);
     const backend = bundle.modules.get('backend');
@@ -122,6 +159,8 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     expect(selectRequest.scope.allowedPaths).toContain(declaration);
     expect(selectRequest.scope.allowedPaths).not.toContain(unrelated);
     expect(selectRequest.scope.allowedPaths).not.toContain(excluded);
+    expect(selectRequest.scope.allowedPaths).not.toContain(disjoint);
+    expect(selectRequest.scope.allowedPaths).not.toContain('packages/web/tsconfig.internal.json');
     const staged = await bundle.stage(selectionAttempt, signal);
     expect(staged.has('/workspace/inputs/project.scip')).toBe(false);
     expect(
@@ -275,7 +314,45 @@ it('admits only a concrete cross-project binding of the selected ontology at the
       scopeId: scope.id,
       status: 'supported',
       evidence: { path: caller, revision: commit },
+      targetEvidence: { path: declaration, revision: commit },
     });
+    const expandedCitation = await check({
+      ...fragment,
+      evidence: fragment.evidence.map((item) =>
+        item.id === 'implementation' ? { ...item, startByte: 0 } : item,
+      ),
+    });
+    expect(expandedCitation?.map.elements.map(({ id }) => id)).toEqual(
+      checked?.map.elements.map(({ id }) => id),
+    );
+    expect(
+      await check({
+        ...fragment,
+        unresolved: [
+          {
+            id: 'contradiction',
+            moduleId: 'backend',
+            ruleId: vocab.hasCallable,
+            predicateIri: vocab.hasCallable,
+            sourceId: 'binding',
+            evidenceLinks: proof('invocation'),
+            reason: 'conflicting-evidence',
+            detail: 'The callable has conflicting evidence.',
+          },
+        ],
+      }),
+    ).toMatchObject({ complete: false, map: { relationships: [] } });
+    expect(
+      await check({
+        ...fragment,
+        status: 'blocked',
+        limitations: ['The scope was not examined.'],
+        claims: [],
+        nodes: [],
+        evidence: [],
+        coverage: [{ ...fragment.coverage[0], status: 'unexamined' }],
+      }),
+    ).toMatchObject({ complete: false, unexamined: true, map: { relationships: [] } });
     const gap = {
       scopeId: scope.id,
       seedId: 'frontend-seed',

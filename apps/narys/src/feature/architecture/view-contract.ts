@@ -23,6 +23,7 @@ export const SourceEvidenceSchema = z
     url: githubUrl,
   })
   .refine((value) => value.endLine >= value.startLine && value.endLine - value.startLine < 40);
+export type SourceEvidenceView = z.infer<typeof SourceEvidenceSchema>;
 
 export const WorkspaceObservationStatus = Object.freeze({
   supported: 'supported',
@@ -41,12 +42,14 @@ export const ObservationViewSchema = z
     description: z.string().min(1).max(500),
     status: z.enum(WorkspaceObservationStatus),
     evidence: SourceEvidenceSchema.optional(),
+    targetEvidence: SourceEvidenceSchema.optional(),
     uncertainty: z.string().max(500).optional(),
     subjectId: identifierSchema.optional(),
   })
   .refine(
     (value) =>
-      value.status === WorkspaceObservationStatus.unconfirmed || value.evidence !== undefined,
+      (value.status === WorkspaceObservationStatus.unconfirmed || value.evidence !== undefined) &&
+      (value.targetEvidence === undefined || value.evidence !== undefined),
   );
 
 export type ObservationView =

@@ -67,6 +67,9 @@ it('recovers the recorded root turn without submitting again and reads its artif
     sdk,
     { model: 'gpt-6-luna', spendLimitCents: 100 },
     {
+      authorizeSource: () => {
+        throw new Error('A recovered turn must not submit again');
+      },
       bundle: () => {
         throw new Error('Recovered work must not restage source');
       },
@@ -88,4 +91,60 @@ it('recovers the recorded root turn without submitting again and reads its artif
     artifact: 'a'.repeat(64),
   });
   expect(requests.every((request) => request.startsWith('GET '))).toBe(true);
+});
+
+it('rechecks access after trusted assets and before any repository upload', async () => {
+  let allowed = true;
+  const uploaded: string[] = [];
+  const sdk = new OpenAI({
+    apiKey: 'fixture',
+    maxRetries: 0,
+    fetch: async (target, options) => {
+      const request = new Request(target, options);
+      const path = new URL(request.url).pathname;
+      if (path.endsWith('/session-a'))
+        return Response.json({
+          environment: { id: 'env-a', type: 'openai_hosted', network: { access: 'disabled' } },
+          spend_control: { limit: 25 },
+          metadata: { narys_extraction_attempt: 'attempt-a' },
+        });
+      if (path.endsWith('/turns')) return Response.json({ data: [], has_more: false });
+      if (path.endsWith('/files')) {
+        const file = (await request.json()) as { readonly path: string; readonly data: string };
+        uploaded.push(file.path);
+        allowed = false;
+        return Response.json({
+          path: file.path,
+          size_bytes: Buffer.from(file.data, 'base64').length,
+        });
+      }
+      throw new Error('Unexpected root submission');
+    },
+  });
+  const adapter = new ManagedCodexAdapter(
+    sdk,
+    { model: 'gpt-6-luna', spendLimitCents: 25 },
+    {
+      bundle: () =>
+        Promise.resolve(
+          new Map([
+            [
+              '/workspace/capabilities/skills/extract/SKILL.md',
+              Buffer.from('Trusted instructions'),
+            ],
+            ['/workspace/inputs/request.json', Buffer.from('Pinned repository metadata')],
+            ['/workspace/inputs/source/entry.ts', Buffer.from('export const entry = 1;')],
+          ]),
+        ),
+      authorizeSource: () =>
+        allowed ? Promise.resolve() : Promise.reject(new Error('Access revoked')),
+      write: () => {
+        throw new Error('Unexpected artifact write');
+      },
+    },
+  );
+  await expect(adapter.start({ attempt, sessionId: 'session-a', signal })).rejects.toThrow(
+    'Access revoked',
+  );
+  expect(uploaded).toEqual(['/workspace/capabilities/skills/extract/SKILL.md']);
 });

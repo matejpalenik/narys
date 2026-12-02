@@ -25,6 +25,12 @@ export class GitHubAppInstallationToken {
   async get(signal: AbortSignal): Promise<string> {
     const now = (this.options.now ?? Date.now)();
     if (this.#token !== undefined && this.#expiresAt > now + 60_000) return this.#token;
+    return this.refresh(signal);
+  }
+
+  /** Rechecks access with GitHub instead of using an already-issued installation token. */
+  async refresh(signal: AbortSignal): Promise<string> {
+    const now = (this.options.now ?? Date.now)();
     const issuedAt = Math.floor(now / 1000) - 60;
     const header = encodeJson({ alg: 'RS256', typ: 'JWT' });
     const payload = encodeJson({ iat: issuedAt, exp: issuedAt + 540, iss: this.options.appId });

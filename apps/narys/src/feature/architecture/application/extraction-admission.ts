@@ -10,6 +10,7 @@ import type {
 } from './extraction-ports';
 import type { ArtifactDigest, IndexedRevision } from './repository-analysis';
 import type { StartingMap } from '../domain/observations';
+import { AnalysisScopeStatus } from '../domain/repository-analysis';
 
 /** The trusted bundle can validate published transport schemas without attaching provider types. */
 export interface ExtractionAdmissionInputs {
@@ -44,7 +45,14 @@ export class ExtractionAdmission implements ExtractionProtocol {
       readonly verifyFragment: (
         input: CheckExtractionCandidate,
         signal: AbortSignal,
-      ) => Promise<{ readonly map: StartingMap; readonly complete: boolean } | undefined>;
+      ) => Promise<
+        | {
+            readonly map: StartingMap;
+            readonly complete: boolean;
+            readonly unexamined: boolean;
+          }
+        | undefined
+      >;
     },
   ) {}
 
@@ -74,7 +82,15 @@ export class ExtractionAdmission implements ExtractionProtocol {
       new TextEncoder().encode(JSON.stringify(result.map)),
     );
     const coverage = await this.deps.artifacts.write(
-      new TextEncoder().encode(JSON.stringify(result.complete ? 'checked' : 'unresolved')),
+      new TextEncoder().encode(
+        JSON.stringify(
+          result.complete
+            ? AnalysisScopeStatus.Checked
+            : result.unexamined
+              ? AnalysisScopeStatus.Unexamined
+              : AnalysisScopeStatus.Unresolved,
+        ),
+      ),
     );
     return { kind: 'admitted', records, coverage };
   }

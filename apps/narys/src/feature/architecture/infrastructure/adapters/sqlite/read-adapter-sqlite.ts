@@ -184,14 +184,24 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
         !decoded.scopes.some((scope) => scope.id === query.scopeId)
       )
         return undefined;
-      if (query.kind === 'observation')
-        return this.withObservation(decoded, workspace, query, false);
+      const relationships = decoded.relationships.filter((item) => item.scopeId === query.scopeId);
+      const endpoints = new Set(
+        relationships.flatMap((item) => [item.sourceElementId, item.targetElementId]),
+      );
+      if (query.kind === 'observation') {
+        const shared = decoded.elements.find(
+          (item) => endpoints.has(item.id) && item.evidenceClaimId === query.target.id,
+        );
+        return this.withObservation(decoded, workspace, query, false, shared?.scopeId);
+      }
       return {
         map: asMapView(
           {
             ...decoded,
-            elements: decoded.elements.filter((item) => item.scopeId === query.scopeId),
-            relationships: decoded.relationships.filter((item) => item.scopeId === query.scopeId),
+            elements: decoded.elements
+              .filter((item) => item.scopeId === query.scopeId || endpoints.has(item.id))
+              .map((item) => ({ ...item, scopeId: query.scopeId })),
+            relationships,
             observations: decoded.observations.filter((item) => item.scopeId === query.scopeId),
           },
           workspace.selectedPath,
@@ -466,33 +476,38 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
     workspace: typeof architectureWorkspace.$inferSelect,
     query: Extract<WorkspaceQuery, { readonly kind: 'observation' }>,
     requireAreaEvidence: boolean,
+    linkedScopeId?: string,
   ): WorkspaceReadResult {
     const map = asMapView(revisionMap, workspace.selectedPath);
     const observation = revisionMap.observations.find(
-      (item) => item.id === query.target.id && item.scopeId === query.scopeId,
+      (item) => item.id === query.target.id && item.scopeId === (linkedScopeId ?? query.scopeId),
     );
     if (observation === undefined) return unavailable();
     const evidence = observation.evidence;
     if (observation.status === 'unconfirmed' && evidence === undefined) return { map, observation };
-    const source = RepositoryPath.decode(evidence?.path);
-    if (
-      evidence === undefined ||
-      evidence.workspaceId !== workspace.id ||
-      evidence.scopeId !== query.scopeId ||
-      evidence.claimId !== observation.id ||
-      evidence.revision !== query.context.commit ||
-      source === undefined ||
-      (requireAreaEvidence &&
-        RepositoryPath.decode(workspace.selectedPath)?.contains(source.value) !== true) ||
-      evidence.url !==
-        source.linkToGitHub({
-          repositoryUrl: workspace.repositoryUrl,
-          revision: query.context.commit,
-          startLine: evidence.startLine,
-          endLine: evidence.endLine,
-        })
-    )
-      return unavailable();
+    if (!evidence) return unavailable();
+    for (const span of observation.targetEvidence
+      ? [evidence, observation.targetEvidence]
+      : [evidence]) {
+      const source = RepositoryPath.decode(span.path);
+      if (
+        span.workspaceId !== workspace.id ||
+        span.scopeId !== observation.scopeId ||
+        span.claimId !== observation.id ||
+        span.revision !== query.context.commit ||
+        source === undefined ||
+        (requireAreaEvidence &&
+          RepositoryPath.decode(workspace.selectedPath)?.contains(source.value) !== true) ||
+        span.url !==
+          source.linkToGitHub({
+            repositoryUrl: workspace.repositoryUrl,
+            revision: query.context.commit,
+            startLine: span.startLine,
+            endLine: span.endLine,
+          })
+      )
+        return unavailable();
+    }
     return { map, observation };
   }
 }

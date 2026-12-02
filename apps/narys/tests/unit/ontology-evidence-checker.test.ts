@@ -63,7 +63,7 @@ function check(
 
 describe('checked TypeScript call bindings', () => {
   it('resolves a concrete cross-file value binding with nested calls and UTF-8 byte offsets', () => {
-    expect(check()).toEqual({ caller: 'dispatch', callee: 'AnalysisWorker.runDueWork' });
+    expect(check()).toMatchObject({ caller: 'dispatch', callee: 'AnalysisWorker.runDueWork' });
   });
 
   it('withholds a concrete binding when an instance or its prototype can be changed before the call', () => {
@@ -81,10 +81,18 @@ describe('checked TypeScript call bindings', () => {
     ).toBeUndefined();
   });
 
+  it('withholds a method when a computed class member can shadow it', () => {
+    expect(
+      check({
+        workerSource: `const key: string = ['run', 'DueWork'].join(''); export class AnalysisWorker { ${declaration} [key]() { return 2; } }`,
+      }),
+    ).toBeUndefined();
+  });
+
   it('retains a method whose class calls a source-declared static helper', () => {
     const source =
       'export class AnalysisWorker { static read(value: number) { return value; } runDueWork(input: number) { return AnalysisWorker.read(input); } }';
-    expect(check({ workerSource: source })).toEqual({
+    expect(check({ workerSource: source })).toMatchObject({
       caller: 'dispatch',
       callee: 'AnalysisWorker.runDueWork',
     });
@@ -109,7 +117,7 @@ describe('checked TypeScript call bindings', () => {
     expect(check({ citedTarget: 'r' })).toBeUndefined();
     expect(
       check({ citedInvocation: 'worker.runDueWork(', citedTarget: 'runDueWork(input: number) {' }),
-    ).toEqual({
+    ).toMatchObject({
       caller: 'dispatch',
       callee: 'AnalysisWorker.runDueWork',
     });

@@ -82,7 +82,10 @@ export class ArchitectureWorkspace {
   ): ArchitectureWorkspace | undefined {
     const aggregate = ArchitectureWorkspace.configure(input);
     if (aggregate === undefined || map === undefined) return aggregate;
-    return aggregate.validMap(map, map.commit === aggregate.state.initialRevision)
+    return aggregate.validMap(
+      map,
+      aggregate.state.trackedBranch === undefined && map.commit === aggregate.state.initialRevision,
+    )
       ? new ArchitectureWorkspace(aggregate.state, map)
       : undefined;
   }
@@ -190,30 +193,35 @@ export class ArchitectureWorkspace {
           observation.status === ObservationStatus.unconfirmed &&
           observation.evidence === undefined
         )
-          return true;
+          return observation.targetEvidence === undefined;
         const evidence = observation.evidence;
-        const source = RepositoryPath.decode(evidence?.path);
-        return (
-          evidence !== undefined &&
-          evidence.workspaceId === this.state.id &&
-          evidence.scopeId === observation.scopeId &&
-          evidence.claimId === observation.id &&
-          evidence.revision === map.commit &&
-          source !== undefined &&
-          (!requireAreaEvidence ||
-            RepositoryPath.decode(this.state.path)?.contains(source.value) === true) &&
-          evidence.startLine > 0 &&
-          evidence.endLine >= evidence.startLine &&
-          evidence.endLine - evidence.startLine < 40 &&
-          evidence.excerpt.length > 0 &&
-          evidence.url ===
-            source.linkToGitHub({
-              repositoryUrl: this.state.repositoryUrl,
-              revision: map.commit,
-              startLine: evidence.startLine,
-              endLine: evidence.endLine,
-            })
-        );
+        if (evidence === undefined) return false;
+        const evidenceSpans = observation.targetEvidence
+          ? [evidence, observation.targetEvidence]
+          : [evidence];
+        return evidenceSpans.every((span) => {
+          const source = RepositoryPath.decode(span.path);
+          return (
+            span.workspaceId === this.state.id &&
+            span.scopeId === observation.scopeId &&
+            span.claimId === observation.id &&
+            span.revision === map.commit &&
+            source !== undefined &&
+            (!requireAreaEvidence ||
+              RepositoryPath.decode(this.state.path)?.contains(source.value) === true) &&
+            span.startLine > 0 &&
+            span.endLine >= span.startLine &&
+            span.endLine - span.startLine < 40 &&
+            span.excerpt.length > 0 &&
+            span.url ===
+              source.linkToGitHub({
+                repositoryUrl: this.state.repositoryUrl,
+                revision: map.commit,
+                startLine: span.startLine,
+                endLine: span.endLine,
+              })
+          );
+        });
       });
     const elementIds = new Set(elements.map((element) => element.id));
     const validElements =

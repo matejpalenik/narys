@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { RepositoryFirstMap } from '../../../../../apps/narys/src/feature/architecture/ui/repository-first-map';
 import type { RepositoryAnalysisView } from '../../../../../apps/narys/src/feature/architecture/view-contract';
 import { firstMapFixture } from '../../../../../apps/narys/tests/fixtures/first-map';
@@ -66,3 +67,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const PartialCoverage: Story = { args: { available: true } };
 export const Unavailable: Story = { args: { available: false } };
+
+export const ReturnToPublishedMap: Story = {
+  args: { available: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    canvas.getByRole('button', { name: 'Workspaces' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByRole('heading', { name: 'Workspaces' })).toHaveFocus();
+    canvas.getByRole('button', { name: /Open workspace for/ }).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(canvas.getByRole('main', { name: 'Repository architecture' })).toHaveFocus();
+  },
+};

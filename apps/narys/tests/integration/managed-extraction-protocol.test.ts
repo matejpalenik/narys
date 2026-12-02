@@ -3,15 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import type { ExtractionScope } from '../../src/feature/architecture/application/extraction-ports';
 import type { IndexedRevision } from '../../src/feature/architecture/application/repository-analysis';
 import { GitTreePath } from '../../src/feature/architecture/domain/git-tree-path';
 import {
-  AnalysisPhase,
-  AnalysisScopeStatus,
-} from '../../src/feature/architecture/domain/repository-analysis';
-import {
+  canonicalExtractionJson,
   ExtractionBundle,
+  type ExtractionRequest,
   extractionDigest,
 } from '../../src/feature/architecture/infrastructure/analysis/extraction-bundle';
 import { ExtractionVerifier } from '../../src/feature/architecture/infrastructure/analysis/extraction-verifier';
@@ -28,18 +25,26 @@ const vocab = {
   hasWritten: 'urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080',
 } as const;
 
-it('admits only a concrete cross-file binding of the selected ontology at the accepted revision', async () => {
+it('admits only a concrete cross-project binding of the selected ontology at the accepted revision', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'narys-extraction-protocol-'));
   const signal = new AbortController().signal;
   const root = fileURLToPath(new URL('../../../..', import.meta.url));
+  const caller = 'packages/web/src/dispatcher.ts';
+  const route = 'packages/web/src/app/route.ts';
+  const declaration = 'packages/jobs/src/queue.ts';
+  const excluded = 'packages/jobs/src/queue.test.ts';
+  const unrelated = 'packages/jobs/src/unrelated.ts';
   const content = new Map([
-    ['package.json', '{"dependencies":{"next":"16.4.6"}}'],
-    ['src/app/route.ts', 'export function GET(){ return new Response(); }'],
+    ['packages/web/package.json', '{"dependencies":{"next":"16.4.6"}}'],
+    [route, 'export function GET(){ return new Response(); }'],
     [
-      'src/dispatcher.ts',
-      "import { claimJob } from './queue';\nexport function dispatch(){ return claimJob(); }",
+      caller,
+      "import { claimJob } from '../../jobs/src/queue';\nexport { type Other } from '../../jobs/src/unrelated';\nexport function dispatch(){ return claimJob(); }",
     ],
-    ['src/queue.ts', 'export function claimJob(){ return 1; }'],
+    [declaration, 'export function claimJob(){ return 1; }'],
+    [excluded, '/** EXCLUDED_INDEX_DOCUMENT */'],
+    [unrelated, 'export type Other = string;'],
+    ['packages/jobs/package.json', '{"name":"@sample/jobs"}'],
   ]);
   const sourceEvidence = (id: string, path: string, substring: string) => {
     const text = content.get(path);
@@ -76,44 +81,86 @@ it('admits only a concrete cross-file binding of the selected ontology at the ac
     });
     const verify = new ExtractionVerifier(bundle, artifacts);
     const commit = 'a'.repeat(40);
-    const indexed: IndexedRevision = {
-      run: {
-        workspaceId: 'sample',
-        runId: 'fixture-run',
-        source: {
-          commit,
-          branch: 'main',
-          sourceCodeRepository: {
-            id: 'example/sample',
-            owner: 'example',
-            name: 'sample',
-            url: 'https://github.com/example/sample',
-          },
+    const run = {
+      workspaceId: 'sample',
+      runId: 'fixture-run',
+      source: {
+        commit,
+        branch: 'main',
+        sourceCodeRepository: {
+          id: 'example/sample',
+          owner: 'example',
+          name: 'sample',
+          url: 'https://github.com/example/sample',
         },
       },
-      inventory,
-      index: null,
-      registry: bundle.registry,
-      projectScopeIds: [],
     };
-    const scope: ExtractionScope = {
-      id: 'project',
-      label: 'Application',
-      root: '.',
-      index: null,
-      deadline: 0,
+    const unfiltered = Buffer.from('SCIP with EXCLUDED_INDEX_DOCUMENT and source documentation');
+    const rawIndex = await artifacts.write(unfiltered);
+    const scopes = ['packages/web', 'packages/jobs'].map((project) => ({
+      id: `typescript:${project}`,
+      project,
+      status: 'checked',
       reason: null,
-      phase: AnalysisPhase.Selection,
-      status: AnalysisScopeStatus.Running,
-      attempt: null,
-      records: null,
-      sessionId: null,
-      turnId: null,
+      index: rawIndex,
+    }));
+    const indexed: IndexedRevision = {
+      run,
+      inventory,
+      index: await write({ version: 1, run, inventory, scopes }),
+      registry: bundle.registry,
+      projectScopeIds: scopes.map((scope) => scope.id),
     };
+    const scope = (await bundle.plan(indexed, signal)).find(
+      (candidate) => candidate.root === 'packages/web',
+    );
+    if (!scope) throw new Error('Missing indexed web scope.');
     const selectionAttempt = await bundle.prepare(indexed, scope, null, signal);
     const backend = bundle.modules.get('backend');
     if (!backend) throw new Error('Missing released backend ontology.');
     const selectRequest = await bundle.request(selectionAttempt);
+    expect(selectRequest.scope.allowedPaths).toContain(declaration);
+    expect(selectRequest.scope.allowedPaths).not.toContain(unrelated);
+    expect(selectRequest.scope.allowedPaths).not.toContain(excluded);
+    const staged = await bundle.stage(selectionAttempt, signal);
+    expect(staged.has('/workspace/inputs/project.scip')).toBe(false);
+    expect(
+      [...staged.values()].some((bytes) => Buffer.from(bytes).includes('EXCLUDED_INDEX_DOCUMENT')),
+    ).toBe(false);
+    const scopedIndex = staged.get('/workspace/inputs/project-imports.json');
+    if (!scopedIndex) throw new Error('Missing scoped import index.');
+    expect(JSON.parse(Buffer.from(scopedIndex).toString())).toMatchObject({
+      commit,
+      links: [{ from: caller, to: declaration }],
+    });
+    const stageWithIndexes = async (indexes: ExtractionRequest['indexes']) => {
+      const { requestDigest, ...request } = JSON.parse(
+        Buffer.from(await artifacts.read(selectionAttempt.request)).toString(),
+      ) as ExtractionRequest;
+      expect(requestDigest).toBe(selectRequest.requestDigest);
+      const replacement = { ...request, indexes };
+      return bundle.stage(
+        {
+          ...selectionAttempt,
+          request: await write({
+            ...replacement,
+            requestDigest: extractionDigest(canonicalExtractionJson(replacement)),
+          }),
+        },
+        signal,
+      );
+    };
+    await expect(
+      stageWithIndexes([{ path: 'inputs/project.scip', digest: rawIndex }]),
+    ).rejects.toThrow('Unscoped extraction index');
+    const outsideScope = await write({
+      version: 1,
+      commit,
+      links: [{ from: caller, to: excluded }],
+    });
+    await expect(
+      stageWithIndexes([{ path: 'inputs/project-imports.json', digest: outsideScope }]),
+    ).rejects.toThrow('outside this task');
     const envelope = (request: typeof selectRequest) => ({
       schemaVersion: 1,
       runId: request.runId,
@@ -136,7 +183,7 @@ it('admits only a concrete cross-file binding of the selected ontology at the ac
           evidenceIds: ['entry'],
         },
       ],
-      evidence: [sourceEvidence('entry', 'src/app/route.ts', 'export function GET')],
+      evidence: [sourceEvidence('entry', route, 'export function GET')],
       gaps: [],
     });
     const turn = {
@@ -181,9 +228,9 @@ it('admits only a concrete cross-file binding of the selected ontology at the ac
       selectionDigest: selection,
       status: 'complete-for-scope',
       evidence: [
-        sourceEvidence('invocation', 'src/dispatcher.ts', 'claimJob()'),
-        sourceEvidence('written-text', 'src/dispatcher.ts', 'claimJob()'),
-        sourceEvidence('implementation', 'src/queue.ts', 'export function claimJob(){ return 1; }'),
+        sourceEvidence('invocation', caller, 'claimJob()'),
+        sourceEvidence('written-text', caller, 'claimJob()'),
+        sourceEvidence('implementation', declaration, 'export function claimJob(){ return 1; }'),
       ],
       nodes: [
         node('binding', vocab.binding, 'invocation', { [vocab.bindingLevel]: 'implementation' }),
@@ -227,7 +274,7 @@ it('admits only a concrete cross-file binding of the selected ontology at the ac
     ).toMatchObject({
       scopeId: scope.id,
       status: 'supported',
-      evidence: { path: 'src/dispatcher.ts', revision: commit },
+      evidence: { path: caller, revision: commit },
     });
     const gap = {
       scopeId: scope.id,

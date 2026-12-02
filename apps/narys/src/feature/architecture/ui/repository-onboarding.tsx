@@ -49,6 +49,7 @@ export function RepositoryOnboarding({
   const focusAfterConfirmation = useRef(false);
   const confirmationButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const workspace = useRef<HTMLElement>(null);
   const accepted = analysis !== undefined;
   const filesReady = Boolean(analysis?.filesReady);
   const revision = analysis?.commit.slice(0, 7);
@@ -91,14 +92,15 @@ export function RepositoryOnboarding({
   useLayoutEffect(() => {
     if (shouldFocus.current) {
       shouldFocus.current = false;
-      heading.current?.focus({ preventScroll: true });
+      const destination = mapAvailable && !away ? workspace.current : heading.current;
+      destination?.focus({ preventScroll: true });
     }
     if (!focusAfterConfirmation.current) return;
     if (accepted && document.activeElement === document.body) {
       heading.current?.focus({ preventScroll: true });
     }
     if (accepted || (!confirming && message)) focusAfterConfirmation.current = false;
-  }, [accepted, away, confirming, message]);
+  }, [accepted, away, confirming, mapAvailable, message]);
 
   function goToWorkspaces(next: boolean): void {
     shouldFocus.current = true;
@@ -107,6 +109,8 @@ export function RepositoryOnboarding({
 
   return (
     <main
+      ref={workspace}
+      tabIndex={mapAvailable && !away ? -1 : undefined}
       className="narys repository-onboarding"
       data-direction="light"
       data-look="carbon"

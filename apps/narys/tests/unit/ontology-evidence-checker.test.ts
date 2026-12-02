@@ -10,8 +10,8 @@ const worker = 'export class AnalysisWorker { runDueWork(input: number) { return
 const invocation = 'worker.runDueWork(Date.now())';
 const declaration = 'runDueWork(input: number) { return input; }';
 
-function span(path: string, text: string, excerpt: string): CheckedSpan {
-  const offset = text.indexOf(excerpt);
+function span(path: string, text: string, excerpt: string, last = false): CheckedSpan {
+  const offset = last ? text.lastIndexOf(excerpt) : text.indexOf(excerpt);
   if (offset < 0) throw new Error('Invalid span fixture.');
   return {
     path,
@@ -31,23 +31,32 @@ function check(
     readonly typeOnly?: boolean;
     readonly otherReceiver?: boolean;
     readonly citedTarget?: string;
+    readonly citedInvocation?: string;
+    readonly beforeInvocation?: string;
+    readonly workerSource?: string;
   } = {},
 ) {
   const dispatch = [
     `import ${config.typeOnly ? 'type ' : ''}{ AnalysisWorker } from './worker';`,
     'class OtherWorker { runDueWork(input: number) { return input; } }',
-    `export function dispatch() { const café = true; const worker = new ${config.otherReceiver ? 'OtherWorker' : 'AnalysisWorker'}(); return ${invocation}; }`,
+    `export function dispatch() { const café = true; const worker = new ${config.otherReceiver ? 'OtherWorker' : 'AnalysisWorker'}(); ${config.beforeInvocation ?? ''} return ${invocation}; }`,
   ].join('\n');
+  const implementation = config.workerSource ?? worker;
   const checker = new OntologyEvidenceChecker(
     new Map([
       [callerPath, dispatch],
-      [workerPath, worker],
+      [workerPath, implementation],
     ]),
   );
+  const call = span(callerPath, dispatch, invocation, true);
+  const target = span(workerPath, implementation, 'runDueWork(input: number) {', true);
   return checker.binding(
-    span(callerPath, dispatch, invocation),
-    span(workerPath, worker, config.citedTarget ?? declaration),
-    span(callerPath, dispatch, 'worker.runDueWork'),
+    { ...call, endByte: call.startByte + Buffer.byteLength(config.citedInvocation ?? invocation) },
+    {
+      ...target,
+      endByte: target.startByte + Buffer.byteLength(config.citedTarget ?? target.excerpt),
+    },
+    span(callerPath, dispatch, 'worker.runDueWork', true),
     'worker.runDueWork',
   );
 }
@@ -57,9 +66,58 @@ describe('checked TypeScript call bindings', () => {
     expect(check()).toEqual({ caller: 'dispatch', callee: 'AnalysisWorker.runDueWork' });
   });
 
+  it('withholds a concrete binding when an instance or its prototype can be changed before the call', () => {
+    expect(check({ beforeInvocation: 'worker.runDueWork = () => 2;' })).toBeUndefined();
+    expect(
+      check({ beforeInvocation: 'const alias = worker; alias.runDueWork = () => 2;' }),
+    ).toBeUndefined();
+    expect(
+      check({ beforeInvocation: 'AnalysisWorker.prototype.runDueWork = () => 2;' }),
+    ).toBeUndefined();
+    expect(
+      check({
+        workerSource: `export class AnalysisWorker { constructor() { this.runDueWork = () => 2; } ${declaration} }`,
+      }),
+    ).toBeUndefined();
+  });
+
+  it('retains a method whose class calls a source-declared static helper', () => {
+    const source =
+      'export class AnalysisWorker { static read(value: number) { return value; } runDueWork(input: number) { return AnalysisWorker.read(input); } }';
+    expect(check({ workerSource: source })).toEqual({
+      caller: 'dispatch',
+      callee: 'AnalysisWorker.runDueWork',
+    });
+  });
+
+  it('withholds direct calls when the source reassigns the declared function', () => {
+    const source =
+      'function work() { return 1; } export function dispatch(){ work = () => 2; return work(); }';
+    const checker = new OntologyEvidenceChecker(new Map([[callerPath, source]]));
+    expect(
+      checker.binding(
+        span(callerPath, source, 'work()', true),
+        span(callerPath, source, 'function work() {'),
+        span(callerPath, source, 'work', true),
+        'work',
+      ),
+    ).toBeUndefined();
+  });
+
+  it('requires decisive invocation and declaration header spans', () => {
+    expect(check({ citedInvocation: 'w' })).toBeUndefined();
+    expect(check({ citedTarget: 'r' })).toBeUndefined();
+    expect(
+      check({ citedInvocation: 'worker.runDueWork(', citedTarget: 'runDueWork(input: number) {' }),
+    ).toEqual({
+      caller: 'dispatch',
+      callee: 'AnalysisWorker.runDueWork',
+    });
+  });
+
   it('rejects a type-only import, a different receiver and a nondeclaration span', () => {
     expect(check({ typeOnly: true })).toBeUndefined();
     expect(check({ otherReceiver: true })).toBeUndefined();
-    expect(check({ citedTarget: 'return input;' })).toBeUndefined();
+    expect(check({ citedTarget: 'run' })).toBeUndefined();
   });
 });

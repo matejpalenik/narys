@@ -179,13 +179,38 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await page.screenshot({ path: testInfo.outputPath('first-map-source.png') });
   await page.getByRole('button', { name: 'Close inspector' }).click();
 
+  await page.getByRole('button', { name: 'Workspaces' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Workspaces' })).toBeFocused();
+  await page.getByRole('button', { name: /Open workspace for/ }).press('Enter');
+  await expect(page.getByRole('main', { name: 'Repository architecture' })).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await coverage.press('Enter');
+  const narrowCoverage = page.getByRole('region', { name: 'Coverage details' });
+  await expect(narrowCoverage).toBeVisible();
+  const bounds = await narrowCoverage.boundingBox();
+  expect(bounds?.width).toBeLessThanOrEqual(366);
+  expect(bounds?.x).toBeGreaterThanOrEqual(0);
+  expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: testInfo.outputPath('first-map-partial-mobile.png') });
+  await coverage.press('Escape');
+  await expect(coverage).toBeFocused();
+
   await action('/extract/unavailable');
   await expect(page.getByRole('heading', { name: 'Architecture map unavailable' })).toBeVisible();
-  await page.getByRole('button', { name: 'View failure details' }).click();
+  const failureDetails = page.getByRole('button', { name: 'View failure details' });
+  await failureDetails.press('Enter');
   await expect(page.getByRole('region', { name: 'Analysis details' })).toContainText(
     'Analysis worker',
   );
+  await expect(page.getByRole('region', { name: 'Analysis details' })).toContainText(
+    'Workspace application',
+  );
+  await expect(page.getByRole('region', { name: 'Analysis details' })).toContainText(
+    'No findings verified',
+  );
   await page.screenshot({ path: testInfo.outputPath('first-map-unavailable.png') });
+  await failureDetails.press('Escape');
+  await expect(failureDetails).toBeFocused();
   await page.getByRole('button', { name: 'Files', exact: true }).click();
   await expect(page.getByRole('link', { name: 'README.md' })).toBeVisible();
 });

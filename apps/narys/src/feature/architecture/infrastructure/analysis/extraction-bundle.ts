@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import ts from 'typescript';
 import Ajv2020 from 'ajv/dist/2020';
 import { z } from 'zod';
 import { GitTreePath } from '../../domain/git-tree-path';
@@ -42,6 +43,12 @@ const manifestSchema = z.object({
       index: digestSchema.nullable(),
     }),
   ),
+});
+const scopedIndexPath = 'inputs/project-imports.json';
+const scopedIndexSchema = z.strictObject({
+  version: z.literal(1),
+  commit: z.string(),
+  links: z.array(z.strictObject({ from: z.string(), to: z.string() })),
 });
 const scopeLimit = 64;
 const fileLimit = 72;
@@ -180,20 +187,9 @@ export class ExtractionBundle {
           'index-unavailable',
         ),
       ];
-    const data = manifestSchema.parse(
-      JSON.parse(new TextDecoder().decode(await this.deps.artifacts.read(indexed.index))),
-    );
-    if (
-      canonicalExtractionJson(data.run) !== canonicalExtractionJson(indexed.run) ||
-      data.inventory !== indexed.inventory ||
-      canonicalExtractionJson(data.scopes.map((item) => item.id)) !==
-        canonicalExtractionJson(indexed.projectScopeIds)
-    )
-      throw new Error('Index manifest does not describe the pinned run.');
+    const data = await this.manifest(indexed, indexed.index);
     const scopes = data.scopes.map((item, index) => {
-      const root = /(?:^|\/)tsconfig[^/]*\.json$/.test(item.project)
-        ? dirname(item.project)
-        : item.project;
+      const root = this.projectRoot(item.project);
       const eligible =
         index < scopeLimit && item.id.startsWith('typescript:') && (root === '.' || safePath(root));
       const status =
@@ -222,6 +218,24 @@ export class ExtractionBundle {
             'index-unavailable',
           ),
         ];
+  }
+
+  private async manifest(indexed: IndexedRevision, digest: ArtifactDigest) {
+    const data = manifestSchema.parse(
+      JSON.parse(new TextDecoder().decode(await this.deps.artifacts.read(digest))),
+    );
+    if (
+      canonicalExtractionJson(data.run) !== canonicalExtractionJson(indexed.run) ||
+      data.inventory !== indexed.inventory ||
+      canonicalExtractionJson(data.scopes.map((item) => item.id)) !==
+        canonicalExtractionJson(indexed.projectScopeIds)
+    )
+      throw new Error('Index manifest does not describe the pinned run.');
+    return data;
+  }
+
+  private projectRoot(project: string): string {
+    return /(?:^|\/)tsconfig[^/]*\.json$/.test(project) ? dirname(project) : project;
   }
 
   private scope(
@@ -256,27 +270,54 @@ export class ExtractionBundle {
     signal: AbortSignal,
   ): Promise<TaskAttempt> {
     const entries = await this.deps.source.readInventory(indexed.run, indexed.inventory, signal);
-    const permitted = entries.flatMap((entry) => {
-      const path = GitTreePath.toText(entry.path);
-      return path &&
-        (entry.mode === '100644' || entry.mode === '100755') &&
-        (scope.root === '.' || path.startsWith(`${scope.root}/`)) &&
-        safePath(path) &&
-        (this.isSource(path) || /(?:^|\/)(?:package|tsconfig[^/]*)\.json$/.test(path)) &&
-        !/(?:^|\/)(?:node_modules|vendor|dist|\.agents|\.github|__tests__|fixtures)(?:\/|$)|(?:\.test|\.spec)\./.test(
-          path,
-        )
-        ? [path]
-        : [];
-    });
-    permitted.sort(
-      (left, right) =>
-        this.priority(left) - this.priority(right) || left.localeCompare(right, 'en'),
+    const candidates = new Set(
+      entries.flatMap((entry) => {
+        const path = GitTreePath.toText(entry.path);
+        return path &&
+          (entry.mode === '100644' || entry.mode === '100755') &&
+          safePath(path) &&
+          (this.isSource(path) || /(?:^|\/)(?:package|tsconfig[^/]*)\.json$/.test(path)) &&
+          !/(?:^|\/)(?:node_modules|vendor|dist|\.git|\.agents|\.github|__tests__|fixtures)(?:\/|$)|(?:\.test|\.spec)\./i.test(
+            path,
+          )
+          ? [path]
+          : [];
+      }),
     );
-    const allowedPaths: string[] = [];
+    const projects = indexed.index ? (await this.manifest(indexed, indexed.index)).scopes : [];
+    const roots = new Set([scope.root]);
+    const supported = new Set([scope.root]);
+    for (const project of projects) {
+      if (!project.id.startsWith('typescript:')) continue;
+      const root = this.projectRoot(project.project);
+      roots.add(root);
+      if (project.index) supported.add(root);
+    }
+    const owner = (path: string) => {
+      let directory = dirname(path);
+      while (directory !== '.' && !roots.has(directory)) directory = dirname(directory);
+      return roots.has(directory) ? directory : undefined;
+    };
+    const local = [...candidates]
+      .filter((path) => owner(path) === scope.root)
+      .sort(
+        (left, right) =>
+          this.priority(left) - this.priority(right) || left.localeCompare(right, 'en'),
+      );
+    const scoped = new Set(local);
+    const dependencies: string[] = [];
+    const links: z.infer<typeof scopedIndexSchema>['links'] = [];
+    const allowed = new Set<string>();
     let total = 0;
-    for (const path of permitted) {
-      if (allowedPaths.length >= fileLimit || total >= bytesLimit) break;
+    let position = 0;
+    const host = {
+      fileExists: (path: string) => candidates.has(path.slice(1)),
+      readFile: () => undefined,
+    };
+    while (allowed.size < fileLimit && total < bytesLimit) {
+      signal.throwIfAborted();
+      const path = dependencies.shift() ?? local[position++];
+      if (path === undefined) break;
       const file = await this.deps.source.readFile({
         run: indexed.run,
         inventory: indexed.inventory,
@@ -284,9 +325,27 @@ export class ExtractionBundle {
         signal,
       });
       if (!file || file.length + total > bytesLimit || file.includes(0)) continue;
-      allowedPaths.push(path);
+      allowed.add(path);
       total += file.length;
+      for (const specifier of this.relativeImports(path, file)) {
+        const resolved = ts.resolveModuleName(
+          specifier,
+          `/${path}`,
+          { moduleResolution: ts.ModuleResolutionKind.Node10 },
+          host,
+        ).resolvedModule;
+        const target = resolved?.resolvedFileName.slice(1);
+        if (!target || !candidates.has(target)) continue;
+        links.push({ from: path, to: target });
+        const project = owner(target);
+        if (project !== undefined && supported.has(project) && !scoped.has(target)) {
+          scoped.add(target);
+          dependencies.push(target);
+        }
+      }
     }
+    const allowedPaths = [...allowed];
+    const scopedLinks = links.filter(({ to }) => allowed.has(to));
     const paths = new Set(allowedPaths.map(GitTreePath.fromText.bind(GitTreePath)));
     const scopedInventory = await this.deps.artifacts.write(
       Buffer.from(
@@ -297,11 +356,23 @@ export class ExtractionBundle {
         }),
       ),
     );
-    const index = scope.index ? await this.deps.artifacts.read(scope.index) : undefined;
-    const indexes =
-      index && index.byteLength <= 2_000_000 && scope.index
-        ? [{ path: 'inputs/project.scip', digest: scope.index }]
-        : [];
+    // The full SCIP artifact is local. Send only import locators within the selected source set.
+    const indexes = scope.index
+      ? [
+          {
+            path: scopedIndexPath,
+            digest: await this.deps.artifacts.write(
+              Buffer.from(
+                canonicalExtractionJson({
+                  version: 1,
+                  commit: indexed.run.source.commit,
+                  links: scopedLinks,
+                }),
+              ),
+            ),
+          },
+        ]
+      : [];
     const mode = selection ? 'extract' : 'select';
     const taskId = `${scope.id}-${mode}`;
     const attemptId = randomUUID();
@@ -341,8 +412,45 @@ export class ExtractionBundle {
       request: await this.deps.artifacts.write(Buffer.from(canonicalExtractionJson(request))),
       submissionKey: randomUUID(),
       selection,
-      sourceComplete: allowedPaths.length === permitted.length && indexes.length > 0,
+      sourceComplete:
+        allowed.size === scoped.size && links.length === scopedLinks.length && indexes.length > 0,
     };
+  }
+
+  private relativeImports(path: string, file: Uint8Array): readonly string[] {
+    if (!/\.[cm]?tsx?$/.test(path)) return [];
+    const source = ts.createSourceFile(
+      path,
+      new TextDecoder().decode(file),
+      ts.ScriptTarget.Latest,
+    );
+    return source.statements.flatMap((statement) => {
+      if (ts.isImportDeclaration(statement)) {
+        const clause = statement.importClause;
+        const bindings = clause?.namedBindings;
+        if (
+          clause?.isTypeOnly ||
+          (!clause?.name &&
+            bindings &&
+            ts.isNamedImports(bindings) &&
+            bindings.elements.length > 0 &&
+            bindings.elements.every((item) => item.isTypeOnly))
+        )
+          return [];
+      } else if (
+        !ts.isExportDeclaration(statement) ||
+        statement.isTypeOnly ||
+        (statement.exportClause &&
+          ts.isNamedExports(statement.exportClause) &&
+          statement.exportClause.elements.length > 0 &&
+          statement.exportClause.elements.every((item) => item.isTypeOnly))
+      )
+        return [];
+      const target = statement.moduleSpecifier;
+      return target && ts.isStringLiteral(target) && /^\.\.?\//.test(target.text)
+        ? [target.text]
+        : [];
+    });
   }
 
   private isSource(path: string): boolean {
@@ -368,6 +476,8 @@ export class ExtractionBundle {
     const request = requestShape.parse(value);
     if (
       request.runId !== attempt.run.runId ||
+      request.source.revision !== attempt.run.source.commit ||
+      request.source.repositoryId !== attempt.run.source.sourceCodeRepository.id ||
       request.taskId !== attempt.taskId ||
       request.attemptId !== attempt.attemptId ||
       request.mode !== attempt.mode ||
@@ -385,12 +495,17 @@ export class ExtractionBundle {
     const inventory = request.source.snapshotDigest as ArtifactDigest;
     await this.deps.source.readInventory(attempt.run, inventory, signal);
     const result = new Map(this.trusted);
+    const allowed = new Set(request.scope.allowedPaths);
     for (const index of request.indexes) {
-      if (index.path !== 'inputs/project.scip') throw new Error('Unexpected index path.');
-      result.set(
-        '/workspace/inputs/project.scip',
-        await this.deps.artifacts.read(index.digest as ArtifactDigest),
-      );
+      if (index.path !== scopedIndexPath) throw new Error('Unscoped extraction index.');
+      const bytes = await this.deps.artifacts.read(index.digest as ArtifactDigest);
+      const scoped = scopedIndexSchema.parse(JSON.parse(new TextDecoder().decode(bytes)));
+      if (
+        scoped.commit !== request.source.revision ||
+        scoped.links.some(({ from, to }) => !allowed.has(from) || !allowed.has(to))
+      )
+        throw new Error('Import index contains evidence outside this task.');
+      result.set(`/workspace/${scopedIndexPath}`, bytes);
     }
     result.set('/workspace/inputs/request.json', await this.deps.artifacts.read(attempt.request));
     result.set(

@@ -145,9 +145,13 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
         result.status === 'rejected' ? [result.reason as unknown] : [],
       );
       if (failures.length > 0) {
-        const unexpected = failures.find((reason) => !this.stagingPending(reason));
+        const unexpected = failures.find(
+          (reason) => !this.stagingPending(reason) && this.retryDelay(reason) === undefined,
+        );
         if (unexpected !== undefined)
           throw new Error('Managed file staging failed.', { cause: unexpected });
+        const delays = failures.flatMap((reason) => this.retryDelay(reason) ?? []);
+        if (delays.length > 0) throw new ManagedServiceUnavailable(Math.max(...delays));
         return false;
       }
     }
@@ -200,31 +204,28 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
     try {
       return await call();
     } catch (error) {
-      const failure =
-        error instanceof Error && error.cause instanceof OpenAI.APIError ? error.cause : error;
-      if (failure instanceof OpenAI.APIConnectionError)
-        throw new ManagedServiceUnavailable(0, error);
-      if (
-        failure instanceof OpenAI.APIError &&
-        failure.status !== undefined &&
-        (failure.status === 408 || failure.status === 429 || failure.status >= 500)
-      ) {
-        const headers: unknown = failure.headers;
-        const header = headers instanceof Headers ? headers.get('retry-after') : null;
-        const seconds = Number(header);
-        const delay =
-          header === null
-            ? 0
-            : Number.isFinite(seconds)
-              ? Math.max(0, seconds * 1000)
-              : Math.max(0, (Date.parse(header) || Date.now()) - Date.now());
-        throw new ManagedServiceUnavailable(
-          Math.max(delay, failure.code === 'insufficient_quota' ? 300_000 : 0),
-          error,
-        );
-      }
+      const delay = this.retryDelay(error);
+      if (delay !== undefined) throw new ManagedServiceUnavailable(delay, error);
       throw error;
     }
+  }
+
+  private retryDelay(error: unknown): number | undefined {
+    if (error instanceof OpenAI.APIConnectionError) return 0;
+    if (
+      !(error instanceof OpenAI.APIError) ||
+      error.status === undefined ||
+      (error.status !== 408 && error.status !== 429 && error.status < 500)
+    )
+      return undefined;
+    const headers: unknown = error.headers;
+    const header = headers instanceof Headers ? headers.get('retry-after') : null;
+    const seconds = Number(header);
+    const now = Date.now();
+    const delay = Number.isFinite(seconds)
+      ? seconds * 1000
+      : (Date.parse(header ?? '') || now) - now;
+    return Math.max(delay, error.code === 'insufficient_quota' ? 300_000 : 0);
   }
 
   private stagingPending(error: unknown): boolean {

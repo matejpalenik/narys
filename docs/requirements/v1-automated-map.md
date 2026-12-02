@@ -23,3 +23,11 @@ Configure one area, close the workspace, and return after the analysis worker ha
 ## Deferred scope
 
 The product owner deferred in-app map corrections for V1 on November 27, 2026. Engineers inspect the automatically published map and its evidence. Pilot observations will inform whether to add a correction workflow.
+
+## Repository scope at the managed extraction cutover
+
+On December 2, 2026, the product owner approved replacing selected-area setup with whole-repository onboarding. This changes the analysis scope of REQ-001 and the setup scope of REQ-004 at cutover. An authorized maintainer connects a public or private GitHub repository. Narys inventories the repository at a pinned revision, automatically maps supported architecture, and keeps the map current as changes land on the tracked branch. Engineers need to see where analysis coverage ends so they can interpret the map and find source evidence. [Repository scope decision](../adr/adr-0023-repository-index-and-semantic-extraction.md) · [Runtime and access decision](../adr/adr-0022-managed-codex-extraction.md)
+
+The product owner approved publishing the verified starting map with visible coverage gaps. Engineers can inspect what failed and request a retry for an eligible failed scope through workspace write permissions. They can continue inspecting verified findings while recovery runs. [First-map and retry journey](../../EXPERIENCE.md#17-repository-onboarding) · [Publication and retry obligations](../../SPEC.md#6-managed-extraction-amendment)
+
+The cutover experience and conformance cases are under review. [Experience draft](../../EXPERIENCE.md#17-repository-onboarding) · [Specification amendment](../../SPEC.md#6-managed-extraction-amendment)

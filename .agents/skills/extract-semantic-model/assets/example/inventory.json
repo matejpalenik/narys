@@ -1,0 +1,22 @@
+{
+  "source": {
+    "repositoryId": "synthetic-example",
+    "revision": "synthetic-r1",
+    "snapshotDigest": "e01f795e834795c7c338480f74eefb515e0f60346b9ef338c7ca968c4bb185b8"
+  },
+  "paths": {
+    "package.json": "0fb86bcab5423abeab2bbc3d0f2b6c57123a9a58fff92e8d3257c80b7af878e8",
+    "app/page.tsx": "dfde53739fd4a180b2b0f1c72ce68e3ddebea348ae25cd07bccb3a13dbc218f2",
+    "src/auth/session.ts": "16ba82982b017a819fac8fdd197fc5c1d44ff6f0c5e3550875031224ad7869eb",
+    "src/db/client.ts": "b059d1fa25f3331a529067b89cda9403ab321267b08aedcce678e2671bb86bad",
+    "app/api/auth/login/route.ts": "1e965e8de737f357bcafa37bcb2ca46c2cfbe8ebec10091825c14e13d6ff5d1c"
+  },
+  "scopes": [
+    {
+      "id": "web",
+      "root": ".",
+      "kind": "package"
+    }
+  ],
+  "indexCoverage": "unavailable"
+}

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Semantic extraction task request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "mode", "runId", "taskId", "attemptId", "source", "sourceRoot",
+    "inventory", "registryPath", "registryDigest", "requestDigest", "scope",
+    "competencyQuestions", "budgets", "outputDirectory"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "mode": { "enum": ["select", "extract"] },
+    "runId": { "$ref": "#/$defs/id" },
+    "taskId": { "$ref": "#/$defs/id" },
+    "attemptId": { "$ref": "#/$defs/id" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repositoryId", "revision", "snapshotDigest"],
+      "properties": {
+        "repositoryId": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "minLength": 1 },
+        "snapshotDigest": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "sourceRoot": { "$ref": "#/$defs/path" },
+    "inventory": { "$ref": "#/$defs/artifact" },
+    "registryPath": { "$ref": "#/$defs/path" },
+    "registryDigest": { "$ref": "#/$defs/digest" },
+    "requestDigest": { "$ref": "#/$defs/digest" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "root", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "root": { "$ref": "#/$defs/path" },
+        "kind": { "type": "string", "minLength": 1 },
+        "seedIds": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+        "allowedPaths": { "type": "array", "items": { "$ref": "#/$defs/path" }, "uniqueItems": true }
+      }
+    },
+    "competencyQuestions": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "indexes": { "type": "array", "items": { "$ref": "#/$defs/artifact" } },
+    "previousSnapshot": { "$ref": "#/$defs/artifact" },
+    "selection": { "$ref": "#/$defs/artifact" },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxOutputBytes", "maxToolCalls", "maxRepairAttempts"],
+      "properties": {
+        "maxOutputBytes": { "type": "integer", "minimum": 1 },
+        "maxToolCalls": { "type": "integer", "minimum": 1 },
+        "maxRepairAttempts": { "type": "integer", "minimum": 0 },
+        "maxSubagents": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "outputDirectory": { "$ref": "#/$defs/path" }
+  },
+  "if": { "properties": { "mode": { "const": "extract" } } },
+  "then": { "required": ["selection"] },
+  "else": { "not": { "required": ["selection"] } },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$" },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "path": {
+      "type": "string",
+      "pattern": "^(?!/|[A-Za-z]:|(?:.*\\/)?\\.\\.(?:/|$))(?!.*[\\\\\\r\\n\\x00]).+$"
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "digest"],
+      "properties": {
+        "path": { "$ref": "#/$defs/path" },
+        "digest": { "$ref": "#/$defs/digest" }
+      }
+    }
+  }
+}

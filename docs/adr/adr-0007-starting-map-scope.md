@@ -1,16 +1,18 @@
 ---
 title: "ADR-0007: Starting point for the first architecture map"
-status: "Accepted"
+status: "Superseded"
 date: "2026-11-27"
 authors: "Product owner and architecture design assistant"
 tags: ["architecture", "decision"]
 supersedes: ""
-superseded_by: ""
+superseded_by: "ADR-0023"
 ---
 
 # ADR-0007: Starting point for the first architecture map
 
 ## Status
+
+**Superseded** on December 2, 2026 by [ADR-0023](adr-0023-repository-index-and-semantic-extraction.md).
 
 **Accepted** on November 27, 2026. The product owner chose both a file or folder and a plain-language description as starting options.
 

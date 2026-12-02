@@ -1,0 +1,215 @@
+{
+  "runId": "run-example",
+  "taskId": "select-example",
+  "attemptId": "attempt-1",
+  "source": {
+    "repositoryId": "synthetic-example",
+    "revision": "synthetic-r1",
+    "snapshotDigest": "e01f795e834795c7c338480f74eefb515e0f60346b9ef338c7ca968c4bb185b8"
+  },
+  "registryDigest": "8765575e6ba2a9f268279c819c90b04e714de48b298b4d548e1b385a447ef20f",
+  "requestDigest": "1bd07717c36276874ffe403774c54e044fbb404f8029dca1548dd0741d15f5c6",
+  "schemaVersion": 1,
+  "scopes": [
+    {
+      "id": "web",
+      "root": ".",
+      "kind": "package"
+    }
+  ],
+  "decisions": [
+    {
+      "scopeId": "web",
+      "module": {
+        "id": "core/software",
+        "version": "0.0.0-example",
+        "digest": "4233a06b6717670928b5f96a2bc423d467eb680ec8707a5438d03bf368dcd000"
+      },
+      "status": "selected",
+      "basis": "dependency",
+      "reason": "Required common vocabulary for the selected capabilities.",
+      "evidenceIds": []
+    },
+    {
+      "scopeId": "web",
+      "module": {
+        "id": "generic/frontend-web-app",
+        "version": "0.0.0-example",
+        "digest": "071eb5c514807f7cb1b4a997b0a0e2ca21150230e623ea0f7fea54cebfe9f68f"
+      },
+      "status": "selected",
+      "basis": "direct-evidence",
+      "reason": "Client-rendered page with user-triggered request.",
+      "evidenceIds": [
+        "client-page"
+      ]
+    },
+    {
+      "scopeId": "web",
+      "module": {
+        "id": "generic/backend-app",
+        "version": "0.0.0-example",
+        "digest": "12c69dd77d38cc93997dac1bb77d26a0962ef07d1e3812a0132b333947bdab20"
+      },
+      "status": "selected",
+      "basis": "direct-evidence",
+      "reason": "App Router POST handler is a backend entry point.",
+      "evidenceIds": [
+        "route"
+      ]
+    },
+    {
+      "scopeId": "web",
+      "module": {
+        "id": "data/sql",
+        "version": "0.0.0-example",
+        "digest": "28dc4e056195dc700e7b43cebbeac3132ace96f32916b78a27993f918af3b8dd"
+      },
+      "status": "selected",
+      "basis": "direct-evidence",
+      "reason": "SQLite connection, DDL and SQL insert are present.",
+      "evidenceIds": [
+        "db",
+        "ddl",
+        "write"
+      ]
+    },
+    {
+      "scopeId": "web",
+      "module": {
+        "id": "security/auth",
+        "version": "0.0.0-example",
+        "digest": "cb58e2529c14383f243a0b22b436f9386d8aff97dbc6b0ba7721c69d94fe65cd"
+      },
+      "status": "selected",
+      "basis": "direct-evidence",
+      "reason": "Session persistence and authentication invocation; implementation of authentication target is missing.",
+      "evidenceIds": [
+        "session",
+        "auth-unresolved"
+      ]
+    },
+    {
+      "scopeId": "web",
+      "module": {
+        "id": "framework/nextjs",
+        "version": "0.0.0-example",
+        "digest": "bd90ca3a2a68e42b3e31a2f361d88961833e161fafc559775e91afb72c258e01"
+      },
+      "status": "selected",
+      "basis": "direct-evidence",
+      "reason": "Next dependency and concrete App Router source conventions.",
+      "evidenceIds": [
+        "next-dependency",
+        "route",
+        "client-page"
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "scopeId": "web",
+      "detail": "Authentication implementation is absent from the synthetic fixture; no effective authentication guarantee is established."
+    }
+  ],
+  "evidence": [
+    {
+      "id": "next-dependency",
+      "path": "package.json",
+      "fileSha256": "0fb86bcab5423abeab2bbc3d0f2b6c57123a9a58fff92e8d3257c80b7af878e8",
+      "startByte": 78,
+      "endByte": 94
+    },
+    {
+      "id": "client-page",
+      "path": "app/page.tsx",
+      "fileSha256": "dfde53739fd4a180b2b0f1c72ce68e3ddebea348ae25cd07bccb3a13dbc218f2",
+      "startByte": 0,
+      "endByte": 152
+    },
+    {
+      "id": "request",
+      "path": "app/page.tsx",
+      "fileSha256": "dfde53739fd4a180b2b0f1c72ce68e3ddebea348ae25cd07bccb3a13dbc218f2",
+      "startByte": 80,
+      "endByte": 124
+    },
+    {
+      "id": "route",
+      "path": "app/api/auth/login/route.ts",
+      "fileSha256": "1e965e8de737f357bcafa37bcb2ca46c2cfbe8ebec10091825c14e13d6ff5d1c",
+      "startByte": 0,
+      "endByte": 365
+    },
+    {
+      "id": "call",
+      "path": "app/api/auth/login/route.ts",
+      "fileSha256": "1e965e8de737f357bcafa37bcb2ca46c2cfbe8ebec10091825c14e13d6ff5d1c",
+      "startByte": 288,
+      "endByte": 319
+    },
+    {
+      "id": "call-binding",
+      "path": "app/api/auth/login/route.ts",
+      "fileSha256": "1e965e8de737f357bcafa37bcb2ca46c2cfbe8ebec10091825c14e13d6ff5d1c",
+      "startByte": 114,
+      "endByte": 179
+    },
+    {
+      "id": "auth-unresolved",
+      "path": "app/api/auth/login/route.ts",
+      "fileSha256": "1e965e8de737f357bcafa37bcb2ca46c2cfbe8ebec10091825c14e13d6ff5d1c",
+      "startByte": 230,
+      "endByte": 285
+    },
+    {
+      "id": "auth-import",
+      "path": "app/api/auth/login/route.ts",
+      "fileSha256": "1e965e8de737f357bcafa37bcb2ca46c2cfbe8ebec10091825c14e13d6ff5d1c",
+      "startByte": 44,
+      "endByte": 113
+    },
+    {
+      "id": "session",
+      "path": "src/auth/session.ts",
+      "fileSha256": "16ba82982b017a819fac8fdd197fc5c1d44ff6f0c5e3550875031224ad7869eb",
+      "startByte": 0,
+      "endByte": 202
+    },
+    {
+      "id": "write",
+      "path": "src/auth/session.ts",
+      "fileSha256": "16ba82982b017a819fac8fdd197fc5c1d44ff6f0c5e3550875031224ad7869eb",
+      "startByte": 120,
+      "endByte": 195
+    },
+    {
+      "id": "db-import",
+      "path": "src/auth/session.ts",
+      "fileSha256": "16ba82982b017a819fac8fdd197fc5c1d44ff6f0c5e3550875031224ad7869eb",
+      "startByte": 0,
+      "endByte": 43
+    },
+    {
+      "id": "db",
+      "path": "src/db/client.ts",
+      "fileSha256": "b059d1fa25f3331a529067b89cda9403ab321267b08aedcce678e2671bb86bad",
+      "startByte": 40,
+      "endByte": 100
+    },
+    {
+      "id": "ddl",
+      "path": "src/db/client.ts",
+      "fileSha256": "b059d1fa25f3331a529067b89cda9403ab321267b08aedcce678e2671bb86bad",
+      "startByte": 101,
+      "endByte": 182
+    },
+    {
+      "id": "table",
+      "path": "src/db/client.ts",
+      "fileSha256": "b059d1fa25f3331a529067b89cda9403ab321267b08aedcce678e2671bb86bad",
+      "startByte": 146,
+      "endByte": 179
+    }
+  ]
+}

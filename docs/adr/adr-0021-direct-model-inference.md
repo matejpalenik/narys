@@ -1,16 +1,18 @@
 ---
 title: "ADR-0021: Direct model inference for V1"
-status: "Accepted"
+status: "Superseded"
 date: "2026-11-28"
 authors: "Narys product owner and architecture design"
 tags: ["architecture", "decision", "inference"]
 supersedes: "ADR-0002, ADR-0003, ADR-0016"
-superseded_by: ""
+superseded_by: "ADR-0022"
 ---
 
 # ADR-0021: Direct model inference for V1
 
 ## Status
+
+**Superseded** on December 2, 2026 by [ADR-0022](adr-0022-managed-codex-extraction.md).
 
 **Accepted** by the product owner on November 28, 2026. This decision supersedes the model gateway mechanism and packaging in [ADR-0002](adr-0002-repository-data-boundary.md), [ADR-0003](adr-0003-model-gateway-deployment.md), and [ADR-0016](adr-0016-pilot-gateway-product.md). It also replaces the gateway detail in [ADR-0010](adr-0010-v1-application-runtime.md).
 

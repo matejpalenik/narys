@@ -10,9 +10,10 @@ harness: apps/narys/tests/integration/workspace-properties.test.ts
 command: >-
   pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
   tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
+  tests/integration/migrations.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: a24cd4a6dd3378044aad99dc88ad895163551dd0
-covered_inputs_digest: 67a1fecf582b75bc080ac7c32b4237439c9bf978f52edc771093ca19918b8d38
+last_synchronized: d5d0c4337d1037ef7cccd0af6514c4d1d8eb2ab1
+covered_inputs_digest: 0d97b68f280d6b7d8d1d19b06949d9221ccd1122ae40bb38def8422d90d35a93
 status: synchronized
 id: PROP-002
 property: >-

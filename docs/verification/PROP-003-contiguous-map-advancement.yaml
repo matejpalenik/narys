@@ -61,6 +61,6 @@ bounds:
     coarse interval.
   - One managed first-map lease presented with an existing workspace pointer.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: a24cd4a6dd3378044aad99dc88ad895163551dd0
-covered_inputs_digest: 2b8ee499e4e4f33c436c76473accd8e71eb60f9c17434a200f18e804346268aa
+last_synchronized: d5d0c4337d1037ef7cccd0af6514c4d1d8eb2ab1
+covered_inputs_digest: dc7a9bb11fdca668249d97d2795e671ec3b7de1f1a878a9aea052467d87c2637
 status: synchronized

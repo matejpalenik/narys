@@ -88,3 +88,25 @@ relationship excerpts at 1280 and 390 CSS pixels. The saved Narys #5 artifact re
 one partial SQLite map without new hosted work. A separate local preflight inventoried all 841
 entries at that pin and verified that the application scope includes the two proof files.
 Live hosted onboarding and live GitHub App access revocation remain acceptance checks.
+
+## Exact repository authorization repair
+
+The supervised repair source is `d5d0c4337d1037ef7cccd0af6514c4d1d8eb2ab1` under
+baseline `0ce4779a7d9c`. The worker now accepts a fresh installation token only when
+GitHub confirms current Contents access and returns exactly the assigned repository's
+full name. A failed refresh clears cached authorization.
+
+The managed adapter test uses the real token parser and records outbound calls with a
+local transport fixture. At the previous revision, responses for a same-named repository
+under another owner or an unspecified scope allowed source uploads. With the repair,
+both cases yield zero source uploads and zero root submissions. An unexpectedly broad
+scope, missing Contents permission, expired token, and revoked grant also fail closed.
+GitHub's capitalization of a verified full name still allows the expected upload and
+one submission. [Test](../../apps/narys/tests/unit/managed-codex-adapter.test.ts) ·
+[GitHub installation token response](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app#generating-an-installation-access-token)
+
+The corrected property command includes the migration suite and its saved-receipt
+control. The scoped property command passed 43 tests with isolated SCIP. All nine
+recorded failure checks detected the intended violations. The property guarantees
+are unchanged. The local build, 42 unit tests, 85 integration tests, and three Chromium
+scenarios passed. The transport fixture makes no live GitHub or hosted requests.

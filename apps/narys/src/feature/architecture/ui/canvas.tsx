@@ -234,10 +234,16 @@ export function ArchitectureCanvas({
   const previousViewportKey = useRef<string>(undefined);
   const layoutKey = (comparisonId ?? 'current') + '/' + scopeId;
   const viewportKey = layoutKey + (inspecting ? '/overlay' : '/full');
-  const elements = useMemo(
-    () => (map.elements ?? []).filter((element) => element.scopeId === scopeId),
-    [map.elements, scopeId],
-  );
+  const elements = useMemo(() => {
+    const endpoints = new Set(
+      (map.relationships ?? [])
+        .filter((relationship) => relationship.scopeId === scopeId)
+        .flatMap(({ sourceElementId, targetElementId }) => [sourceElementId, targetElementId]),
+    );
+    return (map.elements ?? []).filter(
+      (element) => element.scopeId === scopeId || endpoints.has(element.id),
+    );
+  }, [map.elements, map.relationships, scopeId]);
   const previous = layouts.get(layoutKey);
   const positions = CanvasLayout.positions(previous, elements, map.relationships, primaryNodes);
   const hasElements = elements.length > 0;
@@ -311,7 +317,7 @@ export function ArchitectureCanvas({
           inspection: {
             id: element.id,
             claimId: element.evidenceClaimId,
-            scopeId,
+            scopeId: element.scopeId,
             label: element.name,
           },
           onInspect,

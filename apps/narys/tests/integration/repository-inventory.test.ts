@@ -906,6 +906,9 @@ it.runIf(
               index: z.string().nullable(),
               config: z.string().optional(),
               sourcePaths: z.array(z.string()).optional(),
+              imports: z
+                .array(z.object({ from: z.string(), to: z.string(), specifier: z.string() }))
+                .optional(),
             }),
           ),
         })
@@ -920,6 +923,7 @@ it.runIf(
         index: output.find(({ project }) => project === 'web')?.index,
         config: 'web/tsconfig.json',
         sourcePaths: ['web/main.ts'],
+        imports: [{ from: 'web/main.ts', to: 'shared/model.ts', specifier: '../shared/model' }],
       });
       expect(
         manifest.scopes.find(({ project }) => project === 'custom-solution/app/build.json'),

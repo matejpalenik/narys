@@ -86,6 +86,7 @@ const fragment = envelope.extend({
       moduleId: z.string(),
       predicateIri: z.string(),
       sourceId: z.string(),
+      evidenceLinks: z.array(link),
     }),
   ),
   coverage: z.array(z.object({ scopeId: z.string(), moduleId: z.string(), status: z.string() })),
@@ -229,7 +230,11 @@ export class ExtractionVerifier {
           );
       }
     }
-    const proof = new OntologyEvidenceChecker(projectSource);
+    const imports =
+      input.attempt.compilerAssignmentVersion === 2
+        ? await this.bundle.compilerImports(request)
+        : undefined;
+    const proof = new OntologyEvidenceChecker(projectSource, imports);
     const elements = new Map<string, ArchitectureElement>();
     const relationships = new Map<string, ArchitectureRelationship>();
     const observations = new Map<string, Observation>();
@@ -372,6 +377,26 @@ export class ExtractionVerifier {
       const evidence = verified[0];
       if (verified.length !== 1 || !evidence) continue;
       const { call, target, binding } = evidence;
+      if (
+        result.unresolved.some((item) => {
+          if (
+            item.moduleId !== edge.moduleId ||
+            (item.predicateIri !== edge.predicateIri && item.predicateIri !== bindingHasReference)
+          )
+            return false;
+          const source = nodes.get(item.sourceId);
+          return [
+            ...evidenceOf(item.evidenceLinks),
+            ...evidenceOf(source?.evidenceLinks ?? []),
+          ].some(
+            (span) =>
+              span.path === call.path &&
+              span.startByte <= binding.invocationStart &&
+              binding.invocationStart < span.endByte,
+          );
+        })
+      )
+        continue;
       const caller = add(binding.caller, call, binding.invocationStart, 'call');
       const callee = add(
         binding.callee,
@@ -417,7 +442,10 @@ export class ExtractionVerifier {
       },
       unexamined:
         observations.size === 0 &&
-        result.coverage.some((item) => item.status === 'unexamined' || item.status === 'blocked') &&
+        (result.status === 'blocked' ||
+          result.coverage.some(
+            (item) => item.status === 'unexamined' || item.status === 'blocked',
+          )) &&
         !result.coverage.some((item) => item.status === 'examined'),
       complete:
         result.status === 'complete-for-scope' &&

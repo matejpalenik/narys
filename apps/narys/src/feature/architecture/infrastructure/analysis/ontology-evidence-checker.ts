@@ -1,8 +1,15 @@
 import { resolve } from 'node:path';
 import ts from 'typescript';
+import { z } from 'zod';
 import type { SourceEvidence } from '../../domain/observations';
+import type { ScopedCompilerImport } from './extraction-bundle';
 
 const virtualRoot = '/narys-pinned-source';
+const nextDependency = z.object({ next: z.string().min(1) });
+const appManifest = z.object({
+  dependencies: nextDependency.partial().optional(),
+  devDependencies: nextDependency.partial().optional(),
+});
 
 /** An admitted span whose bytes and commit were checked before semantic inspection. */
 export type CheckedSpan = Omit<SourceEvidence, 'claimId' | 'scopeId'> & {
@@ -15,7 +22,7 @@ export class OntologyEvidenceChecker {
   private readonly program: ts.Program;
   private readonly checker: ts.TypeChecker;
 
-  constructor(source: ReadonlyMap<string, string>) {
+  constructor(source: ReadonlyMap<string, string>, imports?: readonly ScopedCompilerImport[]) {
     const files = new Map(
       [...source]
         .filter(([path]) => /\.[cm]?tsx?$/.test(path))
@@ -39,8 +46,39 @@ export class OntologyEvidenceChecker {
     host.directoryExists = (dir) => [...files.keys()].some((path) => path.startsWith(`${dir}/`));
     host.getCurrentDirectory = () => virtualRoot;
     host.realpath = (path) => path;
+    if (imports) {
+      const bindings = new Map<string, Set<string>>();
+      for (const { from, to, specifier } of imports) {
+        const key = JSON.stringify([resolve(virtualRoot, from), specifier]);
+        const targets = bindings.get(key) ?? new Set<string>();
+        targets.add(resolve(virtualRoot, to));
+        bindings.set(key, targets);
+      }
+      host.resolveModuleNameLiterals = (literals, from) =>
+        literals.map(({ text }) => {
+          const [target, other] = bindings.get(JSON.stringify([from, text])) ?? [];
+          return {
+            resolvedModule:
+              !target || other || !files.has(target)
+                ? undefined
+                : {
+                    resolvedFileName: target,
+                    extension: this.extension(target),
+                    isExternalLibraryImport: false,
+                  },
+          };
+        });
+    }
+
     this.program = ts.createProgram([...files.keys()], options, host);
     this.checker = this.program.getTypeChecker();
+  }
+
+  private extension(path: string): ts.Extension {
+    if (path.endsWith('.tsx')) return ts.Extension.Tsx;
+    if (path.endsWith('.mts')) return ts.Extension.Mts;
+    if (path.endsWith('.cts')) return ts.Extension.Cts;
+    return ts.Extension.Ts;
   }
 
   /** Proves the cited declaration and the exact invocation's binding to that declaration. */
@@ -101,7 +139,14 @@ export class OntologyEvidenceChecker {
   hasHttpEntry(root: string, source: ReadonlyMap<string, string>): boolean {
     const prefix = root === '.' ? '' : `${root}/`;
     const manifest = source.get(`${prefix}package.json`);
-    if (!manifest || !/"next"\s*:\s*"[^"]+"/.test(manifest)) return false;
+    if (!manifest) return false;
+    try {
+      const parsed = appManifest.safeParse(JSON.parse(manifest));
+      if (!parsed.success || !(parsed.data.dependencies?.next ?? parsed.data.devDependencies?.next))
+        return false;
+    } catch {
+      return false;
+    }
     return this.program.getSourceFiles().some((file) => {
       const path = file.fileName.slice(virtualRoot.length + 1);
       const relative = path.startsWith(prefix) ? path.slice(prefix.length) : '';
@@ -175,7 +220,8 @@ export class OntologyEvidenceChecker {
       return false;
     if (
       !ts.isVariableDeclarationList(receiver.parent) ||
-      (receiver.parent.flags & ts.NodeFlags.Const) === 0
+      (receiver.parent.flags & ts.NodeFlags.Const) === 0 ||
+      ts.isSourceFile(receiver.parent.parent.parent)
     )
       return false;
     const owner = target.parent;

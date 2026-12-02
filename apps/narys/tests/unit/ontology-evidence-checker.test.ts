@@ -89,6 +89,41 @@ describe('checked TypeScript call bindings', () => {
     ).toBeUndefined();
   });
 
+  it('withholds a method on a module-level instance that another module can mutate', () => {
+    const source = `import { AnalysisWorker } from './worker';
+export const worker = new AnalysisWorker();
+export function dispatch() { return ${invocation}; }`;
+    const proof = new OntologyEvidenceChecker(
+      new Map([
+        [callerPath, source],
+        [workerPath, worker],
+        ['src/configure.ts', "import { worker } from './dispatch'; worker.runDueWork = () => 2;"],
+      ]),
+    );
+    expect(
+      proof.binding(
+        span(callerPath, source, invocation),
+        span(workerPath, worker, declaration),
+        span(callerPath, source, 'worker.runDueWork'),
+        'worker.runDueWork',
+      ),
+    ).toBeUndefined();
+  });
+
+  it('requires a declared Next.js dependency before identifying an App Router handler', () => {
+    const path = 'src/app/api/sample/route.ts';
+    const source = 'export function GET(){ return new Response(); }';
+    const inspect = (manifest: string) => {
+      const inputs = new Map([
+        ['package.json', manifest],
+        [path, source],
+      ]);
+      return new OntologyEvidenceChecker(inputs).hasHttpEntry('.', inputs);
+    };
+    expect(inspect('{"scripts":{"next":"echo fixture"}}')).toBe(false);
+    expect(inspect('{"dependencies":{"next":"16.4.6"}}')).toBe(true);
+  });
+
   it('retains a method whose class calls a source-declared static helper', () => {
     const source =
       'export class AnalysisWorker { static read(value: number) { return value; } runDueWork(input: number) { return AnalysisWorker.read(input); } }';

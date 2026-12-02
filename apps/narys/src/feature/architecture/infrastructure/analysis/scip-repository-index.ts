@@ -27,11 +27,13 @@ const javascript = /\.[cm]?jsx?$/;
 const projectConfig = /(?:^|\/)tsconfig(?:\.[\w.-]+)?\.json$/;
 const unsupported = /\.(?:py|go|rs|rb|java|cs|php|kt|kts|scala|swift|exs?|[ch]|cpp|hpp)$/;
 const sandboxProfile = '(version 1) (allow default) (deny network*)';
+const compilerImport = z.object({ from: z.string(), to: z.string(), specifier: z.string() });
 const childResult = z.object({
   documents: z.array(z.string()),
   emptyPaths: z.array(z.string()),
   selectedPaths: z.array(z.string()).nullable(),
   rootPaths: z.array(z.string()).nullable(),
+  imports: z.array(compilerImport),
   status: z.enum(['checked', 'unresolved', 'failed', 'solution']),
 });
 
@@ -49,6 +51,7 @@ interface ProjectResult {
   /** Repository paths selected by the compiler, including imports. Null means selection is unknown. */
   readonly selectedPaths: readonly string[] | null;
   readonly rootPaths: readonly string[] | null;
+  readonly imports: readonly z.infer<typeof compilerImport>[];
 }
 
 interface IndexTool {
@@ -126,8 +129,8 @@ if (operation === 'discover') {
 const configFile = input;
 const config = readConfig(configFile, host);
 const references = referencePaths(config).filter(withinFixture);
-const report = (status, documents = [], selectedPaths = null, emptyPaths = [], rootPaths = null) =>
-  console.log(JSON.stringify({ documents, selectedPaths, emptyPaths, rootPaths, status }));
+const report = (status, documents = [], selectedPaths = null, emptyPaths = [], rootPaths = null, imports = []) =>
+  console.log(JSON.stringify({ documents, selectedPaths, emptyPaths, rootPaths, imports, status }));
 const incompleteReferences = references.length !== (config?.projectReferences?.length ?? 0);
 
 if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Error && d.code !== 18003)) {
@@ -147,6 +150,23 @@ if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Erro
     const sources = program.getSourceFiles().filter(file => withinFixture(file.fileName));
     const toRelative = file => relativePath(file.fileName);
     const selectedPaths = sources.map(toRelative);
+    const imports = sources.flatMap(file => file.statements.flatMap(statement => {
+      if (ts.isImportDeclaration(statement)) {
+        const clause = statement.importClause;
+        const bindings = clause?.namedBindings;
+        if (clause?.isTypeOnly || (!clause?.name && bindings && ts.isNamedImports(bindings)
+          && bindings.elements.length > 0 && bindings.elements.every(item => item.isTypeOnly))) return [];
+      } else if (!ts.isExportDeclaration(statement) || statement.isTypeOnly
+        || (statement.exportClause && ts.isNamedExports(statement.exportClause)
+          && statement.exportClause.elements.length > 0 && statement.exportClause.elements.every(item => item.isTypeOnly))) return [];
+      const specifier = statement.moduleSpecifier;
+      if (!specifier || !ts.isStringLiteral(specifier)) return [];
+      // The pinned TypeScript build preserves its program-level resolution, including project redirects.
+      const target = program.getResolvedModuleFromModuleSpecifier(specifier, file)?.resolvedModule;
+      return target && !target.isExternalLibraryImport && withinFixture(target.resolvedFileName)
+        ? [{ from: toRelative(file), to: relativePath(target.resolvedFileName), specifier: specifier.text }]
+        : [];
+    }));
     // SCIP may omit files with no statements. The compiler still examined them.
     const emptyPaths = sources.filter(file => file.statements.length === 0).map(toRelative);
     const examinedWithoutIndex = new Set(emptyPaths.map(file => path.resolve(fixture, file)));
@@ -166,7 +186,7 @@ if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Erro
     const indexedPaths = new Set(documents.map(file => path.resolve(fixture, file)));
     const incomplete = compilerErrors || incompleteReferences || config.fileNames.length === 0
       || config.fileNames.some(file => !indexedPaths.has(file) && !examinedWithoutIndex.has(file));
-    report(incomplete ? 'unresolved' : 'checked', documents, selectedPaths, emptyPaths, config.fileNames.filter(withinFixture).map(relativePath));
+    report(incomplete ? 'unresolved' : 'checked', documents, selectedPaths, emptyPaths, config.fileNames.filter(withinFixture).map(relativePath), imports);
   } catch {
     report('failed');
   }
@@ -303,6 +323,7 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
                   ...(project?.rootPaths && {
                     config: project.project.config,
                     sourcePaths: project.rootPaths,
+                    imports: project.imports,
                   }),
                 };
               }),
@@ -331,6 +352,7 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         examinedPaths: [],
         selectedPaths: null,
         rootPaths: null,
+        imports: [],
       }));
 
     const stage = await mkdtemp(join(tmpdir(), 'narys-scip-'));
@@ -425,9 +447,9 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
       const result = childResult.parse(
         await this.runIndexTool(tool, ['index', resolve(tool.source, project.config), output]),
       );
-      const { documents, emptyPaths, selectedPaths, rootPaths, status } = result;
+      const { documents, emptyPaths, selectedPaths, rootPaths, imports, status } = result;
       if (status === 'solution') {
-        return { project, coverage: null, examinedPaths: [], selectedPaths, rootPaths };
+        return { project, coverage: null, examinedPaths: [], selectedPaths, rootPaths, imports };
       }
       if (status === 'failed') return unavailableProject(project);
       const index =
@@ -444,6 +466,7 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         examinedPaths: [...documents, ...emptyPaths],
         selectedPaths,
         rootPaths,
+        imports,
       };
     } catch (error) {
       if (tool.signal.aborted) throw error;
@@ -494,6 +517,7 @@ function unavailableProject(project: Project): ProjectResult {
     examinedPaths: [],
     selectedPaths: null,
     rootPaths: null,
+    imports: [],
   };
 }
 

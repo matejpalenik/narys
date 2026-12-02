@@ -127,6 +127,18 @@ it.each([5, 6, 7, 8, 9, 11])(
             INSERT INTO repository_extraction (run_id, registry_digest, next_attempt_at, completed_at)
             VALUES ('run', ${'c'.repeat(64)}, 1, NULL), ('unaffected', ${'c'.repeat(64)}, 1, 2)
           `);
+          previous.db.run(sql`
+            INSERT INTO repository_extraction (run_id, registry_digest, next_attempt_at, scopes)
+            VALUES ('outside', ${'c'.repeat(64)}, 1, ${JSON.stringify([
+              {
+                id: 'legacy-scope',
+                status: 'running',
+                attempt: { attemptId: 'legacy-attempt' },
+                sessionId: 'legacy-provider-session',
+                turnId: 'legacy-provider-turn',
+              },
+            ])})
+          `);
         }
         const percent = previousMigration === 5 ? '%' : '%25';
         const literalPercent = previousMigration === 5 ? '%25' : '%2525';
@@ -185,8 +197,30 @@ it.each([5, 6, 7, 8, 9, 11])(
         }
         if (previousMigration === 11) {
           expect(
-            current.db.all(sql`SELECT run_id, completed_at FROM repository_extraction`),
-          ).toEqual([{ run_id: 'unaffected', completed_at: 2 }]);
+            current.db.all(sql`
+            SELECT run_id FROM repository_extraction WHERE completed_at IS NOT NULL ORDER BY run_id
+          `),
+          ).toEqual([{ run_id: 'outside' }, { run_id: 'unaffected' }]);
+          expect(
+            current.db.all(sql`
+            SELECT completed_at FROM repository_extraction WHERE run_id = 'unaffected'
+          `),
+          ).toEqual([{ completed_at: 2 }]);
+          expect(
+            current.db.all(sql`
+            SELECT run_id, json_extract(scopes, '$[0].status') AS status,
+              json_extract(scopes, '$[0].sessionId') AS session_id,
+              json_extract(scopes, '$[0].turnId') AS turn_id
+            FROM repository_extraction WHERE run_id != 'unaffected'
+          `),
+          ).toEqual([
+            {
+              run_id: 'outside',
+              status: 'unexamined',
+              session_id: 'legacy-provider-session',
+              turn_id: 'legacy-provider-turn',
+            },
+          ]);
         }
       } finally {
         current.close();

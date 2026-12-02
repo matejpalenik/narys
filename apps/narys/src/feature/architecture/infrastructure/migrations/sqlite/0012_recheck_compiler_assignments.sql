@@ -1,4 +1,21 @@
 -- Older indexes lack exact compiler root membership. Rebuild unpublished indexes at the same pin.
+-- Retain provider receipts for work already started, but quarantine those scopes.
+UPDATE repository_extraction
+SET scopes = (
+      SELECT json_group_array(json_set(scope.value, '$.status', 'unexamined',
+        '$.reason', 'compiler-assignment-recheck-required'))
+      FROM json_each(repository_extraction.scopes) AS scope
+    ),
+    lease_token = NULL, lease_expires_at = NULL,
+    completed_at = CAST(unixepoch() AS INTEGER) * 1000
+WHERE completed_at IS NULL
+  AND EXISTS (
+    SELECT 1 FROM json_each(repository_extraction.scopes) AS scope
+    WHERE json_type(scope.value, '$.attempt') = 'object'
+       OR json_type(scope.value, '$.sessionId') = 'text'
+       OR json_type(scope.value, '$.selectionOutcome') = 'object'
+  );
+--> statement-breakpoint
 UPDATE repository_analysis_run
 SET status = 'queued', index_digest = NULL, coverage = NULL,
     next_attempt_at = 0, lease_token = NULL, lease_expires_at = NULL

@@ -220,10 +220,14 @@ export class OntologyEvidenceChecker {
       return false;
     if (
       !ts.isVariableDeclarationList(receiver.parent) ||
-      (receiver.parent.flags & ts.NodeFlags.Const) === 0 ||
-      ts.isSourceFile(receiver.parent.parent.parent)
+      (receiver.parent.flags & ts.NodeFlags.Const) === 0
     )
       return false;
+    const enclosing = ts.findAncestor(
+      receiver,
+      (node) => ts.isFunctionLike(node) || ts.isModuleBlock(node),
+    );
+    if (!enclosing || !ts.isFunctionLike(enclosing)) return false;
     const owner = target.parent;
     if (!ts.isClassDeclaration(owner) || !ts.isIdentifier(target.name)) return false;
     const constructor = this.valueSymbol(

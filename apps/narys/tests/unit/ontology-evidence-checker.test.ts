@@ -89,26 +89,40 @@ describe('checked TypeScript call bindings', () => {
     ).toBeUndefined();
   });
 
-  it('withholds a method on a module-level instance that another module can mutate', () => {
-    const source = `import { AnalysisWorker } from './worker';
-export const worker = new AnalysisWorker();
-export function dispatch() { return ${invocation}; }`;
-    const proof = new OntologyEvidenceChecker(
-      new Map([
-        [callerPath, source],
-        [workerPath, worker],
-        ['src/configure.ts', "import { worker } from './dispatch'; worker.runDueWork = () => 2;"],
-      ]),
-    );
-    expect(
-      proof.binding(
-        span(callerPath, source, invocation),
-        span(workerPath, worker, declaration),
-        span(callerPath, source, 'worker.runDueWork'),
-        'worker.runDueWork',
-      ),
-    ).toBeUndefined();
-  });
+  it.each([
+    {
+      scope: 'module',
+      wrap: (source: string) => source,
+      configure: "import { worker } from './dispatch'; worker.runDueWork = () => 2;",
+    },
+    {
+      scope: 'namespace',
+      wrap: (source: string) => `export namespace Workers { ${source} }`,
+      configure: "import { Workers } from './dispatch'; Workers.worker.runDueWork = () => 2;",
+    },
+  ])(
+    'withholds a method on a $scope instance that another module can mutate',
+    ({ wrap, configure }) => {
+      const exported = wrap(`export const worker = new AnalysisWorker();
+export function dispatch() { return ${invocation}; }`);
+      const source = `import { AnalysisWorker } from './worker';\n${exported}`;
+      const proof = new OntologyEvidenceChecker(
+        new Map([
+          [callerPath, source],
+          [workerPath, worker],
+          ['src/configure.ts', configure],
+        ]),
+      );
+      expect(
+        proof.binding(
+          span(callerPath, source, invocation),
+          span(workerPath, worker, declaration),
+          span(callerPath, source, 'worker.runDueWork'),
+          'worker.runDueWork',
+        ),
+      ).toBeUndefined();
+    },
+  );
 
   it('requires a declared Next.js dependency before identifying an App Router handler', () => {
     const path = 'src/app/api/sample/route.ts';

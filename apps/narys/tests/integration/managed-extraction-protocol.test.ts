@@ -32,7 +32,9 @@ it('admits only a concrete cross-project binding of the selected ontology at the
   const root = fileURLToPath(new URL('../../../..', import.meta.url));
   const caller = 'packages/web/src/dispatcher.ts';
   const route = 'packages/web/src/app/route.ts';
-  const declaration = 'packages/jobs/src/queue.ts';
+  const declaration = 'packages/jobs/src/queue.native.ts';
+  const alternative = 'packages/jobs/src/queue.ts';
+  const specifier = '../../jobs/src/queue';
   const excluded = 'packages/jobs/src/queue.test.ts';
   const unrelated = 'packages/jobs/src/unrelated.ts';
   const disjoint = 'packages/web/internal/secret-fixture.ts';
@@ -44,8 +46,12 @@ it('admits only a concrete cross-project binding of the selected ontology at the
       "import { claimJob } from '../../jobs/src/queue';\nexport { type Other } from '../../jobs/src/unrelated';\nexport function dispatch(){ return claimJob(); }",
     ],
     [declaration, '// Job declaration\nexport function claimJob(){ return 1; }'],
+    [alternative, 'export function claimJob(){ return 2; }'],
     [disjoint, 'export const repositoryInternal = true;'],
-    ['packages/web/tsconfig.json', '{"include":["src"]}'],
+    [
+      'packages/web/tsconfig.json',
+      '{"compilerOptions":{"moduleSuffixes":[".native",""]},"include":["src"]}',
+    ],
     ['packages/web/tsconfig.internal.json', '{"include":["internal"]}'],
     ['packages/jobs/tsconfig.json', '{"include":["src"]}'],
     [excluded, '/** EXCLUDED_INDEX_DOCUMENT */'],
@@ -113,19 +119,31 @@ it('admits only a concrete cross-project binding of the selected ontology at the
       })),
       ...(
         [
-          ['packages/web', 'packages/web/tsconfig.json', [caller, route]],
-          ['packages/jobs', 'packages/jobs/tsconfig.json', [declaration, unrelated]],
+          [
+            'packages/web',
+            'packages/web/tsconfig.json',
+            [caller, route],
+            [{ from: caller, to: declaration, specifier }],
+          ],
+          [
+            'packages/jobs',
+            'packages/jobs/tsconfig.json',
+            [declaration, alternative, unrelated],
+            [],
+          ],
           [
             'packages/web/tsconfig.internal.json',
             'packages/web/tsconfig.internal.json',
             [disjoint],
+            [],
           ],
         ] as const
-      ).map(([project, config, sourcePaths]) => ({
+      ).map(([project, config, sourcePaths, imports]) => ({
         id: `typescript:${project}`,
         project,
         config,
         sourcePaths,
+        imports,
         status: 'checked',
         reason: null,
         index: rawIndex,
@@ -157,6 +175,7 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     if (!backend) throw new Error('Missing released backend ontology.');
     const selectRequest = await bundle.request(selectionAttempt);
     expect(selectRequest.scope.allowedPaths).toContain(declaration);
+    expect(selectRequest.scope.allowedPaths).not.toContain(alternative);
     expect(selectRequest.scope.allowedPaths).not.toContain(unrelated);
     expect(selectRequest.scope.allowedPaths).not.toContain(excluded);
     expect(selectRequest.scope.allowedPaths).not.toContain(disjoint);
@@ -170,7 +189,7 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     if (!scopedIndex) throw new Error('Missing scoped import index.');
     expect(JSON.parse(Buffer.from(scopedIndex).toString())).toMatchObject({
       commit,
-      links: [{ from: caller, to: declaration }],
+      links: [{ from: caller, to: declaration, specifier }],
     });
     const stageWithIndexes = async (indexes: ExtractionRequest['indexes']) => {
       const { requestDigest, ...request } = JSON.parse(
@@ -193,9 +212,9 @@ it('admits only a concrete cross-project binding of the selected ontology at the
       stageWithIndexes([{ path: 'inputs/project.scip', digest: rawIndex }]),
     ).rejects.toThrow('Unscoped extraction index');
     const outsideScope = await write({
-      version: 1,
+      version: 2,
       commit,
-      links: [{ from: caller, to: excluded }],
+      links: [{ from: caller, to: excluded, specifier }],
     });
     await expect(
       stageWithIndexes([{ path: 'inputs/project-imports.json', digest: outsideScope }]),
@@ -345,12 +364,41 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     expect(
       await check({
         ...fragment,
+        nodes: [...fragment.nodes, node('duplicate-binding', vocab.binding, 'invocation')],
+        unresolved: [
+          {
+            id: 'alternate-binding',
+            moduleId: 'backend',
+            ruleId: vocab.hasCallable,
+            predicateIri: vocab.hasCallable,
+            sourceId: 'duplicate-binding',
+            evidenceLinks: proof('implementation'),
+            reason: 'conflicting-evidence',
+            detail: 'The callable has conflicting evidence.',
+          },
+        ],
+      }),
+    ).toMatchObject({ complete: false, map: { relationships: [] } });
+    expect(
+      await check({
+        ...fragment,
         status: 'blocked',
         limitations: ['The scope was not examined.'],
         claims: [],
         nodes: [],
         evidence: [],
         coverage: [{ ...fragment.coverage[0], status: 'unexamined' }],
+      }),
+    ).toMatchObject({ complete: false, unexamined: true, map: { relationships: [] } });
+    expect(
+      await check({
+        ...fragment,
+        status: 'blocked',
+        limitations: ['The scope was not examined.'],
+        claims: [],
+        nodes: [],
+        evidence: [],
+        coverage: [],
       }),
     ).toMatchObject({ complete: false, unexamined: true, map: { relationships: [] } });
     const gap = {

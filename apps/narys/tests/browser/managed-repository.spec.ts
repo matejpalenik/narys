@@ -186,6 +186,12 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   ).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('first-map-relationship-evidence.png') });
   await page.getByRole('button', { name: 'Close inspector' }).click();
+  await page.getByRole('button', { name: 'Inspect Claim the next job' }).click();
+  await page.getByRole('button', { name: /inspect source at/i }).click();
+  await expect(
+    page.getByText('runDueWork() { return this.jobs.claim(); }', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Close inspector' }).click();
 
   await page.getByRole('button', { name: 'Workspaces' }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Workspaces' })).toBeFocused();

@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import ts from 'typescript';
 import Ajv2020 from 'ajv/dist/2020';
 import { z } from 'zod';
 import { GitTreePath } from '../../domain/git-tree-path';
@@ -30,6 +29,8 @@ const selectedModulesSchema = z.object({
   decisions: z.array(z.object({ status: z.string(), module: z.object({ id: z.string() }) })),
 });
 const artifactPointer = z.object({ path: z.string(), digest: digestSchema });
+const compilerImport = z.strictObject({ from: z.string(), to: z.string(), specifier: z.string() });
+
 const manifestSchema = z.object({
   version: z.union([z.literal(1), z.literal(2)]),
   run: z.unknown(),
@@ -43,15 +44,17 @@ const manifestSchema = z.object({
       index: digestSchema.nullable(),
       sourcePaths: z.array(z.string()).optional(),
       config: z.string().optional(),
+      imports: z.array(compilerImport).optional(),
     }),
   ),
 });
 const scopedIndexPath = 'inputs/project-imports.json';
 const scopedIndexSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(2),
   commit: z.string(),
-  links: z.array(z.strictObject({ from: z.string(), to: z.string() })),
+  links: z.array(compilerImport),
 });
+export type ScopedCompilerImport = z.infer<typeof compilerImport>;
 const scopeLimit = 64;
 const fileLimit = 72;
 const bytesLimit = 400_000;
@@ -200,6 +203,7 @@ export class ExtractionBundle {
         item.index &&
         data.version === 2 &&
         item.sourcePaths?.length &&
+        item.imports &&
         item.config &&
         safePath(item.config),
       );
@@ -290,12 +294,19 @@ export class ExtractionBundle {
     const data = indexed.index ? await this.manifest(indexed, indexed.index) : undefined;
     const projects =
       data?.version === 2
-        ? data.scopes.filter((item) => item.index && item.sourcePaths && item.config)
+        ? data.scopes.filter(
+            (item) => item.index && item.sourcePaths && item.config && item.imports,
+          )
         : [];
     const project = projects.find(
       (item) => this.scopeId(item.id) === scope.id && item.index === scope.index,
     );
-    if (!project?.sourcePaths || !project.config || dirname(project.config) !== scope.root)
+    if (
+      !project?.sourcePaths ||
+      !project.config ||
+      !project.imports ||
+      dirname(project.config) !== scope.root
+    )
       throw new Error('Assigned compiler project membership is unavailable.');
     const candidates = new Set(
       entries.flatMap((entry) => {
@@ -325,10 +336,12 @@ export class ExtractionBundle {
     const allowed = new Set<string>();
     let total = 0;
     let position = 0;
-    const host = {
-      fileExists: (path: string) => candidates.has(path.slice(1)),
-      readFile: () => undefined,
-    };
+    const importsByPath = new Map<string, ScopedCompilerImport[]>();
+    for (const link of project.imports) {
+      const links = importsByPath.get(link.from) ?? [];
+      links.push(link);
+      importsByPath.set(link.from, links);
+    }
     while (allowed.size < fileLimit && total < bytesLimit) {
       signal.throwIfAborted();
       const path = dependencies.shift() ?? local[position++];
@@ -342,19 +355,12 @@ export class ExtractionBundle {
       if (!file || file.length + total > bytesLimit || file.includes(0)) continue;
       allowed.add(path);
       total += file.length;
-      for (const specifier of this.relativeImports(path, file)) {
-        const resolved = ts.resolveModuleName(
-          specifier,
-          `/${path}`,
-          { moduleResolution: ts.ModuleResolutionKind.Node10 },
-          host,
-        ).resolvedModule;
-        const target = resolved?.resolvedFileName.slice(1);
-        if (!target || !candidates.has(target)) continue;
-        links.push({ from: path, to: target });
-        if (supported.has(target) && !scoped.has(target)) {
-          scoped.add(target);
-          dependencies.push(target);
+      for (const link of importsByPath.get(path) ?? []) {
+        if (!candidates.has(link.to)) continue;
+        links.push(link);
+        if (supported.has(link.to) && !scoped.has(link.to)) {
+          scoped.add(link.to);
+          dependencies.push(link.to);
         }
       }
     }
@@ -378,7 +384,7 @@ export class ExtractionBundle {
             digest: await this.deps.artifacts.write(
               Buffer.from(
                 canonicalExtractionJson({
-                  version: 1,
+                  version: 2,
                   commit: indexed.run.source.commit,
                   links: scopedLinks,
                 }),
@@ -432,42 +438,6 @@ export class ExtractionBundle {
     };
   }
 
-  private relativeImports(path: string, file: Uint8Array): readonly string[] {
-    if (!/\.[cm]?tsx?$/.test(path)) return [];
-    const source = ts.createSourceFile(
-      path,
-      new TextDecoder().decode(file),
-      ts.ScriptTarget.Latest,
-    );
-    return source.statements.flatMap((statement) => {
-      if (ts.isImportDeclaration(statement)) {
-        const clause = statement.importClause;
-        const bindings = clause?.namedBindings;
-        if (
-          clause?.isTypeOnly ||
-          (!clause?.name &&
-            bindings &&
-            ts.isNamedImports(bindings) &&
-            bindings.elements.length > 0 &&
-            bindings.elements.every((item) => item.isTypeOnly))
-        )
-          return [];
-      } else if (
-        !ts.isExportDeclaration(statement) ||
-        statement.isTypeOnly ||
-        (statement.exportClause &&
-          ts.isNamedExports(statement.exportClause) &&
-          statement.exportClause.elements.length > 0 &&
-          statement.exportClause.elements.every((item) => item.isTypeOnly))
-      )
-        return [];
-      const target = statement.moduleSpecifier;
-      return target && ts.isStringLiteral(target) && /^\.\.?\//.test(target.text)
-        ? [target.text]
-        : [];
-    });
-  }
-
   private isSource(path: string): boolean {
     return /\.(?:[cm]?ts|tsx|sql)$/.test(path) && !path.endsWith('.d.ts');
   }
@@ -512,18 +482,12 @@ export class ExtractionBundle {
     const inventory = request.source.snapshotDigest as ArtifactDigest;
     await this.deps.source.readInventory(attempt.run, inventory, signal);
     const result = new Map(this.trusted);
-    const allowed = new Set(request.scope.allowedPaths);
-    for (const index of request.indexes) {
-      if (index.path !== scopedIndexPath) throw new Error('Unscoped extraction index.');
-      const bytes = await this.deps.artifacts.read(index.digest as ArtifactDigest);
-      const scoped = scopedIndexSchema.parse(JSON.parse(new TextDecoder().decode(bytes)));
-      if (
-        scoped.commit !== request.source.revision ||
-        scoped.links.some(({ from, to }) => !allowed.has(from) || !allowed.has(to))
-      )
-        throw new Error('Import index contains evidence outside this task.');
-      result.set(`/workspace/${scopedIndexPath}`, bytes);
-    }
+    await this.compilerImports(request);
+    for (const index of request.indexes)
+      result.set(
+        `/workspace/${index.path}`,
+        await this.deps.artifacts.read(index.digest as ArtifactDigest),
+      );
     result.set('/workspace/inputs/request.json', await this.deps.artifacts.read(attempt.request));
     result.set(
       '/workspace/inputs/inventory.json',
@@ -554,6 +518,21 @@ export class ExtractionBundle {
       result.set(`/workspace/inputs/source/${path}`, bytes);
     }
     return result;
+  }
+
+  /** Exposes only compiler-resolved imports whose endpoints are in the bounded request. */
+  async compilerImports(request: ExtractionRequest): Promise<readonly ScopedCompilerImport[]> {
+    const allowed = new Set(request.scope.allowedPaths);
+    if (request.indexes.length !== 1 || request.indexes[0]?.path !== scopedIndexPath)
+      throw new Error('Unscoped extraction index.');
+    const bytes = await this.deps.artifacts.read(request.indexes[0].digest as ArtifactDigest);
+    const scoped = scopedIndexSchema.parse(JSON.parse(new TextDecoder().decode(bytes)));
+    if (
+      scoped.commit !== request.source.revision ||
+      scoped.links.some(({ from, to }) => !allowed.has(from) || !allowed.has(to))
+    )
+      throw new Error('Import index contains evidence outside this task.');
+    return scoped.links;
   }
 
   /** Reads a trusted pinned blob only when the request allows its exact path. */

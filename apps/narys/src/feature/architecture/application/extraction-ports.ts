@@ -34,6 +34,16 @@ export type ManagedOutcome =
   | { readonly kind: 'completed'; readonly artifact: ArtifactDigest }
   | { readonly kind: 'failed'; readonly retryable: boolean; readonly reasonCode: string };
 
+/** Marks a provider transport condition that permits resuming the same task attempt. */
+export class ManagedServiceUnavailable extends Error {
+  constructor(
+    readonly retryDelayMs: number,
+    cause?: unknown,
+  ) {
+    super('Managed extraction service is temporarily unavailable.', { cause });
+  }
+}
+
 /** Owns the managed session lifecycle without leaking provider types. */
 export interface ManagedExtractionPort {
   /** Finds or creates an input-free session for this attempt's opaque metadata key. */
@@ -64,6 +74,7 @@ export interface ExtractionScope extends ExtractionCoverage {
   readonly deadline: number;
   /** Earliest next advance after transport backoff. */
   readonly retryAt?: number;
+  readonly transportFailures?: number;
   /** Number of replacement turns reserved for this scope. */
   readonly recoveryAttempts?: number;
   readonly attempt: TaskAttempt | null;

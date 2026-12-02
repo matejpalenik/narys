@@ -23,8 +23,10 @@ export function firstMapFixture(input: {
     turnId: null,
     records: null,
   } as const;
+  const sharedScope = { ...scope, id: 'shared-scope', label: 'Shared worker code' };
   const scopes = [
     scope,
+    sharedScope,
     {
       ...scope,
       id: 'failed-scope',
@@ -45,7 +47,7 @@ export function firstMapFixture(input: {
       id: 'claim-work',
       name: 'Claim the next job',
       kind: 'method',
-      scopeId: scope.id,
+      scopeId: sharedScope.id,
       evidenceClaimId: 'implementation',
     },
   ] as const;
@@ -65,13 +67,13 @@ export function firstMapFixture(input: {
     { id: 'call', title: 'Calls', path: 'src/dispatch.ts', excerpt: 'return worker.runDueWork();' },
   ].map((item) => ({
     id: item.id,
-    scopeId: scope.id,
+    scopeId: item.id === 'implementation' ? sharedScope.id : scope.id,
     title: item.title,
     description: 'Checked source at the pinned revision.',
     status: 'supported' as const,
     evidence: {
       workspaceId: input.workspaceId,
-      scopeId: scope.id,
+      scopeId: item.id === 'implementation' ? sharedScope.id : scope.id,
       claimId: item.id,
       revision: input.commit,
       path: item.path,
@@ -100,6 +102,7 @@ export function firstMapFixture(input: {
     scopes: [
       { id: 'root', label: 'Repository', parentId: null },
       { id: scope.id, label: scope.label, parentId: 'root' },
+      { id: sharedScope.id, label: sharedScope.label, parentId: 'root' },
     ],
     elements: elements.map((element) => ({ ...element, responsibility: element.name })),
     relationships: [

@@ -1,4 +1,4 @@
-import { extractionOutputPath } from './extraction-ports';
+import { extractionOutputPath, ManagedServiceUnavailable } from './extraction-ports';
 import type {
   ExtractionArtifacts,
   ExtractionLease,
@@ -233,23 +233,19 @@ export class RepositoryExtraction {
     signal: AbortSignal,
   ): Promise<ExtractionScope> {
     try {
-      return await this.advanceAttempt(lease, scope, now, signal);
+      const result = await this.advanceAttempt(lease, scope, now, signal);
+      return result.transportFailures ? { ...result, transportFailures: 0 } : result;
     } catch (error) {
-      if (!this.serviceUnavailable(error)) throw error;
-      return { ...scope, deadline: 0, retryAt: now + 5_000 };
+      if (!(error instanceof ManagedServiceUnavailable)) throw error;
+      const failures = (scope.transportFailures ?? 0) + 1;
+      const backoff = Math.min(300_000, 5_000 * 2 ** Math.min(failures - 1, 6));
+      return {
+        ...scope,
+        deadline: 0,
+        transportFailures: failures,
+        retryAt: now + Math.max(backoff, error.retryDelayMs),
+      };
     }
-  }
-
-  private serviceUnavailable(error: unknown, inspectCause = true): boolean {
-    if (typeof error !== 'object' || error === null) return false;
-    if (inspectCause && 'cause' in error && this.serviceUnavailable(error.cause, false))
-      return true;
-    if ('status' in error && typeof error.status === 'number')
-      return error.status === 408 || error.status === 429 || error.status >= 500;
-    return (
-      'name' in error &&
-      (error.name === 'APIConnectionError' || error.name === 'APIConnectionTimeoutError')
-    );
   }
 
   private async advanceAttempt(
@@ -269,7 +265,7 @@ export class RepositoryExtraction {
         deadline: now + 900_000,
       };
     }
-    if (scope.deadline === 0) return { ...scope, deadline: now + 900_000, retryAt: 0 };
+    if (scope.deadline === 0) scope = { ...scope, deadline: now + 900_000, retryAt: 0 };
     if (!attempt)
       return {
         ...scope,

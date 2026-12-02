@@ -1,7 +1,10 @@
 import { expect, it } from 'vitest';
 import OpenAI from 'openai';
 import { ManagedCodexAdapter } from '../../src/feature/architecture/infrastructure/inference/managed-codex-adapter';
-import type { TaskAttempt } from '../../src/feature/architecture/application/extraction-ports';
+import {
+  ManagedServiceUnavailable,
+  type TaskAttempt,
+} from '../../src/feature/architecture/application/extraction-ports';
 
 const attempt = {
   attemptId: 'attempt-a',
@@ -10,6 +13,32 @@ const attempt = {
   mode: 'select',
 } as TaskAttempt;
 const signal = new AbortController().signal;
+
+it('normalizes SDK transport failures and observes HTTP retry delays', async () => {
+  const reserve = (fetch: typeof globalThis.fetch) =>
+    new ManagedCodexAdapter(
+      new OpenAI({ apiKey: 'fixture', maxRetries: 0, fetch }),
+      { model: 'gpt-6-luna', spendLimitCents: 25 },
+      {
+        authorizeSource: () => Promise.reject(new Error('Unexpected authorization')),
+        bundle: () => Promise.reject(new Error('Unexpected upload')),
+        write: () => Promise.reject(new Error('Unexpected artifact write')),
+      },
+    ).reserve(attempt, signal);
+  await expect(reserve(() => Promise.reject(new Error('Disconnected')))).rejects.toBeInstanceOf(
+    ManagedServiceUnavailable,
+  );
+  await expect(
+    reserve(() =>
+      Promise.resolve(
+        Response.json(
+          { error: { message: 'Unavailable' } },
+          { status: 503, headers: { 'Retry-After': '37' } },
+        ),
+      ),
+    ),
+  ).rejects.toMatchObject({ retryDelayMs: 37000 });
+});
 
 it('recovers the recorded root turn without submitting again and reads its artifact only', async () => {
   const requests: string[] = [];

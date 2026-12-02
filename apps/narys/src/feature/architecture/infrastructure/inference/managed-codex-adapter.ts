@@ -1,5 +1,8 @@
-import type OpenAI from 'openai';
-import { extractionOutputPath } from '../../application/extraction-ports';
+import OpenAI from 'openai';
+import {
+  extractionOutputPath,
+  ManagedServiceUnavailable,
+} from '../../application/extraction-ports';
 import type {
   ExtractionArtifacts,
   ManagedExtractionPort,
@@ -25,7 +28,11 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
   ) {}
 
   /** Reuses an existing reservation by caller-owned metadata, leaving input to a later step. */
-  async reserve(attempt: TaskAttempt, signal: AbortSignal): Promise<string> {
+  reserve(attempt: TaskAttempt, signal: AbortSignal): Promise<string> {
+    return this.providerCall(() => this.reserveSession(attempt, signal));
+  }
+
+  private async reserveSession(attempt: TaskAttempt, signal: AbortSignal): Promise<string> {
     const sessions = this.client.beta.agents.sessions;
     const metadata = { narys_extraction_attempt: attempt.attemptId };
     for await (const session of sessions.list({ metadata, order: 'asc' }, { signal })) {
@@ -52,7 +59,11 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
   }
 
   /** Reconciles the selected session before staging source and retries with the same submission key. */
-  async start({
+  start(input: Parameters<ManagedExtractionPort['start']>[0]): Promise<ManagedTurn | undefined> {
+    return this.providerCall(() => this.startTurn(input));
+  }
+
+  private async startTurn({
     attempt,
     sessionId,
     signal,
@@ -144,7 +155,11 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
   }
 
   /** Reads the immutable expected artifact only from the selected completed root turn. */
-  async observe(turn: ManagedTurn, signal: AbortSignal): Promise<ManagedOutcome> {
+  observe(turn: ManagedTurn, signal: AbortSignal): Promise<ManagedOutcome> {
+    return this.providerCall(() => this.observeTurn(turn, signal));
+  }
+
+  private async observeTurn(turn: ManagedTurn, signal: AbortSignal): Promise<ManagedOutcome> {
     const sessions = this.client.beta.agents.sessions;
     const saved = await sessions.turns.retrieve(
       turn.turnId,
@@ -179,6 +194,37 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
     if (bytes.length > maximumArtifactBytes)
       return { kind: 'failed', retryable: false, reasonCode: 'artifact-too-large' };
     return { kind: 'completed', artifact: await this.artifacts.write(bytes) };
+  }
+
+  private async providerCall<T>(call: () => Promise<T>): Promise<T> {
+    try {
+      return await call();
+    } catch (error) {
+      const failure =
+        error instanceof Error && error.cause instanceof OpenAI.APIError ? error.cause : error;
+      if (failure instanceof OpenAI.APIConnectionError)
+        throw new ManagedServiceUnavailable(0, error);
+      if (
+        failure instanceof OpenAI.APIError &&
+        failure.status !== undefined &&
+        (failure.status === 408 || failure.status === 429 || failure.status >= 500)
+      ) {
+        const headers: unknown = failure.headers;
+        const header = headers instanceof Headers ? headers.get('retry-after') : null;
+        const seconds = Number(header);
+        const delay =
+          header === null
+            ? 0
+            : Number.isFinite(seconds)
+              ? Math.max(0, seconds * 1000)
+              : Math.max(0, (Date.parse(header) || Date.now()) - Date.now());
+        throw new ManagedServiceUnavailable(
+          Math.max(delay, failure.code === 'insufficient_quota' ? 300_000 : 0),
+          error,
+        );
+      }
+      throw error;
+    }
   }
 
   private stagingPending(error: unknown): boolean {

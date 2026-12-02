@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { ManagedServiceUnavailable } from '../../src/feature/architecture/application/extraction-ports';
 import type {
   ExtractionProtocol,
   ExtractionScope,
@@ -118,7 +119,7 @@ describe('hosted first-map recovery', () => {
   it('resumes the same attempt after a transient outage outlasts the active-turn deadline', async () => {
     const reserve = vi
       .fn<ManagedExtractionPort['reserve']>()
-      .mockRejectedValueOnce(Object.assign(new Error('Unavailable'), { status: 503 }))
+      .mockRejectedValueOnce(new ManagedServiceUnavailable(0))
       .mockResolvedValue('recovered-session');
     const local = fixture(
       {

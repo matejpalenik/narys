@@ -12,6 +12,9 @@ import {
   type GitHubUserAccess,
 } from '../../src/feature/architecture/application/workspace-access';
 import { WorkspaceCommands } from '../../src/feature/architecture/application/workspace-commands';
+import type { ExtractionScope } from '../../src/feature/architecture/application/extraction-ports';
+import type { StartingMap } from '../../src/feature/architecture/domain/observations';
+import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
 import { WorkspaceQueries } from '../../src/feature/architecture/application/workspace-queries';
 import {
   RepositoryAnalysis,
@@ -32,6 +35,8 @@ import {
   architectureWorkspace,
   repositoryAnalysisRun,
   repositoryInventoryEntry,
+  repositoryMapPublication,
+  repositoryExtraction,
   workspaceGrant,
 } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/migrations/migrate-sqlite';
@@ -371,6 +376,167 @@ it('pins repository and branch before the browser closes and resumes into exact 
     expect(guardedRead).toHaveBeenCalledOnce();
     guardedRead.mockRestore();
     db.insert(workspaceGrant).values(grant).run();
+
+    const extraction = new SqliteExtractionStore(db);
+    const lease = extraction.lease(Date.now(), registryDigest, workspaceId);
+    if (!lease) throw new Error('Expected to lease the sealed initial revision.');
+    const scope = {
+      id: 'checked-scope',
+      label: 'Application',
+      root: 'app',
+      phase: AnalysisPhase.Verification,
+      status: AnalysisScopeStatus.Checked,
+      reason: null,
+      index: null,
+      deadline: 0,
+      attempt: null,
+      sessionId: null,
+      turnId: null,
+      records: null,
+    } satisfies ExtractionScope;
+    const gaps = [
+      scope,
+      {
+        ...scope,
+        id: 'failed-scope',
+        label: 'Worker',
+        status: AnalysisScopeStatus.Failed,
+        reason: 'managed-turn-failed',
+      },
+    ];
+    const evidence = {
+      workspaceId,
+      scopeId: scope.id,
+      claimId: 'claim-checked',
+      revision: pinned,
+      path: 'app/index.ts',
+      startLine: 1,
+      endLine: 1,
+      excerpt: 'dispatch()',
+      url: `https://github.com/example/private/blob/${pinned}/app/index.ts#L1-L1`,
+    };
+    const map: StartingMap = {
+      workspaceId,
+      repositoryId,
+      commit: pinned,
+      path: '.',
+      scopes: [
+        { id: 'root', label: 'Repository', parentId: null },
+        { id: scope.id, label: scope.label, parentId: 'root' },
+      ],
+      elements: [
+        {
+          id: 'dispatch',
+          scopeId: scope.id,
+          name: 'dispatch',
+          responsibility: 'Dispatch work',
+          evidenceClaimId: evidence.claimId,
+        },
+      ],
+      relationships: [],
+      observations: [
+        {
+          id: evidence.claimId,
+          scopeId: scope.id,
+          title: 'Dispatch work',
+          description: 'Checked source invocation',
+          status: 'supported',
+          evidence,
+        },
+      ],
+    };
+    expect(
+      extraction.publish({ ...lease, fence: 'stale' }, gaps, map, indexDigest, registryDigest),
+    ).toBe(false);
+    expect(
+      extraction.publish(
+        lease,
+        [...gaps, { ...scope, id: 'pending', status: AnalysisScopeStatus.Running }],
+        map,
+        indexDigest,
+        registryDigest,
+      ),
+    ).toBe(false);
+    expect(
+      extraction.publish(lease, gaps, { ...map, commit: head }, indexDigest, registryDigest),
+    ).toBe(false);
+    db.run(sql`CREATE TRIGGER interrupt_first_map BEFORE UPDATE OF publication_id ON repository_extraction
+      BEGIN SELECT RAISE(ABORT, 'interrupted first map'); END`);
+    expect(() => extraction.publish(lease, gaps, map, indexDigest, registryDigest)).toThrow(
+      'interrupted first map',
+    );
+    expect(db.select().from(repositoryMapPublication).all()).toEqual([]);
+    expect(db.select().from(architectureWorkspace).get()?.currentRevision).toBeNull();
+    db.run(sql`DROP TRIGGER interrupt_first_map`);
+    expect(extraction.publish(lease, gaps, map, indexDigest, registryDigest)).toBe(true);
+    expect(extraction.publish(lease, gaps, map, indexDigest, registryDigest)).toBe(false);
+    const publication = db.select().from(repositoryMapPublication).get();
+    if (!publication) throw new Error('Expected one published map.');
+    await expect(queries.read(files)).resolves.toMatchObject({
+      repositoryAnalysis: {
+        filesReady: true,
+        firstMap: { status: 'partial', publicationId: publication.id },
+      },
+    });
+    const components = {
+      kind: 'components',
+      publicationId: publication.id,
+      commit: pinned,
+      scopeId: scope.id,
+    } as const;
+    await expect(queries.read({ ...files, query: components })).resolves.toMatchObject({
+      kind: 'workspace',
+      map: { status: 'published', elements: [{ id: 'dispatch' }] },
+    });
+    const inspection = {
+      kind: 'observation',
+      context: { kind: 'map', commit: pinned, publicationId: publication.id },
+      scopeId: scope.id,
+      target: { kind: 'change', id: evidence.claimId },
+    } as const;
+    await expect(queries.read({ ...files, query: inspection })).resolves.toMatchObject({
+      observation: { evidence: { path: evidence.path, revision: pinned } },
+    });
+    await expect(
+      queries.read({ ...files, query: { ...components, commit: head } }),
+    ).resolves.toEqual({ kind: 'denied' });
+    await expect(
+      queries.read({
+        ...files,
+        query: {
+          ...inspection,
+          context: { ...inspection.context, publicationId: 'unrelated-publication' },
+        },
+      }),
+    ).resolves.toEqual({ kind: 'denied' });
+    verify.mockResolvedValueOnce('denied');
+    await expect(queries.read({ ...files, query: inspection })).resolves.toEqual({
+      kind: 'denied',
+    });
+
+    // Reuse the sealed inventory and reset only publication state to exercise zero admitted claims.
+    db.update(architectureWorkspace).set({ currentRevision: null }).run();
+    db.delete(repositoryExtraction).run();
+    db.delete(repositoryMapPublication).run();
+    const empty = extraction.lease(Date.now(), registryDigest, workspaceId);
+    if (!empty) throw new Error('Expected a new fixture lease.');
+    expect(extraction.publish(empty, gaps, null, indexDigest, registryDigest)).toBe(true);
+    await expect(queries.read(files)).resolves.toMatchObject({
+      map: { status: 'unavailable' },
+      repositoryAnalysis: {
+        filesReady: true,
+        firstMap: { status: 'unavailable', publicationId: null },
+      },
+      files: {
+        entries: [
+          { path: 'app' },
+          { path: 'link' },
+          { path: 'submodule' },
+          { path: 'utility.py' },
+          { path: longSegments[0] },
+        ],
+      },
+    });
 
     verify.mockImplementationOnce(() => {
       db.delete(workspaceGrant).run();

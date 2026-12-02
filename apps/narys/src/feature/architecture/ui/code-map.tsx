@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   ChevronRight,
   ExternalLink,
@@ -33,11 +33,18 @@ interface FileTreeProps {
 export function CodeMap({
   analysis,
   readFiles,
+  components,
 }: {
   readonly analysis?: RepositoryAnalysisView | undefined;
   readonly readFiles: ReadRepositoryFiles;
+  readonly components?: ReactNode;
 }) {
   const [visible, setVisible] = useState(true);
+  const [view, setView] = useState<'files' | 'components'>(
+    components === undefined ? 'files' : 'components',
+  );
+  const reachable = components !== undefined;
+  const selected = reachable ? view : 'files';
   const [search, setSearch] = useState('');
   return (
     <nav className="repository-code-map" aria-label="Code map" data-open={visible || undefined}>
@@ -58,7 +65,14 @@ export function CodeMap({
       </Button>
       <div hidden={!visible} className="repository-code-map-content">
         <div className="repository-code-map-views" role="group" aria-label="Code map view">
-          <Button type="button" variant="ghost" size="sm" disabled>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={!reachable}
+            aria-pressed={selected === 'components'}
+            onClick={() => setView('components')}
+          >
             Components
           </Button>
           <Button
@@ -66,12 +80,14 @@ export function CodeMap({
             variant="ghost"
             size="sm"
             disabled={!analysis?.filesReady}
-            aria-pressed={Boolean(analysis?.filesReady)}
+            aria-pressed={selected === 'files' && Boolean(analysis?.filesReady)}
+            onClick={() => setView('files')}
           >
             Files
           </Button>
         </div>
-        {analysis?.filesReady && (
+        {selected === 'components' && components}
+        {selected === 'files' && analysis?.filesReady && (
           <>
             <label className="sr-only" htmlFor="repository-file-search">
               Filter by file path

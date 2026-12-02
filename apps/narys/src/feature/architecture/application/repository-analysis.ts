@@ -1,5 +1,15 @@
+import { extractionOutputPath } from './extraction-ports';
+import type {
+  ExtractionArtifacts,
+  ExtractionLease,
+  ExtractionProtocol,
+  ExtractionScope,
+  ExtractionStore,
+  ManagedExtractionPort,
+} from './extraction-ports';
 import {
   AnalysisPhase,
+  AnalysisScopeStatus,
   type ProjectIndexCoverage,
   type TrackedRepositoryEntry,
 } from '../domain/repository-analysis';
@@ -9,33 +19,18 @@ import {
   type WorkerRunResult,
   analysisAttemptTimeoutMs,
 } from './analysis-worker';
-import type { SourceCodeRepositoryDescriptor } from './repository-reader';
 
-/** Identifies exact bytes in the worker-owned artifact store. */
-export type ArtifactDigest = string & { readonly artifactDigest: unique symbol };
-
-/** Identifies a branch's accepted source independently of its moving head. */
-export interface PinnedSourceCodeRepository {
-  readonly sourceCodeRepository: SourceCodeRepositoryDescriptor;
-  readonly branch: string;
-  readonly commit: string;
-}
-
-/** Identifies a durable analysis run at one workspace revision. */
-export interface AnalysisRunReference {
-  readonly workspaceId: string;
-  readonly runId: string;
-  readonly source: PinnedSourceCodeRepository;
-}
-
-/** Describes the immutable inventory and any available index at that commit. */
-export interface IndexedRevision {
-  readonly run: AnalysisRunReference;
-  readonly inventory: ArtifactDigest;
-  readonly index: ArtifactDigest | null;
-  readonly registry: ArtifactDigest;
-  readonly projectScopeIds: readonly string[];
-}
+export type {
+  AnalysisRunReference,
+  ArtifactDigest,
+  IndexedRevision,
+  PinnedSourceCodeRepository,
+} from './repository-analysis-contract';
+import type {
+  AnalysisRunReference,
+  ArtifactDigest,
+  IndexedRevision,
+} from './repository-analysis-contract';
 
 /** Records the coverage and verified index manifest for a single indexing run. */
 export interface RepositoryIndexResult {
@@ -152,5 +147,141 @@ export class RepositoryInventory {
       )
         throw new Error('Invalid tracked repository inventory.');
     }
+  }
+}
+
+/** Advances the first-map plan while each managed turn runs independently of the worker lease. */
+export class RepositoryExtraction {
+  constructor(
+    private readonly deps: {
+      readonly store: ExtractionStore;
+      readonly remote: ManagedExtractionPort;
+      readonly protocol: ExtractionProtocol;
+      readonly artifacts: ExtractionArtifacts;
+      readonly registry: ArtifactDigest;
+    },
+  ) {}
+
+  /** Claims one due revision, advances a scope, and releases the lease between remote polls. */
+  async runDueWork(input: RunDueAnalysis): Promise<WorkerRunResult> {
+    const lease = this.deps.store.lease(input.now, this.deps.registry, input.workspaceId);
+    if (!lease) return { kind: WorkerRunKind.idle };
+    const signal = AbortSignal.any([input.signal, AbortSignal.timeout(analysisAttemptTimeoutMs)]);
+    try {
+      if (lease.scopes === null) {
+        const scopes = await this.deps.protocol.plan(lease.indexed, signal).catch(() => {
+          input.signal.throwIfAborted();
+          return [
+            {
+              id: 'repository-plan',
+              label: 'Repository',
+              root: '.',
+              index: null,
+              deadline: 0,
+              phase: AnalysisPhase.Selection,
+              status: AnalysisScopeStatus.Failed,
+              reason: 'scope-planning-failed',
+              attempt: null,
+              records: null,
+              sessionId: null,
+              turnId: null,
+            },
+          ] satisfies readonly ExtractionScope[];
+        });
+        this.deps.store.save(lease, scopes, input.now);
+      } else {
+        const scope = lease.scopes.find(
+          (item) =>
+            item.status === AnalysisScopeStatus.Queued ||
+            item.status === AnalysisScopeStatus.Running,
+        );
+        if (scope) {
+          const updated = await this.advance(lease, scope, signal);
+          const next = [...lease.scopes.filter((item) => item.id !== scope.id), updated];
+          this.deps.store.save(lease, next, updated === scope ? input.now + 2_500 : input.now);
+        } else {
+          const map = await this.deps.protocol.compose(lease.indexed, lease.scopes);
+          const graph = await this.deps.artifacts.write(
+            new TextEncoder().encode(JSON.stringify(map)),
+          );
+          const coverage = await this.deps.artifacts.write(
+            new TextEncoder().encode(JSON.stringify(lease.scopes)),
+          );
+          signal.throwIfAborted();
+          this.deps.store.publish(lease, lease.scopes, map, graph, coverage);
+        }
+      }
+    } catch (error) {
+      this.deps.store.save(lease, lease.scopes, input.now + 5_000);
+      if (input.signal.aborted) input.signal.throwIfAborted();
+      if (lease.scopes === null) throw error;
+    }
+    return { kind: WorkerRunKind.processed };
+  }
+
+  private async advance(
+    lease: ExtractionLease,
+    scope: ExtractionScope,
+    signal: AbortSignal,
+  ): Promise<ExtractionScope> {
+    const { indexed } = lease;
+    const { attempt, sessionId, turnId } = scope;
+    if (scope.deadline !== 0 && Date.now() >= scope.deadline)
+      return this.failed(scope, 'scope-deadline');
+    if (scope.status === AnalysisScopeStatus.Queued) {
+      return {
+        ...scope,
+        status: AnalysisScopeStatus.Running,
+        phase: AnalysisPhase.Selection,
+        deadline: Date.now() + 900_000,
+      };
+    }
+    if (!attempt)
+      return { ...scope, attempt: await this.deps.protocol.prepare(indexed, scope, null, signal) };
+    if (!sessionId) return { ...scope, sessionId: await this.deps.remote.reserve(attempt, signal) };
+    if (!turnId) {
+      const turn = await this.deps.remote.start({ attempt, sessionId, signal });
+      if (turn && turn.sessionId !== sessionId) return this.failed(scope, 'turn-mismatch');
+      return turn ? { ...scope, turnId: turn.turnId } : scope;
+    }
+    const turn = { sessionId, turnId, artifactPath: extractionOutputPath(attempt) };
+    const outcome = await this.deps.remote.observe(turn, signal);
+    if (outcome.kind === 'waiting') return scope;
+    if (outcome.kind === 'failed') return this.failed(scope, outcome.reasonCode);
+    const candidate = { indexed, attempt, turn, artifact: outcome.artifact };
+    if (attempt.mode === 'select') {
+      if (!(await this.deps.protocol.acceptSelection(candidate, signal)))
+        return this.failed(scope, 'selection-rejected');
+      const next = await this.deps.protocol.prepare(indexed, scope, outcome.artifact, signal);
+      return {
+        ...scope,
+        phase: AnalysisPhase.Extraction,
+        attempt: next,
+        sessionId: null,
+        turnId: null,
+        selectionOutcome: { attempt, artifact: outcome.artifact, turn },
+      };
+    }
+    const result = await this.deps.protocol.check(candidate, signal);
+    if (result.kind === 'rejected')
+      return { ...this.failed(scope, result.reasonCode), phase: AnalysisPhase.Verification };
+    const coverage: unknown = JSON.parse(
+      new TextDecoder().decode(await this.deps.artifacts.read(result.coverage)),
+    );
+    const reason = !attempt.sourceComplete
+      ? 'source-bundle-limit'
+      : (scope.reason ?? (coverage === 'checked' ? null : 'incomplete-source-proof'));
+    return {
+      ...scope,
+      phase: AnalysisPhase.Verification,
+      status: reason === null ? AnalysisScopeStatus.Checked : AnalysisScopeStatus.Unresolved,
+      reason,
+      records: result.records,
+      outcome: { artifact: outcome.artifact, turn },
+    };
+  }
+
+  private failed(scope: ExtractionScope, reason: string): ExtractionScope {
+    return { ...scope, status: AnalysisScopeStatus.Failed, reason };
   }
 }

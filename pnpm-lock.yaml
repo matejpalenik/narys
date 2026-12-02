@@ -57,6 +57,9 @@ importers:
       '@xyflow/react':
         specifier: 13.0.3
         version: 13.0.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
       better-auth:
         specifier: 1.7.29
         version: 1.7.29(@opentelemetry/api@1.10.0)(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/better-sqlite3@9.6.0)(better-sqlite3@13.2.0)(kysely@0.29.9))(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
@@ -81,6 +84,9 @@ importers:
       nuqs:
         specifier: 2.10.3
         version: 2.10.3(next@16.4.6(@babel/core@7.29.16)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      openai:
+        specifier: 7.65.0
+        version: 7.65.0(zod@4.6.7)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -99,6 +105,9 @@ importers:
       tree-sitter-typescript:
         specifier: 0.23.2
         version: 0.23.2
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
       web-tree-sitter:
         specifier: 0.27.2
         version: 0.27.2
@@ -151,9 +160,6 @@ importers:
       tsx:
         specifier: 4.23.15
         version: 4.23.15
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
       typescript-eslint:
         specifier: 8.74.0
         version: 8.74.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)

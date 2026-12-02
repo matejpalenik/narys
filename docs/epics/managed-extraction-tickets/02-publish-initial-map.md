@@ -52,7 +52,7 @@ Apply REVIEW V0 through V4. Use the before pin of Narys #5 through the normal lo
 
 ## Readiness check
 
-**Result.** The committed runner passed the proposed local first-party checks. #12 production implementation is on hold pending amendment approval, independent review and #11 integration. The managed-session and rendered-state checks remain #12 prerequisites.
+**Current result.** The first-party amendment is approved. #11 merged in [PR #15](https://github.com/matejpalenik/narys/pull/15) at `ec255966244f09085823335bb1fbf799fa85cb96`. The product owner approved the rendered #12 states. Hosted session recovery, bounded source staging, and independent semantic proof remain open. [First-party approval](../../approvals/managed-extraction-issue-11-first-party-acceptance.md) · [Rendered review](../../../EXPERIENCE.md#17-repository-onboarding)
 
 Use the [#11 acceptance checks](01-connect-and-index.md#acceptance-criteria) on the committed candidate. At the #5 before pin, also confirm that the #12 consumer can read the stored `IndexedRevision`, verify the inventory and index digests, and follow a selected link to the exact source. Treat a symbol match as evidence for investigation. #12 independently verifies any semantic claim before publishing it. [Admission design](../managed-repository-extraction-program-design.md#call-stack)
 
@@ -66,6 +66,33 @@ Use the [#11 acceptance checks](01-connect-and-index.md#acceptance-criteria) on 
 
 The local replay used Node 22.19.0, SCIP TypeScript 0.4.0, TypeScript 5.9.3, the committed worker adapter, and pinned source without installing target dependencies or running target scripts. The index manifests retained missing-build-context gaps. The replay verifies the named bindings and the local Files handoff. Live private GitHub access, exact-candidate CI and the managed extraction run were outside this check.
 
-## Approval
+### Managed rehearsal preflight
 
-The readiness amendment is pending approval with the updated #11 check.
+- The installed OpenAI TypeScript SDK `7.65.0` passed a local request check using a stubbed `fetch`. It sent session creation without input, exact attempt metadata lookup, repeated input with the same explicit `Idempotency-Key` and payload, and turn and artifact reads. This check made no network requests. Hosted access, recovery, and deduplication still need live evidence.
+- Use the `03a86bc` before pin for the initial-map proof. The runtime returns `AnalysisWorker.runDueWork` directly. The runtime's `processed` guard and merge-worker fall-through appear at `f072516` and belong to the separate guard proof. [Pinned source comparison](../../research/2026-11-29-pinned-merge-view-feasibility.md#what-the-current-pipeline-can-already-establish)
+- For the transport rehearsal, stage two synthetic TypeScript files in one hosted attempt. Interrupt observation after session creation and again after input submission. Recover the selected session and root turn, verify that replay creates no second turn, retrieve the artifact for the original turn, and remove the test session after retaining evidence. Confirm the OpenAI project and spend limit before the live run. [Rehearsal preflight](../../../.agents/skills/software-factory/references/live-rehearsal.md)
+
+### Hosted rehearsal result
+
+On December 2, 2026, the Narys OpenAI project ran one `gpt-6-luna` session with a $1 session limit and disabled sandbox networking. A fresh process recovered the session by exact attempt metadata. The scoped directory listing matched the two synthetic TypeScript files. The session had zero root turns before submission. A second fresh process recovered the original root turn while it was running. That turn completed and the expected artifact was retrieved by turn and path.
+
+Independent verification rejected the artifact. It identified `dispatch` calling `runDueWork` and the correct return value, but cited `worker.ts` line 2, the return statement, as the declaration on line 1. The rehearsal stopped before replay and deleted the hosted session. A subsequent retrieval returned HTTP 404. The verifier retained the assertion failure, but the original artifact bytes were lost at cleanup. The turn returned no usage record, so the exact charge remains unverified.
+
+
+### Hosted rehearsal rerun
+
+The December 2 rerun used the same two synthetic files, `gpt-6-luna`, and a $1 session limit. The prompt asked for numbered source and distinguished the call from the declaration. The verifier and its expected spans stayed the same. A fresh process recovered the session by attempt metadata and confirmed both staged files. Another process recovered the original root turn while it was running.
+
+- **Artifact.** The downloaded artifact matched the original turn and expected path. Independent verification confirmed `dispatch.ts` line 4 calls the `runDueWork` declaration at `worker.ts` line 1. The raw JSON was saved locally before validation. Its SHA-256 is `b0bce1b70191e748cb45e2efe2652d9ff236ed8d47a78a1201f68a1e57b704f6`.
+- **Replay.** The same session, input, and idempotency key returned HTTP 202 after the original turn completed. Six checks over about 14 seconds found one completed root turn with the original ID.
+- **Inspection.** At the product owner's request, the session and hosted artifact remain accessible. The final API read returned `idle`. The API confirmed the $1 session limit and reported 0 whole cents consumed. The exact billed cost is unverified.
+
+The rerun establishes hosted transport recovery, artifact retrieval, and replay for this synthetic case.
+
+### Pinned Narys #5 extraction
+
+On December 2, 2026, the Narys OpenAI project ran one managed `gpt-6-luna` turn with a $1 session limit and disabled sandbox networking. The scoped input contained two exact Git blobs from `03a86bc08f0f47f14d0761df2368fad945c8606b`. The original turn's artifact was retained with SHA-256 `1376274999cf61fea36a28dce1227f49e13cb6dae9b3dabef2bfc83aed544527`. The session was left idle for inspection.
+
+The hosted claim passed independent verification. `runWorkspaceWorkerOnce` imports and constructs `AnalysisWorker`, awaits `runDueWork`, and returns its result. If the lease lookup returns `undefined`, the worker returns an `idle` result. The TypeScript compiler resolved the value import, receiver, and method against the pinned Git blobs. All six cited spans matched exactly. Five negative controls failed as expected: stale revision, body line used as a declaration, wrong outcome, type-only import, and the same method name on a different receiver. [Runtime call](https://github.com/matejpalenik/narys/blob/03a86bc08f0f47f14d0761df2368fad945c8606b/apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts#L49-L62) · [Worker declaration and no-lease branch](https://github.com/matejpalenik/narys/blob/03a86bc08f0f47f14d0761df2368fad945c8606b/apps/narys/src/feature/architecture/application/analysis-worker.ts#L68-L76)
+
+This verifies the selected source claim in a bounded managed run. The normal application path, ontology-guided selection and admission, and published map remain implementation and acceptance checks.

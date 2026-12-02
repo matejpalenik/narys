@@ -75,6 +75,7 @@ export default async function HomePage() {
         branch={branch}
         canConfigure={canConfigure}
         initialView={result.repositoryAnalysis}
+        initialMap={result.map}
       />
     );
   }

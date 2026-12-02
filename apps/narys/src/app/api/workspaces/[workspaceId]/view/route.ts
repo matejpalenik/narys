@@ -30,6 +30,8 @@ export async function GET(
       cursor: params.get('cursor') ?? undefined,
       search: params.get('search') ?? undefined,
     };
+  } else if (kind === 'components') {
+    input = { kind, publicationId: params.get('publicationId'), scopeId, commit };
   } else if (kind === 'canvas') {
     input = { kind, context: { comparisonId, side, commit: commit ?? undefined }, scopeId };
   } else if (kind === 'observation') {
@@ -37,7 +39,7 @@ export async function GET(
       kind,
       context:
         comparisonId === null && side === null
-          ? { kind: 'map', commit }
+          ? { kind: 'map', commit, publicationId: params.get('publicationId') ?? undefined }
           : { kind: 'comparison', comparisonId, side, commit },
       scopeId,
       target: { kind: 'change', id: params.get('claimId') },

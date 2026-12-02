@@ -62,7 +62,7 @@ The saved artifact passed offline replay without adding a hosted turn. The verif
 
 ## Independent repair candidate
 
-The checked source is `756a9ca5850c893cf733636f86e695c19d10d107` against base
+The checked source is `a24cd4a6dd3378044aad99dc88ad895163551dd0` against base
 `ec255966244f09085823335bb1fbf799fa85cb96` and approved baseline `0ce4779a7d9c`.
 The property manifests include the Vitest configuration used to run their harnesses.
 
@@ -79,7 +79,10 @@ and model gap handling, an incorrect relationship target revision, and setup rea
 legacy publications. The manifests passed schema validation and matched 205 Git tree entries
 for PROP-001 and PROP-002 and 189 for PROP-003.
 
-The local candidate passed 33 unit and 85 integration tests with isolated SCIP enabled.
+The local candidate passed 36 unit and 85 integration tests with isolated SCIP enabled.
+Source admission withheld method bindings when an exported instance or runtime namespace
+could change the target. A concurrent upload regression preserved the provider's longest
+retry delay across the batch.
 Three Chromium scenarios passed against the built app. Storybook displayed both pinned
 relationship excerpts at 1280 and 390 CSS pixels. The saved Narys #5 artifact replayed into
 one partial SQLite map without new hosted work. A separate local preflight inventoried all 841

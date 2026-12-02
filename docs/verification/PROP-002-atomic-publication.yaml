@@ -11,8 +11,8 @@ command: >-
   pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
   tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 756a9ca5850c893cf733636f86e695c19d10d107
-covered_inputs_digest: 11d26cf265d20039af7b32c0e4c4d934cddf76814d46d7a0ebf12d9b547e4537
+last_synchronized: a24cd4a6dd3378044aad99dc88ad895163551dd0
+covered_inputs_digest: 67a1fecf582b75bc080ac7c32b4237439c9bf978f52edc771093ca19918b8d38
 status: synchronized
 id: PROP-002
 property: >-

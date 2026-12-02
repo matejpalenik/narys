@@ -445,9 +445,9 @@ it('pins repository and branch before the browser closes and resumes into exact 
         },
       ],
     };
-    expect(
-      extraction.publish({ ...lease, fence: 'stale' }, gaps, map, indexDigest, registryDigest),
-    ).toBe(false);
+    const activeExtraction = db.select().from(repositoryExtraction).get();
+    expect(activeExtraction?.leaseToken).toBe(lease.fence);
+
     expect(
       extraction.publish(
         lease,
@@ -465,13 +465,74 @@ it('pins repository and branch before the browser closes and resumes into exact 
     expect(() => extraction.publish(lease, gaps, map, indexDigest, registryDigest)).toThrow(
       'interrupted first map',
     );
-    expect(db.select().from(repositoryMapPublication).all()).toEqual([]);
-    expect(db.select().from(architectureWorkspace).get()?.currentRevision).toBeNull();
+    expect(
+      db.select().from(repositoryMapPublication).all(),
+      'an interrupted first map leaves no generation or evidence',
+    ).toEqual([]);
+    expect(db.select().from(architectureWorkspace).get()).toMatchObject({
+      currentRevision: null,
+      version: lease.workspaceVersion,
+    });
+    expect(db.select().from(repositoryExtraction).get()).toEqual(activeExtraction);
+    await expect(queries.read(files)).resolves.toMatchObject({
+      map: { status: 'unavailable' },
+      repositoryAnalysis: {
+        filesReady: true,
+        firstMap: { status: 'pending', publicationId: null },
+      },
+    });
     db.run(sql`DROP TRIGGER interrupt_first_map`);
+    expect(
+      extraction.publish({ ...lease, fence: 'stale' }, gaps, map, indexDigest, registryDigest),
+      'a stale managed extraction fence cannot publish',
+    ).toBe(false);
+    expect(
+      extraction.publish(
+        { ...lease, workspaceVersion: lease.workspaceVersion - 1 },
+        gaps,
+        map,
+        indexDigest,
+        registryDigest,
+      ),
+      'a stale workspace version cannot publish the first map',
+    ).toBe(false);
+    // Keep the lease and version valid to isolate the current map pointer guard.
+    db.update(architectureWorkspace)
+      .set({ currentRevision: head })
+      .where(eq(architectureWorkspace.id, workspaceId))
+      .run();
+    expect(
+      extraction.publish(lease, gaps, map, indexDigest, registryDigest),
+      'an initial extraction cannot replace an existing map pointer',
+    ).toBe(false);
+    expect(db.select().from(architectureWorkspace).get()).toMatchObject({
+      currentRevision: head,
+      version: lease.workspaceVersion,
+    });
+    expect(db.select().from(repositoryMapPublication).all()).toEqual([]);
+    expect(db.select().from(repositoryExtraction).get()).toEqual(activeExtraction);
+    db.update(architectureWorkspace)
+      .set({ currentRevision: null })
+      .where(eq(architectureWorkspace.id, workspaceId))
+      .run();
+
     expect(extraction.publish(lease, gaps, map, indexDigest, registryDigest)).toBe(true);
     expect(extraction.publish(lease, gaps, map, indexDigest, registryDigest)).toBe(false);
     const publication = db.select().from(repositoryMapPublication).get();
     if (!publication) throw new Error('Expected one published map.');
+    expect(db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+    expect(db.select().from(architectureWorkspace).get()).toMatchObject({
+      currentRevision: pinned,
+      version: lease.workspaceVersion + 1,
+    });
+    const completed = db.select().from(repositoryExtraction).get();
+    expect(typeof completed?.completedAt).toBe('number');
+    expect(completed).toMatchObject({
+      publicationId: publication.id,
+      scopes: gaps,
+      leaseToken: null,
+      leaseExpiresAt: null,
+    });
     await expect(queries.read(files)).resolves.toMatchObject({
       repositoryAnalysis: {
         filesReady: true,
@@ -497,6 +558,13 @@ it('pins repository and branch before the browser closes and resumes into exact 
     await expect(queries.read({ ...files, query: inspection })).resolves.toMatchObject({
       observation: { evidence: { path: evidence.path, revision: pinned } },
     });
+    expect(
+      await queries.read({
+        ...files,
+        query: { ...inspection, context: { ...inspection.context, commit: head } },
+      }),
+      'a first-map observation request must match the publication revision',
+    ).toEqual({ kind: 'denied' });
     await expect(
       queries.read({ ...files, query: { ...components, commit: head } }),
     ).resolves.toEqual({ kind: 'denied' });
@@ -513,6 +581,17 @@ it('pins repository and branch before the browser closes and resumes into exact 
     await expect(queries.read({ ...files, query: inspection })).resolves.toEqual({
       kind: 'denied',
     });
+    const guardObservation = vi.spyOn(readPort, 'read').mockImplementationOnce((input) => {
+      db.delete(workspaceGrant).run();
+      return readAuthorized(input);
+    });
+    expect(
+      await queries.read({ ...files, query: inspection }),
+      'a first-map observation remains private after the authorized role is revoked',
+    ).toEqual({ kind: 'denied' });
+    expect(guardObservation).toHaveBeenCalledOnce();
+    guardObservation.mockRestore();
+    db.insert(workspaceGrant).values(grant).run();
 
     // Reuse the sealed inventory and reset only publication state to exercise zero admitted claims.
     db.update(architectureWorkspace).set({ currentRevision: null }).run();

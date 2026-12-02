@@ -22,4 +22,6 @@ The Narys #5 regression uses its live before and after revisions and a delayed G
 
 In disposable copies, removing the unresolved-interior guard let a coarse comparison advance the map past an open gap. Removing the exact-before recheck let a cached comparison advance the current map before identity was reconciled. The SQLite harness detected both violations.
 
+The #12 initial publication adds a writer to the same workspace pointer. `SqliteExtractionStore.publish` can set that pointer only while it is empty, the accepted revision matches, and the lease and workspace version are current. The SQLite harness gives a valid initial extraction lease an existing map pointer before it attempts publication. The existing pointer and checkpoint stay intact. The approved slice keeps subsequent managed advancement and scoped retry in their own tickets. The three-revision, two-interval model therefore keeps its events and bounds. [#12 baseline](../approvals/managed-extraction-issue-12-baseline.md) · [#12 verification and failing cases](managed-extraction-issue-12-candidate.md#workspace-property-verification)
+
 The model bounds the ordering check to two intervals. The application witness covers selected SQLite transitions under controlled ordering. Neither method checks provider quality, arbitrary histories, or all SQLite lock schedules.

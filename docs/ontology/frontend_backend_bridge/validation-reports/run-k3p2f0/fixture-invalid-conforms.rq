@@ -1,2 +1,0 @@
-PREFIX sh: <http://www.w3.org/ns/shacl#>
-ASK { ?r a sh:ValidationReport ; sh:conforms false . FILTER NOT EXISTS { ?r sh:conforms true } }

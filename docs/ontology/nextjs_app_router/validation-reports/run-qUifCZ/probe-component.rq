@@ -1,9 +1,0 @@
-PREFIX p: <urn:narys:next-app-router:property-probe:>
-SELECT ?name ?prop ?outcome ?barrel ?target ?entry WHERE {
-    p:workspace-use <urn:uuid:1ab52c31-084e-4057-9e8a-e3c17961e9cb> ?name ;
-        <urn:uuid:e05d10f4-b74e-4c65-8b71-ac87c6e002c3>/<urn:uuid:0a208270-b015-4546-833a-4ecca530bff6> ?prop ;
-        <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> ?first .
-    ?first <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> ?outcome ; <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> ?barrel .
-    OPTIONAL { ?first <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0>/<urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> ?target }
-    OPTIONAL { p:workspace-use <urn:uuid:b63027ed-0df4-4583-a54a-ba3cd2ed452e> ?entry }
-}

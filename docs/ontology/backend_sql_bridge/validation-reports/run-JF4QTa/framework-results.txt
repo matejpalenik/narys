@@ -1,2 +1,0 @@
-Flask 3.1.2: both mounts wrote to the same table, the second allocation stayed empty, and id is the primary key.
-Fastify 5.6.2: the persistence delegate wrote one row, the logging delegate wrote none, and id is the primary key.

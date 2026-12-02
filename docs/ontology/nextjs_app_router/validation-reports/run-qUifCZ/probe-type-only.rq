@@ -1,9 +1,0 @@
-PREFIX p: <urn:narys:next-app-router:property-probe:>
-ASK {
-    p:client-import <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "type-only" .
-    p:explicit-type-import <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "type-only" .
-    p:client-entry <urn:uuid:fc9cf4ba-18c7-44cf-b316-a80a893bc66c> p:directive-span .
-    FILTER NOT EXISTS {
-      ?usage <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc>/<urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:client-import .
-    }
-}

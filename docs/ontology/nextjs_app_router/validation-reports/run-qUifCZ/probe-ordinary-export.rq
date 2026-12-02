@@ -1,6 +1,0 @@
-PREFIX p: <urn:narys:next-app-router:property-probe:>
-ASK {
-    p:ordinary-post a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ; <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "POST" .
-    p:ordinary-file a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> .
-    FILTER NOT EXISTS { ?evidence <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> p:ordinary-file }
-}

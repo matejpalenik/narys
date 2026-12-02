@@ -30,7 +30,6 @@ const sandboxProfile = '(version 1) (allow default) (deny network*)';
 const childResult = z.object({
   documents: z.array(z.string()),
   emptyPaths: z.array(z.string()),
-  references: z.array(z.string()),
   selectedPaths: z.array(z.string()).nullable(),
   status: z.enum(['checked', 'unresolved', 'failed', 'solution']),
 });
@@ -50,9 +49,12 @@ interface ProjectResult {
   readonly selectedPaths: readonly string[] | null;
 }
 
-interface ProjectAttempt {
-  readonly result?: ProjectResult;
-  readonly references: readonly string[];
+interface IndexTool {
+  readonly node: string;
+  readonly directory: string;
+  readonly source: string;
+  readonly outputDirectory: string;
+  readonly signal: AbortSignal;
 }
 
 interface SourceEntry {
@@ -66,7 +68,7 @@ const childScript = String.raw`
 const fs = require('node:fs');
 const path = require('node:path');
 const { createRequire } = require('node:module');
-const [tool, fixture, configFile, output] = process.argv.slice(1);
+const [tool, fixture, operation, input, output] = process.argv.slice(1);
 const toolRequire = createRequire(path.join(tool, 'package.json'));
 const entry = toolRequire.resolve('@sourcegraph/scip-typescript/dist/src/main.js');
 const toolVersion = require(path.resolve(path.dirname(entry), '../package.json')).version;
@@ -78,17 +80,52 @@ const withinFixture = file => {
   const relative = path.relative(fixture, file);
   return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
 };
+const relativePath = file => path.relative(fixture, file).split(path.sep).join('/');
 const host = { ...ts.sys, onUnRecoverableConfigFileDiagnostic() {} };
-const readConfig = file => withinFixture(file)
-  ? ts.getParsedCommandLineOfConfigFile(file, {}, host)
+const readConfig = (file, configHost, cache) => withinFixture(file)
+  ? ts.getParsedCommandLineOfConfigFile(file, {}, configHost, cache)
   : undefined;
-const config = readConfig(configFile);
-const references = (config?.projectReferences ?? [])
-  .map(reference => ts.resolveProjectReferencePath(reference))
-  .filter(withinFixture)
-  .map(file => path.relative(fixture, file).split(path.sep).join('/'));
+const referencePaths = config => (config?.projectReferences ?? [])
+  .map(reference => ts.resolveProjectReferencePath(reference));
+
+if (operation === 'discover') {
+  const queue = JSON.parse(fs.readFileSync(input, 'utf8'));
+  const queued = new Set(queue);
+  const inherited = new Set();
+  const referenced = new Set();
+  // Resolve configuration relationships without enumerating each project's sources.
+  const discoveryHost = { ...host, readDirectory: () => [] };
+  const cache = new Map();
+  for (const candidate of queue) {
+    const config = readConfig(path.resolve(fixture, candidate), discoveryHost, cache);
+    for (const file of config?.options.configFile?.extendedSourceFiles ?? []) {
+      if (withinFixture(file)) inherited.add(relativePath(file));
+    }
+    for (const file of referencePaths(config).filter(withinFixture)) {
+      const target = relativePath(file);
+      referenced.add(target);
+      if (queued.has(target)) continue;
+      queued.add(target);
+      queue.push(target);
+    }
+  }
+  const projects = queue.filter(candidate => {
+    if (!inherited.has(candidate) || referenced.has(candidate) || path.basename(candidate) === 'tsconfig.json') {
+      return true;
+    }
+    // Inspect declared selectors. The parsed options may contain inherited selectors.
+    const { config, error } = ts.readConfigFile(path.resolve(fixture, candidate), host.readFile);
+    return error !== undefined || ['files', 'include', 'references'].some(key => Object.hasOwn(config ?? {}, key));
+  });
+  fs.writeFileSync(1, JSON.stringify(projects) + '\n');
+  process.exit(0);
+}
+
+const configFile = input;
+const config = readConfig(configFile, host);
+const references = referencePaths(config).filter(withinFixture);
 const report = (status, documents = [], selectedPaths = null, emptyPaths = []) =>
-  console.log(JSON.stringify({ documents, references, selectedPaths, emptyPaths, status }));
+  console.log(JSON.stringify({ documents, selectedPaths, emptyPaths, status }));
 const incompleteReferences = references.length !== (config?.projectReferences?.length ?? 0);
 
 if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Error && d.code !== 18003)) {
@@ -106,7 +143,7 @@ if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Erro
     const compilerErrors = ts.getPreEmitDiagnostics(program)
       .some(d => d.category === ts.DiagnosticCategory.Error);
     const sources = program.getSourceFiles().filter(file => withinFixture(file.fileName));
-    const toRelative = file => path.relative(fixture, file.fileName).split(path.sep).join('/');
+    const toRelative = file => relativePath(file.fileName);
     const selectedPaths = sources.map(toRelative);
     // SCIP may omit files with no statements. The compiler still examined them.
     const emptyPaths = sources.filter(file => file.statements.length === 0).map(toRelative);
@@ -134,7 +171,7 @@ if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Erro
 }
 `;
 
-/** Verifies TypeScript project outcomes with the isolated, version-pinned SCIP toolchain. */
+/** Discovers TypeScript projects and verifies their coverage with the isolated, pinned SCIP toolchain. */
 export class ScipRepositoryIndex implements RepositoryProjectIndexer {
   constructor(
     private readonly options: {
@@ -280,8 +317,7 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
 
     const stage = await mkdtemp(join(tmpdir(), 'narys-scip-'));
     const results: ProjectResult[] = [];
-    const queue = [...projects];
-    const pending = new Set(queue.map(({ config }) => config));
+    let queue = projects;
     let completed = 0;
     try {
       const fixture = await realpath(stage);
@@ -332,25 +368,21 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
           }
         }
       }
+      const indexTool = { node, directory: toolPath, source, outputDirectory, signal };
+      const candidates = join(outputDirectory, 'projects.json');
+      await writeFile(candidates, JSON.stringify(projects.map(({ config }) => config)));
+      queue = z
+        .array(z.string())
+        .parse(await this.runIndexTool(indexTool, ['discover', candidates]))
+        .map(compilerProject);
       for (const project of queue) {
         signal.throwIfAborted();
-        const attempt = failedPaths.has(project.config)
-          ? { result: unavailableProject(project), references: [] }
-          : await this.runProject({
-              node,
-              tool: toolPath,
-              source,
-              outputDirectory,
-              project,
-              output: join(outputDirectory, completed + '.scip'),
-              signal,
-            });
-        if (attempt.result !== undefined) results.push(attempt.result);
-        for (const path of attempt.references) {
-          if (pending.has(path)) continue;
-          pending.add(path);
-          queue.push(compilerProject(path));
-        }
+        const output = join(outputDirectory, completed + '.scip');
+        results.push(
+          failedPaths.has(project.config)
+            ? unavailableProject(project)
+            : await this.runProject(indexTool, project, output),
+        );
         completed++;
       }
       const owners = new Set([...packageRoots, ...queue.map(({ root }) => root)]);
@@ -366,52 +398,20 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
     }
   }
 
-  private async runProject(input: {
-    readonly node: string;
-    readonly tool: string;
-    readonly source: string;
-    readonly outputDirectory: string;
-    readonly project: Project;
-    readonly output: string;
-    readonly signal: AbortSignal;
-  }): Promise<ProjectAttempt> {
-    const { node, tool, source, outputDirectory, project, output, signal } = input;
+  private async runProject(
+    tool: IndexTool,
+    project: Project,
+    output: string,
+  ): Promise<ProjectResult> {
     try {
-      const { stdout } = await runFile(
-        '/usr/bin/sandbox-exec',
-        [
-          '-p',
-          sandboxProfile,
-          node,
-          '--permission',
-          `--allow-fs-read=${tool}`,
-          `--allow-fs-read=${source}`,
-          `--allow-fs-read=${outputDirectory}`,
-          `--allow-fs-write=${outputDirectory}`,
-          '--eval',
-          childScript,
-          '--',
-          tool,
-          source,
-          resolve(source, project.config),
-          output,
-        ],
-        {
-          cwd: tool,
-          env: { NODE_ENV: 'production', PATH: '/usr/bin:/bin', TMPDIR: outputDirectory },
-          signal,
-          maxBuffer: 32 * 1024 * 1024,
-        },
+      const result = childResult.parse(
+        await this.runIndexTool(tool, ['index', resolve(tool.source, project.config), output]),
       );
-      const result = childResult.parse(JSON.parse(stdout.trim().split('\n').at(-1) ?? 'null'));
-      const { references, documents, emptyPaths, selectedPaths, status } = result;
+      const { documents, emptyPaths, selectedPaths, status } = result;
       if (status === 'solution') {
-        return {
-          references,
-          result: { project, coverage: null, examinedPaths: [], selectedPaths },
-        };
+        return { project, coverage: null, examinedPaths: [], selectedPaths };
       }
-      if (status === 'failed') return { references, result: unavailableProject(project) };
+      if (status === 'failed') return unavailableProject(project);
       const index =
         documents.length > 0
           ? await new LocalExtractionArtifacts(this.options.artifacts).write(await readFile(output))
@@ -420,14 +420,41 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         status === 'unresolved'
           ? { ...missing(project.label), index }
           : { project: project.label, status: AnalysisScopeStatus.Checked, reason: null, index };
-      return {
-        references,
-        result: { project, coverage, examinedPaths: [...documents, ...emptyPaths], selectedPaths },
-      };
+      return { project, coverage, examinedPaths: [...documents, ...emptyPaths], selectedPaths };
     } catch (error) {
-      if (signal.aborted) throw error;
-      return { references: [], result: unavailableProject(project) };
+      if (tool.signal.aborted) throw error;
+      return unavailableProject(project);
     }
+  }
+
+  private async runIndexTool(tool: IndexTool, args: string[]): Promise<unknown> {
+    const { node, directory, source, outputDirectory, signal } = tool;
+    const { stdout } = await runFile(
+      '/usr/bin/sandbox-exec',
+      [
+        '-p',
+        sandboxProfile,
+        node,
+        '--permission',
+        `--allow-fs-read=${directory}`,
+        `--allow-fs-read=${source}`,
+        `--allow-fs-read=${outputDirectory}`,
+        `--allow-fs-write=${outputDirectory}`,
+        '--eval',
+        childScript,
+        '--',
+        directory,
+        source,
+        ...args,
+      ],
+      {
+        cwd: directory,
+        env: { NODE_ENV: 'production', PATH: '/usr/bin:/bin', TMPDIR: outputDirectory },
+        signal,
+        maxBuffer: 32 * 1024 * 1024,
+      },
+    );
+    return JSON.parse(stdout.trim().split('\n').at(-1) ?? 'null');
   }
 }
 

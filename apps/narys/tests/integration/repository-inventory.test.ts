@@ -459,9 +459,28 @@ it.runIf(
       ['missing/main.ts', 'import missing from "missing-package"; export const result = missing;'],
       ['side-effect/tsconfig.json', config],
       ['side-effect/main.ts', 'import "./missing-bootstrap"; export const ready = true;'],
-      ['tsconfig.json', JSON.stringify({ include: ['src/*.ts'], exclude: ['scripts'] })],
+      [
+        'tsconfig.json',
+        JSON.stringify({ extends: './tsconfig.base', include: ['src/*.ts'], exclude: ['scripts'] }),
+      ],
+      [
+        'tsconfig.base.json',
+        '{ /* Shared compiler settings */ "extends": ["./tsconfig.defaults.json"], "compilerOptions": { "strict": true } }',
+      ],
+      ['tsconfig.defaults.json', '{ "compilerOptions": { "noEmit": true } }'],
       ['src/root.ts', 'export const root = 1;'],
       ['scripts/generate.ts', 'export const script = true;'],
+      [
+        'options-project/tsconfig.json',
+        JSON.stringify({ files: [], references: [{ path: './tsconfig.lib.json' }] }),
+      ],
+      ['options-project/tsconfig.lib.json', '{ "compilerOptions": { "noEmit": true } }'],
+      ['options-project/library.ts', 'export const library = true;'],
+      [
+        'options-consumer/tsconfig.json',
+        JSON.stringify({ extends: '../options-project/tsconfig.lib', include: ['*.ts'] }),
+      ],
+      ['options-consumer/main.ts', 'export const consumer = true;'],
       [
         'solution-excluding-scripts/tsconfig.json',
         JSON.stringify({ files: [], references: [{ path: './app' }], exclude: ['scripts'] }),
@@ -563,6 +582,8 @@ it.runIf(
           ['web', AnalysisScopeStatus.Checked, null],
           ['.', AnalysisScopeStatus.Checked, null],
           ['.', AnalysisScopeStatus.Unexamined, 'outside-typescript-project'],
+          ['options-project/tsconfig.lib.json', AnalysisScopeStatus.Checked, null],
+          ['options-consumer', AnalysisScopeStatus.Checked, null],
           ['solution-excluding-scripts/app', AnalysisScopeStatus.Checked, null],
           [
             'solution-excluding-scripts',
@@ -589,6 +610,7 @@ it.runIf(
         1,
       );
       expect(output.filter(({ project }) => project === 'empty-js')).toHaveLength(1);
+      expect(output.filter(({ project }) => project.startsWith('tsconfig.'))).toEqual([]);
       const artifacts = await readdir(directory);
       if (index === null) throw new Error('Missing index manifest.');
       expect(artifacts).toContain(index);

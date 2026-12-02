@@ -141,7 +141,11 @@ function CanvasSpecimen() {
   );
 }
 
-const meta = { title: "Narys/Canvas specimen", component: CanvasSpecimen } satisfies Meta<typeof CanvasSpecimen>;
+const meta = {
+  title: "Narys/Archive (deprecated)/Canvas specimen",
+  id: "narys-canvas-specimen",
+  component: CanvasSpecimen,
+} satisfies Meta<typeof CanvasSpecimen>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

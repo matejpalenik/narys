@@ -68,6 +68,12 @@ The proposed target is WCAG 2.2 AA. The essential tasks include identifying affe
 
 ## 8. Prototypes and decisions
 
+### Storybook merge review baseline
+
+The product owner selected **Relationship graph · Expandable workflows** as the Storybook visualization direction on November 30, 2026. The engineer starts with a graph of components and their relationships. Opening a workflow reveals its steps in a box on the same canvas. A reference on a step can open or close the related workflow. The canvas and Code map share the expansion state, and toggles preserve pan and zoom. The Zipline prototype demonstrates this with startup, sign-in, session persistence, and database migrations at one pinned revision. [Active and archived stories](DESIGN.md#3-local-storybook-preview)
+
+### Workspace prototype checks
+
 The product owner authorized two disposable local browser mockups for UX-001 using the same synthetic content. PR #128 adds a supported worker retry path and leaves Checkout's current retry behavior unconfirmed. It includes sourced rationale and an unconfirmed deployment. PR #124 exercises missing rationale and confirmed deployment. [GOV.UK prototyping guidance](https://www.gov.uk/service-manual/design/making-prototypes)
 
 | Reference | Task and fidelity | Observed check | Status |

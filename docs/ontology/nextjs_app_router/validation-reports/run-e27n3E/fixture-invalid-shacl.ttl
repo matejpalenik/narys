@@ -1,0 +1,175 @@
+PREFIX :      <urn:uuid:b4a493e1-d927-47ff-bd4d-590582baf35c#>
+PREFIX owl:   <http://www.w3.org/2002/07/owl#>
+PREFIX p:     <urn:narys:next-app-router:constraint-probe:>
+PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh:    <http://www.w3.org/ns/shacl#>
+PREFIX shape: <urn:narys:next-app-router:shape:>
+PREFIX xml:   <http://www.w3.org/XML/1998/namespace>
+PREFIX xsd:   <http://www.w3.org/2001/XMLSchema#>
+
+[ rdf:type     sh:ValidationReport;
+  sh:conforms  false;
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:bad-re-export-first;
+                 sh:resultMessage              "A re-export hop must expose the name requested by the preceding binding.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:ReExportName;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:ReExportName;
+                 sh:value                      p:bad-re-export-first
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:resolved-without-module;
+                 sh:resultMessage              "A resolved binding requires a located module and a checked application.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:ResolvedOutcome;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:ResolvedOutcome;
+                 sh:value                      p:resolved-without-module
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:contract;
+                 sh:resultMessage              "Use one source module identity per repository, revision and file in this graph.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:ModuleKey;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:ModuleKey;
+                 sh:value                      p:contract
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:type-only-client-link;
+                 sh:resultMessage              "A resolved client entry requires a complete value re-export path to its defining module and export.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:ComponentTarget;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:ComponentTarget;
+                 sh:value                      p:type-only-client-link
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:wrong-app-use;
+                 sh:resultMessage              "The checked component binding must share its owning page’s application.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:ComponentApplicationScope;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:ComponentApplicationScope;
+                 sh:value                      p:wrong-app-use
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:unresolved-runtime-later;
+                 sh:resultMessage              "Every binding in a runtime dependency path must be a resolved value binding in the selected application.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:RuntimeValuePath;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:RuntimeValuePath;
+                 sh:value                      p:unresolved-runtime-later
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:fabricated-entry;
+                 sh:resultMessage              "A resolved client entry requires a complete value re-export path to its defining module and export.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:ComponentTarget;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:ComponentTarget;
+                 sh:value                      p:fabricated-entry
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:missing-value-path;
+                 sh:resultMessage              "A contextual use without a dependency path must refer to the entry module itself.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:EntryModuleUse;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:EntryModuleUse;
+                 sh:value                      p:missing-value-path
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:ordinary-file-registration;
+                 sh:resultMessage              "The supported registration or its operation must cite the Route Handler file.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:RegistrationFileSource;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:RegistrationFileSource;
+                 sh:value                      p:ordinary-file-registration
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:mixed-method-evidence;
+                 sh:resultMessage              "The HTTP method export evidence must share a pinned source file with the Route Handler.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:MethodExportSource;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:MethodExportSource;
+                 sh:value                      p:mixed-method-evidence
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:wrong-app-registration;
+                 sh:resultMessage              "The stated application must own the registration that exposes this operation.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:RegistrationOwnership;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:RegistrationOwnership;
+                 sh:value                      p:wrong-app-registration
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:type-only-first;
+                 sh:resultMessage              "Every binding in a runtime dependency path must be a resolved value binding in the selected application.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:RuntimeValuePath;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:RuntimeValuePath;
+                 sh:value                      p:type-only-first
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:wrong-context;
+                 sh:resultMessage              "The selected client or server context must agree with the entry and checked application.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:ContextEntry;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:ContextEntry;
+                 sh:value                      p:wrong-context
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:wrong-exported-method;
+                 sh:resultMessage              "The written method export must match the method exposed by the backend operation.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:MethodExport;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:MethodExport;
+                 sh:value                      p:wrong-exported-method
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:ordinary-file-registration;
+                 sh:resultMessage              "ClassConstraint[<urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728>]: Expected class :<urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728> for <urn:narys:next-app-router:constraint-probe:ordinary>";
+                 sh:resultPath                 <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:ClassConstraintComponent;
+                 sh:sourceShape                [] ;
+                 sh:value                      p:ordinary
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:wrong-route-source;
+                 sh:resultMessage              "The supported registration or its operation must cite the Route Handler file.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:RegistrationFileSource;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:RegistrationFileSource;
+                 sh:value                      p:wrong-route-source
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:type-only-later;
+                 sh:resultMessage              "Every binding in a runtime dependency path must be a resolved value binding in the selected application.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:RuntimeValuePath;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:RuntimeValuePath;
+                 sh:value                      p:type-only-later
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  p:duplicate-contract;
+                 sh:resultMessage              "Use one source module identity per repository, revision and file in this graph.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:ModuleKey;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:ModuleKey;
+                 sh:value                      p:duplicate-contract
+               ]
+] .

@@ -1,0 +1,94 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:a5832d3a-91df-4692-b0d8-494b2815a0b7> a owl:Ontology ;
+    owl:versionIRI <urn:uuid:7c5223d8-5f26-4d64-b119-95f02f5502be> ;
+    owl:versionInfo "0.1.0-draft.1" ;
+    rdfs:label "Narys standalone authentication and authorization module"@en ;
+    rdfs:comment "Source-defined authentication and authorization across a web application and its background services at a pinned repository revision."@en .
+
+# Identity and sign-in
+
+<urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a> a owl:Class ;
+    rdfs:label "Principal"@en ;
+    rdfs:comment "Identity under which an operation is authenticated or evaluated in the relevant system."@en .
+
+<urn:uuid:a65ca4e0-21df-4b9c-b22a-787c8f9005b9> a owl:Class ;
+    rdfs:subClassOf <urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a> ;
+    rdfs:label "Human principal"@en ;
+    rdfs:comment "Principal that represents a person as the identity of an operation in a particular system."@en .
+
+<urn:uuid:12ebad78-9c09-41d2-ab35-ade786e575b7> a owl:Class ;
+    rdfs:subClassOf <urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a> ;
+    rdfs:label "Service principal"@en ;
+    rdfs:comment "Principal that represents a service or workload as the identity of an operation in a particular system."@en .
+
+<urn:uuid:131d6634-3e23-4352-828c-1bd715845439> a owl:Class ;
+    rdfs:label "Sign-in path"@en ;
+    rdfs:comment "Source-described behavior by which an application can establish a user's authenticated context."@en .
+
+<urn:uuid:791b8d84-aee2-4278-b69e-348ab42b9a7b> a owl:Class ;
+    rdfs:label "Authentication provider"@en ;
+    rdfs:comment "Service the application relies on to obtain external account identity during sign-in."@en .
+
+<urn:uuid:d7df32dd-1204-495c-bd3c-3d7cd0f99db5> a owl:Class ;
+    rdfs:label "External account binding"@en ;
+    rdfs:comment "Association between a local principal and an account identified by an external provider."@en .
+
+<urn:uuid:40284f7a-9c3a-41bd-af58-8c085a52530f> a owl:Class ;
+    rdfs:label "Application session"@en ;
+    rdfs:comment "Authentication context the application maintains and can recognize across requests."@en .
+
+<urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2> a owl:Class ;
+    rdfs:label "Request identity binding"@en ;
+    rdfs:comment "Source-supported mechanism by which the application associates a request context with an authenticated principal."@en .
+
+# Credentials and outbound use
+
+<urn:uuid:1b61ca07-23ab-4a25-90fb-06ee33ec4ab5> a owl:Class ;
+    rdfs:label "Credential"@en ;
+    rdfs:comment "Artifact presented to establish an identity or obtain authorized access for a specific purpose."@en .
+
+<urn:uuid:7545b84b-cb6f-4445-a6fc-d30cfa6f51c7> a owl:Class ;
+    rdfs:label "Credential issuance"@en ;
+    rdfs:comment "Source-described step through which an issuer can produce a credential in an identified authentication or access context."@en .
+
+<urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b> a owl:Class ;
+    rdfs:label "Credential use binding"@en ;
+    rdfs:comment "Source-supported association through which a particular operation receives or uses a credential in the relevant context."@en .
+
+# Authorization
+
+<urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> a owl:Class ;
+    rdfs:label "Authorization gate"@en ;
+    rdfs:comment "Source-described check that decides whether a principal may proceed with a protected operation for a resource in the applicable context."@en .
+
+<urn:uuid:45209650-ad36-4733-ae59-92d6d8cffb41> a owl:Class ;
+    rdfs:label "Protected operation"@en ;
+    rdfs:comment "Behavior whose execution is subject to an authorization decision in the selected context."@en .
+
+<urn:uuid:ecd81bdc-aa11-481d-8708-b5f82fc73d90> a owl:Class ;
+    rdfs:label "Protected resource"@en ;
+    rdfs:comment "Resource to which a particular authorization question or decision applies."@en .
+
+<urn:uuid:4c8748e8-6741-42e5-bab8-e5b003732c0a> a owl:Class ;
+    rdfs:label "Access role"@en ;
+    rdfs:comment "Named authorization classification used when deciding access to a resource in a given scope."@en .
+
+<urn:uuid:b08c2f66-88e0-4821-a690-6697abe64f2f> a owl:Class ;
+    rdfs:label "Role assignment"@en ;
+    rdfs:comment "Association that gives a principal an access role in an identified scope."@en .
+
+<urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> a owl:Class ;
+    rdfs:label "Authorization condition"@en ;
+    rdfs:comment "Source-defined predicate whose result affects an authorization decision."@en .
+
+# Source evidence
+
+<urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> a owl:Class ;
+    rdfs:label "Source revision"@en ;
+    rdfs:comment "Exact repository source version used as evidence for an analysis."@en .
+
+<urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> a owl:Class ;
+    rdfs:label "Source span"@en ;
+    rdfs:comment "Identified portion of a source file at a particular revision."@en .

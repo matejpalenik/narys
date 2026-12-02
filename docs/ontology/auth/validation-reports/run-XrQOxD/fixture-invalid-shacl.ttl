@@ -1,0 +1,188 @@
+PREFIX ex:    <urn:example:auth:facets:>
+PREFIX owl:   <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh:    <http://www.w3.org/ns/shacl#>
+PREFIX shape: <urn:narys:auth:shape:>
+PREFIX xsd:   <http://www.w3.org/2001/XMLSchema#>
+
+[ rdf:type     sh:ValidationReport;
+  sh:conforms  false;
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:missingPrincipal;
+                 sh:resultMessage              "The declared binding resolution must agree with the available endpoints.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:RequestBindingResolution;
+                 sh:value                      ex:missingPrincipal
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:missingStatus;
+                 sh:resultMessage              "minCount[1]: Invalid cardinality: expected min 1: Got count = 0";
+                 sh:resultPath                 <urn:uuid:aef38d46-9c40-448b-95be-f79ae253cede>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:MinCountConstraintComponent;
+                 sh:sourceShape                shape:HasBindingResolution
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:invalidLineDatatype;
+                 sh:resultMessage              "minInclusive[1] can't compare to \"2\"";
+                 sh:resultPath                 <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:MinInclusiveConstraintComponent;
+                 sh:sourceShape                shape:HasStartLine;
+                 sh:value                      "2"
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:duplicatePrincipal;
+                 sh:resultMessage              "maxCount[1]: Invalid cardinality: expected max 1: Got count = 2";
+                 sh:resultPath                 <urn:uuid:5be0cd79-90b6-47e6-a6dc-b228abd22e17>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:MaxCountConstraintComponent;
+                 sh:sourceShape                shape:IdentifiesRequestPrincipal
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:onlyWrittenTarget;
+                 sh:resultMessage              "The declared binding resolution must agree with the available endpoints.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:CredentialBindingResolution;
+                 sh:value                      ex:onlyWrittenTarget
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:missingCredential;
+                 sh:resultMessage              "The declared binding resolution must agree with the available endpoints.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:CredentialBindingResolution;
+                 sh:value                      ex:missingCredential
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:unknownStatusValue;
+                 sh:resultMessage              "InConstraint[\"resolved\", \"unresolved\"] : RDF term \"unknown\" not in expected values";
+                 sh:resultPath                 <urn:uuid:aef38d46-9c40-448b-95be-f79ae253cede>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:InConstraintComponent;
+                 sh:sourceShape                shape:HasBindingResolution;
+                 sh:value                      "unknown"
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:sessionAsCredential;
+                 sh:resultMessage              "ClassConstraint[<urn:uuid:1b61ca07-23ab-4a25-90fb-06ee33ec4ab5>]: Expected class :<urn:uuid:1b61ca07-23ab-4a25-90fb-06ee33ec4ab5> for <urn:example:auth:facets:session>";
+                 sh:resultPath                 <urn:uuid:1b6694cf-7877-4d5e-bb38-37022151f553>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:ClassConstraintComponent;
+                 sh:sourceShape                shape:SuppliesCredential;
+                 sh:value                      ex:session
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:completeAsUnresolved;
+                 sh:resultMessage              "The declared binding resolution must agree with the available endpoints.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:RequestBindingResolution;
+                 sh:value                      ex:completeAsUnresolved
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:wrongWorkspaceGate;
+                 sh:resultMessage              "Equals[<urn:uuid:5b239760-2fda-41b3-91cc-14235bf1025c>]: not equal: value node <urn:example:auth:facets:otherWorkspace> is not in [urn:example:auth:facets:workspace]";
+                 sh:resultPath                 ( <urn:uuid:1e065e69-a4ce-4956-beae-5aa3f2b1a532> <urn:uuid:26200685-557d-4245-8634-6b1b7e838045> );
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:EqualsConstraintComponent;
+                 sh:sourceShape                _:b0;
+                 sh:value                      ex:otherWorkspace
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:unpinnedTarget;
+                 sh:resultMessage              "minCount[1]: Invalid cardinality: expected min 1: Got count = 0";
+                 sh:resultPath                 <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:MinCountConstraintComponent;
+                 sh:sourceShape                shape:IsAtSourceRevision
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:duplicateStatus;
+                 sh:resultMessage              "maxCount[1]: Invalid cardinality: expected max 1: Got count = 2";
+                 sh:resultPath                 <urn:uuid:aef38d46-9c40-448b-95be-f79ae253cede>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:MaxCountConstraintComponent;
+                 sh:sourceShape                shape:HasBindingResolution
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:invalidLineDatatype;
+                 sh:resultMessage              "DatatypeConstraint[xsd:integer]: Expected xsd:integer : Actual xsd:string : Node \"2\"";
+                 sh:resultPath                 <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:DatatypeConstraintComponent;
+                 sh:sourceShape                shape:HasStartLine;
+                 sh:value                      "2"
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:wrongWorkspaceGate;
+                 sh:resultMessage              "Equals[<urn:uuid:5b239760-2fda-41b3-91cc-14235bf1025c>]: not equal: value <urn:example:auth:facets:workspace> is not in [urn:example:auth:facets:otherWorkspace]";
+                 sh:resultPath                 ( <urn:uuid:1e065e69-a4ce-4956-beae-5aa3f2b1a532> <urn:uuid:26200685-557d-4245-8634-6b1b7e838045> );
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:EqualsConstraintComponent;
+                 sh:sourceShape                _:b0;
+                 sh:value                      ex:workspace
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:completeUseAsUnresolved;
+                 sh:resultMessage              "The declared binding resolution must agree with the available endpoints.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:CredentialBindingResolution;
+                 sh:value                      ex:completeUseAsUnresolved
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:reversedSpan;
+                 sh:resultMessage              "LessThanOrEquals[<urn:uuid:386b7792-45c7-441c-8887-cf9471d53909>]: value node 52 is not less than or equal to 51";
+                 sh:resultPath                 <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:LessThanOrEqualsConstraintComponent;
+                 sh:sourceShape                shape:HasStartLine;
+                 sh:value                      52
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:unknownStatusValue;
+                 sh:resultMessage              "The declared binding resolution must agree with the available endpoints.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:RequestBindingResolution;
+                 sh:value                      ex:unknownStatusValue
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:invalidLineDatatype;
+                 sh:resultMessage              "LessThanOrEquals[<urn:uuid:386b7792-45c7-441c-8887-cf9471d53909>]: value node \"2\" is not less than or equal to 3";
+                 sh:resultPath                 <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:LessThanOrEqualsConstraintComponent;
+                 sh:sourceShape                shape:HasStartLine;
+                 sh:value                      "2"
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:missingStatus;
+                 sh:resultMessage              "The declared binding resolution must agree with the available endpoints.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:RequestBindingResolution;
+                 sh:value                      ex:missingStatus
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:unknownOutcome;
+                 sh:resultMessage              "InConstraint[\"allow\", \"deny\"] : RDF term \"unknown\" not in expected values";
+                 sh:resultPath                 <urn:uuid:97a7b33c-a8c9-4cf6-9477-e0625434b70e>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:InConstraintComponent;
+                 sh:sourceShape                shape:HasAuthorizationOutcome;
+                 sh:value                      "unknown"
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:missingSession;
+                 sh:resultMessage              "The declared binding resolution must agree with the available endpoints.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:RequestBindingResolution;
+                 sh:value                      ex:missingSession
+               ]
+] .

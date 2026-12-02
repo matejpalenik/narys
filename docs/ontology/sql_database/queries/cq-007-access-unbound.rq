@@ -1,0 +1,15 @@
+PREFIX grant_applies_to: <urn:uuid:f29da618-bbea-4236-9f5a-b8a4e12ae0d9>
+PREFIX granted_to_role: <urn:uuid:35f38f18-beec-487d-9bd5-b0c9190371d1>
+PREFIX has_configured_role_reference: <urn:uuid:0d0deaa5-c90b-4e4c-b74d-46d12349bd10>
+PREFIX operates_under_role: <urn:uuid:ce09b777-8680-4029-9ab0-d2bbc74af97c>
+PREFIX resolves_to: <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf>
+PREFIX written_target_expression: <urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f>
+PREFIX pg: <urn:narys:sql-example:pg:>
+
+# CQ-007
+ASK {
+  pg:config has_configured_role_reference:/written_target_expression: "UPLOAD_DB_ROLE" .
+  pg:grant-insert granted_to_role: pg:writer ; grant_applies_to: pg:files .
+  FILTER NOT EXISTS { pg:config has_configured_role_reference:/resolves_to: ?role }
+  FILTER NOT EXISTS { ?connection operates_under_role: ?role }
+}

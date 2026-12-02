@@ -1,0 +1,118 @@
+# Ontology development record for the backend–SQL bridge
+
+- Record format: 1
+- Ontology slug: `backend_sql_bridge`
+- Owner: Narys product owner for scope and approval. Module maintainer open.
+- Working directory: [`docs/ontology/backend_sql_bridge/`](validation.json)
+- Current stage: 1
+- Next action: Review the proposed scope and the boundary for writes caused by database-side behavior.
+- Release: draft
+
+## Current checkpoints
+
+| Step | State | Reviewed revision / digest | Approval reference | Verification |
+|---|---|---|---|---|
+| 1 — Domain and scope | awaiting-approval | — | DEC-002 proposes the scope | CHECK-001 |
+| 2 — Reuse | pending | — | — | Not run |
+| 3 — Terms | pending | — | — | Not run |
+| 4 — Classes | pending | — | — | Not run |
+| 5 — Properties | pending | — | — | Not run |
+| 6 — Facets | pending | — | — | Not run |
+| 7 — Instances | pending | — | — | Not run |
+
+## Step 1 — Determine domain and scope
+
+### Purpose and boundaries
+
+| Field | Proposed scope or decision |
+|---|---|
+| Domain | Source-supported connections between an HTTP route-based backend and a relational database write at one pinned repository revision. |
+| Purpose and intended use | Let an engineer trace a selected endpoint to the table it can write to, inspect the supporting branch and bindings, and follow the same write from the table back to its endpoint. When table resolution is missing, keep the known write available for inspection. S01, S04, S06. |
+| Users and maintainers | Engineers using Narys to explore a codebase or review a merge. The source-analysis and graph-view consumers use the answers. The product owner approves scope. Module maintenance ownership is open. |
+| Level of abstraction | One selected backend path, one directly targeted, source-described SQL write effect in the example, and the table identity where the checked connection and schema support it. Record the applicable guard and decisive source spans. The answer describes what code can do under those conditions. |
+| Module boundary | The standalone backend owns route, path, call, and implementation resolution. The standalone SQL module owns statement effects, written targets, table resolution, and schema details. The bridge owns the source-supported connection between those findings. Both approved modules remain independently usable. S02–S04. |
+| In scope | CQ-001 through CQ-003. Start with a new Flask-derived fixture and one explicitly scoped SQLite database, followed by a layered Fastify comparison. Include one supported insert, forward and reverse lookup, a valid partial write with an unresolved table, and negative controls for claims the source does not support. S01, S04–S05, S07. |
+| Deferred | The proposed scope defers trigger and cascade effects. Defer reads, DDL and migrations, runtime execution and database commit claims, cross-revision identity, automatic extraction, production canvas integration, and other API or database coverage. Import and representation choices belong to Step 2 and later. S04. |
+| Known limitations | The existing standalone fixtures describe different databases. The current backend examples declare `filename` without a primary key. Use a new pinned joint fixture with an explicit primary key for CQ-002. The local research probe establishes tool compatibility for schema composition. It supplies no evaluated instance connection. S04–S05, S07. |
+
+### Competency questions
+
+These are the existing deferred integration IDs from the standalone SQL record. The answer contracts below specify their proposed scope and acceptance cases for the bridge. S01.
+
+| ID | Question and consumer | Scope and information needed | Expected answer and case | Verification reference | Required? |
+|---|---|---|---|---|---|
+| CQ-001 | Which relational tables can this API endpoint write to at revision R? Engineer tracing an endpoint. | One selected source-supported write path per endpoint. Need the mounted operation, selected guard, handoff and implementation binding, SQL effect and written target, and database and table resolution in the checked context. | For the accepted `POST /api/files` path, return the mounted operation, write claim, exact scoped `files` table, guard, and decisive source spans for path, effect, and target binding. The `/v2/files` mount keeps its own operation and path context while reaching the same scoped table in the proposed Flask fixture. Rejection and a logging-only target yield no resolved write edge. Exclude targets from other connection scopes or revisions. | Compare exact operation, claim, and table identities and their evidence roles against the pinned Flask and Fastify cases. Check rejected branches and identity mutations separately. S02–S07. | Yes, proposed |
+| CQ-002 | Which endpoint writes and declared schema details refer to this table? Engineer exploring a database. | One resolved table at revision R. Need the schema declaration and the incoming write claims from CQ-001. | Return the relevant declared columns and primary key with source spans. Reverse lookup returns the same write claim and table identities as forward lookup. For the Flask case, distinguish the two mounted endpoint paths that reach the same table. | Compare the exact incoming claim set and schema details with the declarations. Check the four independent endpoint and target expansion states as separate projection cases. Each view retains the same contributing claim identities and source. S01, S03–S06. | Yes, proposed |
+| CQ-003 | What can the engineer see when a write is present and its target is unresolved? Engineer checking coverage. | The selected path reaches a known insert and retains the written `files` target. Withhold decisive evidence for the database or schema binding while retaining the write source and callable binding. | Return the operation, supported write, guard, written target reference, and unresolved state with the available source evidence. Return zero resolved table links for that write. An earlier gap that withholds the implementation retains the written call and leaves its connection to the SQL effect unsupported. | Remove only target binding evidence from the positive fixture. Compare the exact retained statements and withheld table links. Then test the earlier missing-implementation case separately. S01–S07. | Yes, proposed |
+
+### Proposed fixture sequence
+
+| Case | Expected comparison |
+|---|---|
+| Flask first | Derive a joint fixture from the existing direct `insert_file` path and the `/api` and `/v2` mounts. Add a declared primary key in the new fixture and use one source-scoped SQLite binding. Pin the backend and SQL evidence to the same revision. |
+| Fastify comparison | Follow `service.create` and `this.repository.save` to the storage implementation. In the logging application, the same written call and method name reach a logger. Preserve that resolved call without a write claim. |
+| Withheld binding and invalid joins | Retain a known insert while withholding table-binding evidence. Compare this with withholding the implementation. Try a same-named table under another connection and a stale or mismatched revision. Check the exact absence of resolved table links in those cases. |
+
+The source files above are references for new cases. A shared table name across the existing Flask, Fastify, and SQL fixtures supplies no join. S04–S05, S07.
+
+### Interview and decisions
+
+**DEC-001 — User direction.** On 2026-11-30, the user asked to start Step 1 for the backend–SQL bridge, keep the two modules independent, and scope the work to CQ-001 through CQ-003 with Flask first and Fastify as the comparison. The request starts this development record.
+
+#### Q-001 — Which writes count for the initial scope
+
+- Question — Does Step 1 cover the direct target of the selected SQL statement, with trigger and cascade writes deferred?
+- Alternatives and example — A direct-target scope reports the `files` table named by a supported insert. A wider scope also reports an `audit` table when a database trigger writes to it. The wider scope needs trigger or cascade evidence and separate verification of those effects.
+- Answer — Pending review of the proposed Step 1 checkpoint.
+- Evidence — CQ-001 and the bridge research describe a selected source-supported write. The proposed Flask and Fastify scenarios use inserts with a direct target. S01, S04–S05.
+- Decision — DEC-002 proposes the direct-target scope. It lets the first release test endpoint, write, and table identity with one relationship contract and an independent implementation comparison.
+- Impact — CQ-001 and CQ-002 cover directly targeted writes. CQ-003 preserves their partial form. Trigger and cascade paths would need a later scope review.
+- Record origin — User direction in DEC-001 and proposed scope interpretation from the research.
+
+## Step 2 — Consider reuse
+
+Pending.
+
+## Step 3 — Enumerate important terms
+
+Pending.
+
+## Step 4 — Define classes and hierarchy
+
+Pending.
+
+## Step 5 — Define properties
+
+Pending.
+
+## Step 6 — Define facets
+
+Pending.
+
+## Step 7 — Create instances and verify
+
+Pending. The [manifest](validation.json) has no formal artifacts or executable CQ queries at Step 1.
+
+## Validation history
+
+| ID | Stage | Tool and version / command | Input digest or exact revision | Result and limitations | Report |
+|---|---|---|---|---|---|
+| CHECK-001 | 1 | Node `v26.10.0`. `node --experimental-strip-types .agents/skills/develop-ontology/scripts/validate-ontology.mts --manifest docs/ontology/backend_sql_bridge/validation.json --stage 1`. Supplemental Python `3.14.3` checks via `python3 -` and `git diff --check`. | Runner input digest `a0e88284b432cc25296b18b9e7d0f6e5fa362f0597775d49cf13da955cd2c1c4` before recording the check. | Record structure and input stability passed. The two approved standalone records and their OWL and shape digests, the research digest, both framework source revisions, the three inherited questions, and local links were checked. Formal validation is inapplicable at Step 1. The bridge acceptance cases remain proposals. | [Report](validation-reports/run-vh1glC/report.json), SHA-256 `9d89bb57aadc1a1bba74793b2d1f172481733b6e38a0377bd3c8c5d90c9dc8aa` |
+
+## Source register
+
+| ID | Author / owner, title | URL or path | Version / revision and section | Evidence and limitations |
+|---|---|---|---|---|
+| S01 | Narys standalone SQL module | [Competency questions](../sql_database/development.md#competency-questions) | CQ-001 through CQ-003, deferred integration questions | Source of the preserved question IDs, including reverse lookup and unresolved table behavior. |
+| S02 | Narys standalone backend module | [Approved release](../backend/development.md#final-release-checkpoint) · [Relationship contract](../backend/relationships.md#reusable-behavior) | DEC-016, version IRI `urn:uuid:bff25178-6e00-4c49-a245-523dd5ba2ec5`. Reviewed record SHA-256 `e7dd7c754682e017bda9cc72c878213fb85a7f2cedc438c77c7752056340def2`. | Owns vetted endpoint, path, handoff, and implementation-binding semantics. Its acceptance covers CQ-013 through CQ-016. |
+| S03 | Narys standalone SQL module | [Approved release](../sql_database/development.md#final-release-checkpoint) · [Relationship contract](../sql_database/relationships.md) | DEC-020, version IRI `urn:uuid:d6a75b59-0829-42e8-a137-61b1cde6bea1`. Reviewed record SHA-256 `62ec02b1b703695f39bec86383b7a41a96cf501a45c13c268b79e7fb2a9b0e47`. | Owns statement effects, written target references, resolution, and schema details. Its standalone questions exclude this bridge. |
+| S04 | Narys research, *Federating the backend and SQL ontologies* | [Findings and proposed acceptance checks](../../research/2026-11-30-federating-backend-and-sql-ontologies.md#6-conclusions-and-recommendations) | 2026-11-30, SHA-256 `40ffc259043996bc9c48dd5b8184b343e5d52459cc36cfc7f87c6a018f893514`, §§4 and 6 | Explains why a joint fixture needs common pinned evidence and why a known write with an unresolved table is a distinct case. |
+| S05 | Narys authored backend examples | [Instances](../backend/instances.md) · [Source evidence index](../backend/fixtures/representative/source-evidence.json) · [Flask storage](../backend/fixtures/representative/source/flask/storage.py) · [Fastify logger](../backend/fixtures/representative/source/fastify/logging-repository.mjs) | CHECK-008. Flask `sha256:2dbe8617717027406f1b2f7a3b81bcc553e110bb5bc3a2f21722c3b35e252ead`. Fastify `sha256:1489f69588690a4bbc84e0791782a008d8d418fcf5b9c4ac08fd116d0954047e`. | Existing examples verify direct and layered paths, multiple mounts, and a logging delegate. The planned joint fixture needs SQL evidence from the same source. |
+| S06 | Narys specification | [Observable behavior](../../../SPEC.md#3-observable-behavior) | SPEC-001, SPEC-008, SPEC-020 and source correspondence rules | Requires revision-pinned evidence and visible gaps for insufficient support. |
+| S07 | SQLite, *In-Memory Databases* and *CREATE TABLE* | [In-memory databases](https://www.sqlite.org/inmemorydb.html) · [Primary key](https://www.sqlite.org/lang_createtable.html#the_primary_key) | Accessed 2026-11-30, ordinary `:memory:` connections and primary-key declarations | Different ordinary `:memory:` connections have separate databases. The new fixture can declare an explicit primary key for CQ-002. |
+
+## Change history
+
+| Change | Prior decision / approval | Reason | Impact and invalidated steps | Replacement / reapproval |
+|---|---|---|---|---|
+| 2026-11-30 — Open bridge Step 1 | Backend DEC-016 and SQL DEC-020 | User requested a separate bridge for the three integration questions and selected the framework sequence. | DEC-001 records the direction. DEC-002 proposes the initial write boundary and acceptance cases. | Step 1 awaits approval. |

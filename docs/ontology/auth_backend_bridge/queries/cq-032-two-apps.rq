@@ -1,0 +1,18 @@
+PREFIX ex: <urn:narys:auth-backend-bridge:fixture:>
+
+ASK WHERE {
+  ex:app <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b>/<urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> ex:setup .
+  ex:otherApp <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b>/<urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> ex:otherSetup .
+  ex:setup <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> ?method ;
+           <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> ?path ;
+           <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>/<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .
+  ex:otherSetup <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> ?method ;
+                <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> ?path ;
+                <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>/<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+                <urn:uuid:14364027-8b49-4b21-b860-33d9c3d288c0> ex:otherEntry .
+  ex:permissionAdmitted <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ;
+                        <urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> ex:gateMaintainer .
+  FILTER NOT EXISTS {
+    ?assessment <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:otherSetup .
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "developmentRecord": "development.md",
+  "ontology": null,
+  "shapes": null,
+  "profile": "DL",
+  "reasoner": "hermit",
+  "requiredQuestions": [
+    "CQ-033",
+    "CQ-034",
+    "CQ-035",
+    "CQ-036"
+  ],
+  "fixtures": [],
+  "queries": []
+}

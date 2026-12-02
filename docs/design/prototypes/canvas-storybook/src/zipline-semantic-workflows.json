@@ -1,0 +1,2854 @@
+{
+  "revision": "7f2b2d0c355810a5159ee53c6fd4facbf6043988",
+  "license": "MIT License\n\nCopyright (c) 2023 dicedtomato\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "workflows": [
+    {
+      "owner": "dashboard",
+      "id": "open-dashboard",
+      "title": "Open the dashboard",
+      "detail": "The browser asks for settings before entering the dashboard. The response decides whether it can continue.",
+      "caption": "Browser route",
+      "steps": [
+        {
+          "id": "request",
+          "kind": "call",
+          "title": "Request dashboard settings",
+          "detail": "The route loader asks the server for the web settings.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/client/routes.tsx",
+            "range": "L16-L18",
+            "code": "export async function dashboardLoader() {\n  try {\n    const res = await fetch('/api/server/settings/web');"
+          }
+        },
+        {
+          "id": "allowed",
+          "kind": "decision",
+          "title": "Did the server accept?",
+          "detail": "A non-OK response sends the browser to the sign-in route.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/client/routes.tsx",
+            "range": "L19-L21",
+            "code": "if (!res.ok) {\n  return redirect('/auth/login');\n}"
+          }
+        },
+        {
+          "id": "continue",
+          "kind": "return",
+          "title": "Load the dashboard with settings",
+          "detail": "The route loader returns the JSON settings to the dashboard route.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/client/routes.tsx",
+            "range": "L23",
+            "code": "return (await res.json()) as ApiResponse['/api/server/settings/web'];"
+          }
+        },
+        {
+          "id": "signin",
+          "kind": "return",
+          "title": "Redirect to sign-in",
+          "detail": "The browser receives a redirect to the login page.",
+          "row": 1,
+          "column": 1,
+          "links": [
+            [
+              "password-signin",
+              "Sign in with a password"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/client/routes.tsx",
+            "range": "L19-L21",
+            "code": "if (!res.ok) {\n  return redirect('/auth/login');\n}"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "request",
+          "target": "allowed"
+        },
+        {
+          "origin": "allowed",
+          "target": "continue",
+          "label": "Yes"
+        },
+        {
+          "origin": "allowed",
+          "target": "signin",
+          "label": "No",
+          "route": "side"
+        }
+      ]
+    },
+    {
+      "owner": "public-pages",
+      "id": "open-preview",
+      "title": "Open a shared file preview",
+      "detail": "The preview checks file availability and credentials before deciding which view to render.",
+      "caption": "Public page",
+      "steps": [
+        {
+          "id": "read",
+          "kind": "database",
+          "title": "Read the file and enforce availability",
+          "detail": "Load the file and owner. Missing, exhausted or expired files stop rendering.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/client/ssr-view/server.tsx",
+            "range": "L70-L77",
+            "code": "const result = await getFile(id);\nif (!result || !result.userId) return { html: 'Not Found', meta: '', status: 404 };\n\nif (result.maxViews && result.views >= result.maxViews) return { html: 'Gone', meta: '', status: 410 };\nif (result.deletesAt && result.deletesAt <= new Date()) return { html: 'Expired', meta: '', status: 410 };\n\nconst limitedUser = await getUserSummary(result.userId);\nif (!limitedUser) return { html: 'Not Found', meta: '', status: 404 };"
+          }
+        },
+        {
+          "id": "gate",
+          "kind": "decision",
+          "title": "Does the file need a password?",
+          "detail": "An eligible token can unlock a protected file. Locked views skip code and metrics preparation.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/client/ssr-view/server.tsx",
+            "range": "L96-L103",
+            "code": "const token =\n  req.query.token && result.password && verifyAccessToken(req.query.token, 'file', result.id)\n    ? req.query.token\n    : null;\nconst requiresPassword = !!result.password && !token;\nconst code = requiresPassword ? false : await isCode(result.name);\nconst metrics = requiresPassword ? undefined : await parserMetrics(user.id);\nconst { password: _password, ...file } = result;"
+          }
+        },
+        {
+          "id": "unlock",
+          "kind": "call",
+          "title": "Render the protected view",
+          "detail": "The protected view can prompt the visitor to unlock the file.",
+          "row": 1,
+          "column": 1,
+          "links": [
+            [
+              "unlock-file-view",
+              "Unlock a protected file view"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/client/ssr-view/server.tsx",
+            "range": "L124-L135",
+            "code": "if (context instanceof Response) {\n  return context;\n}\n\nconst router = createStaticRouter(routes, context);\nconst html = renderToString(<StaticRouterProvider context={context} router={router} />);\n\nif (data.requiresPassword) {\n  return {\n    html,\n    meta: `<title>Password Protected</title>\\n${createZiplineSsr(data)}`,\n  };"
+          }
+        },
+        {
+          "id": "render",
+          "kind": "return",
+          "title": "Render the shared file view",
+          "detail": "Use the prepared file data and the static router to render the preview.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/client/ssr-view/server.tsx",
+            "range": "L105-L129",
+            "code": "const data = createViewFileData({\n  file: result,\n  token,\n  code,\n  user,\n  host,\n  metrics,\n  filesRoute: zConfig.files.route,\n});\n\nconst routes = createRoutes(themes, defaultTheme);\nconst { query } = createStaticHandler(routes);\nconst context = await query(\n  new Request('http://client' + url, {\n    method: 'GET',\n    headers: new Headers({ accept: 'text/html' }),\n  }),\n);\n\nif (context instanceof Response) {\n  return context;\n}\n\nconst router = createStaticRouter(routes, context);\nconst html = renderToString(<StaticRouterProvider context={context} router={router} />);"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "read",
+          "target": "gate"
+        },
+        {
+          "origin": "gate",
+          "target": "unlock",
+          "label": "Yes",
+          "route": "side"
+        },
+        {
+          "origin": "gate",
+          "target": "render",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "owner": "upload-client",
+      "id": "send-selected-files",
+      "title": "Send selected uploads",
+      "detail": "The browser separates regular uploads from chunked ones and shows any links it received.",
+      "caption": "Browser upload",
+      "steps": [
+        {
+          "id": "split",
+          "kind": "action",
+          "title": "Split by the configured size threshold",
+          "detail": "When chunking is enabled, files at or above the limit are assigned to the chunked batch.",
+          "excerpt": {
+            "path": "src/lib/client/upload/files.tsx",
+            "range": "L26-L28",
+            "code": "const maxBytes = config.chunks.enabled && bytes(config.chunks.max);\nconst partialUploads = maxBytes ? files.filter((file) => file.size >= maxBytes) : [];\nconst normalUploads = maxBytes ? files.filter((file) => file.size < maxBytes) : files;"
+          }
+        },
+        {
+          "id": "regular",
+          "kind": "call",
+          "title": "Send regular files first",
+          "detail": "If there are regular files, upload them before deciding whether to start the chunked batch.",
+          "links": [
+            [
+              "upload-algorithm",
+              "Persist an upload"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/lib/client/upload/files.tsx",
+            "range": "L51-L56",
+            "code": "  uploadedNormal = await uploadFiles(normalUploads, {\n    ...context,\n    partials: partialUploads.length,\n    showResult: false,\n  });\n}"
+          }
+        },
+        {
+          "id": "chunks",
+          "kind": "action",
+          "title": "Send chunks if the regular batch completed",
+          "detail": "The chunked batch starts when there are chunks and the regular batch is empty or completed for every regular file.",
+          "links": [
+            [
+              "receive-chunks",
+              "Receive an upload chunk"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/lib/client/upload/files.tsx",
+            "range": "L58-L63",
+            "code": "if (\n  partialUploads.length > 0 &&\n  (normalUploads.length === 0 || uploadedNormal?.files.length === normalUploads.length)\n) {\n  uploadedPartial = await uploadPartialFiles(partialUploads, { ...context, config });\n}"
+          }
+        },
+        {
+          "id": "links",
+          "kind": "return",
+          "title": "Show links for completed uploads",
+          "detail": "The browser combines the results and opens the upload modal when at least one file is returned.",
+          "excerpt": {
+            "path": "src/lib/client/upload/files.tsx",
+            "range": "L65-L73",
+            "code": "const allFiles = [...(uploadedNormal?.files ?? []), ...(uploadedPartial?.files ?? [])];\nif (allFiles.length > 0) {\n  showUploadModal(allFiles, {\n    clipboard: context.clipboard,\n    clearEphemeral: () => {\n      if (allFiles.length === files.length) context.clearEphemeral();\n    },\n    showCopyAll: true,\n  });"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "split",
+          "target": "regular"
+        },
+        {
+          "origin": "regular",
+          "target": "chunks"
+        },
+        {
+          "origin": "chunks",
+          "target": "links"
+        }
+      ]
+    },
+    {
+      "owner": "ui-foundations",
+      "id": "choose-language",
+      "title": "Choose the interface language",
+      "detail": "The browser prefers a stored choice, then matches the browser’s languages, then falls back to English. Server rendering uses the default.",
+      "caption": "Browser locale",
+      "steps": [
+        {
+          "id": "stored",
+          "kind": "decision",
+          "title": "Has the user chosen a language?",
+          "detail": "A valid stored language takes priority in the browser.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/lib/i18n/index.ts",
+            "range": "L33-L43",
+            "code": "function readStoredLanguage(): Language | null {\n  const stored = useSettingsStore.getState().settings.language;\n  return isLanguage(stored) ? stored : null;\n}\n\n// the server always renders english, the browser picks: stored choice > browser languages > english\nexport function detectLanguage(): Language {\n  if (typeof window === 'undefined') return DEFAULT_LANGUAGE;\n\n  const stored = readStoredLanguage();\n  if (stored) return stored;"
+          }
+        },
+        {
+          "id": "match",
+          "kind": "action",
+          "title": "Match the browser’s preferences",
+          "detail": "Try the browser’s preferred languages in order and use the first supported match.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/i18n/index.ts",
+            "range": "L45-L50",
+            "code": "const candidates = navigator.languages?.length ? navigator.languages : [navigator.language];\nfor (const tag of candidates) {\n  if (!tag) continue;\n\n  const lng = matchLanguage(tag);\n  if (lng) return lng;"
+          }
+        },
+        {
+          "id": "saved",
+          "kind": "return",
+          "title": "Use the saved language",
+          "detail": "The stored language is returned before reading browser preferences.",
+          "row": 0,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/i18n/index.ts",
+            "range": "L42-L43",
+            "code": "const stored = readStoredLanguage();\nif (stored) return stored;"
+          }
+        },
+        {
+          "id": "result",
+          "kind": "return",
+          "title": "Use the match or English",
+          "detail": "The first match wins. English is the fallback when no preference matches.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/lib/i18n/index.ts",
+            "range": "L49-L54",
+            "code": "    const lng = matchLanguage(tag);\n    if (lng) return lng;\n  }\n\n  return DEFAULT_LANGUAGE;\n}"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "stored",
+          "target": "saved",
+          "label": "Yes",
+          "route": "side"
+        },
+        {
+          "origin": "stored",
+          "target": "match",
+          "label": "No"
+        },
+        {
+          "origin": "match",
+          "target": "result"
+        }
+      ]
+    },
+    {
+      "owner": "startup",
+      "id": "start-server",
+      "title": "Start the Zipline server",
+      "detail": "Prepare the database, settings, and storage before accepting application requests.",
+      "caption": "Startup",
+      "steps": [
+        {
+          "id": "db",
+          "kind": "database",
+          "title": "Apply schema migrations",
+          "detail": "The application waits for schema migration before reading settings.",
+          "links": [
+            [
+              "migrate-schema",
+              "Apply schema changes"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/server/index.ts",
+            "range": "L41-L44",
+            "code": "await runMigrations();\n\nlogger.info('reading settings...');\nawait reloadSettings();"
+          }
+        },
+        {
+          "id": "settings",
+          "kind": "action",
+          "title": "Load settings and choose storage",
+          "detail": "The server reloads settings, creates the selected storage adapter and prepares local staging directories.",
+          "links": [
+            [
+              "load-settings",
+              "Load instance settings"
+            ],
+            [
+              "choose-storage",
+              "Choose where files are stored"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/server/index.ts",
+            "range": "L44-L53",
+            "code": "await reloadSettings();\n\nconst config = global.__config__;\ngetDatasource(config);\n\nif (config.datasource.type === 'local') {\n  await mkdir(config.datasource.local!.directory, { recursive: true });\n}\n\nawait mkdir(config.core.tempDirectory, { recursive: true });"
+          }
+        },
+        {
+          "id": "http",
+          "kind": "action",
+          "title": "Register plugins and routes",
+          "detail": "Fastify installs plugins, error handlers, and HTTP routes. OpenAPI output can exit before the application starts listening.",
+          "excerpt": {
+            "path": "src/server/index.ts",
+            "range": "L73-L80",
+            "code": "await registerPlugins(server);\nregisterHandlers(server, MODE);\nawait registerRoutes(server, MODE);\n\nif (process.env.ZIPLINE_OUTPUT_OPENAPI === 'true') {\n  await generateOpenApiSpec(server);\n  return;\n}"
+          }
+        },
+        {
+          "id": "listen",
+          "kind": "call",
+          "title": "Start jobs and listen",
+          "detail": "Normal server startup starts the task system before opening the listener.",
+          "links": [
+            [
+              "schedule-work",
+              "Schedule maintenance and workers"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/server/index.ts",
+            "range": "L82-L83",
+            "code": "startTasks(server);\nawait listenServer(server);"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "db",
+          "target": "settings"
+        },
+        {
+          "origin": "settings",
+          "target": "http"
+        },
+        {
+          "origin": "http",
+          "target": "listen"
+        }
+      ]
+    },
+    {
+      "owner": "startup",
+      "id": "clear-staged-files",
+      "title": "Clear staged upload files",
+      "detail": "Remove entries from the configured temporary directory when it exists and has files.",
+      "caption": "Server maintenance",
+      "steps": [
+        {
+          "id": "available",
+          "kind": "decision",
+          "title": "Temporary files available?",
+          "detail": "An absent or empty temporary directory ends the operation with an explanatory message.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/lib/server-util/clearTemp.ts",
+            "range": "L12-L21",
+            "code": "if (!existsSync(config.core.tempDirectory)) {\n  logger.info('temp directory does not exist');\n  return 'Temp directory does not exist, so no files were cleared.';\n}\n\nconst files = await readdir(config.core.tempDirectory);\nif (files.length === 0) {\n  logger.info('no temporary zipline files found');\n  return 'No temporary zipline files found, so no files were cleared.';\n}"
+          }
+        },
+        {
+          "id": "remove",
+          "kind": "action",
+          "title": "Remove each staged entry",
+          "detail": "Delete every entry read from the configured temporary directory.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/server-util/clearTemp.ts",
+            "range": "L23-L26",
+            "code": "for (const file of files) {\n  await rm(join(config.core.tempDirectory, file));\n  logger.info('deleted temp file', { file });\n}"
+          }
+        },
+        {
+          "id": "nothing",
+          "kind": "return",
+          "title": "Report that nothing was cleared",
+          "detail": "The operation returns early for a missing directory or an empty directory.",
+          "row": 0,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/server-util/clearTemp.ts",
+            "range": "L12-L21",
+            "code": "if (!existsSync(config.core.tempDirectory)) {\n  logger.info('temp directory does not exist');\n  return 'Temp directory does not exist, so no files were cleared.';\n}\n\nconst files = await readdir(config.core.tempDirectory);\nif (files.length === 0) {\n  logger.info('no temporary zipline files found');\n  return 'No temporary zipline files found, so no files were cleared.';\n}"
+          }
+        },
+        {
+          "id": "summary",
+          "kind": "return",
+          "title": "Report how many were cleared",
+          "detail": "Return the count after the removal loop completes.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/lib/server-util/clearTemp.ts",
+            "range": "L28-L29",
+            "code": "logger.info('cleared temp files', { count: files.length });\nreturn `Cleared ${files.length} temporary zipline files.`;"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "available",
+          "target": "remove",
+          "label": "Yes"
+        },
+        {
+          "origin": "available",
+          "target": "nothing",
+          "label": "No",
+          "route": "side"
+        },
+        {
+          "origin": "remove",
+          "target": "summary"
+        }
+      ]
+    },
+    {
+      "owner": "auth",
+      "id": "password-signin",
+      "title": "Sign in with a password",
+      "detail": "Check the password and the configured second factor before storing the authenticated session.",
+      "caption": "Account access",
+      "steps": [
+        {
+          "id": "check",
+          "kind": "action",
+          "title": "Check the account and password",
+          "detail": "Resolve the account, require a password, and verify the submitted password.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L52-L66",
+            "code": "const { username, password, code } = req.body;\n\nconst user = await getLoginUser(username);\nif (!user) throw new ApiError(1044);\nif (!user.password) throw new ApiError(1044);\n\nconst valid = await verifyPassword(password, user.password);\nif (!valid) {\n  logger.warn('invalid login attempt', {\n    username,\n    ip: req.ip ?? 'unknown',\n    ua: req.headers['user-agent'],\n  });\n\n  throw new ApiError(1044);"
+          }
+        },
+        {
+          "id": "accepted",
+          "kind": "decision",
+          "title": "Password accepted?",
+          "detail": "A missing user, missing password, or failed verification ends sign-in.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L54-L66",
+            "code": "const user = await getLoginUser(username);\nif (!user) throw new ApiError(1044);\nif (!user.password) throw new ApiError(1044);\n\nconst valid = await verifyPassword(password, user.password);\nif (!valid) {\n  logger.warn('invalid login attempt', {\n    username,\n    ip: req.ip ?? 'unknown',\n    ua: req.headers['user-agent'],\n  });\n\n  throw new ApiError(1044);"
+          }
+        },
+        {
+          "id": "reject",
+          "kind": "throw",
+          "title": "Reject sign-in",
+          "detail": "Return the login error when the credentials are rejected.",
+          "row": 1,
+          "column": 1,
+          "excerpt": {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L55-L66",
+            "code": "if (!user) throw new ApiError(1044);\nif (!user.password) throw new ApiError(1044);\n\nconst valid = await verifyPassword(password, user.password);\nif (!valid) {\n  logger.warn('invalid login attempt', {\n    username,\n    ip: req.ip ?? 'unknown',\n    ua: req.headers['user-agent'],\n  });\n\n  throw new ApiError(1044);"
+          }
+        },
+        {
+          "id": "factor",
+          "kind": "decision",
+          "title": "Second factor satisfied?",
+          "detail": "Verify a supplied TOTP code, or ask for one when the account requires it.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L69-L85",
+            "code": "if (user.totpSecret && code) {\n  const valid = await verifyTotpCode(code, user.totpSecret);\n  if (!valid) {\n    logger.warn('invalid totp code', {\n      username,\n      ip: req.ip ?? 'unknown',\n      ua: req.headers['user-agent'],\n    });\n\n    throw new ApiError(1045);\n  }\n}\n\nif (user.totpSecret && !code)\n  return res.send({\n    totp: true,\n  });"
+          }
+        },
+        {
+          "id": "factor-needed",
+          "kind": "return",
+          "title": "Request a code or reject it",
+          "detail": "A missing code produces the TOTP prompt. An invalid one produces an error.",
+          "row": 2,
+          "column": 1,
+          "excerpt": {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L69-L85",
+            "code": "if (user.totpSecret && code) {\n  const valid = await verifyTotpCode(code, user.totpSecret);\n  if (!valid) {\n    logger.warn('invalid totp code', {\n      username,\n      ip: req.ip ?? 'unknown',\n      ua: req.headers['user-agent'],\n    });\n\n    throw new ApiError(1045);\n  }\n}\n\nif (user.totpSecret && !code)\n  return res.send({\n    totp: true,\n  });"
+          }
+        },
+        {
+          "id": "session",
+          "kind": "database",
+          "title": "Save the session",
+          "detail": "Persist the session and return user data without the password or TOTP secret.",
+          "row": 3,
+          "links": [
+            [
+              "save-session",
+              "Persist session and cookie"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L87-L99",
+            "code": "await saveSession(session, user, false);\n\nlogger.info('user logged in successfully', {\n  username,\n  ip: req.ip ?? 'unknown',\n  ua: req.headers['user-agent'],\n});\n\nconst { password: _password, totpSecret: _totpSecret, ...publicUser } = user;\n\nreturn res.send({\n  user: publicUser,\n});"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "check",
+          "target": "accepted"
+        },
+        {
+          "origin": "accepted",
+          "target": "factor",
+          "label": "Yes"
+        },
+        {
+          "origin": "accepted",
+          "target": "reject",
+          "label": "No",
+          "route": "side"
+        },
+        {
+          "origin": "factor",
+          "target": "session",
+          "label": "Yes"
+        },
+        {
+          "origin": "factor",
+          "target": "factor-needed",
+          "label": "No",
+          "route": "side"
+        }
+      ]
+    },
+    {
+      "owner": "auth",
+      "id": "save-session",
+      "title": "Persist session and cookie",
+      "detail": "Keep the cookie and persisted session record aligned when an account signs in.",
+      "caption": "Session persistence",
+      "steps": [
+        {
+          "id": "associate",
+          "kind": "action",
+          "title": "Associate the session with the user",
+          "detail": "Clear the old session ID if the user changes and set the current user ID.",
+          "excerpt": {
+            "path": "src/server/session.ts",
+            "range": "L73-L85",
+            "code": "cookieOptions.secure = config.core.returnHttpsUrls;\n\nif (session.id !== user.id) session.sessionId = null;\nsession.id = user.id;\ndelete session.tokenAuth;\n\nif (!session.client) {\n  session.client = {\n    client: 'unknown',\n    device: 'unknown',\n    ua: 'unknown',\n  };\n}"
+          }
+        },
+        {
+          "id": "record",
+          "kind": "database",
+          "title": "Create or replace the session record",
+          "detail": "When a new session ID is needed, insert its record. Replacing all sessions deletes old entries and inserts the new row in one transaction.",
+          "excerpt": {
+            "path": "src/server/session.ts",
+            "range": "L92-L112",
+            "code": "if (overwriteSessions || !session.sessionId) {\n  const sessionId = randomCharacters(32);\n  session.sessionId = sessionId;\n\n  const dbSession = {\n    id: sessionId,\n    userId: user.id,\n    client: session.client.client,\n    device: session.client.device,\n    ua: session.client.ua,\n    ...authentication,\n  };\n\n  if (overwriteSessions) {\n    await db.transaction(async (tx) => {\n      await tx.delete(userSessions).where(eq(userSessions.userId, user.id));\n      await tx.insert(userSessions).values(dbSession);\n    });\n  } else {\n    await db.insert(userSessions).values(dbSession);\n  }"
+          }
+        },
+        {
+          "id": "cookie",
+          "kind": "return",
+          "title": "Save the session cookie",
+          "detail": "Save the session after updating the database record or its optional authentication metadata.",
+          "excerpt": {
+            "path": "src/server/session.ts",
+            "range": "L113-L121",
+            "code": "  } else if (oauth !== undefined) {\n    await db\n      .update(userSessions)\n      .set(authentication)\n      .where(and(eq(userSessions.id, session.sessionId), eq(userSessions.userId, user.id)));\n  }\n\n  await session.save();\n}"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "associate",
+          "target": "record"
+        },
+        {
+          "origin": "record",
+          "target": "cookie"
+        }
+      ]
+    },
+    {
+      "owner": "upload-api",
+      "id": "receive-chunks",
+      "title": "Receive an upload chunk",
+      "detail": "Validate sequential byte ranges, stage the chunk, and either return the next token or start final assembly.",
+      "caption": "Chunked upload",
+      "steps": [
+        {
+          "id": "validate",
+          "kind": "action",
+          "title": "Check the supplied byte range",
+          "detail": "Validate numeric bounds and require a range that belongs to the active upload.",
+          "excerpt": {
+            "path": "src/server/routes/api/upload/partial.ts",
+            "range": "L94-L112",
+            "code": "const [start, end, total] = options.partial.range;\nif (\n  ![start, end, total].every(Number.isSafeInteger) ||\n  start < 0 ||\n  end < start ||\n  end >= total ||\n  options.partial.contentLength !== total ||\n  options.partial.lastchunk !== (end === total - 1)\n)\n  throw new ApiError(1002);\n\nif (total > bytes(config.files.maxFileSize)) throw new ApiError(5001);\n\nlet folder = null;\nif (options.folder) {\n  folder = await getFolderMetadata(options.folder);\n  if (!folder) throw new ApiError(4001);\n\n  const ownsFolder = req.user ? folder.userId === req.user.id : false;"
+          }
+        },
+        {
+          "id": "stage",
+          "kind": "action",
+          "title": "Stage bytes for this range",
+          "detail": "Check the payload length and assign it a staged filename for these offsets.",
+          "excerpt": {
+            "path": "src/server/routes/api/upload/partial.ts",
+            "range": "L157-L174",
+            "code": "\nif (multipartFiles.length !== 1) throw new ApiError(multipartFiles.length > 1 ? 1005 : 1062);\nconst file = multipartFiles[0];\nconst fileSize = file.file.bytesRead;\n\nif (end - start + 1 !== fileSize) throw new ApiError(1002);\n\ncache.length += fileSize;\n\nconst tempFile = join(cache.directory, `${cache.prefix}${start}_${end}`);\nawait rename(file.filepath, tempFile);\nif (req.tmpUploads) req.tmpUploads = req.tmpUploads.filter((path) => path !== file.filepath);\n\nif (options.partial.lastchunk) {\n  const extension = getExtension(options.partial.filename, options.overrides?.extension);\n  if (isExtensionDisabled(extension)) throw new ApiError(1006);\n\n  const format = options.format || config.files.defaultFormat;"
+          }
+        },
+        {
+          "id": "done",
+          "kind": "decision",
+          "title": "Was this the final chunk?",
+          "detail": "Use the active upload’s range information to choose between completion and continuation.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/server/routes/api/upload/partial.ts",
+            "range": "L166-L173",
+            "code": "const tempFile = join(cache.directory, `${cache.prefix}${start}_${end}`);\nawait rename(file.filepath, tempFile);\nif (req.tmpUploads) req.tmpUploads = req.tmpUploads.filter((path) => path !== file.filepath);\n\nif (options.partial.lastchunk) {\n  const extension = getExtension(options.partial.filename, options.overrides?.extension);\n  if (isExtensionDisabled(extension)) throw new ApiError(1006);\n"
+          }
+        },
+        {
+          "id": "pending",
+          "kind": "call",
+          "title": "Create pending metadata and schedule assembly",
+          "detail": "The final chunk creates file and incomplete-upload metadata and sends the payload to the background processing path.",
+          "row": 3,
+          "links": [
+            [
+              "assemble-chunks",
+              "Reassemble staged chunks"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/server/routes/api/upload/partial.ts",
+            "range": "L246-L275",
+            "code": "  return { fileUpload: created, incompleteFile: incomplete };\n});\n\nconst urlPath =\n  options.extensionless && config.files.extensionlessUrls && extension\n    ? fileUpload.name.slice(0, -extension.length)\n    : fileUpload.name;\n\nconst responseUrl = `${domain}${formatRootUrl(config.files.route, urlPath)}`;\n\nawait runPartialUpload(req, {\n  file: fileUpload,\n  incompleteFileId: incompleteFile.id,\n  deletesAt: options.deletesAt && options.deletesAt !== 'never' ? options.deletesAt : null,\n  onComplete(file) {\n    if (!quotaUser) return;\n\n    logger.info(`${quotaUser.username} uploaded ${file.name}`, {\n      size: bytes(file.size),\n      partial: true,\n    });\n    onUpload(config, {\n      user: quotaUser,\n      file: { ...file, thumbnail: null, tags: [] },\n      link: {\n        raw: `${domain}${formatRootUrl('/raw', file.name)}`,\n        returned: responseUrl,\n      },\n    });\n  },"
+          }
+        },
+        {
+          "id": "token",
+          "kind": "return",
+          "title": "Return the next chunk token",
+          "detail": "The non-final response issues the continuation token.",
+          "row": 2,
+          "column": 1,
+          "excerpt": {
+            "path": "src/server/routes/api/upload/partial.ts",
+            "range": "L287-L291",
+            "code": "response.partialSuccess = true;\n\nresponse.partialToken = completePartialChunk(req);\n\nreturn res.send(response);"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "validate",
+          "target": "stage"
+        },
+        {
+          "origin": "stage",
+          "target": "done"
+        },
+        {
+          "origin": "done",
+          "target": "pending",
+          "label": "Yes"
+        },
+        {
+          "origin": "done",
+          "target": "token",
+          "label": "No",
+          "route": "side"
+        }
+      ]
+    },
+    {
+      "owner": "upload-api",
+      "id": "reserve-upload-row",
+      "title": "Reserve upload metadata",
+      "detail": "The API commits its metadata transaction before passing bytes to storage.",
+      "caption": "Database transaction",
+      "steps": [
+        {
+          "id": "lock",
+          "kind": "database",
+          "title": "Lock files and recheck the quota",
+          "detail": "Under the metadata transaction, lock the file table and recheck the quota when one applies.",
+          "excerpt": {
+            "path": "src/server/routes/api/upload/index.ts",
+            "range": "L270-L283",
+            "code": "const fileUploads = await db.transaction(async (tx) => {\n  await lockFiles(tx);\n\n  if (quotaUser?.quota) {\n    await tx.select({ id: users.id }).from(users).where(eq(users.id, quotaUser.id)).for('update');\n\n    const quotaCheck = await checkQuota(\n      quotaUser,\n      uploads.reduce((total, upload) => total + upload.size, 0),\n      uploads.length,\n      tx,\n    );\n    if (quotaCheck !== true)\n      throw new ApiError(5002, typeof quotaCheck === 'string' ? quotaCheck : undefined);"
+          }
+        },
+        {
+          "id": "name",
+          "kind": "action",
+          "title": "Choose the stored filename",
+          "detail": "Derive the filename using the requested format and extension before creating the record.",
+          "excerpt": {
+            "path": "src/server/routes/api/upload/index.ts",
+            "range": "L287-L299",
+            "code": "for (const [i, upload] of uploads.entries()) {\n  let fileName: string;\n  try {\n    fileName = await getFilename(\n      format,\n      upload.file.filename,\n      upload.extension,\n      options.overrides?.filename,\n      tx,\n    );\n  } catch (error) {\n    throw new ApiError(1009, `file[${i}]: ${String(error)}`);\n  }"
+          }
+        },
+        {
+          "id": "insert",
+          "kind": "database",
+          "title": "Insert and commit the new file row",
+          "detail": "Insert each file row and return the created rows. The API awaits the transaction.",
+          "excerpt": {
+            "path": "src/server/routes/api/upload/index.ts",
+            "range": "L301-L310",
+            "code": "    const [file] = await tx\n      .insert(files)\n      .values({ ...upload.data, name: `${fileName}${upload.extension}` })\n      .returning(uploadFileColumns);\n    if (!file) throw new ApiError(9005);\n    created.push(file);\n  }\n\n  return created;\n});"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "lock",
+          "target": "name"
+        },
+        {
+          "origin": "name",
+          "target": "insert"
+        }
+      ],
+      "attach": "commit-metadata"
+    },
+    {
+      "owner": "public-http",
+      "id": "serve-file",
+      "title": "Choose preview or raw download",
+      "detail": "Resolve a public file name, then use its password and the owner’s view settings to choose the response.",
+      "caption": "Public file",
+      "steps": [
+        {
+          "id": "lookup",
+          "kind": "database",
+          "title": "Resolve the requested file name",
+          "detail": "Sanitize the name, look up an exact match, and optionally match an extensionless name.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/server/routes/files.dy.ts",
+            "range": "L24-L41",
+            "code": "const { id } = req.params;\nconst name = sanitizeFilename(id);\nif (!name) return res.callNotFound();\n\nconst query = {\n  columns: { name: true, type: true },\n  extras: filePasswordExtra,\n  with: { user: { columns: { view: true } } },\n} as const;\nlet file = await db.query.files.findFirst({ ...query, where: { name } });\nif (!file && config.files.extensionlessUrls && !name.includes('.')) {\n  file = await db.query.files.findFirst({\n    ...query,\n    where: { name: { like: `${escapeLike(name)}.%` } },\n    orderBy: { createdAt: 'desc' },\n  });\n}\nif (!file) return res.callNotFound();"
+          }
+        },
+        {
+          "id": "choose",
+          "kind": "decision",
+          "title": "Should the visitor see the file view?",
+          "detail": "A password, text file policy, or enabled user view can select the file view. An unresolved file returns not found.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/server/routes/files.dy.ts",
+            "range": "L41-L54",
+            "code": "if (!file) return res.callNotFound();\nconst view = file.user ? userViewSchema.parse(file.user.view) : null;\n\nconst viewUrl = formatRootUrl('/view', file.name);\n\nif (file.password) return res.redirect(viewUrl);\n\nif (file.type.startsWith('text/')) {\n  if (view?.disableTextFiles) return rawFileHandler(req, res);\n\n  return res.redirect(viewUrl);\n}\n\nif (view?.enabled) return res.redirect(viewUrl);"
+          }
+        },
+        {
+          "id": "view",
+          "kind": "return",
+          "title": "Redirect to the file view",
+          "detail": "Protected files and files covered by the view policy go to the file view.",
+          "row": 1,
+          "column": 1,
+          "links": [
+            [
+              "open-preview",
+              "Open a shared file preview"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/server/routes/files.dy.ts",
+            "range": "L44-L54",
+            "code": "const viewUrl = formatRootUrl('/view', file.name);\n\nif (file.password) return res.redirect(viewUrl);\n\nif (file.type.startsWith('text/')) {\n  if (view?.disableTextFiles) return rawFileHandler(req, res);\n\n  return res.redirect(viewUrl);\n}\n\nif (view?.enabled) return res.redirect(viewUrl);"
+          }
+        },
+        {
+          "id": "download",
+          "kind": "call",
+          "title": "Serve raw bytes",
+          "detail": "The raw file handler takes over when the view policy permits raw delivery.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/server/routes/files.dy.ts",
+            "range": "L48-L56",
+            "code": "if (file.type.startsWith('text/')) {\n  if (view?.disableTextFiles) return rawFileHandler(req, res);\n\n  return res.redirect(viewUrl);\n}\n\nif (view?.enabled) return res.redirect(viewUrl);\n\nreturn rawFileHandler(req, res);"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "lookup",
+          "target": "choose"
+        },
+        {
+          "origin": "choose",
+          "target": "view",
+          "label": "Yes",
+          "route": "side"
+        },
+        {
+          "origin": "choose",
+          "target": "download",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "owner": "public-http",
+      "id": "redirect-link",
+      "title": "Resolve a short link",
+      "detail": "A regular visitor reaches the destination only after enabled-state, password, and view-limit checks.",
+      "caption": "Short link",
+      "steps": [
+        {
+          "id": "look-up",
+          "kind": "database",
+          "title": "Find an enabled link below its view cap",
+          "detail": "Look up the code and return not found for missing or disabled links or an exhausted initial view cap.",
+          "excerpt": {
+            "path": "src/server/routes/urls.dy.ts",
+            "range": "L35-L44",
+            "code": "const url = await getUrl(id);\nif (!url) return res.callNotFound();\nif (!url.enabled) return res.callNotFound();\n\nif (url.maxViews && url.views >= url.maxViews) {\n  if (config.features.deleteOnMaxViews) {\n    await db.delete(urls).where(eq(urls.id, url.id));\n  }\n  return res.callNotFound();\n}"
+          }
+        },
+        {
+          "id": "access",
+          "kind": "action",
+          "title": "Check the password gate",
+          "detail": "If the link is protected and the token does not validate, send the visitor to its password view.",
+          "excerpt": {
+            "path": "src/server/routes/urls.dy.ts",
+            "range": "L46-L49",
+            "code": "if (url.password) {\n  const valid = verifyAccessToken(token, 'url', url.id);\n  if (!valid) return res.redirect(`/view/url/${url.id}`);\n}"
+          }
+        },
+        {
+          "id": "count",
+          "kind": "database",
+          "title": "Try to record the visit",
+          "detail": "The database increments the counter only while the row is still under the configured limit. This example follows a normal visitor, after crawler handling.",
+          "excerpt": {
+            "path": "src/server/routes/urls.dy.ts",
+            "range": "L74-L82",
+            "code": "const [updated] = await db\n  .update(urls)\n  .set({ views: sql`${urls.views} + 1` })\n  .where(and(eq(urls.id, url.id), url.maxViews ? lt(urls.views, urls.maxViews) : undefined))\n  .returning({ id: urls.id });\nif (!updated) {\n  if (!url.maxViews) throw new ApiError(9002);\n\n  if (config.features.deleteOnMaxViews) {"
+          }
+        },
+        {
+          "id": "redirect",
+          "kind": "return",
+          "title": "Redirect to the destination",
+          "detail": "An accepted increment lets the normal request redirect. A failed increment never reaches the redirect.",
+          "excerpt": {
+            "path": "src/server/routes/urls.dy.ts",
+            "range": "L79-L95",
+            "code": "if (!updated) {\n  if (!url.maxViews) throw new ApiError(9002);\n\n  if (config.features.deleteOnMaxViews) {\n    await db.delete(urls).where(eq(urls.id, url.id));\n\n    logger.info(`${url.code} deleted due to reaching max views`, {\n      id: url.id,\n      views: url.maxViews,\n      vanity: url.vanity ?? 'none',\n    });\n  }\n\n  return res.callNotFound();\n}\n\nreturn res.redirect(url.destination);"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "look-up",
+          "target": "access"
+        },
+        {
+          "origin": "access",
+          "target": "count"
+        },
+        {
+          "origin": "count",
+          "target": "redirect"
+        }
+      ]
+    },
+    {
+      "owner": "manage-api",
+      "id": "delete-file",
+      "title": "Delete a file",
+      "detail": "An authorized delete removes the object before deleting the file row inside the metadata transaction.",
+      "caption": "File management",
+      "steps": [
+        {
+          "id": "lookup",
+          "kind": "database",
+          "title": "Lock metadata and look up the file",
+          "detail": "Begin the database transaction, lock the file table and fetch the record.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/server/routes/api/user/files/[id]/index.ts",
+            "range": "L214-L219",
+            "code": "async (req, res) => {\n  const { deletedFile, owner } = await db.transaction(async (tx) => {\n    await lockFiles(tx);\n\n    const file = await getFile(req.params.id, tx);\n    if (!file) throw new ApiError(4000);"
+          }
+        },
+        {
+          "id": "allowed",
+          "kind": "decision",
+          "title": "Can the requester delete this file?",
+          "detail": "The file must exist and the requester must own it or have permission to act on its owner.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/server/routes/api/user/files/[id]/index.ts",
+            "range": "L218-L222",
+            "code": "const file = await getFile(req.params.id, tx);\nif (!file) throw new ApiError(4000);\n\nif (req.user.id !== file.user?.id && !canInteract(req.user.role, file.user?.role ?? 'USER'))\n  throw new ApiError(4000);"
+          }
+        },
+        {
+          "id": "reject",
+          "kind": "throw",
+          "title": "Reject missing or unauthorized file",
+          "detail": "The request stops before the storage call when the lookup or permission check fails.",
+          "row": 1,
+          "column": 1,
+          "excerpt": {
+            "path": "src/server/routes/api/user/files/[id]/index.ts",
+            "range": "L218-L222",
+            "code": "const file = await getFile(req.params.id, tx);\nif (!file) throw new ApiError(4000);\n\nif (req.user.id !== file.user?.id && !canInteract(req.user.role, file.user?.role ?? 'USER'))\n  throw new ApiError(4000);"
+          }
+        },
+        {
+          "id": "storage",
+          "kind": "call",
+          "title": "Delete the stored bytes",
+          "detail": "Use the configured adapter. If the storage call throws, execution never reaches the metadata deletion.",
+          "row": 2,
+          "links": [
+            [
+              "delete-s3-object",
+              "Delete from S3 if configured"
+            ],
+            [
+              "delete-local-file",
+              "Delete from local storage if configured"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/server/routes/api/user/files/[id]/index.ts",
+            "range": "L224-L226",
+            "code": "await datasource.delete(file.name);\n\nconst deleted = await removeFile(file.id, tx);"
+          }
+        },
+        {
+          "id": "remove",
+          "kind": "database",
+          "title": "Remove the file row",
+          "detail": "Delete the metadata after the storage call resolves. A database rollback cannot restore bytes that the storage adapter already deleted.",
+          "row": 3,
+          "links": [
+            [
+              "remove-one-file-row",
+              "Remove one file record"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/server/routes/api/user/files/[id]/index.ts",
+            "range": "L224-L233",
+            "code": "  await datasource.delete(file.name);\n\n  const deleted = await removeFile(file.id, tx);\n  if (!deleted) throw new ApiError(4000);\n\n  return {\n    deletedFile: { ...deleted, thumbnail: file.thumbnail, tags: file.tags },\n    owner: file.user?.id,\n  };\n});"
+          }
+        },
+        {
+          "id": "respond",
+          "kind": "return",
+          "title": "Return the deleted record",
+          "detail": "Return the deleted file after the transaction completes.",
+          "row": 4,
+          "excerpt": {
+            "path": "src/server/routes/api/user/files/[id]/index.ts",
+            "range": "L233-L241",
+            "code": "  });\n\n  logger.info(`${req.user.username} deleted file ${deletedFile.name}`, {\n    size: bytes(deletedFile.size),\n    owner,\n  });\n\n  return res.send(deletedFile);\n},"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "lookup",
+          "target": "allowed"
+        },
+        {
+          "origin": "allowed",
+          "target": "storage",
+          "label": "Yes"
+        },
+        {
+          "origin": "allowed",
+          "target": "reject",
+          "label": "No",
+          "route": "side"
+        },
+        {
+          "origin": "storage",
+          "target": "remove"
+        },
+        {
+          "origin": "remove",
+          "target": "respond"
+        }
+      ]
+    },
+    {
+      "owner": "manage-api",
+      "id": "list-files",
+      "title": "List and filter files",
+      "detail": "The files API builds a query for the permitted account and returns a sorted, paginated result.",
+      "caption": "File management",
+      "steps": [
+        {
+          "id": "parse",
+          "kind": "action",
+          "title": "Read search and page preferences",
+          "detail": "Use the incoming page size, search, filters and sort order.",
+          "excerpt": {
+            "path": "src/server/routes/api/user/files/index.ts",
+            "range": "L59-L65",
+            "code": "const { perpage, searchQuery, searchField, page, filter, favorite, sortBy, order, folder } =\n  req.query;\n\nlet folderId: string | undefined;\nif (folder) {\n  const targetFolder = await getFolderWithOwner(folder);\n  if (!targetFolder || !canManage(req.user, targetFolder.user)) throw new ApiError(9002);"
+          }
+        },
+        {
+          "id": "filter",
+          "kind": "action",
+          "title": "Restrict the query to matching records",
+          "detail": "Account, visibility, folder, tags and other supplied filters narrow the file list.",
+          "excerpt": {
+            "path": "src/server/routes/api/user/files/index.ts",
+            "range": "L86-L108",
+            "code": "    and(eq(tags.userId, user.id), inArray(tags.id, tagIds)),\n  );\n  if (ownedTagCount !== tagIds.length) throw new ApiError(1032);\n}\n\nconst fileFilter = (file: typeof files) =>\n  and(\n    eq(file.userId, user.id),\n    filter === 'dashboard'\n      ? or(\n          like(file.type, 'image/%'),\n          like(file.type, 'video/%'),\n          like(file.type, 'audio/%'),\n          like(file.type, 'text/%'),\n        )\n      : undefined,\n    favorite && filter !== 'all' ? eq(file.favorite, true) : undefined,\n    folderId ? eq(file.folderId, folderId) : undefined,\n    notInArray(file.id, incompleteIds),\n    searchQuery && searchField !== 'tags' ? containsText(file[searchField], searchQuery) : undefined,\n  )!;\n\nconst fileRows = await db.query.files.findMany({"
+          }
+        },
+        {
+          "id": "query",
+          "kind": "database",
+          "title": "Fetch the page and matching count",
+          "detail": "Fetch the sorted page, then compute the total using the base file filter.",
+          "excerpt": {
+            "path": "src/server/routes/api/user/files/index.ts",
+            "range": "L108-L128",
+            "code": "const fileRows = await db.query.files.findMany({\n  columns: fileColumns,\n  extras: searchQuery ? undefined : filePasswordExtra,\n  where: {\n    RAW: fileFilter,\n    AND: tagIds.map((id) => ({ tags: { id } })),\n  },\n  orderBy: (file, { asc, desc }) => (order === 'asc' ? asc(file[sortBy]) : desc(file[sortBy])),\n  offset: (page - 1) * perpage,\n  limit: perpage,\n  with: fileRelations,\n});\nconst filePage = formatFiles(fileRows);\n\nconst total = await db.$count(files, fileFilter(files));\n\nif (searchQuery)\n  return res.send({\n    page: filePage,\n    total,\n    pages: Math.ceil(total / perpage),"
+          }
+        },
+        {
+          "id": "reply",
+          "kind": "return",
+          "title": "Return files and page counts",
+          "detail": "Return the file results together with the total and number of pages.",
+          "excerpt": {
+            "path": "src/server/routes/api/user/files/index.ts",
+            "range": "L132-L141",
+            "code": "        },\n      });\n\n    return res.send({\n      page: filePage,\n      total,\n      pages: Math.ceil(total / perpage),\n    });\n  },\n);"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "parse",
+          "target": "filter"
+        },
+        {
+          "origin": "filter",
+          "target": "query"
+        },
+        {
+          "origin": "query",
+          "target": "reply"
+        }
+      ]
+    },
+    {
+      "owner": "config",
+      "id": "load-settings",
+      "title": "Load instance settings",
+      "detail": "Combine persisted settings, defaults, and environment overrides before installing the validated configuration.",
+      "caption": "Configuration",
+      "steps": [
+        {
+          "id": "read",
+          "kind": "database",
+          "title": "Read persisted settings and the environment",
+          "detail": "Clone settings so environment handling can assemble a new configuration.",
+          "excerpt": {
+            "path": "src/lib/config/read/index.ts",
+            "range": "L157-L160",
+            "code": "export async function read(settings?: Awaited<ReturnType<typeof readDatabaseSettings>>) {\n  const database = structuredClone(settings ?? (await readDatabaseSettings())) as Record<string, any>;\n  const { dbEnv, env } = readEnv();\n  const tampered: string[] = [];"
+          }
+        },
+        {
+          "id": "override",
+          "kind": "action",
+          "title": "Apply environment overrides",
+          "detail": "Environment values can replace matching database columns and are tracked as overrides.",
+          "excerpt": {
+            "path": "src/lib/config/read/index.ts",
+            "range": "L162-L171",
+            "code": "// this overwrites database settings with provided env vars if they exist\nfor (const [propPath, val] of Object.entries(dbEnv)) {\n  const col = Object.entries(DATABASE_TO_PROP).find(([_colName, path]) => path === propPath)?.[0];\n  if (col) {\n    database[col] = val;\n    tampered.push(col);\n  }\n}\n\nlogger.debug('overridden db settings from env vars', { overridden: tampered });"
+          }
+        },
+        {
+          "id": "assemble",
+          "kind": "action",
+          "title": "Build the effective configuration",
+          "detail": "Map database and environment values onto the default configuration structure.",
+          "excerpt": {
+            "path": "src/lib/config/read/index.ts",
+            "range": "L173-L196",
+            "code": "const raw = structuredClone(rawConfig);\n\nfor (const [key, value] of Object.entries(database)) {\n  if (value === undefined) {\n    logger.warn('Missing database value', { key });\n    continue;\n  }\n\n  if (!DATABASE_TO_PROP[key as DatabaseToPropKey]) continue;\n  if (value == undefined) continue;\n\n  setProperty(raw, DATABASE_TO_PROP[key as DatabaseToPropKey], value);\n}\n\nfor (const [key, value] of Object.entries(env)) {\n  if (value === undefined) {\n    logger.warn('Missing env value', { key });\n    continue;\n  }\n\n  setProperty(raw, key, value);\n}\n\nreturn { config: raw, tampered };"
+          }
+        },
+        {
+          "id": "validate",
+          "kind": "action",
+          "title": "Validate and install settings",
+          "detail": "Validate the result, then apply the configuration and its cached values.",
+          "excerpt": {
+            "path": "src/lib/config/index.ts",
+            "range": "L20-L23",
+            "code": "async function prepareSettings(settings?: Awaited<ReturnType<typeof readDatabaseSettings>>) {\n  const { config: parsed, tampered } = await read(settings);\n  const validated = validateConfigObject(parsed);\n  const cachedValues: Partial<CachedConfig> = { tos: null };"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "read",
+          "target": "override"
+        },
+        {
+          "origin": "override",
+          "target": "assemble"
+        },
+        {
+          "origin": "assemble",
+          "target": "validate"
+        }
+      ]
+    },
+    {
+      "owner": "integrations",
+      "id": "notify-upload",
+      "title": "Notify external services after upload",
+      "detail": "Dispatch configured Discord and HTTP hooks. This branch follows delivery to an HTTP endpoint.",
+      "caption": "Webhook delivery",
+      "steps": [
+        {
+          "id": "dispatch",
+          "kind": "action",
+          "title": "Dispatch Discord and HTTP hooks",
+          "detail": "Start both webhook handlers and log rejected deliveries.",
+          "excerpt": {
+            "path": "src/lib/webhooks/index.ts",
+            "range": "L8-L12",
+            "code": "export function onUpload(config: Config, args: Parameters<typeof discordOnUpload>[1]) {\n  void Promise.all([discordOnUpload(config, args), httpOnUpload(config, args)]).catch((error) =>\n    logger.error('upload webhook failed', { error: error instanceof Error ? error.message : error }),\n  );\n}"
+          }
+        },
+        {
+          "id": "configured",
+          "kind": "decision",
+          "title": "Is the HTTP endpoint configured and valid?",
+          "detail": "An unset or invalid URL exits the HTTP handler early.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/webhooks/http.ts",
+            "range": "L7-L12",
+            "code": "export async function onUpload(config: Config, { user, file, link }: Parameters<typeof discordOnUpload>[1]) {\n  if (!config.httpWebhook.onUpload) return;\n  if (!URL.canParse(config.httpWebhook.onUpload)) {\n    logger.debug('invalid url for http onUpload');\n    return;\n  }"
+          }
+        },
+        {
+          "id": "skip",
+          "kind": "return",
+          "title": "Skip HTTP delivery",
+          "detail": "Leave the HTTP handler without sending a request.",
+          "row": 1,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/webhooks/http.ts",
+            "range": "L7-L12",
+            "code": "export async function onUpload(config: Config, { user, file, link }: Parameters<typeof discordOnUpload>[1]) {\n  if (!config.httpWebhook.onUpload) return;\n  if (!URL.canParse(config.httpWebhook.onUpload)) {\n    logger.debug('invalid url for http onUpload');\n    return;\n  }"
+          }
+        },
+        {
+          "id": "payload",
+          "kind": "action",
+          "title": "Build an upload event payload",
+          "detail": "Remove the file password and selected user fields before creating the payload.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/lib/webhooks/http.ts",
+            "range": "L14-L24",
+            "code": "const { oauthProviders: _oauthProviders, passkeys: _passkeys, ...safeUser } = user;\nconst { password: _password, ...safeFile } = file;\n\nconst payload = {\n  type: 'upload',\n  data: {\n    user: safeUser,\n    file: safeFile,\n    link,\n  },\n};"
+          }
+        },
+        {
+          "id": "send",
+          "kind": "call",
+          "title": "Post the JSON event",
+          "detail": "Send the HTTP upload event. Unsuccessful responses or network errors are logged.",
+          "row": 3,
+          "excerpt": {
+            "path": "src/lib/webhooks/http.ts",
+            "range": "L26-L44",
+            "code": "try {\n  const res = await fetch(config.httpWebhook.onUpload, {\n    method: 'POST',\n    body: JSON.stringify(payload),\n    headers: {\n      'Content-Type': 'application/json',\n      'x-zipline-webhook': 'true',\n      'x-zipline-webhook-type': 'upload',\n    },\n  });\n\n  if (!res.ok) {\n    const text = await res.text();\n    logger.error('webhook failed', { response: text, status: res.status });\n  } else {\n    logger.info('http upload webhook sent successfully', { status: res.status });\n  }\n} catch (e) {\n  logger.error('error while sending webhook', { error: (e as TypeError).message });"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "dispatch",
+          "target": "configured"
+        },
+        {
+          "origin": "configured",
+          "target": "payload",
+          "label": "Yes"
+        },
+        {
+          "origin": "configured",
+          "target": "skip",
+          "label": "No",
+          "route": "side"
+        },
+        {
+          "origin": "payload",
+          "target": "send"
+        }
+      ]
+    },
+    {
+      "owner": "helpers",
+      "id": "bounded-concurrency",
+      "title": "Process a batch with bounded concurrency",
+      "detail": "The shared worker pool limits concurrent operations, preserves output order, and stops claiming work after a failure.",
+      "caption": "Batch processing",
+      "steps": [
+        {
+          "id": "workers",
+          "kind": "action",
+          "title": "Start only as many workers as needed",
+          "detail": "Use the smaller of the configured limit and the number of items.",
+          "excerpt": {
+            "path": "src/lib/mapConcurrent.ts",
+            "range": "L23",
+            "code": "await Promise.all(Array.from({ length: Math.min(concurrency, values.length) }, worker));"
+          }
+        },
+        {
+          "id": "consume",
+          "kind": "loop",
+          "title": "Claim and process work until done",
+          "detail": "Workers claim successive indexes and store results at their original positions. A failure flag prevents subsequent claims.",
+          "excerpt": {
+            "path": "src/lib/mapConcurrent.ts",
+            "range": "L11-L20",
+            "code": "async function worker() {\n  while (!failed && next < values.length) {\n    const index = next++;\n    try {\n      results[index] = await map(values[index], index);\n    } catch (error) {\n      failed = true;\n      failure = error;\n    }\n  }"
+          }
+        },
+        {
+          "id": "failed",
+          "kind": "decision",
+          "title": "Did any work fail?",
+          "detail": "Wait for already-started worker operations to settle, then check the failure flag.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/lib/mapConcurrent.ts",
+            "range": "L23-L24",
+            "code": "await Promise.all(Array.from({ length: Math.min(concurrency, values.length) }, worker));\nif (failed) throw failure;"
+          }
+        },
+        {
+          "id": "throw",
+          "kind": "throw",
+          "title": "Propagate the recorded error",
+          "detail": "The batch rejects with the stored error when a worker caught a failure.",
+          "row": 2,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/mapConcurrent.ts",
+            "range": "L24",
+            "code": "if (failed) throw failure;"
+          }
+        },
+        {
+          "id": "return",
+          "kind": "return",
+          "title": "Return the results in input order",
+          "detail": "The index-based result array preserves input order.",
+          "row": 3,
+          "excerpt": {
+            "path": "src/lib/mapConcurrent.ts",
+            "range": "L6-L15",
+            "code": "const results = Array<R>(values.length);\nlet next = 0;\nlet failed = false;\nlet failure: unknown;\n\nasync function worker() {\n  while (!failed && next < values.length) {\n    const index = next++;\n    try {\n      results[index] = await map(values[index], index);"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "workers",
+          "target": "consume"
+        },
+        {
+          "origin": "consume",
+          "target": "failed"
+        },
+        {
+          "origin": "failed",
+          "target": "throw",
+          "label": "Yes",
+          "route": "side"
+        },
+        {
+          "origin": "failed",
+          "target": "return",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "owner": "database",
+      "id": "choose-database",
+      "title": "Connect to the metadata database",
+      "detail": "Zipline chooses embedded PGlite for a PGlite directory and PostgreSQL otherwise.",
+      "caption": "Database connection",
+      "steps": [
+        {
+          "id": "read",
+          "kind": "action",
+          "title": "Read the database connection settings",
+          "detail": "Get the connection string and resolve whether it identifies a PGlite directory.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/lib/db/index.ts",
+            "range": "L32-L35",
+            "code": "function createDatabase(): Database {\n  const connectionString = getDatabaseUrl();\n  const directory = getPgliteDir(connectionString);\n  logger.info('connecting to database');"
+          }
+        },
+        {
+          "id": "is-local",
+          "kind": "decision",
+          "title": "Embedded database configured?",
+          "detail": "Recognize an embedded database by its resolved PGlite directory.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/db/index.ts",
+            "range": "L33-L39",
+            "code": "const connectionString = getDatabaseUrl();\nconst directory = getPgliteDir(connectionString);\nlogger.info('connecting to database');\n\nreturn directory\n  ? drizzlePglite({ client: createPglite(directory), relations, logger: queryLogger() })\n  : drizzle({ connection: connectionString, relations, logger: queryLogger() });"
+          }
+        },
+        {
+          "id": "embed",
+          "kind": "database",
+          "title": "Open embedded PGlite",
+          "detail": "Build a Drizzle client around the local PGlite instance.",
+          "row": 1,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/db/index.ts",
+            "range": "L37-L38",
+            "code": "return directory\n  ? drizzlePglite({ client: createPglite(directory), relations, logger: queryLogger() })"
+          }
+        },
+        {
+          "id": "pg",
+          "kind": "database",
+          "title": "Connect to PostgreSQL",
+          "detail": "Build a Drizzle client using the configured connection string.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/lib/db/index.ts",
+            "range": "L37-L39",
+            "code": "return directory\n  ? drizzlePglite({ client: createPglite(directory), relations, logger: queryLogger() })\n  : drizzle({ connection: connectionString, relations, logger: queryLogger() });"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "read",
+          "target": "is-local"
+        },
+        {
+          "origin": "is-local",
+          "target": "embed",
+          "label": "Yes",
+          "route": "side"
+        },
+        {
+          "origin": "is-local",
+          "target": "pg",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "owner": "database-models",
+      "id": "remove-file-rows",
+      "title": "Remove file metadata",
+      "detail": "Delete the supplied file rows, and skip the database operation when there are no IDs.",
+      "caption": "Metadata write",
+      "steps": [
+        {
+          "id": "empty",
+          "kind": "decision",
+          "title": "Are any file IDs supplied?",
+          "detail": "The bulk helper returns zero for an empty list.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/lib/db/models/file.ts",
+            "range": "L74-L76",
+            "code": "export async function removeFiles(ids: string[], client: DbClient = db) {\n  if (!ids.length) return 0;\n"
+          }
+        },
+        {
+          "id": "return",
+          "kind": "return",
+          "title": "Return zero removed files",
+          "detail": "An empty selection never issues a delete.",
+          "row": 0,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/db/models/file.ts",
+            "range": "L74-L76",
+            "code": "export async function removeFiles(ids: string[], client: DbClient = db) {\n  if (!ids.length) return 0;\n"
+          }
+        },
+        {
+          "id": "delete",
+          "kind": "database",
+          "title": "Delete matching file rows",
+          "detail": "Delete by ID and return how many rows the database removed.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/db/models/file.ts",
+            "range": "L77-L78",
+            "code": "const rows = await client.delete(files).where(inArray(files.id, ids)).returning({ id: files.id });\nreturn rows.length;"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "empty",
+          "target": "delete",
+          "label": "Yes"
+        },
+        {
+          "origin": "empty",
+          "target": "return",
+          "label": "No",
+          "route": "side"
+        }
+      ]
+    },
+    {
+      "owner": "database-migrations",
+      "id": "migrate-schema",
+      "title": "Apply schema changes",
+      "detail": "Startup selects embedded or PostgreSQL migration handling. PostgreSQL uses an advisory lock before applying migrations.",
+      "caption": "Schema migration",
+      "steps": [
+        {
+          "id": "mode",
+          "kind": "decision",
+          "title": "Embedded database?",
+          "detail": "Select migrations based on the resolved PGlite directory.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/lib/db/migration/index.ts",
+            "range": "L106-L110",
+            "code": "export async function runMigrations() {\n  const connectionString = getDatabaseUrl();\n  if (getPgliteDir(connectionString)) {\n    try {\n      return await migrateEmbedded(readMigrationFiles(migrationConfig), db, migrationConfig);"
+          }
+        },
+        {
+          "id": "embedded",
+          "kind": "database",
+          "title": "Apply embedded migrations",
+          "detail": "Pass local migration files to the embedded migrator. A migration error ends the process.",
+          "row": 0,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/db/migration/index.ts",
+            "range": "L108-L114",
+            "code": "if (getPgliteDir(connectionString)) {\n  try {\n    return await migrateEmbedded(readMigrationFiles(migrationConfig), db, migrationConfig);\n  } catch (error) {\n    logger.error(error instanceof Error ? error.message : String(error));\n    process.exit(1);\n  }"
+          }
+        },
+        {
+          "id": "pg",
+          "kind": "database",
+          "title": "Ensure PostgreSQL exists and lock migrations",
+          "detail": "Ensure the database exists, connect, and take the advisory lock before checking schema history.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/db/migration/index.ts",
+            "range": "L117-L130",
+            "code": "logger.debug('ensuring database exists');\n\nconst dbCreated = await ensureDatabaseExists(connectionString);\nif (dbCreated) logger.info('database created');\n\nconst migrations = readMigrationFiles(migrationConfig);\nconst baseline = migrations[0];\nif (!baseline) throw new Error(`no Drizzle migrations found in ${migrationConfig.migrationsFolder}`);\n\nconst client = new Client({ connectionString });\n\ntry {\n  await client.connect();\n  await client.query(`SELECT pg_advisory_lock(hashtextextended($1, 0))`, [advisoryLockName]);"
+          }
+        },
+        {
+          "id": "baseline",
+          "kind": "decision",
+          "title": "Does legacy history need a baseline?",
+          "detail": "If Drizzle history is absent and Prisma history exists, adopt a baseline before applying migrations.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/lib/db/migration/index.ts",
+            "range": "L132-L136",
+            "code": "const hasDrizzleHistory = await hasDrizzleMigrationHistory(client);\nif (!hasDrizzleHistory) {\n  const hasPrismaHistory = await hasPrismaMigrationHistory(client);\n  if (hasPrismaHistory) await adoptPrismaDatabase(client, baseline);\n}"
+          }
+        },
+        {
+          "id": "migrate",
+          "kind": "database",
+          "title": "Apply Drizzle migrations and close the connection",
+          "detail": "Apply the tracked changes, propagate failures, and close the connection in the cleanup block.",
+          "row": 3,
+          "excerpt": {
+            "path": "src/lib/db/migration/index.ts",
+            "range": "L138-L146",
+            "code": "  logger.debug('applying migrations');\n  await migrate(drizzle({ client }), migrationConfig);\n  logger.debug('migrations complete');\n} catch (error) {\n  logger.error(error instanceof Error ? error : new Error(String(error)));\n  throw error;\n} finally {\n  await client.end().catch(() => undefined);\n}"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "mode",
+          "target": "embedded",
+          "label": "Yes",
+          "route": "side"
+        },
+        {
+          "origin": "mode",
+          "target": "pg",
+          "label": "No"
+        },
+        {
+          "origin": "pg",
+          "target": "baseline"
+        },
+        {
+          "origin": "baseline",
+          "target": "migrate",
+          "label": "After history check"
+        }
+      ]
+    },
+    {
+      "owner": "object-store",
+      "id": "choose-storage",
+      "title": "Choose where files are stored",
+      "detail": "The configured datasource type selects the local or S3 implementation.",
+      "caption": "Storage selection",
+      "steps": [
+        {
+          "id": "mode",
+          "kind": "decision",
+          "title": "Which storage adapter is configured?",
+          "detail": "Read the datasource type from the effective configuration.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/lib/datasource/index.ts",
+            "range": "L19-L24",
+            "code": "switch (config.datasource.type) {\n  case 'local':\n    datasource = global.__datasource__ = new LocalDatasource(config.datasource.local!.directory);\n    break;\n  case 's3':\n    datasource = global.__datasource__ = new S3Datasource({"
+          }
+        },
+        {
+          "id": "disk",
+          "kind": "call",
+          "title": "Open local storage",
+          "detail": "Use the configured uploads directory for the local adapter.",
+          "row": 1,
+          "links": [
+            [
+              "write-local-file",
+              "Write to the local uploads directory"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/lib/datasource/index.ts",
+            "range": "L20-L22",
+            "code": "case 'local':\n  datasource = global.__datasource__ = new LocalDatasource(config.datasource.local!.directory);\n  break;"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "call",
+          "title": "Configure S3 storage",
+          "detail": "Pass the configured bucket, endpoint and optional prefix to the S3 adapter.",
+          "row": 0,
+          "column": 1,
+          "links": [
+            [
+              "write-s3-object",
+              "Write to S3"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/lib/datasource/index.ts",
+            "range": "L23-L33",
+            "code": "case 's3':\n  datasource = global.__datasource__ = new S3Datasource({\n    accessKeyId: config.datasource.s3!.accessKeyId,\n    secretAccessKey: config.datasource.s3!.secretAccessKey,\n    region: config.datasource.s3?.region,\n    bucket: config.datasource.s3!.bucket,\n    endpoint: config.datasource.s3?.endpoint,\n    forcePathStyle: config.datasource.s3?.forcePathStyle,\n    subdirectory: config.datasource.s3?.subdirectory,\n  });\n  break;"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "mode",
+          "target": "disk",
+          "label": "Local"
+        },
+        {
+          "origin": "mode",
+          "target": "s3",
+          "label": "S3",
+          "route": "side"
+        }
+      ]
+    },
+    {
+      "owner": "local",
+      "id": "delete-local-file",
+      "title": "Delete from local storage",
+      "detail": "For one object, resolve a path within the uploads directory, then remove it with missing-file tolerance.",
+      "caption": "Filesystem delete",
+      "steps": [
+        {
+          "id": "resolve",
+          "kind": "action",
+          "title": "Resolve the name inside uploads",
+          "detail": "Resolve relative to the configured directory and require the resolved path to remain inside it.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/lib/datasource/Local.ts",
+            "range": "L20-L27",
+            "code": "private resolvePath(file: string): string | void {\n  const resolved = resolve(this.dir, file);\n  const uploadsDir = resolve(this.dir);\n\n  if (!resolved.startsWith(uploadsDir + sep)) return;\n\n  return resolved;\n}"
+          }
+        },
+        {
+          "id": "check",
+          "kind": "decision",
+          "title": "Is the resolved path accepted?",
+          "detail": "Reject a path that failed the containment check.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/datasource/Local.ts",
+            "range": "L73-L74",
+            "code": "const path = this.resolvePath(file);\nif (!path) throw new Error('Invalid path provided');"
+          }
+        },
+        {
+          "id": "reject",
+          "kind": "throw",
+          "title": "Reject the invalid path",
+          "detail": "The adapter throws before making the removal call.",
+          "row": 1,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/datasource/Local.ts",
+            "range": "L73-L74",
+            "code": "const path = this.resolvePath(file);\nif (!path) throw new Error('Invalid path provided');"
+          }
+        },
+        {
+          "id": "remove",
+          "kind": "call",
+          "title": "Remove the file if it exists",
+          "detail": "The filesystem removal tolerates an already-missing file.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/lib/datasource/Local.ts",
+            "range": "L73-L76",
+            "code": "const path = this.resolvePath(file);\nif (!path) throw new Error('Invalid path provided');\n\nreturn rm(path, { force: true });"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "resolve",
+          "target": "check"
+        },
+        {
+          "origin": "check",
+          "target": "remove",
+          "label": "Yes"
+        },
+        {
+          "origin": "check",
+          "target": "reject",
+          "label": "No",
+          "route": "side"
+        }
+      ]
+    },
+    {
+      "owner": "local",
+      "id": "write-local-file",
+      "title": "Write to the local uploads directory",
+      "detail": "Write buffers directly. For staged files, move when possible and otherwise copy, preserving the source when requested.",
+      "caption": "Filesystem write",
+      "steps": [
+        {
+          "id": "resolve",
+          "kind": "action",
+          "title": "Resolve and validate the destination",
+          "detail": "A destination outside the allowed uploads directory is rejected.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/lib/datasource/Local.ts",
+            "range": "L41-L43",
+            "code": "public async put(file: string, data: Buffer | string, { noDelete }: PutOptions = {}): Promise<void> {\n  const path = this.resolvePath(file);\n  if (!path) throw new Error('Invalid path provided');"
+          }
+        },
+        {
+          "id": "input",
+          "kind": "decision",
+          "title": "Are the bytes in a staged file?",
+          "detail": "A string identifies a staged path. Other input is written directly as bytes.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/datasource/Local.ts",
+            "range": "L45-L47",
+            "code": "// handles path-based writes without duplicating bytes when the source can be consumed\nif (typeof data === 'string') {\n  if (!noDelete) {"
+          }
+        },
+        {
+          "id": "finish",
+          "kind": "call",
+          "title": "Write the buffer directly",
+          "detail": "Use a direct file write for buffer input.",
+          "row": 1,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/datasource/Local.ts",
+            "range": "L62-L63",
+            "code": "\nreturn writeFile(path, data);"
+          }
+        },
+        {
+          "id": "move",
+          "kind": "call",
+          "title": "Try moving the staged file",
+          "detail": "If the source may be consumed, try a rename. Only a cross-device rename failure falls back to copying.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/lib/datasource/Local.ts",
+            "range": "L45-L53",
+            "code": "// handles path-based writes without duplicating bytes when the source can be consumed\nif (typeof data === 'string') {\n  if (!noDelete) {\n    try {\n      await rename(data, path);\n      return;\n    } catch (e) {\n      if (!isFsError(e, 'EXDEV')) throw e;\n    }"
+          }
+        },
+        {
+          "id": "copy",
+          "kind": "call",
+          "title": "Copy when rename is unavailable or skipped",
+          "detail": "Copy the staged file and remove its original only when the caller permits it.",
+          "row": 3,
+          "excerpt": {
+            "path": "src/lib/datasource/Local.ts",
+            "range": "L55-L60",
+            "code": "\nawait copyFile(data, path);\n\nif (!noDelete) await rm(data);\n\nreturn;"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "resolve",
+          "target": "input"
+        },
+        {
+          "origin": "input",
+          "target": "move",
+          "label": "Yes"
+        },
+        {
+          "origin": "input",
+          "target": "finish",
+          "label": "No",
+          "route": "side"
+        },
+        {
+          "origin": "move",
+          "target": "copy",
+          "label": "If needed"
+        }
+      ]
+    },
+    {
+      "owner": "s3",
+      "id": "delete-s3-object",
+      "title": "Delete from S3",
+      "detail": "Delete one object by its configured bucket and key. Bulk deletes split large batches and check errors on each response.",
+      "caption": "S3 delete",
+      "steps": [
+        {
+          "id": "batch",
+          "kind": "decision",
+          "title": "Is this a batch of keys?",
+          "detail": "Use a batched request for an array of names; an empty array returns immediately.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/lib/datasource/S3.ts",
+            "range": "L236-L245",
+            "code": "public async delete(file: string | string[]): Promise<void> {\n  let command: DeleteObjectCommand | DeleteObjectsCommand;\n\n  if (Array.isArray(file)) {\n    if (!file.length) return;\n\n    if (file.length > 1000) {\n      for (let i = 0; i < file.length; i += 1000) await this.delete(file.slice(i, i + 1000));\n      return;\n    }"
+          }
+        },
+        {
+          "id": "many",
+          "kind": "call",
+          "title": "Split large batches into at most 1,000 keys",
+          "detail": "Delete successive batches for more than 1,000 names, otherwise send one multi-object request.",
+          "row": 0,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/datasource/S3.ts",
+            "range": "L239-L252",
+            "code": "if (Array.isArray(file)) {\n  if (!file.length) return;\n\n  if (file.length > 1000) {\n    for (let i = 0; i < file.length; i += 1000) await this.delete(file.slice(i, i + 1000));\n    return;\n  }\n\n  command = new DeleteObjectsCommand({\n    Bucket: this.options.bucket,\n    Delete: {\n      Objects: file.map((f) => ({ Key: this.key(f) })),\n    },\n  });"
+          }
+        },
+        {
+          "id": "one",
+          "kind": "call",
+          "title": "Send a delete for the object key",
+          "detail": "Build the request from the configured bucket and resolved key, then send it to S3.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/datasource/S3.ts",
+            "range": "L253-L263",
+            "code": "} else {\n  command = new DeleteObjectCommand({\n    Bucket: this.options.bucket,\n    Key: this.key(file),\n  });\n}\n\ntry {\n  const res = await this.client.send(command as never);\n\n  if (!isOk(res.$metadata.httpStatusCode || 0))"
+          }
+        },
+        {
+          "id": "check",
+          "kind": "decision",
+          "title": "Did S3 report a failure?",
+          "detail": "Check the HTTP response and any per-key errors. A missing-object error for a single key is tolerated.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/lib/datasource/S3.ts",
+            "range": "L260-L275",
+            "code": "try {\n  const res = await this.client.send(command as never);\n\n  if (!isOk(res.$metadata.httpStatusCode || 0))\n    throw new Error(`S3 delete failed with status ${res.$metadata.httpStatusCode ?? 'unknown'}`);\n\n  if ('Errors' in res && res.Errors?.length) {\n    const errors = res.Errors.map(\n      (error) => `${error.Key}: ${error.Code} (${error.Message ?? 'unknown error'})`,\n    );\n    throw new Error(`S3 delete failed: ${errors.join(', ')}`);\n  }\n} catch (e) {\n  if (!Array.isArray(file) && isMissingObject(e)) return;\n\n  this.handleError(e, 'deleting object', file);"
+          }
+        },
+        {
+          "id": "throw",
+          "kind": "throw",
+          "title": "Propagate the storage failure",
+          "detail": "Pass other failures to the adapter’s error handler.",
+          "row": 2,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/datasource/S3.ts",
+            "range": "L272-L276",
+            "code": "} catch (e) {\n  if (!Array.isArray(file) && isMissingObject(e)) return;\n\n  this.handleError(e, 'deleting object', file);\n}"
+          }
+        },
+        {
+          "id": "done",
+          "kind": "return",
+          "title": "Finish deleting the object",
+          "detail": "The adapter returns normally after a successful request or a tolerated missing single key.",
+          "row": 3,
+          "excerpt": {
+            "path": "src/lib/datasource/S3.ts",
+            "range": "L270-L277",
+            "code": "      throw new Error(`S3 delete failed: ${errors.join(', ')}`);\n    }\n  } catch (e) {\n    if (!Array.isArray(file) && isMissingObject(e)) return;\n\n    this.handleError(e, 'deleting object', file);\n  }\n}"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "batch",
+          "target": "many",
+          "label": "Yes",
+          "route": "side"
+        },
+        {
+          "origin": "batch",
+          "target": "one",
+          "label": "No"
+        },
+        {
+          "origin": "one",
+          "target": "check"
+        },
+        {
+          "origin": "many",
+          "target": "check",
+          "route": "merge"
+        },
+        {
+          "origin": "check",
+          "target": "throw",
+          "label": "Yes",
+          "route": "side"
+        },
+        {
+          "origin": "check",
+          "target": "done",
+          "label": "No"
+        }
+      ]
+    },
+    {
+      "owner": "s3",
+      "id": "write-s3-object",
+      "title": "Write to S3",
+      "detail": "Select multipart for large staged files or an explicit part size. Check the result when writing as a single object.",
+      "caption": "S3 write",
+      "steps": [
+        {
+          "id": "pick",
+          "kind": "decision",
+          "title": "Use a multipart upload?",
+          "detail": "An explicit part size or a staged file over 25 MiB takes the multipart branch.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/lib/datasource/S3.ts",
+            "range": "L169-L175",
+            "code": "public async put(file: string, data: Buffer | string, options: PutOptions = {}): Promise<void> {\n  try {\n    if (\n      options.partSize !== undefined ||\n      (typeof data === 'string' && (await stat(data)).size > 25 * 1024 * 1024)\n    ) {\n      this.logger.debug('putting object with multipart upload', { file, key: this.key(file) });"
+          }
+        },
+        {
+          "id": "multipart",
+          "kind": "call",
+          "title": "Send parts and finish the upload",
+          "detail": "Honor the configured part size and complete the upload. On failure, attempt to abort uploaded parts.",
+          "row": 0,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/datasource/S3.ts",
+            "range": "L179-L209",
+            "code": "try {\n  upload = new Upload({\n    client: this.client,\n    params: {\n      Bucket: this.options.bucket,\n      Key: this.key(file),\n      Body: stream ?? data,\n      ...(options.mimetype ? { ContentType: options.mimetype } : {}),\n    },\n    partSize: options.partSize,\n    leavePartsOnError: true,\n  });\n\n  await upload.done();\n  return;\n} catch (error) {\n  if (upload?.uploadId)\n    await this.client\n      .send(\n        new AbortMultipartUploadCommand({\n          Bucket: this.options.bucket,\n          Key: this.key(file),\n          UploadId: upload.uploadId,\n        }),\n      )\n      .catch((abortError) => {\n        if (isMissingUpload(abortError)) return;\n        this.logger.warn('failed to abort multipart upload', {\n          file,\n          error: abortError instanceof Error ? abortError.message : abortError,\n        });"
+          }
+        },
+        {
+          "id": "single",
+          "kind": "call",
+          "title": "Send a single object write",
+          "detail": "Set the bucket, resolved key, bytes and optional MIME type. An eligible multipart failure can fall back to this request.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/datasource/S3.ts",
+            "range": "L211-L227",
+            "code": "    if (options.partSize !== undefined) throw error;\n\n    this.logger.warn('multipart upload failed, retrying with a single request', {\n      error: error instanceof Error ? error.message : error,\n    });\n  } finally {\n    stream?.destroy();\n  }\n}\n\nconst command = new PutObjectCommand({\n  Bucket: this.options.bucket,\n  Key: this.key(file),\n  Body: typeof data === 'string' ? createReadStream(data) : data,\n  ...(options.mimetype ? { ContentType: options.mimetype } : {}),\n});\nconst res = await this.client.send(command);"
+          }
+        },
+        {
+          "id": "check",
+          "kind": "action",
+          "title": "Check the single-write response",
+          "detail": "Reject an unsuccessful response through the adapter’s storage error handling.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/lib/datasource/S3.ts",
+            "range": "L227-L233",
+            "code": "  const res = await this.client.send(command);\n\n  if (!isOk(res.$metadata.httpStatusCode || 0))\n    throw new Error(`S3 put failed with status ${res.$metadata.httpStatusCode ?? 'unknown'}`);\n} catch (e) {\n  this.handleError(e, 'putting object', file);\n}"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "pick",
+          "target": "multipart",
+          "label": "Yes",
+          "route": "side"
+        },
+        {
+          "origin": "pick",
+          "target": "single",
+          "label": "No"
+        },
+        {
+          "origin": "multipart",
+          "target": "single",
+          "label": "Fallback",
+          "route": "merge"
+        },
+        {
+          "origin": "single",
+          "target": "check"
+        }
+      ]
+    },
+    {
+      "owner": "scheduler",
+      "id": "schedule-work",
+      "title": "Schedule maintenance and workers",
+      "detail": "Start recurring maintenance and worker-thread tasks using the task type and configured interval.",
+      "caption": "Task runner",
+      "steps": [
+        {
+          "id": "register",
+          "kind": "action",
+          "title": "Register maintenance and worker tasks",
+          "detail": "Startup builds recurring tasks from configuration and registers worker threads where applicable.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/server/startup/tasks.ts",
+            "range": "L16-L41",
+            "code": "tasks.interval('deletefiles', ms(config.tasks.deleteInterval as StringValue), deleteFiles());\ntasks.interval('maxviews', ms(config.tasks.maxViewsInterval as StringValue), maxViews());\ntasks.interval('clearinvites', ms(config.tasks.clearInvitesInterval as StringValue), clearInvites());\ntasks.interval(\n  'cleanthumbnails',\n  ms(config.tasks.cleanThumbnailsInterval as StringValue),\n  cleanThumbnails(),\n);\n\nif (config.features.metrics.enabled)\n  tasks.interval('metrics', ms(config.tasks.metricsInterval as StringValue), metrics());\n\nif (config.features.thumbnails.enabled) {\n  tasks.interval('thumbnails', ms(config.tasks.thumbnailsInterval as StringValue), thumbnailTask());\n\n  for (let i = 0; i !== config.features.thumbnails.num_threads; ++i) {\n    const id = `thumbnail-${i}`;\n    tasks.worker(\n      id,\n      'offload/thumbnails.js',\n      {\n        id,\n        enabled: config.features.thumbnails.enabled,\n      },\n      thumbnailWorker(id),\n    );"
+          }
+        },
+        {
+          "id": "type",
+          "kind": "decision",
+          "title": "Does the task have an interval?",
+          "detail": "For tasks that are not already started, select the interval or worker-thread path.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/tasks/index.ts",
+            "range": "L42-L58",
+            "code": "for (const task of this.tasks) {\n  if (task.started) continue;\n\n  task.logger = this.logger.c(task.id);\n\n  task.tasks = this;\n\n  if ('interval' in task) {\n    this.logger.debug('running first run', {\n      id: task.id,\n    });\n    void this.runInterval(task as IntervalTask);\n\n    this.startInterval(task as IntervalTask);\n  } else if ('path' in task) {\n    this.startWorker(task as WorkerTask);\n  }"
+          }
+        },
+        {
+          "id": "run",
+          "kind": "call",
+          "title": "Run once and schedule later runs",
+          "detail": "Run the task immediately, then install a timer if its interval is valid and nonzero.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/lib/tasks/index.ts",
+            "range": "L49-L55",
+            "code": "if ('interval' in task) {\n  this.logger.debug('running first run', {\n    id: task.id,\n  });\n  void this.runInterval(task as IntervalTask);\n\n  this.startInterval(task as IntervalTask);"
+          }
+        },
+        {
+          "id": "worker",
+          "kind": "call",
+          "title": "Start the registered worker thread",
+          "detail": "Worker tasks with a path start through the worker launcher.",
+          "row": 1,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/tasks/index.ts",
+            "range": "L56-L57",
+            "code": "} else if ('path' in task) {\n  this.startWorker(task as WorkerTask);"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "register",
+          "target": "type"
+        },
+        {
+          "origin": "type",
+          "target": "run",
+          "label": "Yes"
+        },
+        {
+          "origin": "type",
+          "target": "worker",
+          "label": "Worker",
+          "route": "side"
+        }
+      ]
+    },
+    {
+      "owner": "thumbnail-worker",
+      "id": "generate-video-preview",
+      "title": "Generate a video thumbnail",
+      "detail": "Process eligible videos, save the generated image, and ask the scheduler to publish it against the source file.",
+      "caption": "Worker thread",
+      "steps": [
+        {
+          "id": "eligible",
+          "kind": "action",
+          "title": "Skip ineligible files",
+          "detail": "Skip existing thumbnails, non-video inputs, and zero-byte files.",
+          "excerpt": {
+            "path": "src/offload/thumbnails.ts",
+            "range": "L93-L106",
+            "code": "async function generate(files: ThumbnailSource[]) {\n  for (const file of files) {\n    if (isThumbnail(file.name)) continue;\n    if (!file.type.startsWith('video/')) {\n      logger.debug('received file that is not a video, skipping', { id: file.id, type: file.type });\n      continue;\n    }\n\n    if (file.size === 0) {\n      logger.debug('thumbnail with file of 0 size, skipping', {\n        id: file.id,\n      });\n      continue;\n    }"
+          }
+        },
+        {
+          "id": "read",
+          "kind": "call",
+          "title": "Read the source video",
+          "detail": "Open the source through storage and stage its bytes locally if available.",
+          "excerpt": {
+            "path": "src/offload/thumbnails.ts",
+            "range": "L112-L119",
+            "code": "try {\n  const stream = await datasource.get(file.name);\n  if (!stream) {\n    logger.debug('could not read file from datasource, skipping', { id: file.id });\n    continue;\n  }\n\n  await pipeline(stream, createWriteStream(tmpFile));"
+          }
+        },
+        {
+          "id": "render",
+          "kind": "action",
+          "title": "Generate and store the thumbnail",
+          "detail": "Skip an empty image, otherwise write the generated bytes through the adapter.",
+          "excerpt": {
+            "path": "src/offload/thumbnails.ts",
+            "range": "L121-L127",
+            "code": "const thumbnail = await genThumbnail(tmpFile, thumbnailTmpFile);\nif (thumbnail.length === 0) continue;\n\nremoveThumbnail = true;\nawait datasource.put(thumbnailPath, thumbnail, {\n  mimetype: formatMimes[config.features.thumbnails.format],\n});"
+          }
+        },
+        {
+          "id": "publish",
+          "kind": "call",
+          "title": "Report the generated thumbnail",
+          "detail": "Send the candidate thumbnail metadata to the parent process, which checks whether it is still valid.",
+          "links": [
+            [
+              "publish-thumbnail",
+              "Publish only if the video is unchanged"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/offload/thumbnails.ts",
+            "range": "L129-L136",
+            "code": "parentPort!.postMessage({\n  type: 'generated',\n  source: file,\n  path: thumbnailPath,\n  size: thumbnail.length,\n});\n\nremoveThumbnail = false;"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "eligible",
+          "target": "read"
+        },
+        {
+          "origin": "read",
+          "target": "render"
+        },
+        {
+          "origin": "render",
+          "target": "publish"
+        }
+      ]
+    },
+    {
+      "owner": "thumbnail-worker",
+      "id": "publish-thumbnail",
+      "title": "Publish only if the video is unchanged",
+      "detail": "The thumbnail becomes visible only if its source record still matches the copy used for rendering and the image still exists.",
+      "caption": "Thumbnail publication",
+      "steps": [
+        {
+          "id": "validate",
+          "kind": "decision",
+          "title": "Does the candidate still match the source?",
+          "detail": "Under the file-table lock, check the source ID, name and modification timestamp, plus the stored thumbnail.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/lib/tasks/run/thumbnails.ts",
+            "range": "L23-L33",
+            "code": "const record = await db.transaction(async (tx) => {\n  await lockFiles(tx);\n\n  const [file] = await tx\n    .select({ id: files.id })\n    .from(files)\n    .where(\n      and(eq(files.id, source.id), eq(files.name, source.name), eq(files.updatedAt, source.updatedAt)),\n    )\n    .limit(1);\n  if (!file || !(await datasource.size(path))) return null;"
+          }
+        },
+        {
+          "id": "skip",
+          "kind": "call",
+          "title": "Remove the unpublished thumbnail",
+          "detail": "When publication is rejected or fails, attempt to remove the candidate thumbnail object.",
+          "row": 0,
+          "column": 1,
+          "excerpt": {
+            "path": "src/lib/tasks/run/thumbnails.ts",
+            "range": "L47-L60",
+            "code": "  if (!record) {\n    logger.debug('file changed during thumbnail generation, skipping', { id: source.id });\n    return;\n  }\n\n  published = true;\n  logger.info('generated thumbnail', { id: record.id, fileId: source.id, size: bytes(size) });\n} catch (error) {\n  logger.error('failed to publish thumbnail', { fileId: source.id, error });\n} finally {\n  if (!published)\n    await datasource.delete(path).catch((error) => {\n      logger.warn('failed to remove unpublished thumbnail', { path, error });\n    });"
+          }
+        },
+        {
+          "id": "insert",
+          "kind": "database",
+          "title": "Publish the thumbnail record",
+          "detail": "Upsert the path for the source file in the transaction.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/lib/tasks/run/thumbnails.ts",
+            "range": "L35-L46",
+            "code": "  const [record] = await tx\n    .insert(thumbnails)\n    .values({ fileId: source.id, path })\n    .onConflictDoUpdate({\n      target: thumbnails.fileId,\n      set: { path, createdAt: new Date() },\n    })\n    .returning({ id: thumbnails.id });\n  if (!record) throw new Error('Thumbnail upsert did not return a row');\n\n  return record;\n});"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "validate",
+          "target": "insert",
+          "label": "Yes"
+        },
+        {
+          "origin": "validate",
+          "target": "skip",
+          "label": "No",
+          "route": "side"
+        }
+      ]
+    },
+    {
+      "owner": "chunk-worker",
+      "id": "assemble-chunks",
+      "title": "Reassemble staged chunks",
+      "detail": "Validate byte coverage, stream chunks into position and report the result to the parent.",
+      "caption": "Worker thread",
+      "steps": [
+        {
+          "id": "find",
+          "kind": "action",
+          "title": "Find and sort staged ranges",
+          "detail": "Select the temporary files for this upload and sort them by byte offset.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/offload/partial.ts",
+            "range": "L42-L50",
+            "code": "const prefix = `zipline_partial_${identifier}_`;\nconst partials = await readdir(directory);\nconst readChunks = partials\n  .filter((file) => file.startsWith(prefix) && /^\\d+_\\d+$/.test(file.slice(prefix.length)))\n  .map((file) => {\n    const [, , , start, end] = file.split('_');\n    return { file, start: Number(start), end: Number(end) };\n  })\n  .sort((a, b) => a.start - b.start);"
+          }
+        },
+        {
+          "id": "verify",
+          "kind": "decision",
+          "title": "Do the chunks cover the file exactly?",
+          "detail": "Check each next start, the bounds, and the ending expected size.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/offload/partial.ts",
+            "range": "L52-L58",
+            "code": "let offset = 0;\nfor (const chunk of readChunks) {\n  if (chunk.start !== offset || !Number.isSafeInteger(chunk.end) || chunk.end < chunk.start)\n    throw new Error('Partial upload has missing or invalid chunks');\n  offset = chunk.end + 1;\n}\nif (offset !== size) throw new Error('Partial upload does not match its expected size');"
+          }
+        },
+        {
+          "id": "reject",
+          "kind": "throw",
+          "title": "Report missing or invalid chunks",
+          "detail": "A gap or final-size mismatch raises an error and reports failure to the worker parent.",
+          "row": 1,
+          "column": 1,
+          "excerpt": {
+            "path": "src/offload/partial.ts",
+            "range": "L53-L58",
+            "code": "for (const chunk of readChunks) {\n  if (chunk.start !== offset || !Number.isSafeInteger(chunk.end) || chunk.end < chunk.start)\n    throw new Error('Partial upload has missing or invalid chunks');\n  offset = chunk.end + 1;\n}\nif (offset !== size) throw new Error('Partial upload does not match its expected size');"
+          }
+        },
+        {
+          "id": "write",
+          "kind": "loop",
+          "title": "Write each chunk at the correct offset",
+          "detail": "Stream each chunk to its byte position, remove its temporary file and send progress.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/offload/partial.ts",
+            "range": "L63-L72",
+            "code": "for (let i = 0; i !== readChunks.length; ++i) {\n  const chunk = readChunks[i];\n  const chunkPath = join(directory, chunk.file);\n\n  await pipeline(\n    createReadStream(chunkPath),\n    createWriteStream(temporaryPath, { start: chunk.start, flags: i === 0 ? 'w' : 'r+' }),\n  );\n  await rm(chunkPath);\n  send({ type: 'progress', chunksComplete: i + 1 });"
+          }
+        },
+        {
+          "id": "report",
+          "kind": "return",
+          "title": "Verify the final file and report completion",
+          "detail": "Check the assembled size, optionally strip GPS metadata, and inform the parent of the result.",
+          "row": 3,
+          "excerpt": {
+            "path": "src/offload/partial.ts",
+            "range": "L80-L92",
+            "code": "  if ((await stat(temporaryPath)).size !== size)\n    throw new Error('Combined partial upload does not match its expected size');\n\n  if (file.type.startsWith('image/') && removeGpsMetadata) {\n    const removed = removeGps(temporaryPath);\n    if (removed) logger.c('gps').debug(`removed gps metadata from ${file.name}`);\n  }\n\n  send({ type: 'complete', size: (await stat(temporaryPath)).size });\n} catch (error) {\n  const message = error instanceof Error ? error.message : String(error);\n  logger.error('partial upload failed', { error: message });\n  send({ type: 'failure', error: message });"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "find",
+          "target": "verify"
+        },
+        {
+          "origin": "verify",
+          "target": "write",
+          "label": "Yes"
+        },
+        {
+          "origin": "verify",
+          "target": "reject",
+          "label": "No",
+          "route": "side"
+        },
+        {
+          "origin": "write",
+          "target": "report"
+        }
+      ]
+    },
+    {
+      "owner": "maintenance",
+      "id": "record-metrics",
+      "title": "Record instance metrics",
+      "detail": "Run the instance statistics query and persist a snapshot through the metrics table.",
+      "caption": "Recurring job",
+      "steps": [
+        {
+          "id": "read",
+          "kind": "database",
+          "title": "Read the current instance statistics",
+          "detail": "The interval task requests aggregate instance statistics.",
+          "excerpt": {
+            "path": "src/lib/tasks/run/metrics.ts",
+            "range": "L6-L8",
+            "code": "export default function metricsTask() {\n  return async function (this: IntervalTask) {\n    const stats = await queryStats();"
+          }
+        },
+        {
+          "id": "record",
+          "kind": "database",
+          "title": "Insert a metrics snapshot",
+          "detail": "Persist the result. A missing returned row makes the task fail.",
+          "excerpt": {
+            "path": "src/lib/tasks/run/metrics.ts",
+            "range": "L10-L11",
+            "code": "const [created] = await db.insert(metrics).values({ data: stats }).returning({ id: metrics.id });\nif (!created) throw new Error('Metric insert did not return a row');"
+          }
+        },
+        {
+          "id": "confirm",
+          "kind": "return",
+          "title": "Log the saved snapshot",
+          "detail": "Log the resulting metrics record and its ID.",
+          "excerpt": {
+            "path": "src/lib/tasks/run/metrics.ts",
+            "range": "L13-L16",
+            "code": "this.logger.debug('created metric', {\n  id: created.id,\n  metric: stats,\n});"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "read",
+          "target": "record"
+        },
+        {
+          "origin": "record",
+          "target": "confirm"
+        }
+      ]
+    },
+    {
+      "owner": "cli",
+      "id": "import-directory",
+      "title": "Import a directory of files",
+      "detail": "Collect metadata for the directory, insert rows when requested, and optionally copy the bytes to the configured storage.",
+      "caption": "Operator command",
+      "steps": [
+        {
+          "id": "read",
+          "kind": "action",
+          "title": "Build metadata for each file",
+          "detail": "Skip generated thumbnail names, calculate file size and MIME type, and associate records with the selected user and folder.",
+          "excerpt": {
+            "path": "src/ctl/commands/import-dir.ts",
+            "range": "L56-L73",
+            "code": "const dirents = await readdir(fullPath);\nconst filenames = dirents.filter((filename) => !parse(filename).base.startsWith('.thumbnail'));\nconst data = [];\n\nfor (let i = 0; i !== filenames.length; ++i) {\n  const info = parse(filenames[i]);\n\n  const mime = await guess(info.ext.replace('.', ''));\n  const { size } = statSync(join(fullPath, filenames[i]));\n\n  data.push({\n    name: info.base,\n    type: mime,\n    size,\n    userId,\n    ...(folder ? { folderId: folder } : {}),\n  });\n}"
+          }
+        },
+        {
+          "id": "rows",
+          "kind": "database",
+          "title": "Insert the selected records",
+          "detail": "The CLI inserts the file rows unless the database step is disabled.",
+          "excerpt": {
+            "path": "src/ctl/commands/import-dir.ts",
+            "range": "L75-L84",
+            "code": "if (!skipDb) {\n  let created: { id: string }[] = [];\n  if (data.length) {\n    const insertedFiles = await db.insert(files).values(data).returning({ id: files.id });\n    created = insertedFiles;\n  }\n  console.log(`Inserted ${created.length} files into the database.`);\n}\n\nif (skipDs) process.exit(0);"
+          }
+        },
+        {
+          "id": "copy",
+          "kind": "loop",
+          "title": "Copy the file bytes when enabled",
+          "detail": "When storage import is enabled, write each entry to the configured adapter without deleting the source.",
+          "links": [
+            [
+              "choose-storage",
+              "Choose where files are stored"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/ctl/commands/import-dir.ts",
+            "range": "L90-L107",
+            "code": "if (config.datasource.type === 'local')\n  await mkdir(config.datasource.local!.directory, { recursive: true });\n\nconst { datasource: currentDatasource, getDatasource } = await import('@/lib/datasource');\nconst datasource = currentDatasource ?? getDatasource(config);\nif (!datasource) return console.error('No datasource configured');\n\nfor (let i = 0; i !== data.length; ++i) {\n  if (!data[i]) continue;\n\n  console.log(`Uploading ${data[i].name} (${bytes(data[i].size)})...`);\n\n  const start = process.hrtime();\n\n  await datasource.put(data[i].name, join(fullPath, filenames[i]), {\n    mimetype: data[i].type ?? 'application/octet-stream',\n    noDelete: true,\n  });"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "read",
+          "target": "rows"
+        },
+        {
+          "origin": "rows",
+          "target": "copy"
+        }
+      ]
+    },
+    {
+      "owner": "build",
+      "id": "build-release",
+      "title": "Build the server and web assets",
+      "detail": "Run the project checks, build the app and server-rendered pages, then install the output and entry point in the image.",
+      "caption": "Build pipeline",
+      "steps": [
+        {
+          "id": "check",
+          "kind": "action",
+          "title": "Check formatting, lint and types",
+          "detail": "The build runs formatting and lint checks and normally runs TypeScript checks.",
+          "excerpt": {
+            "path": "scripts/build.ts",
+            "range": "L4-L9",
+            "code": "run(\n  'build',\n\n  step('format', 'oxfmt --check'),\n  lintStep,\n  step('typecheck', 'tsc', () => !process.argv.includes('--skip')),"
+          }
+        },
+        {
+          "id": "compile",
+          "kind": "action",
+          "title": "Build the server and browser bundles",
+          "detail": "Build the server, primary frontend and separate file and URL renderer bundles.",
+          "excerpt": {
+            "path": "scripts/build.ts",
+            "range": "L11-L23",
+            "code": "// builds\nstep('server', 'tsup'),\n\n// client stuff\nstep('client', 'vite build'),\nstep(\n  'client/ssr/view',\n  'vite build --ssr ssr-view/server.tsx -m ssr-view --outDir ../../build/ssr --emptyOutDir=false',\n),\nstep(\n  'client/ssr/view-url',\n  'vite build --ssr ssr-view-url/server.tsx -m ssr-view-url --outDir ../../build/ssr --emptyOutDir=false',\n),"
+          }
+        },
+        {
+          "id": "image",
+          "kind": "action",
+          "title": "Ship the bundles with the container entry point",
+          "detail": "The container copies the built runtime and registers the entry script.",
+          "excerpt": {
+            "path": "Dockerfile",
+            "range": "L38-L49",
+            "code": "RUN ZIPLINE_BUILD=true pnpm run build\n\nFROM base\n\nCOPY --from=deps /zipline/node_modules ./node_modules\n\nCOPY --from=builder /zipline/build ./build\n\nCOPY --from=builder /zipline/mimes.json ./mimes.json\nCOPY --from=builder /zipline/code.json ./code.json\n\nENV NODE_ENV=production"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "check",
+          "target": "compile"
+        },
+        {
+          "origin": "compile",
+          "target": "image"
+        }
+      ]
+    },
+    {
+      "owner": "verification",
+      "id": "test-changes",
+      "title": "Verify a change in CI",
+      "detail": "Restore the dependency cache, install dependencies and run the project test command.",
+      "caption": "Continuous integration",
+      "steps": [
+        {
+          "id": "cache",
+          "kind": "action",
+          "title": "Restore the package cache",
+          "detail": "CI keys the package-store cache using the lockfile and source hashes.",
+          "excerpt": {
+            "path": ".github/workflows/test.yml",
+            "range": "L32-L38",
+            "code": "- uses: actions/cache@v6\n  with:\n    path: |\n      ${{ steps.pnpm-cache.outputs.store_path }}\n    key: ${{ runner.os }}-amd64-24.x-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}-${{ hashFiles('**/*.js', '**/*.jsx', '**/*.ts', '**/*.tsx') }}\n    restore-keys: |\n      ${{ runner.os }}-amd64-24.x-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}-"
+          }
+        },
+        {
+          "id": "install",
+          "kind": "action",
+          "title": "Install dependencies",
+          "detail": "The verification job runs pnpm install before the suite.",
+          "excerpt": {
+            "path": ".github/workflows/test.yml",
+            "range": "L40-L41",
+            "code": "- name: Install\n  run: pnpm install"
+          }
+        },
+        {
+          "id": "run",
+          "kind": "action",
+          "title": "Run the test suite",
+          "detail": "Run the test command for the checked-out change.",
+          "excerpt": {
+            "path": ".github/workflows/test.yml",
+            "range": "L43-L44",
+            "code": "- name: Test\n  run: pnpm test"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "cache",
+          "target": "install"
+        },
+        {
+          "origin": "install",
+          "target": "run"
+        }
+      ]
+    },
+    {
+      "owner": "repo-materials",
+      "id": "project-guidance",
+      "title": "Find Zipline operating guidance",
+      "detail": "The repository points operators to installation and storage configuration, and contributors to bug reporting.",
+      "caption": "Repository guidance",
+      "steps": [
+        {
+          "id": "setup",
+          "kind": "action",
+          "title": "Choose an installation route",
+          "detail": "The README links to the Docker setup instructions.",
+          "excerpt": {
+            "path": "README.md",
+            "range": "L42-L51",
+            "code": "# Usage\n\nVisit [the docs](https://zipline.diced.sh/docs/get-started/docker) for a more in-depth guide on how to get started.\n\n## Install and Run with Docker\n\nThis is the recommended way to run Zipline:\n\n```yaml\nservices:"
+          }
+        },
+        {
+          "id": "storage",
+          "kind": "action",
+          "title": "Find storage configuration",
+          "detail": "The README explains the local uploads directory and documents the S3 option.",
+          "links": [
+            [
+              "choose-storage",
+              "Choose where files are stored"
+            ]
+          ],
+          "excerpt": {
+            "path": "README.md",
+            "range": "L114-L118",
+            "code": "### Changing where uploads are stored\n\nBy default, Zipline will default to the `./uploads` folder, which is also reflected in the `docker-compose.yml` above. If you want to change this, you can set the `DATASOURCE_LOCAL_DIRECTORY` environment variable to a different path.\n\n```bash"
+          }
+        },
+        {
+          "id": "reports",
+          "kind": "action",
+          "title": "Report reproducible problems",
+          "detail": "The issue guidance asks for steps, logs, and environment details.",
+          "excerpt": {
+            "path": "README.md",
+            "range": "L190-L198",
+            "code": "## Bug Reports\n\nCreate an issue on GitHub and use the template, please include the following (if one of them is not applicable to the issue then it's not needed):\n\n- The steps to reproduce the bug\n- Logs of Zipline\n- The version of Zipline, and whether or not you are using Docker (include the image digest/tag if possible)\n- Your OS & Browser including server OS\n- What you were expecting to see"
+          }
+        }
+      ],
+      "transitions": []
+    },
+    {
+      "owner": "auth",
+      "id": "unlink-provider",
+      "title": "Unlink an external sign-in provider",
+      "detail": "Lock the account and keep a working sign-in method before removing an OAuth connection.",
+      "caption": "Account access",
+      "steps": [
+        {
+          "id": "lock",
+          "kind": "database",
+          "title": "Lock the account and check the connection",
+          "detail": "Read the locked account and verify that the provider is linked.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/server/routes/api/auth/oauth/index.ts",
+            "range": "L53-L65",
+            "code": "const user = await db.transaction(async (tx) => {\n  const [creds] = await tx\n    .select({ password: users.password })\n    .from(users)\n    .where(eq(users.id, req.user.id))\n    .for('update');\n  if (!creds) throw new ApiError(9002);\n\n  const providers = await tx\n    .select({ provider: oauthProviders.provider })\n    .from(oauthProviders)\n    .where(eq(oauthProviders.userId, req.user.id));\n  if (!providers.some((linked) => linked.provider === provider)) throw new ApiError(1030);"
+          }
+        },
+        {
+          "id": "other",
+          "kind": "decision",
+          "title": "Would a sign-in method remain?",
+          "detail": "Keep the connection when the account has neither a password nor another enabled provider.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/server/routes/api/auth/oauth/index.ts",
+            "range": "L67-L73",
+            "code": "const oauthEnabled = enabled(config);\nconst canLogin = providers.some(\n  (linked) =>\n    linked.provider !== provider &&\n    oauthEnabled[linked.provider.toLowerCase() as keyof typeof oauthEnabled],\n);\nif (!creds.password && !canLogin) throw new ApiError(1043);"
+          }
+        },
+        {
+          "id": "block",
+          "kind": "throw",
+          "title": "Keep the last sign-in method",
+          "detail": "Return an error before deleting the connection.",
+          "row": 1,
+          "column": 1,
+          "excerpt": {
+            "path": "src/server/routes/api/auth/oauth/index.ts",
+            "range": "L67-L74",
+            "code": "const oauthEnabled = enabled(config);\nconst canLogin = providers.some(\n  (linked) =>\n    linked.provider !== provider &&\n    oauthEnabled[linked.provider.toLowerCase() as keyof typeof oauthEnabled],\n);\nif (!creds.password && !canLogin) throw new ApiError(1043);\n"
+          }
+        },
+        {
+          "id": "remove",
+          "kind": "database",
+          "title": "Remove the provider and refresh the list",
+          "detail": "Delete only the requested connection for this account and return the remaining providers.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/server/routes/api/auth/oauth/index.ts",
+            "range": "L75-L86",
+            "code": "  await tx\n    .delete(oauthProviders)\n    .where(and(eq(oauthProviders.userId, req.user.id), eq(oauthProviders.provider, provider)));\n  return getUser(req.user.id, tx);\n});\nif (!user) throw new ApiError(9002);\n\nlogger.info(`${req.user.username} unlinked an oauth provider`, {\n  provider,\n});\n\nreturn res.send(user.oauthProviders);"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "lock",
+          "target": "other"
+        },
+        {
+          "origin": "other",
+          "target": "remove",
+          "label": "Yes"
+        },
+        {
+          "origin": "other",
+          "target": "block",
+          "label": "No",
+          "route": "side"
+        }
+      ]
+    },
+    {
+      "owner": "public-pages",
+      "id": "unlock-file-view",
+      "title": "Unlock a protected file view",
+      "detail": "Submit the entered password and hand the resulting access token to the view when it is accepted.",
+      "caption": "Public page",
+      "steps": [
+        {
+          "id": "post",
+          "kind": "call",
+          "title": "Submit the entered password",
+          "detail": "Send the trimmed password to the password endpoint for the file or link.",
+          "row": 0,
+          "excerpt": {
+            "path": "src/components/pages/view/PasswordModal.tsx",
+            "range": "L22-L27",
+            "code": "const onSubmit = async (values: typeof form.values) => {\n  const res = await fetch(`/api/user/${type}s/${id}/password`, {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    body: JSON.stringify({ password: values.password.trim() }),\n  });"
+          }
+        },
+        {
+          "id": "accepted",
+          "kind": "decision",
+          "title": "Did the password endpoint accept it?",
+          "detail": "An OK response contains the token expected by the view.",
+          "row": 1,
+          "excerpt": {
+            "path": "src/components/pages/view/PasswordModal.tsx",
+            "range": "L29-L33",
+            "code": "if (res.ok) {\n  const json = (await res.json()) as { token: string };\n  onUnlock(json.token);\n} else {\n  form.setFieldError('password', t('password.invalid'));"
+          }
+        },
+        {
+          "id": "token",
+          "kind": "return",
+          "title": "Pass the access token to the view",
+          "detail": "Forward the returned token to the view’s unlock callback.",
+          "row": 2,
+          "excerpt": {
+            "path": "src/components/pages/view/PasswordModal.tsx",
+            "range": "L29-L31",
+            "code": "if (res.ok) {\n  const json = (await res.json()) as { token: string };\n  onUnlock(json.token);"
+          }
+        },
+        {
+          "id": "error",
+          "kind": "action",
+          "title": "Show an invalid-password error",
+          "detail": "Keep the modal open and mark the password field.",
+          "row": 1,
+          "column": 1,
+          "excerpt": {
+            "path": "src/components/pages/view/PasswordModal.tsx",
+            "range": "L32-L34",
+            "code": "} else {\n  form.setFieldError('password', t('password.invalid'));\n}"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "post",
+          "target": "accepted"
+        },
+        {
+          "origin": "accepted",
+          "target": "token",
+          "label": "Yes"
+        },
+        {
+          "origin": "accepted",
+          "target": "error",
+          "label": "No",
+          "route": "side"
+        }
+      ]
+    },
+    {
+      "owner": "manage-api",
+      "id": "shorten-url",
+      "title": "Create a short link",
+      "detail": "Reserve a URL identifier, save the destination and optional restrictions, then return the link and dispatch its event.",
+      "caption": "Link management",
+      "steps": [
+        {
+          "id": "options",
+          "kind": "action",
+          "title": "Prepare optional link restrictions",
+          "detail": "Hash an optional link password and check vanity identifier availability during the create transaction.",
+          "excerpt": {
+            "path": "src/server/routes/api/user/urls/index.ts",
+            "range": "L98-L109",
+            "code": "\nconst maxViews = req.headers['x-zipline-max-views'];\n\nconst password = req.headers['x-zipline-password']\n  ? await hashPassword(req.headers['x-zipline-password'])\n  : undefined;\n\nconst url = await db.transaction(async (tx) => {\n  await lockUrls(tx);\n  if (vanity && (await urlIdentifiersExist([vanity], tx))) throw new ApiError(1042);\n\n  let code: string;"
+          }
+        },
+        {
+          "id": "insert",
+          "kind": "database",
+          "title": "Save the short link",
+          "detail": "Insert the destination, identifier, owner and configured limits.",
+          "excerpt": {
+            "path": "src/server/routes/api/user/urls/index.ts",
+            "range": "L119-L135",
+            "code": "  .insert(urls)\n  .values({\n    id,\n    userId: req.user.id,\n    destination,\n    code,\n    vanity,\n    maxViews,\n    password,\n    enabled,\n    discordPreviewMode,\n    discordComponentEmbed,\n  })\n  .returning(urlColumns);\nif (!created) throw new ApiError(9005);\n\nreturn created;"
+          }
+        },
+        {
+          "id": "notify",
+          "kind": "action",
+          "title": "Send the link-created notification",
+          "detail": "Dispatch the shorten webhook with the public URL details.",
+          "links": [
+            [
+              "redirect-link",
+              "Resolve a short link"
+            ]
+          ],
+          "excerpt": {
+            "path": "src/server/routes/api/user/urls/index.ts",
+            "range": "L162-L175",
+            "code": "onShorten(config, {\n  user: req.user,\n  url,\n  link: {\n    returned: responseUrl,\n  },\n});\n\nif (noJson) return res.type('text/plain').send(responseUrl);\n\nreturn res.send({\n  ...url,\n  url: responseUrl,\n});"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "options",
+          "target": "insert"
+        },
+        {
+          "origin": "insert",
+          "target": "notify"
+        }
+      ]
+    },
+    {
+      "owner": "database-models",
+      "id": "remove-one-file-row",
+      "title": "Remove one file record",
+      "detail": "A single-file delete removes the matching row and hands the deleted record back to the caller.",
+      "caption": "Metadata write",
+      "steps": [
+        {
+          "id": "match",
+          "kind": "database",
+          "title": "Delete the row for the file ID",
+          "detail": "The helper deletes by exact ID using the database client or transaction passed by the caller.",
+          "excerpt": {
+            "path": "src/lib/db/models/file.ts",
+            "range": "L68-L69",
+            "code": "export async function removeFile(id: string, client: DbClient = db) {\n  const rows = await client.delete(files).where(eq(files.id, id)).returning(fileDeleteColumns);"
+          }
+        },
+        {
+          "id": "result",
+          "kind": "return",
+          "title": "Return the deleted record if present",
+          "detail": "The helper returns the removed record or null when nothing was deleted.",
+          "excerpt": {
+            "path": "src/lib/db/models/file.ts",
+            "range": "L69-L72",
+            "code": "  const rows = await client.delete(files).where(eq(files.id, id)).returning(fileDeleteColumns);\n\n  return rows[0] ?? null;\n}"
+          }
+        }
+      ],
+      "transitions": [
+        {
+          "origin": "match",
+          "target": "result"
+        }
+      ]
+    }
+  ]
+}

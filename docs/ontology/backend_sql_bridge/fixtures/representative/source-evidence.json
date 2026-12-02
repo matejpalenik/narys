@@ -1,0 +1,431 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "flask": {
+      "repository": "narys-fixtures/backend-sql-bridge/flask",
+      "revision": "sha256:c1ddde1b469c54a61aefaeba6b74d3e82e81589337c9d5277532714fe4914b8f",
+      "files": {
+        "app.py": "e74c82fca1123b60e8bddf680468ae967e3dfdb0728c72961e5fbfa6946875d4",
+        "file_routes.py": "81d38742b8474d2bfa63be5cda9f354fa259bbaddfcd1e4b0268b788b0377b6e",
+        "other_storage.py": "e7fe7a729dd8ff2b09c0c05f7d385c049e1abdc8c24e26ff4437ec44d0b3ba40",
+        "storage.py": "6e8e152166f033d99bc443d141c7984686c61b154d12d3e069ff8c4c83e6c702"
+      },
+      "spans": {
+        "source-allocation": {
+          "path": "storage.py",
+          "startLine": 3,
+          "endLine": 3,
+          "text": "connection = sqlite3.connect(\":memory:\")"
+        },
+        "source-app": {
+          "path": "app.py",
+          "startLine": 6,
+          "endLine": 7,
+          "text": "def build_app():\n    app = Flask(__name__)"
+        },
+        "source-created": {
+          "path": "file_routes.py",
+          "startLine": 16,
+          "endLine": 16,
+          "text": "    return {\"filename\": filename}, 201"
+        },
+        "source-getHandler": {
+          "path": "file_routes.py",
+          "startLine": 20,
+          "endLine": 21,
+          "text": "def list_files():\n    return {\"files\": []}, 200"
+        },
+        "source-getRoute": {
+          "path": "file_routes.py",
+          "startLine": 19,
+          "endLine": 20,
+          "text": "@files.get(\"/files\")\ndef list_files():"
+        },
+        "source-guard": {
+          "path": "file_routes.py",
+          "startLine": 12,
+          "endLine": 13,
+          "text": "    if not filename:\n        return {\"error\": \"filename required\"}, 400"
+        },
+        "source-input": {
+          "path": "file_routes.py",
+          "startLine": 10,
+          "endLine": 11,
+          "text": "    body = request.get_json(silent=True) or {}\n    filename = body.get(\"filename\")"
+        },
+        "source-insert": {
+          "path": "file_routes.py",
+          "startLine": 15,
+          "endLine": 15,
+          "text": "    insert_file(filename)"
+        },
+        "source-insertSql": {
+          "path": "storage.py",
+          "startLine": 9,
+          "endLine": 9,
+          "text": "        connection.execute(\"INSERT INTO files (filename) VALUES (?)\", (filename,))"
+        },
+        "source-listed": {
+          "path": "file_routes.py",
+          "startLine": 21,
+          "endLine": 21,
+          "text": "    return {\"files\": []}, 200"
+        },
+        "source-mountApi": {
+          "path": "app.py",
+          "startLine": 8,
+          "endLine": 8,
+          "text": "    app.register_blueprint(files, url_prefix=\"/api\")"
+        },
+        "source-mountV2": {
+          "path": "app.py",
+          "startLine": 9,
+          "endLine": 9,
+          "text": "    app.register_blueprint(files, url_prefix=\"/v2\", name=\"files_v2\")"
+        },
+        "source-otherAllocation": {
+          "path": "other_storage.py",
+          "startLine": 3,
+          "endLine": 3,
+          "text": "connection = sqlite3.connect(\":memory:\")"
+        },
+        "source-otherSchema": {
+          "path": "other_storage.py",
+          "startLine": 4,
+          "endLine": 4,
+          "text": "connection.execute(\"CREATE TABLE files (id INTEGER PRIMARY KEY, filename TEXT NOT NULL)\")"
+        },
+        "source-postHandler": {
+          "path": "file_routes.py",
+          "startLine": 9,
+          "endLine": 16,
+          "text": "def create_file():\n    body = request.get_json(silent=True) or {}\n    filename = body.get(\"filename\")\n    if not filename:\n        return {\"error\": \"filename required\"}, 400\n\n    insert_file(filename)\n    return {\"filename\": filename}, 201"
+        },
+        "source-postRoute": {
+          "path": "file_routes.py",
+          "startLine": 8,
+          "endLine": 9,
+          "text": "@files.post(\"/files\")\ndef create_file():"
+        },
+        "source-rejected": {
+          "path": "file_routes.py",
+          "startLine": 13,
+          "endLine": 13,
+          "text": "        return {\"error\": \"filename required\"}, 400"
+        },
+        "source-schema": {
+          "path": "storage.py",
+          "startLine": 4,
+          "endLine": 4,
+          "text": "connection.execute(\"CREATE TABLE files (id INTEGER PRIMARY KEY, filename TEXT NOT NULL)\")"
+        },
+        "source-storage": {
+          "path": "storage.py",
+          "startLine": 7,
+          "endLine": 9,
+          "text": "def insert_file(filename):\n    with connection:\n        connection.execute(\"INSERT INTO files (filename) VALUES (?)\", (filename,))"
+        },
+        "source-storageImport": {
+          "path": "file_routes.py",
+          "startLine": 3,
+          "endLine": 3,
+          "text": "from storage import insert_file"
+        }
+      }
+    },
+    "fastify": {
+      "repository": "narys-fixtures/backend-sql-bridge/fastify",
+      "revision": "sha256:95b7ab8aebaccf7742986626c1efb689f485a0e52c662c5687fe7f24cf30940f",
+      "files": {
+        "app.mjs": "2dcab37a833956167386bae8c0907baa0bb702b943ade347578e6f7b4cfbad3b",
+        "file-routes.mjs": "3ceeee8fab558d0675861351803b28f7cc23b821492d1fdeb12f8279ede8167e",
+        "logging-repository.mjs": "4aaa76809b9cb1f8eee746e0de81881bdc81a9a9f4e6f310041a3d6961857097",
+        "repository.mjs": "ccbd60e48c045e1ee21c9e9dbfbe917363ce4fcba1cac1fcd373e1864d0f3e1b",
+        "service.mjs": "6cd3e2af0b863e8219e6e0449d65387e8f4c54f2f0791171156c8b48112e7315"
+      },
+      "spans": {
+        "source-allocation": {
+          "path": "repository.mjs",
+          "startLine": 5,
+          "endLine": 5,
+          "text": "    this.database = new DatabaseSync(\":memory:\");"
+        },
+        "source-app": {
+          "path": "app.mjs",
+          "startLine": 7,
+          "endLine": 8,
+          "text": "export function buildApp() {\n  const app = Fastify({ exposeHeadRoutes: false });"
+        },
+        "source-created": {
+          "path": "file-routes.mjs",
+          "startLine": 15,
+          "endLine": 15,
+          "text": "    return reply.code(201).send({ filename });"
+        },
+        "source-getHandler": {
+          "path": "file-routes.mjs",
+          "startLine": 19,
+          "endLine": 21,
+          "text": "function listFiles(_request, reply) {\n  return reply.code(200).send({ files: [] });\n}"
+        },
+        "source-getRoute": {
+          "path": "file-routes.mjs",
+          "startLine": 6,
+          "endLine": 6,
+          "text": "  app.get(\"/files\", listFiles);"
+        },
+        "source-guard": {
+          "path": "file-routes.mjs",
+          "startLine": 10,
+          "endLine": 12,
+          "text": "    if (!filename) {\n      return reply.code(400).send({ error: \"filename required\" });\n    }"
+        },
+        "source-input": {
+          "path": "file-routes.mjs",
+          "startLine": 9,
+          "endLine": 9,
+          "text": "    const filename = request.body?.filename;"
+        },
+        "source-insertSql": {
+          "path": "repository.mjs",
+          "startLine": 7,
+          "endLine": 7,
+          "text": "    this.insert = this.database.prepare(\"INSERT INTO files (filename) VALUES (?)\");"
+        },
+        "source-listed": {
+          "path": "file-routes.mjs",
+          "startLine": 20,
+          "endLine": 20,
+          "text": "  return reply.code(200).send({ files: [] });"
+        },
+        "source-logging": {
+          "path": "logging-repository.mjs",
+          "startLine": 1,
+          "endLine": 5,
+          "text": "export class FileRepository {\n  save(filename) {\n    console.info(\"File create request\", filename);\n  }\n}"
+        },
+        "source-loggingApp": {
+          "path": "app.mjs",
+          "startLine": 14,
+          "endLine": 15,
+          "text": "export function buildLoggingApp() {\n  const app = Fastify({ exposeHeadRoutes: false });"
+        },
+        "source-loggingImport": {
+          "path": "app.mjs",
+          "startLine": 5,
+          "endLine": 5,
+          "text": "import { FileRepository as LoggingRepository } from \"./logging-repository.mjs\";"
+        },
+        "source-loggingMount": {
+          "path": "app.mjs",
+          "startLine": 17,
+          "endLine": 17,
+          "text": "  app.register(files, { prefix: \"/api\", repository });"
+        },
+        "source-loggingSetup": {
+          "path": "app.mjs",
+          "startLine": 14,
+          "endLine": 17,
+          "text": "export function buildLoggingApp() {\n  const app = Fastify({ exposeHeadRoutes: false });\n  const repository = new LoggingRepository();\n  app.register(files, { prefix: \"/api\", repository });"
+        },
+        "source-mount": {
+          "path": "app.mjs",
+          "startLine": 10,
+          "endLine": 10,
+          "text": "  app.register(files, { prefix: \"/api\", repository });"
+        },
+        "source-postHandler": {
+          "path": "file-routes.mjs",
+          "startLine": 8,
+          "endLine": 16,
+          "text": "  async function createFile(request, reply) {\n    const filename = request.body?.filename;\n    if (!filename) {\n      return reply.code(400).send({ error: \"filename required\" });\n    }\n\n    await service.create(filename);\n    return reply.code(201).send({ filename });\n  }"
+        },
+        "source-postRoute": {
+          "path": "file-routes.mjs",
+          "startLine": 5,
+          "endLine": 5,
+          "text": "  app.post(\"/files\", createFile);"
+        },
+        "source-rejected": {
+          "path": "file-routes.mjs",
+          "startLine": 11,
+          "endLine": 11,
+          "text": "      return reply.code(400).send({ error: \"filename required\" });"
+        },
+        "source-runInsert": {
+          "path": "repository.mjs",
+          "startLine": 10,
+          "endLine": 12,
+          "text": "  save(filename) {\n    return this.insert.run(filename);\n  }"
+        },
+        "source-saveCall": {
+          "path": "service.mjs",
+          "startLine": 7,
+          "endLine": 7,
+          "text": "    return this.repository.save(filename);"
+        },
+        "source-schema": {
+          "path": "repository.mjs",
+          "startLine": 6,
+          "endLine": 6,
+          "text": "    this.database.exec(\"CREATE TABLE files (id INTEGER PRIMARY KEY, filename TEXT NOT NULL)\");"
+        },
+        "source-service": {
+          "path": "service.mjs",
+          "startLine": 1,
+          "endLine": 9,
+          "text": "export class CreateFileService {\n  constructor(repository) {\n    this.repository = repository;\n  }\n\n  create(filename) {\n    return this.repository.save(filename);\n  }\n}"
+        },
+        "source-serviceCall": {
+          "path": "file-routes.mjs",
+          "startLine": 14,
+          "endLine": 14,
+          "text": "    await service.create(filename);"
+        },
+        "source-serviceSetup": {
+          "path": "file-routes.mjs",
+          "startLine": 1,
+          "endLine": 4,
+          "text": "import { CreateFileService } from \"./service.mjs\";\n\nexport async function files(app, { repository }) {\n  const service = new CreateFileService(repository);"
+        },
+        "source-storage": {
+          "path": "repository.mjs",
+          "startLine": 3,
+          "endLine": 13,
+          "text": "export class FileRepository {\n  constructor() {\n    this.database = new DatabaseSync(\":memory:\");\n    this.database.exec(\"CREATE TABLE files (id INTEGER PRIMARY KEY, filename TEXT NOT NULL)\");\n    this.insert = this.database.prepare(\"INSERT INTO files (filename) VALUES (?)\");\n  }\n\n  save(filename) {\n    return this.insert.run(filename);\n  }\n}"
+        },
+        "source-storageSetup": {
+          "path": "app.mjs",
+          "startLine": 4,
+          "endLine": 10,
+          "text": "import { FileRepository } from \"./repository.mjs\";\nimport { FileRepository as LoggingRepository } from \"./logging-repository.mjs\";\n\nexport function buildApp() {\n  const app = Fastify({ exposeHeadRoutes: false });\n  const repository = new FileRepository();\n  app.register(files, { prefix: \"/api\", repository });"
+        }
+      }
+    }
+  },
+  "graphs": {
+    "flask": {
+      "framework": "flask",
+      "spans": [
+        "source-allocation",
+        "source-app",
+        "source-created",
+        "source-getHandler",
+        "source-getRoute",
+        "source-guard",
+        "source-input",
+        "source-insert",
+        "source-insertSql",
+        "source-listed",
+        "source-mountApi",
+        "source-mountV2",
+        "source-otherAllocation",
+        "source-otherSchema",
+        "source-postHandler",
+        "source-postRoute",
+        "source-rejected",
+        "source-schema",
+        "source-storage",
+        "source-storageImport"
+      ],
+      "withheld": []
+    },
+    "flask-unresolved": {
+      "framework": "flask",
+      "spans": [
+        "source-app",
+        "source-created",
+        "source-getHandler",
+        "source-getRoute",
+        "source-guard",
+        "source-input",
+        "source-insert",
+        "source-insertSql",
+        "source-listed",
+        "source-mountApi",
+        "source-mountV2",
+        "source-postHandler",
+        "source-postRoute",
+        "source-rejected",
+        "source-storage",
+        "source-storageImport"
+      ],
+      "withheld": [
+        {
+          "path": "storage.py",
+          "startLine": 3,
+          "endLine": 4
+        },
+        {
+          "path": "other_storage.py",
+          "startLine": 1,
+          "endLine": 4
+        }
+      ]
+    },
+    "fastify": {
+      "framework": "fastify",
+      "spans": [
+        "source-allocation",
+        "source-app",
+        "source-created",
+        "source-getHandler",
+        "source-getRoute",
+        "source-guard",
+        "source-input",
+        "source-insertSql",
+        "source-listed",
+        "source-logging",
+        "source-loggingApp",
+        "source-loggingImport",
+        "source-loggingMount",
+        "source-loggingSetup",
+        "source-mount",
+        "source-postHandler",
+        "source-postRoute",
+        "source-rejected",
+        "source-runInsert",
+        "source-saveCall",
+        "source-schema",
+        "source-service",
+        "source-serviceCall",
+        "source-serviceSetup",
+        "source-storage",
+        "source-storageSetup"
+      ],
+      "withheld": []
+    },
+    "fastify-unresolved-implementation": {
+      "framework": "fastify",
+      "spans": [
+        "source-app",
+        "source-created",
+        "source-getHandler",
+        "source-getRoute",
+        "source-guard",
+        "source-input",
+        "source-listed",
+        "source-logging",
+        "source-loggingApp",
+        "source-loggingImport",
+        "source-loggingMount",
+        "source-loggingSetup",
+        "source-mount",
+        "source-postHandler",
+        "source-postRoute",
+        "source-rejected",
+        "source-saveCall",
+        "source-service",
+        "source-serviceCall",
+        "source-serviceSetup"
+      ],
+      "withheld": [
+        {
+          "path": "repository.mjs",
+          "startLine": 1,
+          "endLine": 13
+        }
+      ]
+    }
+  }
+}

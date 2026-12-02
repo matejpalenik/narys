@@ -1,0 +1,131 @@
+{
+  "stage": 4,
+  "status": "passed",
+  "inputs": {
+    "docs/ontology/frontend_backend_bridge/ontology.ttl": "a99b56cfd0b25793ca338ee42cc61eede988e9ccc2f1a3be9328495c57408974",
+    "docs/ontology/frontend_backend_bridge/validation-reports/composed-stage-4.ttl": "e65812c70cf74bb3f4e080ceeecd8396c1328f597c66cccad917006db31e9d42",
+    "docs/ontology/frontend_backend_bridge/taxonomy.md": "9c9eb155a9c0124303d6e888414ca3886b2135f0a6389502ca381fdb1d747e9f",
+    "docs/ontology/frontend_backend_bridge/schema-dependencies.sha256": "a9d11047fd9aee37483b70b2abaf35f1fb6c20f25b32d1b161dce98ba41df404",
+    "docs/ontology/frontend_backend_bridge/glossary.md": "41e89c7bcd8c5787b33067dcfaf77a0e30bef98525b33c517e7fd45e36fc8abf",
+    "docs/ontology/frontend_backend_bridge/validation.json": "14e654bbf7e59865347f0294ae8350ebe2aea4c8a8cb1e88d2dae537f4e3c81a",
+    "docs/ontology/frontend/fixtures/representative/native-dom-unresolved.ttl": "a95e8c4eada6e58fb26ab4c36fe9638955d6106cc0a5743e6d785564d2824e8d",
+    "docs/ontology/frontend/ontology.ttl": "2c37e2b349c354ecddec8a270d8912b55ef1c6a65f67ddc9370602525f3b5922",
+    "docs/ontology/backend/ontology.ttl": "e7422e58d96ae6d241e424c6de678446446df509cc5a1731865b15ff3cc7cb56",
+    "docs/ontology/frontend/shapes.ttl": "d1fd3437566b80d50f94b0d10069ab580b85f4dae5438371c3a37153cbfe6ab9",
+    "docs/ontology/backend/shapes.ttl": "8837a96cc5a4e226dfe47c7e12c01a8fd66d5f7ee996e72dd22d504bb7c8127b"
+  },
+  "checks": {
+    "authoredClassCount": 1,
+    "approvedScopeAndGlossaryPreserved": true,
+    "compositionDiff": {
+      "removedAxiomsExcludingHeader": [],
+      "addedAxiomsExcludingHeader": [
+        "AnnotationAssertion(rdfs:comment <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> \"Source-scoped finding about whether the available evidence identifies a registered HTTP operation that can receive a particular outbound HTTP request.\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> \"Receiver assessment\"@en)",
+        "Declaration(Class(<urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6>))"
+      ]
+    },
+    "independentTypesPossible": true,
+    "contradictoryTypeControlRejected": true
+  },
+  "commands": [
+    {
+      "command": [
+        "riot",
+        "--validate",
+        "docs/ontology/frontend_backend_bridge/ontology.ttl"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "riot",
+        "--output=NT",
+        "docs/ontology/frontend_backend_bridge/ontology.ttl"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "robot",
+        "validate-profile",
+        "--profile",
+        "DL",
+        "--input",
+        "docs/ontology/frontend_backend_bridge/ontology.ttl",
+        "--output",
+        "<probe-dir>/authored-profile.txt"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "robot",
+        "reason",
+        "--reasoner",
+        "hermit",
+        "--equivalent-classes-allowed",
+        "asserted-only",
+        "--input",
+        "docs/ontology/frontend_backend_bridge/ontology.ttl",
+        "--output",
+        "<probe-dir>/authored.owl"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "robot",
+        "validate-profile",
+        "--profile",
+        "DL",
+        "--input",
+        "<probe-dir>/class-check.ttl",
+        "--output",
+        "<probe-dir>/class-check-profile.txt"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "robot",
+        "reason",
+        "--reasoner",
+        "hermit",
+        "--equivalent-classes-allowed",
+        "asserted-only",
+        "--input",
+        "<probe-dir>/class-check.ttl",
+        "--output",
+        "<probe-dir>/class-check.owl"
+      ],
+      "exitCode": 0
+    },
+    {
+      "command": [
+        "robot",
+        "reason",
+        "--reasoner",
+        "hermit",
+        "--equivalent-classes-allowed",
+        "asserted-only",
+        "--input",
+        "<probe-dir>/contradictory-class-check.ttl",
+        "--output",
+        "<probe-dir>/invalid-class-check.owl"
+      ],
+      "exitCode": 1,
+      "expectedDiagnostic": "inconsistent ontology|ontology is inconsistent"
+    }
+  ],
+  "witnessAddition": "<urn:narys:frontend-backend-bridge:class-probe:with-receiver> a <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6>, [ a owl:Class ; owl:complementOf <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ], [ a owl:Class ; owl:complementOf <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ], [ a owl:Class ; owl:complementOf <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ] .\n<urn:narys:frontend-backend-bridge:class-probe:without-receiver> a <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6>, [ a owl:Class ; owl:complementOf <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ], [ a owl:Class ; owl:complementOf <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ], [ a owl:Class ; owl:complementOf <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ] .\n<urn:narys:frontend-backend-bridge:class-probe:operation> a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74>, [ a owl:Class ; owl:complementOf <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ] .\n<urn:narys:frontend:example:native-dom:request> a [ a owl:Class ; owl:complementOf <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ] .\n",
+  "negativeControlAddition": "<urn:narys:frontend-backend-bridge:class-probe:without-receiver> a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> .\n",
+  "reproduction": [
+    "Build standalone-closure.ttl by passing the two pinned standalone OWL files to robot merge. Compare it with the bridge composition using robot diff --format plain.",
+    "Create class-check.ttl by concatenating composed-stage-4.ttl, native-dom-unresolved.ttl, and witnessAddition. Append negativeControlAddition to create contradictory-class-check.ttl."
+  ],
+  "limitations": [
+    "The type assertions are synthetic witnesses. The native DOM request reuses the approved partial frontend fixture.",
+    "The bridge currently has no participant or receiver outcome properties. This check covers coherence and possible independent class membership. Evidence rules, SHACL and CQ answers follow at later stages."
+  ]
+}

@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "stage": 7,
+  "status": "passed",
+  "completedAt": "2026-12-01T17:21:16.873Z",
+  "nodeVersion": "v26.10.0",
+  "inputs": {
+    "docs/ontology/nextjs_app_router/development.md": "3e7fbc1ba9a7195da9037b1be20bb32947932391944e3a06e69a8a90e5f43c8d",
+    "docs/ontology/nextjs_app_router/fixtures/constraints-invalid.ttl": "f858312e22c27334eab78d9aebb3e0ce42c160752e4c951b4cc0d0a654723b9c",
+    "docs/ontology/nextjs_app_router/fixtures/constraints-partial.ttl": "0e1b2385a9e972ac62747c48128b010b0ea0bc71e1b5d083049530b20cfd2993",
+    "docs/ontology/nextjs_app_router/fixtures/constraints-resolved.ttl": "d910588356f21b0b3e3159f082d14e601164516b361cffe7477b55c850149a66",
+    "docs/ontology/nextjs_app_router/fixtures/representative/control-type-only.ttl": "a9b1e36a5ee9a0b4b6e8a04f75e5ba7ebb09302798877a11a9eb642924e8a457",
+    "docs/ontology/nextjs_app_router/fixtures/representative/control-value.ttl": "dba7ae6da240541cc228b5440ec313a1df5339a575f465f8d18274b0e7c82c4f",
+    "docs/ontology/nextjs_app_router/fixtures/representative/narys-re-export-withheld.ttl": "f16fcf0d218a44784bb855c1583fa6bbbfdcd773c5eb8806fbd8248e8f5a0ac4",
+    "docs/ontology/nextjs_app_router/fixtures/representative/narys.ttl": "9b7949aaa98e97a0e97f6738b1583ef98066514b4b4d1326a59e07a0748e3946",
+    "docs/ontology/nextjs_app_router/queries/constraint-violations.rq": "5e1ba419291ef401060c4d39c38b710781c734b9b5b0ee5e78decfaf6dfc6d0a",
+    "docs/ontology/nextjs_app_router/queries/cq-023-re-export-withheld.rq": "1674d4b1f60fa9e396e9998a8a80efe038c626a75966929ccc61bff21bde1e96",
+    "docs/ontology/nextjs_app_router/queries/cq-023-withheld-has-resolved-link.rq": "761c502003487ee19c5e367669b015489ae52b01caefea21a45088990b9d8ac7",
+    "docs/ontology/nextjs_app_router/queries/cq-023-workspace-client-entry.rq": "0b3a76e664a911b750205788415a3ceb8450687fe16b9cb65438b4b65bb901fa",
+    "docs/ontology/nextjs_app_router/queries/cq-024-control-runtime.rq": "123312428edbd3355ffd7d830a05994cb20f8d741a3a897882eb06e2bbf065bf",
+    "docs/ontology/nextjs_app_router/queries/cq-024-shared-contract.rq": "89d6a1f95d2180a4ddc8babe34c888c33e4ef5ee3354d05db80de7fb35ba1667",
+    "docs/ontology/nextjs_app_router/queries/cq-024-type-only-still-resolves.rq": "1b74e2b4bee733368173b0f352a5a43d1c00b6eda800e2bad95063f300233c4f",
+    "docs/ontology/nextjs_app_router/queries/cq-025-ordinary-file-registration.rq": "786669bc6b51310307dca45e517b71f5578146f9cf32492b6e88c10cececfe77",
+    "docs/ontology/nextjs_app_router/queries/cq-025-ordinary-post-export.rq": "3b7e8b9c9f1b2066c2e4ca46a2b2df7611c8959afa66d480ddb0a95ac4d416eb",
+    "docs/ontology/nextjs_app_router/queries/cq-025-setup-registration.rq": "08af0f36904629738057b245c24922d8cd97449c593e64ae3c8a838af8890e9f",
+    "docs/ontology/nextjs_app_router/shapes.ttl": "a5d8fa3e14416d3da6fd8d448b9af04c1a3dc9909c24340e5e1b92c1d8383a83",
+    "docs/ontology/nextjs_app_router/validation-reports/composed-stage-5.ttl": "21ae74fbd266ad8b020d95c2f42a6b49e500ef6458783adeccede77406b6a5ea",
+    "docs/ontology/nextjs_app_router/validation.json": "50f2b75270aeda7a3429fd75f0fd45f345d04661e1938b6f13215d8f4774f65b"
+  },
+  "inputDigest": "c9f154352e83dc3ec6e60467d4c66392f40b07d50a6800ff9f1c8de71efad93c",
+  "checks": [
+    {
+      "name": "record-structure",
+      "status": "passed",
+      "detail": "Seven ordered step headings and declared CQ references exist; content/approvals require human review"
+    },
+    {
+      "name": "ontology-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "ontology-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "shapes-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "shapes-parse",
+      "status": "passed",
+      "detail": "Shape graph parsed"
+    },
+    {
+      "name": "fixture-resolved-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-resolved-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-resolved",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-partial-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-partial-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-partial",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-invalid-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-invalid",
+      "status": "passed",
+      "detail": "Nonconforming instance graph rejected for expected violation"
+    },
+    {
+      "name": "fixture-narys-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-narys-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-narys",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-narys-re-export-withheld-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-narys-re-export-withheld-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-narys-re-export-withheld",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-control-value-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-control-value-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-control-value",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-control-type-only-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-control-type-only-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-control-type-only",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "cq-023-workspace-client-entry",
+      "status": "passed",
+      "detail": "CQ-023: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-023-re-export-withheld",
+      "status": "passed",
+      "detail": "CQ-023: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-023-withheld-has-resolved-link",
+      "status": "passed",
+      "detail": "CQ-023: asserted-graph ASK=false"
+    },
+    {
+      "name": "cq-024-shared-contract",
+      "status": "passed",
+      "detail": "CQ-024: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-024-control-value-runtime",
+      "status": "passed",
+      "detail": "CQ-024: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-024-type-only-runtime",
+      "status": "passed",
+      "detail": "CQ-024: asserted-graph ASK=false"
+    },
+    {
+      "name": "cq-024-type-only-still-resolves",
+      "status": "passed",
+      "detail": "CQ-024: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-025-setup-registration",
+      "status": "passed",
+      "detail": "CQ-025: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-025-ordinary-post-export",
+      "status": "passed",
+      "detail": "CQ-025: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-025-ordinary-file-registration",
+      "status": "passed",
+      "detail": "CQ-025: asserted-graph ASK=false"
+    },
+    {
+      "name": "input-stability",
+      "status": "passed",
+      "detail": "All tracked input file bytes unchanged at end of run"
+    }
+  ],
+  "limitations": [
+    "Structural and executable checks only; not human approval or semantic completeness.",
+    "Tool versions, import source provenance, extraction checks and additional entailment tests must be recorded separately when applicable."
+  ]
+}

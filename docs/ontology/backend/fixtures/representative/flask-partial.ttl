@@ -1,0 +1,134 @@
+# Authored synthetic fixture. The app registration and concrete storage implementation are withheld from the evidence scope.
+@prefix : <urn:narys:backend:representative:flask:> .
+
+:revision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "narys-fixtures/backend/flask" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "sha256:2dbe8617717027406f1b2f7a3b81bcc553e110bb5bc3a2f21722c3b35e252ead" .
+
+:source-getHandler a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> :revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "file_routes.py" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 20 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 21 .
+
+:source-getRoute a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> :revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "file_routes.py" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 19 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 20 .
+
+:source-guard a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> :revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "file_routes.py" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 12 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 13 .
+
+:source-input a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> :revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "file_routes.py" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 10 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 11 .
+
+:source-insert a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> :revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "file_routes.py" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 15 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 15 .
+
+:source-postHandler a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> :revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "file_routes.py" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 9 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 16 .
+
+:source-postRoute a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> :revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "file_routes.py" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 8 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 9 .
+
+:source-rejected a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> :revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "file_routes.py" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 13 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 13 .
+
+:postRoute a <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-postRoute ;
+    <urn:uuid:1daa3a79-0120-4104-bd49-6846ca91b0dc> "POST" ;
+    <urn:uuid:198676f7-bab3-499d-9b1b-a03097d3cb5e> "/files" ;
+    <urn:uuid:ae66fc78-46cc-49c1-8b87-ddc11b474228> :postHandlerRef ;
+    <urn:uuid:bf861a2f-a2b0-4da6-8126-5fb634acb3ce> :postHandlerBinding ;
+    <urn:uuid:c525bdbe-5235-4bba-a171-c54bfac3cd30> "Application mount source app.py is withheld." .
+
+:getRoute a <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-getRoute ;
+    <urn:uuid:1daa3a79-0120-4104-bd49-6846ca91b0dc> "GET" ;
+    <urn:uuid:198676f7-bab3-499d-9b1b-a03097d3cb5e> "/files" ;
+    <urn:uuid:ae66fc78-46cc-49c1-8b87-ddc11b474228> :getHandlerRef ;
+    <urn:uuid:bf861a2f-a2b0-4da6-8126-5fb634acb3ce> :getHandlerBinding ;
+    <urn:uuid:c525bdbe-5235-4bba-a171-c54bfac3cd30> "Application mount source app.py is withheld." .
+
+:postHandler a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-postHandler ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "create_file" .
+
+:getHandler a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-getHandler ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "list_files" .
+
+:postHandlerRef a <urn:uuid:f972d371-82b9-4e8f-b7a2-e94b979f0fd1> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-postRoute ;
+    <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> "create_file" .
+
+:getHandlerRef a <urn:uuid:f972d371-82b9-4e8f-b7a2-e94b979f0fd1> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-getRoute ;
+    <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> "list_files" .
+
+:postHandlerBinding a <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-postRoute, :source-postHandler ;
+    <urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> :postHandlerRef ;
+    <urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000> :postHandler ;
+    <urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "implementation" .
+
+:getHandlerBinding a <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-getRoute, :source-getHandler ;
+    <urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> :getHandlerRef ;
+    <urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000> :getHandler ;
+    <urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "implementation" .
+
+:insertCall a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-insert ;
+    <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> :postHandler ;
+    <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> :insertRef .
+
+:insertRef a <urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-insert ;
+    <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> "insert_file" .
+
+:apiFilename a <urn:uuid:36b3b89a-d0f7-499c-94f6-bb576f0dd22a> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-input ;
+    <urn:uuid:f5d6b840-62ec-44a3-8c3c-41659d9f7714> "filename" ;
+    <urn:uuid:d992bea6-1c0c-454b-b65d-31b670e6da51> "body" .
+
+:apiGuard a <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-guard ;
+    <urn:uuid:c20c68d9-77ac-4ea8-8b9a-25156318889a> :apiFilename ;
+    <urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> "not filename" .
+
+:apiBad a <urn:uuid:a645cc37-c14a-4f56-b814-c21e3b8dd96c> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-rejected ;
+    <urn:uuid:74383712-757b-449d-bf69-2233615c48e0> 400 .
+
+:apiRejected a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-guard, :source-rejected ;
+    <urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> :postHandler ;
+    <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> :apiGuard ;
+    <urn:uuid:81688821-4dc7-48f4-9d5c-34706fb22263> :apiBad .
+
+:apiAccepted a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-guard, :source-insert ;
+    <urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> :postHandler ;
+    <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> :apiGuard ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> :insertCall ;
+    <urn:uuid:c525bdbe-5235-4bba-a171-c54bfac3cd30> "Storage implementation source storage.py is withheld." .

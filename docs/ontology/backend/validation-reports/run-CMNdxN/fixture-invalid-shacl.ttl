@@ -1,0 +1,99 @@
+PREFIX :     <urn:narys:backend:probe:invalid:>
+PREFIX bs:   <urn:narys:backend:shape:>
+PREFIX owl:  <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX xsd:  <http://www.w3.org/2001/XMLSchema#>
+
+[ rdf:type     sh:ValidationReport;
+  sh:conforms  false;
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  :badSite;
+                 sh:resultMessage              "ClassConstraint[<urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53>]: Expected class :<urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> for <urn:narys:backend:probe:invalid:handlerRef>";
+                 sh:resultPath                 <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:ClassConstraintComponent;
+                 sh:sourceShape                [] ;
+                 sh:value                      :handlerRef
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  :badDatatypeResponse;
+                 sh:resultMessage              "maxInclusive[599] can't compare to \"400\"";
+                 sh:resultPath                 <urn:uuid:74383712-757b-449d-bf69-2233615c48e0>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:MaxInclusiveConstraintComponent;
+                 sh:sourceShape                _:b0;
+                 sh:value                      "400"
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  :binding;
+                 sh:resultMessage              "minCount[1]: Invalid cardinality: expected min 1: Got count = 0";
+                 sh:resultPath                 <urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:MinCountConstraintComponent;
+                 sh:sourceShape                [] 
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  :span;
+                 sh:resultMessage              "LessThanOrEquals[<urn:uuid:386b7792-45c7-441c-8887-cf9471d53909>]: value node 15 is not less than or equal to 1";
+                 sh:resultPath                 <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:LessThanOrEqualsConstraintComponent;
+                 sh:sourceShape                [] ;
+                 sh:value                      15
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  :registration;
+                 sh:resultMessage              "Or at focusNode <urn:narys:backend:probe:invalid:registration>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                bs:ResolvedMount;
+                 sh:value                      :registration
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  :badDatatypeResponse;
+                 sh:resultMessage              "minInclusive[100] can't compare to \"400\"";
+                 sh:resultPath                 <urn:uuid:74383712-757b-449d-bf69-2233615c48e0>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:MinInclusiveConstraintComponent;
+                 sh:sourceShape                _:b0;
+                 sh:value                      "400"
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  :badOperation;
+                 sh:resultMessage              "Not[NodeShape[_:faa6403f2e65374f278604566ea9df91]] at focusNode \"P OST\"";
+                 sh:resultPath                 <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:NotConstraintComponent;
+                 sh:sourceShape                [] ;
+                 sh:value                      "P OST"
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  :badResponse;
+                 sh:resultMessage              "Data value 99 is not greater than or equal to 100";
+                 sh:resultPath                 <urn:uuid:74383712-757b-449d-bf69-2233615c48e0>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:MinInclusiveConstraintComponent;
+                 sh:sourceShape                _:b0;
+                 sh:value                      99
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  :contradictoryPath;
+                 sh:resultMessage              "Disjoint[<urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24>]: not disjoint: <urn:narys:backend:probe:invalid:guard> is in [urn:narys:backend:probe:invalid:guard]";
+                 sh:resultPath                 <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:DisjointConstraintComponent;
+                 sh:sourceShape                [] ;
+                 sh:value                      :guard
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  :badDatatypeResponse;
+                 sh:resultMessage              "DatatypeConstraint[xsd:integer]: Expected xsd:integer : Actual xsd:string : Node \"400\"";
+                 sh:resultPath                 <urn:uuid:74383712-757b-449d-bf69-2233615c48e0>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:DatatypeConstraintComponent;
+                 sh:sourceShape                _:b0;
+                 sh:value                      "400"
+               ]
+] .

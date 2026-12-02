@@ -1,0 +1,122 @@
+# Ontology development record for Background Work and Events
+
+- Record format: 1
+- Ontology slug: `background_work_and_events`
+- Owner: Narys product owner for scope and approval. Module maintainer open.
+- Working directory: `docs/ontology/background_work_and_events/`
+- Current stage: 1
+- Next action: Review DEC-002 for Step 1 approval.
+- Release: draft
+
+## Current checkpoints
+
+| Step | State | Reviewed revision / digest | Approval reference | Verification |
+|---|---|---|---|---|
+| 1 — Domain and scope | awaiting-approval | DEC-002. Narys source at `f262cd016389982f9e8426c2d16a8650f1e5fce7`. | — | CHECK-001 passed |
+| 2 — Reuse | pending | — | — | Not run |
+| 3 — Terms | pending | — | — | Not run |
+| 4 — Classes | pending | — | — | Not run |
+| 5 — Properties | pending | — | — | Not run |
+| 6 — Facets | pending | — | — | Not run |
+| 7 — Instances | pending | — | — | Not run |
+
+## Step 1 — Determine domain and scope
+
+### Purpose and boundaries
+
+| Field | Proposed scope |
+|---|---|
+| Domain | Source-defined background work and events. Describe how work becomes eligible, how a worker claims an attempt, how failure or lease expiry affects retries, and which outputs a successful attempt can publish. |
+| Purpose and users | Engineers and coding agents should be able to follow a change from the request or event that starts work through to the worker and revision-scoped output. Readers should be able to inspect the source for each transition and identify a missing link before changing the workflow. |
+| First case | In Narys at `f262cd016389982f9e8426c2d16a8650f1e5fce7`, follow successful workspace setup into the starting-map job and its leased consumer. Start at the setup writer boundary identified by the existing auth–backend work. S02, S04–S07. |
+| Second case | At the same pin, follow an eligible GitHub delivery into a durable receipt, a branch scan, discovered integration work, merge analysis, and a checked comparison. Include scheduled scans as the alternative trigger. S08–S12. |
+| Level of abstraction | Model a selected source-supported workflow at the level of triggers, durable work, worker responsibilities, eligibility, attempts, leases, retries, and published effects. Keep the revision of the code used as evidence distinct from the revision or interval a job analyzes. Evidence describes possible behavior under stated conditions. |
+| Module ownership | Background Work and Events owns the meaning of asynchronous handoffs and work progression. SQL owns stored structure and transaction semantics. Backend owns the HTTP operation and its request path. Auth owns authorization and identities. Connect those meanings where evidence supports the handoff and preserve independent module ownership. Formal reuse and bridge decisions follow in Step 2. S01–S03. |
+| External dependencies | Use GitHub and model providers as external participants with typed operations where the workflow needs them. Examples are discovering integrations, reading repository source at a revision, and proposing candidate observations. Deeper vocabulary depends on a competency question. S07, S10, S12. |
+| Out of scope | General event-bus design, event sourcing, complete cron and deployment configuration, provider or GitHub authentication internals, model invocation policy, worker telemetry, live coding-agent activity, automatic extraction, and production canvas changes. The scope covers the conditions that matter to the selected traces. |
+| Evidence and limits | Require evidence for each decisive trigger, eligible work item, worker binding, attempt boundary and output. A receipt can establish a wake-up while the integration interval remains unresolved. A known worker can return `processed` after a recorded failure. A source pin establishes possible behavior without establishing a deployed execution. |
+
+### Competency questions
+
+| ID | Question and consumer | Scope and information needed | Expected answer and case | Verification reference | Required? |
+|---|---|---|---|---|---|
+| CQ-033 | What starting-map work can successful setup enqueue, and where does the responsibility pass to the worker? Engineer following the setup transaction. | Select the path through `WorkspaceCommands.configure` to a successful `saveConfiguration` transaction. Identify the queued job, its workspace, repository, selected path and initial revision, and the worker wired to consume it. | The successful transaction writes workspace configuration, its grant and one due starting-map job together. The job carries the workspace, repository, selected path and resolved initial revision. `AnalysisWorker` can claim it through the configured store. Denied or conflicting setup leaves no newly enqueued job on the selected path. | Compare the exact producer, job context and consumer on the successful path with an authored denied or conflict control. Check the transaction boundary and concrete dependency wiring at the pin. S04–S06. | Yes |
+| CQ-034 | When can a worker claim or retry work, and what happens when the attempt loses its lease? Engineer investigating a stalled or repeated job. | Keep the persisted work item, a particular attempt, time-based eligibility, lease ownership and source-defined failure outcomes distinct. Cover starting-map work and use merge analysis as the retry comparison. | Due queued or retry work can be claimed, as can work whose running lease has expired. Claiming starts a new attempt. Starting-map failure can requeue the same work with its next eligible time if the attempt still owns the active lease. Merge analysis has a capped delay based on the attempt. An expired or replaced lease cannot authorize its previous holder to finish or publish. | Compare due, not-yet-due, expired and replaced lease cases. Query for the eligible transition, attempt identity, retry condition and rejection of a stale commit. Use authored times when exercising thresholds. S05–S07, S10–S11. | Yes |
+| CQ-035 | What does a GitHub delivery cause, and how does merge analysis start when a delivery is absent? Engineer tracing a merge from webhook or scheduled reconciliation. | Separate the accepted delivery and receipt, pending receipt scope, periodic eligibility, scan attempt, discovery result and discovered integration interval. Show the role of the initialized workspace and active scan lease. | A qualifying delivery can record a durable, deduplicated wake-up. A due scheduled scan can also run without a pending delivery. The scanner follows the tracked branch and records discovered intervals under its active lease. An eligible interval can then be claimed for analysis separately. A receipt or acknowledgement alone supplies no verified interval or checked comparison. | Compare the delivery-triggered path, the scheduled path with no receipt, and a receipt-only case with discovery evidence withheld. Require known receipt and eligibility evidence to survive while the unresolved interval link stays absent. S08–S10. | Yes |
+| CQ-036 | What can a background attempt publish, and when can it advance the current map? Engineer inspecting the map revision and a missing update. | Select a starting-map attempt and a merge analysis attempt. Identify the checked revision or before/after interval, output, lease and workspace guards, and the distinction between an inspectable comparison and advancement of the current map. | Starting-map publication commits the map and job completion together under the checked lease, workspace version and revision. Merge analysis can commit a checked comparison for a pinned interval. Current-map advancement depends on a complete, continuous result checked against the applicable predecessor. A retained comparison can coexist with a retry or a stationary current map. When publication evidence is withheld, keep the known attempt and checked output candidate with publication unresolved. | Compare committed, stale and incomplete cases. Assert exact outputs, pins and guards, including an inspectable comparison without current-map advancement. Remove the decisive publication link and check the remaining known facts and absence of a supported publication edge. S02, S06–S07, S10–S12. | Yes |
+
+Step 7 should include source-verified positive and boundary cases, an incomplete-but-legal control, and one independent authored example of a worker or event handoff. A second implementation may use a different persistence or scheduling mechanism. Its role is to test whether these questions still make sense beyond Narys. Runtime outcomes in test fixtures must be identified as authored scenarios.
+
+### Interview and decisions
+
+**DEC-001 — Open Background Work and Events.** On 2026-12-02, the user invoked develop-ontology for the background work and events module discussed immediately before this request. The described scope connects setup to the analysis worker and GitHub deliveries to merge processing. It keeps SQL storage separate and begins with typed operations for external dependencies.
+
+**DEC-002 — Proposed scope checkpoint.** Cover CQ-033 through CQ-036. Use Narys at the existing setup source pin. Start with the starting-map job and include delivery-triggered and scheduled discovery as a comparison within the same module. Require evidence for job admission, lease transitions and published effects. Preserve unresolved continuations.
+
+#### Q-001 — Scope of the first background work module
+
+- Question — Should the first release cover both the starting-map job and the delivery-triggered or scheduled merge scan as proposed in DEC-002, or start with the starting-map job alone?
+- Alternatives and example — The two cases distinguish a producer that directly enqueues a concrete job from an event receipt that can make discovery eligible. A starting-map-only release would answer direct enqueue, lease and publication questions first and would defer trigger and discovery coverage.
+- Answer — Pending human review of DEC-002.
+- Evidence — S02–S12 and CHECK-001.
+
+## Step 2 — Consider reuse
+
+Pending Step 1 approval.
+
+## Step 3 — Enumerate important terms
+
+Pending Step 2 approval.
+
+## Step 4 — Define classes and hierarchy
+
+Pending Step 3 approval.
+
+## Step 5 — Define properties (slots)
+
+Pending Step 4 approval.
+
+## Step 6 — Define facets (constraints)
+
+Pending Step 5 approval.
+
+## Step 7 — Create instances and verify
+
+Pending Step 6 approval.
+
+### Final release checkpoint
+
+| Item | Value |
+|---|---|
+| Ontology and version IRI | Pending |
+| Release version | Draft |
+| Approval | Pending |
+
+## Validation history
+
+| ID | Stage | Tool and version / command | Input digest or exact revision | Result and limitations | Report |
+|---|---|---|---|---|---|
+| CHECK-001 | 1 | Node `v26.10.0`. `node --experimental-strip-types .agents/skills/develop-ontology/scripts/validate-ontology.mts --manifest docs/ontology/background_work_and_events/validation.json --stage 1`. Python `3.14.3` checked traceability and used `git show` for the pinned source ranges. | Pre-check input digest `e7fd98046704d548c8ea860ac63082369c8a7eb7c98edd610c088100b5d3d030`. Both reports record individual input hashes. | Record and input stability passed. Checked 20 pinned source ranges and markers, seven local links, and four new competency question IDs with expected answers and verification cases. The approved auth–backend checkpoint and release checksum manifest matched. Formal and fixture checks follow in later steps. | [Record report](validation-reports/run-h0cGiX/report.json), SHA-256 `515f580ba469898067ce86d508591853c10089a1c7fc3b9948e11397160da384`. [Source and scope check](validation-reports/run-h0cGiX/scope-check.json), SHA-256 `1f4ccdfd02f89b304bc0906be81090a94c03d040f07d3997f75833b61b120b85`. |
+
+## Source register
+
+| ID | Source and owner | Version or revision | Use |
+|---|---|---|---|
+| S01 | Narys develop-ontology skill [methodology](../../../.agents/skills/develop-ontology/references/methodology.md) and [evidence-backed modeling](../../../.agents/skills/develop-ontology/references/evidence-backed-modeling.md) | Local working skill | Scope the questions and distinguish evidence of possible behavior from evidence of execution. |
+| S02 | Narys [auth–backend release](../auth_backend_bridge/development.md#final-release-checkpoint), [automated map requirement](../../requirements/v1-automated-map.md#release-acceptance), and [merge detection decision](../../adr/adr-0005-merge-detection.md#decision) | DEC-015 and the accepted V1 records | Align with the existing setup boundary, automatic starting-map publication and recovery of missed deliveries. |
+| S03 | Narys [standalone SQL release](../sql_database/development.md#final-release-checkpoint) and [standalone backend release](../backend/development.md#final-release-checkpoint) | SQL DEC-020 and backend DEC-016 | Identify ownership boundaries for transactions, persistence and HTTP. Formal reuse remains a Step 2 decision. |
+| S04 | Narys [setup resolves the area and calls the writer](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/application/workspace-commands.ts#L66-L101), [writer rechecks setup and handles conflict](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts#L23-L69) and [workspace, grant and job writes](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts#L70-L109) | Narys pin | Confirm enqueue occurs within the successful setup transaction and identify the initial job context. |
+| S05 | Narys [initial worker and merge worker wiring](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts#L42-L85) and [claim and requeue the starting job](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/job-store-sqlite.ts#L15-L93) | Narys pin | Confirm the selected consumer, eligibility, attempt increment and lease-guarded retry. |
+| S06 | Narys [starting worker result and retry paths](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/application/analysis-worker.ts#L119-L153) and [starting-map transaction and guards](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts#L112-L184) | Narys pin | Explain version and revision guards, atomic publication and completion, and why a lost lease or conflict is different from a published result. |
+| S07 | Narys [starting worker reads and checks a pinned revision](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/application/analysis-worker.ts#L68-L106) | Narys pin | Connect one leased attempt to source reading, model proposal and source checks. |
+| S08 | Narys [webhook route and durable writer callback](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/app/api/github/webhook/route.ts#L11-L40) and [qualifying signals and acknowledgement](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/api/github-webhook.ts#L43-L113) | Narys pin | Distinguish accepted event, stored signal and acknowledgement. |
+| S09 | Narys [delivery deduplication and scan eligibility](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L24-L76) and [scan completion and failure](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L122-L175) | Narys pin | Show durable wake-up and scheduled eligibility, initialized workspace requirement, and recording of intervals under the scan lease. |
+| S10 | Narys [scan and analysis dispatch](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/application/merge-analysis-worker.ts#L48-L78), [claim a due interval](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L178-L240) and [store discovered intervals](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L278-L295) | Narys pin | Show separate scan and analysis attempts and their respective roles. |
+| S11 | Narys [analysis retry transition](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L263-L275) and [retry delay and active lease conditions](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L319-L342) | Narys pin | Confirm capped delay and the selected job and active lease guards. |
+| S12 | Narys [check and commit the merge comparison](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/application/merge-analysis-worker.ts#L137-L162), [commit comparison and work outcome](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/writers/merge-publication-writer-sqlite.ts#L21-L91) and [advance only a coherent map](https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/writers/merge-publication-writer-sqlite.ts#L118-L162) | Narys pin | Distinguish the comparison write from progression of the displayed workspace map through continuous checked intervals. |
+
+## Change history
+
+| Change | Prior decision / approval | Reason | Impact and invalidated steps | Replacement / reapproval |
+|---|---|---|---|---|
+| 2026-12-02 — Open Background Work and Events | DEC-001 | Model source-defined background work for the Narys repository. | DEC-002 proposes CQ-033 through CQ-036 and corresponding cases. | Step 1 awaits review. |

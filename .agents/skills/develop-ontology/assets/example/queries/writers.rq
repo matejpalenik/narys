@@ -1,0 +1,7 @@
+PREFIX ex: <https://example.org/ontology/software-slice#>
+PREFIX f: <https://example.org/fixture/>
+ASK {
+  f:insertClaimA a ex:InsertClaim ; ex:operation f:insertA ; ex:targetTable f:table ; ex:condition "session enabled" ; ex:mechanism "statement" .
+  f:insertClaimB a ex:InsertClaim ; ex:operation f:insertB ; ex:targetTable f:table ; ex:mechanism "scheduled for flush" .
+  FILTER NOT EXISTS { ?other a ex:InsertClaim ; ex:targetTable f:table . FILTER(?other NOT IN (f:insertClaimA, f:insertClaimB)) }
+}

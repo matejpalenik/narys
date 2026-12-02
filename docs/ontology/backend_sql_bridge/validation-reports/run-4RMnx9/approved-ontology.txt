@@ -1,0 +1,12 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:b5ede115-b9f8-461c-9f1e-6f7292c79ba6> a owl:Ontology ;
+    owl:versionIRI <urn:uuid:9a5c66e0-5b6d-45cb-a683-a7e483109841> ;
+    owl:versionInfo "0.1.0-draft.1" ;
+    rdfs:label "Narys backend–SQL write bridge"@en ;
+    rdfs:comment "Source-supported connections from selected HTTP request paths to directly targeted SQL write effects."@en .
+
+<urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> a owl:Class ;
+    rdfs:label "Write claim"@en ;
+    rdfs:comment "Source-supported assertion that a particular backend data-access handoff can reach a particular directly targeted SQL write effect in the context of a selected path at a pinned repository revision."@en .

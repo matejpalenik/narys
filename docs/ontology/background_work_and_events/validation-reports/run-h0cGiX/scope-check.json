@@ -1,0 +1,286 @@
+{
+  "commands": [
+    "git rev-parse --verify <source-pin>^{commit}",
+    "git show <source-pin>:<source-path>"
+  ],
+  "competencyQuestions": [
+    "CQ-033",
+    "CQ-034",
+    "CQ-035",
+    "CQ-036"
+  ],
+  "inputs": {
+    "docs/ontology/background_work_and_events/development.md": "497778520f88fcca400f45db8eb6e62792bf58fd151f02f0512bdb25df35e597",
+    "docs/ontology/background_work_and_events/validation.json": "572e701864bc687c3da772b859bf01de8a075cb635c465c260d64f4dc377bb09"
+  },
+  "limits": [
+    "Reviewed proposed scope, local links, and the specified pinned evidence and source markers. Formal model validation and executable competency answers are inapplicable at Step 1."
+  ],
+  "localLinksChecked": [
+    "../../../.agents/skills/develop-ontology/references/evidence-backed-modeling.md",
+    "../../../.agents/skills/develop-ontology/references/methodology.md",
+    "../../adr/adr-0005-merge-detection.md#decision",
+    "../../requirements/v1-automated-map.md#release-acceptance",
+    "../auth_backend_bridge/development.md#final-release-checkpoint",
+    "../backend/development.md#final-release-checkpoint",
+    "../sql_database/development.md#final-release-checkpoint"
+  ],
+  "sourceChecks": [
+    {
+      "first": 66,
+      "last": 101,
+      "path": "apps/narys/src/feature/architecture/application/workspace-commands.ts",
+      "sha256": "08a45f80722aaf6132735296f0e2b1bd3d04002286f72f79e3c0f520b9668f48",
+      "sourceMarkers": [
+        "repository.resolveArea",
+        "initialRevision: area.revision",
+        "publicationWriter.saveConfiguration",
+        "if (saved === 'saved') return { kind: 'queued' }"
+      ]
+    },
+    {
+      "first": 23,
+      "last": 69,
+      "path": "apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts",
+      "sha256": "65248d5a18c1b93429733508ba79cc63f1cd413980ff12f9191db0b33d063cfd",
+      "sourceMarkers": [
+        "saveConfiguration",
+        "return this.db.transaction",
+        "return grant?.role === 'maintainer' ? 'conflict' : 'denied'"
+      ]
+    },
+    {
+      "first": 70,
+      "last": 109,
+      "path": "apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts",
+      "sha256": "709bd9ddaf704a1679de954d29c7873693a8fbb255864c5a991b5802e31419c4",
+      "sourceMarkers": [
+        ".insert(architectureWorkspace)",
+        ".insert(workspaceGrant)",
+        ".insert(analysisJob)",
+        "revision: aggregate.state.initialRevision",
+        "status: 'queued'"
+      ]
+    },
+    {
+      "first": 42,
+      "last": 85,
+      "path": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+      "sha256": "f42e4bbe7df989eaabcfbe2b47dc6da57b1a4ffbf2d06e4f283c51d3c1e1cab1",
+      "sourceMarkers": [
+        "new SqliteAnalysisJobs",
+        "new AnalysisWorker",
+        "const initial = await worker.runDueWork",
+        "if (initial.kind === WorkerRunKind.processed) return initial",
+        "new MergeAnalysisWorker"
+      ]
+    },
+    {
+      "first": 15,
+      "last": 93,
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/job-store-sqlite.ts",
+      "sha256": "5c826df009f783f79a88c62b68c6f7e898555398332eae8b541b4e6839d19688",
+      "sourceMarkers": [
+        "eq(analysisJob.status, 'retry')",
+        "lte(analysisJob.nextAttemptAt, now)",
+        "lte(analysisJob.leaseExpiresAt, now)",
+        "attempts: sql",
+        "status: 'retry'",
+        "gt(analysisJob.leaseExpiresAt, Date.now())"
+      ]
+    },
+    {
+      "first": 119,
+      "last": 153,
+      "path": "apps/narys/src/feature/architecture/application/analysis-worker.ts",
+      "sha256": "3d95ea752a1851a6d6df400fae4037a4ab04dc83f6ff7741e3193a1bb0f55856",
+      "sourceMarkers": [
+        "publishStartingMap",
+        "commitPublication",
+        "result === 'conflict'",
+        "recordFailure",
+        "+ 30_000",
+        "WorkerRunKind.processed"
+      ]
+    },
+    {
+      "first": 112,
+      "last": 184,
+      "path": "apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts",
+      "sha256": "0bbee10222ad9a0efc53daf5ed95d26bfc1f2136c4bec708945f7cc0944316f3",
+      "sourceMarkers": [
+        "gt(analysisJob.leaseExpiresAt, now)",
+        "workspace.version !== input.expectedVersion",
+        "input.lease.revision !== input.transition.commit",
+        ".insert(architecturePublication)",
+        "currentRevision: input.transition.commit",
+        "status: 'complete'"
+      ]
+    },
+    {
+      "first": 68,
+      "last": 106,
+      "path": "apps/narys/src/feature/architecture/application/analysis-worker.ts",
+      "sha256": "1dd499ebd4239396c28ed631a60bf9349d52b0233e551d3a1e6e12450a627710",
+      "sourceMarkers": [
+        "jobs.leaseDue",
+        "repository.readAt",
+        "revision: lease.revision",
+        "model.propose",
+        "sourceChecks.check"
+      ]
+    },
+    {
+      "first": 11,
+      "last": 40,
+      "path": "apps/narys/src/app/api/github/webhook/route.ts",
+      "sha256": "ef1d5f5c21baa510fd76908796af4acffaa3348141c8d1aec9510fae71997d8a",
+      "sourceMarkers": [
+        "new GitHubDeliveryReceiver",
+        ".recordDelivery(signal, Date.now())",
+        "handler.receive(request)"
+      ]
+    },
+    {
+      "first": 43,
+      "last": 113,
+      "path": "apps/narys/src/feature/architecture/api/github-webhook.ts",
+      "sha256": "e4c2afff8bb18f62d20609e641e22fed1ea75638395546202d2a1e10c042aefe",
+      "sourceMarkers": [
+        "event !== 'push' && event !== 'pull_request'",
+        "action !== 'closed'",
+        "this.write(signal)",
+        "return 202"
+      ]
+    },
+    {
+      "first": 24,
+      "last": 76,
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "sha256": "b52d93137b4024a2b7c522ce91c584dab29de77b12ff5e24fed6781bd77e3701",
+      "sourceMarkers": [
+        ".insert(githubDelivery)",
+        ".onConflictDoNothing()",
+        "workspace?.currentRevision == null",
+        "gt(githubDelivery.sequence, scan.watermark)",
+        "pending.length === 0 && scan.nextScanAt > now"
+      ]
+    },
+    {
+      "first": 122,
+      "last": 175,
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "sha256": "e235b988727d684ffe6fcb20c7c8fdd72dce51c60c0f92435880fcb0bbb7039e",
+      "sourceMarkers": [
+        "watermark: lease.watermark",
+        ".where(this.activeScan(lease, now))",
+        "this.recordIntegration(",
+        "failScan(",
+        "nextScanAt: now + scanRetryMs"
+      ]
+    },
+    {
+      "first": 48,
+      "last": 78,
+      "path": "apps/narys/src/feature/architecture/application/merge-analysis-worker.ts",
+      "sha256": "16b8fda3e23ff98568efe8f1f7fdab0759d2cd9dbb75056d41fe113afe36feed",
+      "sourceMarkers": [
+        "claimScan(",
+        "repository.discover",
+        "finishScan(",
+        "claimAnalysis(",
+        "failAnalysis("
+      ]
+    },
+    {
+      "first": 178,
+      "last": 240,
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "sha256": "ada993164013cd321851a9883ca5a99c26f2a3441077c2845d29518e6ebb1f4f",
+      "sourceMarkers": [
+        "eq(mergeIntegration.superseded, false)",
+        "lte(mergeIntegration.nextAttemptAt, now)",
+        "lte(mergeIntegration.leaseExpiresAt, now)",
+        "attempts: row.attempts + 1"
+      ]
+    },
+    {
+      "first": 278,
+      "last": 295,
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "sha256": "62358e016345ab750d9bcbf3063cce51f2bdb0e845647162fc2c716f2449d880",
+      "sourceMarkers": [
+        "const { before, after }",
+        ".insert(mergeIntegration)",
+        ".onConflictDoNothing()"
+      ]
+    },
+    {
+      "first": 263,
+      "last": 275,
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "sha256": "6f045995e452a8405533cff3d19a1abf27488c518ca2d60ffb634ee8924d17a3",
+      "sourceMarkers": [
+        "status: 'retry'",
+        "nextAttemptAt: SqliteMergeStore.retryAt",
+        "activeAnalysis(lease, now)"
+      ]
+    },
+    {
+      "first": 319,
+      "last": 342,
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "sha256": "03a91b3bd99ba523562c09ed248c6679d299e4b6c98a52a4af6a39c7bc674435",
+      "sourceMarkers": [
+        "Math.min(300_000",
+        "eq(mergeIntegration.leaseToken, lease.token)",
+        "gt(mergeIntegration.leaseExpiresAt, now)"
+      ]
+    },
+    {
+      "first": 137,
+      "last": 162,
+      "path": "apps/narys/src/feature/architecture/application/merge-analysis-worker.ts",
+      "sha256": "912b4498fe2f8eca09a7efe23d4fc3c4ea5bd566eebc4029d1da810dfc08b380",
+      "sourceMarkers": [
+        "sourceChecks.compare",
+        "revisions.before",
+        "revisions.after",
+        "acceptIntegration",
+        "commitPublication"
+      ]
+    },
+    {
+      "first": 21,
+      "last": 91,
+      "path": "apps/narys/src/feature/architecture/infrastructure/writers/merge-publication-writer-sqlite.ts",
+      "sha256": "8feb1615c81a48166407f53a4f35fd1aabcf31a833b7a57a58e9907c6e1c8d79",
+      "sourceMarkers": [
+        "SqliteMergeStore.activeAnalysis",
+        "workspace.version !== expectedVersion",
+        "comparison:",
+        "status: complete ? 'complete' : 'retry'",
+        "advanceCoherentMap"
+      ]
+    },
+    {
+      "first": 118,
+      "last": 162,
+      "path": "apps/narys/src/feature/architecture/infrastructure/writers/merge-publication-writer-sqlite.ts",
+      "sha256": "b94405820720073966cae1cf20ae5167c8899417cb63e99eb3a90ef563a016d4",
+      "sourceMarkers": [
+        "eq(mergeIntegration.before, currentRevision)",
+        "eq(mergeIntegration.advancesMap, true)",
+        "this.hasUnresolvedInterior",
+        "next.afterMap.checkedAgainst !== currentRevision",
+        "this.saveMap(tx, map, now)"
+      ]
+    }
+  ],
+  "sourceRevision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+  "status": "passed",
+  "tools": {
+    "git": "git version 2.53.0",
+    "python": "3.14.3"
+  }
+}

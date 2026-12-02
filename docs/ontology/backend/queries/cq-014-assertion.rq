@@ -1,0 +1,7 @@
+ASK {
+    ?operation <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> "/api/files" ; <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> "POST" ; <urn:uuid:14364027-8b49-4b21-b860-33d9c3d288c0> ?reject, ?accept .
+    ?reject <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> ?guard ; <urn:uuid:81688821-4dc7-48f4-9d5c-34706fb22263>/<urn:uuid:74383712-757b-449d-bf69-2233615c48e0> 400 .
+    ?guard <urn:uuid:c20c68d9-77ac-4ea8-8b9a-25156318889a>/<urn:uuid:f5d6b840-62ec-44a3-8c3c-41659d9f7714> "filename" .
+    ?accept <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> ?guard ; <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5>*/<urn:uuid:81688821-4dc7-48f4-9d5c-34706fb22263>/<urn:uuid:74383712-757b-449d-bf69-2233615c48e0> 201 .
+    FILTER NOT EXISTS { ?reject <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5>*/<urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ?call }
+}

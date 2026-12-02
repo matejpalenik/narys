@@ -1,0 +1,222 @@
+@prefix f: <urn:narys:background-work:fixture:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Authored source-analysis scenario. Work inputs and outcomes are illustrative.
+
+f:setup a <urn:uuid:a3dabb2d-1beb-48b2-8499-615ddfcaeb16> ;
+    rdfs:label "Successful workspace setup" ;
+    <urn:uuid:8b65a544-66ce-4e31-b227-aba1d2c65b5c> f:setupAdmission ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:command, f:setupGuards .
+
+f:setupAdmission a <urn:uuid:a83e1a9e-d2f3-44fc-929c-02da6fc96339> ;
+    rdfs:label "Atomically configure workspace and enqueue one job" ;
+    <urn:uuid:a36aa702-18e2-4366-9fba-8f23d5e44aea> f:startWork ;
+    <urn:uuid:aa4bb26d-d0eb-43bf-8adf-174645988aa6> "The writer rechecks bootstrap maintainer authority, an active session and the repository verification window", "The workspace is absent and expected version is zero", "Configuration, maintainer grant and one due starting-map job commit in one transaction" ;
+    <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> "workspace: authored-workspace", "repository: example/project", "selected-path: src", "initial-revision: authored-rev-a" ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:command, f:setupGuards ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:command, f:setupWrite ;
+    <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> f:setupWrite .
+
+f:startRetryPolicy a <urn:uuid:e41c047d-5446-4a1a-9279-9e0ed110af90> ;
+    rdfs:label "Starting-map failure and conflict retry delays" ;
+    <urn:uuid:e37f06d7-25d4-4e5c-ad66-8675fd2ee33b> "Math.max(input.now, Date.now()) + 30000 ms on the selected catch path", "Math.max(input.now, Date.now()) + 1000 ms on publication conflict" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:jobStore, f:startingResult .
+
+f:startDefinition a <urn:uuid:d9273206-731a-4a22-86f1-ef4f21a5c718> ;
+    rdfs:label "Generate the starting map" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:startingCheck .
+
+f:branchEvent a <urn:uuid:af312ac6-8a57-4f34-a7b8-a9601b3c1133> ;
+    rdfs:label "Authored qualifying push to the tracked repository" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:hookAcceptance .
+
+f:delivery a <urn:uuid:34570361-4f9e-4a86-b902-cfecdb890f5f> ;
+    rdfs:label "Authored delivery with delivery ID d-1" ;
+    <urn:uuid:12f15d9d-dab5-47a9-9e8c-8e187b34dc01> f:branchEvent ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:hookAcceptance ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:hookAcceptance .
+
+f:redelivery a <urn:uuid:34570361-4f9e-4a86-b902-cfecdb890f5f> ;
+    rdfs:label "Authored redelivery with delivery ID d-1" ;
+    <urn:uuid:12f15d9d-dab5-47a9-9e8c-8e187b34dc01> f:branchEvent ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:hookAcceptance ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:hookAcceptance .
+
+f:receiptWake a <urn:uuid:a3dabb2d-1beb-48b2-8499-615ddfcaeb16> ;
+    rdfs:label "Receipt wake-up" ;
+    <urn:uuid:78a38120-fe51-463d-a1f4-88bafb2ee328> f:receiptScan ;
+    <urn:uuid:027a4316-06f7-486f-9177-f452b5878629> "Initialized workspace, no active scan lease, and no retry backoff blocking the scan", "A receipt in this workspace is above the captured watermark" ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:scanEligibility ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:scanEligibility .
+
+f:receiptScan a <urn:uuid:b66a5ef5-bd04-4fa3-99c1-b897ff2d2181> ;
+    rdfs:label "Reconcile tracked branch from the captured frontier" ;
+    <urn:uuid:2f342a44-1afa-4092-9414-daf0cc83eed1> f:scanDefinition ;
+    <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> "workspace: authored-workspace", "repository: example/project", "branch: repository default branch", "frontier: authored-rev-a" ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:scanLease, f:discoverBranch ;
+    <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> f:discoverBranch .
+
+f:scanDefinition a <urn:uuid:d9273206-731a-4a22-86f1-ef4f21a5c718> ;
+    rdfs:label "Discover integrations on the tracked branch" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:mergeDispatch, f:discoverBranch .
+
+f:mergeRetryPolicy a <urn:uuid:e41c047d-5446-4a1a-9279-9e0ed110af90> ;
+    rdfs:label "Capped merge analysis retry delay" ;
+    <urn:uuid:e37f06d7-25d4-4e5c-ad66-8675fd2ee33b> "now + min(300000, 30000 * 2 ** min(attempt - 1, 4)) ms" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:mergeFailure, f:authorityAndBackoff .
+
+f:analysisDefinition a <urn:uuid:d9273206-731a-4a22-86f1-ef4f21a5c718> ;
+    rdfs:label "Check a discovered integration interval" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:mergeDispatch, f:comparisonCheck .
+
+f:startWork a <urn:uuid:b66a5ef5-bd04-4fa3-99c1-b897ff2d2181> ;
+    rdfs:label "Starting-map work with the consumer binding withheld" ;
+    <urn:uuid:2f342a44-1afa-4092-9414-daf0cc83eed1> f:startDefinition ;
+    <urn:uuid:09b981a6-fd75-4e84-9fea-11e1faeaddf5> f:startRetryPolicy ;
+    <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> "workspace: authored-workspace", "repository: example/project", "selected-path: src", "initial-revision: authored-rev-a" ;
+    <urn:uuid:0664b9bb-dfc5-4631-84ee-7ab749218862> "Concrete work-to-handler binding" ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:command, f:setupWrite ;
+    <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> f:setupWrite, f:startingResult .
+
+f:receipt a <urn:uuid:c8167424-cf60-4928-9f0d-286824cff421> ;
+    rdfs:label "Wake-up retained while the discovered interval is unresolved" ;
+    <urn:uuid:e8e6f60c-f040-4433-8e84-8e0342eadc3c> f:delivery, f:redelivery ;
+    <urn:uuid:ec7f2db5-f620-43c4-a3bd-3398ac38bde3> f:receiptWake ;
+    <urn:uuid:0664b9bb-dfc5-4631-84ee-7ab749218862> "The discovered interval and its recording" ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:hookRoute, f:scanEligibility ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:receiptKey, f:scanEligibility ;
+    <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> f:scanEligibility .
+
+f:mergeWork a <urn:uuid:b66a5ef5-bd04-4fa3-99c1-b897ff2d2181> ;
+    rdfs:label "An independently known comparison interval" ;
+    <urn:uuid:2f342a44-1afa-4092-9414-daf0cc83eed1> f:analysisDefinition ;
+    <urn:uuid:09b981a6-fd75-4e84-9fea-11e1faeaddf5> f:mergeRetryPolicy ;
+    <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> "workspace: authored-workspace", "repository: example/project", "selected-path: src", "before: authored-rev-a", "after: authored-rev-b" ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:intervalWrite, f:comparisonCheck ;
+    <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> f:mergeDispatch, f:authorityAndBackoff .
+
+f:mergePartial a <urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda> ;
+    rdfs:label "Authored checked output with writer evidence withheld" ;
+    <urn:uuid:a060f6fe-8364-4c98-a1a5-44151b025cea> f:mergeWork ;
+    <urn:uuid:13d959c2-c7a2-449b-8907-d6ac7d04a313> f:incompleteComparison ;
+    <urn:uuid:43bf7d71-b4fa-46d7-a421-4773e378e2cf> 6 ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:comparisonCheck ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:mergeClaim, f:comparisonCheck ;
+    <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> f:mergeClaim, f:comparisonCheck .
+
+f:incompleteComparison a <urn:uuid:64c7f9a2-7c64-48dc-89df-53a40ca2246e> ;
+    rdfs:label "Known checked candidate for authored-rev-a to authored-rev-b" ;
+    <urn:uuid:0664b9bb-dfc5-4631-84ee-7ab749218862> "Publication boundary and destination" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:comparisonCheck .
+
+f:narysEvidenceRevision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "matejpalenik/narys" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "f262cd016389982f9e8426c2d16a8650f1e5fce7" .
+
+f:authorityAndBackoff a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 319 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 342 .
+
+f:command a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/application/workspace-commands.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 66 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 101 .
+
+f:comparisonCheck a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/application/merge-analysis-worker.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 137 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 162 .
+
+f:discoverBranch a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/github/github-integration-history.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 64 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 82 .
+
+f:hookAcceptance a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/api/github-webhook.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 43 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 113 .
+
+f:hookRoute a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/app/api/github/webhook/route.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 11 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 40 .
+
+f:intervalWrite a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 278 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 295 .
+
+f:jobStore a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/stores/job-store-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 15 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 93 .
+
+f:mergeClaim a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 178 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 240 .
+
+f:mergeDispatch a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/application/merge-analysis-worker.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 48 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 78 .
+
+f:mergeFailure a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 263 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 275 .
+
+f:receiptKey a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 113 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 126 .
+
+f:scanEligibility a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 24 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 76 .
+
+f:scanLease a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 101 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 116 .
+
+f:setupGuards a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 23 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 69 .
+
+f:setupWrite a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 70 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 109 .
+
+f:startingCheck a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/application/analysis-worker.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 68 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 106 .
+
+f:startingResult a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:narysEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/application/analysis-worker.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 119 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 153 .

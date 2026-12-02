@@ -1,0 +1,284 @@
+@prefix shape: <urn:narys:frontend:shape:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Apply these shapes to asserted frontend data with its asserted schema.
+# Keep the approved binary relationships and their evidence separate from OWL inference.
+
+shape:WebFrontend
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:c3daf803-e311-4621-b31d-3e7a64c10848> ;
+    sh:targetSubjectsOf <urn:uuid:05f4804b-063d-483e-9c0e-2a0bb8703db1> ;
+    sh:class <urn:uuid:c3daf803-e311-4621-b31d-3e7a64c10848> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [ sh:path <urn:uuid:05f4804b-063d-483e-9c0e-2a0bb8703db1> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:2312272e-d7f3-4058-9744-c9d658670d18> ] .
+
+shape:InterfaceElement
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:2312272e-d7f3-4058-9744-c9d658670d18> ;
+    sh:targetSubjectsOf <urn:uuid:45f4cdee-c27d-4fe4-b352-d21866f7d681> ;
+    sh:class <urn:uuid:2312272e-d7f3-4058-9744-c9d658670d18> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [ sh:path <urn:uuid:45f4cdee-c27d-4fe4-b352-d21866f7d681> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6> ] .
+
+shape:UserAction
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6> ;
+    sh:targetSubjectsOf <urn:uuid:bacce174-2737-46d9-91b5-cdd4131129f0>, <urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9> ;
+    sh:class <urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [ sh:path <urn:uuid:bacce174-2737-46d9-91b5-cdd4131129f0> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:0869a3aa-8891-48af-a6a6-10cda8fa19e6> ] ;
+    sh:property [ sh:path <urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ] .
+
+shape:EventBinding
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:0869a3aa-8891-48af-a6a6-10cda8fa19e6> ;
+    sh:targetSubjectsOf
+        <urn:uuid:4b663ce3-b7af-4fe4-9ab7-05be10ab102c>,
+        <urn:uuid:c0c8ae05-672b-4d86-a8ec-2e9cd02cabb9>,
+        <urn:uuid:2cd4c727-bbe5-440f-be48-f4165541a37d> ;
+    sh:class <urn:uuid:0869a3aa-8891-48af-a6a6-10cda8fa19e6> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [ sh:path <urn:uuid:4b663ce3-b7af-4fe4-9ab7-05be10ab102c> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:2312272e-d7f3-4058-9744-c9d658670d18> ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:c0c8ae05-672b-4d86-a8ec-2e9cd02cabb9> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:2cd4c727-bbe5-440f-be48-f4165541a37d> ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] .
+
+shape:BehaviorPath
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    sh:targetSubjectsOf
+        <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328>,
+        <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24>,
+        <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f>,
+        <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5>,
+        <urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553>,
+        <urn:uuid:30827272-69dd-487d-952f-15662100fde9> ;
+    sh:class <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [ sh:path <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ; sh:disjoint <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> ] ;
+    sh:property [ sh:path <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ] ;
+    sh:property [ sh:path <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ; sh:disjoint <urn:uuid:30827272-69dd-487d-952f-15662100fde9> ] ;
+    sh:property [ sh:path <urn:uuid:30827272-69dd-487d-952f-15662100fde9> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ] ;
+    sh:sparql shape:ContinuationCycle .
+
+shape:Guard
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+    sh:targetSubjectsOf <urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> ;
+    sh:class <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [ sh:path <urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] .
+
+shape:Callable
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    sh:targetSubjectsOf <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> ;
+    sh:class <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [ sh:path <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] .
+
+shape:CallSite
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    sh:targetSubjectsOf <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> ;
+    sh:class <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [ sh:path <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ; sh:maxCount 1 ] .
+
+shape:Request
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    sh:targetSubjectsOf
+        <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100>,
+        <urn:uuid:94cfcb8a-f683-46e3-b6a9-7f8995ab54ec>,
+        <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577>,
+        <urn:uuid:d29c6af9-ef6a-41c8-803f-b108be68a208>,
+        <urn:uuid:dfc6f7a2-ed99-41f3-9666-84c873aefd37>,
+        <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> ;
+    sh:class <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [ sh:path <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:94cfcb8a-f683-46e3-b6a9-7f8995ab54ec> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:6f407842-dadb-4765-b107-d0c6ca1b1fd0> ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:884a7d61-1341-45a8-9d5c-0ebb282eb496> ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:d29c6af9-ef6a-41c8-803f-b108be68a208> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:3ac58240-af39-426f-b478-ff86bd82e859> ] ;
+    sh:property [ sh:path <urn:uuid:dfc6f7a2-ed99-41f3-9666-84c873aefd37> ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[!#$%&'*+.^_`|~0-9A-Za-z-]+$" ] .
+
+shape:WrittenDestination
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:6f407842-dadb-4765-b107-d0c6ca1b1fd0> ;
+    sh:targetSubjectsOf <urn:uuid:ed525d34-13ee-41ca-b83a-c307b7c7d9f9> ;
+    sh:class <urn:uuid:6f407842-dadb-4765-b107-d0c6ca1b1fd0> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [ sh:path <urn:uuid:ed525d34-13ee-41ca-b83a-c307b7c7d9f9> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] .
+
+shape:ResolvedDestination
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:884a7d61-1341-45a8-9d5c-0ebb282eb496> ;
+    sh:targetSubjectsOf <urn:uuid:c98942b5-a3d3-4129-9b3c-14605497a8b7>, <urn:uuid:8bf70094-13ea-433a-a22e-5e4c4c5964ab> ;
+    sh:class <urn:uuid:884a7d61-1341-45a8-9d5c-0ebb282eb496> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [
+        sh:path <urn:uuid:c98942b5-a3d3-4129-9b3c-14605497a8b7> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:not [ sh:pattern "\\s" ]
+    ] ;
+    sh:property [ sh:path <urn:uuid:8bf70094-13ea-433a-a22e-5e4c4c5964ab> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] .
+
+shape:RequestInput
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:3ac58240-af39-426f-b478-ff86bd82e859> ;
+    sh:targetSubjectsOf
+        <urn:uuid:ee5edda6-28cf-44a4-9d76-5c4bd671db14>,
+        <urn:uuid:e1c16e24-6cd8-4759-88e9-0a14ad9e9ec7>,
+        <urn:uuid:cf2d79a5-8b29-4b64-939d-9d702e4cb9bb> ;
+    sh:class <urn:uuid:3ac58240-af39-426f-b478-ff86bd82e859> ;
+    sh:nodeKind sh:IRI ;
+    sh:node shape:EvidenceBacked ;
+    sh:property [ sh:path <urn:uuid:ee5edda6-28cf-44a4-9d76-5c4bd671db14> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path <urn:uuid:e1c16e24-6cd8-4759-88e9-0a14ad9e9ec7> ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path <urn:uuid:cf2d79a5-8b29-4b64-939d-9d702e4cb9bb> ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] .
+
+# Missing qualifier and explicit unresolved both leave the destination edge absent.
+shape:RequestDestinationState
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    sh:targetSubjectsOf <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> ;
+    sh:property [
+        sh:path <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:in ( "unresolved" "resolved-relative" "resolved-absolute" )
+    ] ;
+    sh:or (
+        [
+            sh:property [ sh:path <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> ; sh:in ( "unresolved" ) ] ;
+            sh:property [ sh:path <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ; sh:maxCount 0 ]
+        ]
+        [
+            sh:property [ sh:path <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> ; sh:hasValue "resolved-relative" ] ;
+            sh:property [ sh:path <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ; sh:minCount 1 ; sh:node shape:RelativeAddress ]
+        ]
+        [
+            sh:property [ sh:path <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> ; sh:hasValue "resolved-absolute" ] ;
+            sh:property [ sh:path <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ; sh:minCount 1 ; sh:node shape:AbsoluteAddress ]
+        ]
+    ) .
+
+shape:RelativeAddress
+    a sh:NodeShape ;
+    sh:property [
+        sh:path <urn:uuid:c98942b5-a3d3-4129-9b3c-14605497a8b7> ;
+        sh:not [ sh:pattern "^[A-Za-z][A-Za-z0-9+.-]*:" ]
+    ] .
+
+shape:AbsoluteAddress
+    a sh:NodeShape ;
+    sh:property [
+        sh:path <urn:uuid:c98942b5-a3d3-4129-9b3c-14605497a8b7> ;
+        sh:pattern "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#\\s]+"
+    ] .
+
+shape:SourceSpan
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    sh:targetSubjectsOf
+        <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>,
+        <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832>,
+        <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a>,
+        <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> ;
+    sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ] ;
+    sh:property [ sh:path <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:lessThanOrEquals <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> ] ;
+    sh:property [ sh:path <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] .
+
+shape:SourceRevision
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    sh:targetSubjectsOf <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198>, <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ;
+    sh:class <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:path <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] .
+
+# Require pinned evidence on source claims. Scope checks compare repository
+# and revision values so independently minted revision IDs can agree.
+shape:EvidenceBacked
+    a sh:NodeShape ;
+    sh:property [ sh:path <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ; sh:minCount 1 ] .
+
+shape:EvidenceScope
+    a sh:NodeShape ;
+    sh:targetSubjectsOf <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ;
+    sh:property [ sh:path <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ] ;
+    sh:sparql shape:MixedEvidenceRevision, shape:CrossRevisionRelationship .
+
+shape:MixedEvidenceRevision
+    a sh:SPARQLConstraint ;
+    sh:message "Evidence on one source occurrence must refer to one repository revision." ;
+    sh:select """
+        SELECT DISTINCT $this WHERE {
+            $this <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>/<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ?first, ?second .
+            ?first <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?firstRepo ; <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?firstRevision .
+            ?second <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?secondRepo ; <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?secondRevision .
+            FILTER (?firstRepo != ?secondRepo || ?firstRevision != ?secondRevision)
+        }
+    """ .
+
+shape:CrossRevisionRelationship
+    a sh:SPARQLConstraint ;
+    sh:message "Linked frontend occurrences must refer to the same repository revision." ;
+    sh:select """
+        SELECT DISTINCT $this ?path ?value WHERE {
+            $this ?path ?value .
+            FILTER (?path IN (
+                <urn:uuid:05f4804b-063d-483e-9c0e-2a0bb8703db1>,
+                <urn:uuid:45f4cdee-c27d-4fe4-b352-d21866f7d681>,
+                <urn:uuid:bacce174-2737-46d9-91b5-cdd4131129f0>,
+                <urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9>,
+                <urn:uuid:4b663ce3-b7af-4fe4-9ab7-05be10ab102c>,
+                <urn:uuid:c0c8ae05-672b-4d86-a8ec-2e9cd02cabb9>,
+                <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328>,
+                <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24>,
+                <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f>,
+                <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5>,
+                <urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553>,
+                <urn:uuid:30827272-69dd-487d-952f-15662100fde9>,
+                <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c>,
+                <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100>,
+                <urn:uuid:94cfcb8a-f683-46e3-b6a9-7f8995ab54ec>,
+                <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577>,
+                <urn:uuid:d29c6af9-ef6a-41c8-803f-b108be68a208>
+            ))
+            $this <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>/<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ?first .
+            ?value <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>/<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ?second .
+            ?first <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?firstRepo ; <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?firstRevision .
+            ?second <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?secondRepo ; <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?secondRevision .
+            FILTER (?firstRepo != ?secondRepo || ?firstRevision != ?secondRevision)
+        }
+    """ .
+
+shape:ContinuationCycle
+    a sh:SPARQLConstraint ;
+    sh:message "A selected trace cannot continue back to the same path segment." ;
+    sh:select """
+        SELECT $this WHERE {
+            $this <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5>+ $this .
+        }
+    """ .

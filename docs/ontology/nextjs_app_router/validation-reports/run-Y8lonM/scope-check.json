@@ -1,0 +1,182 @@
+{
+  "pinnedCommit": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+  "requiredQuestions": [
+    "CQ-023",
+    "CQ-024",
+    "CQ-025"
+  ],
+  "verifiedLocalLinks": [
+    "../frontend_backend_bridge/development.md#final-release-checkpoint",
+    "../frontend_backend_bridge/fixtures/representative/narys.ttl",
+    "../frontend/development.md#interview-and-decisions",
+    "../../../apps/narys/package.json",
+    "../../../apps/narys/src/app/page.tsx",
+    "../../../apps/narys/tsconfig.json",
+    "../../../apps/narys/src/feature/architecture/ui/index.ts",
+    "../../../apps/narys/src/feature/architecture/ui/workspace.tsx",
+    "../../../apps/narys/src/feature/architecture/view-contract.ts",
+    "../../../apps/narys/src/app/api/workspaces/%5BworkspaceId%5D/view/route.ts",
+    "../../../apps/narys/src/app/layout.tsx",
+    "../../../apps/narys/src/app/providers.tsx",
+    "../../../apps/narys/src/app/api/workspaces/%5BworkspaceId%5D/setup/route.ts",
+    "../../../apps/narys/next.config.ts",
+    "../backend/development.md#final-release-checkpoint"
+  ],
+  "sourceFiles": {
+    "apps/narys/next.config.ts": {
+      "sha256": "3932cbc73f9cdb532e0ad0624bc467539d6075a71999aa0c3f10569b54a0697a",
+      "spans": [
+        {
+          "start": 6,
+          "end": 18,
+          "sha256": "e3eaa522b88668ee0e0e8a1300d17fdbaf7e6a0c4008fa81264b069017eac5d2"
+        }
+      ]
+    },
+    "apps/narys/package.json": {
+      "sha256": "c212b437673d1fe0becaff1f1efa8e883fccbd42bcef7f3b0cac830c575be5b1",
+      "spans": [
+        {
+          "start": 2,
+          "end": 2,
+          "sha256": "fb5ff21fce6b1d57dcf569231b81dcbebcb742177a89439909fc77006beac65f"
+        },
+        {
+          "start": 39,
+          "end": 42,
+          "sha256": "11c2883bce6aa20271c459b9c27bc42241e6246f6df64d7d87daa23554c7e6e2"
+        }
+      ]
+    },
+    "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts": {
+      "sha256": "c8e7b635e407ef1fe737959a8f374df263410bcfeb092cebc92585bf84507ddd",
+      "spans": [
+        {
+          "start": 5,
+          "end": 5,
+          "sha256": "c95d52b83109de751bd02bf3a72d68874e8ecfee881b2d59818d573112e623ba"
+        },
+        {
+          "start": 11,
+          "end": 20,
+          "sha256": "5588c52afc6fd4bbfb83792171deba95d10be6074c74021e9a5808b73b0d4653"
+        }
+      ]
+    },
+    "apps/narys/src/app/api/workspaces/[workspaceId]/view/route.ts": {
+      "sha256": "8f085680443038962577d56047b70c955fb39ff19e0690f9140e8e761d753999",
+      "spans": [
+        {
+          "start": 1,
+          "end": 12,
+          "sha256": "b18930316cfd21039798060291bd93ccef6879aff7ced24ab4b5dead6f3cd395"
+        },
+        {
+          "start": 38,
+          "end": 39,
+          "sha256": "b3c5eedaf2d1e72dbddd75ee6bd391f15d021f33d78c7c0bc26f26da5d414edf"
+        }
+      ]
+    },
+    "apps/narys/src/app/layout.tsx": {
+      "sha256": "b44b9a7317182c90b70c3e7f3b577f0796aa5572010fdbcbb77228b5a6fcd222",
+      "spans": [
+        {
+          "start": 3,
+          "end": 17,
+          "sha256": "8040d9d6019261f5e47c72599c8873f594529b8191aa02f0d76e3cfbfb2f64a2"
+        }
+      ]
+    },
+    "apps/narys/src/app/page.tsx": {
+      "sha256": "94ab539b5d39b76ef9bfd2f761f8dc5675881c7b3b898c4c365a61c34a383817",
+      "spans": [
+        {
+          "start": 1,
+          "end": 15,
+          "sha256": "2039e447c75da62519b68bcb3493247c5fe4748adcd87f33d345c3d3579934d2"
+        },
+        {
+          "start": 60,
+          "end": 68,
+          "sha256": "364e80e959134692ed95436b2c4d2040dd1ba32a5443b13f0238299d3677a72e"
+        }
+      ]
+    },
+    "apps/narys/src/app/providers.tsx": {
+      "sha256": "502b994359c0837b7a22408ff54c83ffe6c268eb74d4823546f3c2e4f0df57eb",
+      "spans": [
+        {
+          "start": 1,
+          "end": 14,
+          "sha256": "6302cf027ba7ca718ebd24b39e34c041f683f120c1aa2348d4ad46732b219fc0"
+        }
+      ]
+    },
+    "apps/narys/src/feature/architecture/ui/index.ts": {
+      "sha256": "d267f5bfff30d9aaa23c0ba35b511eff282c412625c1be58233dc62d016f7963",
+      "spans": [
+        {
+          "start": 1,
+          "end": 5,
+          "sha256": "d267f5bfff30d9aaa23c0ba35b511eff282c412625c1be58233dc62d016f7963"
+        }
+      ]
+    },
+    "apps/narys/src/feature/architecture/ui/workspace.tsx": {
+      "sha256": "32fb704a5348f28d9c367d3f458a5f23e1a6802ef84d6d7bce4f167ba390ec4a",
+      "spans": [
+        {
+          "start": 1,
+          "end": 15,
+          "sha256": "91ae1b7a0adadf9b2b118f0f06ec38c5d1d4a7bc3ed7238474a2605d956c880c"
+        },
+        {
+          "start": 20,
+          "end": 34,
+          "sha256": "01571ef33636ff008bcb82decbad40fb36231a9b0695c5906f1710af77093c94"
+        },
+        {
+          "start": 44,
+          "end": 48,
+          "sha256": "aaad822ab6c1cd9d0002d873789cf8e6b746c8b16daec51c9e956d2bc52b217b"
+        }
+      ]
+    },
+    "apps/narys/src/feature/architecture/view-contract.ts": {
+      "sha256": "8779ff78fa4af74da5c87cacaa9d974a3a66cef29156cd245ce2cf6ba2794612",
+      "spans": [
+        {
+          "start": 8,
+          "end": 10,
+          "sha256": "82365e81482a01b61fbfe99d0668c004add5d547c6882671f6a1d51e173c1c71"
+        },
+        {
+          "start": 63,
+          "end": 76,
+          "sha256": "d97393bf43e77e0d4fd554f2a5d4ab39c1c2d60dae4405dce4cce470d2ec1c73"
+        }
+      ]
+    },
+    "apps/narys/tsconfig.json": {
+      "sha256": "5e53cee26c8c9b2e0fbc5325503a5998cc19b1d95ae105b1c6de2bcff4716ab6",
+      "spans": [
+        {
+          "start": 14,
+          "end": 15,
+          "sha256": "1a5d1f682947d0c1a41bbbf9fc2efaceef8390c57082a7ebd3e09cf29e08e076"
+        },
+        {
+          "start": 25,
+          "end": 27,
+          "sha256": "1d78770a3ba131675c5feb87dcdbed684d7ad2c48763469b4925e96ee13533e5"
+        }
+      ]
+    }
+  },
+  "existingBridgeFixture": {
+    "path": "docs/ontology/frontend_backend_bridge/fixtures/representative/narys.ttl",
+    "sha256": "d2707c7b069430c9ca3f3be8aeec6ae46b5a93a78c79f2440dfe2421dab9a92c"
+  },
+  "limits": "Source and scope check only. Comparison fixtures and formal semantic checks follow in later steps."
+}

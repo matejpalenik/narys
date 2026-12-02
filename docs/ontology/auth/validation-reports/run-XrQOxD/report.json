@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "stage": 7,
+  "status": "passed",
+  "completedAt": "2026-12-01T20:54:08.921Z",
+  "nodeVersion": "v26.10.0",
+  "inputs": {
+    "docs/ontology/auth/development.md": "8269b66121450319d1e304ecb71a5ca739c30b199f2c8cfe492527aa5c7511a1",
+    "docs/ontology/auth/fixtures/constraints-invalid.ttl": "89441c63a44216e6fb4bbfe5f7722bf56cf5f65c12f2d897d22507457986bccd",
+    "docs/ontology/auth/fixtures/constraints-valid.ttl": "13cb979561827d4a40b237d72ad480764f64817c3d9831c6a37d617d81d318a5",
+    "docs/ontology/auth/fixtures/representative/narys-complete.ttl": "8db4ac3b03d98e4482f8e251e3c655594f5aff11c2705f65ae8683390c04024e",
+    "docs/ontology/auth/fixtures/representative/narys-declarations.ttl": "4d623bf880687e6fa8313de07357a42195a8f0cba8ad2935b27b83c10d3b25fa",
+    "docs/ontology/auth/fixtures/representative/narys-partial.ttl": "534eea82b508ab31f6de239b955d8f85fe2110ddd38a537ce39400bceb21866a",
+    "docs/ontology/auth/fixtures/representative/oidc-server.ttl": "6a325f8b02338db6ede970c4fb4b4a4421c95031f1fe4236ef9f93f74d9c5c63",
+    "docs/ontology/auth/ontology.ttl": "67998ed000c46dc1c7d6d98797ff129e11f4780ecc73ba31fdad37770a37ab94",
+    "docs/ontology/auth/queries/comparison-sign-in.rq": "f20377a7aca387d812e67df708250a784599a931ac1411e7ed057f59d9adb6b9",
+    "docs/ontology/auth/queries/comparison-team-access.rq": "4ced25840cda01ea9f748d8f1c44bbc6cbbe83a3bd37d5e7e6bacc56d0167297",
+    "docs/ontology/auth/queries/comparison-worker-credentials.rq": "63a623fedbe1462c9e9f0dd00938f90de64a3f50f19c9aeeb9e6f13606ff02f9",
+    "docs/ontology/auth/queries/constraints-violations.rq": "127511d4bb121ef2287ea8f91bfe729f9bcf3928d177effd2a967ce591993dbb",
+    "docs/ontology/auth/queries/narys-declarations-no-credential-use.rq": "8ee49d7fefe5cfde13370f3af840f0034687902cf368961021f7f223d4ee791d",
+    "docs/ontology/auth/queries/narys-declarations-no-permission.rq": "5f0544b18f2b2a8a469c9a22e2e9476428830e298d619b9c6bb42afcdaef334f",
+    "docs/ontology/auth/queries/narys-declarations-no-session-binding.rq": "c5e5c0cf9c168ee20a3ed3f6b6c7dbd496fe9cbdffd8307b8f2ba64964d5aa63",
+    "docs/ontology/auth/queries/narys-issuance-declarations.rq": "6376153978f7eadf4b738047069d728360f8587c903581f188ff455fe5bf2298",
+    "docs/ontology/auth/queries/narys-partial-gate-evidence.rq": "713e53816173632502f15da809131a408beb00c83c07c046dca78adc8ca8ab47",
+    "docs/ontology/auth/queries/narys-partial-no-outcome.rq": "edf9eab3695f1d82b310c9133058c1c71a93f60ac4df733539aa0a18f1afbcd4",
+    "docs/ontology/auth/queries/narys-partial-no-resolved-session.rq": "5b059d14ddb00b9bdb7e9130b7b5632683ea544b7772568aee093a9e857eaae3",
+    "docs/ontology/auth/queries/narys-partial-no-resolved-worker-use.rq": "18fbb2519527922a8c64cb885a371c29287996761e59289c1d807b11e6ae7a3f",
+    "docs/ontology/auth/queries/narys-partial-session-evidence.rq": "976d15e6d5b95b12b66c79eaf493617d5fee47721256467f3b2281a69d19f3c7",
+    "docs/ontology/auth/queries/narys-partial-worker-evidence.rq": "bbe21437492ce3e0b189e0a6e7021843bf18fa5581a3f7edac7a1eacdb9cc448",
+    "docs/ontology/auth/queries/narys-sign-in-declarations.rq": "918e3b9fd26962ac6e610ed5ebbfd362f8d187c1feea7cb236e27d9608027847",
+    "docs/ontology/auth/queries/narys-sign-in.rq": "e5ef52d5796ebee4ef3fab6c7f5eb66a694d278f7eb0ec2b4dac066d9aa2c5cd",
+    "docs/ontology/auth/queries/narys-worker-credentials.rq": "42f210eaace1a00341c6f3c94222ccf01205251c42dc92edb252828835a9145e",
+    "docs/ontology/auth/queries/narys-workspace-policy.rq": "95fd51daa43739ccce4880d5d23507a57997fe361dd8e489ae51a160473a6cf9",
+    "docs/ontology/auth/shapes.ttl": "ce3cbdb7d3b394ed1a6a274a86416691b50a7a6446ede7c4a07252cd8f6bba26",
+    "docs/ontology/auth/validation.json": "d257699f9873998aab423a171980154ba2245dc6c90e8a8f8ff145ddbeaba165"
+  },
+  "inputDigest": "5a5c4879a12354b7016c2ea6d990a5f3b3cb259f44b577f1de328f8da9f06372",
+  "checks": [
+    {
+      "name": "record-structure",
+      "status": "passed",
+      "detail": "Seven ordered step headings and declared CQ references exist; content/approvals require human review"
+    },
+    {
+      "name": "ontology-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "ontology-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "shapes-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "shapes-parse",
+      "status": "passed",
+      "detail": "Shape graph parsed"
+    },
+    {
+      "name": "fixture-valid-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-valid-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-valid",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-invalid-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-invalid",
+      "status": "passed",
+      "detail": "Nonconforming instance graph rejected for expected violation"
+    },
+    {
+      "name": "fixture-narys-complete-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-narys-complete-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-narys-complete",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-narys-partial-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-narys-partial-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-narys-partial",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-narys-declarations-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-narys-declarations-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-narys-declarations",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-oidc-server-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-oidc-server-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-oidc-server",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "narys-sign-in",
+      "status": "passed",
+      "detail": "CQ-026: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-workspace-policy",
+      "status": "passed",
+      "detail": "CQ-027: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-worker-credentials",
+      "status": "passed",
+      "detail": "CQ-028: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-partial-session-evidence",
+      "status": "passed",
+      "detail": "CQ-026: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-partial-gate-evidence",
+      "status": "passed",
+      "detail": "CQ-027: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-partial-worker-evidence",
+      "status": "passed",
+      "detail": "CQ-028: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-partial-no-resolved-session",
+      "status": "passed",
+      "detail": "CQ-026: asserted-graph ASK=false"
+    },
+    {
+      "name": "narys-partial-no-outcome",
+      "status": "passed",
+      "detail": "CQ-027: asserted-graph ASK=false"
+    },
+    {
+      "name": "narys-partial-no-resolved-worker-use",
+      "status": "passed",
+      "detail": "CQ-028: asserted-graph ASK=false"
+    },
+    {
+      "name": "narys-sign-in-declarations",
+      "status": "passed",
+      "detail": "CQ-026: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-issuance-declarations",
+      "status": "passed",
+      "detail": "CQ-028: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-declarations-no-session-binding",
+      "status": "passed",
+      "detail": "CQ-026: asserted-graph ASK=false"
+    },
+    {
+      "name": "narys-declarations-no-credential-use",
+      "status": "passed",
+      "detail": "CQ-028: asserted-graph ASK=false"
+    },
+    {
+      "name": "narys-declarations-no-permission",
+      "status": "passed",
+      "detail": "CQ-027: asserted-graph ASK=false"
+    },
+    {
+      "name": "comparison-sign-in",
+      "status": "passed",
+      "detail": "CQ-026: asserted-graph ASK=true"
+    },
+    {
+      "name": "comparison-team-access",
+      "status": "passed",
+      "detail": "CQ-027: asserted-graph ASK=true"
+    },
+    {
+      "name": "comparison-worker-credentials",
+      "status": "passed",
+      "detail": "CQ-028: asserted-graph ASK=true"
+    },
+    {
+      "name": "input-stability",
+      "status": "passed",
+      "detail": "All tracked input file bytes unchanged at end of run"
+    }
+  ],
+  "limitations": [
+    "Structural and executable checks only; not human approval or semantic completeness.",
+    "Tool versions, import source provenance, extraction checks and additional entailment tests must be recorded separately when applicable."
+  ]
+}

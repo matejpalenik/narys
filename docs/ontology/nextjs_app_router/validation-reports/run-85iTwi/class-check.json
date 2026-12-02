@@ -1,0 +1,128 @@
+{
+  "status": "passed",
+  "stage": 4,
+  "localClasses": {
+    "Source module": "urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb",
+    "Written module reference": "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439",
+    "Module reference resolution": "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df",
+    "Module use in context": "urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1",
+    "Client entry": "urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb",
+    "App Router page entry": "urn:uuid:56320a2d-5582-4c6d-8280-817e24173216",
+    "Component use": "urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc",
+    "Prop supplied at a component use": "urn:uuid:eee328a7-19b8-4074-87c6-481b27a3a2a9",
+    "App Router Route Handler file": "urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728",
+    "Framework registration evidence": "urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7"
+  },
+  "subclassAxioms": [
+    [
+      "urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728",
+      "urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb"
+    ]
+  ],
+  "approvedGlossaryTermsCovered": [
+    "TERM-001",
+    "TERM-002",
+    "TERM-003",
+    "TERM-004",
+    "TERM-005",
+    "TERM-006",
+    "TERM-007",
+    "TERM-008",
+    "TERM-009",
+    "TERM-010",
+    "TERM-011",
+    "TERM-012",
+    "TERM-013",
+    "TERM-014",
+    "TERM-015",
+    "TERM-016",
+    "TERM-017"
+  ],
+  "requiredQuestions": [
+    "CQ-023",
+    "CQ-024",
+    "CQ-025"
+  ],
+  "localLinks": [
+    "../../../LICENSE",
+    "../../../apps/narys/next.config.ts",
+    "../../../apps/narys/package.json",
+    "../../../apps/narys/src/app/api/workspaces/%5BworkspaceId%5D/setup/route.ts",
+    "../../../apps/narys/src/app/api/workspaces/%5BworkspaceId%5D/view/route.ts",
+    "../../../apps/narys/src/app/layout.tsx",
+    "../../../apps/narys/src/app/page.tsx",
+    "../../../apps/narys/src/app/providers.tsx",
+    "../../../apps/narys/src/feature/architecture/ui/index.ts",
+    "../../../apps/narys/src/feature/architecture/ui/workspace.tsx",
+    "../../../apps/narys/src/feature/architecture/view-contract.ts",
+    "../../../apps/narys/tsconfig.json",
+    "../backend/development.md#final-release-checkpoint",
+    "../backend/ontology.ttl",
+    "../backend/shapes.ttl",
+    "../frontend/development.md#interview-and-decisions",
+    "../frontend/ontology.ttl",
+    "../frontend/shapes.ttl",
+    "../frontend_backend_bridge/development.md#final-release-checkpoint",
+    "../frontend_backend_bridge/development.md#step-2--consider-reuse",
+    "../frontend_backend_bridge/fixtures/representative/narys.ttl",
+    "../frontend_backend_bridge/ontology.ttl",
+    "../frontend_backend_bridge/shapes.ttl",
+    "../sql_database/development.md#local-verification-tools",
+    "development.md#competency-questions",
+    "glossary.md",
+    "ontology.ttl",
+    "schema-dependencies.sha256",
+    "taxonomy.md",
+    "validation-reports/composed-stage-4.ttl",
+    "validation-reports/run-5TM7Oo/approved-glossary.txt",
+    "validation-reports/run-5TM7Oo/approved-manifest.txt",
+    "validation-reports/run-5TM7Oo/approved-record.txt",
+    "validation-reports/run-5TM7Oo/approved-schema-dependencies.txt",
+    "validation-reports/run-5TM7Oo/glossary-check.json",
+    "validation-reports/run-5TM7Oo/report.json",
+    "validation-reports/run-GuhjgM/approved-manifest.txt",
+    "validation-reports/run-GuhjgM/approved-record.txt",
+    "validation-reports/run-GuhjgM/approved-schema-dependencies.txt",
+    "validation-reports/run-GuhjgM/report.json",
+    "validation-reports/run-GuhjgM/reuse-check.json",
+    "validation-reports/run-Y8lonM/approved-manifest.txt",
+    "validation-reports/run-Y8lonM/approved-record.txt",
+    "validation-reports/run-Y8lonM/report.json",
+    "validation-reports/run-Y8lonM/scope-check.json",
+    "validation.json"
+  ],
+  "pinnedInputs": {
+    "docs/ontology/nextjs_app_router/ontology.ttl": "2c1ed07650b5743665fa516f1587821243fac301c2d308c60a8edcef7c341181",
+    "docs/ontology/nextjs_app_router/validation-reports/composed-stage-4.ttl": "ba918a75e7d15a58af09c07813f5faa7ab48cd9c362da7dfefcf4fa14c76a58d",
+    "docs/ontology/nextjs_app_router/taxonomy.md": "73ce67fc7c9905b9ee03f4021e49a9ebae22a0708db4613fdddfb64879b6b69c",
+    "docs/ontology/nextjs_app_router/glossary.md": "c471b665ea15c310fe264f1f85588dcdb5ac9a774d88a55a723f071d4c09aef3",
+    "docs/ontology/nextjs_app_router/validation.json": "0b7d7678596ddc457de3c427939de79076da2d6ef6ec53feade8204b0a89d941",
+    "docs/ontology/nextjs_app_router/validation-reports/run-85iTwi/class-witnesses.ttl": "60e293cefb64a7676748748b8f405029ffe5b9b82d9d999eea229645a393f2a1",
+    "docs/ontology/nextjs_app_router/validation-reports/run-85iTwi/subclass-negative-probe.ttl": "12b5d3e50af6101babbbde64aedcc641b03f4a453aa74b948c2e0c114f18ba9a",
+    "docs/ontology/frontend_backend_bridge/fixtures/representative/narys.ttl": "d2707c7b069430c9ca3f3be8aeec6ae46b5a93a78c79f2440dfe2421dab9a92c"
+  },
+  "releasedLocalInputs": {
+    "backend": {
+      "versionIRI": "urn:uuid:bff25178-6e00-4c49-a245-523dd5ba2ec5",
+      "ontologySha256": "e7422e58d96ae6d241e424c6de678446446df509cc5a1731865b15ff3cc7cb56",
+      "shapesSha256": "8837a96cc5a4e226dfe47c7e12c01a8fd66d5f7ee996e72dd22d504bb7c8127b"
+    },
+    "frontend": {
+      "versionIRI": "urn:uuid:00f35e94-60ed-4e6b-bfcc-a5a8debde21b",
+      "ontologySha256": "2c37e2b349c354ecddec8a270d8912b55ef1c6a65f67ddc9370602525f3b5922",
+      "shapesSha256": "d1fd3437566b80d50f94b0d10069ab580b85f4dae5438371c3a37153cbfe6ab9"
+    },
+    "frontend_backend_bridge": {
+      "versionIRI": "urn:uuid:4f6d4c9e-b806-43b1-acd0-2de042df058e",
+      "ontologySha256": "6329424f8650d0b39985d593ed7b26c5c4cd04eab1c00e61fd0c6a4090a2f654",
+      "shapesSha256": "ac9ab99217fb0eafb0c32b60c7683e3cf8900fd5fdc42749be14d70cce950d63"
+    }
+  },
+  "checks": {
+    "authored": "RDF parsing, OWL 2 DL profile and HermiT coherence passed",
+    "integratedWithExistingSetup": "RDF parsing, OWL 2 DL profile and HermiT coherence passed",
+    "consistentClassWitnesses": "RDF parsing, OWL 2 DL profile and HermiT coherence passed",
+    "subclassNegativeProbe": "The denial of Source module membership contradicts the Route Handler file subclass axiom"
+  },
+  "limitations": "The synthetic class witnesses test compatibility and the named subclass. They do not express participant links or validate App Router extraction. The integrated case uses the previously approved setup facts."
+}

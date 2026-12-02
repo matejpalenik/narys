@@ -1,0 +1,127 @@
+# Ontology development record for the API backend
+
+- Record format: 1
+- Ontology slug: `backend`
+- Owner: Narys product owner for scope and approval. Module maintainers open.
+- Working directory: [`docs/ontology/backend/`](validation.json)
+- Current stage: 1
+- Next action: Review the architecture-neutral backend scope and four proposed competency questions.
+- Release: draft
+
+## Current checkpoints
+
+| Step | State | Reviewed revision / digest | Approval reference | Verification |
+|---|---|---|---|---|
+| 1 — Domain and scope | awaiting-approval | — | DEC-003 proposes the scope | See validation history |
+| 2 — Reuse | pending | — | — | Not run |
+| 3 — Terms | pending | — | — | Not run |
+| 4 — Classes | pending | — | — | Not run |
+| 5 — Properties | pending | — | — | Not run |
+| 6 — Facets | pending | — | — | Not run |
+| 7 — Instances | pending | — | — | Not run |
+
+## Step 1 — Determine domain and scope
+
+### Purpose and boundaries
+
+| Field | Proposed scope or open question |
+|---|---|
+| Domain | Source-defined HTTP operations in web application backends, beginning with route registration and request handling. |
+| Purpose and intended use | Let an engineer open an endpoint and see how a request reaches the code that handles it, what conditions matter, and where the supported path hands work to a backend operation. Give Narys a stable endpoint and call site for later composition with SQL statement effects and table identities. S01–S04. |
+| Users and maintainers | Engineers investigating behavior in an unfamiliar codebase or reviewing a merge. Narys source analysis and the canvas consume the model. The product owner approves scope. Module maintenance ownership is open. |
+| Level of abstraction | Identify the operation in its application and registration context using the HTTP method and mounted path template when resolved. Show the handler, relevant input and guard, declared response, and the call site for a supported data-access handoff. Preserve the actual intervening calls and binding context. S01, S05–S07. |
+| In scope | One selected HTTP request path at a pinned revision. Cover mount and handler bindings, source-defined input and response behavior, and a direct or layered path through the first relevant data-access call when the evidence supports it. A response-only handler is a valid case. A written call can remain visible with its target unresolved. |
+| Deferred | SQL table binding, reverse traversal, and the cross-module relationship contract remain under existing CQ-001 through CQ-003. A federated pattern module may add role claims about the existing code identities after the backend baseline is verified. Broader DDD judgments, observed traffic, auth internals, other protocols, exhaustive framework coverage and extractor implementation are outside this slice. S01, S04, S08. |
+| Known limitations | Fastify and Flask remain proposed registration contrast cases. The FastAPI tutorial supplies a direct handler example. Repository detection and extraction accuracy still need their own evidence. S02–S03, S06–S09. |
+
+### Competency questions
+
+The scenarios below are synthetic expected answers. Verify them against pinned fixtures at the instance stage. The first baseline uses the four questions together and applies to direct and layered code.
+
+| ID | Question and consumer | Scope / assumptions | Expected answer and case | Verification reference | Required? |
+|---|---|---|---|---|---|
+| CQ-013 | Which HTTP operation is registered here, and which handler receives it? Engineer opening an API area. | A known mounting context at one revision. One route declaration can be mounted in several places. | Resolve the mount `/api` plus the route `/files` to `POST /api/files`. Return the application, method, mounted path template, handler and decisive source spans. An explicitly registered `GET` at the same path remains a separate operation. | Compare the exact set of operations and handler identities against pinned registration and mount declarations in two representative frameworks. S01, S05–S07. | Proposed |
+| CQ-014 | What input and gate determine the endpoint's outcome? Engineer examining one behavior. | Source shows a relevant request input and branch. Use declared responses and the paths that lead to them. | A create request needs `filename`. A missing value takes the documented `400` path. The path that passes validation can reach creation and its declared success response. Return the input, predicate, outcome and source spans for each. | Check the validation declaration or branch and the response sites. Verify the rejection path stops before creation in the fixture. S01, S03. | Proposed |
+| CQ-015 | Where does this endpoint hand work to a data-access operation? Engineer tracing a potential write. | One relevant source path with a direct or resolved delegated call. Its binding may cross files within the backend. | Return the guarded call site, written target reference, applicable condition, resolved operation identity and binding evidence. A direct handler and a layered handler both reach data access on valid input and retain their distinct call paths. A response-only handler can have no supported data-access handoff. | Compare exact path and target identities against pinned registration, caller, guard and callee binding. Check the direct, layered and logging cases below. S01–S04, S08–S09. | Proposed |
+| CQ-016 | What can the engineer see when part of an endpoint path is unresolved? Engineer reviewing coverage. | The local declaration or caller is pinned. A mount prefix, handler registration or relevant downstream binding cannot be identified. | Keep the supported route fragment or handler and the unbound reference with its evidence. For an unknown mount, preserve the declared `/files` fragment and leave the mounted path unresolved. For an unknown delegate, preserve the call site and leave the resolved target link absent. | Withhold the applicable mount or binding from a positive fixture. Check that the supported prefix of the path remains visible and the resolved claim is absent. S01, S03. | Proposed |
+
+### Interview and decisions
+
+**DEC-001 — Standalone backend module opened.** The user asked to start Step 1 for the API backend so endpoints can connect to SQL tables later. The user then selected `docs/ontology/backend/` alongside the standalone SQL directory. The scope and acceptance questions remain proposals.
+
+#### Q-001 — How far to follow the request
+
+- Question — Should the first backend module stop at the registered handler and its responses, or also trace the source-supported path to the data-access call?
+- Alternative A — Cover registration, dispatch, request gates and responses. A later scope choice adds backend handoffs.
+- Alternative B — Cover the same HTTP behavior and follow the relevant calls until the data-access entry point when the binding is supported. Preserve calls that explain the outcome or the guard. Use the existing SQL questions for a later endpoint-to-table connection.
+- Example and boundary — A valid `POST /api/files` request can go through a service to `fileRepository.save`. An invalid request can return `400` before the call. A health endpoint can have no downstream operation relevant to its response.
+- Answer — The user asked to begin Step 1 with the architecture-neutral backend and optional pattern-module approach just discussed. Following the source-supported call is the working interpretation of that direction. The complete scope awaits approval.
+- Decision — DEC-002 proposes B. The later table connection needs a source-supported path from the registered operation to the particular data-access call. CQ-015 adds that path without requiring an API-to-SQL link in this module.
+- Evidence — S01–S04 support the evidence and handoff requirements. S05–S07 support distinguishing HTTP method, mounted path and registration context.
+- Impact — Include CQ-015 in the proposed Step 1 checkpoint. Keep the SQL scope and its accepted artifacts independent.
+- Record origin — User selected the module and its folder. Scope alternatives and competency questions are proposed.
+
+### Step 1 approval checkpoint
+
+**DEC-003 — Proposed baseline and extension boundary.** Use Alternative B. The backend answers should stand on source-defined registration, control flow and bindings. A later pattern assertion can refer to the same component and cite evidence for its responsibility. The backend graph remains useful in code with inline data access or with an unresolved implementation. Leave SQL table composition to CQ-001 through CQ-003. Validate the module against the four questions above and these comparison cases. S01–S04, S08–S09.
+
+| Case | Expected backend answer | Evidence for a later repository classification |
+|---|---|---|
+| Direct data-access call | `POST /api/files` rejects a missing filename with `400`. Valid input reaches a data-access call in the handler and the declared success response. Preserve the direct call and its evidence. | The fixture shows a direct client operation. |
+| Layered data-access call | The same request, guard and declared outcome lead through the handler and a service to a bound `FileRepository.save` call. Preserve the intervening identities and binding source. | The declared interface provides collection-like access to domain objects and the implementation delegates persistence. That evidence supports the repository role in this case. |
+| Misleading component name | A class named `FileRepository` only logs requests in the reviewed path. Preserve the observed logging call and response. The expected supported data-access handoff set is empty. | The name and logging behavior supply no evidence of collection-like access and persistence delegation. |
+| Binding withheld | Remove the implementation binding from the layered fixture. Keep the route, guard and written `save` call visible with the unresolved reference. The resolved implementation edge is absent. | Keep evidence for any visible interface. The implementation responsibility remains unresolved. |
+
+Use the direct and layered cases to compare mounted method and path, input gate, declared response, and reachability of a data-access operation. Check each concrete path independently. Use the same reviewed source facts as input to any later repository recognition test. Pattern recognition adds a separate verdict. The backend fixture checks remain applicable without one.
+
+## Step 2 — Consider reuse
+
+Pending scope approval.
+
+## Step 3 — Enumerate important terms
+
+Pending.
+
+## Step 4 — Define classes and hierarchy
+
+Pending.
+
+## Step 5 — Define properties
+
+Pending.
+
+## Step 6 — Define facets
+
+Pending.
+
+## Step 7 — Create instances and verify
+
+Pending. The [manifest](validation.json) points to this record.
+
+## Validation history
+
+| ID | Stage | Tool and version / command | Input digest or exact revision | Result and limitations | Report |
+|---|---|---|---|---|---|
+| CHECK-001 | 1 | Node `v26.10.0`. `node --experimental-strip-types .agents/skills/develop-ontology/scripts/validate-ontology.mts --manifest docs/ontology/backend/validation.json --stage 1`. Python `3.14.3` checked the draft questions, local source digests and manifest. | Runner input digest `c79bbfbbb2ec3718785ab3508e05a7613f7c7b8d263c1183faf28e1e04ef66c4` before recording the check. | Record structure, manifest, and input stability passed. Four draft question rows and the pending Q-001 are present. Formal validation is inapplicable at Step 1. | [Report](validation-reports/run-hYL1MS/report.json), SHA-256 `55d321358004cd605090af8da6b8ad5588c141c3e924c8059feab2a731396f23` |
+| CHECK-002 | 1 | Node `v26.10.0`. `node --experimental-strip-types .agents/skills/develop-ontology/scripts/validate-ontology.mts --manifest docs/ontology/backend/validation.json --stage 1`. Python `3.14.3` checked the draft questions, comparison cases, source digests and local links. | Runner input digest `d10bc5d60a235bac4946dbfb7e86418512d3c8b575da5d9756600ff31541d1f1` before recording the check. | Record structure and input stability passed. All four proposed questions and four comparison cases were checked for coverage and traceability. Formal validation is inapplicable at Step 1. Fixture execution and pattern recognition remain untested. | [Report](validation-reports/run-3FQK42/report.json), SHA-256 `129ec2ba6fcc938e4766ef64565cd26b71b257d511117553f63c9716d9d0c4e8` |
+
+## Source register
+
+| ID | Author / owner, title | URL or path | Version / revision and section | Evidence and limitations |
+|---|---|---|---|---|
+| S01 | Narys specification | [Observable behavior](../../../SPEC.md#3-observable-behavior) | SHA-256 prefix `54e70d89d312`, SPEC-001, SPEC-008, SPEC-020 | Requires pinned evidence and distinguishes unconfirmed bindings. |
+| S02 | Narys research | [Software ontology for source-backed graphs](../../research/2026-11-30-software-ontology-for-source-backed-graphs.md#4-findings) | 2026-11-30, SHA-256 prefix `4fe9faf49913`, §§4 and 6 | Documents Flask delegation and Zipline data-access examples. The replay and Storybook evidence has bounded coverage. |
+| S03 | Develop Ontology skill | [Narys worked application](../../../.agents/skills/develop-ontology/references/narys-example.md) | SHA-256 prefix `68cca7c8b586`, competency questions and fixture guidance | Illustrates source-side call paths, guarded effects and unresolved bindings. |
+| S04 | Narys standalone SQL module | [Competency questions](../sql_database/development.md#competency-questions) · [Approved record snapshot](../sql_database/validation-reports/run-Y2QAVK/approved-record.txt) | Reviewed record SHA-256 `62ec02b1b703695f39bec86383b7a41a96cf501a45c13c268b79e7fb2a9b0e47`, CQ-001–CQ-003 and DEC-019 | Separates future integration questions from the verified standalone SQL scope. |
+| S05 | IETF, HTTP Semantics | [RFC 9110 §9.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.1) | June 2022, accessed 2026-11-30 | The HTTP method is part of request semantics. Framework routing is implementation-specific. |
+| S06 | Pallets, Flask documentation | [Registering and nesting blueprints](https://flask.palletsprojects.com/en/stable/blueprints/#registering-blueprints) | Flask 3.1.x documentation, accessed 2026-11-30 | Shows registration and mount prefixes that can change the URL of a route declaration. |
+| S07 | Fastify documentation | [Routes and route prefixing](https://fastify.dev/docs/v5.6.x/Reference/Routes/#route-prefixing) | v5.6.x documentation, accessed 2026-11-30 | Shows declarative routes and composition of prefixes through registration. |
+| S08 | Edward Hieatt and Rob Mee, Patterns of Enterprise Application Architecture | [Repository](https://martinfowler.com/eaaCatalog/repository.html) | Published 2003, accessed 2026-11-30 | Describes collection-like access to domain objects and separation from mapping and storage. Guides the optional pattern example. |
+| S09 | FastAPI documentation | [SQL tutorial](https://fastapi.tiangolo.com/tutorial/sql-databases/#create-the-hero) | Tutorial snapshot accessed 2026-11-30, creation handler | Shows a handler adding and committing a record through its database session. Supplies a direct-access example. |
+
+## Change history
+
+| Change | Prior decision / approval | Reason | Impact and invalidated steps | Replacement / reapproval |
+|---|---|---|---|---|
+| 2026-11-30 — Open backend Step 1 | DEC-020 in the standalone SQL module | User requested a separate API backend module and folder | DEC-001 opens `backend`. DEC-002 proposes a boundary and CQ-013 through CQ-016. | Q-001 pending |
+| 2026-11-30 — Prepare the backend scope for review | DEC-002 proposed following the handler to the data-access call | User asked to begin with the architecture-neutral approach and optional design patterns | DEC-003 proposes CQ-013 through CQ-016 and the direct, layered, logging and withheld-binding cases. | Step 1 scope awaits approval |

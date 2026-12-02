@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "developmentRecord": "development.md",
+  "ontology": null,
+  "shapes": null,
+  "profile": "DL",
+  "reasoner": "hermit",
+  "requiredQuestions": [],
+  "fixtures": [],
+  "queries": []
+}

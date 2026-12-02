@@ -1,0 +1,83 @@
+@prefix probe: <urn:narys:background-work:probe:> .
+
+# Authored control records. Each malformed focus has a targeted report check.
+
+probe:work a <urn:uuid:b66a5ef5-bd04-4fa3-99c1-b897ff2d2181> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> probe:span .
+probe:otherWork a <urn:uuid:b66a5ef5-bd04-4fa3-99c1-b897ff2d2181> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> probe:span .
+probe:handler a <urn:uuid:f90b9cdc-6b7a-4421-be3e-a81f7a53e441> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> probe:span .
+probe:policy a <urn:uuid:e41c047d-5446-4a1a-9279-9e0ed110af90> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> probe:span .
+
+probe:missingHandler a <urn:uuid:0d087e12-c94f-4de1-9f8e-15b6cbb6434c> ;
+    <urn:uuid:adaa0c5c-9256-44a0-8d7c-1c274bc0ec51> probe:work ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> probe:span ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> probe:span ;
+    <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> probe:span .
+
+probe:missingTargetEvidence a <urn:uuid:0d087e12-c94f-4de1-9f8e-15b6cbb6434c> ;
+    <urn:uuid:adaa0c5c-9256-44a0-8d7c-1c274bc0ec51> probe:work ;
+    <urn:uuid:2370da36-174b-46bd-91ef-c63219661231> probe:handler ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> probe:span ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> probe:span ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> probe:span .
+
+probe:otherBinding a <urn:uuid:0d087e12-c94f-4de1-9f8e-15b6cbb6434c> ;
+    <urn:uuid:adaa0c5c-9256-44a0-8d7c-1c274bc0ec51> probe:otherWork ;
+    <urn:uuid:2370da36-174b-46bd-91ef-c63219661231> probe:handler ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> probe:span ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> probe:span ;
+    <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> probe:span .
+
+probe:wrongItemBinding a <urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda> ;
+    <urn:uuid:a060f6fe-8364-4c98-a1a5-44151b025cea> probe:work ;
+    <urn:uuid:be8a53ae-346b-45c2-a8fb-9b7b0c247465> probe:otherBinding ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> probe:span ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> probe:span ;
+    <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> probe:span .
+
+probe:missingPublicationEvidence a <urn:uuid:3895cbc9-3e10-4031-b57e-caab34c26353> ;
+    <urn:uuid:bff2cea0-c967-4088-850e-cc02d5a28f1e> "Stored result" ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> probe:span ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> probe:span ;
+    <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> probe:span .
+
+probe:retryWithoutItem a <urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda> ;
+    <urn:uuid:91135351-7adc-4521-a9cd-e820febaca5c> probe:policy ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> probe:span ;
+    <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> probe:span .
+
+probe:badOrdinal a <urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda> ;
+    <urn:uuid:43bf7d71-b4fa-46d7-a421-4773e378e2cf> -1 ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> probe:span .
+
+probe:badInput a <urn:uuid:a83e1a9e-d2f3-44fc-929c-02da6fc96339> ;
+    <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> ": missing role" ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> probe:span .
+
+probe:wrongEndpoint a <urn:uuid:a83e1a9e-d2f3-44fc-929c-02da6fc96339> ;
+    <urn:uuid:a36aa702-18e2-4366-9fba-8f23d5e44aea> probe:handler ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> probe:span ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> probe:span ;
+    <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> probe:span .
+
+probe:citer a <urn:uuid:64c7f9a2-7c64-48dc-89df-53a40ca2246e> ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> probe:backwardsSpan .
+
+probe:backwardsSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> probe:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "illustration.txt" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 9 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 4 .
+
+probe:revision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "authored probe repository" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "authored-probe-1" .
+
+probe:span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> probe:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "illustration.txt" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 4 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 9 .

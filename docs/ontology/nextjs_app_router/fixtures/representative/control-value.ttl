@@ -1,0 +1,113 @@
+# Assembled from the parts in source-evidence.json for control-value.
+
+# Authored source snapshot with value binding and ordinary POST export.
+@prefix n: <urn:narys:next-app-router:example:narys:> .
+@prefix ja: <urn:narys:frontend-backend-bridge:example:narys:> .
+@prefix cv: <urn:narys:next-app-router:example:control-value:> .
+@prefix ct: <urn:narys:next-app-router:example:control-type-only:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+cv:revision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "narys-fixture/next-app-router/control" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "fd4d8f0aedf5ab4f909f789966af6bbdad5dba14f73b5bf89814070999e014b2" .
+
+cv:app-config-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> cv:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "package.json" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 2 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 2 .
+
+cv:page-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> cv:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/app/page.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 5 .
+
+cv:entry-directive-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> cv:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/status-panel.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 1 .
+
+cv:status-import-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> cv:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/status-panel.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 2 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 2 .
+
+cv:status-entry-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> cv:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/status-panel.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 4 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 7 .
+
+cv:status-use-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> cv:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/status-panel.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 5 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 6 .
+
+cv:status-symbol-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> cv:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/status.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 3 .
+
+cv:ordinary-post-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> cv:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/helpers/setup.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 3 .
+
+cv:app a <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ;
+    rdfs:label "app-router-ontology-control" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> cv:app-config-span .
+
+cv:ordinary-module a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> cv:ordinary-post-span .
+
+cv:ordinary-export a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "POST" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> cv:ordinary-post-span .
+
+cv:panel-module a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> cv:status-entry-span .
+
+cv:status-module a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> cv:status-symbol-span .
+
+cv:panel a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "StatusPanel" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> cv:status-entry-span .
+
+cv:panel-entry a <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb> ;
+    <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b> cv:panel-module ;
+    <urn:uuid:66b2c577-e570-4319-bd90-6654255c324a> "StatusPanel" ;
+    <urn:uuid:0b2b3d71-10a2-4b73-a516-6d6dcab1b8ab> cv:panel ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> cv:app ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> cv:status-entry-span ;
+    <urn:uuid:fc9cf4ba-18c7-44cf-b316-a80a893bc66c> cv:entry-directive-span .
+
+cv:status-import a <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> cv:panel-module ;
+    <urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> "./status" ;
+    <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> "Status" ;
+    <urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "Status" ;
+    <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "import" ;
+    <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "value" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> cv:status-import-span .
+
+cv:status-binding a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> cv:status-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> cv:status-import-span, cv:status-symbol-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> cv:app ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> cv:status-module .
+
+cv:status-runtime-use a <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> cv:status-module ;
+    <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> cv:panel-entry ;
+    <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> "client" ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> cv:app ;
+    <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> cv:status-binding ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> cv:status-use-span .

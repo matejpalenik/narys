@@ -1,0 +1,8 @@
+PREFIX n: <urn:narys:next-app-router:example:narys:>
+PREFIX ct: <urn:narys:next-app-router:example:control-type-only:>
+
+ASK {
+    ct:status-import <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "type-only" .
+    ct:status-binding <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> ct:status-import ;
+        <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ; <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> ct:status-module .
+}

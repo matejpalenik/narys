@@ -1,0 +1,31 @@
+# Require the intended violations, including the condition on exposing an operation.
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX bs: <urn:narys:backend:shape:>
+PREFIX ex: <urn:narys:backend:probe:invalid:>
+
+ASK {
+    ?report a sh:ValidationReport ; sh:conforms false .
+    ?report sh:result [
+        sh:focusNode ex:registration ;
+        sh:sourceShape bs:ResolvedMount ;
+        sh:sourceConstraintComponent sh:OrConstraintComponent
+    ] .
+    FILTER NOT EXISTS {
+        VALUES (?expectedFocus ?expectedPath ?expectedComponent) {
+          (ex:badOperation <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> sh:NotConstraintComponent)
+          (ex:badResponse <urn:uuid:74383712-757b-449d-bf69-2233615c48e0> sh:MinInclusiveConstraintComponent)
+          (ex:badDatatypeResponse <urn:uuid:74383712-757b-449d-bf69-2233615c48e0> sh:DatatypeConstraintComponent)
+          (ex:contradictoryPath <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> sh:DisjointConstraintComponent)
+          (ex:binding <urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000> sh:MinCountConstraintComponent)
+          (ex:span <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> sh:LessThanOrEqualsConstraintComponent)
+          (ex:badSite <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> sh:ClassConstraintComponent)
+        }
+        FILTER NOT EXISTS {
+            ?report sh:result [
+                sh:focusNode ?expectedFocus ;
+                sh:resultPath ?expectedPath ;
+                sh:sourceConstraintComponent ?expectedComponent
+            ] .
+        }
+    }
+}

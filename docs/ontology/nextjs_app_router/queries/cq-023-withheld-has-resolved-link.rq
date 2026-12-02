@@ -1,0 +1,5 @@
+PREFIX n: <urn:narys:next-app-router:example:narys:>
+
+ASK {
+    n:workspace-use <urn:uuid:b63027ed-0df4-4583-a54a-ba3cd2ed452e> ?entry .
+}

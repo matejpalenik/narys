@@ -1,0 +1,156 @@
+PREFIX ex:    <urn:narys:frontend:constraint-probe:>
+PREFIX owl:   <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh:    <http://www.w3.org/ns/shacl#>
+PREFIX shape: <urn:narys:frontend:shape:>
+PREFIX xsd:   <http://www.w3.org/2001/XMLSchema#>
+
+[ rdf:type     sh:ValidationReport;
+  sh:conforms  false;
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:relativeAsAbsolute;
+                 sh:resultMessage              "Or at focusNode <urn:narys:frontend:constraint-probe:relativeAsAbsolute>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:RequestDestinationState;
+                 sh:value                      ex:relativeAsAbsolute
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:badQualifier;
+                 sh:resultMessage              "InConstraint[\"unresolved\", \"resolved-relative\", \"resolved-absolute\"] : RDF term \"maybe\" not in expected values";
+                 sh:resultPath                 <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:InConstraintComponent;
+                 sh:sourceShape                [] ;
+                 sh:value                      "maybe"
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:mixedRevision;
+                 sh:resultMessage              "Evidence on one source occurrence must refer to one repository revision.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:EvidenceScope;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:EvidenceScope;
+                 sh:value                      ex:mixedRevision
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:ambiguousPath;
+                 sh:resultMessage              "Disjoint[<urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24>]: not disjoint: <urn:narys:frontend:constraint-probe:guard> is in [urn:narys:frontend:constraint-probe:guard]";
+                 sh:resultPath                 <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:DisjointConstraintComponent;
+                 sh:sourceShape                [] ;
+                 sh:value                      ex:guard
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:absoluteAsRelative;
+                 sh:resultMessage              "Or at focusNode <urn:narys:frontend:constraint-probe:absoluteAsRelative>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:RequestDestinationState;
+                 sh:value                      ex:absoluteAsRelative
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:untypedAction;
+                 sh:resultMessage              "ClassConstraint[<urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6>]: Expected class :<urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6> for <urn:narys:frontend:constraint-probe:untypedAction>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:ClassConstraintComponent;
+                 sh:sourceShape                shape:UserAction;
+                 sh:value                      ex:untypedAction
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:missingResolvedTarget;
+                 sh:resultMessage              "Or at focusNode <urn:narys:frontend:constraint-probe:missingResolvedTarget>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:RequestDestinationState;
+                 sh:value                      ex:missingResolvedTarget
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:cycle;
+                 sh:resultMessage              "A selected trace cannot continue back to the same path segment.";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:BehaviorPath;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:BehaviorPath;
+                 sh:value                      ex:cycle
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:ambiguousPath;
+                 sh:resultMessage              "Disjoint[<urn:uuid:30827272-69dd-487d-952f-15662100fde9>]: not disjoint: <urn:narys:frontend:constraint-probe:known> is in [urn:narys:frontend:constraint-probe:known]";
+                 sh:resultPath                 <urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:DisjointConstraintComponent;
+                 sh:sourceShape                [] ;
+                 sh:value                      ex:known
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:noPin;
+                 sh:resultMessage              "Node[<urn:narys:frontend:shape:EvidenceBacked>] at focusNode <urn:narys:frontend:constraint-probe:noPin>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:NodeConstraintComponent;
+                 sh:sourceShape                shape:UserAction;
+                 sh:value                      ex:noPin
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:badMethod;
+                 sh:resultMessage              "Pattern[^[!#$%&'*+.^_`|~0-9A-Za-z-]+$]: Does not match: 'POST PUT'";
+                 sh:resultPath                 <urn:uuid:dfc6f7a2-ed99-41f3-9666-84c873aefd37>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:PatternConstraintComponent;
+                 sh:sourceShape                [] ;
+                 sh:value                      "POST PUT"
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:badQualifier;
+                 sh:resultMessage              "Or at focusNode <urn:narys:frontend:constraint-probe:badQualifier>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:RequestDestinationState;
+                 sh:value                      ex:badQualifier
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:noAssessmentWithTarget;
+                 sh:resultMessage              "Or at focusNode <urn:narys:frontend:constraint-probe:noAssessmentWithTarget>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:RequestDestinationState;
+                 sh:value                      ex:noAssessmentWithTarget
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:crossRevision;
+                 sh:resultMessage              "Linked frontend occurrences must refer to the same repository revision.";
+                 sh:resultPath                 <urn:uuid:bacce174-2737-46d9-91b5-cdd4131129f0>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraint           shape:EvidenceScope;
+                 sh:sourceConstraintComponent  sh:SPARQLConstraintComponent;
+                 sh:sourceShape                shape:EvidenceScope;
+                 sh:value                      ex:foreignBinding
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:unresolvedWithTarget;
+                 sh:resultMessage              "Or at focusNode <urn:narys:frontend:constraint-probe:unresolvedWithTarget>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:RequestDestinationState;
+                 sh:value                      ex:unresolvedWithTarget
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:noCall;
+                 sh:resultMessage              "minCount[1]: Invalid cardinality: expected min 1: Got count = 0";
+                 sh:resultPath                 <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:MinCountConstraintComponent;
+                 sh:sourceShape                [] 
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:backwardSpan;
+                 sh:resultMessage              "LessThanOrEquals[<urn:uuid:386b7792-45c7-441c-8887-cf9471d53909>]: value node 16 is not less than or equal to 15";
+                 sh:resultPath                 <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:LessThanOrEqualsConstraintComponent;
+                 sh:sourceShape                [] ;
+                 sh:value                      16
+               ]
+] .

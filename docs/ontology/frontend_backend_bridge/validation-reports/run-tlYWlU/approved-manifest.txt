@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "developmentRecord": "development.md",
+  "ontology": "validation-reports/composed-stage-5.ttl",
+  "shapes": "shapes.ttl",
+  "profile": "DL",
+  "reasoner": "hermit",
+  "requiredQuestions": ["CQ-020", "CQ-021", "CQ-022"],
+  "fixtures": [
+    { "id": "resolved", "data": "fixtures/constraints-resolved.ttl", "conforms": true },
+    { "id": "partial", "data": "fixtures/constraints-partial.ttl", "conforms": true },
+    {
+      "id": "invalid",
+      "data": "fixtures/constraints-invalid.ttl",
+      "conforms": false,
+      "violationQuery": "queries/constraint-violations.rq"
+    }
+  ],
+  "queries": []
+}

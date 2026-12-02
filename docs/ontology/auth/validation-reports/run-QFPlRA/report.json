@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "stage": 5,
+  "status": "passed",
+  "completedAt": "2026-12-01T20:31:47.548Z",
+  "nodeVersion": "v26.10.0",
+  "inputs": {
+    "docs/ontology/auth/development.md": "3b6c8971aa21ed9520bf71b5017b880a1b69d9cadfc7ed201c2f996ae4ddf360",
+    "docs/ontology/auth/ontology.ttl": "82dd8ba9ba119c04c7f631b22219536357517a278d13992a06393168f70c21a7",
+    "docs/ontology/auth/validation.json": "0c0ecfbed3abcced3c578224c84d2142cb531708ba20e7f95b149ee5f413c11b"
+  },
+  "inputDigest": "9733323f3e9712418854640a7fb99b7b1b2da111ca47ededb50edf170a04bb03",
+  "checks": [
+    {
+      "name": "record-structure",
+      "status": "passed",
+      "detail": "Seven ordered step headings and declared CQ references exist; content/approvals require human review"
+    },
+    {
+      "name": "ontology-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "ontology-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "shape-validation",
+      "status": "not-applicable",
+      "detail": "No shape graph declared"
+    },
+    {
+      "name": "input-stability",
+      "status": "passed",
+      "detail": "All tracked input file bytes unchanged at end of run"
+    }
+  ],
+  "limitations": [
+    "Structural and executable checks only; not human approval or semantic completeness.",
+    "Tool versions, import source provenance, extraction checks and additional entailment tests must be recorded separately when applicable."
+  ]
+}

@@ -1,0 +1,7 @@
+PREFIX n: <urn:narys:next-app-router:example:narys:>
+PREFIX ct: <urn:narys:next-app-router:example:control-type-only:>
+
+ASK {
+    ct:ordinary-export a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ; <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "POST" .
+    ct:ordinary-module a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> .
+}

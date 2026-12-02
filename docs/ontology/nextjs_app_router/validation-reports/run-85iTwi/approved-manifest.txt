@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "developmentRecord": "development.md",
+  "ontology": "validation-reports/composed-stage-4.ttl",
+  "shapes": null,
+  "profile": "DL",
+  "reasoner": "hermit",
+  "requiredQuestions": [
+    "CQ-023",
+    "CQ-024",
+    "CQ-025"
+  ],
+  "fixtures": [],
+  "queries": []
+}

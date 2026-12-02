@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "stage": 6,
+  "status": "passed",
+  "completedAt": "2026-12-01T20:42:25.445Z",
+  "nodeVersion": "v26.10.0",
+  "inputs": {
+    "docs/ontology/auth/development.md": "07797627d57c034a30f0ba95930ffb5d1e344d5647d48714190cc88c64568792",
+    "docs/ontology/auth/fixtures/constraints-invalid.ttl": "89441c63a44216e6fb4bbfe5f7722bf56cf5f65c12f2d897d22507457986bccd",
+    "docs/ontology/auth/fixtures/constraints-valid.ttl": "13cb979561827d4a40b237d72ad480764f64817c3d9831c6a37d617d81d318a5",
+    "docs/ontology/auth/ontology.ttl": "67998ed000c46dc1c7d6d98797ff129e11f4780ecc73ba31fdad37770a37ab94",
+    "docs/ontology/auth/queries/constraints-violations.rq": "127511d4bb121ef2287ea8f91bfe729f9bcf3928d177effd2a967ce591993dbb",
+    "docs/ontology/auth/shapes.ttl": "ce3cbdb7d3b394ed1a6a274a86416691b50a7a6446ede7c4a07252cd8f6bba26",
+    "docs/ontology/auth/validation.json": "9506baa093fffcdf3063f70857541796ac31a5cf1d22169f9f93196747db94e9"
+  },
+  "inputDigest": "8a2f708ee79f1335532f491c089745dfab1303fa52b164e7997a836ff508fdfa",
+  "checks": [
+    {
+      "name": "record-structure",
+      "status": "passed",
+      "detail": "Seven ordered step headings and declared CQ references exist; content/approvals require human review"
+    },
+    {
+      "name": "ontology-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "ontology-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "shapes-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "shapes-parse",
+      "status": "passed",
+      "detail": "Shape graph parsed"
+    },
+    {
+      "name": "fixture-valid-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-valid-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-valid",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-invalid-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-invalid",
+      "status": "passed",
+      "detail": "Nonconforming instance graph rejected for expected violation"
+    },
+    {
+      "name": "CQ-query-tests",
+      "status": "not-applicable",
+      "detail": "No executable CQ probes declared yet"
+    },
+    {
+      "name": "input-stability",
+      "status": "passed",
+      "detail": "All tracked input file bytes unchanged at end of run"
+    }
+  ],
+  "limitations": [
+    "Structural and executable checks only; not human approval or semantic completeness.",
+    "Tool versions, import source provenance, extraction checks and additional entailment tests must be recorded separately when applicable."
+  ]
+}

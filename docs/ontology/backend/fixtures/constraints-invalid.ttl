@@ -1,0 +1,70 @@
+# Synthetic malformed data. It asserts an exposed operation under an unknown prefix and contains targeted value, cardinality and endpoint errors.
+@prefix : <urn:narys:backend:probe:invalid:> .
+
+:revision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "files/example" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "1111111111111111111111111111111111111111" .
+
+:span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> :revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "synthetic/files.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 15 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 1 .
+
+:app a <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b> :registration .
+
+:registration a <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:4711fc2f-22c6-42d1-8196-132add20f47c> :route ;
+    <urn:uuid:d74c7bf1-7a89-47cb-b49f-e9189d8c9e43> :unknownMount ;
+    <urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> :badOperation .
+
+:unknownMount a <urn:uuid:eb3bb806-4c85-47c9-bd0b-fd990b869b27> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:c525bdbe-5235-4bba-a171-c54bfac3cd30> "An enclosing prefix is unknown." .
+
+:route a <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:198676f7-bab3-499d-9b1b-a03097d3cb5e> "/files" .
+
+:badOperation a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> "P OST" ;
+    <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> "/api/files" ;
+    <urn:uuid:35502657-259e-4782-b7f4-c4b6aec8ee16> :badResponse .
+
+:badResponse a <urn:uuid:a645cc37-c14a-4f56-b814-c21e3b8dd96c> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:74383712-757b-449d-bf69-2233615c48e0> 99 .
+
+:badDatatypeResponse a <urn:uuid:a645cc37-c14a-4f56-b814-c21e3b8dd96c> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:74383712-757b-449d-bf69-2233615c48e0> "400" .
+
+:guard a <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> "!filename" .
+
+:contradictoryPath a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> :guard ;
+    <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> :guard .
+
+:ref a <urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> "repo.save" .
+
+:binding a <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> :ref ;
+    <urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "implementation" .
+
+:handlerRef a <urn:uuid:f972d371-82b9-4e8f-b7a2-e94b979f0fd1> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> "createFile" .
+
+:badSite a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> :handlerRef .

@@ -1,0 +1,170 @@
+@prefix ex: <urn:narys:frontend:example:narys-f262cd016389:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Pinned Narys source. Each behavior edge describes a possible path when the setup form is available.
+
+ex:frontend a <urn:uuid:c3daf803-e311-4621-b31d-3e7a64c10848> ;
+    rdfs:label "Narys workspace" ;
+    <urn:uuid:05f4804b-063d-483e-9c0e-2a0bb8703db1> ex:form, ex:button ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:browser-span, ex:form-span .
+
+ex:form a <urn:uuid:2312272e-d7f3-4058-9744-c9d658670d18> ;
+    rdfs:label "Starting map setup form" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:form-span, ex:wiring-span .
+
+ex:button a <urn:uuid:2312272e-d7f3-4058-9744-c9d658670d18> ;
+    rdfs:label "Generate starting map" ;
+    <urn:uuid:45f4cdee-c27d-4fe4-b352-d21866f7d681> ex:submit ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:button-span .
+
+ex:submit a <urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6> ;
+    rdfs:label "Submit starting map setup" ;
+    <urn:uuid:bacce174-2737-46d9-91b5-cdd4131129f0> ex:binding ;
+    <urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9> ex:accepted, ex:stopped ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:button-span, ex:binding-span .
+
+ex:binding a <urn:uuid:0869a3aa-8891-48af-a6a6-10cda8fa19e6> ;
+    <urn:uuid:2cd4c727-bbe5-440f-be48-f4165541a37d> "submit" ;
+    <urn:uuid:4b663ce3-b7af-4fe4-9ab7-05be10ab102c> ex:form ;
+    <urn:uuid:c0c8ae05-672b-4d86-a8ec-2e9cd02cabb9> ex:handler ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:binding-span .
+
+ex:handler a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    rdfs:label "(event) => configureArea(event, setup)" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:binding-span .
+
+ex:accepted a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> ex:guard ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ex:submit-callback-call ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> ex:mutation-path ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:binding-span, ex:guard-span, ex:wiring-span .
+
+ex:stopped a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> ex:guard ;
+    <urn:uuid:30827272-69dd-487d-952f-15662100fde9> ex:request ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:guard-span .
+
+ex:guard a <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+    <urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> "typeof input === 'string' && input.trim()" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:guard-span .
+
+ex:submit-callback-call a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    rdfs:label "setup.onSubmit(input.trim())" ;
+    <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> ex:configure-area ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:guard-span, ex:wiring-span .
+
+ex:configure-area a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "configureArea" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:guard-span .
+
+ex:mutation-path a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ex:client-call ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> ex:request-path ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:wiring-span, ex:mutation-span .
+
+ex:client-call a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    rdfs:label "WorkspaceViewClient.setup(workspaceId, path)" ;
+    <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> ex:mutation-callback ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:mutation-span .
+
+ex:mutation-callback a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    rdfs:label "Setup mutation callback" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:mutation-span .
+
+ex:request-path a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ex:fetch-call ;
+    <urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553> ex:request ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:mutation-span, ex:request-span .
+
+ex:request a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:fetch-call ;
+    <urn:uuid:dfc6f7a2-ed99-41f3-9666-84c873aefd37> "POST" ;
+    <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> "resolved-relative" ;
+    <urn:uuid:94cfcb8a-f683-46e3-b6a9-7f8995ab54ec> ex:written ;
+    <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ex:target ;
+    <urn:uuid:d29c6af9-ef6a-41c8-803f-b108be68a208> ex:workspace-id, ex:body-path ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:request-span .
+
+ex:fetch-call a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    rdfs:label "fetch" ;
+    <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> ex:request-helper ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:request-span .
+
+ex:request-helper a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "WorkspaceViewClient.setup" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:request-span .
+
+ex:written a <urn:uuid:6f407842-dadb-4765-b107-d0c6ca1b1fd0> ;
+    <urn:uuid:ed525d34-13ee-41ca-b83a-c307b7c7d9f9> "'/api/workspaces/' + encodeURIComponent(workspaceId) + '/setup'" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:request-span .
+
+ex:target a <urn:uuid:884a7d61-1341-45a8-9d5c-0ebb282eb496> ;
+    <urn:uuid:c98942b5-a3d3-4129-9b3c-14605497a8b7> "/api/workspaces/{workspaceId}/setup" ;
+    <urn:uuid:8bf70094-13ea-433a-a22e-5e4c4c5964ab> "browser root-relative" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:request-span .
+
+ex:workspace-id a <urn:uuid:3ac58240-af39-426f-b478-ff86bd82e859> ;
+    <urn:uuid:ee5edda6-28cf-44a4-9d76-5c4bd671db14> "URL path" ;
+    <urn:uuid:e1c16e24-6cd8-4759-88e9-0a14ad9e9ec7> "workspaceId" ;
+    <urn:uuid:cf2d79a5-8b29-4b64-939d-9d702e4cb9bb> "encodeURIComponent(workspaceId)" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:request-span .
+
+ex:body-path a <urn:uuid:3ac58240-af39-426f-b478-ff86bd82e859> ;
+    <urn:uuid:ee5edda6-28cf-44a4-9d76-5c4bd671db14> "JSON body" ;
+    <urn:uuid:e1c16e24-6cd8-4759-88e9-0a14ad9e9ec7> "path" ;
+    <urn:uuid:cf2d79a5-8b29-4b64-939d-9d702e4cb9bb> "path" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:guard-span, ex:mutation-span, ex:request-span .
+
+# Evidence coordinates at the checked source revision.
+
+ex:revision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "matejpalenik/narys" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "f262cd016389982f9e8426c2d16a8650f1e5fce7" .
+
+ex:browser-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/ui/workspace.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 1 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .
+
+ex:form-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/ui/workspace-surface.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 364 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 369 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .
+
+ex:binding-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/ui/workspace-surface.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 364 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 364 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .
+
+ex:button-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/ui/workspace-surface.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 374 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 376 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .
+
+ex:guard-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/ui/workspace-surface.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 70 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 74 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .
+
+ex:mutation-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/ui/workspace.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 170 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 171 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .
+
+ex:wiring-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/ui/workspace.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 299 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 306 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .
+
+ex:request-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/ui/workspace-view-client.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 88 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 94 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .

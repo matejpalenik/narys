@@ -1,0 +1,165 @@
+{
+  "cases": {
+    "narys": {
+      "frontend": [
+        "../../../frontend/fixtures/representative/narys.ttl"
+      ],
+      "backend": [
+        "parts/narys-backend.ttl"
+      ],
+      "bridge": "parts/narys-bridge.ttl"
+    },
+    "native-dom": {
+      "frontend": [
+        "../../../frontend/fixtures/representative/native-dom.ttl"
+      ],
+      "backend": [],
+      "bridge": "parts/native-dom-bridge.ttl"
+    },
+    "native-dom-unresolved": {
+      "frontend": [
+        "../../../frontend/fixtures/representative/native-dom-unresolved.ttl"
+      ],
+      "backend": [],
+      "bridge": "parts/native-dom-unresolved-bridge.ttl"
+    },
+    "two-app": {
+      "frontend": [
+        "parts/two-app-frontend.ttl"
+      ],
+      "backend": [
+        "parts/two-app-backend-base.ttl",
+        "parts/two-app-registration-a.ttl"
+      ],
+      "bridge": "parts/two-app-bridge.ttl"
+    },
+    "two-app-unresolved": {
+      "frontend": [
+        "parts/two-app-frontend.ttl"
+      ],
+      "backend": [
+        "parts/two-app-backend-base.ttl"
+      ],
+      "bridge": "parts/two-app-unresolved-bridge.ttl"
+    }
+  },
+  "sources": {
+    "narys": {
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "spans": {
+        "ja:package-span": {
+          "file": "apps/narys/package.json",
+          "start": 2,
+          "end": 2,
+          "sha256": "fb5ff21fce6b1d57dcf569231b81dcbebcb742177a89439909fc77006beac65f",
+          "fileSha256": "c212b437673d1fe0becaff1f1efa8e883fccbd42bcef7f3b0cac830c575be5b1"
+        },
+        "ja:app-context-span": {
+          "file": "apps/narys/src/app/page.tsx",
+          "start": 60,
+          "end": 67,
+          "sha256": "6b96b7c68438205c45789eebc90518651a2fe198a2d48be4b86d6412152f4025",
+          "fileSha256": "94ab539b5d39b76ef9bfd2f761f8dc5675881c7b3b898c4c365a61c34a383817"
+        },
+        "ja:mount-span": {
+          "file": "apps/narys/next.config.ts",
+          "start": 6,
+          "end": 18,
+          "sha256": "e3eaa522b88668ee0e0e8a1300d17fdbaf7e6a0c4008fa81264b069017eac5d2",
+          "fileSha256": "3932cbc73f9cdb532e0ad0624bc467539d6075a71999aa0c3f10569b54a0697a"
+        },
+        "ja:route-span": {
+          "file": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+          "start": 11,
+          "end": 20,
+          "sha256": "5588c52afc6fd4bbfb83792171deba95d10be6074c74021e9a5808b73b0d4653",
+          "fileSha256": "c8e7b635e407ef1fe737959a8f374df263410bcfeb092cebc92585bf84507ddd"
+        },
+        "ja:handler-span": {
+          "file": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+          "start": 12,
+          "end": 15,
+          "sha256": "c4322330cb5da07d1a9d2509b6cc4fb940aeed3cf800ee9ec10a01c4f225f457",
+          "fileSha256": "c8e7b635e407ef1fe737959a8f374df263410bcfeb092cebc92585bf84507ddd"
+        }
+      }
+    },
+    "two-app": {
+      "repository": "narys-fixture/bridge/two-app",
+      "revision": "484a819fb699c8ec574e068553bbd47fe807b2a80b6b19a7d14f9802df435b70",
+      "spans": {
+        "sx:button-span": {
+          "file": "app-a/server.mjs",
+          "start": 6,
+          "end": 6,
+          "sha256": "a71a6cb71478a104a47ca0df09276c1828aeab991645c078632175ca18730c7c",
+          "fileSha256": "3ec5a3a47915d5d37dd0efbe94136f6c95234a720fa99eec63d3896afd188eae"
+        },
+        "sx:event-span": {
+          "file": "app-a/server.mjs",
+          "start": 13,
+          "end": 13,
+          "sha256": "8c3b9bfce16c744390904aca95ae6129fc308f63b7ba28fc11e964077d9bc4ec",
+          "fileSha256": "3ec5a3a47915d5d37dd0efbe94136f6c95234a720fa99eec63d3896afd188eae"
+        },
+        "sx:call-span": {
+          "file": "app-a/server.mjs",
+          "start": 10,
+          "end": 11,
+          "sha256": "a1d5c6fc15175250904e9abfde7f43de7e634f30377f12273eba73ade327880e",
+          "fileSha256": "3ec5a3a47915d5d37dd0efbe94136f6c95234a720fa99eec63d3896afd188eae"
+        },
+        "sx:browser-handler-span": {
+          "file": "app-a/server.mjs",
+          "start": 9,
+          "end": 12,
+          "sha256": "8125994012d95e4b0377ae3ae5c11ede929333b6b1eeff002d01a2403773cfe6",
+          "fileSha256": "3ec5a3a47915d5d37dd0efbe94136f6c95234a720fa99eec63d3896afd188eae"
+        },
+        "sx:context-a-span": {
+          "file": "app-a/server.mjs",
+          "start": 4,
+          "end": 17,
+          "sha256": "03400a429c20aed0cd8f1ba5cae7eb73431fafe7fb9114b5accc8730a6e3845d",
+          "fileSha256": "3ec5a3a47915d5d37dd0efbe94136f6c95234a720fa99eec63d3896afd188eae"
+        },
+        "sx:context-b-span": {
+          "file": "app-b/server.mjs",
+          "start": 3,
+          "end": 3,
+          "sha256": "ac1fba7970567ad68e81120c268d96bd343434cc364f60337fa46a45a3e8f090",
+          "fileSha256": "abd7b6036f5739539a8fa9165216f875104695ccc550fc5b664a7f49be322a86"
+        },
+        "sx:route-b-span": {
+          "file": "app-b/server.mjs",
+          "start": 9,
+          "end": 10,
+          "sha256": "f3dd68edbc905373cd833c99efbfac5ecd390dd9dc76c641a7d173ab0b69ee5c",
+          "fileSha256": "abd7b6036f5739539a8fa9165216f875104695ccc550fc5b664a7f49be322a86"
+        },
+        "sx:handler-b-span": {
+          "file": "app-b/server.mjs",
+          "start": 5,
+          "end": 7,
+          "sha256": "bde5eae7418fb089e16476f86468ffb757db19cfecf7b69a509d4e03d7613d20",
+          "fileSha256": "abd7b6036f5739539a8fa9165216f875104695ccc550fc5b664a7f49be322a86"
+        },
+        "sx:route-a-span": {
+          "file": "app-a/setup.mjs",
+          "start": 5,
+          "end": 7,
+          "sha256": "5ab69830e6d9c84dc2fa9a48836bde9c675312fa26ab7e5b06edd00512db4b0b",
+          "fileSha256": "9516d94e6695739a72ad1cef0be5fc6d93400b806ade607b936f2a256b6168dc"
+        },
+        "sx:handler-a-span": {
+          "file": "app-a/setup.mjs",
+          "start": 1,
+          "end": 3,
+          "sha256": "6f356e5bc7f7ad344b76d46dff3b816f0c2bb1add1c632310bc59d4e5114bad1",
+          "fileSha256": "9516d94e6695739a72ad1cef0be5fc6d93400b806ade607b936f2a256b6168dc"
+        }
+      }
+    }
+  }
+}

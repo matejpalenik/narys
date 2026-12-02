@@ -1,0 +1,168 @@
+{
+  "cases": {
+    "narys": {
+      "workspace": [
+        [
+          "HomePage",
+          "n:workspace-use",
+          "ArchitectureWorkspace",
+          "@/feature/architecture/ui",
+          "initialView",
+          "result.kind === 'workspace' ? result.map : unavailable",
+          "resolved",
+          "n:ui-barrel",
+          "./workspace",
+          "n:workspace-entry",
+          "apps/narys/src/feature/architecture/ui/workspace.tsx",
+          "1",
+          "1"
+        ]
+      ],
+      "runtimeUses": [
+        [
+          "client",
+          "n:client-contract-use",
+          "n:view-contract",
+          "n:workspace-entry",
+          "RevisionSide",
+          "n:workspace-side-use-span"
+        ],
+        [
+          "server",
+          "n:server-contract-use",
+          "n:view-contract",
+          "n:view-operation",
+          "WorkspaceQuerySchema",
+          "n:view-query-use-span"
+        ]
+      ],
+      "typeBindings": [
+        [
+          "n:page-type-import",
+          "WorkspaceMapView",
+          "type-only",
+          "resolved",
+          "n:view-contract"
+        ]
+      ],
+      "providerIsComposition": true,
+      "providerImportsPage": false,
+      "ordinaryExports": []
+    },
+    "narys-re-export-withheld": {
+      "workspace": [
+        [
+          "HomePage",
+          "n:workspace-use",
+          "ArchitectureWorkspace",
+          "@/feature/architecture/ui",
+          "initialView",
+          "result.kind === 'workspace' ? result.map : unavailable",
+          "unresolved",
+          null,
+          null,
+          null,
+          "apps/narys/src/feature/architecture/ui/workspace.tsx",
+          "1",
+          "1"
+        ]
+      ],
+      "runtimeUses": [
+        [
+          "client",
+          "n:client-contract-use",
+          "n:view-contract",
+          "n:workspace-entry",
+          "RevisionSide",
+          "n:workspace-side-use-span"
+        ],
+        [
+          "server",
+          "n:server-contract-use",
+          "n:view-contract",
+          "n:view-operation",
+          "WorkspaceQuerySchema",
+          "n:view-query-use-span"
+        ]
+      ],
+      "typeBindings": [
+        [
+          "n:page-type-import",
+          "WorkspaceMapView",
+          "type-only",
+          "resolved",
+          "n:view-contract"
+        ]
+      ],
+      "providerIsComposition": true,
+      "providerImportsPage": false,
+      "ordinaryExports": []
+    },
+    "control-value": {
+      "workspace": [],
+      "runtimeUses": [
+        [
+          "client",
+          "cv:status-runtime-use",
+          "cv:status-module",
+          "cv:panel-entry",
+          "Status",
+          "cv:status-use-span"
+        ]
+      ],
+      "typeBindings": [],
+      "providerIsComposition": false,
+      "providerImportsPage": false,
+      "ordinaryExports": [
+        [
+          "cv:ordinary-module",
+          "cv:ordinary-export",
+          "POST",
+          "src/helpers/setup.ts",
+          null
+        ]
+      ]
+    },
+    "control-type-only": {
+      "workspace": [],
+      "runtimeUses": [],
+      "typeBindings": [
+        [
+          "ct:status-import",
+          "Status",
+          "type-only",
+          "resolved",
+          "ct:status-module"
+        ]
+      ],
+      "providerIsComposition": false,
+      "providerImportsPage": false,
+      "ordinaryExports": [
+        [
+          "ct:ordinary-module",
+          "ct:ordinary-export",
+          "POST",
+          "src/helpers/setup.ts",
+          null
+        ]
+      ]
+    }
+  },
+  "setup": [
+    [
+      "ja:assessment",
+      "nf:request",
+      "ja:app",
+      "ja:registration",
+      "ja:operation",
+      "ja:handler",
+      "POST",
+      "POST",
+      "/api/workspaces/{workspaceId}/setup",
+      "[workspaceId]",
+      "nodejs",
+      "ja:route-span",
+      "n:setup-runtime-span"
+    ]
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "status": "passed",
+  "tool": "Python 3.14.3 for reuse-plan integrity and pin checks",
+  "recordSha256": "94731307d7c399c47071b6cba6fa36b27cfe5fb6be7059ec71959e7d482b1627",
+  "manifestSha256": "b7e2d62ff9d03a574455eeda160b276dfe7424826efdaf72a75e348a0f112dd4",
+  "competencyQuestions": [
+    "CQ-026",
+    "CQ-027",
+    "CQ-028"
+  ],
+  "sourceRegisterIds": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12",
+    "S13",
+    "S14",
+    "S15",
+    "S16",
+    "S17",
+    "S18",
+    "S19",
+    "S20",
+    "S21"
+  ],
+  "localLinks": [
+    "../backend/development.md#step-1--determine-domain-and-scope",
+    "../frontend/development.md#step-1--determine-domain-and-scope",
+    "../../requirements/v1-public-narys-demo.md#approved-publication-scope",
+    "../backend/ontology.ttl",
+    "../backend/development.md#final-release-checkpoint",
+    "../sql_database/development.md#local-verification-tools"
+  ],
+  "backendEvidence": {
+    "path": "docs/ontology/backend/ontology.ttl",
+    "sha256": "e7422e58d96ae6d241e424c6de678446446df509cc5a1731865b15ff3cc7cb56",
+    "versionIri": "urn:uuid:bff25178-6e00-4c49-a245-523dd5ba2ec5",
+    "terms": {
+      "Source revision": "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2",
+      "Source span": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40",
+      "has source evidence": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4"
+    }
+  },
+  "limitations": [
+    "Source selection and semantic fit were reviewed manually.",
+    "No formal ontology or instance answers were evaluated at Step 2."
+  ]
+}

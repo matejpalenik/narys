@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "stage": 3,
+  "status": "passed",
+  "completedAt": "2026-12-01T12:48:04.730Z",
+  "nodeVersion": "v26.10.0",
+  "inputs": {
+    "docs/ontology/frontend_backend_bridge/development.md": "d7668e48525233670e202d8e70b618036110db16cb9894c27294580df324bc1c",
+    "docs/ontology/frontend_backend_bridge/validation.json": "3416182b2c2a7af196554cb740fb27eaa22311197b6cef9ccd5d144f568d9252"
+  },
+  "inputDigest": "57a8994c53cdb2b6067eaf9a193c7dffee86ab269bba2d94270108c4065a79a7",
+  "checks": [
+    {
+      "name": "record-structure",
+      "status": "passed",
+      "detail": "Seven ordered step headings and declared CQ references exist; content/approvals require human review"
+    },
+    {
+      "name": "formal-validation",
+      "status": "not-applicable",
+      "detail": "No formal artifacts declared at this stage"
+    },
+    {
+      "name": "input-stability",
+      "status": "passed",
+      "detail": "All tracked input file bytes unchanged at end of run"
+    }
+  ],
+  "limitations": [
+    "Structural and executable checks only; not human approval or semantic completeness.",
+    "Tool versions, import source provenance, extraction checks and additional entailment tests must be recorded separately when applicable."
+  ]
+}

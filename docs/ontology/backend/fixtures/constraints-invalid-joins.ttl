@@ -1,0 +1,100 @@
+# Add this synthetic corruption to constraints-resolved.ttl. It is shaped correctly but contains invalid joins and cyclic path segments.
+@prefix : <urn:narys:backend:probe:resolved:> .
+
+:otherRevision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "files/example" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "2222222222222222222222222222222222222222" .
+
+:otherSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> :otherRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "synthetic/files.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 15 .
+
+:apiOperation <urn:uuid:bf861a2f-a2b0-4da6-8126-5fb634acb3ce> :implementationBinding .
+
+:rootOperation <urn:uuid:14364027-8b49-4b21-b860-33d9c3d288c0> :wrongEntry .
+
+:wrongEntry a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> :storage .
+
+:wrongCaller a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> :storage ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> :call .
+
+:wrongReference a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> :otherCall ;
+    <urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a> :implementationBinding .
+
+:otherCall a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> :otherRef .
+
+:otherRef a <urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> "repo.other" .
+
+:duplicateBinding a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> :call ;
+    <urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a> :implementationBinding, :secondImplementation .
+
+:secondImplementation a <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> :saveRef ;
+    <urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000> :secondStorage ;
+    <urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "implementation" .
+
+:secondStorage a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "saveSecond" .
+
+:declaredPath a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> :call ;
+    <urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a> :declaredBinding ;
+    <urn:uuid:fa0b7329-8da3-4e12-9a40-0988597689cf> :falseHandoff .
+
+:declaredBinding a <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> :saveRef ;
+    <urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000> :interface ;
+    <urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "declared" .
+
+:interface a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "FileRepository.save" .
+
+:falseHandoff a <urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:96ecfd61-d82c-4cd7-b084-23df0c9e50b8> :declaredBinding .
+
+:accepted <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> :laterHandoffPath .
+
+:laterHandoffPath a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> :call ;
+    <urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a> :implementationBinding ;
+    <urn:uuid:fa0b7329-8da3-4e12-9a40-0988597689cf> :laterHandoff .
+
+:laterHandoff a <urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:96ecfd61-d82c-4cd7-b084-23df0c9e50b8> :implementationBinding .
+
+:cycleA a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> :cycleB .
+
+:cycleB a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> :cycleA .
+
+:mixedEvidence a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :span, :otherSpan .
+
+:wrongRevision a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :otherSpan ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> :call .

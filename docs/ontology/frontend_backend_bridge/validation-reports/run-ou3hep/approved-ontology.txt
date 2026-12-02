@@ -1,0 +1,12 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:62ccf6f2-5969-4c4f-b73c-5e7966d8a883> a owl:Ontology ;
+    owl:versionIRI <urn:uuid:9f2ce4da-97e4-4b1a-9412-e0d2a261ae5b> ;
+    owl:versionInfo "0.1.0-draft.1" ;
+    rdfs:label "Narys frontend–backend HTTP handoff bridge"@en ;
+    rdfs:comment "Assessments of which registered backend HTTP operation can receive a source-defined browser request in a checked application context."@en .
+
+<urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> a owl:Class ;
+    rdfs:label "Receiver assessment"@en ;
+    rdfs:comment "Source-scoped finding about whether the available evidence identifies a registered HTTP operation that can receive a particular outbound HTTP request."@en .

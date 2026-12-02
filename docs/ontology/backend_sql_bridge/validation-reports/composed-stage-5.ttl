@@ -1,0 +1,1389 @@
+@prefix : <urn:uuid:b5ede115-b9f8-461c-9f1e-6f7292c79ba6#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix xml: <http://www.w3.org/XML/1998/namespace> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@base <urn:uuid:b5ede115-b9f8-461c-9f1e-6f7292c79ba6> .
+
+<urn:uuid:b5ede115-b9f8-461c-9f1e-6f7292c79ba6> rdf:type owl:Ontology ;
+                                                 owl:versionIRI <urn:uuid:74f5d6aa-16ab-4465-8384-56cdaf3f04f4> ;
+                                                 rdfs:comment "Source-supported connections from selected HTTP request paths to directly targeted SQL write effects."@en ;
+                                                 rdfs:label "Narys backend–SQL write bridge"@en ;
+                                                 owl:versionInfo "0.1.0-draft.2" .
+
+#################################################################
+#    Object Properties
+#################################################################
+
+###  urn:uuid:a19bd283-4ab3-40f3-a510-868cd4532606
+<urn:uuid:a19bd283-4ab3-40f3-a510-868cd4532606> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d> ;
+                                                rdfs:range <urn:uuid:aacc06c7-bdfc-434d-b36c-56f965066824> ;
+                                                rdfs:comment "Links a possible effect to a condition that governs its execution or the rows it can affect."@en ;
+                                                rdfs:label "has guard condition"@en .
+
+
+###  urn:uuid:a3617165-bc4d-44b2-91ea-5a075b5c9b42
+<urn:uuid:a3617165-bc4d-44b2-91ea-5a075b5c9b42> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8> ;
+                                                rdfs:range <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> ;
+                                                rdfs:comment "Links an index to a column explicitly included outside its key sequence."@en ;
+                                                rdfs:label "includes non-key column"@en .
+
+
+###  urn:uuid:ad9c9c95-2a25-4aaf-9055-4b5340975d17
+<urn:uuid:ad9c9c95-2a25-4aaf-9055-4b5340975d17> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> ;
+                                                rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+                                                rdfs:comment "Links a write claim to a pinned source span that supports the particular SQL write effect or its written target reference."@en ;
+                                                rdfs:label "has SQL effect evidence"@en .
+
+
+###  urn:uuid:ae66fc78-46cc-49c1-8b87-ddc11b474228
+<urn:uuid:ae66fc78-46cc-49c1-8b87-ddc11b474228> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain [ rdf:type owl:Class ;
+                                                              owl:unionOf ( <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74>
+                                                                            <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72>
+                                                                            <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f>
+                                                                          )
+                                                            ] ;
+                                                rdfs:range <urn:uuid:f972d371-82b9-4e8f-b7a2-e94b979f0fd1> ;
+                                                rdfs:comment "Identifies the written handler designation in the applicable route, registration, or method-specific operation scope."@en ;
+                                                rdfs:label "has HTTP handler reference"@en .
+
+
+###  urn:uuid:b1a09136-0fcc-4bf2-9711-0773a8580487
+<urn:uuid:b1a09136-0fcc-4bf2-9711-0773a8580487> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:f70d50b6-f482-48dd-8e35-45fd9dbd9778> ;
+                                                rdfs:range <urn:uuid:e99d465a-1112-4fad-a410-1aa12f12d52d> ;
+                                                rdfs:comment "Links one statement execution to an output associated with that execution."@en ;
+                                                rdfs:label "has statement result"@en .
+
+
+###  urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226
+<urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+                                                rdfs:range <urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> ;
+                                                rdfs:comment "Identifies the designation of the target as written at the call site."@en ;
+                                                rdfs:label "has call target reference"@en .
+
+
+###  urn:uuid:bba7c3d4-31f8-49d8-9324-95e1741780cf
+<urn:uuid:bba7c3d4-31f8-49d8-9324-95e1741780cf> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> ;
+                                                rdfs:range <urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d> ;
+                                                rdfs:comment "Links a statement definition to a possible database action in a particular source context."@en ;
+                                                rdfs:label "specifies statement effect"@en .
+
+
+###  urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080
+<urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+                                                rdfs:range <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> ;
+                                                rdfs:comment "Identifies the written designation for which this binding was established."@en ;
+                                                rdfs:label "binding has reference"@en .
+
+
+###  urn:uuid:bdf3d21c-1054-43ae-ab4e-913c892d8f63
+<urn:uuid:bdf3d21c-1054-43ae-ab4e-913c892d8f63> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771> ;
+                                                rdfs:range <urn:uuid:e8771d25-2aaf-4603-a30a-16973c652664> ;
+                                                rdfs:comment "Links a schema change to a declaration of the supported resulting schema shape."@en ;
+                                                rdfs:label "declares resulting shape"@en .
+
+
+###  urn:uuid:bf4beaf2-fbd2-4890-ac4f-97a5e76f85d4
+<urn:uuid:bf4beaf2-fbd2-4890-ac4f-97a5e76f85d4> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9> ;
+                                                rdfs:range <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> ;
+                                                rdfs:comment "Links a foreign key to its written reference to the target relation."@en ;
+                                                rdfs:label "has referenced relation reference"@en .
+
+
+###  urn:uuid:bf861a2f-a2b0-4da6-8126-5fb634acb3ce
+<urn:uuid:bf861a2f-a2b0-4da6-8126-5fb634acb3ce> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain [ rdf:type owl:Class ;
+                                                              owl:unionOf ( <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74>
+                                                                            <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72>
+                                                                            <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f>
+                                                                          )
+                                                            ] ;
+                                                rdfs:range <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+                                                rdfs:comment "Identifies a source-supported binding of the designated HTTP handler in the applicable route, registration, or method-specific operation scope."@en ;
+                                                rdfs:label "has HTTP handler binding"@en .
+
+
+###  urn:uuid:c20c68d9-77ac-4ea8-8b9a-25156318889a
+<urn:uuid:c20c68d9-77ac-4ea8-8b9a-25156318889a> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+                                                rdfs:range <urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> ;
+                                                rdfs:comment "Identifies an operation input used to evaluate a guard condition."@en ;
+                                                rdfs:label "checks operation input"@en .
+
+
+###  urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4
+<urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> rdf:type owl:ObjectProperty ;
+                                                rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+                                                rdfs:comment "Identifies a pinned source span used to support a recorded element or relationship occurrence."@en ;
+                                                rdfs:label "has source evidence"@en .
+
+
+###  urn:uuid:ce09b777-8680-4029-9ab0-d2bbc74af97c
+<urn:uuid:ce09b777-8680-4029-9ab0-d2bbc74af97c> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:2ad076e1-70a4-4be3-b2fe-03b727d855ba> ;
+                                                rdfs:range <urn:uuid:2f4aeac6-51c6-4ac9-9036-74646fba6a82> ;
+                                                rdfs:comment "Links a particular database connection to the authorization identity under which it operates in context."@en ;
+                                                rdfs:label "operates under role"@en .
+
+
+###  urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628
+<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+                                                rdfs:range <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+                                                rdfs:comment "Identifies the exact repository revision to which the source span belongs."@en ;
+                                                rdfs:label "is at source revision"@en .
+
+
+###  urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a
+<urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+                                                rdfs:range <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+                                                rdfs:comment "Identifies a supported target binding for the segment's leading call in the selected context."@en ;
+                                                rdfs:label "has selected call binding"@en .
+
+
+###  urn:uuid:d58150d6-5555-4a81-b480-45a7dffea3a5
+<urn:uuid:d58150d6-5555-4a81-b480-45a7dffea3a5> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:b438474a-3351-4529-98b2-3f02ce7ea0a2> ;
+                                                rdfs:range <urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205> ;
+                                                rdfs:comment "Identifies the database affected by one migration application occurrence."@en ;
+                                                rdfs:label "applies to database"@en .
+
+
+###  urn:uuid:d74c7bf1-7a89-47cb-b49f-e9189d8c9e43
+<urn:uuid:d74c7bf1-7a89-47cb-b49f-e9189d8c9e43> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ;
+                                                rdfs:range <urn:uuid:eb3bb806-4c85-47c9-bd0b-fd990b869b27> ;
+                                                rdfs:comment "Links a registration to the applicable source-defined mounting context."@en ;
+                                                rdfs:label "has mount context"@en .
+
+
+###  urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3
+<urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ;
+                                                rdfs:range <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+                                                rdfs:comment "Links a route registration to a method-specific operation whose dispatch match is supported in that context."@en ;
+                                                rdfs:label "exposes HTTP operation"@en .
+
+
+###  urn:uuid:e352d76b-4be5-4f4a-9de2-b3092031e7d8
+<urn:uuid:e352d76b-4be5-4f4a-9de2-b3092031e7d8> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71> ;
+                                                rdfs:range <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> ;
+                                                rdfs:comment "Links settings to the written expression that selects a destination."@en ;
+                                                rdfs:label "has connection target reference"@en .
+
+
+###  urn:uuid:e516e953-6a56-4304-a504-6713ecbb4ea8
+<urn:uuid:e516e953-6a56-4304-a504-6713ecbb4ea8> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb> ;
+                                                rdfs:range <urn:uuid:d551bbb9-63a2-47da-9a3f-fc029d36895b> ;
+                                                rdfs:comment "Links a client to the adapter it uses to reach the engine."@en ;
+                                                rdfs:label "uses database driver"@en .
+
+
+###  urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898
+<urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264> ;
+                                                rdfs:range <urn:uuid:772efc5c-a15c-46fb-a210-b0bf272d6211> ;
+                                                rdfs:comment "Links a table to a constraint declared for that table."@en ;
+                                                rdfs:label "has integrity constraint"@en .
+
+
+###  urn:uuid:ea3b7944-0f1d-4ee0-9d30-f29b6fe85d5b
+<urn:uuid:ea3b7944-0f1d-4ee0-9d30-f29b6fe85d5b> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3> ;
+                                                rdfs:range <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> ;
+                                                rdfs:comment "Links a direct column key term to the column it names."@en ;
+                                                rdfs:label "keys on column"@en .
+
+
+###  urn:uuid:ed91dff3-54f1-4bf7-8234-2ae70702b61b
+<urn:uuid:ed91dff3-54f1-4bf7-8234-2ae70702b61b> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:f70d50b6-f482-48dd-8e35-45fd9dbd9778> ;
+                                                rdfs:range <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> ;
+                                                rdfs:comment "Identifies the statement definition used by one execution occurrence."@en ;
+                                                rdfs:label "executes statement definition"@en .
+
+
+###  urn:uuid:f24df669-589e-47f0-82ce-bc7a31f75bb2
+<urn:uuid:f24df669-589e-47f0-82ce-bc7a31f75bb2> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:f70d50b6-f482-48dd-8e35-45fd9dbd9778> ;
+                                                rdfs:range <urn:uuid:1126abc9-0fdf-4b4f-acdb-33ac34621369> ;
+                                                rdfs:comment "Links one statement execution to the database transaction in which it takes part."@en ;
+                                                rdfs:label "executes within transaction"@en .
+
+
+###  urn:uuid:f29da618-bbea-4236-9f5a-b8a4e12ae0d9
+<urn:uuid:f29da618-bbea-4236-9f5a-b8a4e12ae0d9> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:fb6f18a9-c6c8-427c-9993-bd7c68b2ac31> ;
+                                                rdfs:range [ rdf:type owl:Class ;
+                                                             owl:unionOf ( <urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5>
+                                                                           <urn:uuid:95813c3a-7092-48ea-9547-35b2fb7b8d20>
+                                                                           <urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205>
+                                                                         )
+                                                           ] ;
+                                                rdfs:comment "Links a grant to the database resource it covers."@en ;
+                                                rdfs:label "grant applies to"@en .
+
+
+###  urn:uuid:f6f3bfe7-add8-4a47-9ffd-fecf41b87795
+<urn:uuid:f6f3bfe7-add8-4a47-9ffd-fecf41b87795> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:78d33b2e-5ebe-4052-a167-a294d14abee3> ;
+                                                rdfs:range <urn:uuid:c49091d0-b54e-4d8b-ad26-493780ad6d47> ;
+                                                rdfs:comment "Links a trigger to the named relation on which its event is declared."@en ;
+                                                rdfs:label "trigger watches relation"@en .
+
+
+###  urn:uuid:fa0b7329-8da3-4e12-9a40-0988597689cf
+<urn:uuid:fa0b7329-8da3-4e12-9a40-0988597689cf> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+                                                rdfs:range <urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48> ;
+                                                rdfs:comment "Identifies the first source-supported entry into the relevant data access on the selected behavior path, attached at the segment where it occurs."@en ;
+                                                rdfs:label "has data-access handoff"@en .
+
+
+###  urn:uuid:fcaff40e-c926-4550-9e97-f4a40ee5fcf9
+<urn:uuid:fcaff40e-c926-4550-9e97-f4a40ee5fcf9> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> ;
+                                                rdfs:range <urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48> ;
+                                                rdfs:comment "Links a write claim to the data-access handoff on the selected backend path that supports reaching the write."@en ;
+                                                rdfs:label "has backend handoff"@en .
+
+
+###  urn:uuid:ff794d43-18ed-43c2-bd6f-edc6086d05d2
+<urn:uuid:ff794d43-18ed-43c2-bd6f-edc6086d05d2> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:c49091d0-b54e-4d8b-ad26-493780ad6d47> ;
+                                                rdfs:range <urn:uuid:144d1750-3a4b-4f51-a83f-48f1fb392c69> ;
+                                                rdfs:comment "Links a named relation to a row that belongs to it."@en ;
+                                                rdfs:label "has row"@en .
+
+
+###  urn:uuid:fff74047-3408-40de-885c-91a3835bb4e5
+<urn:uuid:fff74047-3408-40de-885c-91a3835bb4e5> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> ;
+                                                rdfs:range <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> ;
+                                                rdfs:comment "Links a local foreign key column occurrence to the written remote column occurrence paired with it."@en ;
+                                                rdfs:label "names counterpart column"@en .
+
+
+###  urn:uuid:0d0deaa5-c90b-4e4c-b74d-46d12349bd10
+<urn:uuid:0d0deaa5-c90b-4e4c-b74d-46d12349bd10> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71> ;
+                                                rdfs:range <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> ;
+                                                rdfs:comment "Links settings to the written expression that selects the intended database role."@en ;
+                                                rdfs:label "has configured role reference"@en .
+
+
+###  urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c
+<urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+                                                rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+                                                rdfs:comment "Identifies the callable in whose source body a call site occurs."@en ;
+                                                rdfs:label "has call site caller"@en .
+
+
+###  urn:uuid:07d87c6d-24df-4154-9be6-c7675b49527e
+<urn:uuid:07d87c6d-24df-4154-9be6-c7675b49527e> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d> ;
+                                                rdfs:range <urn:uuid:6a69200f-8d00-4f8e-a7ff-c5763ab1de1c> ;
+                                                rdfs:comment "Links a possible effect to the source-described transaction context that governs its execution."@en ;
+                                                rdfs:label "within declared transaction scope"@en .
+
+
+###  urn:uuid:1ce03c3b-df9b-4aca-b862-17cc9a0bc057
+<urn:uuid:1ce03c3b-df9b-4aca-b862-17cc9a0bc057> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain [ rdf:type owl:Class ;
+                                                              owl:unionOf ( <urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d>
+                                                                            <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771>
+                                                                          )
+                                                            ] ;
+                                                rdfs:range <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> ;
+                                                rdfs:comment "Links a source-described effect or change to the expression that identifies its intended target."@en ;
+                                                rdfs:label "has action target reference"@en .
+
+
+###  urn:uuid:1ebbc6c5-2ae6-4bc9-b10b-2054c5bf22ca
+<urn:uuid:1ebbc6c5-2ae6-4bc9-b10b-2054c5bf22ca> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb> ;
+                                                rdfs:range <urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71> ;
+                                                rdfs:comment "Links a client to the settings it uses to obtain connections."@en ;
+                                                rdfs:label "uses connection configuration"@en .
+
+
+###  urn:uuid:1f10a2bd-a18b-4d98-ae2a-8baedf908b82
+<urn:uuid:1f10a2bd-a18b-4d98-ae2a-8baedf908b82> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:b438474a-3351-4529-98b2-3f02ce7ea0a2> ;
+                                                rdfs:range <urn:uuid:d660a36b-a021-4e6b-a76f-f890feca6837> ;
+                                                rdfs:comment "Identifies the migration definition used in one migration application occurrence."@en ;
+                                                rdfs:label "applies migration definition"@en .
+
+
+###  urn:uuid:1fc4cb0e-2efc-41d1-b209-0a6d65e87d65
+<urn:uuid:1fc4cb0e-2efc-41d1-b209-0a6d65e87d65> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771> ;
+                                                rdfs:range <urn:uuid:e8771d25-2aaf-4603-a30a-16973c652664> ;
+                                                rdfs:comment "Links a schema change to a declaration of the supported prior schema shape."@en ;
+                                                rdfs:label "declares prior shape"@en .
+
+
+###  urn:uuid:10aac0d0-be6b-48e1-835d-ce0c29b0c707
+<urn:uuid:10aac0d0-be6b-48e1-835d-ce0c29b0c707> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> ;
+                                                rdfs:range <urn:uuid:96e4cd85-bab5-452c-a4f2-0dd2a5e1788e> ;
+                                                rdfs:comment "Links a column to its declared SQL type as interpreted by the engine."@en ;
+                                                rdfs:label "has SQL type"@en .
+
+
+###  urn:uuid:1116224e-4f34-4fd6-8727-0859740748fd
+<urn:uuid:1116224e-4f34-4fd6-8727-0859740748fd> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain [ rdf:type owl:Class ;
+                                                              owl:unionOf ( <urn:uuid:d551bbb9-63a2-47da-9a3f-fc029d36895b>
+                                                                            <urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb>
+                                                                          )
+                                                            ] ;
+                                                rdfs:range <urn:uuid:bb7aa16c-0ed4-4f4b-bb12-1b20f105cb59> ;
+                                                rdfs:comment "Links a database client or driver to the pool it uses."@en ;
+                                                rdfs:label "uses connection pool"@en .
+
+
+###  urn:uuid:14364027-8b49-4b21-b860-33d9c3d288c0
+<urn:uuid:14364027-8b49-4b21-b860-33d9c3d288c0> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+                                                rdfs:range <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+                                                rdfs:comment "Links an HTTP operation to the entry segment of a selected source-supported behavior path."@en ;
+                                                rdfs:label "has behavior path"@en .
+
+
+###  urn:uuid:18caab7f-b00f-4050-ad35-959641eab4e7
+<urn:uuid:18caab7f-b00f-4050-ad35-959641eab4e7> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:518443a1-61d6-4d7a-bcb8-d356baea8788> ;
+                                                rdfs:range <urn:uuid:d660a36b-a021-4e6b-a76f-f890feca6837> ;
+                                                rdfs:comment "Links a migration runner to a definition it is configured to apply."@en ;
+                                                rdfs:label "selects migration definition"@en .
+
+
+###  urn:uuid:2f5705b1-d1d3-4e7c-bf50-ce73088612f7
+<urn:uuid:2f5705b1-d1d3-4e7c-bf50-ce73088612f7> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9> ;
+                                                rdfs:range <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> ;
+                                                rdfs:comment "Links a foreign key to a written local column occurrence that identifies one pairing position."@en ;
+                                                rdfs:label "has referencing column reference"@en .
+
+
+###  urn:uuid:3e3c031b-c7a7-4989-9544-5a5aba5d4353
+<urn:uuid:3e3c031b-c7a7-4989-9544-5a5aba5d4353> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:fb6f18a9-c6c8-427c-9993-bd7c68b2ac31> ;
+                                                rdfs:range <urn:uuid:4ee6fa39-a5e6-4d3d-a334-8de7f197ebbc> ;
+                                                rdfs:comment "Links a grant occurrence to the permission it assigns."@en ;
+                                                rdfs:label "grants privilege"@en .
+
+
+###  urn:uuid:3f260b14-a43d-44e0-bea6-5e78dbd799cc
+<urn:uuid:3f260b14-a43d-44e0-bea6-5e78dbd799cc> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:78d33b2e-5ebe-4052-a167-a294d14abee3> ;
+                                                rdfs:range <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> ;
+                                                rdfs:comment "Links a trigger to a statement its implementation can execute."@en ;
+                                                rdfs:label "trigger invokes statement"@en .
+
+
+###  urn:uuid:35f38f18-beec-487d-9bd5-b0c9190371d1
+<urn:uuid:35f38f18-beec-487d-9bd5-b0c9190371d1> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:fb6f18a9-c6c8-427c-9993-bd7c68b2ac31> ;
+                                                rdfs:range <urn:uuid:2f4aeac6-51c6-4ac9-9036-74646fba6a82> ;
+                                                rdfs:comment "Links a grant occurrence to its intended grantee."@en ;
+                                                rdfs:label "granted to role"@en .
+
+
+###  urn:uuid:35502657-259e-4782-b7f4-c4b6aec8ee16
+<urn:uuid:35502657-259e-4782-b7f4-c4b6aec8ee16> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+                                                rdfs:range <urn:uuid:a645cc37-c14a-4f56-b814-c21e3b8dd96c> ;
+                                                rdfs:comment "Identifies a response declared for the HTTP operation by an interface description or an implementation path."@en ;
+                                                rdfs:label "declares HTTP response"@en .
+
+
+###  urn:uuid:4cb286d7-0da6-410c-9535-4d86830e79da
+<urn:uuid:4cb286d7-0da6-410c-9535-4d86830e79da> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain [ rdf:type owl:Class ;
+                                                              owl:unionOf ( <urn:uuid:95813c3a-7092-48ea-9547-35b2fb7b8d20>
+                                                                            <urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205>
+                                                                          )
+                                                            ] ;
+                                                rdfs:range <urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5> ;
+                                                rdfs:comment "Places a schema object in its immediate database or namespace scope."@en ;
+                                                rdfs:label "contains schema object"@en .
+
+
+###  urn:uuid:41d975a0-8a48-48e4-a652-047f4e8b508d
+<urn:uuid:41d975a0-8a48-48e4-a652-047f4e8b508d> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain [ rdf:type owl:Class ;
+                                                              owl:unionOf ( <urn:uuid:1c0b16db-c92b-4136-b690-27bdb6e9fa4e>
+                                                                            <urn:uuid:4bbe34f4-98f2-46c3-a2dc-be2301ae8677>
+                                                                          )
+                                                            ] ;
+                                                rdfs:range <urn:uuid:0d082704-d649-4d18-a2f5-fddd1272fd11> ;
+                                                rdfs:comment "Links a data access facility to the object–relational mapper it uses."@en ;
+                                                rdfs:label "uses ORM"@en .
+
+
+###  urn:uuid:43101ddb-1eb4-4725-92eb-b08f0323d6f7
+<urn:uuid:43101ddb-1eb4-4725-92eb-b08f0323d6f7> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain [ rdf:type owl:Class ;
+                                                              owl:unionOf ( <urn:uuid:0d082704-d649-4d18-a2f5-fddd1272fd11>
+                                                                            <urn:uuid:1c0b16db-c92b-4136-b690-27bdb6e9fa4e>
+                                                                            <urn:uuid:4bbe34f4-98f2-46c3-a2dc-be2301ae8677>
+                                                                            <urn:uuid:518443a1-61d6-4d7a-bcb8-d356baea8788>
+                                                                          )
+                                                            ] ;
+                                                rdfs:range <urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb> ;
+                                                rdfs:comment "Links a database-facing component to the client it uses to access the database."@en ;
+                                                rdfs:label "uses database client"@en .
+
+
+###  urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1
+<urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:c49091d0-b54e-4d8b-ad26-493780ad6d47> ;
+                                                rdfs:range <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> ;
+                                                rdfs:comment "Links a named relation to one of its columns."@en ;
+                                                rdfs:label "has column"@en .
+
+
+###  urn:uuid:4711fc2f-22c6-42d1-8196-132add20f47c
+<urn:uuid:4711fc2f-22c6-42d1-8196-132add20f47c> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ;
+                                                rdfs:range <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f> ;
+                                                rdfs:comment "Identifies the route declaration bound by a registration."@en ;
+                                                rdfs:label "registers route"@en .
+
+
+###  urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b
+<urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ;
+                                                rdfs:range <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ;
+                                                rdfs:comment "Links the application to a source-supported registration in its dispatch configuration."@en ;
+                                                rdfs:label "has route registration"@en .
+
+
+###  urn:uuid:5bd06805-e687-4790-b12f-f48a73a2c684
+<urn:uuid:5bd06805-e687-4790-b12f-f48a73a2c684> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+                                                rdfs:range <urn:uuid:36b3b89a-d0f7-499c-94f6-bb576f0dd22a> ;
+                                                rdfs:comment "Identifies an input that source describes for an HTTP operation."@en ;
+                                                rdfs:label "has HTTP request input"@en .
+
+
+###  urn:uuid:5bea1f06-8ccc-4355-be6f-a5e29ccc37e1
+<urn:uuid:5bea1f06-8ccc-4355-be6f-a5e29ccc37e1> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:772efc5c-a15c-46fb-a210-b0bf272d6211> ;
+                                                rdfs:range <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> ;
+                                                rdfs:comment "Identifies a column on the constrained side of a declared integrity rule."@en ;
+                                                rdfs:label "constrains column"@en .
+
+
+###  urn:uuid:5c8d34e2-f1d0-4e63-9c86-9a2339d9cc5d
+<urn:uuid:5c8d34e2-f1d0-4e63-9c86-9a2339d9cc5d> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205> ;
+                                                rdfs:range <urn:uuid:8deeab14-b639-4cf5-a914-99e01f9dc126> ;
+                                                rdfs:comment "Links a database to the engine that implements its SQL behavior."@en ;
+                                                rdfs:label "uses SQL engine"@en .
+
+
+###  urn:uuid:5cb948dd-d0aa-48a1-958d-ccea6e05a11e
+<urn:uuid:5cb948dd-d0aa-48a1-958d-ccea6e05a11e> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> ;
+                                                rdfs:range <urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d> ;
+                                                rdfs:comment "Links a write claim to the directly targeted SQL write effect reached from its selected handoff in the checked context."@en ;
+                                                rdfs:label "has SQL write effect"@en .
+
+
+###  urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5
+<urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+                                                rdfs:range <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+                                                rdfs:comment "Links a selected behavior path segment to its immediate source-supported continuation for that trace."@en ;
+                                                rdfs:label "continues with behavior path"@en .
+
+
+###  urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24
+<urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+                                                rdfs:range <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+                                                rdfs:comment "Identifies a guard predicate whose false result is required for the selected path segment under the supported conditions."@en ;
+                                                rdfs:label "requires guard false"@en .
+
+
+###  urn:uuid:6d84be68-355f-4166-918a-6903f2c9e92d
+<urn:uuid:6d84be68-355f-4166-918a-6903f2c9e92d> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> ;
+                                                rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+                                                rdfs:comment "Links a write claim to a pinned source span that supports resolving its written target reference to a particular table in the applicable database scope."@en ;
+                                                rdfs:label "has table-binding evidence"@en .
+
+
+###  urn:uuid:622bca3a-6e2f-4a62-9f7d-990386fbf022
+<urn:uuid:622bca3a-6e2f-4a62-9f7d-990386fbf022> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24> ;
+                                                rdfs:range <urn:uuid:90074691-07cd-49a4-b0e8-b6ccafff0a89> ;
+                                                rdfs:comment "Links a logical destination to the server through which it accesses the database."@en ;
+                                                rdfs:label "uses database server"@en .
+
+
+###  urn:uuid:62239d39-5b15-43bb-81bd-419856474172
+<urn:uuid:62239d39-5b15-43bb-81bd-419856474172> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:bb7aa16c-0ed4-4f4b-bb12-1b20f105cb59> ;
+                                                rdfs:range <urn:uuid:2ad076e1-70a4-4be3-b2fe-03b727d855ba> ;
+                                                rdfs:comment "Links a pool to a session or handle it manages."@en ;
+                                                rdfs:label "manages connection"@en .
+
+
+###  urn:uuid:63bc1f88-7593-4b98-9c0e-d5d99da9804c
+<urn:uuid:63bc1f88-7593-4b98-9c0e-d5d99da9804c> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8> ;
+                                                rdfs:range <urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3> ;
+                                                rdfs:comment "Links an index to one term in its declared key sequence."@en ;
+                                                rdfs:label "has index key term"@en .
+
+
+###  urn:uuid:7a94b0a7-b530-45d6-90ce-9080cffbe859
+<urn:uuid:7a94b0a7-b530-45d6-90ce-9080cffbe859> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:2ad076e1-70a4-4be3-b2fe-03b727d855ba> ;
+                                                rdfs:range <urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24> ;
+                                                rdfs:comment "Links a particular database connection to the destination it uses."@en ;
+                                                rdfs:label "connects to target"@en .
+
+
+###  urn:uuid:7e4d5a92-6708-4b79-8158-a2a36ac1f571
+<urn:uuid:7e4d5a92-6708-4b79-8158-a2a36ac1f571> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:90074691-07cd-49a4-b0e8-b6ccafff0a89> ;
+                                                rdfs:range <urn:uuid:8deeab14-b639-4cf5-a914-99e01f9dc126> ;
+                                                rdfs:comment "Links a database server to the engine it runs."@en ;
+                                                rdfs:label "runs SQL engine"@en .
+
+
+###  urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328
+<urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+                                                rdfs:range <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+                                                rdfs:comment "Identifies a guard predicate whose true result is required for the selected path segment under the supported conditions."@en ;
+                                                rdfs:label "requires guard true"@en .
+
+
+###  urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf
+<urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> ;
+                                                rdfs:range [ rdf:type owl:Class ;
+                                                             owl:unionOf ( <urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24>
+                                                                           <urn:uuid:2f4aeac6-51c6-4ac9-9036-74646fba6a82>
+                                                                           <urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5>
+                                                                           <urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205>
+                                                                         )
+                                                           ] ;
+                                                rdfs:comment "Links a written target occurrence to the independently identified resource it denotes in context."@en ;
+                                                rdfs:label "resolves to"@en .
+
+
+###  urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9
+<urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+                                                rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+                                                rdfs:comment "Identifies the callable containing the source actions described by a behavior path segment."@en ;
+                                                rdfs:label "is in callable"@en .
+
+
+###  urn:uuid:8f89be24-3036-425f-aa9f-d7de26a4966e
+<urn:uuid:8f89be24-3036-425f-aa9f-d7de26a4966e> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> ;
+                                                rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+                                                rdfs:comment "Links a write claim to a pinned source span that supports its selected path and the applicable implementation binding toward the statement."@en ;
+                                                rdfs:label "has write-path evidence"@en .
+
+
+###  urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f
+<urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+                                                rdfs:range <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+                                                rdfs:comment "Identifies the first relevant call site within the selected behavior path segment."@en ;
+                                                rdfs:label "has leading call site"@en .
+
+
+###  urn:uuid:8090154b-8d31-4c53-a82f-0af050ff77fe
+<urn:uuid:8090154b-8d31-4c53-a82f-0af050ff77fe> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24> ;
+                                                rdfs:range <urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205> ;
+                                                rdfs:comment "Links a logical destination to the database it selects."@en ;
+                                                rdfs:label "selects database"@en .
+
+
+###  urn:uuid:81688821-4dc7-48f4-9d5c-34706fb22263
+<urn:uuid:81688821-4dc7-48f4-9d5c-34706fb22263> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+                                                rdfs:range <urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b> ;
+                                                rdfs:comment "Identifies the source-declared outcome reachable along the selected behavior path segment under its applicable conditions."@en ;
+                                                rdfs:label "reaches declared outcome"@en .
+
+
+###  urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000
+<urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+                                                rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+                                                rdfs:comment "Identifies the callable supported by this binding at its recorded resolution level."@en ;
+                                                rdfs:label "binding has callable"@en .
+
+
+###  urn:uuid:8509c0f7-cddd-4beb-9e04-22eb7ad4b370
+<urn:uuid:8509c0f7-cddd-4beb-9e04-22eb7ad4b370> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8> ;
+                                                rdfs:range <urn:uuid:c49091d0-b54e-4d8b-ad26-493780ad6d47> ;
+                                                rdfs:comment "Links an index to the named relation for which it provides an access path."@en ;
+                                                rdfs:label "indexes relation"@en .
+
+
+###  urn:uuid:86273b2b-9737-4239-a4cc-1b4a50c38cbe
+<urn:uuid:86273b2b-9737-4239-a4cc-1b4a50c38cbe> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:e8771d25-2aaf-4603-a30a-16973c652664> ;
+                                                rdfs:range <urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5> ;
+                                                rdfs:comment "Links a schema declaration to the object it describes."@en ;
+                                                rdfs:label "defines schema object"@en .
+
+
+###  urn:uuid:9ad8d30e-0c76-4e3a-93a8-4566579aa18d
+<urn:uuid:9ad8d30e-0c76-4e3a-93a8-4566579aa18d> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> ;
+                                                rdfs:range <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> ;
+                                                rdfs:comment "Links a local foreign key column occurrence to its resolved referenced column."@en ;
+                                                rdfs:label "has resolved counterpart column"@en .
+
+
+###  urn:uuid:9b0add5e-39f2-4604-9409-823fa0ae53c1
+<urn:uuid:9b0add5e-39f2-4604-9409-823fa0ae53c1> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> ;
+                                                rdfs:range <urn:uuid:6dac94a9-85d4-4be3-8fae-3ca2a6559512> ;
+                                                rdfs:comment "Links a statement definition to the form of the result it declares."@en ;
+                                                rdfs:label "declares result shape"@en .
+
+
+###  urn:uuid:95a96324-dadc-4c14-adc6-5fe22275a5a5
+<urn:uuid:95a96324-dadc-4c14-adc6-5fe22275a5a5> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:e99d465a-1112-4fad-a410-1aa12f12d52d> ;
+                                                rdfs:range <urn:uuid:144d1750-3a4b-4f51-a83f-48f1fb392c69> ;
+                                                rdfs:comment "Links a statement result to a row it returns."@en ;
+                                                rdfs:label "result contains row"@en .
+
+
+###  urn:uuid:96ecfd61-d82c-4cd7-b084-23df0c9e50b8
+<urn:uuid:96ecfd61-d82c-4cd7-b084-23df0c9e50b8> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48> ;
+                                                rdfs:range <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+                                                rdfs:comment "Identifies the implementation binding that supports the data-access handoff at the selected call site."@en ;
+                                                rdfs:label "handoff uses binding"@en .
+
+
+###  urn:uuid:96672eb9-873f-4870-b6cc-adf22a74f5d3
+<urn:uuid:96672eb9-873f-4870-b6cc-adf22a74f5d3> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:d660a36b-a021-4e6b-a76f-f890feca6837> ;
+                                                rdfs:range <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771> ;
+                                                rdfs:comment "Links a migration definition to one schema change it specifies."@en ;
+                                                rdfs:label "specifies schema change"@en .
+
+
+###  urn:uuid:975f40cb-3360-4fe9-9100-a60735e2a6d9
+<urn:uuid:975f40cb-3360-4fe9-9100-a60735e2a6d9> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:1c0b16db-c92b-4136-b690-27bdb6e9fa4e> ;
+                                                rdfs:range <urn:uuid:4bbe34f4-98f2-46c3-a2dc-be2301ae8677> ;
+                                                rdfs:comment "Locates a repository within the database-facing architecture of an application."@en ;
+                                                rdfs:label "has repository"@en .
+
+
+###  urn:uuid:99867c4f-4b4c-4962-a9a6-d9f0b09a1fc9
+<urn:uuid:99867c4f-4b4c-4962-a9a6-d9f0b09a1fc9> rdf:type owl:ObjectProperty ;
+                                                rdfs:domain <urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205> ;
+                                                rdfs:range <urn:uuid:95813c3a-7092-48ea-9547-35b2fb7b8d20> ;
+                                                rdfs:comment "Places a namespace inside its database."@en ;
+                                                rdfs:label "contains schema namespace"@en .
+
+
+#################################################################
+#    Data properties
+#################################################################
+
+###  urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198
+<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+                                                rdfs:comment "Repository identifier that scopes the checked revision."@en ;
+                                                rdfs:label "has repository identifier"@en .
+
+
+###  urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f
+<urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> ;
+                                                rdfs:comment "Records the written name or expression that selects a target."@en ;
+                                                rdfs:label "written target expression"@en .
+
+
+###  urn:uuid:c3c01d2a-6491-43ff-91b1-6cff580a6677
+<urn:uuid:c3c01d2a-6491-43ff-91b1-6cff580a6677> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:e99d465a-1112-4fad-a410-1aa12f12d52d> ;
+                                                rdfs:comment "Records a reported count of rows affected in a statement execution."@en ;
+                                                rdfs:label "affected row count"@en .
+
+
+###  urn:uuid:c525bdbe-5235-4bba-a171-c54bfac3cd30
+<urn:uuid:c525bdbe-5235-4bba-a171-c54bfac3cd30> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain [ rdf:type owl:Class ;
+                                                              owl:unionOf ( <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb>
+                                                                            <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74>
+                                                                            <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72>
+                                                                            <urn:uuid:eb3bb806-4c85-47c9-bd0b-fd990b869b27>
+                                                                            <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f>
+                                                                            <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7>
+                                                                          )
+                                                            ] ;
+                                                rdfs:comment "Source-analysis detail that identifies a relevant unresolved part of the routing or target evidence."@en ;
+                                                rdfs:label "has unresolved detail"@en .
+
+
+###  urn:uuid:d2f77934-2e73-4dbb-bcf7-aa73da437c2b
+<urn:uuid:d2f77934-2e73-4dbb-bcf7-aa73da437c2b> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3> ;
+                                                rdfs:comment "Records a computed expression used as an index key."@en ;
+                                                rdfs:label "index key expression"@en .
+
+
+###  urn:uuid:d711b374-9d58-4b3e-9135-069736606e15
+<urn:uuid:d711b374-9d58-4b3e-9135-069736606e15> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:eb3bb806-4c85-47c9-bd0b-fd990b869b27> ;
+                                                rdfs:comment "Effective prefix supported by the applicable mounting context."@en ;
+                                                rdfs:label "has mount prefix"@en .
+
+
+###  urn:uuid:d992bea6-1c0c-454b-b65d-31b670e6da51
+<urn:uuid:d992bea6-1c0c-454b-b65d-31b670e6da51> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:36b3b89a-d0f7-499c-94f6-bb576f0dd22a> ;
+                                                rdfs:comment "Part of the HTTP request that supplies the input."@en ;
+                                                rdfs:label "has HTTP input location"@en .
+
+
+###  urn:uuid:db0cb49d-0786-478b-beba-6b1393f3312b
+<urn:uuid:db0cb49d-0786-478b-beba-6b1393f3312b> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71> ;
+                                                rdfs:comment "Records the type of connection acquisition selected by source in context."@en ;
+                                                rdfs:label "declared access mode"@en .
+
+
+###  urn:uuid:df381c0d-f54f-4583-8a9f-dda709a873d5
+<urn:uuid:df381c0d-f54f-4583-8a9f-dda709a873d5> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:78d33b2e-5ebe-4052-a167-a294d14abee3> ;
+                                                rdfs:comment "Records the event and timing specified in the trigger declaration."@en ;
+                                                rdfs:label "trigger event"@en .
+
+
+###  urn:uuid:e6f39821-40e6-4d62-a2be-8d5bb6b2fffc
+<urn:uuid:e6f39821-40e6-4d62-a2be-8d5bb6b2fffc> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:4ee6fa39-a5e6-4d3d-a334-8de7f197ebbc> ;
+                                                rdfs:comment "Records the database operation category permitted by the privilege."@en ;
+                                                rdfs:label "privilege kind"@en .
+
+
+###  urn:uuid:f53cc182-26c7-4382-a21c-4cccdc1865f9
+<urn:uuid:f53cc182-26c7-4382-a21c-4cccdc1865f9> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9> ;
+                                                rdfs:comment "Records the action declared for a referenced change and its event."@en ;
+                                                rdfs:label "declared referential action"@en .
+
+
+###  urn:uuid:f5d6b840-62ec-44a3-8c3c-41659d9f7714
+<urn:uuid:f5d6b840-62ec-44a3-8c3c-41659d9f7714> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> ;
+                                                rdfs:comment "Source-supported name of the operation input in its applicable context."@en ;
+                                                rdfs:label "has input name"@en .
+
+
+###  urn:uuid:fa0c9060-da75-4628-8100-7df596839de4
+<urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+                                                rdfs:comment "Predicate expression or declaration supported by the guard source."@en ;
+                                                rdfs:label "has guard expression"@en .
+
+
+###  urn:uuid:0d9c58c1-63f8-4de3-8966-5ab0e3c6e91e
+<urn:uuid:0d9c58c1-63f8-4de3-8966-5ab0e3c6e91e> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:aacc06c7-bdfc-434d-b36c-56f965066824> ;
+                                                rdfs:comment "Records which part of an effect a guard controls."@en ;
+                                                rdfs:label "guard role"@en .
+
+
+###  urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4
+<urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+                                                rdfs:comment "Level of resolution supported for the binding's callable target."@en ;
+                                                rdfs:label "has binding level"@en .
+
+
+###  urn:uuid:1add65cd-032f-4a16-8ddd-7bb9d0577735
+<urn:uuid:1add65cd-032f-4a16-8ddd-7bb9d0577735> rdf:type owl:DatatypeProperty ;
+                                                rdfs:comment "Records a name established by a declaration in a particular context."@en ;
+                                                rdfs:label "declared name"@en .
+
+
+###  urn:uuid:1daa3a79-0120-4104-bd49-6846ca91b0dc
+<urn:uuid:1daa3a79-0120-4104-bd49-6846ca91b0dc> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f> ;
+                                                rdfs:comment "HTTP method explicitly supplied by the local route declaration."@en ;
+                                                rdfs:label "declares HTTP method"@en .
+
+
+###  urn:uuid:198676f7-bab3-499d-9b1b-a03097d3cb5e
+<urn:uuid:198676f7-bab3-499d-9b1b-a03097d3cb5e> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f> ;
+                                                rdfs:comment "Local path or path pattern supplied by the route declaration."@en ;
+                                                rdfs:label "has route fragment"@en .
+
+
+###  urn:uuid:2ae64a8f-04c1-48e4-9aa2-4ca3e758f9dc
+<urn:uuid:2ae64a8f-04c1-48e4-9aa2-4ca3e758f9dc> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain [ rdf:type owl:Class ;
+                                                              owl:unionOf ( <urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d>
+                                                                            <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771>
+                                                                          )
+                                                            ] ;
+                                                rdfs:comment "Records the kind of database effect or schema change specified in source."@en ;
+                                                rdfs:label "action kind"@en .
+
+
+###  urn:uuid:2b9e6a1c-1a50-4551-a5ff-ccecbf019839
+<urn:uuid:2b9e6a1c-1a50-4551-a5ff-ccecbf019839> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:6dac94a9-85d4-4be3-8fae-3ca2a6559512> ;
+                                                rdfs:comment "Records the declared fields or form of a result in source."@en ;
+                                                rdfs:label "declared result description"@en .
+
+
+###  urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a
+<urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+                                                rdfs:comment "Starting source line of the cited span."@en ;
+                                                rdfs:label "has start line"@en .
+
+
+###  urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832
+<urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+                                                rdfs:comment "Path in the source revision for the cited span."@en ;
+                                                rdfs:label "has source path"@en .
+
+
+###  urn:uuid:386b7792-45c7-441c-8887-cf9471d53909
+<urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+                                                rdfs:comment "Ending source line of the cited span."@en ;
+                                                rdfs:label "has end line"@en .
+
+
+###  urn:uuid:5da9bb88-6b98-49a6-b2b6-f4e4f75a7f41
+<urn:uuid:5da9bb88-6b98-49a6-b2b6-f4e4f75a7f41> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> ;
+                                                rdfs:comment "Records whether the SQL declaration permits NULL for the column."@en ;
+                                                rdfs:label "declared nullability"@en .
+
+
+###  urn:uuid:5e060e7f-8e53-4253-b775-25a77f412b8f
+<urn:uuid:5e060e7f-8e53-4253-b775-25a77f412b8f> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771> ;
+                                                rdfs:comment "Records the name a schema change identifies on the prior side of a supported change."@en ;
+                                                rdfs:label "prior object name"@en .
+
+
+###  urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7
+<urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+                                                rdfs:comment "Source-supported display name of the callable where available."@en ;
+                                                rdfs:label "has callable name"@en .
+
+
+###  urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff
+<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+                                                rdfs:comment "Immutable repository revision identifier used for the evidence."@en ;
+                                                rdfs:label "has revision identifier"@en .
+
+
+###  urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a
+<urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> ;
+                                                rdfs:comment "Target designation as written in the applicable source occurrence."@en ;
+                                                rdfs:label "has written reference text"@en .
+
+
+###  urn:uuid:74383712-757b-449d-bf69-2233615c48e0
+<urn:uuid:74383712-757b-449d-bf69-2233615c48e0> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:a645cc37-c14a-4f56-b814-c21e3b8dd96c> ;
+                                                rdfs:comment "Status code established by the source declaration for this HTTP outcome."@en ;
+                                                rdfs:label "has HTTP status code"@en .
+
+
+###  urn:uuid:751c9307-38ca-460b-b749-20164c7342f0
+<urn:uuid:751c9307-38ca-460b-b749-20164c7342f0> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> ;
+                                                rdfs:comment "Records the declared expression used when the SQL default applies."@en ;
+                                                rdfs:label "column default expression"@en .
+
+
+###  urn:uuid:842eb361-a407-41de-b0a8-f0040990954c
+<urn:uuid:842eb361-a407-41de-b0a8-f0040990954c> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771> ;
+                                                rdfs:comment "Records the name a schema change identifies on the resulting side of a supported change."@en ;
+                                                rdfs:label "resulting object name"@en .
+
+
+###  urn:uuid:8783c8ff-d30d-43ba-ae04-10c5ea44d6c8
+<urn:uuid:8783c8ff-d30d-43ba-ae04-10c5ea44d6c8> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain [ rdf:type owl:Class ;
+                                                              owl:unionOf ( <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a>
+                                                                            <urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3>
+                                                                          )
+                                                            ] ;
+                                                rdfs:comment "Records a participant's position in the particular ordered declaration."@en ;
+                                                rdfs:label "ordinal position"@en .
+
+
+###  urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622
+<urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+                                                rdfs:comment "HTTP method matched by the resolved operation in its registration context."@en ;
+                                                rdfs:label "has HTTP method"@en .
+
+
+###  urn:uuid:9cc36cdb-889e-4103-9f90-7793158629d7
+<urn:uuid:9cc36cdb-889e-4103-9f90-7793158629d7> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:aacc06c7-bdfc-434d-b36c-56f965066824> ;
+                                                rdfs:comment "Records the condition expression as it applies to the source-described effect."@en ;
+                                                rdfs:label "guard expression"@en .
+
+
+###  urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926
+<urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> rdf:type owl:DatatypeProperty ;
+                                                rdfs:domain <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+                                                rdfs:comment "Path pattern matched by the method-specific operation in its resolved registration context."@en ;
+                                                rdfs:label "has mounted path template"@en .
+
+
+#################################################################
+#    Classes
+#################################################################
+
+###  urn:uuid:a645cc37-c14a-4f56-b814-c21e3b8dd96c
+<urn:uuid:a645cc37-c14a-4f56-b814-c21e3b8dd96c> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b> ;
+                                                rdfs:comment "Declared outcome that represents an HTTP response described by the interface or request-handling source."@en ;
+                                                rdfs:label "Declared HTTP response"@en .
+
+
+###  urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb
+<urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> rdf:type owl:Class ;
+                                                rdfs:comment "Source-supported route through the relevant control flow that explains one selected behavior."@en ;
+                                                rdfs:label "Behavior path"@en .
+
+
+###  urn:uuid:aacc06c7-bdfc-434d-b36c-56f965066824
+<urn:uuid:aacc06c7-bdfc-434d-b36c-56f965066824> rdf:type owl:Class ;
+                                                rdfs:comment "Condition that governs whether an operation runs or which data it acts on."@en ;
+                                                rdfs:label "Guard condition"@en .
+
+
+###  urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9
+<urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:772efc5c-a15c-46fb-a210-b0bf272d6211> ;
+                                                rdfs:comment "Integrity constraint that requires values in referencing columns to match a qualifying key in a referenced relation, subject to the engine and constraint rules."@en ;
+                                                rdfs:label "Foreign key"@en .
+
+
+###  urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74
+<urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> rdf:type owl:Class ;
+                                                rdfs:comment "Method-specific request handling exposed by a route in an application and registration context."@en ;
+                                                rdfs:label "HTTP operation"@en .
+
+
+###  urn:uuid:b438474a-3351-4529-98b2-3f02ce7ea0a2
+<urn:uuid:b438474a-3351-4529-98b2-3f02ce7ea0a2> rdf:type owl:Class ;
+                                                rdfs:comment "One occurrence of applying a migration definition to a database."@en ;
+                                                rdfs:label "Migration application"@en .
+
+
+###  urn:uuid:bb7aa16c-0ed4-4f4b-bb12-1b20f105cb59
+<urn:uuid:bb7aa16c-0ed4-4f4b-bb12-1b20f105cb59> rdf:type owl:Class ;
+                                                rdfs:comment "Facility that manages connections for reuse."@en ;
+                                                rdfs:label "Connection pool"@en .
+
+
+###  urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd
+<urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> rdf:type owl:Class ;
+                                                rdfs:comment "Identifiable source occurrence that expresses an invocation."@en ;
+                                                rdfs:label "Call site"@en .
+
+
+###  urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d
+<urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d> rdf:type owl:Class ;
+                                                rdfs:comment "Read, mutation, schema change, or other database action a statement can cause on a target."@en ;
+                                                rdfs:label "Statement effect"@en .
+
+
+###  urn:uuid:c49091d0-b54e-4d8b-ad26-493780ad6d47
+<urn:uuid:c49091d0-b54e-4d8b-ad26-493780ad6d47> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5> ;
+                                                rdfs:comment "Named relational schema object that exposes data in rows and columns."@en ;
+                                                rdfs:label "Named relation"@en .
+
+
+###  urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16
+<urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> rdf:type owl:Class ;
+                                                rdfs:comment "Identifiable program element that can be invoked in the source model."@en ;
+                                                rdfs:label "Callable"@en .
+
+
+###  urn:uuid:d551bbb9-63a2-47da-9a3f-fc029d36895b
+<urn:uuid:d551bbb9-63a2-47da-9a3f-fc029d36895b> rdf:type owl:Class ;
+                                                rdfs:comment "Adapter that communicates with a database engine through its protocol or local API."@en ;
+                                                rdfs:label "Database driver"@en .
+
+
+###  urn:uuid:d660a36b-a021-4e6b-a76f-f890feca6837
+<urn:uuid:d660a36b-a021-4e6b-a76f-f890feca6837> rdf:type owl:Class ;
+                                                rdfs:comment "Instructions for a particular change to database structure or data."@en ;
+                                                rdfs:label "Migration definition"@en .
+
+
+###  urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72
+<urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> rdf:type owl:Class ;
+                                                rdfs:comment "Source-defined binding of a route declaration into an application's HTTP dispatch configuration."@en ;
+                                                rdfs:label "Route registration"@en .
+
+
+###  urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0
+<urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> rdf:type owl:Class ;
+                                                rdfs:comment "Description of a SQL operation that can be submitted for execution."@en ;
+                                                rdfs:label "SQL statement definition"@en .
+
+
+###  urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c
+<urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> rdf:type owl:Class ;
+                                                rdfs:comment "Source-supported correspondence from a written callable reference to a particular callable in the applicable context."@en ;
+                                                rdfs:label "Target binding"@en .
+
+
+###  urn:uuid:e8771d25-2aaf-4603-a30a-16973c652664
+<urn:uuid:e8771d25-2aaf-4603-a30a-16973c652664> rdf:type owl:Class ;
+                                                rdfs:comment "Declaration of the structure of one or more database objects."@en ;
+                                                rdfs:label "Schema definition"@en .
+
+
+###  urn:uuid:e99d465a-1112-4fad-a410-1aa12f12d52d
+<urn:uuid:e99d465a-1112-4fad-a410-1aa12f12d52d> rdf:type owl:Class ;
+                                                rdfs:comment "Output associated with one execution."@en ;
+                                                rdfs:label "Statement result"@en .
+
+
+###  urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d
+<urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> rdf:type owl:Class ;
+                                                rdfs:comment "Source-described data that enters an operation and is accepted, inspected, or used by the behavior under study."@en ;
+                                                rdfs:label "Operation input"@en .
+
+
+###  urn:uuid:eb3bb806-4c85-47c9-bd0b-fd990b869b27
+<urn:uuid:eb3bb806-4c85-47c9-bd0b-fd990b869b27> rdf:type owl:Class ;
+                                                rdfs:comment "Source-defined registration context that determines how a local route fragment is exposed."@en ;
+                                                rdfs:label "Mount context"@en .
+
+
+###  urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a
+<urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> rdf:type owl:Class ;
+                                                rdfs:comment "Identifier or expression in a declaration that refers to an intended database-side destination, object, or role."@en ;
+                                                rdfs:label "Target reference"@en .
+
+
+###  urn:uuid:f4935f00-e7f6-4a46-90e9-a3f5c4c7124e
+<urn:uuid:f4935f00-e7f6-4a46-90e9-a3f5c4c7124e> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:c49091d0-b54e-4d8b-ad26-493780ad6d47> ;
+                                                rdfs:comment "Named relation defined by a query."@en ;
+                                                rdfs:label "View"@en .
+
+
+###  urn:uuid:f70d50b6-f482-48dd-8e35-45fd9dbd9778
+<urn:uuid:f70d50b6-f482-48dd-8e35-45fd9dbd9778> rdf:type owl:Class ;
+                                                rdfs:comment "One occurrence of running a particular statement definition with its inputs and execution context."@en ;
+                                                rdfs:label "Statement execution"@en .
+
+
+###  urn:uuid:f972d371-82b9-4e8f-b7a2-e94b979f0fd1
+<urn:uuid:f972d371-82b9-4e8f-b7a2-e94b979f0fd1> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> ;
+                                                rdfs:comment "Written callable reference used to designate a handler for a route."@en ;
+                                                rdfs:label "HTTP handler reference"@en .
+
+
+###  urn:uuid:fb6f18a9-c6c8-427c-9993-bd7c68b2ac31
+<urn:uuid:fb6f18a9-c6c8-427c-9993-bd7c68b2ac31> rdf:type owl:Class ;
+                                                rdfs:comment "Assignment of a privilege on a specific database resource to a grantee."@en ;
+                                                rdfs:label "Object privilege grant"@en .
+
+
+###  urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250
+<urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> rdf:type owl:Class ;
+                                                rdfs:comment "Source-defined application that owns the HTTP dispatch configuration under examination."@en ;
+                                                rdfs:label "HTTP backend application"@en .
+
+
+###  urn:uuid:0d082704-d649-4d18-a2f5-fddd1272fd11
+<urn:uuid:0d082704-d649-4d18-a2f5-fddd1272fd11> rdf:type owl:Class ;
+                                                rdfs:comment "Library or facility that maps application data structures to relations and can translate data operations into database operations."@en ;
+                                                rdfs:label "Object–relational mapper (ORM)"@en .
+
+
+###  urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b
+<urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b> rdf:type owl:Class ;
+                                                rdfs:comment "Possible externally visible operation result described by an interface declaration or implementation path."@en ;
+                                                rdfs:label "Declared outcome"@en .
+
+
+###  urn:uuid:1c0b16db-c92b-4136-b690-27bdb6e9fa4e
+<urn:uuid:1c0b16db-c92b-4136-b690-27bdb6e9fa4e> rdf:type owl:Class ;
+                                                rdfs:comment "Application code responsible for access to stored data."@en ;
+                                                rdfs:label "Data access layer"@en .
+
+
+###  urn:uuid:1126abc9-0fdf-4b4f-acdb-33ac34621369
+<urn:uuid:1126abc9-0fdf-4b4f-acdb-33ac34621369> rdf:type owl:Class ;
+                                                rdfs:comment "Unit of database work with a commit or rollback boundary."@en ;
+                                                rdfs:label "Database transaction"@en .
+
+
+###  urn:uuid:14afe45d-c3cd-4c50-9c66-5574767e794f
+<urn:uuid:14afe45d-c3cd-4c50-9c66-5574767e794f> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:772efc5c-a15c-46fb-a210-b0bf272d6211> ;
+                                                rdfs:comment "Integrity constraint declared to require distinct combinations of column values under the engine's rules."@en ;
+                                                rdfs:label "Unique constraint"@en .
+
+
+###  urn:uuid:144d1750-3a4b-4f51-a83f-48f1fb392c69
+<urn:uuid:144d1750-3a4b-4f51-a83f-48f1fb392c69> rdf:type owl:Class ;
+                                                rdfs:comment "One record in a relation."@en ;
+                                                rdfs:label "Row"@en .
+
+
+###  urn:uuid:2ad076e1-70a4-4be3-b2fe-03b727d855ba
+<urn:uuid:2ad076e1-70a4-4be3-b2fe-03b727d855ba> rdf:type owl:Class ;
+                                                rdfs:comment "Session or handle through which the client issues statements."@en ;
+                                                rdfs:label "Database connection"@en .
+
+
+###  urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24
+<urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24> rdf:type owl:Class ;
+                                                rdfs:comment "Logical destination selected by the connection configuration."@en ;
+                                                rdfs:label "Connection target"@en .
+
+
+###  urn:uuid:2f4aeac6-51c6-4ac9-9036-74646fba6a82
+<urn:uuid:2f4aeac6-51c6-4ac9-9036-74646fba6a82> rdf:type owl:Class ;
+                                                rdfs:comment "Named authorization identity to which privileges or role membership can be assigned where the engine supports them."@en ;
+                                                rdfs:label "Database role"@en .
+
+
+###  urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48
+<urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48> rdf:type owl:Class ;
+                                                rdfs:comment "Point on a selected behavior path where a call site invokes the first operation supported as responsible for the data access under study."@en ;
+                                                rdfs:label "Data-access handoff"@en .
+
+
+###  urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71
+<urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71> rdf:type owl:Class ;
+                                                rdfs:comment "Settings that describe how the application opens or obtains database connections."@en ;
+                                                rdfs:label "Connection configuration"@en .
+
+
+###  urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40
+<urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> rdf:type owl:Class ;
+                                                rdfs:comment "Identified portion of a source file at a particular revision."@en ;
+                                                rdfs:label "Source span"@en .
+
+
+###  urn:uuid:36b3b89a-d0f7-499c-94f6-bb576f0dd22a
+<urn:uuid:36b3b89a-d0f7-499c-94f6-bb576f0dd22a> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> ;
+                                                rdfs:comment "Operation input supplied through a part of an HTTP request."@en ;
+                                                rdfs:label "HTTP request input"@en .
+
+
+###  urn:uuid:3775b779-1bb3-499e-9c7e-738d539e0cc8
+<urn:uuid:3775b779-1bb3-499e-9c7e-738d539e0cc8> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:772efc5c-a15c-46fb-a210-b0bf272d6211> ;
+                                                rdfs:comment "Designated row identifier, expressed as an integrity constraint on one or more columns."@en ;
+                                                rdfs:label "Primary key"@en .
+
+
+###  urn:uuid:4bbe34f4-98f2-46c3-a2dc-be2301ae8677
+<urn:uuid:4bbe34f4-98f2-46c3-a2dc-be2301ae8677> rdf:type owl:Class ;
+                                                rdfs:comment "Application abstraction that exposes data access in domain terms."@en ;
+                                                rdfs:label "Repository"@en .
+
+
+###  urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb
+<urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb> rdf:type owl:Class ;
+                                                rdfs:comment "Application-facing facility for accessing a database."@en ;
+                                                rdfs:label "Database client"@en .
+
+
+###  urn:uuid:4ee6fa39-a5e6-4d3d-a334-8de7f197ebbc
+<urn:uuid:4ee6fa39-a5e6-4d3d-a334-8de7f197ebbc> rdf:type owl:Class ;
+                                                rdfs:comment "Permission to perform a kind of operation on a database resource."@en ;
+                                                rdfs:label "Database privilege"@en .
+
+
+###  urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264
+<urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:c49091d0-b54e-4d8b-ad26-493780ad6d47> ;
+                                                rdfs:comment "Database object that organizes data into rows with a defined set of columns."@en ;
+                                                rdfs:label "Table"@en .
+
+
+###  urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f
+<urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f> rdf:type owl:Class ;
+                                                rdfs:comment "Source declaration of a route's request match and its handler or handler reference."@en ;
+                                                rdfs:label "Route declaration"@en .
+
+
+###  urn:uuid:518443a1-61d6-4d7a-bcb8-d356baea8788
+<urn:uuid:518443a1-61d6-4d7a-bcb8-d356baea8788> rdf:type owl:Class ;
+                                                rdfs:comment "Tool or application component that applies migration definitions to a target database."@en ;
+                                                rdfs:label "Migration runner"@en .
+
+
+###  urn:uuid:6a69200f-8d00-4f8e-a7ff-c5763ab1de1c
+<urn:uuid:6a69200f-8d00-4f8e-a7ff-c5763ab1de1c> rdf:type owl:Class ;
+                                                rdfs:comment "Source-described context in which operations can participate in the same database transaction."@en ;
+                                                rdfs:label "Transaction scope"@en .
+
+
+###  urn:uuid:6dac94a9-85d4-4be3-8fae-3ca2a6559512
+<urn:uuid:6dac94a9-85d4-4be3-8fae-3ca2a6559512> rdf:type owl:Class ;
+                                                rdfs:comment "Description of the fields or form a statement can return."@en ;
+                                                rdfs:label "Result shape"@en .
+
+
+###  urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5
+<urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5> rdf:type owl:Class ;
+                                                rdfs:comment "Identifiable element of the relational design of a particular SQL database."@en ;
+                                                rdfs:label "Relational schema object"@en .
+
+
+###  urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3
+<urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3> rdf:type owl:Class ;
+                                                rdfs:comment "Column or expression in the declared key sequence of an index."@en ;
+                                                rdfs:label "Index key term"@en .
+
+
+###  urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2
+<urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> rdf:type owl:Class ;
+                                                rdfs:comment "Exact repository source version used as evidence for an analysis."@en ;
+                                                rdfs:label "Source revision"@en .
+
+
+###  urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3
+<urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> rdf:type owl:Class ;
+                                                rdfs:comment "Source-defined predicate whose result controls whether the relevant behavior can reach a call or outcome."@en ;
+                                                rdfs:label "Guard condition"@en .
+
+
+###  urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8
+<urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5> ;
+                                                rdfs:comment "Database object that provides an access path based on one or more columns or expressions."@en ;
+                                                rdfs:label "Index"@en .
+
+
+###  urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53
+<urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> ;
+                                                rdfs:comment "Written callable reference that designates the target of an invocation."@en ;
+                                                rdfs:label "Written call target reference"@en .
+
+
+###  urn:uuid:772efc5c-a15c-46fb-a210-b0bf272d6211
+<urn:uuid:772efc5c-a15c-46fb-a210-b0bf272d6211> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5> ;
+                                                rdfs:comment "Rule that limits which data states the database permits."@en ;
+                                                rdfs:label "Integrity constraint"@en .
+
+
+###  urn:uuid:78d33b2e-5ebe-4052-a167-a294d14abee3
+<urn:uuid:78d33b2e-5ebe-4052-a167-a294d14abee3> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5> ;
+                                                rdfs:comment "Rule that invokes database-side behavior in response to specified events and conditions."@en ;
+                                                rdfs:label "Trigger"@en .
+
+
+###  urn:uuid:8deeab14-b639-4cf5-a914-99e01f9dc126
+<urn:uuid:8deeab14-b639-4cf5-a914-99e01f9dc126> rdf:type owl:Class ;
+                                                rdfs:comment "Software that interprets and executes SQL and manages relational data."@en ;
+                                                rdfs:label "SQL engine"@en .
+
+
+###  urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771
+<urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771> rdf:type owl:Class ;
+                                                rdfs:comment "Effect that creates, modifies, renames, or removes a schema object."@en ;
+                                                rdfs:label "Schema change"@en .
+
+
+###  urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a
+<urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> rdf:type owl:Class ;
+                                                rdfs:comment "Source-supported assertion that a particular backend data-access handoff can reach a particular directly targeted SQL write effect in the context of a selected path at a pinned repository revision."@en ;
+                                                rdfs:label "Write claim"@en .
+
+
+###  urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77
+<urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> rdf:type owl:Class ;
+                                                rdfs:subClassOf <urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5> ;
+                                                rdfs:comment "Named part of a table or view that describes one field in its rows."@en ;
+                                                rdfs:label "Column"@en .
+
+
+###  urn:uuid:90074691-07cd-49a4-b0e8-b6ccafff0a89
+<urn:uuid:90074691-07cd-49a4-b0e8-b6ccafff0a89> rdf:type owl:Class ;
+                                                rdfs:comment "Running service that receives requests from database clients."@en ;
+                                                rdfs:label "Database server"@en .
+
+
+###  urn:uuid:95813c3a-7092-48ea-9547-35b2fb7b8d20
+<urn:uuid:95813c3a-7092-48ea-9547-35b2fb7b8d20> rdf:type owl:Class ;
+                                                rdfs:comment "Named scope within a SQL database for the identity and lookup of database objects."@en ;
+                                                rdfs:label "Schema namespace"@en .
+
+
+###  urn:uuid:96e4cd85-bab5-452c-a4f2-0dd2a5e1788e
+<urn:uuid:96e4cd85-bab5-452c-a4f2-0dd2a5e1788e> rdf:type owl:Class ;
+                                                rdfs:comment "Named SQL value category with engine-defined semantics."@en ;
+                                                rdfs:label "SQL data type"@en .
+
+
+###  urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7
+<urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> rdf:type owl:Class ;
+                                                rdfs:comment "Written expression used to designate a callable in a source context."@en ;
+                                                rdfs:label "Written callable reference"@en .
+
+
+###  urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205
+<urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205> rdf:type owl:Class ;
+                                                rdfs:comment "Collection of relational data and the objects that define and organize it."@en ;
+                                                rdfs:label "SQL database"@en .
+
+
+###  Generated by the OWL API (version 4.5.29) https://github.com/owlcs/owlapi

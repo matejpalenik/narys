@@ -1,0 +1,170 @@
+{
+  "approvedQuestionsUnchanged": [
+    "CQ-033",
+    "CQ-034",
+    "CQ-035",
+    "CQ-036"
+  ],
+  "checkedPriorInputs": {
+    "docs/ontology/auth/ontology.ttl": "67998ed000c46dc1c7d6d98797ff129e11f4780ecc73ba31fdad37770a37ab94",
+    "docs/ontology/backend/ontology.ttl": "e7422e58d96ae6d241e424c6de678446446df509cc5a1731865b15ff3cc7cb56",
+    "docs/ontology/background_work_and_events/validation-reports/run-KBtCSZ/approved-manifest.txt": "572e701864bc687c3da772b859bf01de8a075cb635c465c260d64f4dc377bb09",
+    "docs/ontology/background_work_and_events/validation-reports/run-KBtCSZ/approved-record.txt": "25f06ba854d7c3415744c47758382fb6f9937e428da210c38845aef584aeb8b9",
+    "docs/ontology/background_work_and_events/validation-reports/run-KBtCSZ/report.json": "27c816e93280974d487f4cce63a92203a79e5bc6d8b1a876a350800b65480296",
+    "docs/ontology/background_work_and_events/validation-reports/run-KBtCSZ/reuse-check.json": "4e4e36f32a9344a5a8210d0873bafcd413b520b0121c6964ad6242989b3f8996",
+    "docs/ontology/background_work_and_events/validation-reports/run-h0cGiX/scope-check.json": "1f4ccdfd02f89b304bc0906be81090a94c03d040f07d3997f75833b61b120b85",
+    "docs/ontology/sql_database/ontology.ttl": "c363a3028687ec0dab8967693b6e543c2db769d3caa1d265791d2aebdab43acc"
+  },
+  "commands": [
+    "git show <approved-source-pin>:<source-path>",
+    "GitHub file fetch with the approved PostHog pin and line ranges",
+    "Python 3 structural, traceability, and SHA-256 checks"
+  ],
+  "exactSharedEvidenceLabels": [
+    "Source revision",
+    "Source span",
+    "has end line",
+    "has repository identifier",
+    "has revision identifier",
+    "has source evidence",
+    "has source path",
+    "has start line",
+    "is at source revision"
+  ],
+  "glossaryTerms": {
+    "TERM-001": "Trigger",
+    "TERM-002": "Event",
+    "TERM-003": "Delivery",
+    "TERM-004": "Receipt",
+    "TERM-005": "Work definition",
+    "TERM-006": "Work item",
+    "TERM-007": "Work input scope",
+    "TERM-008": "Work admission",
+    "TERM-009": "Eligibility",
+    "TERM-010": "Worker binding",
+    "TERM-011": "Work attempt",
+    "TERM-012": "Claim",
+    "TERM-013": "Execution lease",
+    "TERM-014": "Retry policy",
+    "TERM-015": "Attempt outcome",
+    "TERM-016": "Output candidate",
+    "TERM-017": "Published effect"
+  },
+  "inputs": {
+    "docs/ontology/background_work_and_events/development.md": "2559b6e077266279350a5519211e20d45aa10e5845c8b36065b33dacd1adf1b1",
+    "docs/ontology/background_work_and_events/glossary.md": "db192567a56a25d15950314f06655131185818dd804dfa8da7526a4deecb52b7",
+    "docs/ontology/background_work_and_events/validation.json": "572e701864bc687c3da772b859bf01de8a075cb635c465c260d64f4dc377bb09"
+  },
+  "limits": [
+    "The source checks test the documented examples at selected pins. They do not execute or instrument either application.",
+    "The term register and review controls do not establish formal schema conformance or executable answers. Independent fixture validation is planned for Step 7."
+  ],
+  "localLinksChecked": [
+    "../../../.agents/skills/develop-ontology/references/evidence-backed-modeling.md",
+    "../../../.agents/skills/develop-ontology/references/methodology.md",
+    "../../../.agents/skills/develop-ontology/references/verification.md",
+    "../../../.agents/skills/develop-ontology/scripts/validate-ontology.mts",
+    "../../../LICENSE",
+    "../../adr/adr-0005-merge-detection.md#decision",
+    "../../requirements/v1-automated-map.md#release-acceptance",
+    "../auth/ontology.ttl",
+    "../auth_backend_bridge/development.md#final-release-checkpoint",
+    "../backend/development.md#final-release-checkpoint",
+    "../backend/ontology.ttl",
+    "../sql_database/development.md#final-release-checkpoint",
+    "../sql_database/development.md#local-verification-tools",
+    "../sql_database/ontology.ttl",
+    "development.md#competency-questions",
+    "development.md#source-register",
+    "development.md#step-2--consider-reuse",
+    "glossary.md",
+    "validation-reports/run-KBtCSZ/approved-manifest.txt",
+    "validation-reports/run-KBtCSZ/approved-record.txt",
+    "validation-reports/run-KBtCSZ/report.json",
+    "validation-reports/run-KBtCSZ/reuse-check.json",
+    "validation-reports/run-h0cGiX/approved-manifest.txt",
+    "validation-reports/run-h0cGiX/approved-record.txt",
+    "validation-reports/run-h0cGiX/report.json",
+    "validation-reports/run-h0cGiX/scope-check.json"
+  ],
+  "narysSourcePin": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+  "narysSourceSpansRechecked": 20,
+  "postHogSourceSpansRefetched": [
+    {
+      "blobSha": "3e945f1e5f3b2a9f8cd2e07b3a506360e21d4713",
+      "excerptSha256NormalizedLfWithoutFinalLf": "95db41ff9fa251bd587e71c3ca21577ef801a5630f9e405b32681083051cfaf3",
+      "first": 119,
+      "last": 126,
+      "path": "posthog/temporal/delete_teams/workflows.py",
+      "url": "https://github.com/PostHog/posthog/blob/b177f55cc7715a5248a55a989a2032b16d49754b/posthog/temporal/delete_teams/workflows.py#L119-L126"
+    },
+    {
+      "blobSha": "147e2351984bfe7c15fa6ec464fc37a67c317e46",
+      "excerptSha256NormalizedLfWithoutFinalLf": "f27dfc62c514086d916c3eca92c61587c24ee4906ec1b032a6c307c106455dee",
+      "first": 40,
+      "last": 48,
+      "path": "posthog/temporal/delete_teams/activities.py",
+      "url": "https://github.com/PostHog/posthog/blob/b177f55cc7715a5248a55a989a2032b16d49754b/posthog/temporal/delete_teams/activities.py#L40-L48"
+    },
+    {
+      "blobSha": "3e945f1e5f3b2a9f8cd2e07b3a506360e21d4713",
+      "excerptSha256NormalizedLfWithoutFinalLf": "150563840fde0698e6feef1905c45b168e248fa63a6309bb99443a321dd192d2",
+      "first": 43,
+      "last": 47,
+      "path": "posthog/temporal/delete_teams/workflows.py",
+      "url": "https://github.com/PostHog/posthog/blob/b177f55cc7715a5248a55a989a2032b16d49754b/posthog/temporal/delete_teams/workflows.py#L43-L47"
+    }
+  ],
+  "status": "passed",
+  "termCoverage": {
+    "CQ-033": [
+      "TERM-001",
+      "TERM-005",
+      "TERM-006",
+      "TERM-007",
+      "TERM-008",
+      "TERM-010"
+    ],
+    "CQ-034": [
+      "TERM-005",
+      "TERM-006",
+      "TERM-009",
+      "TERM-010",
+      "TERM-011",
+      "TERM-012",
+      "TERM-013",
+      "TERM-014",
+      "TERM-015"
+    ],
+    "CQ-035": [
+      "TERM-001",
+      "TERM-002",
+      "TERM-003",
+      "TERM-004",
+      "TERM-005",
+      "TERM-006",
+      "TERM-007",
+      "TERM-008",
+      "TERM-009",
+      "TERM-010",
+      "TERM-011",
+      "TERM-012",
+      "TERM-016",
+      "TERM-017"
+    ],
+    "CQ-036": [
+      "TERM-005",
+      "TERM-006",
+      "TERM-007",
+      "TERM-011",
+      "TERM-013",
+      "TERM-015",
+      "TERM-016",
+      "TERM-017"
+    ]
+  },
+  "tools": {
+    "git": "git version 2.53.0",
+    "python": "3.14.3"
+  }
+}

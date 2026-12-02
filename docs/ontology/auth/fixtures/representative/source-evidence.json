@@ -1,0 +1,436 @@
+{
+  "sources": {
+    "narys": {
+      "namespace": "urn:narys:auth:fixture:narys-f262cd016389:",
+      "revisionNode": "revision",
+      "kind": "git",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "spans": {
+        "signInAction": {
+          "file": "apps/narys/src/feature/architecture/ui/github-session-action.tsx",
+          "start": 15,
+          "end": 30,
+          "sha256": "b7f3640927ca92c925d1f16d64b72ed8ac588a2d7ebc2165eba7ae4965057d6e",
+          "contains": [
+            "signIn.social({ provider: 'github'"
+          ]
+        },
+        "authRoute": {
+          "file": "apps/narys/src/app/api/auth/[...all]/route.ts",
+          "start": 13,
+          "end": 21,
+          "sha256": "62c1f33e2dad4489a7115ed3bd7dfd2e2e6ecf5813ba0a8e4bcaebbd85786b45",
+          "contains": [
+            "toNextJsHandler"
+          ]
+        },
+        "authConfig": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/access/session-better-auth.ts",
+          "start": 14,
+          "end": 36,
+          "sha256": "823e0ed2427ba0c66f2f483f218d460af1423771bc9511bea3bcdf34893c93b9",
+          "contains": [
+            "provider: 'sqlite'",
+            "github: {",
+            "return betterAuth"
+          ]
+        },
+        "packagePin": {
+          "file": "apps/narys/package.json",
+          "start": 33,
+          "end": 33,
+          "sha256": "e0fd3edb9c46a69746e45e727f160cf664db046428376a5413147d6ebe91112d",
+          "contains": [
+            "\"better-auth\": \"1.7.29\""
+          ]
+        },
+        "lockPin": {
+          "file": "pnpm-lock.yaml",
+          "start": 2037,
+          "end": 2038,
+          "sha256": "d23d6e4e47966e0405f57654316c0d43a3256698f716f44b9c1c78d809e57b82",
+          "contains": [
+            "better-auth@1.7.29",
+            "sha512-UuLwvDBfg3dNMNfV8lubu13LNLhLtHMZbUVAn9nkTQ/a2pk+Keto+U7ZXbiP3k98GZ+fYWc/HX8Rv81iA+wGvg=="
+          ]
+        },
+        "sessionLookup": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts",
+          "start": 39,
+          "end": 62,
+          "sha256": "555d76ea5ab24a29915eff860c601de8ce23ed2391590cada54cd3c31578a0a5",
+          "contains": [
+            "auth.api.getSession({ headers })",
+            "result.session.id",
+            "result.user.id"
+          ]
+        },
+        "sessionLookupCall": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts",
+          "start": 49,
+          "end": 52,
+          "sha256": "ddfe7d29741821ec2efeda085e3676f49641f13f65e1c97a8b2044e1a3a092ba",
+          "contains": [
+            "auth.api.getSession({ headers })"
+          ]
+        },
+        "requestAccessWiring": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts",
+          "start": 64,
+          "end": 75,
+          "sha256": "d7deb049c2ccfa0ab9b97c50bdbc0896a90405c9922cb5250cd8b9c35a3c16bd",
+          "contains": [
+            "github: new GitHubUserRepositoryAccess()"
+          ]
+        },
+        "interactiveAdapter": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts",
+          "start": 76,
+          "end": 82,
+          "sha256": "860496d67238668fde43dc7ad320595e51aed6284b28c39b229b084233a29714",
+          "contains": [
+            "new GitHubRepositoryReader",
+            "accessStore.accessToken(session.userId)"
+          ]
+        },
+        "activeRule": {
+          "file": "apps/narys/src/feature/architecture/application/workspace-access.ts",
+          "start": 84,
+          "end": 90,
+          "sha256": "1a5f5821cbc576b0303851c5e811ea32ac32bec49ab992171fc6078fb60bb501",
+          "contains": [
+            "activeSession(input.sessionId)",
+            "session.expiresAt <= now"
+          ]
+        },
+        "roleRule": {
+          "file": "apps/narys/src/feature/architecture/application/workspace-access.ts",
+          "start": 91,
+          "end": 105,
+          "sha256": "07d6db84db70b14da7a426e9b2727ce58e045cf98280a99fbcaaeb6cf75a3b41",
+          "contains": [
+            "workspaceId: input.workspaceId",
+            "userId: session.userId",
+            "effectiveRole !== WorkspaceRole.maintainer"
+          ]
+        },
+        "bootstrapRule": {
+          "file": "apps/narys/src/feature/architecture/application/workspace-access.ts",
+          "start": 95,
+          "end": 99,
+          "sha256": "26ea0f2100bb08ac8bd35002a7d1d93bbc309d10b3e510acdbe4643bd6381c3d",
+          "contains": [
+            "!this.deps.store.workspaceExists(input.workspaceId)",
+            "bootstrapGitHubIds.has"
+          ]
+        },
+        "repositoryRule": {
+          "file": "apps/narys/src/feature/architecture/application/workspace-access.ts",
+          "start": 107,
+          "end": 129,
+          "sha256": "3597e50ad19eef259aedd50641de77f77d3c83216eb587d53993776c8ffd57d6",
+          "contains": [
+            "repositoryId: input.repositoryId",
+            "now - lastVerifiedAt >= 60_000",
+            "verification-unavailable"
+          ]
+        },
+        "allowRule": {
+          "file": "apps/narys/src/feature/architecture/application/workspace-access.ts",
+          "start": 131,
+          "end": 143,
+          "sha256": "875e305c4acac485e6679cbbae6b531f589532401c2197858fa6128bf0a2b348",
+          "contains": [
+            "kind: 'allow'",
+            "role: effectiveRole"
+          ]
+        },
+        "readCall": {
+          "file": "apps/narys/src/feature/architecture/application/workspace-queries.ts",
+          "start": 26,
+          "end": 39,
+          "sha256": "6825220baf49fe2111846dd3fc0080b94326e27290eff0e04bfb520f7f7a4e9f",
+          "contains": [
+            "permission: 'read'",
+            "this.deps.readPort.read"
+          ]
+        },
+        "configureCall": {
+          "file": "apps/narys/src/feature/architecture/application/workspace-commands.ts",
+          "start": 43,
+          "end": 54,
+          "sha256": "ad7d464f63223e4cc6e4064ed66f96ae84e942320c1d6a79362bd9866e517e83",
+          "contains": [
+            "permission: 'configure'",
+            "permission.grant"
+          ]
+        },
+        "roleStore": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/access/access-store-better-auth-sqlite.ts",
+          "start": 38,
+          "end": 51,
+          "sha256": "5791a8af556dde727a80bacdf0f992d2153749cb281edc490ce63ac887ccb96d",
+          "contains": [
+            "eq(workspaceGrant.workspaceId, input.workspaceId)",
+            "eq(workspaceGrant.userId, input.userId)"
+          ]
+        },
+        "externalAccount": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/access/access-store-better-auth-sqlite.ts",
+          "start": 65,
+          "end": 85,
+          "sha256": "e4543d5d861f21d2f54c0d70eaf3e62e9c836405d076defcfabf29442acfb03d",
+          "contains": [
+            "eq(account.providerId, 'github')",
+            "auth.api.getAccessToken"
+          ]
+        },
+        "verificationStore": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/access/access-store-better-auth-sqlite.ts",
+          "start": 91,
+          "end": 104,
+          "sha256": "4f8c05583f7afdb7fd44e866b3c11355b3d4c2b1d2e7c5f5cda0d893b6be71b9",
+          "contains": [
+            "repositoryAccessVerification.sessionId",
+            "repositoryAccessVerification.repositoryId"
+          ]
+        },
+        "remoteVerification": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/github/github-api.ts",
+          "start": 42,
+          "end": 67,
+          "sha256": "60d68d4813c67d6448c3c08a550e127aa9fdac92d68a9c9f1b2cd42f4b8c27f1",
+          "contains": [
+            "/repos/",
+            "githubHeaders(input.accessToken)",
+            "return 'allowed'"
+          ]
+        },
+        "readerDeclaration": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/github/github-api.ts",
+          "start": 76,
+          "end": 99,
+          "sha256": "ad90d693b1f672d82072d733cdab53389f4402629807f02fdac26a22c8f8d131",
+          "contains": [
+            "class GitHubRepositoryReader",
+            "requireToken()"
+          ]
+        },
+        "readerRequest": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/github/github-api.ts",
+          "start": 277,
+          "end": 313,
+          "sha256": "62c30775211094941b8d645f96a3fedb8ec949d0a96cb4d53ab3e6ca6390ee41",
+          "contains": [
+            "options.accessToken()",
+            "githubHeaders(token)",
+            "Bearer"
+          ]
+        },
+        "historyDeclaration": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/github/github-integration-history.ts",
+          "start": 57,
+          "end": 82,
+          "sha256": "ae706a7ae2c386df312813cf03bc3a214f7d75e57c82d2787fcd30e1a07c1a6b",
+          "contains": [
+            "GitHubIntegrationHistory",
+            "async discover"
+          ]
+        },
+        "historyRequest": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/github/github-integration-history.ts",
+          "start": 340,
+          "end": 367,
+          "sha256": "33c4e3b8f617fd570bc36aa2741d02a518d3263b45673dafa3a2f13216785d26",
+          "contains": [
+            "options.accessToken()",
+            "Bearer"
+          ]
+        },
+        "workerSetup": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+          "start": 32,
+          "end": 54,
+          "sha256": "8e483c5593a3ba690b471979bdbe9bd55fe0a0b5d2765dd958d53a2f48e6c671",
+          "contains": [
+            "environment.GITHUB_INSTALLATION_ID",
+            "installationToken.get"
+          ]
+        },
+        "workerBindings": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+          "start": 54,
+          "end": 65,
+          "sha256": "7f19ea3a55faa9c16a9c20590890963cd6f4f0324e02c1143b88311f1708138f",
+          "contains": [
+            "new GitHubRepositoryReader(githubOptions)",
+            "new GitHubIntegrationHistory(githubOptions)"
+          ]
+        },
+        "partialReaderSite": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+          "start": 55,
+          "end": 55,
+          "sha256": "0a58183523ebfbea66ee47a4df4b949fac5e2c02316c3aec38cf8698c32a40f5",
+          "contains": [
+            "new GitHubRepositoryReader(githubOptions)"
+          ]
+        },
+        "partialHistorySite": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+          "start": 54,
+          "end": 56,
+          "sha256": "3d501d74cc72fe85e23caed36d67bfaef34a6ae8ce9cf51a39eb8006f199bd76",
+          "contains": [
+            "new GitHubIntegrationHistory(githubOptions)",
+            "installationToken.get"
+          ]
+        },
+        "mergeBindings": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+          "start": 74,
+          "end": 85,
+          "sha256": "a66ff4204cb0eb26f367b9068566a8e72089a3e88649f8eac03452d341fe9636",
+          "contains": [
+            "history.discover.bind(history)",
+            "repository.readIntegrationAt.bind(repository)"
+          ]
+        },
+        "workerIssuance": {
+          "file": "apps/narys/src/feature/architecture/infrastructure/github/github-app-token.ts",
+          "start": 24,
+          "end": 55,
+          "sha256": "c51b3812bd81611775bf9d2dad16939ad384713381361647597913d9c9d54a1f",
+          "contains": [
+            "Bearer",
+            "/access_tokens",
+            "repositories: [this.options.repositoryId",
+            "return token.token"
+          ]
+        }
+      },
+      "files": {
+        "apps/narys/src/feature/architecture/ui/github-session-action.tsx": "125bdfc4201db12e035e8e726591f87eab8a9435621569ff4d3759d99e2b2d88",
+        "apps/narys/src/app/api/auth/[...all]/route.ts": "85eeaa83d8376bc1871937da0426e8822fafa5cde276fc4b0922cf4e2e0f5d5d",
+        "apps/narys/src/feature/architecture/infrastructure/access/session-better-auth.ts": "240251518d2c4e50f11daff6ef572473beaf73aff9c0ef8d7d045eb3bfd7aac0",
+        "apps/narys/package.json": "c212b437673d1fe0becaff1f1efa8e883fccbd42bcef7f3b0cac830c575be5b1",
+        "pnpm-lock.yaml": "c042dbb50b028c0d594e4564d76bc353d6aae0ceffa746fdc6ae7bc4a0c99709",
+        "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts": "0297f7e033330ade6a389ad4de17f941f3e3a589c48b99866af096772446cbca",
+        "apps/narys/src/feature/architecture/application/workspace-access.ts": "2727456c45b438163bcbfd34e4c0597549ae0065e6a05a061136480cee51e596",
+        "apps/narys/src/feature/architecture/application/workspace-queries.ts": "4dcafc813a3b21ec74b0fa572155dcc0ca3927b69d840a5302a0ed87adfd89ef",
+        "apps/narys/src/feature/architecture/application/workspace-commands.ts": "2411d3948e2b8aa7ec0813f339057168f811386d49b180c444d462bf5c3309c9",
+        "apps/narys/src/feature/architecture/infrastructure/access/access-store-better-auth-sqlite.ts": "079c41885b4f36f74c5e9d705ba8b7102e88e7d0fbb2b33953761359ff09e1d5",
+        "apps/narys/src/feature/architecture/infrastructure/github/github-api.ts": "ca04c51ae0b92d3b7b8d686094f47bd077cabd72b14ed07cd0f0070626d65904",
+        "apps/narys/src/feature/architecture/infrastructure/github/github-integration-history.ts": "deb0ab3cdd658d77bcfa6d68a2c23c87775a8dfddcaed8ea565ddfb841045cae",
+        "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts": "b5e4c65a0c61e105dfecb493fa70eeb3d6d93bdfa93c0a697810136746850451",
+        "apps/narys/src/feature/architecture/infrastructure/github/github-app-token.ts": "e42a31fa5504d79aa9974b79e43b89b5f8fc773ebf309e90a0ef4175f7805e4f"
+      }
+    },
+    "better-auth": {
+      "namespace": "urn:narys:auth:fixture:narys-f262cd016389:",
+      "revisionNode": "betterAuthRelease",
+      "kind": "installed-package",
+      "repository": "npm:better-auth",
+      "version": "1.7.29",
+      "revision": "sha512-UuLwvDBfg3dNMNfV8lubu13LNLhLtHMZbUVAn9nkTQ/a2pk+Keto+U7ZXbiP3k98GZ+fYWc/HX8Rv81iA+wGvg==",
+      "spans": {
+        "oauthCallback": {
+          "file": "dist/api/routes/callback.mjs",
+          "start": 141,
+          "end": 162,
+          "sha256": "0c251803ea94721dd5e0cce4964edbf9506368c38f9f9af4bbff40b08cd7a3ad",
+          "contains": [
+            "handleOAuthUserInfo",
+            "method: \"oauth\""
+          ]
+        },
+        "sessionCreation": {
+          "file": "dist/oauth2/link-account.mjs",
+          "start": 373,
+          "end": 382,
+          "sha256": "1aeb1ecd5794eed4ec38727272cf504266ffe3a01870455fc49fef62905526c3",
+          "contains": [
+            "internalAdapter.createSession(user.id"
+          ]
+        }
+      },
+      "files": {
+        "dist/api/routes/callback.mjs": "4c45fec3def2d3264d12d3be3a18c7749cd4229f73789cb569132b169e9851d5",
+        "dist/oauth2/link-account.mjs": "c8a4989297b4b0e701b83db2b01219c098aac3c1dd63438da890a5787aafde92"
+      }
+    },
+    "oidc-server": {
+      "namespace": "urn:narys:auth:fixture:oidc-server:",
+      "revisionNode": "revision",
+      "kind": "authored",
+      "repository": "narys-fixture/auth/oidc-server",
+      "revision": "sha256:79d43632403551daf987cb0651dc39cfd9d75b16d32f69d85e8a34214f763b68",
+      "spans": {
+        "signInSource": {
+          "file": "oidc-server.txt",
+          "start": 4,
+          "end": 10,
+          "sha256": "99f2c8f4f47afaed48707f7c7db81a618f2649a11447cee9b3c2c699976433d3",
+          "contains": [
+            "scope=\"openid\"",
+            "verified_identity",
+            "cookie_sessions.establish(user)"
+          ]
+        },
+        "lookupSource": {
+          "file": "oidc-server.txt",
+          "start": 12,
+          "end": 14,
+          "sha256": "f66abb20b2012f8db74d491f844c9a6bf38b69a62343874cee4dcbda6a9f7da4",
+          "contains": [
+            "cookie_sessions.open",
+            "session.active"
+          ]
+        },
+        "gateSource": {
+          "file": "oidc-server.txt",
+          "start": 16,
+          "end": 22,
+          "sha256": "42b0defff5b01ebe2edff3d03071d0df035fe7f3011125bf5aacade08df2ebdd",
+          "contains": [
+            "team_roles.get(team, user)",
+            "report_store.read(team)"
+          ]
+        },
+        "issueSource": {
+          "file": "oidc-server.txt",
+          "start": 24,
+          "end": 25,
+          "sha256": "a3b755fd62b49e0bd03f60214737ae4fca1216f0d80e969f3d2f086ad1c0c342",
+          "contains": [
+            "issue_client_credentials",
+            "audience=report_service"
+          ]
+        },
+        "workerSite": {
+          "file": "oidc-server.txt",
+          "start": 27,
+          "end": 29,
+          "sha256": "098c44faa5f35de262f1a96fed75158f805d98d00e8145103bb49622db63e904",
+          "contains": [
+            "issue_worker_credential()",
+            "report_client.read"
+          ]
+        },
+        "clientSource": {
+          "file": "oidc-server.txt",
+          "start": 31,
+          "end": 32,
+          "sha256": "f0b2a7d3844478a0d4992e15110bcb4bf301bdf1b031c80914773b64431200c7",
+          "contains": [
+            "transport.read_with_access_token"
+          ]
+        }
+      },
+      "files": {
+        "oidc-server.txt": "79d43632403551daf987cb0651dc39cfd9d75b16d32f69d85e8a34214f763b68"
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# Synthetic class-level witnesses. These individuals carry no source claims.
+@prefix : <urn:narys:next-app-router:class-probe:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+:recognized-route-file a <urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728>, [ a owl:Class ; owl:complementOf <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ] .

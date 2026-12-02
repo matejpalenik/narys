@@ -1,0 +1,391 @@
+{
+  "source": "Authored synthetic SQL and configuration, pinned by SHA-256",
+  "files": [
+    {
+      "path": "postgresql-connection.json",
+      "sha256": "758537750159d038d9b346cd67e07aa914ee944e72e919a36ed944fc83bcb4f1",
+      "spans": [
+        {
+          "start": 2,
+          "end": 7,
+          "questions": [
+            "CQ-007",
+            "CQ-010"
+          ],
+          "role": "Declared client, driver, access mode, target and role selector",
+          "text": "  \"client\": \"File metadata client\",\n  \"driver\": \"pg\",\n  \"access\": \"pooled\",\n  \"pool\": \"metadata-pool\",\n  \"destination\": \"db.example.invalid:5432/metadata\",\n  \"roleSelector\": \"UPLOAD_DB_ROLE\",",
+          "graphs": [
+            "postgresql"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:client",
+            "urn:narys:sql-example:pg:driver",
+            "urn:narys:sql-example:pg:config",
+            "urn:narys:sql-example:pg:pool",
+            "urn:narys:sql-example:pg:destination-ref",
+            "urn:narys:sql-example:pg:destination",
+            "urn:narys:sql-example:pg:role-ref"
+          ]
+        },
+        {
+          "start": 8,
+          "end": 10,
+          "questions": [
+            "CQ-007"
+          ],
+          "role": "Role value withheld in the PostgreSQL partial graph",
+          "text": "  \"environment\": {\n    \"UPLOAD_DB_ROLE\": \"app_writer\"\n  }",
+          "graphs": [
+            "postgresql"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:role-ref",
+            "urn:narys:sql-example:pg:writer"
+          ]
+        },
+        {
+          "start": 7,
+          "end": 7,
+          "questions": [
+            "CQ-007"
+          ],
+          "role": "The written role selector is available without its value",
+          "text": "  \"roleSelector\": \"UPLOAD_DB_ROLE\",",
+          "graphs": [
+            "postgresql-partial"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:config",
+            "urn:narys:sql-example:pg:role-ref"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "postgresql-rename.sql",
+      "sha256": "8bf63651db1afaa59a93bdd56c92542286c4cb6e4c36f93832524784bf9570eb",
+      "spans": [
+        {
+          "start": 2,
+          "end": 2,
+          "questions": [
+            "CQ-004",
+            "CQ-005",
+            "CQ-009"
+          ],
+          "role": "Explicit continuity across the file-owner column rename",
+          "text": "ALTER TABLE public.files RENAME COLUMN user_id TO owner_id;",
+          "graphs": [
+            "postgresql",
+            "postgresql-partial"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:migration",
+            "urn:narys:sql-example:pg:rename",
+            "urn:narys:sql-example:pg:rename-target"
+          ]
+        },
+        {
+          "start": 2,
+          "end": 2,
+          "questions": [
+            "CQ-004",
+            "CQ-005",
+            "CQ-009"
+          ],
+          "role": "The rename and the starting declaration jointly support the resulting shape and bound column",
+          "text": "ALTER TABLE public.files RENAME COLUMN user_id TO owner_id;",
+          "graphs": [
+            "postgresql"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:after",
+            "urn:narys:sql-example:pg:owner-column"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "postgresql-schema.sql",
+      "sha256": "44a537881855145ecfed22c5846d5458f2608a22b76adfbefc4f5f9002afe1cd",
+      "spans": [
+        {
+          "start": 2,
+          "end": 6,
+          "questions": [
+            "CQ-005"
+          ],
+          "role": "Referenced relation and composite primary key",
+          "text": "CREATE TABLE public.users (\n    team_id bigint NOT NULL,\n    id bigint NOT NULL,\n    CONSTRAINT users_pkey PRIMARY KEY (team_id, id)\n);",
+          "graphs": [
+            "postgresql"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:users",
+            "urn:narys:sql-example:pg:users-pk",
+            "urn:narys:sql-example:pg:user-id",
+            "urn:narys:sql-example:pg:user-team"
+          ]
+        },
+        {
+          "start": 8,
+          "end": 17,
+          "questions": [
+            "CQ-004",
+            "CQ-010"
+          ],
+          "role": "Files declaration, column datatypes and key constraints",
+          "text": "CREATE TABLE public.files (\n    id bigint NOT NULL,\n    team_id bigint NOT NULL,\n    user_id bigint NOT NULL,\n    created_at text NOT NULL,\n    reserved boolean NOT NULL DEFAULT FALSE,\n    CONSTRAINT files_pkey PRIMARY KEY (id),\n    CONSTRAINT files_owner_fkey FOREIGN KEY (team_id, user_id)\n        REFERENCES public.users (team_id, id)\n);",
+          "graphs": [
+            "postgresql"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:before",
+            "urn:narys:sql-example:pg:files",
+            "urn:narys:sql-example:pg:file-id",
+            "urn:narys:sql-example:pg:file-team",
+            "urn:narys:sql-example:pg:owner-column",
+            "urn:narys:sql-example:pg:created",
+            "urn:narys:sql-example:pg:reserved",
+            "urn:narys:sql-example:pg:files-pk",
+            "urn:narys:sql-example:pg:files-fk"
+          ]
+        },
+        {
+          "start": 15,
+          "end": 16,
+          "questions": [
+            "CQ-005",
+            "CQ-006"
+          ],
+          "role": "Written local and referenced column order",
+          "text": "    CONSTRAINT files_owner_fkey FOREIGN KEY (team_id, user_id)\n        REFERENCES public.users (team_id, id)",
+          "graphs": [
+            "postgresql",
+            "postgresql-partial"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:files-fk",
+            "urn:narys:sql-example:pg:users-ref",
+            "urn:narys:sql-example:pg:team-slot",
+            "urn:narys:sql-example:pg:owner-slot",
+            "urn:narys:sql-example:pg:users-team-ref",
+            "urn:narys:sql-example:pg:users-id-ref"
+          ]
+        },
+        {
+          "start": 19,
+          "end": 19,
+          "questions": [
+            "CQ-004",
+            "CQ-005"
+          ],
+          "role": "Two index key positions before the rename",
+          "text": "CREATE INDEX files_owner_created_idx ON public.files (user_id, created_at);",
+          "graphs": [
+            "postgresql"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:files-index",
+            "urn:narys:sql-example:pg:index-owner",
+            "urn:narys:sql-example:pg:index-created"
+          ]
+        },
+        {
+          "start": 21,
+          "end": 22,
+          "questions": [
+            "CQ-007"
+          ],
+          "role": "Declared role and grants on files",
+          "text": "CREATE ROLE app_writer LOGIN;\nGRANT INSERT, SELECT, UPDATE ON public.files TO app_writer;",
+          "graphs": [
+            "postgresql"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:writer",
+            "urn:narys:sql-example:pg:grant-insert",
+            "urn:narys:sql-example:pg:grant-select",
+            "urn:narys:sql-example:pg:grant-update"
+          ]
+        },
+        {
+          "start": 21,
+          "end": 22,
+          "questions": [
+            "CQ-007"
+          ],
+          "role": "The written INSERT grant remains available with the configured role binding withheld",
+          "text": "CREATE ROLE app_writer LOGIN;\nGRANT INSERT, SELECT, UPDATE ON public.files TO app_writer;",
+          "graphs": [
+            "postgresql-partial"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:writer",
+            "urn:narys:sql-example:pg:grant-insert"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "postgresql-workload.sql",
+      "sha256": "efbdc174b7611c57a4ff8de10bddf8adb72471ba7b13cccd1093ad0a946de66b",
+      "spans": [
+        {
+          "start": 2,
+          "end": 12,
+          "questions": [
+            "CQ-008"
+          ],
+          "role": "Declared transaction scope contains the insert and guarded update",
+          "text": "BEGIN;\n\nINSERT INTO public.files (id, team_id, owner_id, created_at)\nVALUES (101, 7, 42, '2026-01-01T00:00:00Z')\nRETURNING id;\n\nUPDATE public.files\nSET reserved = TRUE\nWHERE id = 101 AND reserved = FALSE;\n\nCOMMIT;",
+          "graphs": [
+            "postgresql"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:upload-scope",
+            "urn:narys:sql-example:pg:insert-effect",
+            "urn:narys:sql-example:pg:reserve-effect"
+          ]
+        },
+        {
+          "start": 4,
+          "end": 6,
+          "questions": [
+            "CQ-008",
+            "CQ-010"
+          ],
+          "role": "Insert target and declared result shape",
+          "text": "INSERT INTO public.files (id, team_id, owner_id, created_at)\nVALUES (101, 7, 42, '2026-01-01T00:00:00Z')\nRETURNING id;",
+          "graphs": [
+            "postgresql"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:insert",
+            "urn:narys:sql-example:pg:insert-effect",
+            "urn:narys:sql-example:pg:insert-target",
+            "urn:narys:sql-example:pg:insert-shape"
+          ]
+        },
+        {
+          "start": 8,
+          "end": 10,
+          "questions": [
+            "CQ-008"
+          ],
+          "role": "Guarded update and its row predicate",
+          "text": "UPDATE public.files\nSET reserved = TRUE\nWHERE id = 101 AND reserved = FALSE;",
+          "graphs": [
+            "postgresql"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:reserve",
+            "urn:narys:sql-example:pg:reserve-effect",
+            "urn:narys:sql-example:pg:reserve-target",
+            "urn:narys:sql-example:pg:reserve-guard"
+          ]
+        },
+        {
+          "start": 12,
+          "end": 14,
+          "questions": [
+            "CQ-008"
+          ],
+          "role": "Read follows the end of the declared transaction scope",
+          "text": "COMMIT;\n\nSELECT reserved FROM public.files WHERE id = 101;",
+          "graphs": [
+            "postgresql"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:pg:read",
+            "urn:narys:sql-example:pg:read-effect",
+            "urn:narys:sql-example:pg:read-target",
+            "urn:narys:sql-example:pg:read-guard"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "sqlite-connection.json",
+      "sha256": "1f7e12c7e007aae246d8bc86b6c468d95597042edc84d7200cdc4ef442b72147",
+      "spans": [
+        {
+          "start": 2,
+          "end": 5,
+          "questions": [
+            "CQ-010"
+          ],
+          "role": "Direct file access and declared SQLite driver",
+          "text": "  \"client\": \"Embedded cache client\",\n  \"driver\": \"sqlite3\",\n  \"access\": \"direct\",\n  \"databaseFile\": \"/example/cache/cache.sqlite\"",
+          "graphs": [
+            "sqlite"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:sq:client",
+            "urn:narys:sql-example:sq:config",
+            "urn:narys:sql-example:sq:driver",
+            "urn:narys:sql-example:sq:file-ref",
+            "urn:narys:sql-example:sq:file-target"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "sqlite-insert.sql",
+      "sha256": "828615afe56f6b4096c27d197d5dad448c4f958b243a2c9d9d2fedb51fb1f018",
+      "spans": [
+        {
+          "start": 1,
+          "end": 3,
+          "questions": [
+            "CQ-010",
+            "CQ-012"
+          ],
+          "role": "Reusable parameterized insert and declared result shape",
+          "text": "INSERT INTO cache_entries (cache_key, payload, expires_at)\nVALUES (@key, @payload, @expires)\nRETURNING cache_key;",
+          "graphs": [
+            "sqlite",
+            "sqlite-declaration"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:sq:insert",
+            "urn:narys:sql-example:sq:insert-effect",
+            "urn:narys:sql-example:sq:insert-target",
+            "urn:narys:sql-example:sq:cache-key-shape"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "sqlite-schema.sql",
+      "sha256": "62e00443852b21355321d6fdb5ab11680b4af4614166249f60b6c8f8388b9516",
+      "spans": [
+        {
+          "start": 2,
+          "end": 8,
+          "questions": [
+            "CQ-004",
+            "CQ-005",
+            "CQ-010"
+          ],
+          "role": "Embedded relation, column declarations and ordered expiry index",
+          "text": "CREATE TABLE cache_entries (\n    cache_key TEXT NOT NULL PRIMARY KEY,\n    payload TEXT NOT NULL,\n    expires_at INTEGER NOT NULL\n);\n\nCREATE INDEX cache_expiry_idx ON cache_entries (expires_at, cache_key);",
+          "graphs": [
+            "sqlite"
+          ],
+          "subjects": [
+            "urn:narys:sql-example:sq:cache-definition",
+            "urn:narys:sql-example:sq:entries",
+            "urn:narys:sql-example:sq:key",
+            "urn:narys:sql-example:sq:payload",
+            "urn:narys:sql-example:sq:expiry",
+            "urn:narys:sql-example:sq:entry-pk",
+            "urn:narys:sql-example:sq:expiry-index",
+            "urn:narys:sql-example:sq:expiry-term",
+            "urn:narys:sql-example:sq:key-term"
+          ]
+        }
+      ]
+    }
+  ]
+}

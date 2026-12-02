@@ -1,0 +1,41 @@
+{
+  "compiler": "Version 5.9.3",
+  "options": [
+    "--module",
+    "ESNext",
+    "--target",
+    "ES2022",
+    "--moduleResolution",
+    "bundler",
+    "--jsx",
+    "preserve",
+    "--strict",
+    "--skipLibCheck",
+    "--verbatimModuleSyntax",
+    "--noEmitOnError",
+    "--outDir",
+    "emit"
+  ],
+  "logicalSources": [
+    "src/app/layout.tsx",
+    "src/app/page.tsx",
+    "src/helpers/setup.ts",
+    "src/status-panel.tsx",
+    "src/status.ts"
+  ],
+  "controls": {
+    "value": {
+      "runtimeStatusImport": true,
+      "ordinaryPostExportRetained": true,
+      "panelSha256": "37afe8486f17c9b6b02048ce2a41bd5ef07fceab5d6bdaf1c57049c79b8d903e",
+      "ordinaryModuleSha256": "2986dffbcf0be4dd7c7b69d60e8c818eceaff03d9f934b28fa046295d6109aac"
+    },
+    "type-only": {
+      "runtimeStatusImport": false,
+      "ordinaryPostExportRetained": true,
+      "panelSha256": "51e7a418852ec0c29c353a108fa1f92a6ff4fd8ca3e9ec64163129f34cc312a5",
+      "ordinaryModuleSha256": "2986dffbcf0be4dd7c7b69d60e8c818eceaff03d9f934b28fa046295d6109aac"
+    }
+  },
+  "scope": "TypeScript emit only. No Next.js build or service was invoked."
+}

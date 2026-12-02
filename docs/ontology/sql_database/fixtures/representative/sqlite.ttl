@@ -1,0 +1,93 @@
+@prefix Column: <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> .
+@prefix Connection_configuration: <urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71> .
+@prefix Connection_target: <urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24> .
+@prefix Database_client: <urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb> .
+@prefix Database_driver: <urn:uuid:d551bbb9-63a2-47da-9a3f-fc029d36895b> .
+@prefix Index: <urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8> .
+@prefix Index_key_term: <urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3> .
+@prefix Primary_key: <urn:uuid:3775b779-1bb3-499e-9c7e-738d539e0cc8> .
+@prefix Result_shape: <urn:uuid:6dac94a9-85d4-4be3-8fae-3ca2a6559512> .
+@prefix Row: <urn:uuid:144d1750-3a4b-4f51-a83f-48f1fb392c69> .
+@prefix SQL_data_type: <urn:uuid:96e4cd85-bab5-452c-a4f2-0dd2a5e1788e> .
+@prefix SQL_database: <urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205> .
+@prefix SQL_engine: <urn:uuid:8deeab14-b639-4cf5-a914-99e01f9dc126> .
+@prefix SQL_statement_definition: <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> .
+@prefix Schema_definition: <urn:uuid:e8771d25-2aaf-4603-a30a-16973c652664> .
+@prefix Statement_effect: <urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d> .
+@prefix Statement_execution: <urn:uuid:f70d50b6-f482-48dd-8e35-45fd9dbd9778> .
+@prefix Statement_result: <urn:uuid:e99d465a-1112-4fad-a410-1aa12f12d52d> .
+@prefix Table: <urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264> .
+@prefix Target_reference: <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> .
+@prefix action_kind: <urn:uuid:2ae64a8f-04c1-48e4-9aa2-4ca3e758f9dc> .
+@prefix constrains_column: <urn:uuid:5bea1f06-8ccc-4355-be6f-a5e29ccc37e1> .
+@prefix contains_schema_object: <urn:uuid:4cb286d7-0da6-410c-9535-4d86830e79da> .
+@prefix declared_access_mode: <urn:uuid:db0cb49d-0786-478b-beba-6b1393f3312b> .
+@prefix declared_name: <urn:uuid:1add65cd-032f-4a16-8ddd-7bb9d0577735> .
+@prefix declared_nullability: <urn:uuid:5da9bb88-6b98-49a6-b2b6-f4e4f75a7f41> .
+@prefix declared_result_description: <urn:uuid:2b9e6a1c-1a50-4551-a5ff-ccecbf019839> .
+@prefix declares_result_shape: <urn:uuid:9b0add5e-39f2-4604-9409-823fa0ae53c1> .
+@prefix defines_schema_object: <urn:uuid:86273b2b-9737-4239-a4cc-1b4a50c38cbe> .
+@prefix executes_statement_definition: <urn:uuid:ed91dff3-54f1-4bf7-8234-2ae70702b61b> .
+@prefix has_SQL_type: <urn:uuid:10aac0d0-be6b-48e1-835d-ce0c29b0c707> .
+@prefix has_action_target_reference: <urn:uuid:1ce03c3b-df9b-4aca-b862-17cc9a0bc057> .
+@prefix has_column: <urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1> .
+@prefix has_connection_target_reference: <urn:uuid:e352d76b-4be5-4f4a-9de2-b3092031e7d8> .
+@prefix has_index_key_term: <urn:uuid:63bc1f88-7593-4b98-9c0e-d5d99da9804c> .
+@prefix has_integrity_constraint: <urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898> .
+@prefix has_statement_result: <urn:uuid:b1a09136-0fcc-4bf2-9711-0773a8580487> .
+@prefix indexes_relation: <urn:uuid:8509c0f7-cddd-4beb-9e04-22eb7ad4b370> .
+@prefix keys_on_column: <urn:uuid:ea3b7944-0f1d-4ee0-9d30-f29b6fe85d5b> .
+@prefix ordinal_position: <urn:uuid:8783c8ff-d30d-43ba-ae04-10c5ea44d6c8> .
+@prefix resolves_to: <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf> .
+@prefix result_contains_row: <urn:uuid:95a96324-dadc-4c14-adc6-5fe22275a5a5> .
+@prefix selects_database: <urn:uuid:8090154b-8d31-4c53-a82f-0af050ff77fe> .
+@prefix specifies_statement_effect: <urn:uuid:bba7c3d4-31f8-49d8-9324-95e1741780cf> .
+@prefix uses_SQL_engine: <urn:uuid:5c8d34e2-f1d0-4e63-9c86-9a2339d9cc5d> .
+@prefix uses_connection_configuration: <urn:uuid:1ebbc6c5-2ae6-4bc9-b10b-2054c5bf22ca> .
+@prefix uses_database_driver: <urn:uuid:e516e953-6a56-4304-a504-6713ecbb4ea8> .
+@prefix written_target_expression: <urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f> .
+@prefix sq: <urn:narys:sql-example:sq:> .
+
+# Synthetic Narys SQL ontology example: sqlite.
+
+# Support for an embedded application database and declared cache schema.
+sq:sqlite a SQL_engine: ; declared_name: "SQLite" .
+sq:cache a SQL_database: ; declared_name: "cache.sqlite" ;
+    uses_SQL_engine: sq:sqlite ; contains_schema_object: sq:entries, sq:expiry-index .
+sq:cache-definition a Schema_definition: ; defines_schema_object: sq:entries, sq:expiry-index .
+sq:entries a Table: ; declared_name: "cache_entries" ;
+    has_column: sq:key, sq:payload, sq:expiry ; has_integrity_constraint: sq:entry-pk .
+sq:key a Column: ; declared_name: "cache_key" ; has_SQL_type: sq:text ; declared_nullability: false .
+sq:payload a Column: ; declared_name: "payload" ; has_SQL_type: sq:text ; declared_nullability: false .
+sq:expiry a Column: ; declared_name: "expires_at" ; has_SQL_type: sq:integer ; declared_nullability: false .
+sq:text a SQL_data_type: ; declared_name: "TEXT" .
+sq:integer a SQL_data_type: ; declared_name: "INTEGER" .
+sq:entry-pk a Primary_key: ; constrains_column: sq:key .
+sq:expiry-index a Index: ; declared_name: "cache_expiry_idx" ; indexes_relation: sq:entries ;
+    has_index_key_term: sq:key-term, sq:expiry-term .
+sq:expiry-term a Index_key_term: ; ordinal_position: 1 ; keys_on_column: sq:expiry .
+sq:key-term a Index_key_term: ; ordinal_position: 2 ; keys_on_column: sq:key .
+
+sq:client a Database_client: ; declared_name: "Embedded cache client" ;
+    uses_database_driver: sq:driver ; uses_connection_configuration: sq:config .
+sq:driver a Database_driver: ; declared_name: "sqlite3" .
+sq:config a Connection_configuration: ; declared_access_mode: "direct" ; has_connection_target_reference: sq:file-ref .
+sq:file-ref a Target_reference: ; written_target_expression: "/example/cache/cache.sqlite" ;
+    resolves_to: sq:file-target .
+sq:file-target a Connection_target: ; selects_database: sq:cache .
+
+sq:insert a SQL_statement_definition: ; specifies_statement_effect: sq:insert-effect ; declares_result_shape: sq:cache-key-shape .
+sq:cache-key-shape a Result_shape: ; declared_result_description: "RETURNING cache_key" .
+sq:insert-effect a Statement_effect: ; action_kind: "insert" ; has_action_target_reference: sq:insert-target .
+sq:insert-target a Target_reference: ; written_target_expression: "cache_entries" ; resolves_to: sq:entries .
+# Synthetic execution occurrences. The local SQLite check repeats the same pinned insert.
+sq:first-execution a Statement_execution: ; executes_statement_definition: sq:insert ; has_statement_result: sq:first-result .
+sq:second-execution a Statement_execution: ; executes_statement_definition: sq:insert ; has_statement_result: sq:second-result .
+sq:first-result a Statement_result: ; result_contains_row: sq:first-returned-row .
+sq:second-result a Statement_result: ; result_contains_row: sq:second-returned-row .
+sq:first-returned-row a Row: .
+sq:second-returned-row a Row: .
+
+# The example executions and results denote different occurrences.
+sq:first-execution <http://www.w3.org/2002/07/owl#differentFrom> sq:second-execution .
+sq:first-result <http://www.w3.org/2002/07/owl#differentFrom> sq:second-result .

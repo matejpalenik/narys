@@ -1,0 +1,284 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns="urn:uuid:1ee28e33-84d8-4f5b-a621-3c8d4f522773#"
+     xml:base="urn:uuid:1ee28e33-84d8-4f5b-a621-3c8d4f522773"
+     xmlns:owl="http://www.w3.org/2002/07/owl#"
+     xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+     xmlns:xml="http://www.w3.org/XML/1998/namespace"
+     xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+     xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#">
+    <owl:Ontology rdf:about="urn:uuid:1ee28e33-84d8-4f5b-a621-3c8d4f522773">
+        <owl:versionIRI rdf:resource="urn:uuid:b26b6217-78d6-43d6-9fbf-e48d4634b265"/>
+        <rdfs:comment xml:lang="en">Source-defined background work, event delivery, attempts and publication in an applicable workflow context.</rdfs:comment>
+        <rdfs:label xml:lang="en">Background Work and Events</rdfs:label>
+        <owl:versionInfo>0.1.0-draft.1</owl:versionInfo>
+    </owl:Ontology>
+    
+
+
+    <!-- 
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // Object Properties
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    
+
+
+    <!-- urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4 -->
+
+    <owl:ObjectProperty rdf:about="urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4">
+        <rdfs:range rdf:resource="urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"/>
+        <rdfs:comment xml:lang="en">Identifies a pinned source span used to support a recorded element or relationship occurrence.</rdfs:comment>
+        <rdfs:label xml:lang="en">has source evidence</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628 -->
+
+    <owl:ObjectProperty rdf:about="urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628">
+        <rdfs:domain rdf:resource="urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"/>
+        <rdfs:range rdf:resource="urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2"/>
+        <rdfs:comment xml:lang="en">Identifies the exact repository revision to which the source span belongs.</rdfs:comment>
+        <rdfs:label xml:lang="en">is at source revision</rdfs:label>
+    </owl:ObjectProperty>
+    
+
+
+    <!-- 
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // Data properties
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    
+
+
+    <!-- urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198 -->
+
+    <owl:DatatypeProperty rdf:about="urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198">
+        <rdfs:domain rdf:resource="urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2"/>
+        <rdfs:comment xml:lang="en">Repository identifier that scopes the checked revision.</rdfs:comment>
+        <rdfs:label xml:lang="en">has repository identifier</rdfs:label>
+    </owl:DatatypeProperty>
+    
+
+
+    <!-- urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a -->
+
+    <owl:DatatypeProperty rdf:about="urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a">
+        <rdfs:domain rdf:resource="urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"/>
+        <rdfs:comment xml:lang="en">Starting source line of the cited span.</rdfs:comment>
+        <rdfs:label xml:lang="en">has start line</rdfs:label>
+    </owl:DatatypeProperty>
+    
+
+
+    <!-- urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 -->
+
+    <owl:DatatypeProperty rdf:about="urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832">
+        <rdfs:domain rdf:resource="urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"/>
+        <rdfs:comment xml:lang="en">Path in the source revision for the cited span.</rdfs:comment>
+        <rdfs:label xml:lang="en">has source path</rdfs:label>
+    </owl:DatatypeProperty>
+    
+
+
+    <!-- urn:uuid:386b7792-45c7-441c-8887-cf9471d53909 -->
+
+    <owl:DatatypeProperty rdf:about="urn:uuid:386b7792-45c7-441c-8887-cf9471d53909">
+        <rdfs:domain rdf:resource="urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"/>
+        <rdfs:comment xml:lang="en">Ending source line of the cited span.</rdfs:comment>
+        <rdfs:label xml:lang="en">has end line</rdfs:label>
+    </owl:DatatypeProperty>
+    
+
+
+    <!-- urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff -->
+
+    <owl:DatatypeProperty rdf:about="urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff">
+        <rdfs:domain rdf:resource="urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2"/>
+        <rdfs:comment xml:lang="en">Immutable repository revision identifier used for the evidence.</rdfs:comment>
+        <rdfs:label xml:lang="en">has revision identifier</rdfs:label>
+    </owl:DatatypeProperty>
+    
+
+
+    <!-- 
+    ///////////////////////////////////////////////////////////////////////////////////////
+    //
+    // Classes
+    //
+    ///////////////////////////////////////////////////////////////////////////////////////
+     -->
+
+    
+
+
+    <!-- urn:uuid:a3dabb2d-1beb-48b2-8499-615ddfcaeb16 -->
+
+    <owl:Class rdf:about="urn:uuid:a3dabb2d-1beb-48b2-8499-615ddfcaeb16">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Condition or input in a particular source-defined path that can admit background work or make existing work eligible. Its identity follows the path and the role of the condition or input.</rdfs:comment>
+        <rdfs:label xml:lang="en">Trigger</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:a83e1a9e-d2f3-44fc-929c-02da6fc96339 -->
+
+    <owl:Class rdf:about="urn:uuid:a83e1a9e-d2f3-44fc-929c-02da6fc96339">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Source-defined operation in a particular path that can record or schedule a unit of work for possible later execution.</rdfs:comment>
+        <rdfs:label xml:lang="en">Work admission</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:af312ac6-8a57-4f34-a7b8-a9601b3c1133 -->
+
+    <owl:Class rdf:about="urn:uuid:af312ac6-8a57-4f34-a7b8-a9601b3c1133">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Occurrence described by the application as input it can react to. Its identity follows the occurrence and the source that identifies it.</rdfs:comment>
+        <rdfs:label xml:lang="en">Event</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:b66a5ef5-bd04-4fa3-99c1-b897ff2d2181 -->
+
+    <owl:Class rdf:about="urn:uuid:b66a5ef5-bd04-4fa3-99c1-b897ff2d2181">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Logical unit of background work for a particular input scope. Its identity follows the admitted or scheduled unit across attempts.</rdfs:comment>
+        <rdfs:label xml:lang="en">Work item</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:bf91ab70-c2b7-4c2e-b2fd-d2b91f8f9e0e -->
+
+    <owl:Class rdf:about="urn:uuid:bf91ab70-c2b7-4c2e-b2fd-d2b91f8f9e0e">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Time-limited execution authority held for an attempt in systems that use leases. Its identity follows the applicable grant of authority.</rdfs:comment>
+        <rdfs:label xml:lang="en">Execution lease</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:c8167424-cf60-4928-9f0d-286824cff421 -->
+
+    <owl:Class rdf:about="urn:uuid:c8167424-cf60-4928-9f0d-286824cff421">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Record of a receiver accepting a delivery or its signal under the receiver rules. Its identity follows the receiver and its receipt scope.</rdfs:comment>
+        <rdfs:label xml:lang="en">Receipt</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:d9273206-731a-4a22-86f1-ef4f21a5c718 -->
+
+    <owl:Class rdf:about="urn:uuid:d9273206-731a-4a22-86f1-ef4f21a5c718">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Reusable specification for what a kind of background work does in the source under analysis. Each invocation can supply its own inputs.</rdfs:comment>
+        <rdfs:label xml:lang="en">Work definition</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:e41c047d-5446-4a1a-9279-9e0ed110af90 -->
+
+    <owl:Class rdf:about="urn:uuid:e41c047d-5446-4a1a-9279-9e0ed110af90">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Rules applied in a given execution context to determine whether and when another attempt can become eligible.</rdfs:comment>
+        <rdfs:label xml:lang="en">Retry policy</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:f90b9cdc-6b7a-4421-be3e-a81f7a53e441 -->
+
+    <owl:Class rdf:about="urn:uuid:f90b9cdc-6b7a-4421-be3e-a81f7a53e441">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Source-defined entry or implementation that handles a selected kind of background work. Its identity follows the code and its applicable handler context.</rdfs:comment>
+        <rdfs:label xml:lang="en">Work handler</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:0d087e12-c94f-4de1-9f8e-15b6cbb6434c -->
+
+    <owl:Class rdf:about="urn:uuid:0d087e12-c94f-4de1-9f8e-15b6cbb6434c">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Source-supported association between selected scheduled or admitted work and the handler configured for it in the applicable dispatch context.</rdfs:comment>
+        <rdfs:label xml:lang="en">Worker binding</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda -->
+
+    <owl:Class rdf:about="urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">One try to carry out a work item. Its identity follows the specific try within the item, including one that fails or loses authority to finish.</rdfs:comment>
+        <rdfs:label xml:lang="en">Work attempt</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 -->
+
+    <owl:Class rdf:about="urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Identified portion of a source file at a particular revision.</rdfs:comment>
+        <rdfs:label xml:lang="en">Source span</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:34570361-4f9e-4a86-b902-cfecdb890f5f -->
+
+    <owl:Class rdf:about="urn:uuid:34570361-4f9e-4a86-b902-cfecdb890f5f">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Transmission that carries event information to a receiver. Its identity follows the transmission in the applicable transport context.</rdfs:comment>
+        <rdfs:label xml:lang="en">Delivery</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:3895cbc9-3e10-4031-b57e-caab34c26353 -->
+
+    <owl:Class rdf:about="urn:uuid:3895cbc9-3e10-4031-b57e-caab34c26353">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Source-described availability of a result or state change beyond the attempt under the applicable publication conditions. Its identity follows that effect, destination and scope.</rdfs:comment>
+        <rdfs:label xml:lang="en">Published effect</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2 -->
+
+    <owl:Class rdf:about="urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Exact repository source version used as evidence for an analysis.</rdfs:comment>
+        <rdfs:label xml:lang="en">Source revision</rdfs:label>
+    </owl:Class>
+    
+
+
+    <!-- urn:uuid:64c7f9a2-7c64-48dc-89df-53a40ca2246e -->
+
+    <owl:Class rdf:about="urn:uuid:64c7f9a2-7c64-48dc-89df-53a40ca2246e">
+        <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+        <rdfs:comment xml:lang="en">Result that can be produced or checked by an attempt. Its identity follows the result in its work context and scope.</rdfs:comment>
+        <rdfs:label xml:lang="en">Work output</rdfs:label>
+    </owl:Class>
+</rdf:RDF>
+
+
+
+<!-- Generated by the OWL API (version 4.5.29) https://github.com/owlcs/owlapi -->
+

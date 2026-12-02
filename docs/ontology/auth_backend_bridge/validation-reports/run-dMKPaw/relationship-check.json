@@ -1,0 +1,293 @@
+{
+  "approvedQuestions": [
+    "CQ-030",
+    "CQ-031",
+    "CQ-032"
+  ],
+  "commands": [
+    "riot --validate <ontology>",
+    "riot --output=NTRIPLES <ontology>",
+    "robot validate-profile --profile DL --input <ontology> --output <profile.txt>",
+    "robot reason --reasoner hermit --equivalent-classes-allowed asserted-only --input <ontology> --output <reasoned.owl>",
+    "robot diff --left validation-reports/composed-stage-4.ttl --right validation-reports/composed-stage-5.ttl --output <stage-diff.txt>",
+    "robot merge --input ontology.ttl --input ../auth/ontology.ttl --input ../backend/ontology.ttl --output <rebuilt.ttl>",
+    "robot merge --input validation-reports/composed-stage-5.ttl --input <witness-or-contradiction.ttl> --output <input-to-reason.ttl>",
+    "git show <pinned-revision>:<source-path>"
+  ],
+  "inputs": {
+    "docs/ontology/auth/ontology.ttl": "67998ed000c46dc1c7d6d98797ff129e11f4780ecc73ba31fdad37770a37ab94",
+    "docs/ontology/auth_backend_bridge/development.md": "487c167c5e93bd5d999acd95c10a748f16c394a79d40b0a8f97a43480ef0b6e2",
+    "docs/ontology/auth_backend_bridge/ontology.ttl": "c8c7d5547e25b4e1017e0b055f727b91b8403f1f90654fd357532eb290d33f0c",
+    "docs/ontology/auth_backend_bridge/relationships.md": "92091b0186a4516397f425fb4c048d004eef0c6a09ed94e3340e5ba73eb63e88",
+    "docs/ontology/auth_backend_bridge/schema-dependencies.sha256": "1c23b42f08412fa0e1289f0c2e1d52897fb4a3effc6b538f34c640027b56f84c",
+    "docs/ontology/auth_backend_bridge/taxonomy.md": "3fcc6f4f468a28f17f199a3131f764641863123109af91490a759ec96ab9a828",
+    "docs/ontology/auth_backend_bridge/validation-reports/composed-stage-5.ttl": "fee5f5fa2c42c93717dc9153df351e8dfa681acd291b74627b03a813e8344032",
+    "docs/ontology/auth_backend_bridge/validation.json": "072f5781fac5ad9f3a9fda5dc3442436aa04e787a2cdaf41c30c1c278f656e28",
+    "docs/ontology/backend/ontology.ttl": "e7422e58d96ae6d241e424c6de678446446df509cc5a1731865b15ff3cc7cb56"
+  },
+  "limitations": [
+    "Synthetic OWL probes test type implications, coexistence of separate scenario outcomes and the possibility of unresolved handoffs. They do not model execution.",
+    "SHACL conformance, cross-graph integrity and executable competency-question answers are later steps."
+  ],
+  "properties": {
+    "gap": {
+      "contractAnswerScope": "CQ-032",
+      "iri": "urn:uuid:70d382fa-d0e3-4e12-919d-5ab035593da8",
+      "label": "has auth handoff gap",
+      "type": "Datatype"
+    },
+    "gate": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1",
+      "label": "has selected authorization gate",
+      "type": "Object"
+    },
+    "inputEvidence": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:7f9cbda3-199e-46d3-8f9f-5fcc5d6ecacf",
+      "label": "has auth input evidence",
+      "type": "Object"
+    },
+    "inputs": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:c84f1920-4c4f-4abc-bc54-e3ed55de0410",
+      "label": "has forwarded auth context description",
+      "type": "Datatype"
+    },
+    "kind": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e",
+      "label": "has assessed auth use",
+      "type": "Datatype"
+    },
+    "lookup": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:d9e03c4e-f015-4307-9524-fb67eab04831",
+      "label": "has selected request identity binding",
+      "type": "Object"
+    },
+    "operation": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879",
+      "label": "has assessed HTTP operation",
+      "type": "Object"
+    },
+    "path": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:f346b089-8af5-4993-bea0-c3603236662a",
+      "label": "has selected backend path",
+      "type": "Object"
+    },
+    "pathEvidence": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd",
+      "label": "has auth path evidence",
+      "type": "Object"
+    },
+    "registrationEvidence": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9",
+      "label": "has HTTP registration evidence",
+      "type": "Object"
+    },
+    "site": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6",
+      "label": "has assessed auth call site",
+      "type": "Object"
+    },
+    "status": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88",
+      "label": "has auth handoff resolution",
+      "type": "Datatype"
+    },
+    "targetEvidence": {
+      "contractAnswerScope": "CQ-030\u2013CQ-032",
+      "iri": "urn:uuid:39b03c9f-9c2d-49dd-8593-42727afd6a24",
+      "label": "has auth target evidence",
+      "type": "Object"
+    }
+  },
+  "status": "passed",
+  "tools": {
+    "java": "OpenJDK Runtime Environment Temurin-25.0.2+10 (build 25.0.2+10-LTS)",
+    "jena": "Apache Jena RIOT version 6.3.0",
+    "python": "3.14.3",
+    "robot": "ROBOT version 1.9.11"
+  },
+  "unchangedStandaloneFiles": {
+    "docs/ontology/auth/development.md": "0a67acfba9cb9f417fd2c64d1fa7fc885fe284f7a8e287795f2ac307cc664073",
+    "docs/ontology/auth/ontology.ttl": "67998ed000c46dc1c7d6d98797ff129e11f4780ecc73ba31fdad37770a37ab94",
+    "docs/ontology/auth/shapes.ttl": "ce3cbdb7d3b394ed1a6a274a86416691b50a7a6446ede7c4a07252cd8f6bba26",
+    "docs/ontology/auth/validation.json": "d257699f9873998aab423a171980154ba2245dc6c90e8a8f8ff145ddbeaba165",
+    "docs/ontology/backend/development.md": "b9de797dbbe6680774fe8c52b6cf99ebad6d26661e1b2c693fe794ddb7a549ff",
+    "docs/ontology/backend/ontology.ttl": "e7422e58d96ae6d241e424c6de678446446df509cc5a1731865b15ff3cc7cb56",
+    "docs/ontology/backend/shapes.ttl": "8837a96cc5a4e226dfe47c7e12c01a8fd66d5f7ee996e72dd22d504bb7c8127b",
+    "docs/ontology/backend/validation.json": "61fb2a5888d3e222041f98418651e71c40fd9964dbad87037c8371c4e73838a7"
+  },
+  "verification": {
+    "authoredProfileWithoutDependencies": {
+      "result": "expected undeclared owner signatures",
+      "undeclaredReferenceIris": [
+        "urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2",
+        "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40",
+        "urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11",
+        "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb",
+        "urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74",
+        "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd",
+        "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4"
+      ]
+    },
+    "authoredTurtle": "passed",
+    "composedTurtleOwl2DlHermit": "passed",
+    "localLinksChecked": [
+      "../../../.agents/skills/develop-ontology/references/evidence-backed-modeling.md",
+      "../../../.agents/skills/develop-ontology/references/methodology.md",
+      "../../../.agents/skills/develop-ontology/references/relation-contract.md",
+      "../../../.agents/skills/develop-ontology/references/verification.md",
+      "../../../.agents/skills/develop-ontology/scripts/validate-ontology.mts",
+      "../../../LICENSE",
+      "../auth/development.md#final-release-checkpoint",
+      "../auth/ontology.ttl",
+      "../auth/relationships.md",
+      "../auth/shapes.ttl",
+      "../backend/development.md#final-release-checkpoint",
+      "../backend/ontology.ttl",
+      "../backend/relationships.md",
+      "../backend/shapes.ttl",
+      "../frontend_backend_bridge/development.md#competency-questions",
+      "../frontend_backend_bridge/development.md#reproduce-the-offline-schema-composition",
+      "../nextjs_app_router/development.md#competency-questions",
+      "../sql_database/development.md#local-verification-tools",
+      "development.md#competency-questions",
+      "development.md#source-register",
+      "glossary.md",
+      "ontology.ttl",
+      "relationships.md",
+      "schema-dependencies.sha256",
+      "taxonomy.md",
+      "validation-reports/composed-stage-4.ttl",
+      "validation-reports/composed-stage-5.ttl",
+      "validation-reports/run-1t23R4/approved-glossary.txt",
+      "validation-reports/run-1t23R4/approved-manifest.txt",
+      "validation-reports/run-1t23R4/approved-record.txt",
+      "validation-reports/run-1t23R4/glossary-check.json",
+      "validation-reports/run-1t23R4/report.json",
+      "validation-reports/run-3eJKgH/approved-manifest.txt",
+      "validation-reports/run-3eJKgH/approved-ontology.txt",
+      "validation-reports/run-3eJKgH/approved-record.txt",
+      "validation-reports/run-3eJKgH/approved-schema-dependencies.txt",
+      "validation-reports/run-3eJKgH/approved-taxonomy.txt",
+      "validation-reports/run-3eJKgH/class-composition-check.json",
+      "validation-reports/run-3eJKgH/report.json",
+      "validation-reports/run-DIbEp7/approved-manifest.txt",
+      "validation-reports/run-DIbEp7/approved-record.txt",
+      "validation-reports/run-DIbEp7/report.json",
+      "validation-reports/run-DIbEp7/reuse-check.json",
+      "validation-reports/run-G071d4/approved-manifest.txt",
+      "validation-reports/run-G071d4/approved-record.txt",
+      "validation-reports/run-G071d4/report.json",
+      "validation-reports/run-G071d4/scope-check.json",
+      "validation.json"
+    ],
+    "ontologyDelta": {
+      "added": [
+        "AnnotationAssertion(rdfs:comment <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> \"Identifies a pinned span supporting how the selected backend trace reaches the assessed call site.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:39b03c9f-9c2d-49dd-8593-42727afd6a24> \"Identifies a pinned span contributing to the binding of the assessed call to its concrete auth target in the selected scope.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> \"Records whether the assessment concerns a request identity lookup or a permission check.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> \"Identifies the written invocation assessed as a request identity lookup or permission check.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> \"Identifies an authorization gate record for the concrete check linked to the assessed call in the same scope.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:70d382fa-d0e3-4e12-919d-5ab035593da8> \"Describes the specific evidence missing or ambiguous in an unresolved auth handoff assessment.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:7f9cbda3-199e-46d3-8f9f-5fcc5d6ecacf> \"Identifies a pinned span supporting an input carried into the assessed lookup or permission check.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> \"Identifies a pinned span supporting the applicable HTTP application, registration, operation or handler for the assessment.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> \"Identifies the existing registered HTTP operation whose behavior is assessed.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:c84f1920-4c4f-4abc-bc54-e3ed55de0410> \"Describes a source-defined input and how it is passed to the assessed lookup or permission check.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:d9e03c4e-f015-4307-9524-fb67eab04831> \"Identifies the request identity binding that the evidence links to the assessed lookup at the selected site and path.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> \"Records whether the available source evidence establishes the link to the auth target for the selected use.\"@en)",
+        "AnnotationAssertion(rdfs:comment <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> \"Identifies the entry segment of the selected backend trace for the assessed use.\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> \"has auth path evidence\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:39b03c9f-9c2d-49dd-8593-42727afd6a24> \"has auth target evidence\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> \"has assessed auth use\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> \"has assessed auth call site\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> \"has selected authorization gate\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:70d382fa-d0e3-4e12-919d-5ab035593da8> \"has auth handoff gap\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:7f9cbda3-199e-46d3-8f9f-5fcc5d6ecacf> \"has auth input evidence\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> \"has HTTP registration evidence\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> \"has assessed HTTP operation\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:c84f1920-4c4f-4abc-bc54-e3ed55de0410> \"has forwarded auth context description\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:d9e03c4e-f015-4307-9524-fb67eab04831> \"has selected request identity binding\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> \"has auth handoff resolution\"@en)",
+        "AnnotationAssertion(rdfs:label <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> \"has selected backend path\"@en)",
+        "DataPropertyDomain(<urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "DataPropertyDomain(<urn:uuid:70d382fa-d0e3-4e12-919d-5ab035593da8> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "DataPropertyDomain(<urn:uuid:c84f1920-4c4f-4abc-bc54-e3ed55de0410> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "DataPropertyDomain(<urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "Declaration(DataProperty(<urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e>))",
+        "Declaration(DataProperty(<urn:uuid:70d382fa-d0e3-4e12-919d-5ab035593da8>))",
+        "Declaration(DataProperty(<urn:uuid:c84f1920-4c4f-4abc-bc54-e3ed55de0410>))",
+        "Declaration(DataProperty(<urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88>))",
+        "Declaration(ObjectProperty(<urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd>))",
+        "Declaration(ObjectProperty(<urn:uuid:39b03c9f-9c2d-49dd-8593-42727afd6a24>))",
+        "Declaration(ObjectProperty(<urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6>))",
+        "Declaration(ObjectProperty(<urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1>))",
+        "Declaration(ObjectProperty(<urn:uuid:7f9cbda3-199e-46d3-8f9f-5fcc5d6ecacf>))",
+        "Declaration(ObjectProperty(<urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9>))",
+        "Declaration(ObjectProperty(<urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879>))",
+        "Declaration(ObjectProperty(<urn:uuid:d9e03c4e-f015-4307-9524-fb67eab04831>))",
+        "Declaration(ObjectProperty(<urn:uuid:f346b089-8af5-4993-bea0-c3603236662a>))",
+        "ObjectPropertyDomain(<urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "ObjectPropertyDomain(<urn:uuid:39b03c9f-9c2d-49dd-8593-42727afd6a24> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "ObjectPropertyDomain(<urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "ObjectPropertyDomain(<urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "ObjectPropertyDomain(<urn:uuid:7f9cbda3-199e-46d3-8f9f-5fcc5d6ecacf> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "ObjectPropertyDomain(<urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "ObjectPropertyDomain(<urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "ObjectPropertyDomain(<urn:uuid:d9e03c4e-f015-4307-9524-fb67eab04831> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "ObjectPropertyDomain(<urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e>)",
+        "ObjectPropertyRange(<urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40>)",
+        "ObjectPropertyRange(<urn:uuid:39b03c9f-9c2d-49dd-8593-42727afd6a24> <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40>)",
+        "ObjectPropertyRange(<urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd>)",
+        "ObjectPropertyRange(<urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11>)",
+        "ObjectPropertyRange(<urn:uuid:7f9cbda3-199e-46d3-8f9f-5fcc5d6ecacf> <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40>)",
+        "ObjectPropertyRange(<urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40>)",
+        "ObjectPropertyRange(<urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74>)",
+        "ObjectPropertyRange(<urn:uuid:d9e03c4e-f015-4307-9524-fb67eab04831> <urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2>)",
+        "ObjectPropertyRange(<urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb>)",
+        "SubObjectPropertyOf(<urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>)",
+        "SubObjectPropertyOf(<urn:uuid:39b03c9f-9c2d-49dd-8593-42727afd6a24> <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>)",
+        "SubObjectPropertyOf(<urn:uuid:7f9cbda3-199e-46d3-8f9f-5fcc5d6ecacf> <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>)",
+        "SubObjectPropertyOf(<urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>)"
+      ],
+      "headerAdded": [
+        "Annotation(owl:versionInfo \"0.1.0-draft.2\"^^xsd:string)",
+        "OntologyID(OntologyIRI(<urn:uuid:38f0f97d-545f-469f-aa25-fdaedfcc37ab>) VersionIRI(<urn:uuid:97541009-49ea-4dd9-8653-412aedb30a1a>))"
+      ],
+      "headerRemoved": [
+        "Annotation(owl:versionInfo \"0.1.0-draft.1\"^^xsd:string)",
+        "OntologyID(OntologyIRI(<urn:uuid:38f0f97d-545f-469f-aa25-fdaedfcc37ab>) VersionIRI(<urn:uuid:c9eef15d-0119-4094-a003-1b1f011657bf>))"
+      ],
+      "removed": []
+    },
+    "pinnedSourceRangesChecked": 13,
+    "reproducedCompositionSha256": "fee5f5fa2c42c93717dc9153df351e8dfa681acd291b74627b03a813e8344032",
+    "syntheticProbes": {
+      "evidence-entails-shared-link": {
+        "exitCode": 1,
+        "status": "inconsistent as expected",
+        "turtleAppendix": "\n[] a owl:NegativePropertyAssertion ; owl:sourceIndividual ex:partial ;\n    owl:assertionProperty <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ; owl:targetIndividual ex:callSpan .\n"
+      },
+      "partial-and-distinct-decisions": {
+        "exitCode": 0,
+        "status": "consistent",
+        "turtleAppendix": ""
+      },
+      "target-is-an-auth-gate": {
+        "exitCode": 1,
+        "status": "inconsistent as expected",
+        "turtleAppendix": "\nex:allowed a [ a owl:Class ; owl:complementOf <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ] .\n"
+      }
+    },
+    "syntheticWitness": "\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n@prefix ex: <urn:narys:auth-backend-relationship-probe#> .\n\nex:partial a [ a owl:Restriction ; owl:onProperty <urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> ; owl:maxCardinality \"0\"^^xsd:nonNegativeInteger ] ;\n    <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ; <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:admittedPath ;\n    <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> ex:authorizeCall ; <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> \"permission-check\" ;\n    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> \"unresolved\" ; <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> ex:callSpan ;\n    <urn:uuid:70d382fa-d0e3-4e12-919d-5ab035593da8> \"Implementation binding withheld\" ;\n    owl:differentFrom ex:selectedGate, ex:session .\n\nex:session <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ; <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:admittedPath ;\n    <urn:uuid:d9e03c4e-f015-4307-9524-fb67eab04831> ex:binding ; <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> \"session-lookup\" ;\n    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> \"resolved\" .\nex:binding <urn:uuid:aef38d46-9c40-448b-95be-f79ae253cede> \"unresolved\" .\n\nex:selectedGate <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ; <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:admittedPath ;\n    <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> ex:authorizeCall ; <urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> ex:allowed, ex:denied ;\n    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> \"resolved\" .\nex:allowed <urn:uuid:97a7b33c-a8c9-4cf6-9477-e0625434b70e> \"allow\" ; owl:differentFrom ex:denied .\nex:denied <urn:uuid:97a7b33c-a8c9-4cf6-9477-e0625434b70e> \"deny\" .\n\nex:otherOperation a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ; owl:differentFrom ex:setup .\nex:otherOperation a [ a owl:Class ; owl:complementOf <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ] .\n"
+  }
+}

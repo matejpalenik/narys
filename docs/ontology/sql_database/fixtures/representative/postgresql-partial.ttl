@@ -1,0 +1,61 @@
+@prefix Column: <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> .
+@prefix Connection_configuration: <urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71> .
+@prefix Database_privilege: <urn:uuid:4ee6fa39-a5e6-4d3d-a334-8de7f197ebbc> .
+@prefix Database_role: <urn:uuid:2f4aeac6-51c6-4ac9-9036-74646fba6a82> .
+@prefix Foreign_key: <urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9> .
+@prefix Migration_definition: <urn:uuid:d660a36b-a021-4e6b-a76f-f890feca6837> .
+@prefix Object_privilege_grant: <urn:uuid:fb6f18a9-c6c8-427c-9993-bd7c68b2ac31> .
+@prefix Schema_change: <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771> .
+@prefix Table: <urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264> .
+@prefix Target_reference: <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> .
+@prefix action_kind: <urn:uuid:2ae64a8f-04c1-48e4-9aa2-4ca3e758f9dc> .
+@prefix declared_name: <urn:uuid:1add65cd-032f-4a16-8ddd-7bb9d0577735> .
+@prefix grant_applies_to: <urn:uuid:f29da618-bbea-4236-9f5a-b8a4e12ae0d9> .
+@prefix granted_to_role: <urn:uuid:35f38f18-beec-487d-9bd5-b0c9190371d1> .
+@prefix grants_privilege: <urn:uuid:3e3c031b-c7a7-4989-9544-5a5aba5d4353> .
+@prefix has_action_target_reference: <urn:uuid:1ce03c3b-df9b-4aca-b862-17cc9a0bc057> .
+@prefix has_column: <urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1> .
+@prefix has_configured_role_reference: <urn:uuid:0d0deaa5-c90b-4e4c-b74d-46d12349bd10> .
+@prefix has_integrity_constraint: <urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898> .
+@prefix has_referenced_relation_reference: <urn:uuid:bf4beaf2-fbd2-4890-ac4f-97a5e76f85d4> .
+@prefix has_referencing_column_reference: <urn:uuid:2f5705b1-d1d3-4e7c-bf50-ce73088612f7> .
+@prefix names_counterpart_column: <urn:uuid:fff74047-3408-40de-885c-91a3835bb4e5> .
+@prefix ordinal_position: <urn:uuid:8783c8ff-d30d-43ba-ae04-10c5ea44d6c8> .
+@prefix prior_object_name: <urn:uuid:5e060e7f-8e53-4253-b775-25a77f412b8f> .
+@prefix privilege_kind: <urn:uuid:e6f39821-40e6-4d62-a2be-8d5bb6b2fffc> .
+@prefix resolves_to: <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf> .
+@prefix resulting_object_name: <urn:uuid:842eb361-a407-41de-b0a8-f0040990954c> .
+@prefix specifies_schema_change: <urn:uuid:96672eb9-873f-4870-b6cc-adf22a74f5d3> .
+@prefix written_target_expression: <urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f> .
+@prefix pg: <urn:narys:sql-example:pg:> .
+
+# Synthetic Narys SQL ontology example: postgresql-partial.
+
+# The same PostgreSQL case with the referenced table, configured role binding,
+# and migration target identity withheld. Preserve the supported local facts.
+pg:files a Table: ; has_column: pg:owner-column, pg:file-team ; has_integrity_constraint: pg:files-fk .
+pg:owner-column a Column: ; declared_name: "owner_id" .
+pg:file-team a Column: ; declared_name: "team_id" .
+pg:config a Connection_configuration: ; has_configured_role_reference: pg:role-ref .
+pg:role-ref a Target_reference: ; written_target_expression: "UPLOAD_DB_ROLE" .
+pg:writer a Database_role: ; declared_name: "app_writer" .
+pg:grant-insert a Object_privilege_grant: ;
+    grants_privilege: pg:privilege-insert ; granted_to_role: pg:writer ; grant_applies_to: pg:files .
+pg:privilege-insert a Database_privilege: ; privilege_kind: "INSERT" .
+
+pg:files-fk a Foreign_key: ; declared_name: "files_owner_fkey" ;
+    has_referencing_column_reference: pg:owner-slot, pg:team-slot ;
+    has_referenced_relation_reference: pg:users-ref .
+pg:users-ref a Target_reference: ; written_target_expression: "public.users" .
+pg:team-slot a Target_reference: ; ordinal_position: 1 ; written_target_expression: "team_id" ;
+    resolves_to: pg:file-team ; names_counterpart_column: pg:users-team-ref .
+pg:owner-slot a Target_reference: ; ordinal_position: 2 ; written_target_expression: "user_id" ;
+    resolves_to: pg:owner-column ; names_counterpart_column: pg:users-id-ref .
+pg:users-team-ref a Target_reference: ; written_target_expression: "team_id" .
+pg:users-id-ref a Target_reference: ; written_target_expression: "id" .
+
+pg:migration a Migration_definition: ; specifies_schema_change: pg:rename .
+pg:rename a Schema_change: ; action_kind: "rename" ;
+    prior_object_name: "user_id" ; resulting_object_name: "owner_id" ;
+    has_action_target_reference: pg:rename-target .
+pg:rename-target a Target_reference: ; written_target_expression: "public.files.user_id" .

@@ -1,0 +1,14 @@
+# The re-export source is withheld. Preserve the known page use and its written binding.
+@prefix n: <urn:narys:next-app-router:example:narys:> .
+@prefix ja: <urn:narys:frontend-backend-bridge:example:narys:> .
+@prefix cv: <urn:narys:next-app-router:example:control-value:> .
+@prefix ct: <urn:narys:next-app-router:example:control-type-only:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+n:page-import-withheld-binding a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> n:page-workspace-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "unresolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> n:page-import-span, n:alias-config-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ja:app .
+
+n:workspace-use <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> n:page-import-withheld-binding .

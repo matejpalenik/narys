@@ -1,0 +1,20 @@
+PREFIX p: <urn:narys:next-app-router:property-probe:>
+PREFIX ja: <urn:narys:frontend-backend-bridge:example:narys:>
+SELECT ?app ?operation ?method ?route ?segment ?runtime WHERE {
+    p:setup-registration-evidence <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app ;
+       <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> ?registration ;
+       <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> ?operation ;
+       <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec> ?method ;
+       <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> ja:route-span ;
+       <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282> ja:mount-span ;
+       <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> ?file .
+    ?app <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b> ?registration .
+    ?registration <urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> ?operation .
+    ?operation <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> ?method ; <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> ?route .
+    ?file <urn:uuid:c75cba9b-6f6b-4e7b-adff-7d9a265643a8> ?segment ; <urn:uuid:818a41d6-736b-4912-899e-8fc480350759> ?runtime ;
+       <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:setup-runtime-span .
+    p:setup-runtime-span <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ja:revision ;
+       <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?sourcePath ; <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 5 ; <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 5 .
+    ja:route-span <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?sourcePath .
+    ja:assessment <urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5> ?operation .
+}

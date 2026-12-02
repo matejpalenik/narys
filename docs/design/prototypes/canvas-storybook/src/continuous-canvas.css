@@ -1,0 +1,85 @@
+.continuous-stage {
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(circle, var(--grid) .7px, transparent 1px) center / 22px 22px var(--canvas);
+}
+.continuous-stage .react-flow { --xy-background-color: transparent; color-scheme: light; }
+.continuous-stage:not([data-ready]) .react-flow { visibility: hidden; }
+.continuous-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--scheme-rule);
+  background: var(--scheme-paper);
+}
+.continuous-frame[data-focused] {
+  border-color: var(--scheme-action);
+  box-shadow: 0 0 0 3px var(--scheme-tint);
+}
+.continuous-frame[data-surrounding] { opacity: .55; }
+.continuous-frame .react-flow__handle {
+  width: 6px;
+  height: 6px;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--edge);
+  background: var(--scheme-paper);
+}
+.continuous-frame .continuous-enter {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  height: auto;
+  min-height: 92px;
+  padding: 19px 18px 15px;
+  border: 0;
+  border-bottom: 1px solid var(--scheme-rule);
+  border-radius: 0;
+  text-align: start;
+  white-space: normal;
+  pointer-events: auto;
+}
+.continuous-enter span { min-width: 0; }
+.continuous-enter strong, .continuous-enter small { display: block; }
+.continuous-enter strong { font-size: 23px; font-weight: 600; letter-spacing: -.025em; }
+.continuous-enter small { margin-top: 3px; color: var(--scheme-quiet); font-size: 15px; }
+.continuous-enter svg { margin-top: 4px; color: var(--scheme-action); }
+.continuous-enter:hover, .continuous-enter[aria-pressed="true"] { background: var(--scheme-tint); }
+.continuous-frame:not([data-focused]) .continuous-enter::after { position: absolute; inset: 0; content: ""; }
+.continuous-detail { display: grid; gap: 12px; margin: 18px; }
+.continuous-detail [data-slot="button"] {
+  justify-content: space-between;
+  width: 100%;
+  height: auto;
+  min-height: 58px;
+  padding: 10px 12px;
+  border-color: var(--scheme-rule);
+  border-radius: 0;
+  background: var(--scheme-paper);
+  text-align: start;
+  white-space: normal;
+  pointer-events: auto;
+}
+.continuous-detail strong, .continuous-detail small { display: block; }
+.continuous-detail small { color: var(--scheme-quiet); font-size: 12px; }
+.continuous-detail[aria-hidden="true"] [data-slot="button"] {
+  border-style: dashed;
+  background: var(--canvas);
+  pointer-events: none;
+}
+.continuous-detail[aria-hidden="true"] [data-slot="button"] > * { opacity: 0; }
+.continuous-detail button[aria-pressed="true"] { border-color: var(--scheme-action); background: var(--scheme-tint); }
+.continuous-stage .continuous-tools { inset: auto auto 16px 16px; }
+.continuous-stage .continuous-minimap {
+  inset: auto auto 60px 16px;
+  margin: 0;
+  border: 1px solid var(--scheme-rule);
+  background: var(--scheme-paper);
+  pointer-events: none;
+}
+.continuous-stage .react-flow__edge-text { font-family: var(--mono); }
+@media (max-width: 680px) {
+  .continuous-stage .continuous-minimap { display: none; }
+}

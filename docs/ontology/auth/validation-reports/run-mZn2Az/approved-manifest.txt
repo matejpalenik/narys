@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "developmentRecord": "development.md",
+  "ontology": "ontology.ttl",
+  "shapes": "shapes.ttl",
+  "profile": "DL",
+  "reasoner": "hermit",
+  "requiredQuestions": [
+    "CQ-026",
+    "CQ-027",
+    "CQ-028"
+  ],
+  "fixtures": [
+    {
+      "id": "valid",
+      "data": "fixtures/constraints-valid.ttl",
+      "conforms": true
+    },
+    {
+      "id": "invalid",
+      "data": "fixtures/constraints-invalid.ttl",
+      "conforms": false,
+      "violationQuery": "queries/constraints-violations.rq"
+    }
+  ],
+  "queries": []
+}

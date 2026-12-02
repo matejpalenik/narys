@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 1,
+  "stage": 7,
+  "status": "passed",
+  "completedAt": "2026-12-02T08:23:26.711Z",
+  "nodeVersion": "v26.10.0",
+  "inputs": {
+    "docs/ontology/background_work_and_events/development.md": "fe0353d561a46866bb0bf196feeecfb18d90668f3f0a13fca4475c9778a17fdd",
+    "docs/ontology/background_work_and_events/fixtures/constraints-invalid.ttl": "eba592e66661d71565912898dfa302dfa291a40b3d82b3bb31c9fdcbec08c4e8",
+    "docs/ontology/background_work_and_events/fixtures/constraints-valid.ttl": "e805756bd137d126ec2b9b5a71bef19f61cc4a88da16882d2b14e318a81ca099",
+    "docs/ontology/background_work_and_events/fixtures/representative/narys-refused.ttl": "8059328d7208ae8aa92b249fb0bac08dfecf5ac3df79af2cfbe79a5427d99e11",
+    "docs/ontology/background_work_and_events/fixtures/representative/narys-unresolved.ttl": "767e1b1d03c3bd0a230201045d0919683311c46f648009c761a364a253b77aa7",
+    "docs/ontology/background_work_and_events/fixtures/representative/narys.ttl": "d9e74dfef4ee4dc8175a09ede0dd73b3e188199b782489d2cebb895453a3c27b",
+    "docs/ontology/background_work_and_events/fixtures/representative/posthog-unresolved.ttl": "6cb88f836f736eca0777bf0e42135c28de4f6fc5a5adb6384a9421cc868531df",
+    "docs/ontology/background_work_and_events/fixtures/representative/posthog.ttl": "339f5d4da5b9ac6bbcb79fa74a4f21d99d47580f0dc58f0efffbcf6fc410201a",
+    "docs/ontology/background_work_and_events/ontology.ttl": "340994ffc1b1871c5f4e33baab66cea570d26842fba646688eccb2469610775c",
+    "docs/ontology/background_work_and_events/queries/constraints-invalid-expected.rq": "20f9e6cc1fc549c2a06050eef90ae1340180908ec2d3f554f8bf812b96cbccd2",
+    "docs/ontology/background_work_and_events/queries/cq-033-refused-setup.rq": "6405bb7d520022a57f4f3ab8abc7a087a7e585e47debca156ca4a3b318abdce7",
+    "docs/ontology/background_work_and_events/queries/cq-033-setup.rq": "4f6c5f3e9852332d662e7c0ec4929f7892a9bbcdc5ddec520fc06ebc04341d96",
+    "docs/ontology/background_work_and_events/queries/cq-034-claims-and-retry.rq": "7a0473edd1321ac56d5722023e50e1a8e70d7b1755eb48ae4e9b1f86610ec095",
+    "docs/ontology/background_work_and_events/queries/cq-034-not-due.rq": "006aaa4274a68e616a8a132b8de7d8714390781b7531593ea15c686757baf67b",
+    "docs/ontology/background_work_and_events/queries/cq-035-discovery-withheld.rq": "23a5fcbf0c5320b335de3320c02a199e7f40552f35baf51146eb59f157e5c1a4",
+    "docs/ontology/background_work_and_events/queries/cq-035-discovery.rq": "472c4fc91aa75906d3662cc8feff3bdc89a0d7873b464a2c0cdceb8f91de109a",
+    "docs/ontology/background_work_and_events/queries/cq-036-publication-withheld.rq": "6442ef7d98e2d7ee0a94f3a67297ad7cd629bb5e0ddb0ae4058adfddc23a8566",
+    "docs/ontology/background_work_and_events/queries/cq-036-publication.rq": "422667e5e2d7fde78ef666fc7e7f9179ca2377bb4b578258c1776e0852d308d7",
+    "docs/ontology/background_work_and_events/queries/portable-admission.rq": "37c401cbf2f4ade69e962f7cd7d47178ed976613d0e78269c7450cbfc58b49c7",
+    "docs/ontology/background_work_and_events/queries/portable-retry.rq": "b0468386d0d6e7513fb923b6d106fb433ba62cd2fb12ec79035b22beb5d47ecf",
+    "docs/ontology/background_work_and_events/queries/posthog-temporal.rq": "db524135bf0164a0c889dac6c6af5a4ac8e7043f73c97a3e99ec3f7ddbb4cef9",
+    "docs/ontology/background_work_and_events/queries/posthog-withheld.rq": "60d8fb20b3b2b81090db8a0a3f781be96d30d82a95e5a7ba988c648b8b1d0288",
+    "docs/ontology/background_work_and_events/shapes.ttl": "59af7350f557b76aa45184c120decb33f6415b4f723f29b44de937b5750980b2",
+    "docs/ontology/background_work_and_events/validation.json": "151623043d757a88b88e2ecf9d9da9747baa617f10638a9c00c21c38bb5ec99b"
+  },
+  "inputDigest": "c60efd00584792e6549ea4282e0dd05f8a8f608040e801ae7c4870d4cea423dd",
+  "checks": [
+    {
+      "name": "record-structure",
+      "status": "passed",
+      "detail": "Seven ordered step headings and declared CQ references exist; content/approvals require human review"
+    },
+    {
+      "name": "ontology-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "ontology-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "shapes-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "shapes-parse",
+      "status": "passed",
+      "detail": "Shape graph parsed"
+    },
+    {
+      "name": "fixture-constraints-valid-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-constraints-valid-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-constraints-valid",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-constraints-invalid-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-constraints-invalid",
+      "status": "passed",
+      "detail": "Nonconforming instance graph rejected for expected violation"
+    },
+    {
+      "name": "fixture-narys-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-narys-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-narys",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-narys-refused-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-narys-refused-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-narys-refused",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-narys-unresolved-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-narys-unresolved-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-narys-unresolved",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-posthog-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-posthog-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-posthog",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-posthog-unresolved-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-posthog-unresolved-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-posthog-unresolved",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "cq-033-setup",
+      "status": "passed",
+      "detail": "CQ-033: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-033-refused-setup",
+      "status": "passed",
+      "detail": "CQ-033: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-034-claims-and-retry",
+      "status": "passed",
+      "detail": "CQ-034: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-034-not-due",
+      "status": "passed",
+      "detail": "CQ-034: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-035-discovery",
+      "status": "passed",
+      "detail": "CQ-035: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-035-discovery-withheld",
+      "status": "passed",
+      "detail": "CQ-035: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-036-publication",
+      "status": "passed",
+      "detail": "CQ-036: asserted-graph ASK=true"
+    },
+    {
+      "name": "cq-036-publication-withheld",
+      "status": "passed",
+      "detail": "CQ-036: asserted-graph ASK=true"
+    },
+    {
+      "name": "posthog-temporal",
+      "status": "passed",
+      "detail": "CQ-034: asserted-graph ASK=true"
+    },
+    {
+      "name": "posthog-withheld",
+      "status": "passed",
+      "detail": "CQ-033: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-admission-binding",
+      "status": "passed",
+      "detail": "CQ-033: asserted-graph ASK=true"
+    },
+    {
+      "name": "posthog-admission-binding",
+      "status": "passed",
+      "detail": "CQ-033: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-unresolved-admission-binding",
+      "status": "passed",
+      "detail": "CQ-033: asserted-graph ASK=false"
+    },
+    {
+      "name": "posthog-unresolved-admission-binding",
+      "status": "passed",
+      "detail": "CQ-033: asserted-graph ASK=false"
+    },
+    {
+      "name": "narys-retry-portability",
+      "status": "passed",
+      "detail": "CQ-034: asserted-graph ASK=true"
+    },
+    {
+      "name": "posthog-retry-portability",
+      "status": "passed",
+      "detail": "CQ-034: asserted-graph ASK=true"
+    },
+    {
+      "name": "input-stability",
+      "status": "passed",
+      "detail": "All tracked input file bytes unchanged at end of run"
+    }
+  ],
+  "limitations": [
+    "Structural and executable checks only; not human approval or semantic completeness.",
+    "Tool versions, import source provenance, extraction checks and additional entailment tests must be recorded separately when applicable."
+  ]
+}

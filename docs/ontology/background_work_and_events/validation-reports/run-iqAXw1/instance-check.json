@@ -1,0 +1,286 @@
+{
+  "approvedCompetencyQuestions": [
+    "CQ-033",
+    "CQ-034",
+    "CQ-035",
+    "CQ-036"
+  ],
+  "authoredNarysRetryArithmetic": [
+    {
+      "attempt": 1,
+      "nextEligibleMs": 130000,
+      "nowMs": 100000
+    },
+    {
+      "attempt": 4,
+      "nextEligibleMs": 340000,
+      "nowMs": 100000
+    },
+    {
+      "attempt": 6,
+      "nextEligibleMs": 400000,
+      "nowMs": 100000
+    }
+  ],
+  "commands": [
+    "git show <pin>:<path>",
+    "GitHub file fetch with exact PostHog pin and lines",
+    "riot --output=NTRIPLES <fixture>",
+    "sparql --data <fixture or mutation> --query <CQ query> --results=JSON",
+    "robot reason --reasoner hermit --equivalent-classes-allowed asserted-only --input <ontology+fixture+negative assertion> --output <reasoned>"
+  ],
+  "competencyChecks": 16,
+  "evidenceCoordinatesCheckedPerFixture": {
+    "narys": [
+      "advanceMap",
+      "authorityAndBackoff",
+      "command",
+      "comparisonCheck",
+      "comparisonCommit",
+      "discoverBranch",
+      "hookAcceptance",
+      "hookRoute",
+      "intervalWrite",
+      "jobStore",
+      "mergeClaim",
+      "mergeDispatch",
+      "mergeFailure",
+      "readComparison",
+      "receiptKey",
+      "runtime",
+      "scanEligibility",
+      "scanFinish",
+      "scanLease",
+      "setupGuards",
+      "setupWrite",
+      "startingCheck",
+      "startingCommit",
+      "startingResult"
+    ],
+    "narys-refused": [
+      "command",
+      "jobStore",
+      "setupGuards"
+    ],
+    "narys-unresolved": [
+      "authorityAndBackoff",
+      "command",
+      "comparisonCheck",
+      "discoverBranch",
+      "hookAcceptance",
+      "hookRoute",
+      "intervalWrite",
+      "jobStore",
+      "mergeClaim",
+      "mergeDispatch",
+      "mergeFailure",
+      "receiptKey",
+      "scanEligibility",
+      "scanLease",
+      "setupGuards",
+      "setupWrite",
+      "startingCheck",
+      "startingResult"
+    ],
+    "posthog": [
+      "activityHandler",
+      "activityPolicy",
+      "activitySchedule"
+    ],
+    "posthog-unresolved": [
+      "activityPolicy",
+      "activitySchedule"
+    ]
+  },
+  "inputs": {
+    "docs/ontology/background_work_and_events/development.md": "fe0353d561a46866bb0bf196feeecfb18d90668f3f0a13fca4475c9778a17fdd",
+    "docs/ontology/background_work_and_events/fixtures/constraints-invalid.ttl": "eba592e66661d71565912898dfa302dfa291a40b3d82b3bb31c9fdcbec08c4e8",
+    "docs/ontology/background_work_and_events/fixtures/constraints-valid.ttl": "e805756bd137d126ec2b9b5a71bef19f61cc4a88da16882d2b14e318a81ca099",
+    "docs/ontology/background_work_and_events/fixtures/representative/narys-refused.ttl": "8059328d7208ae8aa92b249fb0bac08dfecf5ac3df79af2cfbe79a5427d99e11",
+    "docs/ontology/background_work_and_events/fixtures/representative/narys-unresolved.ttl": "767e1b1d03c3bd0a230201045d0919683311c46f648009c761a364a253b77aa7",
+    "docs/ontology/background_work_and_events/fixtures/representative/narys.ttl": "d9e74dfef4ee4dc8175a09ede0dd73b3e188199b782489d2cebb895453a3c27b",
+    "docs/ontology/background_work_and_events/fixtures/representative/posthog-unresolved.ttl": "6cb88f836f736eca0777bf0e42135c28de4f6fc5a5adb6384a9421cc868531df",
+    "docs/ontology/background_work_and_events/fixtures/representative/posthog.ttl": "339f5d4da5b9ac6bbcb79fa74a4f21d99d47580f0dc58f0efffbcf6fc410201a",
+    "docs/ontology/background_work_and_events/fixtures/representative/source-evidence.json": "17219ecc7489e415006a43969a4946be398a91600f3869d41a6ce6f241a4adab",
+    "docs/ontology/background_work_and_events/instances.md": "2022d873cef14b30242c6edb625d9a84de85f8c1b5cfbe5b5987b2e6c2cd0bee",
+    "docs/ontology/background_work_and_events/ontology.ttl": "340994ffc1b1871c5f4e33baab66cea570d26842fba646688eccb2469610775c",
+    "docs/ontology/background_work_and_events/queries/constraints-invalid-expected.rq": "20f9e6cc1fc549c2a06050eef90ae1340180908ec2d3f554f8bf812b96cbccd2",
+    "docs/ontology/background_work_and_events/queries/cq-033-refused-setup.rq": "6405bb7d520022a57f4f3ab8abc7a087a7e585e47debca156ca4a3b318abdce7",
+    "docs/ontology/background_work_and_events/queries/cq-033-setup.rq": "4f6c5f3e9852332d662e7c0ec4929f7892a9bbcdc5ddec520fc06ebc04341d96",
+    "docs/ontology/background_work_and_events/queries/cq-034-claims-and-retry.rq": "7a0473edd1321ac56d5722023e50e1a8e70d7b1755eb48ae4e9b1f86610ec095",
+    "docs/ontology/background_work_and_events/queries/cq-034-not-due.rq": "006aaa4274a68e616a8a132b8de7d8714390781b7531593ea15c686757baf67b",
+    "docs/ontology/background_work_and_events/queries/cq-035-discovery-withheld.rq": "23a5fcbf0c5320b335de3320c02a199e7f40552f35baf51146eb59f157e5c1a4",
+    "docs/ontology/background_work_and_events/queries/cq-035-discovery.rq": "472c4fc91aa75906d3662cc8feff3bdc89a0d7873b464a2c0cdceb8f91de109a",
+    "docs/ontology/background_work_and_events/queries/cq-036-publication-withheld.rq": "6442ef7d98e2d7ee0a94f3a67297ad7cd629bb5e0ddb0ae4058adfddc23a8566",
+    "docs/ontology/background_work_and_events/queries/cq-036-publication.rq": "422667e5e2d7fde78ef666fc7e7f9179ca2377bb4b578258c1776e0852d308d7",
+    "docs/ontology/background_work_and_events/queries/portable-admission.rq": "37c401cbf2f4ade69e962f7cd7d47178ed976613d0e78269c7450cbfc58b49c7",
+    "docs/ontology/background_work_and_events/queries/portable-retry.rq": "b0468386d0d6e7513fb923b6d106fb433ba62cd2fb12ec79035b22beb5d47ecf",
+    "docs/ontology/background_work_and_events/queries/posthog-temporal.rq": "db524135bf0164a0c889dac6c6af5a4ac8e7043f73c97a3e99ec3f7ddbb4cef9",
+    "docs/ontology/background_work_and_events/queries/posthog-withheld.rq": "60d8fb20b3b2b81090db8a0a3f781be96d30d82a95e5a7ba988c648b8b1d0288",
+    "docs/ontology/background_work_and_events/shapes.ttl": "59af7350f557b76aa45184c120decb33f6415b4f723f29b44de937b5750980b2",
+    "docs/ontology/background_work_and_events/validation.json": "151623043d757a88b88e2ecf9d9da9747baa617f10638a9c00c21c38bb5ec99b"
+  },
+  "limits": [
+    "The fixtures describe selected code paths under authored inputs and clocks. None reports a deployed execution.",
+    "Byte and coordinate checks locate evidence. A review of conditions, guard order, input and target binding determines the supported interpretation.",
+    "The shared admission and retry queries show portability across these two fixtures. They do not measure extraction accuracy or general repository coverage."
+  ],
+  "localLinksChecked": [
+    "../../../.agents/skills/develop-ontology/references/evidence-backed-modeling.md",
+    "../../../.agents/skills/develop-ontology/references/methodology.md",
+    "../../../.agents/skills/develop-ontology/references/verification.md",
+    "../../../.agents/skills/develop-ontology/scripts/validate-ontology.mts",
+    "../../../LICENSE",
+    "../../adr/adr-0005-merge-detection.md#decision",
+    "../../requirements/v1-automated-map.md#release-acceptance",
+    "../auth/ontology.ttl",
+    "../auth_backend_bridge/development.md#final-release-checkpoint",
+    "../backend/development.md#final-release-checkpoint",
+    "../backend/ontology.ttl",
+    "../sql_database/development.md#final-release-checkpoint",
+    "../sql_database/development.md#local-verification-tools",
+    "../sql_database/ontology.ttl",
+    "constraints.md",
+    "development.md#competency-questions",
+    "fixtures/representative/narys-refused.ttl",
+    "fixtures/representative/narys-unresolved.ttl",
+    "fixtures/representative/narys.ttl",
+    "fixtures/representative/posthog-unresolved.ttl",
+    "fixtures/representative/posthog.ttl",
+    "fixtures/representative/source-evidence.json",
+    "glossary.md",
+    "instances.md",
+    "ontology.ttl",
+    "relationships.md",
+    "shapes.ttl",
+    "validation-reports/run-KBtCSZ/approved-manifest.txt",
+    "validation-reports/run-KBtCSZ/approved-record.txt",
+    "validation-reports/run-KBtCSZ/report.json",
+    "validation-reports/run-KBtCSZ/reuse-check.json",
+    "validation-reports/run-Nbpd0N/approved-manifest.txt",
+    "validation-reports/run-Nbpd0N/approved-ontology.txt",
+    "validation-reports/run-Nbpd0N/approved-record.txt",
+    "validation-reports/run-Nbpd0N/approved-relationships.txt",
+    "validation-reports/run-Nbpd0N/approved-taxonomy.txt",
+    "validation-reports/run-Nbpd0N/relationship-check.json",
+    "validation-reports/run-Nbpd0N/report.json",
+    "validation-reports/run-afyYV9/approved-constraints.txt",
+    "validation-reports/run-afyYV9/approved-manifest.txt",
+    "validation-reports/run-afyYV9/approved-negative-probe.txt",
+    "validation-reports/run-afyYV9/approved-ontology.txt",
+    "validation-reports/run-afyYV9/approved-positive-probe.txt",
+    "validation-reports/run-afyYV9/approved-record.txt",
+    "validation-reports/run-afyYV9/approved-shapes.txt",
+    "validation-reports/run-afyYV9/approved-violation-query.txt",
+    "validation-reports/run-afyYV9/constraints-check.json",
+    "validation-reports/run-afyYV9/report.json",
+    "validation-reports/run-h0cGiX/approved-manifest.txt",
+    "validation-reports/run-h0cGiX/approved-record.txt",
+    "validation-reports/run-h0cGiX/report.json",
+    "validation-reports/run-h0cGiX/scope-check.json",
+    "validation-reports/run-ryOtOs/approved-manifest.txt",
+    "validation-reports/run-ryOtOs/approved-ontology.txt",
+    "validation-reports/run-ryOtOs/approved-record.txt",
+    "validation-reports/run-ryOtOs/approved-taxonomy.txt",
+    "validation-reports/run-ryOtOs/report.json",
+    "validation-reports/run-ryOtOs/taxonomy-check.json",
+    "validation-reports/run-vUFkrk/approved-glossary.txt",
+    "validation-reports/run-vUFkrk/approved-manifest.txt",
+    "validation-reports/run-vUFkrk/approved-record.txt",
+    "validation-reports/run-vUFkrk/glossary-check.json",
+    "validation-reports/run-vUFkrk/report.json",
+    "validation.json"
+  ],
+  "owlConsistencyProbes": [
+    {
+      "case": "unresolved-receipt-discovery",
+      "consistencyExpected": true,
+      "consistencyObserved": true,
+      "exitCode": 0,
+      "fixture": "narys-unresolved",
+      "negativeAssertion": "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n<urn:narys:background-work:fixture:receiptWake> a owl:NamedIndividual .\n<urn:narys:background-work:fixture:discoveryAdmission> a owl:NamedIndividual .\n[] a owl:NegativePropertyAssertion ; owl:sourceIndividual <urn:narys:background-work:fixture:receiptWake> ;\n    owl:assertionProperty <urn:uuid:8b65a544-66ce-4e31-b227-aba1d2c65b5c> ; owl:targetIndividual <urn:narys:background-work:fixture:discoveryAdmission> ."
+    },
+    {
+      "case": "unresolved-publication",
+      "consistencyExpected": true,
+      "consistencyObserved": true,
+      "exitCode": 0,
+      "fixture": "narys-unresolved",
+      "negativeAssertion": "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n<urn:narys:background-work:fixture:mergePartial> a owl:NamedIndividual .\n<urn:narys:background-work:fixture:retainIncomplete> a owl:NamedIndividual .\n[] a owl:NegativePropertyAssertion ; owl:sourceIndividual <urn:narys:background-work:fixture:mergePartial> ;\n    owl:assertionProperty <urn:uuid:b4e6c377-1410-47c3-8143-c3911531ee9d> ; owl:targetIndividual <urn:narys:background-work:fixture:retainIncomplete> ."
+    },
+    {
+      "case": "unresolved-posthog-handler",
+      "consistencyExpected": true,
+      "consistencyObserved": true,
+      "exitCode": 0,
+      "fixture": "posthog-unresolved",
+      "negativeAssertion": "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n<urn:narys:background-work:fixture:activityBinding> a owl:NamedIndividual .\n<urn:narys:background-work:fixture:activityHandlerCode> a owl:NamedIndividual .\n[] a owl:NegativePropertyAssertion ; owl:sourceIndividual <urn:narys:background-work:fixture:activityBinding> ;\n    owl:assertionProperty <urn:uuid:2370da36-174b-46bd-91ef-c63219661231> ; owl:targetIndividual <urn:narys:background-work:fixture:activityHandlerCode> ."
+    },
+    {
+      "case": "evidence-role-entails-generic-evidence",
+      "consistencyExpected": false,
+      "consistencyObserved": false,
+      "exitCode": 1,
+      "fixture": "narys",
+      "negativeAssertion": "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n<urn:narys:background-work:fixture:startBinding> a owl:NamedIndividual .\n<urn:narys:background-work:fixture:runtime> a owl:NamedIndividual .\n[] a owl:NegativePropertyAssertion ; owl:sourceIndividual <urn:narys:background-work:fixture:startBinding> ;\n    owl:assertionProperty <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ; owl:targetIndividual <urn:narys:background-work:fixture:runtime> ."
+    }
+  ],
+  "pins": {
+    "narys": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+    "posthog": "b177f55cc7715a5248a55a989a2032b16d49754b"
+  },
+  "posthogSourceSpanDigestsVerified": [
+    {
+      "blobSha": "3e945f1e5f3b2a9f8cd2e07b3a506360e21d4713",
+      "excerptSha256NormalizedLfWithoutFinalLf": "95db41ff9fa251bd587e71c3ca21577ef801a5630f9e405b32681083051cfaf3"
+    },
+    {
+      "blobSha": "147e2351984bfe7c15fa6ec464fc37a67c317e46",
+      "excerptSha256NormalizedLfWithoutFinalLf": "f27dfc62c514086d916c3eca92c61587c24ee4906ec1b032a6c307c106455dee"
+    },
+    {
+      "blobSha": "3e945f1e5f3b2a9f8cd2e07b3a506360e21d4713",
+      "excerptSha256NormalizedLfWithoutFinalLf": "150563840fde0698e6feef1905c45b168e248fa63a6309bb99443a321dd192d2"
+    }
+  ],
+  "queryMutations": [
+    {
+      "baseline": true,
+      "fixture": "narys",
+      "mutation": false,
+      "query": "docs/ontology/background_work_and_events/queries/cq-033-setup.rq",
+      "removedTriple": "<urn:narys:background-work:fixture:setupAdmission> <urn:uuid:a36aa702-18e2-4366-9fba-8f23d5e44aea> <urn:narys:background-work:fixture:startWork> ."
+    },
+    {
+      "baseline": true,
+      "fixture": "narys",
+      "mutation": false,
+      "query": "docs/ontology/background_work_and_events/queries/cq-035-discovery.rq",
+      "removedTriple": "<urn:narys:background-work:fixture:scheduledAdmission> <urn:uuid:179efaad-2b2c-418e-aae8-1d41bba0dd9f> <urn:narys:background-work:fixture:scheduledInterval> ."
+    },
+    {
+      "baseline": true,
+      "fixture": "narys",
+      "mutation": false,
+      "query": "docs/ontology/background_work_and_events/queries/cq-036-publication.rq",
+      "removedTriple": "<urn:narys:background-work:fixture:retainIncomplete> <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> <urn:narys:background-work:fixture:readComparison> ."
+    },
+    {
+      "baseline": true,
+      "fixture": "posthog",
+      "mutation": false,
+      "query": "docs/ontology/background_work_and_events/queries/portable-admission.rq",
+      "removedTriple": "<urn:narys:background-work:fixture:activityBinding> <urn:uuid:2370da36-174b-46bd-91ef-c63219661231> <urn:narys:background-work:fixture:activityHandlerCode> ."
+    }
+  ],
+  "sourceSlices": {
+    "narys": 24,
+    "posthog": 3
+  },
+  "status": "passed",
+  "tools": {
+    "jena": "Apache Jena RIOT version 6.3.0",
+    "python": "3.14.3",
+    "reasoner": "ROBOT 1.9.11 with HermiT"
+  }
+}

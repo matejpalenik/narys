@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { PaymentsWorkspace } from "./PaymentsWorkspace";
 
 const meta = {
-  title: "Narys/Architecture canvas",
+  title: "Narys/Archive (deprecated)/Architecture canvas/Payments workspace",
+  id: "narys-architecture-canvas",
   component: PaymentsWorkspace,
   parameters: { layout: "fullscreen" },
   args: { scenario: "ready", startWithChange: true },

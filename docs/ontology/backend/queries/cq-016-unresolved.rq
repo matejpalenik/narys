@@ -1,0 +1,26 @@
+# Find the supported portion of unresolved mounts and implementation targets.
+SELECT DISTINCT ?kind ?finding ?reference ?writtenValue ?operation ?source WHERE {
+    {
+        ?reference a <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f> ;
+                   <urn:uuid:198676f7-bab3-499d-9b1b-a03097d3cb5e> ?writtenValue ;
+                   <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?source .
+        FILTER NOT EXISTS { ?registration <urn:uuid:4711fc2f-22c6-42d1-8196-132add20f47c> ?reference }
+        BIND (?reference AS ?finding)
+        BIND ("mount" AS ?kind)
+    } UNION {
+        ?finding <urn:uuid:4711fc2f-22c6-42d1-8196-132add20f47c> ?reference .
+        ?reference <urn:uuid:198676f7-bab3-499d-9b1b-a03097d3cb5e> ?writtenValue ;
+                   <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?source .
+        FILTER NOT EXISTS { ?finding <urn:uuid:d74c7bf1-7a89-47cb-b49f-e9189d8c9e43>/<urn:uuid:d711b374-9d58-4b3e-9135-069736606e15> ?prefix }
+        BIND ("mount" AS ?kind)
+    } UNION {
+        ?finding <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ?site .
+        ?site <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> ?reference ;
+              <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?source .
+        ?reference <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> ?writtenValue .
+        FILTER NOT EXISTS { ?finding <urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a>/<urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "implementation" }
+        OPTIONAL { ?operation <urn:uuid:14364027-8b49-4b21-b860-33d9c3d288c0>/<urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5>* ?finding }
+        BIND ("call" AS ?kind)
+    }
+}
+ORDER BY ?kind ?finding ?operation

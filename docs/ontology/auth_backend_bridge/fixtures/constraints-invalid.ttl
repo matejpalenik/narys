@@ -1,0 +1,96 @@
+@prefix ex: <urn:narys:auth-backend-bridge:probe:> .
+
+# Standalone negative SHACL probe. Minimal participant facts isolate the assessment facets.
+
+ex:setup a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> .
+
+ex:entry a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> .
+
+ex:gateCall a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> .
+
+ex:lookupCall a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> .
+
+ex:allowed a <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> .
+
+ex:rev a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "test/bridge" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "1234567890123456789012345678901234567890" .
+
+ex:registrationSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:rev ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "app/routes.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 1 .
+
+ex:lookupSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:rev ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "app/handler.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 2 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 2 .
+
+ex:callSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:rev ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "app/handler.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 3 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 3 .
+
+ex:unresolvedWithGate a <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ;
+    <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:entry ;
+    <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> ex:gateCall ;
+    <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> "permission-check" ;
+    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> "unresolved" ;
+    <urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> ex:registrationSpan ;
+    <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> ex:callSpan ;
+    <urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> ex:allowed ;
+    <urn:uuid:70d382fa-d0e3-4e12-919d-5ab035593da8> "Implementation withheld." .
+
+ex:unresolvedWithoutGap a <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ;
+    <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:entry ;
+    <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> ex:gateCall ;
+    <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> "permission-check" ;
+    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> "unresolved" ;
+    <urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> ex:registrationSpan ;
+    <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> ex:callSpan .
+
+ex:resolvedWithoutTargetEvidence a <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ;
+    <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:entry ;
+    <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> ex:gateCall ;
+    <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> "permission-check" ;
+    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> "resolved" ;
+    <urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> ex:registrationSpan ;
+    <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> ex:callSpan ;
+    <urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> ex:allowed .
+
+ex:authorizationOutcomeAsStatus a <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ;
+    <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:entry ;
+    <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> ex:lookupCall ;
+    <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> "session-lookup" ;
+    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> "deny" ;
+    <urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> ex:registrationSpan ;
+    <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> ex:lookupSpan .
+
+ex:descriptionWithoutEvidence a <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ;
+    <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:entry ;
+    <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> ex:gateCall ;
+    <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> "permission-check" ;
+    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> "unresolved" ;
+    <urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> ex:registrationSpan ;
+    <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> ex:callSpan ;
+    <urn:uuid:70d382fa-d0e3-4e12-919d-5ab035593da8> "Implementation withheld." ;
+    <urn:uuid:c84f1920-4c4f-4abc-bc54-e3ed55de0410> "Pass the workspace ID." .
+
+ex:resolvedLookupWithGate a <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ;
+    <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:entry ;
+    <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> ex:lookupCall ;
+    <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> "session-lookup" ;
+    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> "resolved" ;
+    <urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> ex:registrationSpan ;
+    <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> ex:lookupSpan ;
+    <urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> ex:allowed ;
+    <urn:uuid:39b03c9f-9c2d-49dd-8593-42727afd6a24> ex:lookupSpan .

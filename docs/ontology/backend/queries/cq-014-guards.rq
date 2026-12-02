@@ -1,0 +1,22 @@
+# Tie a declared response to an input and the selected guarded path.
+SELECT DISTINCT ?operation ?inputName ?guardText ?when ?status ?canReachCall ?inputSource ?guardSource ?responseSource WHERE {
+    ?operation <urn:uuid:14364027-8b49-4b21-b860-33d9c3d288c0> ?root ;
+               <urn:uuid:5bd06805-e687-4790-b12f-f48a73a2c684> ?input .
+    {
+        ?root <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> ?guard .
+        BIND (true AS ?when)
+    } UNION {
+        ?root <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> ?guard .
+        BIND (false AS ?when)
+    }
+    ?guard <urn:uuid:c20c68d9-77ac-4ea8-8b9a-25156318889a> ?input ;
+           <urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> ?guardText ;
+           <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?guardSource .
+    ?input <urn:uuid:f5d6b840-62ec-44a3-8c3c-41659d9f7714> ?inputName ;
+           <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?inputSource .
+    ?root <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5>*/<urn:uuid:81688821-4dc7-48f4-9d5c-34706fb22263> ?response .
+    ?response <urn:uuid:74383712-757b-449d-bf69-2233615c48e0> ?status ;
+              <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?responseSource .
+    BIND (EXISTS { ?root <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5>*/<urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ?call } AS ?canReachCall)
+}
+ORDER BY ?operation ?status

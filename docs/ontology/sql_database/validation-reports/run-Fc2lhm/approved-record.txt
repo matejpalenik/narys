@@ -1,0 +1,224 @@
+# Ontology development record: Software source analysis
+
+- Record format: 1
+- Ontology slug: `software-source-analysis`
+- Owner: Narys product owner for scope and approval. Module maintainers open.
+- Working directory: [`docs/ontology/software-source-analysis/`](../software-source-analysis/validation.json)
+- Current stage: 3
+- Next action: Review the Step 3 vocabulary for the standalone SQL module.
+- Release: draft
+
+## Current checkpoints
+
+| Step | State | Reviewed revision / digest | Approval reference | Verification |
+|---|---|---|---|---|
+| 1 — Domain and scope | approved | [Approved record](../software-source-analysis/validation-reports/run-WfxLf2/approved-record.txt), SHA-256 `7c7dfc951e1c3206f847a4c67489eac1eb0b3d4507a27fb36b335879764db54b` | DEC-008, explicit user approval on 2026-11-30 | CHECK-004 and approved record digest confirmed before transition |
+| 2 — Reuse | approved | [Approved record](../software-source-analysis/validation-reports/run-BphRE4/approved-record.txt), SHA-256 `fadddba0f543ea4f23dc12ad560490f9750ac08953bc36b02c424ae9e04860ad` | DEC-010, explicit user approval on 2026-11-30 | CHECK-005 and approved record digest confirmed before transition |
+| 3 — Terms | awaiting-approval | [Draft glossary](../software-source-analysis/glossary.md), SHA-256 `63931bb59c23e619bc877ed90c8dceab6932ec92e90eae189caea100d7f8ea20` | — | See validation history |
+| 4 — Classes | pending | — | — | Not run |
+| 5 — Properties | pending | — | — | Not run |
+| 6 — Facets | pending | — | — | Not run |
+| 7 — Instances | pending | — | — | Not run |
+
+## Step 1 — Determine domain and scope
+
+### Purpose and boundaries
+
+| Field | Proposed scope or open question |
+|---|---|
+| Domain | SQL databases as used by web applications. Development starts with the engineer-facing database structure, interactions, effects, and schema changes. |
+| Purpose and intended use | Define engineer-facing SQL database concepts and how they relate. Narys source analysis can recognize those concepts in application code and connect the resulting graph to the expandable canvas. S01–S04. |
+| Users and maintainers | Engineers exploring unfamiliar code and reviewing changes. Consumers include Narys source analysis and the graph projection. The product owner approves scope. Long-term ownership of module definitions remains open. |
+| Level of abstraction | Model the behavior and structure an engineer can use to reason about a web application's database. Cover the schema and row shape, how the app accesses it, what statements and transactions can do, and how migrations change it. Include deployment topology, roles, and privileges where the engine and use case make them relevant. |
+| In scope | Standalone SQL module. The user supplied example scope for data access, database interaction, database deployment and access control, relational data, and source declarations versus runtime entities. See Q-002 and the scope map below. Compare representative SQL engines where an engineer-facing capability or behavior differs. Proposed contrast cases are PostgreSQL and SQLite. S06–S07. |
+| Out of scope | Engine internals such as storage-page layout and optimizer implementation. Application and API behavior beyond the database boundary belongs to a later module. NoSQL and Redis remain separate modules. Live database inspection, execution telemetry, and extraction implementation are separate application work. |
+| Known limitations | Storybook examples exercise presentation. Extraction coverage and upkeep remain unverified. PostgreSQL and SQLite are proposed contrast cases. Their coverage does not establish portability to every SQL engine. S02–S03, S06–S07. |
+
+### Draft scope map
+
+This map records topics from the user's diagrams. Class boundaries and relationship semantics remain open.
+
+| Area | What an engineer should be able to inspect |
+|---|---|
+| Relational structure | Database, schema, tables, views, columns and data types, row and value structure, constraints, and indexes. Where relevant, show dependencies such as a foreign key pointing to columns of another table. |
+| Database access boundary | How a repository, ORM, or client reaches the database when those parts exist. Cover connection settings, target, pool or direct connection, and the configured role or identity when supported. Model the database-facing part of the integration so a later application ontology can link to it. |
+| Statements and transactions | Which objects a statement can read or change, the declared result shape, and the transaction or conditions that affect it. Include database-side behavior, such as triggers, where it changes the visible effect. A statement definition can have multiple executions, each with its own result. |
+| Schema evolution and access control | How migrations and runners describe or apply a change, which objects a migration affects, and which privileges a role has on relevant objects. Distinguish a migration definition from an application of that migration. |
+| Engine-specific behavior | Share concepts that mean the same thing across engines. Represent the deployment and access model each engine actually uses. For example, PostgreSQL uses a separate server and SQLite can run in the application process. S06–S07. |
+
+### Competency questions
+
+CQ-004 through CQ-010 and CQ-012 define the approved scope for the standalone SQL module. CQ-001 through CQ-003 remain for later cross-module work. CQ-011 is deferred to a future application evidence decision.
+
+| ID | Question and consumer | Scope / assumptions | Expected answer and case | Verification reference | Required? |
+|---|---|---|---|---|---|
+| CQ-001 | Which relational tables can this API endpoint write to at revision R? Engineer tracing an endpoint. | One endpoint and one source-described write path. Include supported guards and qualifications. | In an illustrative API fixture, `POST /files` reaches an insert into `public.files`. Return the route, operation, target identity, and source for the path and binding. | Planned. Compare exact IDs and evidence roles with a reviewed positive fixture and a second implementation. S01, S03–S04. | Deferred |
+| CQ-002 | Which endpoint writes and declared schema details refer to this table? Engineer exploring a database. | One resolved table at revision R. Include the schema information that helps explain the example write. | Return the relevant columns and primary key plus the incoming write from CQ-001. Reverse lookup returns the same write and table identities. | Planned. Compare the schema and reverse lookup with the pinned declarations. Check the four independent canvas expansion states separately from the graph answers. S02–S04. | Deferred |
+| CQ-003 | What can the engineer see when a write is present and its target is unresolved? Engineer checking coverage. | The operation remains visible, with insufficient evidence to identify a table. | Return the operation and an unresolved target state. The graph contains zero resolved target links for that operation. | Planned. Remove the binding evidence from the positive fixture and check that the partial observation remains visible and the target link is absent. S01, S03–S04. | Deferred |
+| CQ-004 | What schema objects are declared for a table at this revision? Engineer opening a table. | One source-described database and schema at a pinned revision. | For illustrative `public.files`, return the declared columns and types, key constraints, and secondary index, with source spans. | Planned. Compare the returned identities and declarations with a manually checked schema fixture. S01, S03. | Required |
+| CQ-005 | Which columns does a declared index cover, and which table and columns does a foreign key reference? Engineer inspecting schema relationships. | A column-based composite index and a resolved foreign key in the SQL fixture. | Return the index columns in declared order and the foreign key endpoints. For example, show `public.files.owner_id` referencing `public.users.id`. | Planned. Compare the ordered columns and both resolved endpoints with pinned declarations. S01, S03. | Required |
+| CQ-006 | What is visible when source shows a foreign key declaration and leaves its target unresolved? Engineer checking partial coverage. | The supplied evidence lacks the referenced table or column definition. | Return the declaration and unresolved target state. The graph contains zero checked links to a specific target for that constraint. | Planned. Withhold the target definition from the positive fixture and verify the unresolved observation and absent resolved link. S01, S04. | Required |
+| CQ-007 | How does the application connect to its database, and what access does the source declare? Engineer tracing data access or configuring a deployment. | Pinned driver, configuration, and grant declarations for an illustrative deployment with a pool and configured service role. | Return the driver, declared access mode, resolved logical target, configured role, and any supported grants scoped to their objects. If the role is supplied by an unavailable environment value, keep the role binding unresolved. | Planned. Check driver, configuration, and grant spans. Remove the role binding and verify that the graph establishes no effective permission for that connection. S01, S04. | Required |
+| CQ-008 | Which objects can these statements affect, and what is the transaction boundary? Engineer investigating a write path. | Source defines two statements within one transaction, with a guard on one operation. | Return the operations and resolved targets, transaction membership, guard, and source-declared result where supported. | Planned. Compare the graph with the statement definitions and transaction scope. Include a statement outside the transaction as a boundary case. S01, S03–S04. | Required |
+| CQ-009 | What schema changes does a migration specify? Engineer reviewing a database change. | A migration definition and any declarations needed to resolve its target. | Return the change, target identity, and relevant prior and resulting shape where established. A rename fixture records the old and new column names and continuity. | Planned. Compare expected effects with pinned change statements and target bindings. Include an unresolved target case. S01, S03–S04. | Required |
+| CQ-010 | Which access details are shared across two SQL engines, and which depend on the engine? Engineer exploring a codebase that uses different databases. | Representative PostgreSQL and SQLite configurations. | Both fixtures expose relational structure and statement targets. The PostgreSQL example can show a connection to a server, while the embedded SQLite example can resolve a database file with no server entity. | Planned. Compare each graph to its pinned configuration and verify that the SQLite fixture satisfies the shared model with no separate server. S06–S07. | Required |
+| CQ-011 | Does the evidence establish a declared change or an observed database outcome? Engineer tracing a deployment symptom. | A migration definition and a statement definition are pinned. No environment evidence is supplied. | Return the declared effects and mark execution, deployed schema, and commit outcomes as unobserved or unknown as applicable. | Planned for a separate application evidence decision. S01, S03–S04. | Deferred |
+| CQ-012 | How do a statement definition, its executions, and their results relate? Engineer interpreting application database access. | Illustrative domain fixture with one statement definition and two executions. | Return one definition, two distinct executions of it, and the result associated with each. Connecting a definition to an execution requires a separate execution instance. | Planned. Use a synthetic fixture to verify both executions link to the same definition and retain their own results. A definition-only fixture has an empty execution result set. S04. | Required |
+
+### Interview and decisions
+
+**DEC-001 — Modular direction, proposed at scope.** The user asked for separately developable modules for SQL, NoSQL, Redis, and API backends. This is a stated design preference. A thin shared core is proposed so individually useful modules can be connected through shared identities and evidence. Scope, ownership, and technical federation remain open. S04–S05.
+
+#### Q-001 — Initial module scope
+
+- Question — What should the first ontology milestone cover?
+- Alternatives — A. API backend and SQL together, centered on one source-supported endpoint-to-table path. B. SQL alone, to establish its schema concepts in more depth. C. API backend, SQL, and Redis, to exercise two kinds of data target in the first milestone.
+- Example and counterexample — A route can reach an insert into `public.files`. A route can also store a Redis key with an expiry. Both are data effects, with different target identities and details.
+- Answer — The user chose B, SQL alone, and asked to develop each module on its own and connect relevant modules later. Faithful summary.
+- Evidence — S01 establishes the source-evidence requirement. S02–S04 supply use cases and limits. The user selected the first module in this interview.
+- Prior decision — DEC-002, proposed A because it demonstrates cross-module use early. Superseded by DEC-003.
+- Decision — DEC-003, accepted as a scope choice. Begin with a standalone SQL module. Connect modules in later milestones. The full Step 1 checkpoint remains open.
+- Impact — Defer CQ-001 through CQ-003 and draft CQ-004 through CQ-006 for SQL. Reserve how modules connect for Step 2.
+- Record origin — Human scope choice, with agent-proposed alternatives.
+
+#### Q-002 — Schema inspection or migration effects
+
+- Question — Should the first SQL module describe the schema at one pinned revision, or also explain how migrations changed it?
+- Alternatives — A. Schema inspection at one revision. Read schema declarations and migration files as evidence for the schema. B. Schema inspection plus migration effects, including which migration created, removed, or changed an object.
+- Example and counterexample — The schema at a revision can show that `files.owner_id` exists. Establishing that it was renamed from `user_id` requires evidence of the rename and continuity of the schema object.
+- Answer — The user requested the full set of SQL database concepts useful to a software engineer building a web application. This includes schema and migrations, database-facing application code, access and execution, and the distinction between source declarations and runtime objects. The user excluded SQL engine internals and asked to consider differences across database types. Faithful summary of the answer and the two diagrams.
+- Evidence — S01 establishes pinned source correspondence. S03–S04 show the distinction between an independently supported migration effect and a schema declaration.
+- Prior decision — DEC-004, proposed A to establish an independently usable schema view. Superseded by DEC-005.
+- Decision — DEC-005, accepted as a scope direction. Cover the engineer-facing SQL domain, including migration effects, access, and execution concepts. Keep the SQL module independent and compare engine differences relevant to that domain. Approval of the complete Step 1 scope remains open.
+- Impact — Keep CQ-004 through CQ-006 and add CQ-007 through CQ-011. Establish runtime evidence coverage in Q-003.
+- Record origin — Agent-proposed scope question following DEC-003.
+
+#### Q-003 — Runtime evidence in the first release
+
+- Question — Should the first SQL module answer from pinned source, or also answer from observed runtime evidence?
+- Alternatives — A. Source first. Define the runtime concepts and their relation to source. Use pinned code and configuration to establish declarations and possible effects. B. Source plus runtime evidence. Also answer questions about deployed schema, applied migrations, or actual executions from separate environment evidence.
+- Example and counterexample — A migration statement can declare a new index. An environment-specific migration record or other suitable runtime evidence can establish whether the change was applied there. Those answers have different evidence requirements.
+- Answer — The user clarified that the task is to model how a SQL database works so Narys can recognize its components and interactions in application source. The requested ontology work is independent of a decision about acquiring evidence from a deployed database. Faithful summary.
+- Evidence — S01 requires pinned source support for source claims. S03–S04 discuss what pinned source and runtime evidence can establish.
+- Prior decision — DEC-006, proposed comparing source-only and runtime data inputs. Superseded by DEC-007.
+- Decision — DEC-007, accepted as a scope correction. Define the domain concepts and their relationships for source recognition, including execution and result concepts. Defer acquisition of runtime evidence and the rules for asserting observed events to application design.
+- Impact — Defer CQ-011, add CQ-012 for the domain distinction, and close Q-003 as a scope dependency.
+- Record origin — Agent-proposed question based on the user's source and runtime diagrams.
+
+### Step 1 approval checkpoint
+
+Approved scope: the standalone, engineer-facing SQL domain described above, with source analysis and the canvas as consumers. Success means the model can answer CQ-004 through CQ-010 and CQ-012 using representative positive, boundary, and unresolved cases. PostgreSQL and SQLite are the proposed portability cases carried into Step 2, where shared vocabulary and engine-specific boundaries will be investigated.
+
+**DEC-008 — Step 1 approved.** On 2026-11-30, the user replied, “I approve the Step 1 scope. Let's move to the next step in the process” after reviewing the scope identified in the checkpoint table. Step 2 is open. The approved scope covers CQ-004 through CQ-010 and CQ-012. Deferred questions retain their IDs.
+
+## Step 2 — Consider reuse
+
+### Candidate comparison
+
+| Candidate | Inspected meaning | Coverage and limit | Proposed disposition |
+|---|---|---|---|
+| ISO/IEC 9075-11:2023, SQL/Schemata | The public scope describes information and definition schemas for SQL data structure, integrity constraints, and authorization. S08. | Relevant to CQ-004, CQ-005, and CQ-007. The public preview establishes scope. It gives limited access to full normative definitions. | Use as a conceptual reference. Define the needed ontology terms in Narys. Cite the maintained engine documentation for detailed behavior. |
+| PostgreSQL 19 and SQLite | PostgreSQL documents information schema views and a separate `pg_indexes` view. SQLite describes tables, indexes, triggers, and views through `sqlite_schema`. PostgreSQL uses a separate server. SQLite also supports an embedded access model. S06–S07, S09–S10. | Supports schema terminology and portability cases for CQ-004, CQ-005, CQ-007, and CQ-010. Engine catalogs describe engine-specific representations. | Reuse shared meanings as locally defined concepts. Keep engine-specific bindings and metadata separate where semantics differ. A `Table` or statement target can be shared without assigning every database a server. |
+| OMG KDM 1.4 | `RelationalSchema` and `RelationalTable` describe relational structure. `RelationalTable` extends `ColumnSet`. `WritesColumnSet` represents the flow of data from a resource action to a `ColumnSet`. A `DataAction` kind qualifies the operation. S11. | Strong fit as a reference for structure and read/write behavior in CQ-004 and CQ-008. The reviewed metamodel does not supply a complete model for Narys's migration target identity, unresolved binding, or statement-definition/execution/result questions. Its machine-readable artifacts are metamodel and XML schemas. | Document candidate correspondences for the matching concepts. Keep Narys-specific definitions where scope or meaning differs. Defer axiomatic mappings until equivalence or subsumption is established. |
+| OpenMetadata Standards, Database Schema | The inspected OWL example makes `DatabaseSchema` a subclass of `DataAsset` and `dcat:Catalog`. Its `hasTable` property targets `Table`. S12. | Useful comparison for schema containment in CQ-004. Its catalog classification would add semantics outside the approved SQL scope. An immutable artifact revision and applicable reuse license were not established. | Keep as a reviewed alternative. Use the local schema definition and avoid importing catalog axioms. |
+| W3C R2RML, 2012 Recommendation | A triples map transforms rows of a logical table, view, or SQL query into RDF triples. S13. | Useful for representing SQL data in RDF. The reviewed mapping model does not address the approved source-recognition and execution questions. | Defer to a future database-to-RDF use case if requested. |
+
+### Proposed reuse and representation plan
+
+1. **Meaning and reuse.** Use SQL/Schemata and the engine documentation for relational terminology and dialect examples. Use KDM as a reference for schema, table, and read/write-action concepts. The SQL module defines its own schema objects, ordered index and key participants, privileges and connections, transaction boundaries, migration effects, and the distinction between a statement definition and its executions and results. Retain unresolved bindings in the appropriate instance and validation design. CQ-004–CQ-010 and CQ-012 govern which terms are needed.
+2. **Module boundary.** Start with one self-contained SQL module. Keep any future application-module link explicit and resolve the database, schema, and object identity in that context. Use human-readable labels and keep the term identities stable when modules are connected. The initial design uses no external ontology imports. Introduce a pinned offline import closure only when an approved reuse need requires it.
+3. **Identifiers and versions.** Mint Narys-managed UUID URNs for the ontology, each formal term, and each version. Keep human-readable labels independent of IDs. Keep term IRIs stable across compatible releases. Assign a separate version IRI and record the module version for each release. This avoids assuming a publication URL. Consider an owned HTTPS namespace if external publication becomes a requirement. Concrete IDs will be assigned when formal artifacts are created. S14.
+4. **Formal representation.** Author RDF in Turtle with OWL 2 DL for domain semantics, SHACL Core for graph shape checks, and SPARQL 1.1 for competency question tests. Keep asserted and inferred graphs distinct. Use the least expressive axioms that answer the approved questions. Treat application source correspondence and canvas fidelity as separate checks. S15.
+5. **Verification and reproducibility.** Propose ROBOT `1.9.11` with HermiT for profile and coherence checks, Apache Jena `6.3.0` for RDF parsing, SHACL, and SPARQL, and the local Develop Ontology runner. Node `v26.10.0` and Temurin Java `25.0.2` are available. The `robot`, `riot`, `shacl`, and `sparql` commands were absent from `PATH`. Before formal validation, verify the release artifacts, record their checksums, and verify the commands with the installed Java runtime. Run the approved verification inputs locally without network imports. Include exact-answer comparisons when an ASK probe alone would be insufficient. S16–S17.
+6. **Licensing.** Cite external definitions and paraphrase the relevant concepts. This plan imports or redistributes no third-party ontology files or excerpts. Confirm rights and notices before any future import or release. ROBOT and Jena are proposed as development tools with upstream BSD-3-Clause and Apache-2.0 terms respectively. Ownership and licensing of any distributed Narys ontology remain release decisions. S08, S11–S13, S16–S17.
+
+### Step 2 approval checkpoint
+
+**DEC-009 — Proposed reuse plan.** Define a standalone Narys SQL module, use the cited SQL and KDM references, and follow the identifier, format, and verification plan above. Preserve this as a draft until explicit approval. Verification tools are proposed but await commissioning before their checks become applicable. The reviewed sources and their limits are recorded below.
+
+**DEC-010 — Step 2 approved.** On 2026-11-30, the user replied, “OK yes, I approve the Step 2 reuse plan. Let's move to Step 3 and start the glossary for the standalone SQL module.” The checkpoint table identifies the exact approved Step 2 draft. Step 3 opens with the eight approved competency questions.
+
+## Step 3 — Enumerate important terms
+
+**DEC-011 — Proposed SQL glossary.** The [draft glossary](../software-source-analysis/glossary.md) collects candidate terms, attributes, relation words, aliases, examples and exclusions for the standalone module. CQ references link the vocabulary to the approved questions. S18–S25 support the engine-specific cases and terminology.
+
+| Decision for review | Example and limit |
+|---|---|
+| Use the database object and the declaration as distinct terms. | `public.files` identifies a table within its database context. DDL and an ORM schema can both describe it. A migration specifies a change to it. An explicit rename can support continuity across two names. |
+| Keep permissions, effects and occurrence terms precise. | A grant names an object and grantee. A transaction scope describes possible membership. A statement definition can have multiple executions, each with its own result. |
+| Preserve unresolved references. | A foreign key can identify its intended endpoint by name even when the supporting declarations are incomplete. Keep the reference and leave the resolved target link absent. |
+| Qualify database vocabulary by engine where the meanings differ. | PostgreSQL schemas qualify objects within a database. SQLite's attached names qualify databases on a connection. A shared connection target does not require a separate server in both cases. |
+
+The draft leaves the formal representation of each term open. The PostgreSQL and SQLite review checks the terminology against two engines. Coverage of other SQL engines, exact class boundaries, and the formal representation of ordered and unresolved targets remain open for their applicable stages. The Step 3 checkpoint awaits approval of the record and glossary revisions.
+
+## Step 4 — Define classes and the class hierarchy
+
+Pending.
+
+## Step 5 — Define the properties of classes
+
+Pending.
+
+## Step 6 — Define facets of the slots
+
+Pending.
+
+## Step 7 — Create instances
+
+Pending. The [validation manifest](../software-source-analysis/validation.json) uses the starter template values. Formal artifact paths stay empty until the corresponding artifacts exist.
+
+## Validation history
+
+| ID | Stage | Tool and version / command | Input digest or exact revision | Result and limitations | Report |
+|---|---|---|---|---|---|
+| CHECK-001 | 1 | Node `v26.10.0`. `node --experimental-strip-types .agents/skills/develop-ontology/scripts/validate-ontology.mts --manifest docs/ontology/software-source-analysis/validation.json --stage 1` | `16c255cbcf0cf5d3bca3cf2bddbd6de3853aa2f8acde2b347fa6c34b18788231` before recording the check | Record structure and input stability passed. Formal validation is inapplicable at Step 1. Python 3.14.3 spot-check confirmed the three proposed CQ rows, links and anchors, source fingerprints, and manifest path. Scope approval remains open. | [Report](../software-source-analysis/validation-reports/run-n8bIah/report.json), SHA-256 `95d0670d50196b200c9c19d8b10cd073f679e74685fc017fec959b673a3f583e` |
+| CHECK-002 | 1 | Same command and Node version as CHECK-001. | `e59e504136180e8f03279be53323cd988a465b6d59215e0663da86f422a72426` before recording the check | Record structure and input stability passed. Formal validation is inapplicable at Step 1. Python 3.14.3 spot-check confirmed DEC-003, the six CQ dispositions, the single pending question, links, and manifest path. The five source fingerprints matched before editing. | [Report](../software-source-analysis/validation-reports/run-XrONPr/report.json), SHA-256 `b812e8bff8973a6c211f249fc9e6d4a7ec476dd8439fefdf9a7a227c5f0f5cae` |
+| CHECK-003 | 1 | Same command and Node version as CHECK-001. | `8459112084daaf9a7709efad1ec496b3ead59fb8af4a8c4a206abadb8e4b5db0` before recording the check | Record structure and input stability passed. Formal validation is inapplicable at Step 1. Python 3.14.3 spot-check confirmed DEC-005, the 11 CQ dispositions and answer fields, one pending question, and local links. The five local source fingerprints matched before editing. S06–S07 were checked against the maintainers' documentation. | [Report](../software-source-analysis/validation-reports/run-AWgrUC/report.json), SHA-256 `49e0eb756dbea4ac82719a16855391cf60febba3a00c3f6462ff13ecdccd7531` |
+| CHECK-004 | 1 | Same command and Node version as CHECK-001. | `850e97ff063f03f013aa164b4038a82875e218c0533dd5ef57b227b725556580` before recording the check | Record structure and input stability passed. Formal validation is inapplicable at Step 1. Python 3.14.3 spot-check confirmed DEC-007, eight proposed and four deferred CQs with answer contracts, local links, and the awaiting-approval state. The five local source fingerprints matched before editing. | [Report](../software-source-analysis/validation-reports/run-WfxLf2/report.json), SHA-256 `8af5573236142d890a750a66f4e12fdc4b94fb88239d2f0a2e24c2ce0d3ccabb` |
+| CHECK-005 | 2 | Node `v26.10.0`. `node --experimental-strip-types .agents/skills/develop-ontology/scripts/validate-ontology.mts --manifest docs/ontology/software-source-analysis/validation.json --stage 2` | `adea5c88e3af0555a42910cc4bb792cbea39149d7b630ee56ef2c34373b64ecc` before recording the check | Record structure and input stability passed. Python 3.14.3 spot-check confirmed the byte-exact Step 1 approval snapshot, eight approved CQs, 17 source IDs, checkpoint state, and local links. Formal validation is inapplicable at Step 2. Formal validation tool versions are proposed. The tools await commissioning. | [Report](../software-source-analysis/validation-reports/run-BphRE4/report.json), SHA-256 `ad5629180d9dada0e747bf823d8f9b0752240f7c959d510a4de8e43d12564508` |
+| CHECK-006 | 3 | Node `v26.10.0`. `node --experimental-strip-types .agents/skills/develop-ontology/scripts/validate-ontology.mts --manifest docs/ontology/software-source-analysis/validation.json --stage 3`. Supplemental checks used Python `3.14.3` with SQLite `3.50.4` via `python3 -`, and `git diff --check`. | Runner input digest `a3b10f9af4ecf4cf3db804f86acc57454931388202eaf737622fc8abfc0c0459` before recording the check. The input record includes the exact glossary digest in the checkpoint table. | Record structure, input stability, all 53 terms' traceability to the eight required CQs, source and local links, and both approval snapshots passed. An in-memory SQLite example verified database qualifiers, ordered index key terms, rename with foreign key continuity, distinct results from two executions, and rollback. PostgreSQL cases were reviewed against vendor documentation. Formal ontology checks are inapplicable at Step 3. | [Report](../software-source-analysis/validation-reports/run-Fc2lhm/report.json), SHA-256 `9f227a3fe8f7f1af9927cf9535d52857773b8911e7e0eff2a69f94620d9bd8e6` |
+
+## Source register
+
+Local revisions below use SHA-256 prefixes of the inspected files.
+
+| ID | Author / owner, title | URL or path | Version / revision and section | Evidence and limitations |
+|---|---|---|---|---|
+| S01 | Narys specification | [SPEC.md](../../../SPEC.md#3-observable-behavior) | `54e70d89d312`, SPEC-001, SPEC-008, SPEC-020 | Source and uncertainty requirements. The specification leaves ontology design open. |
+| S02 | Narys experience | [Storybook merge review baseline](../../../EXPERIENCE.md#storybook-merge-review-baseline) | `8e062dcf9c61`, baseline dated 2026-11-30 | Expandable canvas navigation and pinned inspection as prototype behavior. |
+| S03 | Narys research | [A software ontology for source-backed graphs](../../research/2026-11-30-software-ontology-for-source-backed-graphs.md#4-findings) | 2026-11-30, `4fe9faf49913`, §§4 and 6 | Worked relationships and known extraction gaps. Recommendations are provisional. |
+| S04 | Develop Ontology skill | [Narys worked application](../../../.agents/skills/develop-ontology/references/narys-example.md) | `68cca7c8b586`, §§1 and 7 and canvas projection | Illustrative competency questions and evidence cases for this domain. |
+| S05 | Narys ontology workspace | [README](../README.md) | `af0e207c2491`, Starting point | Prior working direction for shared definitions and unresolved targets. |
+| S06 | PostgreSQL documentation, Architectural Fundamentals | [Client/server architecture](https://www.postgresql.org/docs/current/tutorial-arch.html) | PostgreSQL 19 documentation, §1.2, accessed 2026-11-30 | Confirms the separate client and server roles for the example. |
+| S07 | SQLite documentation, SQLite Is Serverless | [Embedded architecture](https://www.sqlite.org/serverless.html) | §1, accessed 2026-11-30 | Confirms that SQLite can run in-process and access database files without a separate server. |
+| S08 | ISO/IEC, SQL/Schemata | [Public Scope preview](https://www.iso.org/obp/ui?_escaped_fragment_=iso:std:iso-iec:9075:-11:ed-5:v1:en) · [Publication record](https://www.iso.org/standard/76586.html) | ISO/IEC 9075-11:2023, edition 5, §1. Accessed 2026-11-30. | Public scope covers structure, integrity constraints, and authorization. Full normative text was not reviewed. |
+| S09 | PostgreSQL Global Development Group | [Information Schema](https://www.postgresql.org/docs/19/information-schema.html) · [`pg_indexes`](https://www.postgresql.org/docs/19/view-pg-indexes.html) | PostgreSQL 19 documentation, §§35 and 53.13. Accessed 2026-11-30. | Engine reference for schema, privileges, and indexes. It describes catalog interfaces. |
+| S10 | SQLite documentation | [The Schema Table](https://sqlite.org/schematab.html) | §1, documentation snapshot accessed 2026-11-30. | Engine reference for relational objects cataloged in `sqlite_schema`. |
+| S11 | Object Management Group, Knowledge Discovery Metamodel | [KDM formal specification](https://www.omg.org/spec/KDM/1.4/PDF) · [Machine-readable artifacts](https://www.omg.org/spec/KDM/1.4/About-KDM) | Formal 1.4, §§18.5.4, 18.5.6, 18.6.2, 18.9.1–18.9.2. Accessed 2026-11-30. | Reference for relational resources and typed data actions. No dependency or formal equivalence selected. |
+| S12 | OpenMetadata Standards, Database Schema | [Published schema definition](https://openmetadatastandards.org/data-assets/databases/database-schema/) | RDF/OWL Ontology Definition section. Accessed 2026-11-30. | Shows `DatabaseSchema` subclass of `dcat:Catalog` and `hasTable` domain and range. Immutable revision and licensing terms were not established. |
+| S13 | W3C, R2RML | [RDB to RDF Mapping Language](https://www.w3.org/TR/2012/REC-r2rml-20120927/) | 2012 Recommendation, §2. Accessed 2026-11-30. | Maps relational data rows into RDF triples. Reviewed to assess suitability for the source-analysis scope. |
+| S14 | IETF, Universally Unique Identifiers | [RFC 9562](https://www.rfc-editor.org/rfc/rfc9562.html#section-4) | RFC 9562, 2024, §4. Accessed 2026-11-30. | UUID representation as a URN. Narys would assign and manage its own identifiers. |
+| S15 | W3C, graph and ontology standards | [OWL 2](https://www.w3.org/TR/2012/REC-owl2-overview-20121211/) · [Turtle](https://www.w3.org/TR/2014/REC-turtle-20140225/) · [SHACL](https://www.w3.org/TR/2017/REC-shacl-20170720/) · [SPARQL 1.1](https://www.w3.org/TR/2013/REC-sparql11-query-20130321/) | Recommendations from 2012, 2014, 2017, and 2013 respectively. Accessed 2026-11-30. | Separate standards for semantics, serialization, graph validation, and queries. No external domain ontology import. |
+| S16 | OntoDev, ROBOT | [Release 1.9.11](https://github.com/ontodev/robot/releases/tag/v1.9.11) · [Reasoner documentation](https://robot.obolibrary.org/reason.html) · [License](https://robot.obolibrary.org/) | `1.9.11`, documentation accessed 2026-11-30. | Supports HermiT and coherence checking. Candidate tool. Local compatibility awaits commissioning. |
+| S17 | Apache Software Foundation, Apache Jena | [Release and checksums](https://jena.apache.org/download/) · [Tools](https://jena.apache.org/documentation/tools/) · [SHACL](https://jena.apache.org/documentation/shacl/) · [License](https://jena.apache.org/about_jena/about.html) | `6.3.0`, documentation accessed 2026-11-30. | Candidate RDF, SHACL, and SPARQL CLI. Requires Java 21 or later. Local compatibility awaits commissioning. |
+| S18 | PostgreSQL and SQLite documentation | [PostgreSQL schemas](https://www.postgresql.org/docs/19/ddl-schemas.html) · [SQLite ATTACH DATABASE](https://sqlite.org/lang_attach.html) | PostgreSQL 19, §5.11 and SQLite ATTACH Details. Accessed 2026-11-30. | Distinguishes namespaces within PostgreSQL databases from database qualifiers used by SQLite connections. |
+| S19 | PostgreSQL documentation | [Constraints](https://www.postgresql.org/docs/19/ddl-constraints.html) | PostgreSQL 19, §5.5. Accessed 2026-11-30. | Defines integrity constraints, keys, and referential actions. Describes the indexes that support enforcement in PostgreSQL. |
+| S20 | PostgreSQL and SQLite documentation | [PostgreSQL CREATE INDEX](https://www.postgresql.org/docs/19/sql-createindex.html) · [SQLite index metadata](https://sqlite.org/pragma.html#pragma_index_xinfo) | PostgreSQL 19 and SQLite `index_xinfo`. Accessed 2026-11-30. | Distinguishes indexed key terms and their order from included or auxiliary columns. These extra columns have engine-specific meanings. |
+| S21 | PostgreSQL documentation | [Transactions](https://www.postgresql.org/docs/19/tutorial-transactions.html) | PostgreSQL 19, §3.4. Accessed 2026-11-30. | Explains transaction grouping, commit, and rollback. The client callback in the glossary is illustrative. |
+| S22 | PostgreSQL documentation | [GRANT](https://www.postgresql.org/docs/19/sql-grant.html) | PostgreSQL 19, Description. Accessed 2026-11-30. | Distinguishes object privileges, role membership, and sources of a role's permissions. |
+| S23 | PostgreSQL documentation | [ALTER TABLE](https://www.postgresql.org/docs/19/sql-altertable.html) | PostgreSQL 19, Synopsis and Examples. Accessed 2026-11-30. | Shows explicit rename syntax, including renaming a column. Establishes the behavior of that operation in PostgreSQL. |
+| S24 | SQLite documentation | [Prepared statement object](https://www.sqlite.org/c3ref/stmt.html) | Prepared statement object reference. Accessed 2026-11-30. | Identifies a prepared statement as a compiled SQL program and documents that it can be reset and run again. |
+| S25 | PostgreSQL documentation | [Trigger behavior](https://www.postgresql.org/docs/19/trigger-definition.html) | PostgreSQL 19, §37.1. Accessed 2026-11-30. | Describes trigger events, conditions, and additional database actions. |
+
+## Change history
+
+| Change | Prior decision / approval | Reason | Impact and invalidated steps | Replacement / reapproval |
+|---|---|---|---|---|
+| 2026-11-30 — Open Step 1 | None | User requested development of a modular software ontology | Record DEC-001, propose DEC-002 and CQ-001 through CQ-003 | Q-001 pending |
+| 2026-11-30 — Select SQL first | DEC-002 proposed API plus SQL | User chose a standalone SQL module first | DEC-003 supersedes DEC-002. Defer CQ-001 through CQ-003 and propose CQ-004 through CQ-006. | Q-002 pending |
+| 2026-11-30 — Broaden SQL scope | DEC-004 proposed schema inspection first | User defined engineer-facing scope and supplied source, access, system, relational, and runtime examples | DEC-005 supersedes DEC-004. Add draft CQ-007 through CQ-011 and record engine contrast cases. | Q-003 pending |
+| 2026-11-30 — Clarify SQL model purpose | DEC-006 proposed choosing evidence inputs | User clarified that the ontology models SQL concepts for source recognition | DEC-007 supersedes DEC-006. Defer CQ-011 and propose CQ-012. | Step 1 scope awaits approval |
+| 2026-11-30 — Approve Step 1 | DEC-007 and checkpoint scope | User explicitly approved the scope and asked to proceed | DEC-008 records approval of the exact Step 1 draft. Step 2 opens. | Reuse proposal pending |
+| 2026-11-30 — Draft Step 2 checkpoint | DEC-008 approved the standalone SQL scope | Inspected standards, metamodel definitions, engine documentation, and local tool availability | DEC-009 proposes local SQL vocabulary, reference-only reuse, identifier and version policy, and offline verification tooling. | Step 2 scope awaits approval |
+| 2026-11-30 — Approve Step 2 | DEC-009 proposed the reuse plan | User explicitly approved the plan and requested the glossary | DEC-010 records approval of the exact Step 2 draft. Step 3 opens. | Glossary proposed in DEC-011 |
+| 2026-11-30 — Draft Step 3 checkpoint | DEC-010 approved the standalone module's reuse plan | Enumerated vocabulary and checked the PostgreSQL and SQLite contrast cases | DEC-011 proposes the glossary for the eight approved competency questions. | Step 3 terms await approval |

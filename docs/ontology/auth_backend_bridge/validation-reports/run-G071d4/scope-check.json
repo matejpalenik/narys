@@ -1,0 +1,128 @@
+{
+  "status": "passed",
+  "tool": "Python 3.14.3 with git show for pinned source",
+  "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+  "recordSha256": "8d1a32aae9fd155339bbbe8192fbd60f0501f036db4f7b061068c1cf54728959",
+  "manifestSha256": "b331f5a0aaa7042201430912c860ccac50260bf9e4b39e283c812d649a1f2637",
+  "competencyQuestions": [
+    "CQ-030",
+    "CQ-031",
+    "CQ-032"
+  ],
+  "localLinks": [
+    "../../../.agents/skills/develop-ontology/references/methodology.md",
+    "../../../.agents/skills/develop-ontology/references/evidence-backed-modeling.md",
+    "../auth/development.md#final-release-checkpoint",
+    "../auth/ontology.ttl",
+    "../backend/development.md#final-release-checkpoint",
+    "../backend/ontology.ttl",
+    "../frontend_backend_bridge/development.md#competency-questions",
+    "../nextjs_app_router/development.md#competency-questions"
+  ],
+  "sourceChecks": [
+    {
+      "path": "apps/narys/package.json",
+      "first": 1,
+      "last": 5,
+      "sha256": "b384ba8fe363c809b3697c333148340aee59264bffe75de82426acfeda517e7a",
+      "sourceMarkers": 1
+    },
+    {
+      "path": "apps/narys/next.config.ts",
+      "first": 6,
+      "last": 18,
+      "sha256": "e3eaa522b88668ee0e0e8a1300d17fdbaf7e6a0c4008fa81264b069017eac5d2",
+      "sourceMarkers": 2
+    },
+    {
+      "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+      "first": 11,
+      "last": 26,
+      "sha256": "dc174c7610c88862b9a14bc88a95ac740e03258d7f4a5cf7eac303cfd1b77a47",
+      "sourceMarkers": 4
+    },
+    {
+      "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+      "first": 28,
+      "last": 49,
+      "sha256": "29b548e2833ac21c735ab5c9adf8dfdf7cabb636c06a81faa71714ebd0db7f7d",
+      "sourceMarkers": 5
+    },
+    {
+      "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+      "first": 52,
+      "last": 60,
+      "sha256": "e7e9288b0afe598358107e5a315aedf5a65df2ea02a14727eadb8feef52633d6",
+      "sourceMarkers": 2
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts",
+      "first": 39,
+      "last": 62,
+      "sha256": "555d76ea5ab24a29915eff860c601de8ce23ed2391590cada54cd3c31578a0a5",
+      "sourceMarkers": 3
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts",
+      "first": 64,
+      "last": 75,
+      "sha256": "d7deb049c2ccfa0ab9b97c50bdbc0896a90405c9922cb5250cd8b9c35a3c16bd",
+      "sourceMarkers": 3
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts",
+      "first": 82,
+      "last": 94,
+      "sha256": "fb5d9acca03e4b8ac682f4d9928e693b3340c7fd5649201bb44cf9645c5fb3f9",
+      "sourceMarkers": 2
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/application/workspace-commands.ts",
+      "first": 43,
+      "last": 55,
+      "sha256": "ef8896e2f8a191ca5b1982375d7fe77a922802ed94bb0793c7b9bcaaff61a916",
+      "sourceMarkers": 6
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/application/workspace-access.ts",
+      "first": 84,
+      "last": 105,
+      "sha256": "9f8805c066e9c5686e57e739bcfe256beb3a5dd4c6ecf37108e58987bebcada7",
+      "sourceMarkers": 7
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/application/workspace-access.ts",
+      "first": 107,
+      "last": 143,
+      "sha256": "8c32dd3ed53ab972510dcca9efc381d3042acf3eee5dbe61053ad9b76c829e31",
+      "sourceMarkers": 5
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/infrastructure/access/access-store-better-auth-sqlite.ts",
+      "first": 26,
+      "last": 51,
+      "sha256": "b0ac37bc838e18eb481871d6ccabaef0a89de95c2ade3a008a923bd387c72a32",
+      "sourceMarkers": 3
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/infrastructure/access/access-store-better-auth-sqlite.ts",
+      "first": 91,
+      "last": 104,
+      "sha256": "4f8c05583f7afdb7fd44e866b3c11355b3d4c2b1d2e7c5f5cda0d893b6be71b9",
+      "sourceMarkers": 2
+    }
+  ],
+  "standaloneFileDigests": {
+    "docs/ontology/auth/development.md": "0a67acfba9cb9f417fd2c64d1fa7fc885fe284f7a8e287795f2ac307cc664073",
+    "docs/ontology/auth/ontology.ttl": "67998ed000c46dc1c7d6d98797ff129e11f4780ecc73ba31fdad37770a37ab94",
+    "docs/ontology/auth/shapes.ttl": "ce3cbdb7d3b394ed1a6a274a86416691b50a7a6446ede7c4a07252cd8f6bba26",
+    "docs/ontology/auth/validation.json": "d257699f9873998aab423a171980154ba2245dc6c90e8a8f8ff145ddbeaba165",
+    "docs/ontology/backend/development.md": "b9de797dbbe6680774fe8c52b6cf99ebad6d26661e1b2c693fe794ddb7a549ff",
+    "docs/ontology/backend/ontology.ttl": "e7422e58d96ae6d241e424c6de678446446df509cc5a1731865b15ff3cc7cb56",
+    "docs/ontology/backend/shapes.ttl": "8837a96cc5a4e226dfe47c7e12c01a8fd66d5f7ee996e72dd22d504bb7c8127b",
+    "docs/ontology/backend/validation.json": "61fb2a5888d3e222041f98418651e71c40fd9964dbad87037c8371c4e73838a7"
+  },
+  "limitations": [
+    "Scope and source conditions reviewed. No live requests, formal graph checks or fixture queries were run."
+  ]
+}

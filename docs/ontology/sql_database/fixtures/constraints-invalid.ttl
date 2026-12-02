@@ -1,0 +1,68 @@
+@prefix Column: <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> .
+@prefix Connection_configuration: <urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71> .
+@prefix Connection_target: <urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24> .
+@prefix Database_role: <urn:uuid:2f4aeac6-51c6-4ac9-9036-74646fba6a82> .
+@prefix Foreign_key: <urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9> .
+@prefix Index: <urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8> .
+@prefix Index_key_term: <urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3> .
+@prefix SQL_statement_definition: <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> .
+@prefix Schema_change: <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771> .
+@prefix Statement_execution: <urn:uuid:f70d50b6-f482-48dd-8e35-45fd9dbd9778> .
+@prefix Statement_result: <urn:uuid:e99d465a-1112-4fad-a410-1aa12f12d52d> .
+@prefix Table: <urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264> .
+@prefix Target_reference: <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> .
+@prefix action_kind: <urn:uuid:2ae64a8f-04c1-48e4-9aa2-4ca3e758f9dc> .
+@prefix declared_nullability: <urn:uuid:5da9bb88-6b98-49a6-b2b6-f4e4f75a7f41> .
+@prefix executes_statement_definition: <urn:uuid:ed91dff3-54f1-4bf7-8234-2ae70702b61b> .
+@prefix has_column: <urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1> .
+@prefix has_configured_role_reference: <urn:uuid:0d0deaa5-c90b-4e4c-b74d-46d12349bd10> .
+@prefix has_index_key_term: <urn:uuid:63bc1f88-7593-4b98-9c0e-d5d99da9804c> .
+@prefix has_referenced_relation_reference: <urn:uuid:bf4beaf2-fbd2-4890-ac4f-97a5e76f85d4> .
+@prefix has_referencing_column_reference: <urn:uuid:2f5705b1-d1d3-4e7c-bf50-ce73088612f7> .
+@prefix has_resolved_counterpart_column: <urn:uuid:9ad8d30e-0c76-4e3a-93a8-4566579aa18d> .
+@prefix has_statement_result: <urn:uuid:b1a09136-0fcc-4bf2-9711-0773a8580487> .
+@prefix index_key_expression: <urn:uuid:d2f77934-2e73-4dbb-bcf7-aa73da437c2b> .
+@prefix keys_on_column: <urn:uuid:ea3b7944-0f1d-4ee0-9d30-f29b6fe85d5b> .
+@prefix ordinal_position: <urn:uuid:8783c8ff-d30d-43ba-ae04-10c5ea44d6c8> .
+@prefix prior_object_name: <urn:uuid:5e060e7f-8e53-4253-b775-25a77f412b8f> .
+@prefix resolves_to: <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf> .
+@prefix written_target_expression: <urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f> .
+@prefix ex: <urn:narys:sql-constraint-probe:> .
+
+# Independent violations. The accompanying ASK requires every intended result.
+ex:bad_column_owner a Table: ; has_column: ex:role .
+ex:role a Database_role: .
+ex:bad_subject a SQL_statement_definition: ; has_column: ex:column .
+ex:column a Column: .
+ex:bad_nullability a Column: ; declared_nullability: "false" .
+
+ex:index a Index: ; has_index_key_term: ex:zero_position, ex:mixed_key .
+ex:zero_position a Index_key_term: ; ordinal_position: 0 .
+ex:mixed_key a Index_key_term: ; ordinal_position: 1 ; keys_on_column: ex:column ; index_key_expression: "lower(path)" .
+
+ex:users a Table: ; has_column: ex:user_id .
+ex:user_id a Column: .
+ex:files a Table: .
+ex:ambiguous_ref a Target_reference: ; written_target_expression: "files" ; resolves_to: ex:users, ex:files .
+ex:empty_reference a Target_reference: .
+
+ex:incomplete_resolved_fk a Foreign_key: ; has_referenced_relation_reference: ex:users_ref ;
+    has_referencing_column_reference: ex:missing_pair .
+ex:users_ref a Target_reference: ; written_target_expression: "users" ; resolves_to: ex:users .
+ex:missing_pair a Target_reference: ; written_target_expression: "owner_id" ; ordinal_position: 1 ; resolves_to: ex:column .
+
+ex:promoted_partial_fk a Foreign_key: ; has_referenced_relation_reference: ex:unknown_table ;
+    has_referencing_column_reference: ex:promoted_slot .
+ex:unknown_table a Target_reference: ; written_target_expression: "users" .
+ex:promoted_slot a Target_reference: ; written_target_expression: "owner_id" ; ordinal_position: 1 ;
+    has_resolved_counterpart_column: ex:user_id .
+
+ex:wrong_config a Connection_configuration: ; has_configured_role_reference: ex:wrong_role .
+ex:wrong_role a Target_reference: ; written_target_expression: "role_setting" ; resolves_to: ex:target .
+ex:target a Connection_target: .
+
+ex:missing_name a Schema_change: ; action_kind: "rename" ; prior_object_name: "user_id" .
+ex:statement a SQL_statement_definition: .
+ex:execution_a a Statement_execution: ; executes_statement_definition: ex:statement ; has_statement_result: ex:shared_result .
+ex:execution_b a Statement_execution: ; executes_statement_definition: ex:statement ; has_statement_result: ex:shared_result .
+ex:shared_result a Statement_result: .

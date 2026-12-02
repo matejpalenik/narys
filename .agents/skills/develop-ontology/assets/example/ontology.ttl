@@ -1,0 +1,53 @@
+@prefix ex: <https://example.org/ontology/software-slice#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/ontology/software-slice> a owl:Ontology ;
+    owl:versionIRI <https://example.org/ontology/software-slice/0.1.0> ;
+    rdfs:label "Illustrative software effect ontology"@en ;
+    rdfs:comment "Synthetic, deliberately limited teaching model. Not a production ontology."@en .
+
+ex:Operation a owl:Class ; rdfs:label "Operation"@en ;
+    rdfs:comment "A source-defined action at a specified revision."@en .
+ex:Table a owl:Class ; rdfs:label "Table"@en ;
+    rdfs:comment "A relational table identified within a particular database and schema snapshot."@en .
+ex:EffectObservation a owl:Class ; rdfs:label "Effect observation"@en ;
+    rdfs:comment "A statement about a possible software effect, derived from source analysis."@en .
+ex:SupportedEffectClaim a owl:Class ; rdfs:subClassOf ex:EffectObservation ;
+    rdfs:label "Supported effect claim"@en ;
+    rdfs:comment "An effect observation whose operation and table target are resolved under the accepted evidence contract."@en .
+ex:InsertClaim a owl:Class ; rdfs:subClassOf ex:SupportedEffectClaim ;
+    rdfs:label "Insert claim"@en ;
+    rdfs:comment "A supported claim that an operation can initiate insertion of rows into the target table; it does not assert execution or commit."@en .
+ex:CreateTableClaim a owl:Class ; rdfs:subClassOf ex:SupportedEffectClaim ;
+    rdfs:label "Create-table claim"@en ;
+    rdfs:comment "A supported claim that an operation defines creation of the target table; it does not assert deployment."@en .
+ex:IncompleteEffectObservation a owl:Class ; rdfs:subClassOf ex:EffectObservation ;
+    owl:disjointWith ex:SupportedEffectClaim ; rdfs:label "Incomplete effect observation"@en ;
+    rdfs:comment "An effect observation whose required binding or evidence is unresolved."@en .
+ex:SourceSpan a owl:Class ; rdfs:label "Source span"@en ;
+    rdfs:comment "A bounded source range at an identified artifact revision, used as evidence for a claim."@en .
+
+ex:operation a owl:ObjectProperty ; rdfs:domain ex:EffectObservation ; rdfs:range ex:Operation ;
+    rdfs:label "operation"@en ; rdfs:comment "Links an observation to its source-defined action."@en .
+ex:targetTable a owl:ObjectProperty ; rdfs:domain ex:SupportedEffectClaim ; rdfs:range ex:Table ;
+    rdfs:label "target table"@en ; rdfs:comment "Links a supported claim to its resolved table."@en .
+ex:evidence a owl:ObjectProperty ; rdfs:domain ex:EffectObservation ; rdfs:range ex:SourceSpan ;
+    rdfs:label "evidence"@en ; rdfs:comment "Links an observation to a source range supporting some aspect of the observation."@en .
+ex:revision a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "revision"@en ;
+    rdfs:comment "Snapshot identifier within the stated source scope."@en .
+ex:path a owl:DatatypeProperty ; rdfs:domain ex:SourceSpan ; rdfs:range xsd:string ; rdfs:label "path"@en ;
+    rdfs:comment "Source artifact path within the snapshot."@en .
+ex:startLine a owl:DatatypeProperty ; rdfs:domain ex:SourceSpan ; rdfs:range xsd:integer ; rdfs:label "start line"@en ;
+    rdfs:comment "First included source line, one-based."@en .
+ex:endLine a owl:DatatypeProperty ; rdfs:domain ex:SourceSpan ; rdfs:range xsd:integer ; rdfs:label "end line"@en ;
+    rdfs:comment "Last included source line, one-based."@en .
+ex:role a owl:DatatypeProperty ; rdfs:domain ex:SourceSpan ; rdfs:range xsd:string ; rdfs:label "evidence role"@en ;
+    rdfs:comment "Aspect of an observation that the source span is provided to support."@en .
+ex:condition a owl:DatatypeProperty ; rdfs:domain ex:EffectObservation ; rdfs:range xsd:string ; rdfs:label "condition"@en ;
+    rdfs:comment "Recorded condition limiting the possible effect, if established."@en .
+ex:mechanism a owl:DatatypeProperty ; rdfs:domain ex:EffectObservation ; rdfs:range xsd:string ; rdfs:label "mechanism"@en ;
+    rdfs:comment "Recorded execution mechanism relevant to the effect, if established."@en .
+ex:unresolvedReason a owl:DatatypeProperty ; rdfs:domain ex:IncompleteEffectObservation ; rdfs:range xsd:string ;
+    rdfs:label "unresolved reason"@en ; rdfs:comment "Explanation of the missing binding or support."@en .

@@ -1,0 +1,53 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:bf0a7a31-16f9-445d-bcf6-b2090557c9ce> a owl:Ontology ;
+    owl:versionIRI <urn:uuid:aeecf458-a3ff-4594-a44e-84fcf8bfb449> ;
+    owl:versionInfo "0.1.0-draft.1" ;
+    rdfs:label "Narys standalone web frontend module"@en ;
+    rdfs:comment "Source-defined browser interactions and outbound HTTP behavior at a pinned repository revision."@en .
+
+# Browser interaction
+
+<urn:uuid:c3daf803-e311-4621-b31d-3e7a64c10848> a owl:Class ;
+    rdfs:label "Web frontend"@en ;
+    rdfs:comment "Source-defined application that supplies the browser interface and behavior within the scope under analysis."@en .
+
+<urn:uuid:2312272e-d7f3-4058-9744-c9d658670d18> a owl:Class ;
+    rdfs:label "User interface element"@en ;
+    rdfs:comment "Source-defined part of the browser interface through which a user can supply input or initiate an action."@en .
+
+<urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6> a owl:Class ;
+    rdfs:label "User action"@en ;
+    rdfs:comment "Source-described interaction through the interface that can start a selected browser behavior path."@en .
+
+<urn:uuid:0869a3aa-8891-48af-a6a6-10cda8fa19e6> a owl:Class ;
+    rdfs:label "Event handler binding"@en ;
+    rdfs:comment "Source-supported association through which an event on an interface element can invoke a given callable in the relevant context."@en .
+
+# Outbound HTTP behavior
+
+<urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> a owl:Class ;
+    rdfs:label "Outbound HTTP request"@en ;
+    rdfs:comment "Source-described HTTP request that the selected browser behavior can initiate under its applicable conditions."@en .
+
+<urn:uuid:6f407842-dadb-4765-b107-d0c6ca1b1fd0> a owl:Class ;
+    rdfs:label "Written request destination"@en ;
+    rdfs:comment "Expression or literal in source that supplies the request target."@en .
+
+<urn:uuid:884a7d61-1341-45a8-9d5c-0ebb282eb496> a owl:Class ;
+    rdfs:label "Resolved request destination"@en ;
+    rdfs:comment "Target address or address pattern established by the available source in an identified browser or configuration context."@en .
+
+<urn:uuid:3ac58240-af39-426f-b478-ff86bd82e859> a owl:Class ;
+    rdfs:label "Outbound request input"@en ;
+    rdfs:comment "Source-described data contribution to a request that matters to the selected browser behavior."@en .
+
+# Shared class identifiers. The approved backend module owns their definitions.
+
+<urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> a owl:Class . # Behavior path
+<urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> a owl:Class . # Guard condition
+<urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> a owl:Class . # Callable
+<urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> a owl:Class . # Call site
+<urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> a owl:Class . # Source revision
+<urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> a owl:Class . # Source span

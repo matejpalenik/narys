@@ -1,0 +1,5 @@
+@prefix p: <urn:narys:next-app-router:property-probe:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+[] a owl:NegativePropertyAssertion ; owl:sourceIndividual p:workspace-use ;
+    owl:assertionProperty <urn:uuid:b63027ed-0df4-4583-a54a-ba3cd2ed452e> ; owl:targetIndividual p:client-entry .

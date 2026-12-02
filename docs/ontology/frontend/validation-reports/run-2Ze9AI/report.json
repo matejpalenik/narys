@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 1,
+  "stage": 7,
+  "status": "passed",
+  "completedAt": "2026-12-01T11:26:00.609Z",
+  "nodeVersion": "v26.10.0",
+  "inputs": {
+    "docs/ontology/frontend/development.md": "3db4e3e5a4cbeedc88d4205eda8b85688ace1ee7c790d1aa3d87a16a669dd088",
+    "docs/ontology/frontend/fixtures/constraints-invalid.ttl": "926bd27dea36ba5a0e2ecb570c41c5e43a23a9d0d48b9c237544ad12f76fe285",
+    "docs/ontology/frontend/fixtures/constraints-partial.ttl": "82bb2287a5f38e9f030233f1c994b9a442697458954faaedaf2fb0f1bbe14716",
+    "docs/ontology/frontend/fixtures/constraints-resolved.ttl": "33c11f4f0c83d73e78e0122883bc307b9ace52c325f80cc37fed54c351ec9d5c",
+    "docs/ontology/frontend/fixtures/representative/narys.ttl": "f83a162d6c14045296c279763892e39e2f90df85c372d3a1237154c9d844ed2d",
+    "docs/ontology/frontend/fixtures/representative/native-dom-unresolved.ttl": "a95e8c4eada6e58fb26ab4c36fe9638955d6106cc0a5743e6d785564d2824e8d",
+    "docs/ontology/frontend/fixtures/representative/native-dom.ttl": "747b856cf86a39ed396f4718850c38da58dd060cde0f2a683956646bf1d9060c",
+    "docs/ontology/frontend/ontology.ttl": "2c37e2b349c354ecddec8a270d8912b55ef1c6a65f67ddc9370602525f3b5922",
+    "docs/ontology/frontend/queries/constraint-violations.rq": "714bd90948d0d447a472fb1214cccbe5bc9aecc330179c5eb3eb831dd3bcaf72",
+    "docs/ontology/frontend/queries/cq-017-has-interaction.rq": "17fc7f162b139b0e13692b3fb0f666367abbd11b5f21974fd1a4997e180fc7be",
+    "docs/ontology/frontend/queries/cq-018-has-resolved-request.rq": "fc19928bb8aea70992d581d3c8bfad505032b966e6e8dcccb233952425913a63",
+    "docs/ontology/frontend/queries/cq-018-stopped-sends.rq": "11437fd2ae356275f9b6acee9e116182b1871295f4a610f7eea985e14e4fbea1",
+    "docs/ontology/frontend/queries/cq-019-has-resolved-target.rq": "b0914e4a176183569c5cf860c83b65d3cc540e07197c87e97ada7637abccf05e",
+    "docs/ontology/frontend/queries/cq-019-has-unresolved-request.rq": "e18d9a60821f2e2a24cf88a9860f9dd35e1b2ca9c6180ace172a2b27e526baf1",
+    "docs/ontology/frontend/shapes.ttl": "d1fd3437566b80d50f94b0d10069ab580b85f4dae5438371c3a37153cbfe6ab9",
+    "docs/ontology/frontend/validation.json": "d639921b6e8f5821887a0fcfb31aa70daa982c35e4cf2954c521dc18fdf1a824"
+  },
+  "inputDigest": "19187e044a3fed2dca5c1e4653a988aded6889bd749b1401ba45e8cfaf6f5974",
+  "checks": [
+    {
+      "name": "record-structure",
+      "status": "passed",
+      "detail": "Seven ordered step headings and declared CQ references exist; content/approvals require human review"
+    },
+    {
+      "name": "ontology-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "ontology-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "shapes-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "shapes-parse",
+      "status": "passed",
+      "detail": "Shape graph parsed"
+    },
+    {
+      "name": "fixture-resolved-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-resolved-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-resolved",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-partial-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-partial-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-partial",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-invalid-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-invalid",
+      "status": "passed",
+      "detail": "Nonconforming instance graph rejected for expected violation"
+    },
+    {
+      "name": "fixture-narys-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-narys-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-narys",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-native-dom-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-native-dom-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-native-dom",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-native-dom-unresolved-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-native-dom-unresolved-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-native-dom-unresolved",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "narys-interaction",
+      "status": "passed",
+      "detail": "CQ-017: asserted-graph ASK=true"
+    },
+    {
+      "name": "native-interaction",
+      "status": "passed",
+      "detail": "CQ-017: asserted-graph ASK=true"
+    },
+    {
+      "name": "unresolved-interaction",
+      "status": "passed",
+      "detail": "CQ-017: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-resolved-request",
+      "status": "passed",
+      "detail": "CQ-018: asserted-graph ASK=true"
+    },
+    {
+      "name": "native-resolved-request",
+      "status": "passed",
+      "detail": "CQ-018: asserted-graph ASK=true"
+    },
+    {
+      "name": "narys-stopped-sends",
+      "status": "passed",
+      "detail": "CQ-018: asserted-graph ASK=false"
+    },
+    {
+      "name": "native-stopped-sends",
+      "status": "passed",
+      "detail": "CQ-018: asserted-graph ASK=false"
+    },
+    {
+      "name": "native-unresolved-stopped-sends",
+      "status": "passed",
+      "detail": "CQ-018: asserted-graph ASK=false"
+    },
+    {
+      "name": "known-unresolved-request",
+      "status": "passed",
+      "detail": "CQ-019: asserted-graph ASK=true"
+    },
+    {
+      "name": "full-known-target",
+      "status": "passed",
+      "detail": "CQ-019: asserted-graph ASK=true"
+    },
+    {
+      "name": "unresolved-has-target",
+      "status": "passed",
+      "detail": "CQ-019: asserted-graph ASK=false"
+    },
+    {
+      "name": "input-stability",
+      "status": "passed",
+      "detail": "All tracked input file bytes unchanged at end of run"
+    }
+  ],
+  "limitations": [
+    "Structural and executable checks only; not human approval or semantic completeness.",
+    "Tool versions, import source provenance, extraction checks and additional entailment tests must be recorded separately when applicable."
+  ]
+}

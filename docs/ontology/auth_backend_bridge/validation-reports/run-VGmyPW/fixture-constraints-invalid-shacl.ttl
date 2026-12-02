@@ -1,0 +1,70 @@
+PREFIX :      <urn:uuid:38f0f97d-545f-469f-aa25-fdaedfcc37ab#>
+PREFIX ex:    <urn:narys:auth-backend-bridge:probe:>
+PREFIX owl:   <http://www.w3.org/2002/07/owl#>
+PREFIX rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX rdfs:  <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX sh:    <http://www.w3.org/ns/shacl#>
+PREFIX shape: <urn:narys:auth-backend-bridge:shape:>
+PREFIX xml:   <http://www.w3.org/XML/1998/namespace>
+PREFIX xsd:   <http://www.w3.org/2001/XMLSchema#>
+
+[ rdf:type     sh:ValidationReport;
+  sh:conforms  false;
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:descriptionWithoutEvidence;
+                 sh:resultMessage              "Or at focusNode <urn:narys:auth-backend-bridge:probe:descriptionWithoutEvidence>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:OrConstraintComponent;
+                 sh:sourceShape                shape:Assessment;
+                 sh:value                      ex:descriptionWithoutEvidence
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:unresolvedWithGate;
+                 sh:resultMessage              "Xone has 0 conforming shapes at focusNode <urn:narys:auth-backend-bridge:probe:unresolvedWithGate>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:XoneConstraintComponent;
+                 sh:sourceShape                shape:Assessment;
+                 sh:value                      ex:unresolvedWithGate
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:resolvedLookupWithGate;
+                 sh:resultMessage              "Xone has 0 conforming shapes at focusNode <urn:narys:auth-backend-bridge:probe:resolvedLookupWithGate>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:XoneConstraintComponent;
+                 sh:sourceShape                shape:Assessment;
+                 sh:value                      ex:resolvedLookupWithGate
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:unresolvedWithoutGap;
+                 sh:resultMessage              "Xone has 0 conforming shapes at focusNode <urn:narys:auth-backend-bridge:probe:unresolvedWithoutGap>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:XoneConstraintComponent;
+                 sh:sourceShape                shape:Assessment;
+                 sh:value                      ex:unresolvedWithoutGap
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:resolvedWithoutTargetEvidence;
+                 sh:resultMessage              "Xone has 0 conforming shapes at focusNode <urn:narys:auth-backend-bridge:probe:resolvedWithoutTargetEvidence>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:XoneConstraintComponent;
+                 sh:sourceShape                shape:Assessment;
+                 sh:value                      ex:resolvedWithoutTargetEvidence
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:authorizationOutcomeAsStatus;
+                 sh:resultMessage              "InConstraint[\"resolved\", \"unresolved\"] : RDF term \"deny\" not in expected values";
+                 sh:resultPath                 <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88>;
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:InConstraintComponent;
+                 sh:sourceShape                shape:Resolution;
+                 sh:value                      "deny"
+               ];
+  sh:result    [ rdf:type                      sh:ValidationResult;
+                 sh:focusNode                  ex:authorizationOutcomeAsStatus;
+                 sh:resultMessage              "Xone has 0 conforming shapes at focusNode <urn:narys:auth-backend-bridge:probe:authorizationOutcomeAsStatus>";
+                 sh:resultSeverity             sh:Violation;
+                 sh:sourceConstraintComponent  sh:XoneConstraintComponent;
+                 sh:sourceShape                shape:Assessment;
+                 sh:value                      ex:authorizationOutcomeAsStatus
+               ]
+] .

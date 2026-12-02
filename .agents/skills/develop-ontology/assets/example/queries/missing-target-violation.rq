@@ -1,0 +1,7 @@
+PREFIX ex: <https://example.org/ontology/software-slice#>
+PREFIX f: <https://example.org/fixture/>
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+ASK {
+  ?report a sh:ValidationReport ; sh:conforms false ; sh:result ?result .
+  ?result sh:focusNode f:badClaim ; sh:resultPath ex:targetTable ; sh:sourceConstraintComponent sh:MinCountConstraintComponent .
+}

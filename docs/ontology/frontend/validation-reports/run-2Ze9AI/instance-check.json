@@ -1,0 +1,98 @@
+{
+  "status": "passed",
+  "pins": {
+    "narys": {
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "files": 3,
+      "spans": 8
+    },
+    "native-dom": {
+      "revision": "bdce509528b38fe0a941a9982918352b9a87944823e2191304b59a1ac70d3f62",
+      "files": 3,
+      "spans": 8
+    }
+  },
+  "graphChecks": {
+    "narys": {
+      "questions": {
+        "CQ-017": {
+          "rows": 2,
+          "exactMatch": true
+        },
+        "CQ-018": {
+          "rows": 3,
+          "exactMatch": true
+        },
+        "CQ-019": {
+          "rows": 1,
+          "exactMatch": true
+        }
+      },
+      "pinnedSpans": 8
+    },
+    "native-dom": {
+      "questions": {
+        "CQ-017": {
+          "rows": 2,
+          "exactMatch": true
+        },
+        "CQ-018": {
+          "rows": 2,
+          "exactMatch": true
+        },
+        "CQ-019": {
+          "rows": 1,
+          "exactMatch": true
+        }
+      },
+      "pinnedSpans": 8
+    },
+    "native-dom-unresolved": {
+      "questions": {
+        "CQ-017": {
+          "rows": 2,
+          "exactMatch": true
+        },
+        "CQ-018": {
+          "rows": 2,
+          "exactMatch": true
+        },
+        "CQ-019": {
+          "rows": 1,
+          "exactMatch": true
+        }
+      },
+      "pinnedSpans": 6
+    }
+  },
+  "narysTrace": [
+    "setup.onSubmit(input.trim())",
+    "WorkspaceViewClient.setup(workspaceId, path)",
+    "fetch"
+  ],
+  "withholding": {
+    "withheldFiles": [
+      "config.mjs"
+    ],
+    "removedFacts": 17,
+    "addedFacts": 1,
+    "requestIriPreserved": true
+  },
+  "nonEntailment": {
+    "candidateTarget": "urn:narys:frontend:example:native-dom:target",
+    "withheldWithNegatedTarget": "consistent",
+    "completeWithNegatedTarget": "inconsistent as expected"
+  },
+  "inputs": {
+    "docs/ontology/frontend/fixtures/representative/verify-instances.mjs": "23be5505cd2371700c89212339f0c1f547c424d696c06f72445bffd7e7409ff9",
+    "docs/ontology/frontend/ontology.ttl": "2c37e2b349c354ecddec8a270d8912b55ef1c6a65f67ddc9370602525f3b5922",
+    "docs/ontology/frontend/fixtures/representative/source-evidence.json": "cac6496eb85f7a5167d51fc405e30cb428f1189a3c58ff0f9712abb1a610aab1",
+    "docs/ontology/frontend/fixtures/representative/expected-answers.json": "f7474b4001aadaa263debf8c45bce75051f3c671a495f84073744c4f93f48f1e",
+    "docs/ontology/frontend/fixtures/representative/narys.ttl": "f83a162d6c14045296c279763892e39e2f90df85c372d3a1237154c9d844ed2d",
+    "docs/ontology/frontend/fixtures/representative/native-dom.ttl": "747b856cf86a39ed396f4718850c38da58dd060cde0f2a683956646bf1d9060c",
+    "docs/ontology/frontend/fixtures/representative/native-dom-unresolved.ttl": "a95e8c4eada6e58fb26ab4c36fe9638955d6106cc0a5743e6d785564d2824e8d",
+    "docs/ontology/frontend/queries/cq-017-interaction.rq": "f5a8c599d848c2efcd68e7fd63d264bf16d0f707fe8aea00ddf2a578a2cefbb7",
+    "docs/ontology/frontend/queries/cq-018-requests.rq": "103cc226da525ce30c4b51922e72902dbb58c63e1d4b4cfd328e978812ae6bff",
+    "docs/ontology/frontend/queries/cq-019-destination.rq": "6aa2c59d47323e65545cbb9c3971a794cf348c162b422a5333ad0d3907caa4bb"
+  }
+}

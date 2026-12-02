@@ -1,0 +1,185 @@
+@prefix Column: <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> .
+@prefix Connection_configuration: <urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71> .
+@prefix Connection_pool: <urn:uuid:bb7aa16c-0ed4-4f4b-bb12-1b20f105cb59> .
+@prefix Connection_target: <urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24> .
+@prefix Database_client: <urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb> .
+@prefix Database_driver: <urn:uuid:d551bbb9-63a2-47da-9a3f-fc029d36895b> .
+@prefix Database_privilege: <urn:uuid:4ee6fa39-a5e6-4d3d-a334-8de7f197ebbc> .
+@prefix Database_role: <urn:uuid:2f4aeac6-51c6-4ac9-9036-74646fba6a82> .
+@prefix Database_server: <urn:uuid:90074691-07cd-49a4-b0e8-b6ccafff0a89> .
+@prefix Foreign_key: <urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9> .
+@prefix Guard_condition: <urn:uuid:aacc06c7-bdfc-434d-b36c-56f965066824> .
+@prefix Index: <urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8> .
+@prefix Index_key_term: <urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3> .
+@prefix Migration_definition: <urn:uuid:d660a36b-a021-4e6b-a76f-f890feca6837> .
+@prefix Object_privilege_grant: <urn:uuid:fb6f18a9-c6c8-427c-9993-bd7c68b2ac31> .
+@prefix Primary_key: <urn:uuid:3775b779-1bb3-499e-9c7e-738d539e0cc8> .
+@prefix Result_shape: <urn:uuid:6dac94a9-85d4-4be3-8fae-3ca2a6559512> .
+@prefix SQL_data_type: <urn:uuid:96e4cd85-bab5-452c-a4f2-0dd2a5e1788e> .
+@prefix SQL_database: <urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205> .
+@prefix SQL_engine: <urn:uuid:8deeab14-b639-4cf5-a914-99e01f9dc126> .
+@prefix SQL_statement_definition: <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> .
+@prefix Schema_change: <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771> .
+@prefix Schema_definition: <urn:uuid:e8771d25-2aaf-4603-a30a-16973c652664> .
+@prefix Schema_namespace: <urn:uuid:95813c3a-7092-48ea-9547-35b2fb7b8d20> .
+@prefix Statement_effect: <urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d> .
+@prefix Table: <urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264> .
+@prefix Target_reference: <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> .
+@prefix Transaction_scope: <urn:uuid:6a69200f-8d00-4f8e-a7ff-c5763ab1de1c> .
+@prefix action_kind: <urn:uuid:2ae64a8f-04c1-48e4-9aa2-4ca3e758f9dc> .
+@prefix column_default_expression: <urn:uuid:751c9307-38ca-460b-b749-20164c7342f0> .
+@prefix constrains_column: <urn:uuid:5bea1f06-8ccc-4355-be6f-a5e29ccc37e1> .
+@prefix contains_schema_namespace: <urn:uuid:99867c4f-4b4c-4962-a9a6-d9f0b09a1fc9> .
+@prefix contains_schema_object: <urn:uuid:4cb286d7-0da6-410c-9535-4d86830e79da> .
+@prefix declared_access_mode: <urn:uuid:db0cb49d-0786-478b-beba-6b1393f3312b> .
+@prefix declared_name: <urn:uuid:1add65cd-032f-4a16-8ddd-7bb9d0577735> .
+@prefix declared_nullability: <urn:uuid:5da9bb88-6b98-49a6-b2b6-f4e4f75a7f41> .
+@prefix declared_result_description: <urn:uuid:2b9e6a1c-1a50-4551-a5ff-ccecbf019839> .
+@prefix declares_prior_shape: <urn:uuid:1fc4cb0e-2efc-41d1-b209-0a6d65e87d65> .
+@prefix declares_result_shape: <urn:uuid:9b0add5e-39f2-4604-9409-823fa0ae53c1> .
+@prefix declares_resulting_shape: <urn:uuid:bdf3d21c-1054-43ae-ab4e-913c892d8f63> .
+@prefix defines_schema_object: <urn:uuid:86273b2b-9737-4239-a4cc-1b4a50c38cbe> .
+@prefix grant_applies_to: <urn:uuid:f29da618-bbea-4236-9f5a-b8a4e12ae0d9> .
+@prefix granted_to_role: <urn:uuid:35f38f18-beec-487d-9bd5-b0c9190371d1> .
+@prefix grants_privilege: <urn:uuid:3e3c031b-c7a7-4989-9544-5a5aba5d4353> .
+@prefix guard_expression: <urn:uuid:9cc36cdb-889e-4103-9f90-7793158629d7> .
+@prefix guard_role: <urn:uuid:0d9c58c1-63f8-4de3-8966-5ab0e3c6e91e> .
+@prefix has_SQL_type: <urn:uuid:10aac0d0-be6b-48e1-835d-ce0c29b0c707> .
+@prefix has_action_target_reference: <urn:uuid:1ce03c3b-df9b-4aca-b862-17cc9a0bc057> .
+@prefix has_column: <urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1> .
+@prefix has_configured_role_reference: <urn:uuid:0d0deaa5-c90b-4e4c-b74d-46d12349bd10> .
+@prefix has_connection_target_reference: <urn:uuid:e352d76b-4be5-4f4a-9de2-b3092031e7d8> .
+@prefix has_guard_condition: <urn:uuid:a19bd283-4ab3-40f3-a510-868cd4532606> .
+@prefix has_index_key_term: <urn:uuid:63bc1f88-7593-4b98-9c0e-d5d99da9804c> .
+@prefix has_integrity_constraint: <urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898> .
+@prefix has_referenced_relation_reference: <urn:uuid:bf4beaf2-fbd2-4890-ac4f-97a5e76f85d4> .
+@prefix has_referencing_column_reference: <urn:uuid:2f5705b1-d1d3-4e7c-bf50-ce73088612f7> .
+@prefix has_resolved_counterpart_column: <urn:uuid:9ad8d30e-0c76-4e3a-93a8-4566579aa18d> .
+@prefix indexes_relation: <urn:uuid:8509c0f7-cddd-4beb-9e04-22eb7ad4b370> .
+@prefix keys_on_column: <urn:uuid:ea3b7944-0f1d-4ee0-9d30-f29b6fe85d5b> .
+@prefix names_counterpart_column: <urn:uuid:fff74047-3408-40de-885c-91a3835bb4e5> .
+@prefix ordinal_position: <urn:uuid:8783c8ff-d30d-43ba-ae04-10c5ea44d6c8> .
+@prefix prior_object_name: <urn:uuid:5e060e7f-8e53-4253-b775-25a77f412b8f> .
+@prefix privilege_kind: <urn:uuid:e6f39821-40e6-4d62-a2be-8d5bb6b2fffc> .
+@prefix resolves_to: <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf> .
+@prefix resulting_object_name: <urn:uuid:842eb361-a407-41de-b0a8-f0040990954c> .
+@prefix runs_SQL_engine: <urn:uuid:7e4d5a92-6708-4b79-8158-a2a36ac1f571> .
+@prefix selects_database: <urn:uuid:8090154b-8d31-4c53-a82f-0af050ff77fe> .
+@prefix specifies_schema_change: <urn:uuid:96672eb9-873f-4870-b6cc-adf22a74f5d3> .
+@prefix specifies_statement_effect: <urn:uuid:bba7c3d4-31f8-49d8-9324-95e1741780cf> .
+@prefix uses_SQL_engine: <urn:uuid:5c8d34e2-f1d0-4e63-9c86-9a2339d9cc5d> .
+@prefix uses_connection_configuration: <urn:uuid:1ebbc6c5-2ae6-4bc9-b10b-2054c5bf22ca> .
+@prefix uses_connection_pool: <urn:uuid:1116224e-4f34-4fd6-8727-0859740748fd> .
+@prefix uses_database_driver: <urn:uuid:e516e953-6a56-4304-a504-6713ecbb4ea8> .
+@prefix uses_database_server: <urn:uuid:622bca3a-6e2f-4a62-9f7d-990386fbf022> .
+@prefix within_declared_transaction_scope: <urn:uuid:07d87c6d-24df-4154-9be6-c7675b49527e> .
+@prefix written_target_expression: <urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f> .
+@prefix pg: <urn:narys:sql-example:pg:> .
+
+# Synthetic Narys SQL ontology example: postgresql.
+
+# Source-described PostgreSQL database and namespace.
+pg:postgresql a SQL_engine: ; declared_name: "PostgreSQL" .
+pg:metadata a SQL_database: ; declared_name: "metadata" ;
+    uses_SQL_engine: pg:postgresql ; contains_schema_namespace: pg:public .
+pg:public a Schema_namespace: ; declared_name: "public" ;
+    contains_schema_object: pg:files, pg:users, pg:files-index .
+
+pg:bigint a SQL_data_type: ; declared_name: "bigint" .
+pg:text a SQL_data_type: ; declared_name: "text" .
+pg:boolean a SQL_data_type: ; declared_name: "boolean" .
+pg:files a Table: ; declared_name: "files" ;
+    has_column: pg:file-id, pg:file-team, pg:owner-column, pg:created, pg:reserved ;
+    has_integrity_constraint: pg:files-pk, pg:files-fk .
+pg:file-id a Column: ; declared_name: "id" ; has_SQL_type: pg:bigint ; declared_nullability: false .
+pg:file-team a Column: ; declared_name: "team_id" ; has_SQL_type: pg:bigint ; declared_nullability: false .
+pg:owner-column a Column: ; declared_name: "owner_id" ; has_SQL_type: pg:bigint ; declared_nullability: false .
+pg:created a Column: ; declared_name: "created_at" ; has_SQL_type: pg:text ; declared_nullability: false .
+pg:reserved a Column: ; declared_name: "reserved" ; has_SQL_type: pg:boolean ;
+    declared_nullability: false ; column_default_expression: "FALSE" .
+pg:files-pk a Primary_key: ; declared_name: "files_pkey" ; constrains_column: pg:file-id .
+
+pg:users a Table: ; declared_name: "users" ;
+    has_column: pg:user-id, pg:user-team ; has_integrity_constraint: pg:users-pk .
+pg:user-id a Column: ; declared_name: "id" ; has_SQL_type: pg:bigint ; declared_nullability: false .
+pg:user-team a Column: ; declared_name: "team_id" ; has_SQL_type: pg:bigint ; declared_nullability: false .
+pg:users-pk a Primary_key: ; declared_name: "users_pkey" ; constrains_column: pg:user-team, pg:user-id .
+
+pg:files-index a Index: ; declared_name: "files_owner_created_idx" ; indexes_relation: pg:files ;
+    has_index_key_term: pg:index-created, pg:index-owner .
+pg:index-owner a Index_key_term: ; ordinal_position: 1 ; keys_on_column: pg:owner-column .
+pg:index-created a Index_key_term: ; ordinal_position: 2 ; keys_on_column: pg:created .
+
+pg:files-fk a Foreign_key: ; declared_name: "files_owner_fkey" ;
+    has_referencing_column_reference: pg:owner-slot, pg:team-slot ;
+    has_referenced_relation_reference: pg:users-ref .
+pg:users-ref a Target_reference: ; written_target_expression: "public.users" .
+pg:team-slot a Target_reference: ; ordinal_position: 1 ; written_target_expression: "team_id" ;
+    resolves_to: pg:file-team ; names_counterpart_column: pg:users-team-ref .
+pg:owner-slot a Target_reference: ; ordinal_position: 2 ; written_target_expression: "user_id" ;
+    resolves_to: pg:owner-column ; names_counterpart_column: pg:users-id-ref .
+pg:users-team-ref a Target_reference: ; written_target_expression: "team_id" .
+pg:users-id-ref a Target_reference: ; written_target_expression: "id" .
+
+# The source FK names user_id. The explicit rename keeps that written occurrence bound to the same column.
+pg:users-ref resolves_to: pg:users .
+pg:team-slot has_resolved_counterpart_column: pg:user-team .
+pg:owner-slot has_resolved_counterpart_column: pg:user-id .
+
+# Declared configuration. The graph supplies no session or current effective privileges.
+pg:client a Database_client: ; declared_name: "File metadata client" ;
+    uses_database_driver: pg:driver ; uses_connection_pool: pg:pool ; uses_connection_configuration: pg:config .
+pg:driver a Database_driver: ; declared_name: "pg" .
+pg:pool a Connection_pool: ; declared_name: "metadata-pool" .
+pg:config a Connection_configuration: ; declared_access_mode: "pooled" ;
+    has_connection_target_reference: pg:destination-ref ; has_configured_role_reference: pg:role-ref .
+pg:destination-ref a Target_reference: ; written_target_expression: "db.example.invalid:5432/metadata" ;
+    resolves_to: pg:destination .
+pg:destination a Connection_target: ; selects_database: pg:metadata ; uses_database_server: pg:server .
+pg:server a Database_server: ; runs_SQL_engine: pg:postgresql .
+pg:role-ref a Target_reference: ; written_target_expression: "UPLOAD_DB_ROLE" .
+
+pg:writer a Database_role: ; declared_name: "app_writer" .
+pg:grant-insert a Object_privilege_grant: ;
+    grants_privilege: pg:privilege-insert ; granted_to_role: pg:writer ; grant_applies_to: pg:files .
+pg:grant-select a Object_privilege_grant: ;
+    grants_privilege: pg:privilege-select ; granted_to_role: pg:writer ; grant_applies_to: pg:files .
+pg:grant-update a Object_privilege_grant: ;
+    grants_privilege: pg:privilege-update ; granted_to_role: pg:writer ; grant_applies_to: pg:files .
+pg:privilege-insert a Database_privilege: ; privilege_kind: "INSERT" .
+pg:privilege-select a Database_privilege: ; privilege_kind: "SELECT" .
+pg:privilege-update a Database_privilege: ; privilege_kind: "UPDATE" .
+
+pg:role-ref resolves_to: pg:writer .
+
+# Authored effects and transaction scope, with the read after COMMIT.
+pg:upload-scope a Transaction_scope: .
+pg:insert a SQL_statement_definition: ; specifies_statement_effect: pg:insert-effect ; declares_result_shape: pg:insert-shape .
+pg:insert-shape a Result_shape: ; declared_result_description: "RETURNING id" .
+pg:insert-effect a Statement_effect: ; action_kind: "insert" ;
+    has_action_target_reference: pg:insert-target ; within_declared_transaction_scope: pg:upload-scope .
+pg:insert-target a Target_reference: ; written_target_expression: "public.files" ; resolves_to: pg:files .
+pg:reserve a SQL_statement_definition: ; specifies_statement_effect: pg:reserve-effect .
+pg:reserve-effect a Statement_effect: ; action_kind: "update" ;
+    has_action_target_reference: pg:reserve-target ; has_guard_condition: pg:reserve-guard ;
+    within_declared_transaction_scope: pg:upload-scope .
+pg:reserve-target a Target_reference: ; written_target_expression: "public.files" ; resolves_to: pg:files .
+pg:reserve-guard a Guard_condition: ; guard_role: "row-filter" ; guard_expression: "id = 101 AND reserved = FALSE" .
+pg:read a SQL_statement_definition: ; specifies_statement_effect: pg:read-effect ; declares_result_shape: pg:read-shape .
+pg:read-effect a Statement_effect: ; action_kind: "read" ; has_action_target_reference: pg:read-target ;
+    has_guard_condition: pg:read-guard .
+pg:read-target a Target_reference: ; written_target_expression: "public.files" ; resolves_to: pg:files .
+pg:read-guard a Guard_condition: ; guard_role: "row-filter" ; guard_expression: "id = 101" .
+pg:read-shape a Result_shape: ; declared_result_description: "reserved" .
+
+pg:migration a Migration_definition: ; specifies_schema_change: pg:rename .
+pg:rename a Schema_change: ; action_kind: "rename" ;
+    prior_object_name: "user_id" ; resulting_object_name: "owner_id" ;
+    has_action_target_reference: pg:rename-target .
+pg:rename-target a Target_reference: ; written_target_expression: "public.files.user_id" .
+
+# The prior and resulting declarations describe the same logical column.
+pg:rename-target resolves_to: pg:owner-column .
+pg:rename declares_prior_shape: pg:before ; declares_resulting_shape: pg:after .
+pg:before a Schema_definition: ; defines_schema_object: pg:files, pg:owner-column .
+pg:after a Schema_definition: ; defines_schema_object: pg:files, pg:owner-column .

@@ -1,0 +1,45 @@
+{
+  "CQ-017": {
+    "columns": ["control","controlName","action","actionName","event","form","handler","handlerName","path","guardValue","predicate","controlSource","bindingSource","guardSource"],
+    "narys": [
+      ["button","Generate starting map","submit","Submit starting map setup","submit","form","handler","(event) => configureArea(event, setup)","accepted","true","typeof input === 'string' && input.trim()","apps/narys/src/feature/architecture/ui/workspace-surface.tsx:374-376","apps/narys/src/feature/architecture/ui/workspace-surface.tsx:364-364","apps/narys/src/feature/architecture/ui/workspace-surface.tsx:70-74"],
+      ["button","Generate starting map","submit","Submit starting map setup","submit","form","handler","(event) => configureArea(event, setup)","stopped","false","typeof input === 'string' && input.trim()","apps/narys/src/feature/architecture/ui/workspace-surface.tsx:374-376","apps/narys/src/feature/architecture/ui/workspace-surface.tsx:364-364","apps/narys/src/feature/architecture/ui/workspace-surface.tsx:70-74"]
+    ],
+    "native-dom": [
+      ["button","Save project path","submit","Submit project path setup","submit","form","handler","handleSetupSubmit","accepted","true","typeof input === \"string\" && input.trim()","index.html:11-11","setup.mjs:3-4","setup.mjs:7-10"],
+      ["button","Save project path","submit","Submit project path setup","submit","form","handler","handleSetupSubmit","stopped","false","typeof input === \"string\" && input.trim()","index.html:11-11","setup.mjs:3-4","setup.mjs:7-10"]
+    ],
+    "native-dom-unresolved": [
+      ["button","Save project path","submit","Submit project path setup","submit","form","handler","handleSetupSubmit","accepted","true","typeof input === \"string\" && input.trim()","index.html:11-11","setup.mjs:3-4","setup.mjs:7-10"],
+      ["button","Save project path","submit","Submit project path setup","submit","form","handler","handleSetupSubmit","stopped","false","typeof input === \"string\" && input.trim()","index.html:11-11","setup.mjs:3-4","setup.mjs:7-10"]
+    ]
+  },
+  "CQ-018": {
+    "columns": ["path","guardValue","effect","segment","request","call","method","written","address","position","inputName","inputExpression","callSource"],
+    "narys": [
+      ["accepted","true","can-initiate","request-path","request","fetch-call","POST","'/api/workspaces/' + encodeURIComponent(workspaceId) + '/setup'","/api/workspaces/{workspaceId}/setup","JSON body","path","path","apps/narys/src/feature/architecture/ui/workspace-view-client.ts:88-94"],
+      ["accepted","true","can-initiate","request-path","request","fetch-call","POST","'/api/workspaces/' + encodeURIComponent(workspaceId) + '/setup'","/api/workspaces/{workspaceId}/setup","URL path","workspaceId","encodeURIComponent(workspaceId)","apps/narys/src/feature/architecture/ui/workspace-view-client.ts:88-94"],
+      ["stopped","false","skips","stopped","request","fetch-call",null,null,null,null,null,null,"apps/narys/src/feature/architecture/ui/workspace-view-client.ts:88-94"]
+    ],
+    "native-dom": [
+      ["accepted","true","can-initiate","accepted","request","fetch-call","POST","config.setupUrl","/api/setup","JSON body","path","input.trim()","setup.mjs:11-15"],
+      ["stopped","false","skips","stopped","request","fetch-call",null,null,null,null,null,null,"setup.mjs:11-15"]
+    ],
+    "native-dom-unresolved": [
+      ["accepted","true","can-initiate","accepted","request","fetch-call","POST","config.setupUrl",null,"JSON body","path","input.trim()","setup.mjs:11-15"],
+      ["stopped","false","skips","stopped","request","fetch-call",null,null,null,null,null,null,"setup.mjs:11-15"]
+    ]
+  },
+  "CQ-019": {
+    "columns": ["action","path","request","call","method","expression","status","destination","address","context","revision"],
+    "narys": [
+      ["submit","accepted","request","fetch-call","POST","'/api/workspaces/' + encodeURIComponent(workspaceId) + '/setup'","resolved-relative","target","/api/workspaces/{workspaceId}/setup","browser root-relative","f262cd016389982f9e8426c2d16a8650f1e5fce7"]
+    ],
+    "native-dom": [
+      ["submit","accepted","request","fetch-call","POST","config.setupUrl","resolved-relative","target","/api/setup","browser root-relative","bdce509528b38fe0a941a9982918352b9a87944823e2191304b59a1ac70d3f62"]
+    ],
+    "native-dom-unresolved": [
+      ["submit","accepted","request","fetch-call","POST","config.setupUrl","unresolved",null,null,null,"bdce509528b38fe0a941a9982918352b9a87944823e2191304b59a1ac70d3f62"]
+    ]
+  }
+}

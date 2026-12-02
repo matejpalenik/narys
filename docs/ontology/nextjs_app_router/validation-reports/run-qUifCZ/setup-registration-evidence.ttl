@@ -1,0 +1,24 @@
+# Framework facts for the existing pinned Narys setup registration.
+@prefix p: <urn:narys:next-app-router:property-probe:> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix ja: <urn:narys:frontend-backend-bridge:example:narys:> .
+p:setup-handler-file a <urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728> ;
+    <urn:uuid:c75cba9b-6f6b-4e7b-adff-7d9a265643a8> "[workspaceId]" ;
+    <urn:uuid:818a41d6-736b-4912-899e-8fc480350759> "nodejs" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ja:route-span, p:setup-runtime-span .
+
+p:setup-runtime-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ja:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 5 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 5 .
+
+p:setup-registration-evidence a <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ja:app ;
+    <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> p:setup-handler-file ;
+    <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> ja:registration ;
+    <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> ja:operation ;
+    <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec> "POST" ;
+    <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> ja:route-span ;
+    <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282> ja:mount-span .
+

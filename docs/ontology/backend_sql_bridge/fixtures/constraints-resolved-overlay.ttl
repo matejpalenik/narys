@@ -1,0 +1,23 @@
+# Synthetic overlay for the same claim. The allocation and declaration supply the table binding.
+@prefix probe: <urn:narys:backend-sql-bridge:probe:> .
+@prefix backend: <urn:narys:backend:probe:resolved:> .
+
+probe:claim <urn:uuid:6d84be68-355f-4166-918a-6903f2c9e92d> probe:allocationSpan, probe:tableSpan .
+probe:writtenTarget <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf> probe:table .
+
+probe:database a <urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205> ;
+    <urn:uuid:4cb286d7-0da6-410c-9535-4d86830e79da> probe:table .
+probe:table a <urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264> ;
+    <urn:uuid:1add65cd-032f-4a16-8ddd-7bb9d0577735> "files" .
+
+probe:allocationSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> backend:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "synthetic/storage.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 3 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 3 .
+
+probe:tableSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> backend:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "synthetic/schema.sql" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 3 .

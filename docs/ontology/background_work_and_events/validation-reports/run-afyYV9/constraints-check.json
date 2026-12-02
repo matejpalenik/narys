@@ -1,0 +1,125 @@
+{
+  "allApprovedPropertyPathsCovered": 34,
+  "checkedPriorInputs": {
+    "docs/ontology/background_work_and_events/validation-reports/run-Nbpd0N/approved-manifest.txt": "417e127f300e2eed2a08a6c1a36fdb3915700d4200e3e01bfaf8f9ac20a9f0a1",
+    "docs/ontology/background_work_and_events/validation-reports/run-Nbpd0N/approved-ontology.txt": "340994ffc1b1871c5f4e33baab66cea570d26842fba646688eccb2469610775c",
+    "docs/ontology/background_work_and_events/validation-reports/run-Nbpd0N/approved-record.txt": "cea97c15e6ce1956baf90be8359f1e3c295cf0dc395547b8ad8cd755a8866674",
+    "docs/ontology/background_work_and_events/validation-reports/run-Nbpd0N/approved-relationships.txt": "f600f970862b44bdc70873144e3a7522b3bc766570a44e197520c3edee05f2da",
+    "docs/ontology/background_work_and_events/validation-reports/run-Nbpd0N/approved-taxonomy.txt": "5a353b3e66aa903f5865bd146592be42c4388de9eb41b59c39b2e01de8752a8f",
+    "docs/ontology/background_work_and_events/validation-reports/run-Nbpd0N/relationship-check.json": "06f5672964ab104a589962e7ab480afc08c146c3bd9396d5b4595e924b89ed63"
+  },
+  "commands": [
+    "riot --output=NTRIPLES <shapes>",
+    "sparql --data <conforming probe> --query <positive ASK> --results=JSON"
+  ],
+  "conformingProbeChecks": [
+    {
+      "actual": true,
+      "assertedAsk": "PREFIX p: <urn:narys:background-work:probe:>\nASK {\n        p:admission <urn:uuid:a36aa702-18e2-4366-9fba-8f23d5e44aea> ?item ;\n            <urn:uuid:09b981a6-fd75-4e84-9fea-11e1faeaddf5> p:policy ;\n            <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> \"team IDs: invocation argument\" ;\n            <urn:uuid:0664b9bb-dfc5-4631-84ee-7ab749218862> \"handler binding\" .\n        FILTER NOT EXISTS { ?binding <urn:uuid:adaa0c5c-9256-44a0-8d7c-1c274bc0ec51> ?item . }\n    }",
+      "case": "handler-withheld-schedule-and-policy-retained"
+    },
+    {
+      "actual": true,
+      "assertedAsk": "PREFIX p: <urn:narys:background-work:probe:>\nASK {\n        p:receipt <urn:uuid:ec7f2db5-f620-43c4-a3bd-3398ac38bde3> ?trigger ;\n            <urn:uuid:0664b9bb-dfc5-4631-84ee-7ab749218862> \"discovered interval\" .\n        ?trigger <urn:uuid:78a38120-fe51-463d-a1f4-88bafb2ee328> p:scan .\n        FILTER NOT EXISTS { ?admission <urn:uuid:179efaad-2b2c-418e-aae8-1d41bba0dd9f> ?output . }\n    }",
+      "case": "receipt-retained-with-discovery-open"
+    },
+    {
+      "actual": true,
+      "assertedAsk": "PREFIX p: <urn:narys:background-work:probe:>\nASK {\n        p:attempt <urn:uuid:a060f6fe-8364-4c98-a1a5-44151b025cea> p:scan ; <urn:uuid:13d959c2-c7a2-449b-8907-d6ac7d04a313> ?output ;\n            <urn:uuid:43bf7d71-b4fa-46d7-a421-4773e378e2cf> 0 .\n        ?output <urn:uuid:0664b9bb-dfc5-4631-84ee-7ab749218862> \"publication boundary\" .\n        FILTER NOT EXISTS { p:attempt <urn:uuid:b4e6c377-1410-47c3-8143-c3911531ee9d> ?effect . }\n    }",
+      "case": "checked-output-retained-with-publication-open"
+    },
+    {
+      "actual": true,
+      "assertedAsk": "PREFIX p: <urn:narys:background-work:probe:>\nASK {\n        p:resolvedAttempt <urn:uuid:a060f6fe-8364-4c98-a1a5-44151b025cea> ?work ;\n            <urn:uuid:be8a53ae-346b-45c2-a8fb-9b7b0c247465> ?binding ;\n            <urn:uuid:b4e6c377-1410-47c3-8143-c3911531ee9d> ?effect .\n        ?binding <urn:uuid:adaa0c5c-9256-44a0-8d7c-1c274bc0ec51> ?work ; <urn:uuid:2370da36-174b-46bd-91ef-c63219661231> p:handler .\n        ?effect <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> p:span ; <urn:uuid:bff2cea0-c967-4088-850e-cc02d5a28f1e> ?destination .\n        FILTER NOT EXISTS { p:resolvedAttempt <urn:uuid:973f859b-f7df-47f8-a78f-041de9ac07d6> ?lease . }\n    }",
+      "case": "lease-free-attempt-with-matching-binding-and-supported-effect"
+    }
+  ],
+  "inputs": {
+    "docs/ontology/background_work_and_events/constraints.md": "6e6b4a9b126d13458c3e6038814ace74e9350a12a232322279cac031908ab800",
+    "docs/ontology/background_work_and_events/development.md": "b6142fcc41dbd2de24c522448b44147ebcc78ff1c1c2a6b62300ddf7f0621b9f",
+    "docs/ontology/background_work_and_events/fixtures/constraints-invalid.ttl": "eba592e66661d71565912898dfa302dfa291a40b3d82b3bb31c9fdcbec08c4e8",
+    "docs/ontology/background_work_and_events/fixtures/constraints-valid.ttl": "e805756bd137d126ec2b9b5a71bef19f61cc4a88da16882d2b14e318a81ca099",
+    "docs/ontology/background_work_and_events/ontology.ttl": "340994ffc1b1871c5f4e33baab66cea570d26842fba646688eccb2469610775c",
+    "docs/ontology/background_work_and_events/queries/constraints-invalid-expected.rq": "20f9e6cc1fc549c2a06050eef90ae1340180908ec2d3f554f8bf812b96cbccd2",
+    "docs/ontology/background_work_and_events/shapes.ttl": "59af7350f557b76aa45184c120decb33f6415b4f723f29b44de937b5750980b2",
+    "docs/ontology/background_work_and_events/validation.json": "af2d58cae9e35622a395c997008206516041e88c868ac9735744fd818940b57f"
+  },
+  "invalidCasesWithTargetedViolations": [
+    "backwardsSpan",
+    "badInput",
+    "badOrdinal",
+    "missingHandler",
+    "missingPublicationEvidence",
+    "missingTargetEvidence",
+    "retryWithoutItem",
+    "wrongEndpoint",
+    "wrongItemBinding"
+  ],
+  "invalidReportSha256": "824989017a9652d4317c0c83bded6f8d95ddfbba4c91de393bba869ff6959eb5",
+  "limits": [
+    "Shape success checks the structure of the assertion and its required source pointers. Synthetic coordinates and scenario descriptions are illustrative.",
+    "Matching exact IDs and source roles does not verify the source interpretation or establish a runtime event. Required competency questions remain for the Step 7 fixtures."
+  ],
+  "localLinksChecked": [
+    "../../../.agents/skills/develop-ontology/references/evidence-backed-modeling.md",
+    "../../../.agents/skills/develop-ontology/references/methodology.md",
+    "../../../.agents/skills/develop-ontology/references/verification.md",
+    "../../../.agents/skills/develop-ontology/scripts/validate-ontology.mts",
+    "../../../LICENSE",
+    "../../adr/adr-0005-merge-detection.md#decision",
+    "../../requirements/v1-automated-map.md#release-acceptance",
+    "../auth/ontology.ttl",
+    "../auth_backend_bridge/development.md#final-release-checkpoint",
+    "../backend/development.md#final-release-checkpoint",
+    "../backend/ontology.ttl",
+    "../sql_database/development.md#final-release-checkpoint",
+    "../sql_database/development.md#local-verification-tools",
+    "../sql_database/ontology.ttl",
+    "constraints.md",
+    "fixtures/constraints-invalid.ttl",
+    "fixtures/constraints-valid.ttl",
+    "glossary.md",
+    "ontology.ttl",
+    "queries/constraints-invalid-expected.rq",
+    "relationships.md",
+    "shapes.ttl",
+    "validation-reports/run-KBtCSZ/approved-manifest.txt",
+    "validation-reports/run-KBtCSZ/approved-record.txt",
+    "validation-reports/run-KBtCSZ/report.json",
+    "validation-reports/run-KBtCSZ/reuse-check.json",
+    "validation-reports/run-Nbpd0N/approved-manifest.txt",
+    "validation-reports/run-Nbpd0N/approved-ontology.txt",
+    "validation-reports/run-Nbpd0N/approved-record.txt",
+    "validation-reports/run-Nbpd0N/approved-relationships.txt",
+    "validation-reports/run-Nbpd0N/approved-taxonomy.txt",
+    "validation-reports/run-Nbpd0N/relationship-check.json",
+    "validation-reports/run-Nbpd0N/report.json",
+    "validation-reports/run-h0cGiX/approved-manifest.txt",
+    "validation-reports/run-h0cGiX/approved-record.txt",
+    "validation-reports/run-h0cGiX/report.json",
+    "validation-reports/run-h0cGiX/scope-check.json",
+    "validation-reports/run-ryOtOs/approved-manifest.txt",
+    "validation-reports/run-ryOtOs/approved-ontology.txt",
+    "validation-reports/run-ryOtOs/approved-record.txt",
+    "validation-reports/run-ryOtOs/approved-taxonomy.txt",
+    "validation-reports/run-ryOtOs/report.json",
+    "validation-reports/run-ryOtOs/taxonomy-check.json",
+    "validation-reports/run-vUFkrk/approved-glossary.txt",
+    "validation-reports/run-vUFkrk/approved-manifest.txt",
+    "validation-reports/run-vUFkrk/approved-record.txt",
+    "validation-reports/run-vUFkrk/glossary-check.json",
+    "validation-reports/run-vUFkrk/report.json",
+    "validation.json"
+  ],
+  "requiredQuestionsUnchanged": [
+    "CQ-033",
+    "CQ-034",
+    "CQ-035",
+    "CQ-036"
+  ],
+  "status": "passed",
+  "tools": {
+    "jena": "Apache Jena RIOT version 6.3.0",
+    "python": "3.14.3"
+  }
+}

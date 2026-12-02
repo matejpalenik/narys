@@ -1,0 +1,1049 @@
+{
+  "repository": "diced/zipline",
+  "revision": "7f2b2d0c355810a5159ee53c6fd4facbf6043988",
+  "vocabulary": {
+    "backend": {
+      "version": "urn:uuid:bff25178-6e00-4c49-a245-523dd5ba2ec5",
+      "terms": {
+        "HTTP backend application": "urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250",
+        "Route declaration": "urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f",
+        "Route registration": "urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72",
+        "Mount context": "urn:uuid:eb3bb806-4c85-47c9-bd0b-fd990b869b27",
+        "HTTP operation": "urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74",
+        "HTTP handler reference": "urn:uuid:f972d371-82b9-4e8f-b7a2-e94b979f0fd1",
+        "Callable": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16",
+        "Behavior path": "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb",
+        "Guard condition": "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3",
+        "Call site": "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd",
+        "Written call target reference": "urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53",
+        "Target binding": "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c",
+        "Data-access handoff": "urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48",
+        "Source revision": "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2",
+        "Source span": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40",
+        "has route registration": "urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b",
+        "registers route": "urn:uuid:4711fc2f-22c6-42d1-8196-132add20f47c",
+        "exposes HTTP operation": "urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3",
+        "has behavior path": "urn:uuid:14364027-8b49-4b21-b860-33d9c3d288c0",
+        "has data-access handoff": "urn:uuid:fa0b7329-8da3-4e12-9a40-0988597689cf",
+        "has selected call binding": "urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a",
+        "handoff uses binding": "urn:uuid:96ecfd61-d82c-4cd7-b084-23df0c9e50b8",
+        "has binding level": "urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4",
+        "has source evidence": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+        "has HTTP method": "urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622",
+        "has mounted path template": "urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926",
+        "has guard expression": "urn:uuid:fa0c9060-da75-4628-8100-7df596839de4",
+        "requires guard true": "urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328",
+        "requires guard false": "urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24",
+        "has leading call site": "urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f",
+        "has call target reference": "urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226",
+        "has written reference text": "urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a",
+        "binding has reference": "urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080",
+        "binding has callable": "urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000",
+        "has callable name": "urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7",
+        "is at source revision": "urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628",
+        "has repository identifier": "urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198",
+        "has revision identifier": "urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff",
+        "has source path": "urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832",
+        "has start line": "urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a",
+        "has end line": "urn:uuid:386b7792-45c7-441c-8887-cf9471d53909",
+        "has HTTP handler reference": "urn:uuid:ae66fc78-46cc-49c1-8b87-ddc11b474228",
+        "has HTTP handler binding": "urn:uuid:bf861a2f-a2b0-4da6-8126-5fb634acb3ce",
+        "has mount context": "urn:uuid:d74c7bf1-7a89-47cb-b49f-e9189d8c9e43",
+        "has mount prefix": "urn:uuid:d711b374-9d58-4b3e-9135-069736606e15",
+        "declares HTTP method": "urn:uuid:1daa3a79-0120-4104-bd49-6846ca91b0dc",
+        "has route fragment": "urn:uuid:198676f7-bab3-499d-9b1b-a03097d3cb5e",
+        "is in callable": "urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9",
+        "has call site caller": "urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c",
+        "has unresolved detail": "urn:uuid:c525bdbe-5235-4bba-a171-c54bfac3cd30"
+      }
+    },
+    "sql_database": {
+      "version": "urn:uuid:d6a75b59-0829-42e8-a137-61b1cde6bea1",
+      "terms": {
+        "SQL database": "urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205",
+        "Table": "urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264",
+        "Column": "urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77",
+        "Primary key": "urn:uuid:3775b779-1bb3-499e-9c7e-738d539e0cc8",
+        "Index": "urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8",
+        "Schema definition": "urn:uuid:e8771d25-2aaf-4603-a30a-16973c652664",
+        "Statement effect": "urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d",
+        "SQL statement definition": "urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0",
+        "Target reference": "urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a",
+        "action kind": "urn:uuid:2ae64a8f-04c1-48e4-9aa2-4ca3e758f9dc",
+        "has action target reference": "urn:uuid:1ce03c3b-df9b-4aca-b862-17cc9a0bc057",
+        "written target expression": "urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f",
+        "specifies statement effect": "urn:uuid:bba7c3d4-31f8-49d8-9324-95e1741780cf",
+        "resolves to": "urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf",
+        "contains schema object": "urn:uuid:4cb286d7-0da6-410c-9535-4d86830e79da",
+        "declared name": "urn:uuid:1add65cd-032f-4a16-8ddd-7bb9d0577735",
+        "defines schema object": "urn:uuid:86273b2b-9737-4239-a4cc-1b4a50c38cbe",
+        "has column": "urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1",
+        "has integrity constraint": "urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898",
+        "constrains column": "urn:uuid:5bea1f06-8ccc-4355-be6f-a5e29ccc37e1",
+        "indexes relation": "urn:uuid:8509c0f7-cddd-4beb-9e04-22eb7ad4b370",
+        "has index key term": "urn:uuid:63bc1f88-7593-4b98-9c0e-d5d99da9804c",
+        "Index key term": "urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3",
+        "ordinal position": "urn:uuid:8783c8ff-d30d-43ba-ae04-10c5ea44d6c8",
+        "keys on column": "urn:uuid:ea3b7944-0f1d-4ee0-9d30-f29b6fe85d5b",
+        "Guard condition": "urn:uuid:aacc06c7-bdfc-434d-b36c-56f965066824",
+        "has guard condition": "urn:uuid:a19bd283-4ab3-40f3-a510-868cd4532606",
+        "guard expression": "urn:uuid:9cc36cdb-889e-4103-9f90-7793158629d7",
+        "guard role": "urn:uuid:0d9c58c1-63f8-4de3-8966-5ab0e3c6e91e"
+      }
+    },
+    "backend_sql_bridge": {
+      "version": "urn:uuid:74f5d6aa-16ab-4465-8384-56cdaf3f04f4",
+      "terms": {
+        "Write claim": "urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a",
+        "has backend handoff": "urn:uuid:fcaff40e-c926-4550-9e97-f4a40ee5fcf9",
+        "has SQL write effect": "urn:uuid:5cb948dd-d0aa-48a1-958d-ccea6e05a11e",
+        "has write-path evidence": "urn:uuid:8f89be24-3036-425f-aa9f-d7de26a4966e",
+        "has SQL effect evidence": "urn:uuid:ad9c9c95-2a25-4aaf-9055-4b5340975d17",
+        "has table-binding evidence": "urn:uuid:6d84be68-355f-4166-918a-6903f2c9e92d"
+      }
+    }
+  },
+  "scenarios": {
+    "complete": {
+      "route": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "declaration": [
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L23-L24",
+            "label": "HTTP method and path reference",
+            "code": "    server.post(\n      PATH,",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L23-L24"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L20",
+            "label": "Exported route path",
+            "code": "export const PATH = '/api/auth/login';",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L20"
+          }
+        ],
+        "registration": [
+          {
+            "path": "src/server/index.ts",
+            "range": "L75",
+            "label": "Server startup calls the route registrar",
+            "code": "  await registerRoutes(server, MODE);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/index.ts#L75"
+          },
+          {
+            "path": "src/server/startup/routes.ts",
+            "range": "L49-L51",
+            "label": "Discover and register route plugins",
+            "code": "  const routes = await loadRoutes();\n  const routePlugins = Object.values(routes);\n  await Promise.all(routePlugins.map((route) => server.register(route)));",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/startup/routes.ts#L49-L51"
+          },
+          {
+            "path": "src/server/routes/index.ts",
+            "range": "L8-L10",
+            "label": "Built-in route discovery",
+            "code": "  const files = await glob(`./${DEV ? 'src' : 'build'}/server/routes/**/!(*.dy).@(ts|js)`, {\n    ignore: [`./${DEV ? 'src' : 'build'}/server/routes/(index).(ts|js)`],\n  });",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/index.ts#L8-L10"
+          },
+          {
+            "path": "src/server/routes/index.ts",
+            "range": "L19",
+            "label": "Use the module’s exported path and plugin",
+            "code": "    routes[a.PATH] = a.default;",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/index.ts#L19"
+          },
+          {
+            "path": "src/server/typedPlugin.ts",
+            "range": "L8",
+            "label": "Wrap the callback as a Fastify plugin",
+            "code": "  return fastifyPlugin(plugin as any, opts);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/typedPlugin.ts#L8"
+          }
+        ],
+        "guards": [
+          {
+            "expression": "!user",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L55",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (!user) throw new ApiError(1044);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L55"
+            }
+          },
+          {
+            "expression": "!user.password",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L56",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (!user.password) throw new ApiError(1044);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L56"
+            }
+          },
+          {
+            "expression": "!valid",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L59-L66",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (!valid) {\n          logger.warn('invalid login attempt', {\n            username,\n            ip: req.ip ?? 'unknown',\n            ua: req.headers['user-agent'],\n          });\n\n          throw new ApiError(1044);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L59-L66"
+            }
+          },
+          {
+            "expression": "(user.totpSecret && code) && (!valid)",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L69-L78",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (user.totpSecret && code) {\n          const valid = await verifyTotpCode(code, user.totpSecret);\n          if (!valid) {\n            logger.warn('invalid totp code', {\n              username,\n              ip: req.ip ?? 'unknown',\n              ua: req.headers['user-agent'],\n            });\n\n            throw new ApiError(1045);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L69-L78"
+            }
+          },
+          {
+            "expression": "user.totpSecret && !code",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L82-L85",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (user.totpSecret && !code)\n          return res.send({\n            totp: true,\n          });",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L82-L85"
+            }
+          }
+        ],
+        "handler": {
+          "path": "src/server/routes/api/auth/login.ts",
+          "range": "L46",
+          "label": "Inline request handler",
+          "code": "      async (req, res) => {",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L46"
+        },
+        "handlerText": "async (req, res) =>",
+        "call": {
+          "path": "src/server/routes/api/auth/login.ts",
+          "range": "L87",
+          "label": "Pass the session and user with overwrite disabled",
+          "code": "        await saveSession(session, user, false);",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L87"
+        },
+        "imported": {
+          "path": "src/server/routes/api/auth/login.ts",
+          "range": "L9",
+          "label": "Resolve the written callable import",
+          "code": "import { getSession, saveSession } from '@/server/session';",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L9"
+        }
+      },
+      "gap": null,
+      "database": {
+        "title": "Configured database",
+        "sources": [
+          {
+            "path": "src/lib/db/index.ts",
+            "range": "L37-L39",
+            "label": "PostgreSQL and PGlite client alternatives",
+            "code": "  return directory\n    ? drizzlePglite({ client: createPglite(directory), relations, logger: queryLogger() })\n    : drizzle({ connection: connectionString, relations, logger: queryLogger() });",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/index.ts#L37-L39"
+          },
+          {
+            "path": "src/lib/db/index.ts",
+            "range": "L42-L48",
+            "label": "Bind the db proxy to the configured client",
+            "code": "export const db: Database = new Proxy(drizzle.mock({ relations }), {\n  get(mock, property) {\n    const database = building ? mock : (globalThis.__db__ ??= createDatabase());\n    const value = Reflect.get(database, property, database);\n    return typeof value === 'function' ? value.bind(database) : value;\n  },\n});",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/index.ts#L42-L48"
+          }
+        ]
+      },
+      "table": {
+        "name": "UserSession",
+        "schemaSymbol": "userSessions",
+        "source": {
+          "path": "src/lib/db/schema.ts",
+          "range": "L308-L310",
+          "label": "Drizzle binds this symbol to the declared table",
+          "code": "export const userSessions = pgTable(\n  'UserSession',\n  {",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L308-L310"
+        },
+        "columns": [
+          {
+            "name": "id",
+            "builder": "text().notNull()",
+            "source": {
+              "path": "src/lib/db/schema.ts",
+              "range": "L311",
+              "label": "Declared column",
+              "code": "    id: text().notNull(),",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L311"
+            }
+          },
+          {
+            "name": "createdAt",
+            "builder": "createdAt()",
+            "source": {
+              "path": "src/lib/db/schema.ts",
+              "range": "L312",
+              "label": "Declared column",
+              "code": "    createdAt: createdAt(),",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L312"
+            }
+          },
+          {
+            "name": "ua",
+            "builder": "text().notNull()",
+            "source": {
+              "path": "src/lib/db/schema.ts",
+              "range": "L313",
+              "label": "Declared column",
+              "code": "    ua: text().notNull(),",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L313"
+            }
+          },
+          {
+            "name": "client",
+            "builder": "text().notNull()",
+            "source": {
+              "path": "src/lib/db/schema.ts",
+              "range": "L314",
+              "label": "Declared column",
+              "code": "    client: text().notNull(),",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L314"
+            }
+          },
+          {
+            "name": "device",
+            "builder": "text().notNull()",
+            "source": {
+              "path": "src/lib/db/schema.ts",
+              "range": "L315",
+              "label": "Declared column",
+              "code": "    device: text().notNull(),",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L315"
+            }
+          },
+          {
+            "name": "oauthProvider",
+            "builder": "oauthProviderType()",
+            "source": {
+              "path": "src/lib/db/schema.ts",
+              "range": "L316",
+              "label": "Declared column",
+              "code": "    oauthProvider: oauthProviderType(),",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L316"
+            }
+          },
+          {
+            "name": "oidcIdToken",
+            "builder": "text()",
+            "source": {
+              "path": "src/lib/db/schema.ts",
+              "range": "L317",
+              "label": "Declared column",
+              "code": "    oidcIdToken: text(),",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L317"
+            }
+          },
+          {
+            "name": "userId",
+            "builder": "text()",
+            "source": {
+              "path": "src/lib/db/schema.ts",
+              "range": "L318-L324",
+              "label": "Declared column",
+              "code": "    userId: text()\n      .notNull()\n      .references(() => users.id, {\n        name: 'user_session_user_id_fkey',\n        onDelete: 'cascade',\n        onUpdate: 'cascade',\n      }),",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L318-L324"
+            }
+          }
+        ],
+        "key": {
+          "name": "user_session_pkey",
+          "columns": [
+            "id"
+          ],
+          "source": {
+            "path": "src/lib/db/schema.ts",
+            "range": "L327",
+            "label": "Primary key and its ordered columns",
+            "code": "    primaryKey({ name: 'user_session_pkey', columns: [table.id] }),",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L327"
+          }
+        },
+        "index": {
+          "name": "user_session_user_id_created_at_idx",
+          "columns": [
+            "userId",
+            "createdAt"
+          ],
+          "source": {
+            "path": "src/lib/db/schema.ts",
+            "range": "L328",
+            "label": "Index and its ordered columns",
+            "code": "    index('user_session_user_id_created_at_idx').on(table.userId, table.createdAt),",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L328"
+          }
+        }
+      },
+      "claim": {
+        "id": "urn:narys:zipline:7f2b2d0c355810a5159ee53c6fd4facbf6043988:login:claim",
+        "action": "insert",
+        "written": "userSessions",
+        "guards": [
+          {
+            "expression": "overwriteSessions || !session.sessionId",
+            "required": true,
+            "source": {
+              "path": "src/server/session.ts",
+              "range": "L92",
+              "label": "Condition for the selected write",
+              "code": "  if (overwriteSessions || !session.sessionId) {",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L92"
+            }
+          }
+        ],
+        "statement": {
+          "path": "src/server/session.ts",
+          "range": "L111",
+          "label": "Direct Drizzle write effect",
+          "code": "      await db.insert(userSessions).values(dbSession);",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L111"
+        },
+        "pathEvidence": [
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L9",
+            "label": "Resolve the written callable import",
+            "code": "import { getSession, saveSession } from '@/server/session';",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L9"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L87",
+            "label": "Pass the session and user with overwrite disabled",
+            "code": "        await saveSession(session, user, false);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L87"
+          },
+          {
+            "path": "src/server/session.ts",
+            "range": "L67-L72",
+            "label": "Concrete saveSession definition",
+            "code": "export async function saveSession(\n  session: ZiplineIronSession,\n  user: { id: string } & Record<string, any>,\n  overwriteSessions = true,\n  oauth?: { provider: OAuthProviderType; idToken?: string } | null,\n) {",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L67-L72"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L55",
+            "label": "Condition at an exit before the session call",
+            "code": "        if (!user) throw new ApiError(1044);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L55"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L56",
+            "label": "Condition at an exit before the session call",
+            "code": "        if (!user.password) throw new ApiError(1044);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L56"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L59-L66",
+            "label": "Condition at an exit before the session call",
+            "code": "        if (!valid) {\n          logger.warn('invalid login attempt', {\n            username,\n            ip: req.ip ?? 'unknown',\n            ua: req.headers['user-agent'],\n          });\n\n          throw new ApiError(1044);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L59-L66"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L69-L78",
+            "label": "Condition at an exit before the session call",
+            "code": "        if (user.totpSecret && code) {\n          const valid = await verifyTotpCode(code, user.totpSecret);\n          if (!valid) {\n            logger.warn('invalid totp code', {\n              username,\n              ip: req.ip ?? 'unknown',\n              ua: req.headers['user-agent'],\n            });\n\n            throw new ApiError(1045);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L69-L78"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L82-L85",
+            "label": "Condition at an exit before the session call",
+            "code": "        if (user.totpSecret && !code)\n          return res.send({\n            totp: true,\n          });",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L82-L85"
+          }
+        ],
+        "tableEvidence": [
+          {
+            "path": "src/server/session.ts",
+            "range": "L5",
+            "label": "Import the written table symbol",
+            "code": "import { userSessions } from '@/lib/db/schema';",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L5"
+          },
+          {
+            "path": "src/lib/db/schema.ts",
+            "range": "L308-L310",
+            "label": "Drizzle binds this symbol to the declared table",
+            "code": "export const userSessions = pgTable(\n  'UserSession',\n  {",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/schema.ts#L308-L310"
+          },
+          {
+            "path": "src/lib/db/index.ts",
+            "range": "L42-L48",
+            "label": "Bind the db proxy to the configured client",
+            "code": "export const db: Database = new Proxy(drizzle.mock({ relations }), {\n  get(mock, property) {\n    const database = building ? mock : (globalThis.__db__ ??= createDatabase());\n    const value = Reflect.get(database, property, database);\n    return typeof value === 'function' ? value.bind(database) : value;\n  },\n});",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/index.ts#L42-L48"
+          }
+        ],
+        "target": "UserSession"
+      },
+      "implementation": {
+        "name": "saveSession",
+        "binding": {
+          "path": "src/server/session.ts",
+          "range": "L67-L72",
+          "label": "Concrete saveSession definition",
+          "code": "export async function saveSession(\n  session: ZiplineIronSession,\n  user: { id: string } & Record<string, any>,\n  overwriteSessions = true,\n  oauth?: { provider: OAuthProviderType; idToken?: string } | null,\n) {",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L67-L72"
+        },
+        "excluded": [
+          {
+            "action": "delete",
+            "source": {
+              "path": "src/server/session.ts",
+              "range": "L107",
+              "label": "Effect excluded for this call",
+              "code": "        await tx.delete(userSessions).where(eq(userSessions.userId, user.id));",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L107"
+            },
+            "conditions": [
+              {
+                "expression": "overwriteSessions",
+                "required": true,
+                "source": {
+                  "path": "src/server/session.ts",
+                  "range": "L105",
+                  "label": "Condition excludes this effect",
+                  "code": "    if (overwriteSessions) {",
+                  "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L105"
+                }
+              }
+            ]
+          },
+          {
+            "action": "insert",
+            "source": {
+              "path": "src/server/session.ts",
+              "range": "L108",
+              "label": "Effect excluded for this call",
+              "code": "        await tx.insert(userSessions).values(dbSession);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L108"
+            },
+            "conditions": [
+              {
+                "expression": "overwriteSessions",
+                "required": true,
+                "source": {
+                  "path": "src/server/session.ts",
+                  "range": "L105",
+                  "label": "Condition excludes this effect",
+                  "code": "    if (overwriteSessions) {",
+                  "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L105"
+                }
+              }
+            ]
+          },
+          {
+            "action": "update",
+            "source": {
+              "path": "src/server/session.ts",
+              "range": "L114-L115",
+              "label": "Effect excluded for this call",
+              "code": "    await db\n      .update(userSessions)",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L114-L115"
+            },
+            "conditions": [
+              {
+                "expression": "oauth !== undefined",
+                "required": true,
+                "source": {
+                  "path": "src/server/session.ts",
+                  "range": "L113",
+                  "label": "Condition excludes this effect",
+                  "code": "  } else if (oauth !== undefined) {",
+                  "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L113"
+                }
+              }
+            ]
+          }
+        ],
+        "cookie": {
+          "path": "src/server/session.ts",
+          "range": "L120",
+          "label": "Save the session cookie",
+          "code": "  await session.save();",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L120"
+        }
+      }
+    },
+    "tableGap": {
+      "route": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "declaration": [
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L23-L24",
+            "label": "HTTP method and path reference",
+            "code": "    server.post(\n      PATH,",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L23-L24"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L20",
+            "label": "Exported route path",
+            "code": "export const PATH = '/api/auth/login';",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L20"
+          }
+        ],
+        "registration": [
+          {
+            "path": "src/server/index.ts",
+            "range": "L75",
+            "label": "Server startup calls the route registrar",
+            "code": "  await registerRoutes(server, MODE);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/index.ts#L75"
+          },
+          {
+            "path": "src/server/startup/routes.ts",
+            "range": "L49-L51",
+            "label": "Discover and register route plugins",
+            "code": "  const routes = await loadRoutes();\n  const routePlugins = Object.values(routes);\n  await Promise.all(routePlugins.map((route) => server.register(route)));",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/startup/routes.ts#L49-L51"
+          },
+          {
+            "path": "src/server/routes/index.ts",
+            "range": "L8-L10",
+            "label": "Built-in route discovery",
+            "code": "  const files = await glob(`./${DEV ? 'src' : 'build'}/server/routes/**/!(*.dy).@(ts|js)`, {\n    ignore: [`./${DEV ? 'src' : 'build'}/server/routes/(index).(ts|js)`],\n  });",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/index.ts#L8-L10"
+          },
+          {
+            "path": "src/server/routes/index.ts",
+            "range": "L19",
+            "label": "Use the module’s exported path and plugin",
+            "code": "    routes[a.PATH] = a.default;",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/index.ts#L19"
+          },
+          {
+            "path": "src/server/typedPlugin.ts",
+            "range": "L8",
+            "label": "Wrap the callback as a Fastify plugin",
+            "code": "  return fastifyPlugin(plugin as any, opts);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/typedPlugin.ts#L8"
+          }
+        ],
+        "guards": [
+          {
+            "expression": "!user",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L55",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (!user) throw new ApiError(1044);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L55"
+            }
+          },
+          {
+            "expression": "!user.password",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L56",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (!user.password) throw new ApiError(1044);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L56"
+            }
+          },
+          {
+            "expression": "!valid",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L59-L66",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (!valid) {\n          logger.warn('invalid login attempt', {\n            username,\n            ip: req.ip ?? 'unknown',\n            ua: req.headers['user-agent'],\n          });\n\n          throw new ApiError(1044);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L59-L66"
+            }
+          },
+          {
+            "expression": "(user.totpSecret && code) && (!valid)",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L69-L78",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (user.totpSecret && code) {\n          const valid = await verifyTotpCode(code, user.totpSecret);\n          if (!valid) {\n            logger.warn('invalid totp code', {\n              username,\n              ip: req.ip ?? 'unknown',\n              ua: req.headers['user-agent'],\n            });\n\n            throw new ApiError(1045);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L69-L78"
+            }
+          },
+          {
+            "expression": "user.totpSecret && !code",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L82-L85",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (user.totpSecret && !code)\n          return res.send({\n            totp: true,\n          });",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L82-L85"
+            }
+          }
+        ],
+        "handler": {
+          "path": "src/server/routes/api/auth/login.ts",
+          "range": "L46",
+          "label": "Inline request handler",
+          "code": "      async (req, res) => {",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L46"
+        },
+        "handlerText": "async (req, res) =>",
+        "call": {
+          "path": "src/server/routes/api/auth/login.ts",
+          "range": "L87",
+          "label": "Pass the session and user with overwrite disabled",
+          "code": "        await saveSession(session, user, false);",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L87"
+        },
+        "imported": {
+          "path": "src/server/routes/api/auth/login.ts",
+          "range": "L9",
+          "label": "Resolve the written callable import",
+          "code": "import { getSession, saveSession } from '@/server/session';",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L9"
+        }
+      },
+      "gap": "Table declaration withheld",
+      "database": {
+        "title": "Configured database",
+        "sources": [
+          {
+            "path": "src/lib/db/index.ts",
+            "range": "L37-L39",
+            "label": "PostgreSQL and PGlite client alternatives",
+            "code": "  return directory\n    ? drizzlePglite({ client: createPglite(directory), relations, logger: queryLogger() })\n    : drizzle({ connection: connectionString, relations, logger: queryLogger() });",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/index.ts#L37-L39"
+          },
+          {
+            "path": "src/lib/db/index.ts",
+            "range": "L42-L48",
+            "label": "Bind the db proxy to the configured client",
+            "code": "export const db: Database = new Proxy(drizzle.mock({ relations }), {\n  get(mock, property) {\n    const database = building ? mock : (globalThis.__db__ ??= createDatabase());\n    const value = Reflect.get(database, property, database);\n    return typeof value === 'function' ? value.bind(database) : value;\n  },\n});",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/lib/db/index.ts#L42-L48"
+          }
+        ]
+      },
+      "table": null,
+      "claim": {
+        "id": "urn:narys:zipline:7f2b2d0c355810a5159ee53c6fd4facbf6043988:login:claim",
+        "action": "insert",
+        "written": "userSessions",
+        "guards": [
+          {
+            "expression": "overwriteSessions || !session.sessionId",
+            "required": true,
+            "source": {
+              "path": "src/server/session.ts",
+              "range": "L92",
+              "label": "Condition for the selected write",
+              "code": "  if (overwriteSessions || !session.sessionId) {",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L92"
+            }
+          }
+        ],
+        "statement": {
+          "path": "src/server/session.ts",
+          "range": "L111",
+          "label": "Direct Drizzle write effect",
+          "code": "      await db.insert(userSessions).values(dbSession);",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L111"
+        },
+        "pathEvidence": [
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L9",
+            "label": "Resolve the written callable import",
+            "code": "import { getSession, saveSession } from '@/server/session';",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L9"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L87",
+            "label": "Pass the session and user with overwrite disabled",
+            "code": "        await saveSession(session, user, false);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L87"
+          },
+          {
+            "path": "src/server/session.ts",
+            "range": "L67-L72",
+            "label": "Concrete saveSession definition",
+            "code": "export async function saveSession(\n  session: ZiplineIronSession,\n  user: { id: string } & Record<string, any>,\n  overwriteSessions = true,\n  oauth?: { provider: OAuthProviderType; idToken?: string } | null,\n) {",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L67-L72"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L55",
+            "label": "Condition at an exit before the session call",
+            "code": "        if (!user) throw new ApiError(1044);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L55"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L56",
+            "label": "Condition at an exit before the session call",
+            "code": "        if (!user.password) throw new ApiError(1044);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L56"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L59-L66",
+            "label": "Condition at an exit before the session call",
+            "code": "        if (!valid) {\n          logger.warn('invalid login attempt', {\n            username,\n            ip: req.ip ?? 'unknown',\n            ua: req.headers['user-agent'],\n          });\n\n          throw new ApiError(1044);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L59-L66"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L69-L78",
+            "label": "Condition at an exit before the session call",
+            "code": "        if (user.totpSecret && code) {\n          const valid = await verifyTotpCode(code, user.totpSecret);\n          if (!valid) {\n            logger.warn('invalid totp code', {\n              username,\n              ip: req.ip ?? 'unknown',\n              ua: req.headers['user-agent'],\n            });\n\n            throw new ApiError(1045);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L69-L78"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L82-L85",
+            "label": "Condition at an exit before the session call",
+            "code": "        if (user.totpSecret && !code)\n          return res.send({\n            totp: true,\n          });",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L82-L85"
+          }
+        ],
+        "tableEvidence": [],
+        "target": null
+      },
+      "implementation": {
+        "name": "saveSession",
+        "binding": {
+          "path": "src/server/session.ts",
+          "range": "L67-L72",
+          "label": "Concrete saveSession definition",
+          "code": "export async function saveSession(\n  session: ZiplineIronSession,\n  user: { id: string } & Record<string, any>,\n  overwriteSessions = true,\n  oauth?: { provider: OAuthProviderType; idToken?: string } | null,\n) {",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L67-L72"
+        },
+        "excluded": [
+          {
+            "action": "delete",
+            "source": {
+              "path": "src/server/session.ts",
+              "range": "L107",
+              "label": "Effect excluded for this call",
+              "code": "        await tx.delete(userSessions).where(eq(userSessions.userId, user.id));",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L107"
+            },
+            "conditions": [
+              {
+                "expression": "overwriteSessions",
+                "required": true,
+                "source": {
+                  "path": "src/server/session.ts",
+                  "range": "L105",
+                  "label": "Condition excludes this effect",
+                  "code": "    if (overwriteSessions) {",
+                  "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L105"
+                }
+              }
+            ]
+          },
+          {
+            "action": "insert",
+            "source": {
+              "path": "src/server/session.ts",
+              "range": "L108",
+              "label": "Effect excluded for this call",
+              "code": "        await tx.insert(userSessions).values(dbSession);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L108"
+            },
+            "conditions": [
+              {
+                "expression": "overwriteSessions",
+                "required": true,
+                "source": {
+                  "path": "src/server/session.ts",
+                  "range": "L105",
+                  "label": "Condition excludes this effect",
+                  "code": "    if (overwriteSessions) {",
+                  "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L105"
+                }
+              }
+            ]
+          },
+          {
+            "action": "update",
+            "source": {
+              "path": "src/server/session.ts",
+              "range": "L114-L115",
+              "label": "Effect excluded for this call",
+              "code": "    await db\n      .update(userSessions)",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L114-L115"
+            },
+            "conditions": [
+              {
+                "expression": "oauth !== undefined",
+                "required": true,
+                "source": {
+                  "path": "src/server/session.ts",
+                  "range": "L113",
+                  "label": "Condition excludes this effect",
+                  "code": "  } else if (oauth !== undefined) {",
+                  "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L113"
+                }
+              }
+            ]
+          }
+        ],
+        "cookie": {
+          "path": "src/server/session.ts",
+          "range": "L120",
+          "label": "Save the session cookie",
+          "code": "  await session.save();",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/session.ts#L120"
+        }
+      }
+    },
+    "implementationGap": {
+      "route": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "declaration": [
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L23-L24",
+            "label": "HTTP method and path reference",
+            "code": "    server.post(\n      PATH,",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L23-L24"
+          },
+          {
+            "path": "src/server/routes/api/auth/login.ts",
+            "range": "L20",
+            "label": "Exported route path",
+            "code": "export const PATH = '/api/auth/login';",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L20"
+          }
+        ],
+        "registration": [
+          {
+            "path": "src/server/index.ts",
+            "range": "L75",
+            "label": "Server startup calls the route registrar",
+            "code": "  await registerRoutes(server, MODE);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/index.ts#L75"
+          },
+          {
+            "path": "src/server/startup/routes.ts",
+            "range": "L49-L51",
+            "label": "Discover and register route plugins",
+            "code": "  const routes = await loadRoutes();\n  const routePlugins = Object.values(routes);\n  await Promise.all(routePlugins.map((route) => server.register(route)));",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/startup/routes.ts#L49-L51"
+          },
+          {
+            "path": "src/server/routes/index.ts",
+            "range": "L8-L10",
+            "label": "Built-in route discovery",
+            "code": "  const files = await glob(`./${DEV ? 'src' : 'build'}/server/routes/**/!(*.dy).@(ts|js)`, {\n    ignore: [`./${DEV ? 'src' : 'build'}/server/routes/(index).(ts|js)`],\n  });",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/index.ts#L8-L10"
+          },
+          {
+            "path": "src/server/routes/index.ts",
+            "range": "L19",
+            "label": "Use the module’s exported path and plugin",
+            "code": "    routes[a.PATH] = a.default;",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/index.ts#L19"
+          },
+          {
+            "path": "src/server/typedPlugin.ts",
+            "range": "L8",
+            "label": "Wrap the callback as a Fastify plugin",
+            "code": "  return fastifyPlugin(plugin as any, opts);",
+            "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/typedPlugin.ts#L8"
+          }
+        ],
+        "guards": [
+          {
+            "expression": "!user",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L55",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (!user) throw new ApiError(1044);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L55"
+            }
+          },
+          {
+            "expression": "!user.password",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L56",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (!user.password) throw new ApiError(1044);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L56"
+            }
+          },
+          {
+            "expression": "!valid",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L59-L66",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (!valid) {\n          logger.warn('invalid login attempt', {\n            username,\n            ip: req.ip ?? 'unknown',\n            ua: req.headers['user-agent'],\n          });\n\n          throw new ApiError(1044);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L59-L66"
+            }
+          },
+          {
+            "expression": "(user.totpSecret && code) && (!valid)",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L69-L78",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (user.totpSecret && code) {\n          const valid = await verifyTotpCode(code, user.totpSecret);\n          if (!valid) {\n            logger.warn('invalid totp code', {\n              username,\n              ip: req.ip ?? 'unknown',\n              ua: req.headers['user-agent'],\n            });\n\n            throw new ApiError(1045);",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L69-L78"
+            }
+          },
+          {
+            "expression": "user.totpSecret && !code",
+            "source": {
+              "path": "src/server/routes/api/auth/login.ts",
+              "range": "L82-L85",
+              "label": "Condition at an exit before the session call",
+              "code": "        if (user.totpSecret && !code)\n          return res.send({\n            totp: true,\n          });",
+              "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L82-L85"
+            }
+          }
+        ],
+        "handler": {
+          "path": "src/server/routes/api/auth/login.ts",
+          "range": "L46",
+          "label": "Inline request handler",
+          "code": "      async (req, res) => {",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L46"
+        },
+        "handlerText": "async (req, res) =>",
+        "call": {
+          "path": "src/server/routes/api/auth/login.ts",
+          "range": "L87",
+          "label": "Pass the session and user with overwrite disabled",
+          "code": "        await saveSession(session, user, false);",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L87"
+        },
+        "imported": {
+          "path": "src/server/routes/api/auth/login.ts",
+          "range": "L9",
+          "label": "Resolve the written callable import",
+          "code": "import { getSession, saveSession } from '@/server/session';",
+          "href": "https://github.com/diced/zipline/blob/7f2b2d0c355810a5159ee53c6fd4facbf6043988/src/server/routes/api/auth/login.ts#L9"
+        }
+      },
+      "gap": "Session implementation withheld",
+      "database": null,
+      "table": null,
+      "claim": null,
+      "implementation": null
+    }
+  }
+}

@@ -1,0 +1,483 @@
+{
+  "fixtureSpans": {
+    "narys": [
+      "advanceMap",
+      "authorityAndBackoff",
+      "command",
+      "comparisonCheck",
+      "comparisonCommit",
+      "discoverBranch",
+      "hookAcceptance",
+      "hookRoute",
+      "intervalWrite",
+      "jobStore",
+      "mergeClaim",
+      "mergeDispatch",
+      "mergeFailure",
+      "readComparison",
+      "receiptKey",
+      "runtime",
+      "scanEligibility",
+      "scanFinish",
+      "scanLease",
+      "setupGuards",
+      "setupWrite",
+      "startingCheck",
+      "startingCommit",
+      "startingResult"
+    ],
+    "narys-refused": [
+      "command",
+      "jobStore",
+      "setupGuards"
+    ],
+    "narys-unresolved": [
+      "authorityAndBackoff",
+      "command",
+      "comparisonCheck",
+      "discoverBranch",
+      "hookAcceptance",
+      "hookRoute",
+      "intervalWrite",
+      "jobStore",
+      "mergeClaim",
+      "mergeDispatch",
+      "mergeFailure",
+      "receiptKey",
+      "scanEligibility",
+      "scanLease",
+      "setupGuards",
+      "setupWrite",
+      "startingCheck",
+      "startingResult"
+    ],
+    "posthog": [
+      "activityHandler",
+      "activityPolicy",
+      "activitySchedule"
+    ],
+    "posthog-unresolved": [
+      "activityPolicy",
+      "activitySchedule"
+    ]
+  },
+  "narys": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+  "posthog": "b177f55cc7715a5248a55a989a2032b16d49754b",
+  "sourcePinning": "Git object excerpts use original line bytes. PostHog API excerpts use normalized LF without a final LF.",
+  "spans": {
+    "activityHandler": {
+      "blobSha": "147e2351984bfe7c15fa6ec464fc37a67c317e46",
+      "excerptSha256NormalizedLfWithoutFinalLf": "f27dfc62c514086d916c3eca92c61587c24ee4906ec1b032a6c307c106455dee",
+      "first": 40,
+      "last": 48,
+      "markers": [
+        "@temporalio.activity.defn",
+        "async def delete_event_properties_activity",
+        "await database_sync_to_async_pool",
+        "should_stop=temporalio.activity.is_cancelled"
+      ],
+      "path": "posthog/temporal/delete_teams/activities.py",
+      "repository": "PostHog/posthog",
+      "revision": "b177f55cc7715a5248a55a989a2032b16d49754b",
+      "url": "https://github.com/PostHog/posthog/blob/b177f55cc7715a5248a55a989a2032b16d49754b/posthog/temporal/delete_teams/activities.py#L40-L48"
+    },
+    "activityPolicy": {
+      "blobSha": "3e945f1e5f3b2a9f8cd2e07b3a506360e21d4713",
+      "excerptSha256NormalizedLfWithoutFinalLf": "150563840fde0698e6feef1905c45b168e248fa63a6309bb99443a321dd192d2",
+      "first": 43,
+      "last": 47,
+      "markers": [
+        "DELETE_RETRY_POLICY = temporalio.common.RetryPolicy",
+        "initial_interval=dt.timedelta(seconds=10)",
+        "maximum_interval=dt.timedelta(seconds=360)",
+        "maximum_attempts=0"
+      ],
+      "path": "posthog/temporal/delete_teams/workflows.py",
+      "repository": "PostHog/posthog",
+      "revision": "b177f55cc7715a5248a55a989a2032b16d49754b",
+      "url": "https://github.com/PostHog/posthog/blob/b177f55cc7715a5248a55a989a2032b16d49754b/posthog/temporal/delete_teams/workflows.py#L43-L47"
+    },
+    "activitySchedule": {
+      "blobSha": "3e945f1e5f3b2a9f8cd2e07b3a506360e21d4713",
+      "excerptSha256NormalizedLfWithoutFinalLf": "95db41ff9fa251bd587e71c3ca21577ef801a5630f9e405b32681083051cfaf3",
+      "first": 119,
+      "last": 126,
+      "markers": [
+        "workflow.patched(\"delete-event-properties\")",
+        "workflow.execute_activity",
+        "delete_event_properties_activity",
+        "retry_policy=DELETE_RETRY_POLICY"
+      ],
+      "path": "posthog/temporal/delete_teams/workflows.py",
+      "repository": "PostHog/posthog",
+      "revision": "b177f55cc7715a5248a55a989a2032b16d49754b",
+      "url": "https://github.com/PostHog/posthog/blob/b177f55cc7715a5248a55a989a2032b16d49754b/posthog/temporal/delete_teams/workflows.py#L119-L126"
+    },
+    "advanceMap": {
+      "excerptSha256": "b94405820720073966cae1cf20ae5167c8899417cb63e99eb3a90ef563a016d4",
+      "first": 118,
+      "last": 162,
+      "markers": [
+        "eq(mergeIntegration.before, currentRevision)",
+        "eq(mergeIntegration.advancesMap, true)",
+        "this.hasUnresolvedInterior",
+        "next.afterMap.checkedAgainst !== currentRevision",
+        "this.saveMap(tx, map, now)"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/writers/merge-publication-writer-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/writers/merge-publication-writer-sqlite.ts#L118-L162"
+    },
+    "authorityAndBackoff": {
+      "excerptSha256": "03a91b3bd99ba523562c09ed248c6679d299e4b6c98a52a4af6a39c7bc674435",
+      "first": 319,
+      "last": 342,
+      "markers": [
+        "Math.min(300_000",
+        "eq(mergeIntegration.leaseToken, lease.token)",
+        "gt(mergeIntegration.leaseExpiresAt, now)"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L319-L342"
+    },
+    "command": {
+      "excerptSha256": "08a45f80722aaf6132735296f0e2b1bd3d04002286f72f79e3c0f520b9668f48",
+      "first": 66,
+      "last": 101,
+      "markers": [
+        "repository.resolveArea",
+        "initialRevision: area.revision",
+        "publicationWriter.saveConfiguration",
+        "if (saved === 'saved') return { kind: 'queued' }"
+      ],
+      "path": "apps/narys/src/feature/architecture/application/workspace-commands.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/application/workspace-commands.ts#L66-L101"
+    },
+    "comparisonCheck": {
+      "excerptSha256": "912b4498fe2f8eca09a7efe23d4fc3c4ea5bd566eebc4029d1da810dfc08b380",
+      "first": 137,
+      "last": 162,
+      "markers": [
+        "sourceChecks.compare",
+        "revisions.before",
+        "revisions.after",
+        "acceptIntegration",
+        "commitPublication"
+      ],
+      "path": "apps/narys/src/feature/architecture/application/merge-analysis-worker.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/application/merge-analysis-worker.ts#L137-L162"
+    },
+    "comparisonCommit": {
+      "excerptSha256": "8feb1615c81a48166407f53a4f35fd1aabcf31a833b7a57a58e9907c6e1c8d79",
+      "first": 21,
+      "last": 91,
+      "markers": [
+        "SqliteMergeStore.activeAnalysis",
+        "workspace.version !== expectedVersion",
+        "comparison:",
+        "status: complete ? 'complete' : 'retry'",
+        "advanceCoherentMap"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/writers/merge-publication-writer-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/writers/merge-publication-writer-sqlite.ts#L21-L91"
+    },
+    "discoverBranch": {
+      "excerptSha256": "e385bb81e472b1eb9fb41e92d4bb55e5e2ba10425c80252df8ec5c879bdae8a7",
+      "first": 64,
+      "last": 82,
+      "markers": [
+        "metadata.default_branch",
+        "encodeURIComponent(branch)",
+        "this.firstParent(context, tip"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/github/github-integration-history.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/github/github-integration-history.ts#L64-L82"
+    },
+    "hookAcceptance": {
+      "excerptSha256": "e4c2afff8bb18f62d20609e641e22fed1ea75638395546202d2a1e10c042aefe",
+      "first": 43,
+      "last": 113,
+      "markers": [
+        "event !== 'push' && event !== 'pull_request'",
+        "action !== 'closed'",
+        "this.write(signal)",
+        "return 202"
+      ],
+      "path": "apps/narys/src/feature/architecture/api/github-webhook.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/api/github-webhook.ts#L43-L113"
+    },
+    "hookRoute": {
+      "excerptSha256": "ef1d5f5c21baa510fd76908796af4acffaa3348141c8d1aec9510fae71997d8a",
+      "first": 11,
+      "last": 40,
+      "markers": [
+        "new GitHubDeliveryReceiver",
+        ".recordDelivery(signal, Date.now())",
+        "handler.receive(request)"
+      ],
+      "path": "apps/narys/src/app/api/github/webhook/route.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/app/api/github/webhook/route.ts#L11-L40"
+    },
+    "intervalWrite": {
+      "excerptSha256": "62358e016345ab750d9bcbf3063cce51f2bdb0e845647162fc2c716f2449d880",
+      "first": 278,
+      "last": 295,
+      "markers": [
+        "const { before, after }",
+        ".insert(mergeIntegration)",
+        ".onConflictDoNothing()"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L278-L295"
+    },
+    "jobStore": {
+      "excerptSha256": "5c826df009f783f79a88c62b68c6f7e898555398332eae8b541b4e6839d19688",
+      "first": 15,
+      "last": 93,
+      "markers": [
+        "eq(analysisJob.status, 'retry')",
+        "lte(analysisJob.nextAttemptAt, now)",
+        "lte(analysisJob.leaseExpiresAt, now)",
+        "attempts: sql",
+        "status: 'retry'",
+        "gt(analysisJob.leaseExpiresAt, Date.now())"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/job-store-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/job-store-sqlite.ts#L15-L93"
+    },
+    "mergeClaim": {
+      "excerptSha256": "ada993164013cd321851a9883ca5a99c26f2a3441077c2845d29518e6ebb1f4f",
+      "first": 178,
+      "last": 240,
+      "markers": [
+        "eq(mergeIntegration.superseded, false)",
+        "lte(mergeIntegration.nextAttemptAt, now)",
+        "lte(mergeIntegration.leaseExpiresAt, now)",
+        "attempts: row.attempts + 1"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L178-L240"
+    },
+    "mergeDispatch": {
+      "excerptSha256": "16b8fda3e23ff98568efe8f1f7fdab0759d2cd9dbb75056d41fe113afe36feed",
+      "first": 48,
+      "last": 78,
+      "markers": [
+        "claimScan(",
+        "repository.discover",
+        "finishScan(",
+        "claimAnalysis(",
+        "failAnalysis("
+      ],
+      "path": "apps/narys/src/feature/architecture/application/merge-analysis-worker.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/application/merge-analysis-worker.ts#L48-L78"
+    },
+    "mergeFailure": {
+      "excerptSha256": "6f045995e452a8405533cff3d19a1abf27488c518ca2d60ffb634ee8924d17a3",
+      "first": 263,
+      "last": 275,
+      "markers": [
+        "status: 'retry'",
+        "nextAttemptAt: SqliteMergeStore.retryAt",
+        "activeAnalysis(lease, now)"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L263-L275"
+    },
+    "readComparison": {
+      "excerptSha256": "6c712e1a73e5660424d808d0f50cbe02c7f2254fdbde5ea598579e74999f7953",
+      "first": 236,
+      "last": 263,
+      "markers": [
+        "eq(mergeIntegration.workspaceId, workspaceId)",
+        "isNotNull(mergeIntegration.comparison)",
+        "notExists(activeCoarse)",
+        ".limit(20)"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/adapters/sqlite/read-adapter-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/adapters/sqlite/read-adapter-sqlite.ts#L236-L263"
+    },
+    "receiptKey": {
+      "excerptSha256": "481a33ea9a55e7e80d06d676ae06dbd49d5a8dbb04ee9f8eaa69c3536cbd0084",
+      "first": 113,
+      "last": 126,
+      "markers": [
+        ".on(table.workspaceId, table.deliveryId)",
+        ".on(table.workspaceId, table.sequence)"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite.ts#L113-L126"
+    },
+    "runtime": {
+      "excerptSha256": "f42e4bbe7df989eaabcfbe2b47dc6da57b1a4ffbf2d06e4f283c51d3c1e1cab1",
+      "first": 42,
+      "last": 85,
+      "markers": [
+        "new SqliteAnalysisJobs",
+        "new AnalysisWorker",
+        "const initial = await worker.runDueWork",
+        "if (initial.kind === WorkerRunKind.processed) return initial",
+        "new MergeAnalysisWorker"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts#L42-L85"
+    },
+    "scanEligibility": {
+      "excerptSha256": "b52d93137b4024a2b7c522ce91c584dab29de77b12ff5e24fed6781bd77e3701",
+      "first": 24,
+      "last": 76,
+      "markers": [
+        ".insert(githubDelivery)",
+        ".onConflictDoNothing()",
+        "workspace?.currentRevision == null",
+        "gt(githubDelivery.sequence, scan.watermark)",
+        "pending.length === 0 && scan.nextScanAt > now"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L24-L76"
+    },
+    "scanFinish": {
+      "excerptSha256": "e235b988727d684ffe6fcb20c7c8fdd72dce51c60c0f92435880fcb0bbb7039e",
+      "first": 122,
+      "last": 175,
+      "markers": [
+        "watermark: lease.watermark",
+        ".where(this.activeScan(lease, now))",
+        "this.recordIntegration(",
+        "failScan(",
+        "nextScanAt: now + scanRetryMs"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L122-L175"
+    },
+    "scanLease": {
+      "excerptSha256": "569db1bada7c2d8ecf80e0d641be41705c3aae61438d804491bac5e87c04de7e",
+      "first": 101,
+      "last": 116,
+      "markers": [
+        "leaseToken: token",
+        "leaseExpiresAt: now + leaseDurationMs",
+        "frontier: scan.frontier"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts#L101-L116"
+    },
+    "setupGuards": {
+      "excerptSha256": "65248d5a18c1b93429733508ba79cc63f1cd413980ff12f9191db0b33d063cfd",
+      "first": 23,
+      "last": 69,
+      "markers": [
+        "saveConfiguration",
+        "return this.db.transaction",
+        "return grant?.role === 'maintainer' ? 'conflict' : 'denied'"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts#L23-L69"
+    },
+    "setupWrite": {
+      "excerptSha256": "709bd9ddaf704a1679de954d29c7873693a8fbb255864c5a991b5802e31419c4",
+      "first": 70,
+      "last": 109,
+      "markers": [
+        ".insert(architectureWorkspace)",
+        ".insert(workspaceGrant)",
+        ".insert(analysisJob)",
+        "revision: aggregate.state.initialRevision",
+        "status: 'queued'"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts#L70-L109"
+    },
+    "startingCheck": {
+      "excerptSha256": "1dd499ebd4239396c28ed631a60bf9349d52b0233e551d3a1e6e12450a627710",
+      "first": 68,
+      "last": 106,
+      "markers": [
+        "jobs.leaseDue",
+        "repository.readAt",
+        "revision: lease.revision",
+        "model.propose",
+        "sourceChecks.check"
+      ],
+      "path": "apps/narys/src/feature/architecture/application/analysis-worker.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/application/analysis-worker.ts#L68-L106"
+    },
+    "startingCommit": {
+      "excerptSha256": "0bbee10222ad9a0efc53daf5ed95d26bfc1f2136c4bec708945f7cc0944316f3",
+      "first": 112,
+      "last": 184,
+      "markers": [
+        "gt(analysisJob.leaseExpiresAt, now)",
+        "workspace.version !== input.expectedVersion",
+        "input.lease.revision !== input.transition.commit",
+        ".insert(architecturePublication)",
+        "currentRevision: input.transition.commit",
+        "status: 'complete'"
+      ],
+      "path": "apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts#L112-L184"
+    },
+    "startingResult": {
+      "excerptSha256": "3d95ea752a1851a6d6df400fae4037a4ab04dc83f6ff7741e3193a1bb0f55856",
+      "first": 119,
+      "last": 153,
+      "markers": [
+        "publishStartingMap",
+        "commitPublication",
+        "result === 'conflict'",
+        "recordFailure",
+        "+ 30_000",
+        "WorkerRunKind.processed"
+      ],
+      "path": "apps/narys/src/feature/architecture/application/analysis-worker.ts",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "url": "https://github.com/matejpalenik/narys/blob/f262cd016389982f9e8426c2d16a8650f1e5fce7/apps/narys/src/feature/architecture/application/analysis-worker.ts#L119-L153"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:38f0f97d-545f-469f-aa25-fdaedfcc37ab> a owl:Ontology ;
+    owl:versionIRI <urn:uuid:c9eef15d-0119-4094-a003-1b1f011657bf> ;
+    owl:versionInfo "0.1.0-draft.1" ;
+    rdfs:label "Narys auth–backend handoff bridge"@en ;
+    rdfs:comment "Assessments of which request identity lookups and authorization gates a selected backend HTTP behavior path can reach in pinned source."@en .
+
+<urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> a owl:Class ;
+    rdfs:label "Auth handoff assessment"@en ;
+    rdfs:comment "Source-scoped finding about whether the available evidence links a particular use of a request identity lookup or permission check on a selected HTTP behavior path to its auth binding or gate."@en .

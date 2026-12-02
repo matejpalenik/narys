@@ -123,7 +123,8 @@ function MergeReviewSpecimen({ progress, dense = false, retireOnOpen = false, un
 }
 
 const meta = {
-  title: "Narys/Architecture canvas/Operational merge review",
+  title: "Narys/Archive (deprecated)/Architecture canvas/Operational merge review",
+  id: "narys-architecture-canvas-operational-merge-review",
   component: MergeReviewSpecimen,
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof MergeReviewSpecimen>;

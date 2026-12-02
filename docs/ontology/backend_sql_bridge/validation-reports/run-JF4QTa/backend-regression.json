@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "stage": 7,
+  "status": "passed",
+  "completedAt": "2026-12-01T06:22:02.757Z",
+  "nodeVersion": "v26.10.0",
+  "inputs": {
+    "backend/development.md": "b9de797dbbe6680774fe8c52b6cf99ebad6d26661e1b2c693fe794ddb7a549ff",
+    "backend/fixtures/constraints-invalid.ttl": "99c5e05793ff5eaf765328a0699ea024bbcb0c2f78ecb66fd3e6c5a39644ca2c",
+    "backend/fixtures/constraints-partial.ttl": "4c536e0c566f1ca032ad3c4b30d794a98a59e6299f11e694e7e79168caee9810",
+    "backend/fixtures/constraints-resolved.ttl": "0288298d8c1d1f4e0467e7d4780585a016f58f75234604e11fb0a8747fe68757",
+    "backend/fixtures/representative/fastify-partial.ttl": "64fe8d41ea4c43bfb513aeac3a026f0f9e047ecb06d12e1c096571790234ae53",
+    "backend/fixtures/representative/fastify.ttl": "f203d5bf9bc3b0d70d0f06146ff8aecddb7f1e8ad9a4910e56f0bfd3ca2bf7db",
+    "backend/fixtures/representative/flask-partial.ttl": "b80bae068de5a2491e2f9d99ce9e6e787c49515d9fa261fddd77cce4a5537786",
+    "backend/fixtures/representative/flask.ttl": "b795322644ae92b0347f789199c800df363dd7bc1a73fc444b39fdbc37dc9201",
+    "backend/ontology.ttl": "e7422e58d96ae6d241e424c6de678446446df509cc5a1731865b15ff3cc7cb56",
+    "backend/queries/constraint-violations.rq": "da3a8e7902249a2c815fe14a570439fabe85ba952caf78b9e3edb697f3394f83",
+    "backend/queries/cq-013-assertion.rq": "635b0ea0ff2ca85d795f6dbbc10e9a626161b596ff37da3a598da45a6161ae80",
+    "backend/queries/cq-014-assertion.rq": "d6a160706b2adc53a5cb091309bfcaa41d7058021106d53e3639b6d69ee98973",
+    "backend/queries/cq-015-assertion.rq": "e084f2adee2ac3c572a032de95b07b1439b0e7246421b07b2fa333290362f317",
+    "backend/queries/cq-016-assertion.rq": "0376ea9d59e31f28f9deab82792a7d0e9ef8bb18015fc65b291e63c30f946ce6",
+    "backend/queries/cq-016-mounted-link.rq": "52a81f1ef7f41a1778a5610f914b8dda4d6e3da45262564c6aa3b9e7a526072a",
+    "backend/queries/cq-016-unresolved-mount.rq": "e21efde5a29d014696df97cb483b6304401fcd19d0b3cfce7eca302c42252345",
+    "backend/queries/cq-016-unsupported-handoff.rq": "71b8c0b566b8f46fda90c7dac346228dc0e40788266b18af55e3642bcb6d58fb",
+    "backend/shapes.ttl": "8837a96cc5a4e226dfe47c7e12c01a8fd66d5f7ee996e72dd22d504bb7c8127b",
+    "backend/validation.json": "61fb2a5888d3e222041f98418651e71c40fd9964dbad87037c8371c4e73838a7"
+  },
+  "inputDigest": "ea46b522dd6d3c1248f795f408cc7f14d06658540be760b3a2eba90d7543fc69",
+  "checks": [
+    {
+      "name": "record-structure",
+      "status": "passed",
+      "detail": "Seven ordered step headings and declared CQ references exist; content/approvals require human review"
+    },
+    {
+      "name": "ontology-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "ontology-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "shapes-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "shapes-parse",
+      "status": "passed",
+      "detail": "Shape graph parsed"
+    },
+    {
+      "name": "fixture-resolved-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-resolved-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-resolved",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-partial-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-partial-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-partial",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-invalid-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-invalid",
+      "status": "passed",
+      "detail": "Nonconforming instance graph rejected for expected violation"
+    },
+    {
+      "name": "fixture-flask-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-flask-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-flask",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-flask-partial-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-flask-partial-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-flask-partial",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-fastify-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-fastify-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-fastify",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "fixture-fastify-partial-rdf",
+      "status": "passed",
+      "detail": "RDF parsed; no owl:imports triples"
+    },
+    {
+      "name": "fixture-fastify-partial-logic",
+      "status": "passed",
+      "detail": "ROBOT DL profile and hermit logical validation; new named equivalences disallowed by configured check"
+    },
+    {
+      "name": "fixture-fastify-partial",
+      "status": "passed",
+      "detail": "Conforming instance graph; profile/coherence and SHACL checks passed"
+    },
+    {
+      "name": "flask-cq-013",
+      "status": "passed",
+      "detail": "CQ-013: asserted-graph ASK=true"
+    },
+    {
+      "name": "flask-cq-014",
+      "status": "passed",
+      "detail": "CQ-014: asserted-graph ASK=true"
+    },
+    {
+      "name": "flask-cq-015",
+      "status": "passed",
+      "detail": "CQ-015: asserted-graph ASK=true"
+    },
+    {
+      "name": "fastify-cq-013",
+      "status": "passed",
+      "detail": "CQ-013: asserted-graph ASK=true"
+    },
+    {
+      "name": "fastify-cq-014",
+      "status": "passed",
+      "detail": "CQ-014: asserted-graph ASK=true"
+    },
+    {
+      "name": "fastify-cq-015",
+      "status": "passed",
+      "detail": "CQ-015: asserted-graph ASK=true"
+    },
+    {
+      "name": "flask-mount-gap",
+      "status": "passed",
+      "detail": "CQ-016: asserted-graph ASK=true"
+    },
+    {
+      "name": "flask-call-gap",
+      "status": "passed",
+      "detail": "CQ-016: asserted-graph ASK=true"
+    },
+    {
+      "name": "fastify-call-gap",
+      "status": "passed",
+      "detail": "CQ-016: asserted-graph ASK=true"
+    },
+    {
+      "name": "flask-no-mounted-link",
+      "status": "passed",
+      "detail": "CQ-016: asserted-graph ASK=false"
+    },
+    {
+      "name": "flask-no-unresolved-handoff",
+      "status": "passed",
+      "detail": "CQ-016: asserted-graph ASK=false"
+    },
+    {
+      "name": "fastify-no-unresolved-handoff",
+      "status": "passed",
+      "detail": "CQ-016: asserted-graph ASK=false"
+    },
+    {
+      "name": "input-stability",
+      "status": "passed",
+      "detail": "All tracked input file bytes unchanged at end of run"
+    }
+  ],
+  "limitations": [
+    "Structural and executable checks only; not human approval or semantic completeness.",
+    "Tool versions, import source provenance, extraction checks and additional entailment tests must be recorded separately when applicable."
+  ]
+}

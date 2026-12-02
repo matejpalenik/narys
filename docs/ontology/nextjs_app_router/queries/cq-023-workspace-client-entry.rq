@@ -1,0 +1,13 @@
+PREFIX n: <urn:narys:next-app-router:example:narys:>
+
+ASK {
+    n:home-entry <urn:uuid:4a69de31-b6aa-483e-bba1-768a70edd96a> n:workspace-use .
+    n:workspace-use <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> n:page-import-binding ;
+        <urn:uuid:b63027ed-0df4-4583-a54a-ba3cd2ed452e> n:workspace-entry ;
+        <urn:uuid:e05d10f4-b74e-4c65-8b71-ac87c6e002c3>/<urn:uuid:0a208270-b015-4546-833a-4ecca530bff6> "initialView" .
+    n:page-import-binding <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> n:ui-barrel ;
+        <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> n:re-export-binding .
+    n:re-export-binding <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> n:workspace-module ; <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" .
+    n:workspace-entry <urn:uuid:66b2c577-e570-4319-bd90-6654255c324a> "ArchitectureWorkspace" ;
+        <urn:uuid:fc9cf4ba-18c7-44cf-b316-a80a893bc66c> n:workspace-directive-span .
+}

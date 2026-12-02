@@ -1,0 +1,22 @@
+@prefix ex: <https://example.org/ontology/software-slice#> .
+@prefix f: <https://example.org/fixture/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+# Synthetic teaching data, not a real Git revision or evidence from Narys.
+f:table a owl:NamedIndividual, ex:Table .
+f:insertA a owl:NamedIndividual, ex:Operation .
+f:insertB a owl:NamedIndividual, ex:Operation .
+f:create a owl:NamedIndividual, ex:Operation .
+f:insertClaimA a owl:NamedIndividual, ex:InsertClaim ; ex:operation f:insertA ; ex:targetTable f:table ;
+    ex:revision "synthetic-r1" ; ex:condition "session enabled" ; ex:mechanism "statement" ;
+    ex:evidence f:aOp, f:aBinding .
+f:insertClaimB a owl:NamedIndividual, ex:InsertClaim ; ex:operation f:insertB ; ex:targetTable f:table ;
+    ex:revision "synthetic-r1" ; ex:mechanism "scheduled for flush" ; ex:evidence f:bOp, f:bBinding .
+f:createClaim a owl:NamedIndividual, ex:CreateTableClaim ; ex:operation f:create ; ex:targetTable f:table ;
+    ex:revision "synthetic-r1" ; ex:evidence f:mOp, f:mBinding .
+f:aOp a owl:NamedIndividual, ex:SourceSpan ; ex:path "fixture-a.ts" ; ex:revision "synthetic-r1" ; ex:startLine 10 ; ex:endLine 12 ; ex:role "operation" .
+f:aBinding a owl:NamedIndividual, ex:SourceSpan ; ex:path "fixture-a.ts" ; ex:revision "synthetic-r1" ; ex:startLine 2 ; ex:endLine 4 ; ex:role "target-binding" .
+f:bOp a owl:NamedIndividual, ex:SourceSpan ; ex:path "fixture-b.py" ; ex:revision "synthetic-r1" ; ex:startLine 8 ; ex:endLine 9 ; ex:role "operation" .
+f:bBinding a owl:NamedIndividual, ex:SourceSpan ; ex:path "fixture-b.py" ; ex:revision "synthetic-r1" ; ex:startLine 2 ; ex:endLine 5 ; ex:role "target-binding" .
+f:mOp a owl:NamedIndividual, ex:SourceSpan ; ex:path "fixture.sql" ; ex:revision "synthetic-r1" ; ex:startLine 1 ; ex:endLine 3 ; ex:role "operation" .
+f:mBinding a owl:NamedIndividual, ex:SourceSpan ; ex:path "fixture.sql" ; ex:revision "synthetic-r1" ; ex:startLine 1 ; ex:endLine 1 ; ex:role "target-binding" .

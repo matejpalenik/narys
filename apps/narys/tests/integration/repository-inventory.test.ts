@@ -415,6 +415,12 @@ it('pins repository and branch before the browser closes and resumes into exact 
       excerpt: 'dispatch()',
       url: `https://github.com/example/private/blob/${pinned}/app/index.ts#L1-L1`,
     };
+    const targetEvidence = {
+      ...evidence,
+      path: 'app/worker.ts',
+      excerpt: 'function worker() {}',
+      url: `https://github.com/example/private/blob/${pinned}/app/worker.ts#L1-L1`,
+    };
     const map: StartingMap = {
       workspaceId,
       repositoryId,
@@ -442,6 +448,7 @@ it('pins repository and branch before the browser closes and resumes into exact 
           description: 'Checked source invocation',
           status: 'supported',
           evidence,
+          targetEvidence,
         },
       ],
     };
@@ -518,6 +525,10 @@ it('pins repository and branch before the browser closes and resumes into exact 
 
     expect(extraction.publish(lease, gaps, map, indexDigest, registryDigest)).toBe(true);
     expect(extraction.publish(lease, gaps, map, indexDigest, registryDigest)).toBe(false);
+    await expect(commands.configure(setup)).resolves.toEqual({
+      kind: 'already-configured',
+      revision: pinned,
+    });
     const publication = db.select().from(repositoryMapPublication).get();
     if (!publication) throw new Error('Expected one published map.');
     expect(db.select().from(repositoryMapPublication).all()).toHaveLength(1);
@@ -556,8 +567,30 @@ it('pins repository and branch before the browser closes and resumes into exact 
       target: { kind: 'change', id: evidence.claimId },
     } as const;
     await expect(queries.read({ ...files, query: inspection })).resolves.toMatchObject({
-      observation: { evidence: { path: evidence.path, revision: pinned } },
+      observation: {
+        evidence: { path: evidence.path, revision: pinned },
+        targetEvidence: { path: targetEvidence.path, revision: pinned },
+      },
     });
+    db.update(repositoryMapPublication)
+      .set({
+        payload: {
+          ...map,
+          observations: map.observations.map((observation) => ({
+            ...observation,
+            targetEvidence: { ...targetEvidence, revision: head },
+          })),
+        },
+      })
+      .where(eq(repositoryMapPublication.id, publication.id))
+      .run();
+    await expect(queries.read({ ...files, query: inspection })).resolves.toMatchObject({
+      observation: { kind: 'unavailable' },
+    });
+    db.update(repositoryMapPublication)
+      .set({ payload: map })
+      .where(eq(repositoryMapPublication.id, publication.id))
+      .run();
     expect(
       await queries.read({
         ...files,
@@ -861,6 +894,7 @@ it.runIf(
       expect(artifacts).toContain(index);
       const manifest = z
         .object({
+          version: z.literal(2),
           run: z.unknown(),
           inventory: z.string(),
           scopes: z.array(
@@ -870,6 +904,8 @@ it.runIf(
               status: z.string(),
               reason: z.string().nullable(),
               index: z.string().nullable(),
+              config: z.string().optional(),
+              sourcePaths: z.array(z.string()).optional(),
             }),
           ),
         })
@@ -882,6 +918,14 @@ it.runIf(
         status: AnalysisScopeStatus.Checked,
         reason: null,
         index: output.find(({ project }) => project === 'web')?.index,
+        config: 'web/tsconfig.json',
+        sourcePaths: ['web/main.ts'],
+      });
+      expect(
+        manifest.scopes.find(({ project }) => project === 'custom-solution/app/build.json'),
+      ).toMatchObject({
+        config: 'custom-solution/app/build.json',
+        sourcePaths: ['custom-solution/app/main.ts'],
       });
       const node = process.env.NARYS_TEST_SCIP_NODE;
       const tool = process.env.NARYS_TEST_SCIP_TOOL_DIRECTORY;

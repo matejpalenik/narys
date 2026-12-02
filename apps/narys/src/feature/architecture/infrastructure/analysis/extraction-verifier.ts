@@ -81,7 +81,13 @@ const fragment = envelope.extend({
       evidenceLinks: z.array(link),
     }),
   ),
-  unresolved: z.array(z.unknown()),
+  unresolved: z.array(
+    z.object({
+      moduleId: z.string(),
+      predicateIri: z.string(),
+      sourceId: z.string(),
+    }),
+  ),
   coverage: z.array(z.object({ scopeId: z.string(), moduleId: z.string(), status: z.string() })),
   limitations: z.array(z.unknown()),
 });
@@ -154,7 +160,14 @@ export class ExtractionVerifier {
   async verifyFragment(
     input: CheckExtractionCandidate,
     signal: AbortSignal,
-  ): Promise<{ readonly map: StartingMap; readonly complete: boolean } | undefined> {
+  ): Promise<
+    | {
+        readonly map: StartingMap;
+        readonly complete: boolean;
+        readonly unexamined: boolean;
+      }
+    | undefined
+  > {
     const request = await this.bundle.request(input.attempt);
     const raw = await this.decode(input.artifact);
     if (!this.bundle.valid('semantic-fragment', raw) || !input.attempt.selection) return undefined;
@@ -221,8 +234,13 @@ export class ExtractionVerifier {
     const relationships = new Map<string, ArchitectureRelationship>();
     const observations = new Map<string, Observation>();
     const scopeId = request.scope.id;
-    const add = (name: string, where: CheckedSpan, kind: ArchitectureElement['kind']) => {
-      const id = `element-${extractionDigest(`${scopeId}:${where.path}:${where.startByte}:${name}`).slice(0, 24)}`;
+    const add = (
+      name: string,
+      where: CheckedSpan,
+      canonicalStart: number,
+      kind: ArchitectureElement['kind'],
+    ) => {
+      const id = `element-${extractionDigest(`${kind}:${where.path}:${canonicalStart}:${name}`).slice(0, 24)}`;
       const claimId = `claim-${id}`;
       elements.set(id, { id, scopeId, name, kind, responsibility: name, evidenceClaimId: claimId });
       observations.set(claimId, {
@@ -257,6 +275,12 @@ export class ExtractionVerifier {
         edge.predicateIri !== bindingHasCallable ||
         edge.ruleId !== bindingHasCallable ||
         edge.basis !== 'possible-behavior' ||
+        result.unresolved.some(
+          (item) =>
+            item.moduleId === edge.moduleId &&
+            item.sourceId === edge.sourceId &&
+            (item.predicateIri === edge.predicateIri || item.predicateIri === bindingHasReference),
+        ) ||
         Object.entries(edge.qualifiers).some(
           ([key, value]) => key !== 'resolutionLevel' || value !== 'implementation',
         ) ||
@@ -348,13 +372,14 @@ export class ExtractionVerifier {
       const evidence = verified[0];
       if (verified.length !== 1 || !evidence) continue;
       const { call, target, binding } = evidence;
-      const caller = add(binding.caller, call, 'call');
+      const caller = add(binding.caller, call, binding.invocationStart, 'call');
       const callee = add(
         binding.callee,
         target,
+        binding.declarationStart,
         binding.callee.includes('.') ? 'method' : 'function',
       );
-      const id = `call-${extractionDigest(`${caller}:${callee}`).slice(0, 24)}`;
+      const id = `call-${extractionDigest(`${scopeId}:${caller}:${callee}`).slice(0, 24)}`;
       const title = `${binding.caller} calls ${binding.callee}`.slice(0, 120);
       relationships.set(id, {
         id,
@@ -371,6 +396,7 @@ export class ExtractionVerifier {
         description: 'The cited invocation resolves to the checked declaration.',
         status: 'supported',
         evidence: { ...call, claimId: id, scopeId },
+        targetEvidence: { ...target, claimId: id, scopeId },
       });
       supported.add(edge.id);
       supported.add(referenceClaim.id);
@@ -389,6 +415,10 @@ export class ExtractionVerifier {
         relationships: [...relationships.values()],
         observations: [...observations.values()],
       },
+      unexamined:
+        observations.size === 0 &&
+        result.coverage.some((item) => item.status === 'unexamined' || item.status === 'blocked') &&
+        !result.coverage.some((item) => item.status === 'examined'),
       complete:
         result.status === 'complete-for-scope' &&
         result.unresolved.length === 0 &&

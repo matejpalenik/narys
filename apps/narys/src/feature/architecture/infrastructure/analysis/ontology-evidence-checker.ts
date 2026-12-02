@@ -49,7 +49,14 @@ export class OntologyEvidenceChecker {
     targetSpan: CheckedSpan,
     referenceSpan: CheckedSpan,
     writtenReference: string,
-  ): { readonly caller: string; readonly callee: string } | undefined {
+  ):
+    | {
+        readonly caller: string;
+        readonly callee: string;
+        readonly invocationStart: number;
+        readonly declarationStart: number;
+      }
+    | undefined {
     const target = this.uniqueAt(
       targetSpan,
       (node): node is ts.FunctionDeclaration | ts.MethodDeclaration =>
@@ -77,7 +84,17 @@ export class OntologyEvidenceChecker {
       !owner.name
     )
       return undefined;
-    return { caller: this.name(owner), callee: this.name(target) };
+    return {
+      caller: this.name(owner),
+      callee: this.name(target),
+      invocationStart: this.byteStart(call),
+      declarationStart: this.byteStart(target),
+    };
+  }
+
+  private byteStart(node: ts.Node): number {
+    const source = node.getSourceFile();
+    return Buffer.byteLength(source.text.slice(0, node.getStart(source)));
   }
 
   /** Independently confirms the conventional TypeScript App Router entry used for backend selection. */
@@ -195,7 +212,8 @@ export class OntologyEvidenceChecker {
     if (
       [owner, ...owner.members].some(
         (node) => ts.canHaveDecorators(node) && ts.getDecorators(node)?.length,
-      )
+      ) ||
+      owner.members.some((member) => member.name && ts.isComputedPropertyName(member.name))
     )
       return false;
     const initializer = owner.members.find(ts.isConstructorDeclaration);

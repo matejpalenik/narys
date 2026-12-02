@@ -132,7 +132,7 @@ export function EvidenceDisclosure({ evidence, revision }: EvidenceDisclosurePro
           {evidence.excerpts.map(({ label, path, range, href, code }) => {
             const reference = range ? `${path} · ${range}` : path;
             return (
-              <div key={reference}>
+              <div key={`${label ?? ''}/${reference}`}>
                 {label && <p>{label}</p>}
                 {href ? (
                   <Button asChild variant="link" className="inspector-reference">

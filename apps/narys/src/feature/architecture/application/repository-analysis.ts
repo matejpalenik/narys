@@ -190,15 +190,22 @@ export class RepositoryExtraction {
         });
         this.deps.store.save(lease, scopes, input.now);
       } else {
-        const scope = lease.scopes.find(
+        const pending = lease.scopes.filter(
           (item) =>
             item.status === AnalysisScopeStatus.Queued ||
             item.status === AnalysisScopeStatus.Running,
         );
+        const scope = pending.find((item) => (item.retryAt ?? 0) <= input.now);
         if (scope) {
-          const updated = await this.advance(lease, scope, signal);
+          const updated = await this.advance(lease, scope, input.now, signal);
           const next = [...lease.scopes.filter((item) => item.id !== scope.id), updated];
           this.deps.store.save(lease, next, updated === scope ? input.now + 2_500 : input.now);
+        } else if (pending.length > 0) {
+          this.deps.store.save(
+            lease,
+            lease.scopes,
+            Math.min(...pending.map((item) => item.retryAt ?? input.now)),
+          );
         } else {
           const map = await this.deps.protocol.compose(lease.indexed, lease.scopes);
           const graph = await this.deps.artifacts.write(
@@ -222,22 +229,57 @@ export class RepositoryExtraction {
   private async advance(
     lease: ExtractionLease,
     scope: ExtractionScope,
+    now: number,
+    signal: AbortSignal,
+  ): Promise<ExtractionScope> {
+    try {
+      return await this.advanceAttempt(lease, scope, now, signal);
+    } catch (error) {
+      if (!this.serviceUnavailable(error)) throw error;
+      return { ...scope, deadline: 0, retryAt: now + 5_000 };
+    }
+  }
+
+  private serviceUnavailable(error: unknown, inspectCause = true): boolean {
+    if (typeof error !== 'object' || error === null) return false;
+    if (inspectCause && 'cause' in error && this.serviceUnavailable(error.cause, false))
+      return true;
+    if ('status' in error && typeof error.status === 'number')
+      return error.status === 408 || error.status === 429 || error.status >= 500;
+    return (
+      'name' in error &&
+      (error.name === 'APIConnectionError' || error.name === 'APIConnectionTimeoutError')
+    );
+  }
+
+  private async advanceAttempt(
+    lease: ExtractionLease,
+    scope: ExtractionScope,
+    now: number,
     signal: AbortSignal,
   ): Promise<ExtractionScope> {
     const { indexed } = lease;
     const { attempt, sessionId, turnId } = scope;
-    if (scope.deadline !== 0 && Date.now() >= scope.deadline)
-      return this.failed(scope, 'scope-deadline');
+    if (scope.deadline !== 0 && now >= scope.deadline) return this.failed(scope, 'scope-deadline');
     if (scope.status === AnalysisScopeStatus.Queued) {
       return {
         ...scope,
         status: AnalysisScopeStatus.Running,
         phase: AnalysisPhase.Selection,
-        deadline: Date.now() + 900_000,
+        deadline: now + 900_000,
       };
     }
+    if (scope.deadline === 0) return { ...scope, deadline: now + 900_000, retryAt: 0 };
     if (!attempt)
-      return { ...scope, attempt: await this.deps.protocol.prepare(indexed, scope, null, signal) };
+      return {
+        ...scope,
+        attempt: await this.deps.protocol.prepare(
+          indexed,
+          scope,
+          scope.selectionOutcome?.artifact ?? null,
+          signal,
+        ),
+      };
     if (!sessionId) return { ...scope, sessionId: await this.deps.remote.reserve(attempt, signal) };
     if (!turnId) {
       const turn = await this.deps.remote.start({ attempt, sessionId, signal });
@@ -247,7 +289,20 @@ export class RepositoryExtraction {
     const turn = { sessionId, turnId, artifactPath: extractionOutputPath(attempt) };
     const outcome = await this.deps.remote.observe(turn, signal);
     if (outcome.kind === 'waiting') return scope;
-    if (outcome.kind === 'failed') return this.failed(scope, outcome.reasonCode);
+    if (outcome.kind === 'failed') {
+      if (outcome.retryable && (scope.recoveryAttempts ?? 0) === 0) {
+        return {
+          ...scope,
+          attempt: null,
+          sessionId: null,
+          turnId: null,
+          recoveryAttempts: 1,
+          deadline: 0,
+          retryAt: now + 5_000,
+        };
+      }
+      return this.failed(scope, outcome.reasonCode);
+    }
     const candidate = { indexed, attempt, turn, artifact: outcome.artifact };
     if (attempt.mode === 'select') {
       if (!(await this.deps.protocol.acceptSelection(candidate, signal)))
@@ -274,8 +329,13 @@ export class RepositoryExtraction {
     return {
       ...scope,
       phase: AnalysisPhase.Verification,
-      status: reason === null ? AnalysisScopeStatus.Checked : AnalysisScopeStatus.Unresolved,
-      reason,
+      status:
+        coverage === AnalysisScopeStatus.Unexamined
+          ? AnalysisScopeStatus.Unexamined
+          : reason === null
+            ? AnalysisScopeStatus.Checked
+            : AnalysisScopeStatus.Unresolved,
+      reason: coverage === AnalysisScopeStatus.Unexamined ? 'scope-unexamined' : reason,
       records: result.records,
       outcome: { artifact: outcome.artifact, turn },
     };

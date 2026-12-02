@@ -25,6 +25,8 @@ For #11, a Files request uses current workspace access and the exact commit acce
 
 For #12, `WorkspaceQueries.read` applies the same authorization before reading a managed publication. Inside the SQLite snapshot, the adapter rechecks the local grant, selects the requested generation for the initial run and its commit, then checks the observation against the pinned source context. The harness covers the correct excerpt, a wrong commit, an unknown publication ID, repository access denial, and a grant removed before the read snapshot. [#12 baseline](../approvals/managed-extraction-issue-12-baseline.md) · [#12 verification and failing cases](managed-extraction-issue-12-candidate.md#workspace-property-verification)
 
+The managed inspector checks both the invocation and target declaration before returning the observation. The harness changes the target's revision while leaving the invocation intact and expects the observation to be unavailable.
+
 ## Results
 
 The correct context returned the expected excerpt. The harness covers all 16 combinations of matching or mismatching workspace, scope, claim and revision. Mismatched stored evidence also returned unavailable. Expired sessions and revoked roles were denied, including a formerly authorized bootstrap maintainer with a warm repository check. The browser journey verified an exact revision-pinned link, checked that the retained excerpt matches the unmodified upstream file, and exercised current access at the HTTP boundary.

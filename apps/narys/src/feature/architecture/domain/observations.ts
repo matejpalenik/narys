@@ -27,6 +27,8 @@ export interface Observation {
   readonly description: string;
   readonly status: ObservationStatus;
   readonly evidence?: SourceEvidence;
+  /** The independently checked declaration supporting a call relationship. */
+  readonly targetEvidence?: SourceEvidence;
   readonly uncertainty?: string;
   /** The source-supported element affected by this unconfirmed observation at this revision. */
   readonly subjectId?: string;

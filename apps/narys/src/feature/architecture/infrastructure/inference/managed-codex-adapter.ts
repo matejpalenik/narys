@@ -20,6 +20,7 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
         attempt: TaskAttempt,
         signal: AbortSignal,
       ) => Promise<ReadonlyMap<string, Uint8Array>>;
+      readonly authorizeSource: (attempt: TaskAttempt, signal: AbortSignal) => Promise<void>;
     },
   ) {}
 
@@ -70,29 +71,21 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
     if (previous) return previous;
     const environmentId = session.environment.id;
     const bundle = await this.artifacts.bundle(attempt, signal);
-    const files = [...bundle];
-    for (let offset = 0; offset < files.length; offset += 6) {
-      const staging = await Promise.allSettled(
-        files.slice(offset, offset + 6).map(async ([path, bytes]) => {
-          const staged = await this.client.beta.agents.environments.files.create(
-            environmentId,
-            { type: 'inline', path, data: Buffer.from(bytes).toString('base64') },
-            { signal },
-          );
-          if (staged.path !== path || staged.size_bytes !== bytes.length)
-            throw new Error('Managed file staging did not match the request.');
-        }),
-      );
-      const failures = staging.flatMap((result) =>
-        result.status === 'rejected' ? [result.reason as unknown] : [],
-      );
-      if (failures.length > 0) {
-        const unexpected = failures.find((reason) => !this.stagingPending(reason));
-        if (unexpected !== undefined)
-          throw new Error('Managed file staging failed.', { cause: unexpected });
-        return undefined;
-      }
-    }
+    const trusted = ([path]: readonly [string, Uint8Array]) =>
+      path.startsWith('/workspace/capabilities/skills/') ||
+      path.startsWith('/workspace/inputs/registry/');
+    if (!(await this.stageFiles(environmentId, [...bundle].filter(trusted), signal)))
+      return undefined;
+    if (
+      !(await this.stageFiles(
+        environmentId,
+        [...bundle].filter((file) => !trusted(file)),
+        signal,
+        () => this.artifacts.authorizeSource(attempt, signal),
+      ))
+    )
+      return undefined;
+    await this.artifacts.authorizeSource(attempt, signal);
     await sessions.events.create(
       sessionId,
       {
@@ -116,6 +109,38 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
       { signal, headers: { 'Idempotency-Key': attempt.submissionKey } },
     );
     return this.rootTurn(sessionId, artifactPath, signal);
+  }
+
+  private async stageFiles(
+    environmentId: string,
+    files: readonly (readonly [string, Uint8Array])[],
+    signal: AbortSignal,
+    authorize?: () => Promise<void>,
+  ): Promise<boolean> {
+    for (let offset = 0; offset < files.length; offset += 6) {
+      await authorize?.();
+      const staging = await Promise.allSettled(
+        files.slice(offset, offset + 6).map(async ([path, bytes]) => {
+          const staged = await this.client.beta.agents.environments.files.create(
+            environmentId,
+            { type: 'inline', path, data: Buffer.from(bytes).toString('base64') },
+            { signal },
+          );
+          if (staged.path !== path || staged.size_bytes !== bytes.length)
+            throw new Error('Managed file staging did not match the request.');
+        }),
+      );
+      const failures = staging.flatMap((result) =>
+        result.status === 'rejected' ? [result.reason as unknown] : [],
+      );
+      if (failures.length > 0) {
+        const unexpected = failures.find((reason) => !this.stagingPending(reason));
+        if (unexpected !== undefined)
+          throw new Error('Managed file staging failed.', { cause: unexpected });
+        return false;
+      }
+    }
+    return true;
   }
 
   /** Reads the immutable expected artifact only from the selected completed root turn. */

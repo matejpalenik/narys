@@ -1,6 +1,12 @@
 import { and, eq } from 'drizzle-orm';
 import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
-import { architecturePublication, architectureWorkspace } from '../adapters/sqlite/schema-sqlite';
+import {
+  architecturePublication,
+  architectureWorkspace,
+  repositoryAnalysisRun,
+  repositoryExtraction,
+  repositoryMapPublication,
+} from '../adapters/sqlite/schema-sqlite';
 import type { LoadedArchitecture, WorkspaceRepository } from '../../application/workspace-ports';
 import { WorkspacePersistenceMapperSqlite } from '../mappers/workspace-persistence-mapper-sqlite';
 
@@ -16,16 +22,40 @@ export class SqliteWorkspaceRepository implements WorkspaceRepository {
       .where(eq(architectureWorkspace.id, workspaceId))
       .get();
     if (row === undefined) return undefined;
+    const revision = row.currentRevision;
+    if (revision === null)
+      return WorkspacePersistenceMapperSqlite.toLoadedArchitecture(row, undefined);
     const publication =
-      row.currentRevision === null
-        ? undefined
-        : this.db
+      row.trackedBranch === null
+        ? this.db
             .select()
             .from(architecturePublication)
             .where(
               and(
                 eq(architecturePublication.workspaceId, workspaceId),
-                eq(architecturePublication.revision, row.currentRevision),
+                eq(architecturePublication.revision, revision),
+              ),
+            )
+            .get()
+        : this.db
+            .select({ payload: repositoryMapPublication.payload })
+            .from(repositoryAnalysisRun)
+            .innerJoin(
+              repositoryExtraction,
+              eq(repositoryExtraction.runId, repositoryAnalysisRun.id),
+            )
+            .innerJoin(
+              repositoryMapPublication,
+              and(
+                eq(repositoryMapPublication.id, repositoryExtraction.publicationId),
+                eq(repositoryMapPublication.runId, repositoryAnalysisRun.id),
+                eq(repositoryMapPublication.commit, repositoryAnalysisRun.commit),
+              ),
+            )
+            .where(
+              and(
+                eq(repositoryAnalysisRun.workspaceId, workspaceId),
+                eq(repositoryAnalysisRun.commit, revision),
               ),
             )
             .get();

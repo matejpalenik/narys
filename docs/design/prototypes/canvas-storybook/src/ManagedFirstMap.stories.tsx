@@ -68,6 +68,17 @@ type Story = StoryObj<typeof meta>;
 export const PartialCoverage: Story = { args: { available: true } };
 export const Unavailable: Story = { args: { available: false } };
 
+export const InspectVerifiedRelationship: Story = {
+  args: { available: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole('button', { name: /inspect calls from/i }));
+    await userEvent.click(await canvas.findByRole('button', { name: /inspect source at/i }));
+    await expect(canvas.getByText('return worker.runDueWork();')).toBeVisible();
+    await expect(canvas.getByText('runDueWork() { return this.jobs.claim(); }')).toBeVisible();
+  },
+};
+
 export const ReturnToPublishedMap: Story = {
   args: { available: true },
   play: async ({ canvasElement }) => {

@@ -31,6 +31,8 @@ The merge harness aborts at the map pointer write, after staging a comparison an
 
 The #12 harness aborts the extraction completion update after staging the first generation, its evidence, and the workspace pointer. SQLite retains the previous pointer, version and extraction checkpoint. Files stay ready at the accepted revision and the first map stays pending. Retry commits one generation and its completion. Replay leaves the same generation intact. A stale extraction fence and a stale workspace version each prevent publication. [#12 baseline](../approvals/managed-extraction-issue-12-baseline.md) · [#12 verification and failing cases](managed-extraction-issue-12-candidate.md#workspace-property-verification)
 
+After managed publication, the harness replays the original authorized setup command and verifies that it returns the same pin. The workspace loader reads the generation selected by the managed extraction record.
+
 ## Limits and maintenance
 
 The cases cover controlled write order and recovery after a transaction abort. They give no general proof of crash behavior or arbitrary scheduling. See [PROP-003](PROP-003-contiguous-map-advancement.md) for order and coverage during catch-up.

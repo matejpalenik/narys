@@ -17,6 +17,8 @@ export interface TaskAttempt {
   readonly submissionKey: string;
   readonly selection: ArtifactDigest | null;
   readonly sourceComplete: boolean;
+  /** Marks a request prepared from a manifest with exact compiler membership. */
+  readonly compilerAssignmentVersion?: 2;
 }
 
 /** Locates the one managed turn allowed to satisfy an attempt. */
@@ -60,6 +62,10 @@ export interface ExtractionScope extends ExtractionCoverage {
   readonly root: string;
   readonly index: ArtifactDigest | null;
   readonly deadline: number;
+  /** Earliest next advance after transport backoff. */
+  readonly retryAt?: number;
+  /** Number of replacement turns reserved for this scope. */
+  readonly recoveryAttempts?: number;
   readonly attempt: TaskAttempt | null;
   readonly sessionId: string | null;
   readonly turnId: string | null;

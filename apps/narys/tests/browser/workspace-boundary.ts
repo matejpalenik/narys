@@ -96,6 +96,8 @@ class WorkspaceBoundary {
         {
           token: 'narys-test-installation',
           expires_at: new Date(Date.now() + 3600_000).toISOString(),
+          permissions: { contents: 'read' },
+          repositories: [{ full_name: this.repository }],
         },
         { status: 201 },
       );

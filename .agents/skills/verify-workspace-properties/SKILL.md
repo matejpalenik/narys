@@ -10,10 +10,10 @@ Read the scoped [disclosure](../../../docs/verification/PROP-001-revision-bound-
 Run the property harnesses from the repository root.
 
 ```bash
-pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts tests/integration/merge-publication.test.ts tests/integration/merge-continuity-model.test.ts tests/integration/repository-inventory.test.ts
+pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts tests/integration/merge-publication.test.ts tests/integration/merge-continuity-model.test.ts tests/integration/repository-inventory.test.ts tests/integration/migrations.test.ts
 ```
 
-Expect all applicable cases to pass. The SQLite harnesses use temporary migrated databases. They check exact evidence contexts, current access, lease and version checks, interrupted publication, recovery and replay. The repository inventory harness covers pinned Files and managed first-map evidence and publication. It checks role revocation before the SQLite snapshot, rollback after interrupted setup, inventory and publication, and rejection of an initial write when a current map pointer exists. Its SCIP toolchain case is opt-in. The continuity model checks bounded event sequences. For HTTP and browser changes also run `pnpm test:browser`.
+Expect all applicable cases to pass. The SQLite harnesses use temporary migrated databases. They check exact evidence contexts, current access, lease and version checks, interrupted publication, recovery and replay. The repository inventory harness covers pinned Files and managed first-map evidence and publication. It checks role revocation before the SQLite snapshot, rollback after interrupted setup, inventory and publication, and rejection of an initial write when a current map pointer exists. Its SCIP toolchain case is opt-in. The migration harness checks upgrades and retention of saved session and turn receipts. The continuity model checks bounded event sequences. For HTTP and browser changes also run `pnpm test:browser`.
 
 When reestablishing detection, use only a disposable checkout and database. Change one covered guard or transaction boundary. Confirm that the corresponding test fails, discard the change and run the unchanged candidate again. Record the tested revision, checker bounds, result and any missing evidence. Keep the bounded model result distinct from the observed application result.
 

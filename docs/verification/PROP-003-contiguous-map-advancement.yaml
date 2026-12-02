@@ -17,7 +17,7 @@ model: apps/narys/tests/integration/merge-continuity-model.test.ts
 harness: apps/narys/tests/integration/merge-publication.test.ts
 command: >-
   pnpm --filter @narys/app exec vitest run tests/integration/merge-continuity-model.test.ts
-  tests/integration/merge-publication.test.ts
+  tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
 coverage:
   paths:
     - apps/narys/src/feature/architecture/**
@@ -27,6 +27,7 @@ coverage:
     - ArchitectureWorkspace.advanceIntegration
     - MergeAnalysisWorker.runDueWork
     - SqliteMergePublicationWriter.commitPublication
+    - SqliteExtractionStore.publish
   protected_state:
     - last supported map revision
     - analyzed and unresolved integration intervals
@@ -35,6 +36,8 @@ coverage:
     - SPEC.md
     - REVIEW.md
     - docs/adr/adr-0019-revision-bound-evidence.md
+    - docs/approvals/managed-extraction-issue-12-baseline.md
+    - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
     - docs/epics/v1-first-slice-program-design.md
     - docs/requirements
     - docs/verification/PROP-003-contiguous-map-advancement.md
@@ -46,6 +49,7 @@ coverage:
 assumptions:
   - The model enumerates completed transitions. Its fault events leave committed state unchanged.
   - The SQLite harness separately checks selected application and persistence transitions.
+  - The managed writer sets the first map pointer. The merge model covers subsequent intervals.
 bounds:
   - Three revisions and two intervals, with 19,607 nonempty sequences of one to five events.
   - >-
@@ -54,7 +58,8 @@ bounds:
   - >-
     A recovered rename followed by exact-before recheck and a late partition racing a leased
     coarse interval.
+  - One managed first-map lease presented with an existing workspace pointer.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 9ee2cd6b59cabc58530095a161dd0af42fbff770
-covered_inputs_digest: bcd1ec7d3b2c11efa3bc40bd2cbc23cd53a9d94d9d8416e897a70fdb65759574
+last_synchronized: f685ec030d5968747f0afcd81e6832d768de6ae0
+covered_inputs_digest: dc02edbdee676b06e99d37f5718cd21f0bba9da654a741d310c692eb0e39f5ee
 status: synchronized

@@ -11,8 +11,8 @@ command: >-
   pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
   tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: a6fabde1974e54e9755f57f48a200d655d91ab43
-covered_inputs_digest: a44b13a9da826a05e92ad00ebf8c74fc1ff520c2e27d18e41959678217cc2eed
+last_synchronized: f685ec030d5968747f0afcd81e6832d768de6ae0
+covered_inputs_digest: a54df6eb206a9b7d9edd028ef3f4e7dca45d80021255f3783a3e6eb1d3ca00d2
 status: synchronized
 id: PROP-002
 property: >-
@@ -26,10 +26,12 @@ requirement_refs:
   - SPEC-020
   - SPEC-021
   - SPEC-025
+  - SPEC-027
   - REQ-001
   - REQ-004
   - CONF-001
   - CONF-016
+  - CONF-018
 coverage:
   paths:
     - apps/narys/src/feature/architecture/**
@@ -42,6 +44,8 @@ coverage:
     - SqliteMergePublicationWriter.commitPublication
     - RepositoryAnalysis.runDueWork
     - SqliteRepositoryAnalysisStore.saveInventory
+    - SqliteExtractionStore.publish
+    - SqliteExtractionStore.active
     - SqliteWorkspaceReadAdapter.read
   protected_state:
     - starting map and retained evidence
@@ -50,6 +54,7 @@ coverage:
     - leased analysis job and completion
     - managed workspace configuration, initial maintainer grant and pinned analysis run
     - the accepted inventory entries, digest and run phase
+    - first-map generation, its evidence, extraction coverage and completion
   dependencies:
     - SPEC.md
     - REVIEW.md
@@ -59,6 +64,8 @@ coverage:
     - docs/approvals/managed-extraction-issue-11-baseline.md
     - docs/approvals/managed-extraction-issue-11-first-party-acceptance.md
     - docs/approvals/managed-extraction-issue-11-first-party-aaa422be9977.snapshot.patch
+    - docs/approvals/managed-extraction-issue-12-baseline.md
+    - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
     - docs/epics/v1-first-slice-program-design.md
     - docs/requirements
     - docs/verification/PROP-001-revision-bound-disclosure.md
@@ -90,3 +97,6 @@ bounds:
     sequential leases.
   - One interrupted completion followed by reopen, recovery, and replay.
   - Comparison transaction aborted at the map pointer write and committed after recovery.
+  - >-
+    One managed first-map write with an interruption at extraction completion,
+    successful retry and replay, a stale extraction fence and a stale workspace version.

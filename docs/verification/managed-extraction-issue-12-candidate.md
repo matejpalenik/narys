@@ -16,9 +16,37 @@ The product owner approved [baseline `0ce4779a7d9c`](../approvals/managed-extrac
 
 The candidate uses the approved federated catalog to select ontologies. Its independent checker presently projects concrete TypeScript call bindings for a supported backend context. Other proposed predicates contribute coverage gaps. The bundle follows bounded relative imports into indexed first-party projects. Workspace package specifiers and configuration aliases remain outside this source-only resolver. Raw SCIP stays local. The publication and browser tests used fixture data for partial and unavailable outcomes.
 
-The bounded workspace property suites passed. Their registered input snapshots precede the managed first-map writer. Manifest synchronization and verification of live GitHub App access revocation remain open.
+The [workspace property verification](#workspace-property-verification) synchronizes all three manifests with the managed first-map paths. Live GitHub App access revocation before hosted submission remains open.
 
 The first-map candidate uses the opt-in worker settings in [the environment example](../../apps/narys/.env.example). The approved issue keeps manual scoped retry and the consolidated production runtime switch in separate slices.
+
+## Workspace property verification
+
+The checked inputs are at `f685ec030d5968747f0afcd81e6832d768de6ae0`. That revision adds verification coverage to the PR #16 repair at `d5d9af9cd0481486ee1e8bdb10661833482ce85f`. The PR base is `ec255966244f09085823335bb1fbf799fa85cb96` and the approved #12 baseline is `0ce4779a7d9c`. The approved property statements, existing bounds, and existing assumptions retain their scope.
+
+| Property | Outcome | Checked behavior |
+|---|---|---|
+| [PROP-001](PROP-001-revision-bound-disclosure.yaml) | Synchronized | Managed Components and source evidence use the requested publication and pinned commit. Wrong commits, unknown publication IDs, and revoked access are denied. The SQLite snapshot rechecks the local grant. |
+| [PROP-002](PROP-002-atomic-publication.yaml) | Synchronized | An abort at extraction completion leaves no generation or evidence and preserves the workspace version, pointer, and extraction checkpoint. Files stay ready. Retry commits a single generation and replay leaves it intact. Stale fences and versions are rejected. |
+| [PROP-003](PROP-003-contiguous-map-advancement.yaml) | Synchronized | A valid initial extraction lease cannot replace an existing map pointer. The existing merge harness and bounded model also retain the displayed revision across an unresolved interval. |
+
+### Deliberate failure checks
+
+Run each case against a disposable copy of the checked source and a fresh fixture database. Run the focused case before the change, make only the named change, and rerun. Restore the source and rerun again. All seven cases passed before and after the change and failed at the intended assertion with the change in place. The managed cases use `repository-inventory.test.ts` with `-t 'pins repository and branch'`.
+
+| Case | Change in the disposable copy | Observed failure |
+|---|---|---|
+| PROP-001 managed revision | In `SqliteWorkspaceReadAdapter.readRepositoryAnalysis`, remove `target.commit !== run.commit` from the requested publication guard. | A wrong-commit observation returned a workspace response instead of denial. The excerpt guard still withheld the source. |
+| PROP-001 managed role | In `SqliteWorkspaceReadAdapter.read`, let observation requests bypass the local grant recheck. | The fixture received the pinned excerpt after its grant was removed between query authorization and the snapshot. |
+| PROP-002 transaction | In `SqliteExtractionStore.publish`, call the transaction body directly with the database connection. | The completion trigger aborted, and the staged generation and its excerpt remained in SQLite. |
+| PROP-002 fence | Remove the `repositoryExtraction.leaseToken` predicate from `SqliteExtractionStore.active`. | A stale extraction fence published. |
+| PROP-003 first-map pointer | Remove `isNull(architectureWorkspace.currentRevision)` from the workspace binding in `SqliteExtractionStore.publish`. | The writer reported a successful initial publication while a pointer to another revision already existed. |
+| PROP-003 merge writer | In `SqliteMergePublicationWriter.advanceCoherentMap`, remove `this.hasUnresolvedInterior(tx, next)`. Run `merge-publication.test.ts` with `-t 'does not use a complete coarse comparison'`. | The displayed map advanced from A to C while A → B was still unresolved. |
+| PROP-003 bounded model | In `merge-continuity-model.test.ts`, change the default of `requireContiguous` to `false`. Run with `-t 'preserves the last covered map'`. | The invariant failed when a later independent comparison arrived after an earlier failure. |
+
+The [workspace property command](../../.agents/skills/verify-workspace-properties/SKILL.md) used Vitest 5.1.2 and Node 26.10.0. The regular run passed 35 cases and skipped the opt-in SCIP case. The run with the isolated SCIP toolchain passed all 36 cases. The bounded model still enumerates 19,607 sequences. The fixtures use temporary, migrated SQLite databases. The disclosure tests control GitHub access responses, and the late-write test sets a competing pointer directly to isolate the writer guard. This covers a selected ordering of effects. Live GitHub App revocation and hosted onboarding through the normal application path remain separate acceptance checks.
+
+Each manifest passed validation against the [version 1 schema](../../.agents/skills/create-formal-verification/references/property.schema.json). To reproduce the input digest, hash the raw output of `git ls-tree -r <last_synchronized> -- <coverage.dependencies>` with SHA-256. Pass the dependency entries as literal paths. PROP-001 and PROP-002 each cover 201 tree entries. PROP-003 covers 185. The manifests contain the checked hashes. The evidence commit carries the same covered inputs forward.
 
 ## Hosted Narys #5 fixture
 

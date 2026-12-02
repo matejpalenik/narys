@@ -11,8 +11,8 @@ command: >-
   pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
   tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: a6fabde1974e54e9755f57f48a200d655d91ab43
-covered_inputs_digest: a44b13a9da826a05e92ad00ebf8c74fc1ff520c2e27d18e41959678217cc2eed
+last_synchronized: f685ec030d5968747f0afcd81e6832d768de6ae0
+covered_inputs_digest: a54df6eb206a9b7d9edd028ef3f4e7dca45d80021255f3783a3e6eb1d3ca00d2
 status: synchronized
 id: PROP-001
 property: >-
@@ -41,11 +41,13 @@ coverage:
     - BetterAuthWorkspaceAccessStore
     - SqliteWorkspaceReadAdapter.read
     - SqliteWorkspaceReadAdapter.readRepositoryAnalysis
+    - SqliteWorkspaceReadAdapter.withObservation
     - MergeComparisonViewSchema
   protected_state:
     - private source excerpts for starting maps and both comparison sides
     - session and current workspace access
     - sealed tracked file paths and their accepted commit
+    - managed first-map generations and their pinned evidence
   dependencies:
     - SPEC.md
     - REVIEW.md
@@ -55,6 +57,8 @@ coverage:
     - docs/approvals/managed-extraction-issue-11-baseline.md
     - docs/approvals/managed-extraction-issue-11-first-party-acceptance.md
     - docs/approvals/managed-extraction-issue-11-first-party-aaa422be9977.snapshot.patch
+    - docs/approvals/managed-extraction-issue-12-baseline.md
+    - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
     - docs/epics/v1-first-slice-program-design.md
     - docs/requirements
     - docs/verification/PROP-001-revision-bound-disclosure.md
@@ -88,3 +92,6 @@ bounds:
     One private repository and tracked branch, an accepted commit and a later head,
     a mismatched repository, no session, renewed repository denial or unavailability,
     and local role revocation after query authorization but before the SQLite snapshot.
+  - >-
+    One managed publication and supported observation, with the wrong commit,
+    unknown publication ID, repository access denial, and revocation before the SQLite snapshot.

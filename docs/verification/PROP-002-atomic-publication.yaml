@@ -11,8 +11,8 @@ command: >-
   pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
   tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: f685ec030d5968747f0afcd81e6832d768de6ae0
-covered_inputs_digest: a54df6eb206a9b7d9edd028ef3f4e7dca45d80021255f3783a3e6eb1d3ca00d2
+last_synchronized: 756a9ca5850c893cf733636f86e695c19d10d107
+covered_inputs_digest: 11d26cf265d20039af7b32c0e4c4d934cddf76814d46d7a0ebf12d9b547e4537
 status: synchronized
 id: PROP-002
 property: >-
@@ -78,6 +78,7 @@ coverage:
     - apps/narys/tests
     - apps/narys/playwright.config.ts
     - apps/narys/package.json
+    - apps/narys/vitest.config.ts
     - pnpm-lock.yaml
     - turbo.json
     - .github/workflows/verify.yml
@@ -100,3 +101,6 @@ bounds:
   - >-
     One managed first-map write with an interruption at extraction completion,
     successful retry and replay, a stale extraction fence and a stale workspace version.
+  - >-
+    Setup replay after a managed first map has published. One migration from schema 0011
+    retains saved session and turn receipts and requeues only the affected unstarted work.

@@ -44,6 +44,7 @@ coverage:
     - apps/narys/src
     - apps/narys/tests
     - apps/narys/package.json
+    - apps/narys/vitest.config.ts
     - pnpm-lock.yaml
     - .agents/skills/verify-workspace-properties/SKILL.md
 assumptions:
@@ -60,6 +61,6 @@ bounds:
     coarse interval.
   - One managed first-map lease presented with an existing workspace pointer.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: f685ec030d5968747f0afcd81e6832d768de6ae0
-covered_inputs_digest: dc02edbdee676b06e99d37f5718cd21f0bba9da654a741d310c692eb0e39f5ee
+last_synchronized: 756a9ca5850c893cf733636f86e695c19d10d107
+covered_inputs_digest: 41e8f4a5fe6d352084515725a897e2c4d573af79bc0b6f826570df1df8b3a1c1
 status: synchronized

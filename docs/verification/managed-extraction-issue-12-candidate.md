@@ -59,3 +59,29 @@ The saved artifact passed offline replay without adding a hosted turn. The verif
 | Hosted selection | `bfe0147efeb829a0504662bfb91b1e8eb86cd286560e2846c0118acbf554f444` |
 | Hosted fragment | `25e1fd47976394557d1c777a6c542526e18dfe9f9f90efc2d4607692db7f9c60` |
 | Local publication replay | Recorded in the review artifacts. The writer generates publication identifiers with `randomUUID()`. |
+
+## Independent repair candidate
+
+The checked source is `756a9ca5850c893cf733636f86e695c19d10d107` against base
+`ec255966244f09085823335bb1fbf799fa85cb96` and approved baseline `0ce4779a7d9c`.
+The property manifests include the Vitest configuration used to run their harnesses.
+
+| Property | Evidence on the repaired source |
+|---|---|
+| [PROP-001](PROP-001-revision-bound-disclosure.yaml) | A relationship exposed both excerpts at the accepted commit. A wrong target revision denied disclosure. A shared node returned its excerpt through its canonical scope and denied a read through the relationship's scope. |
+| [PROP-002](PROP-002-atomic-publication.yaml) | Setup replay after publication retained the original map and Files pin. A schema 0011 upgrade retained a started attempt's session and turn receipts and prevented a second execution under an obsolete compiler assignment. Unstarted affected index work requeued at the same pin. |
+| [PROP-003](PROP-003-contiguous-map-advancement.yaml) | The bounded model and SQLite checks preserved the current map across a gap and refused to replace an existing map with a first-map attempt. |
+
+Nine isolated checks passed before and after the deliberate change and detected it while
+present. The witnesses covered an incorrect revision, cached role after revocation, an
+unfenced or interrupted publication, replacement of an existing first-map pointer, SQLite
+and model gap handling, an incorrect relationship target revision, and setup reading only
+legacy publications. The manifests passed schema validation and matched 205 Git tree entries
+for PROP-001 and PROP-002 and 189 for PROP-003.
+
+The local candidate passed 33 unit and 85 integration tests with isolated SCIP enabled.
+Three Chromium scenarios passed against the built app. Storybook displayed both pinned
+relationship excerpts at 1280 and 390 CSS pixels. The saved Narys #5 artifact replayed into
+one partial SQLite map without new hosted work. A separate local preflight inventoried all 841
+entries at that pin and verified that the application scope includes the two proof files.
+Live hosted onboarding and live GitHub App access revocation remain acceptance checks.

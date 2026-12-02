@@ -267,6 +267,11 @@
     flex-wrap: wrap;
     padding: 8px 10px;
   }
+  .repository-onboarding .project-actions {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
   .repository-onboarding .project-identity .branch {
     display: flex;
   }
@@ -324,6 +329,7 @@
 @media (max-width: 730px) {
   .repository-first-map-coverage-panel {
     inset-inline-end: 12px;
+    width: min(390px, calc(100dvw - 24px));
   }
   .repository-first-map-stage {
     min-height: 300px;

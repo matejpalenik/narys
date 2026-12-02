@@ -53,16 +53,19 @@ export class OntologyEvidenceChecker {
     const target = this.uniqueAt(
       targetSpan,
       (node): node is ts.FunctionDeclaration | ts.MethodDeclaration =>
-        ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node),
+        (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)) &&
+        node.body !== undefined &&
+        this.coversThrough(targetSpan, node, node.body.getStart()),
     );
     if (!target || !target.body || !target.name) return undefined;
     const call = this.uniqueAt(
       callSpan,
       (node): node is ts.CallExpression =>
         ts.isCallExpression(node) &&
-        this.covers(referenceSpan, node.expression) &&
+        this.coversThrough(referenceSpan, node.expression, node.expression.end) &&
         node.expression.getText() === writtenReference &&
-        this.valueReceiver(node.expression, target) &&
+        this.coversInvocation(callSpan, node) &&
+        this.valueReceiver(node, target) &&
         this.checker.getResolvedSignature(node)?.declaration === target,
     );
     if (!call) return undefined;
@@ -100,12 +103,17 @@ export class OntologyEvidenceChecker {
     });
   }
 
-  private covers(span: CheckedSpan, node: ts.Node): boolean {
+  private coversInvocation(span: CheckedSpan, call: ts.CallExpression): boolean {
+    const opening = call.getChildren().find((node) => node.kind === ts.SyntaxKind.OpenParenToken);
+    return opening !== undefined && this.coversThrough(span, call, opening.end);
+  }
+
+  private coversThrough(span: CheckedSpan, node: ts.Node, end: number): boolean {
     const source = node.getSourceFile();
     return (
       source.fileName === resolve(virtualRoot, span.path) &&
       span.startByte <= Buffer.byteLength(source.text.slice(0, node.getStart(source))) &&
-      span.endByte >= Buffer.byteLength(source.text.slice(0, node.end))
+      span.endByte >= Buffer.byteLength(source.text.slice(0, end))
     );
   }
 
@@ -117,9 +125,10 @@ export class OntologyEvidenceChecker {
   }
 
   private valueReceiver(
-    expression: ts.Expression,
+    call: ts.CallExpression,
     target: ts.FunctionDeclaration | ts.MethodDeclaration,
   ): boolean {
+    const expression = call.expression;
     const reference = ts.isPropertyAccessExpression(expression)
       ? expression.expression
       : expression;
@@ -127,7 +136,15 @@ export class OntologyEvidenceChecker {
     const symbol = this.checker.getSymbolAtLocation(reference);
     if (!symbol) return false;
     if (!ts.isPropertyAccessExpression(expression)) {
-      return this.valueSymbol(symbol)?.valueDeclaration === target;
+      const callable = this.valueSymbol(symbol);
+      return (
+        callable?.valueDeclaration === target &&
+        !this.hasOtherSymbolUses(
+          callable,
+          target.name,
+          (use) => ts.isCallExpression(use.parent) && use.parent.expression === use,
+        )
+      );
     }
     if (!ts.isMethodDeclaration(target)) return false;
     const receiver = symbol.valueDeclaration;
@@ -144,10 +161,123 @@ export class OntologyEvidenceChecker {
       (receiver.parent.flags & ts.NodeFlags.Const) === 0
     )
       return false;
-    return (
-      this.valueSymbol(this.checker.getSymbolAtLocation(receiver.initializer.expression))
-        ?.valueDeclaration === target.parent
+    const owner = target.parent;
+    if (!ts.isClassDeclaration(owner) || !ts.isIdentifier(target.name)) return false;
+    const constructor = this.valueSymbol(
+      this.checker.getSymbolAtLocation(receiver.initializer.expression),
     );
+    if (constructor?.valueDeclaration !== owner) return false;
+
+    // A const binding keeps the reference stable. Other uses may mutate or escape the instance.
+    if (
+      this.containsRuntimeUse(
+        receiver.getSourceFile(),
+        (node) =>
+          ts.isIdentifier(node) &&
+          node !== receiver.name &&
+          node !== reference &&
+          this.checker.getSymbolAtLocation(node) === symbol,
+      )
+    )
+      return false;
+
+    return this.unchangedMethod(owner, constructor, receiver.initializer, target);
+  }
+
+  private unchangedMethod(
+    owner: ts.ClassDeclaration,
+    constructor: ts.Symbol,
+    allocation: ts.NewExpression,
+    target: ts.MethodDeclaration,
+  ): boolean {
+    if (owner.heritageClauses?.some((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword))
+      return false;
+    if (
+      [owner, ...owner.members].some(
+        (node) => ts.canHaveDecorators(node) && ts.getDecorators(node)?.length,
+      )
+    )
+      return false;
+    const initializer = owner.members.find(ts.isConstructorDeclaration);
+    if (
+      initializer?.body &&
+      this.containsRuntimeUse(
+        initializer.body,
+        (node) => ts.isReturnStatement(node) && node.expression !== undefined,
+      )
+    )
+      return false;
+    const key = target.name.getText();
+    if (
+      this.containsRuntimeUse(owner, (node) => {
+        if (node.kind !== ts.SyntaxKind.ThisKeyword) return false;
+        const access = node.parent;
+        return (
+          !ts.isPropertyAccessExpression(access) ||
+          access.expression !== node ||
+          access.name.text === '__proto__' ||
+          access.name.text === 'constructor' ||
+          access.name.text === key
+        );
+      })
+    )
+      return false;
+
+    // A class or a second instance that escapes can expose the prototype to mutation.
+    return !this.hasOtherSymbolUses(
+      constructor,
+      owner.name,
+      (use) => use === allocation.expression || this.callsOwnStaticMethod(use, owner),
+    );
+  }
+
+  private callsOwnStaticMethod(receiver: ts.Identifier, owner: ts.ClassDeclaration): boolean {
+    const access = receiver.parent;
+    if (
+      !ts.isPropertyAccessExpression(access) ||
+      access.expression !== receiver ||
+      !ts.isCallExpression(access.parent) ||
+      access.parent.expression !== access ||
+      receiver.getSourceFile() !== owner.getSourceFile() ||
+      receiver.pos < owner.pos ||
+      receiver.end > owner.end
+    )
+      return false;
+    const declaration = this.checker.getSymbolAtLocation(access.name)?.valueDeclaration;
+    return (
+      !!declaration &&
+      ts.isMethodDeclaration(declaration) &&
+      declaration.parent === owner &&
+      declaration.modifiers?.some((part) => part.kind === ts.SyntaxKind.StaticKeyword) === true
+    );
+  }
+
+  private hasOtherSymbolUses(
+    symbol: ts.Symbol,
+    declarationName: ts.Node | undefined,
+    allows: (use: ts.Identifier) => boolean,
+  ): boolean {
+    return this.program
+      .getSourceFiles()
+      .some((file) =>
+        this.containsRuntimeUse(
+          file,
+          (node) =>
+            ts.isIdentifier(node) &&
+            node !== declarationName &&
+            !ts.isImportSpecifier(node.parent) &&
+            this.valueSymbol(this.checker.getSymbolAtLocation(node)) === symbol &&
+            !allows(node),
+        ),
+      );
+  }
+
+  private containsRuntimeUse(node: ts.Node, match: (node: ts.Node) => boolean): boolean {
+    function visit(child: ts.Node): true | undefined {
+      if (ts.isTypeNode(child)) return undefined;
+      return match(child) ? true : ts.forEachChild(child, visit);
+    }
+    return visit(node) === true;
   }
 
   private valueSymbol(symbol: ts.Symbol | undefined): ts.Symbol | undefined {

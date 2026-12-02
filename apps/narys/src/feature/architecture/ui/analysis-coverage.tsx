@@ -26,7 +26,9 @@ export function AnalysisCoverage({ analysis }: { readonly analysis: RepositoryAn
   const map = analysis.firstMap;
   if (!map || (map.status !== 'partial' && map.status !== 'unavailable')) return null;
   const unavailable = map.status === 'unavailable';
-  const gaps = map.scopes.filter((scope) => scope.status !== 'checked');
+  const details = unavailable
+    ? map.scopes
+    : map.scopes.filter((scope) => scope.status !== 'checked');
   return (
     <Collapsible
       className="repository-first-map-coverage"
@@ -57,37 +59,41 @@ export function AnalysisCoverage({ analysis }: { readonly analysis: RepositoryAn
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {gaps.length === 0 ? (
+            {details.length === 0 ? (
               <p>No architecture findings passed verification.</p>
             ) : (
               <dl>
-                {gaps.map((scope) => (
+                {details.map((scope) => (
                   <div key={scope.id}>
                     <dt>{scope.label === '.' ? 'Repository root' : scope.label}</dt>
                     <dd>
                       <Badge variant="outline">
-                        {scope.status === 'unsupported'
-                          ? 'Unsupported language'
-                          : scope.status === 'failed'
-                            ? 'Failed'
-                            : scope.status === 'unresolved'
-                              ? 'Unresolved evidence'
-                              : 'Unexamined'}
+                        {scope.status === 'checked'
+                          ? 'No findings verified'
+                          : scope.status === 'unsupported'
+                            ? 'Unsupported language'
+                            : scope.status === 'failed'
+                              ? 'Failed'
+                              : scope.status === 'unresolved'
+                                ? 'Unresolved evidence'
+                                : 'Unexamined'}
                       </Badge>
                       <p>
-                        {scope.status === 'unsupported'
-                          ? 'Source is available in Files. This language is outside semantic coverage.'
-                          : scope.reason === 'source-bundle-limit'
-                            ? 'Only part of this source scope fit the current analysis budget.'
-                            : scope.reason === 'missing-build-context'
-                              ? 'Some links could not be resolved from the indexed project.'
-                              : scope.reason === 'scope-deadline'
-                                ? 'Architecture analysis did not finish in time.'
-                                : scope.status === 'failed'
-                                  ? `The ${scope.phase} phase did not complete successfully.`
-                                  : scope.status === 'unresolved'
-                                    ? 'Some proposed findings could not be established from the pinned source.'
-                                    : 'Source is available in Files. This scope could not be examined.'}
+                        {scope.status === 'checked'
+                          ? 'The checked source did not support an architecture finding.'
+                          : scope.status === 'unsupported'
+                            ? 'Source is available in Files. This language is outside semantic coverage.'
+                            : scope.reason === 'source-bundle-limit'
+                              ? 'Only part of this source scope fit the current analysis budget.'
+                              : scope.reason === 'missing-build-context'
+                                ? 'Some links could not be resolved from the indexed project.'
+                                : scope.reason === 'scope-deadline'
+                                  ? 'Architecture analysis did not finish in time.'
+                                  : scope.status === 'failed'
+                                    ? `The ${scope.phase} phase did not complete successfully.`
+                                    : scope.status === 'unresolved'
+                                      ? 'Some proposed findings could not be established from the pinned source.'
+                                      : 'Source is available in Files. This scope could not be examined.'}
                       </p>
                     </dd>
                   </div>

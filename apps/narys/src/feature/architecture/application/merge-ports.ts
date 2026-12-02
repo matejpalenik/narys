@@ -7,7 +7,7 @@ import type {
 } from '../domain/integration';
 import type { Observation, StartingMap } from '../domain/observations';
 import type { MergeComparisonView } from '../view-contract';
-import type { RepositoryDescriptor, RepositoryReadFile } from './repository-reader';
+import type { SourceCodeRepositoryDescriptor, RepositoryReadFile } from './repository-reader';
 
 /** A persisted scan working set. Signals newer than the watermark must remain outstanding. */
 export interface IntegrationScanLease {
@@ -53,7 +53,7 @@ export interface IntegrationAnalysisLease {
   readonly token: string;
   readonly attempt: number;
   readonly integration: TrackedIntegration;
-  readonly repository: RepositoryDescriptor;
+  readonly repository: SourceCodeRepositoryDescriptor;
   readonly path: string;
   readonly recheck?: RecordedIntegrationChecks;
   readonly enrichment?: IntegrationAttributionEnrichment;
@@ -99,7 +99,7 @@ export interface MergePublicationWriter {
 
 /** Supplies exact repository source and record assertions to the independent comparison checker. */
 export interface CheckIntegrationSource {
-  readonly repository: RepositoryDescriptor;
+  readonly repository: SourceCodeRepositoryDescriptor;
   readonly workspaceId: string;
   readonly selectedPath: string;
   readonly before: PinnedIntegrationSource;

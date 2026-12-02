@@ -42,19 +42,21 @@ function CodeMapBranch({ state, expanded, active, focused, onToggle, onLocate }:
 }
 
 /** Mirrors the canvas hierarchy and uses its expansion state. */
-export function ExpandableCodeMap({ states, repository, onOverview, sourceNavigation, onOpenSource, ...branch }: CodeMapProps & {
+export function ExpandableCodeMap({ states, repository, inventoryOnly = false, onOverview, sourceNavigation, onOpenSource, ...branch }: CodeMapProps & {
   readonly repository?: RepositoryIndex;
+  readonly inventoryOnly?: boolean;
   readonly onOverview?: () => void;
   readonly sourceNavigation?: InlineSourceNavigation;
   readonly onOpenSource?: (id: string) => void;
 }) {
   const [visible, setVisible] = useState(true);
   const [showFiles, setShowFiles] = useState(false);
+  const filesSelected = inventoryOnly ? Boolean(repository) : showFiles;
   const listId = useId();
   const list = useRef<HTMLDivElement>(null);
   const Icon = visible ? PanelLeftClose : PanelLeftOpen;
   useLayoutEffect(() => {
-    if (!sourceNavigation || !visible || showFiles || !list.current) return;
+    if (!sourceNavigation || !visible || filesSelected || !list.current) return;
     const scroll = list.current;
     const active = scroll.querySelector<HTMLElement>('[aria-current="location"]');
     if (!active) return;
@@ -62,23 +64,25 @@ export function ExpandableCodeMap({ states, repository, onOverview, sourceNaviga
     const row = active.getBoundingClientRect();
     if (row.top < container.top) scroll.scrollTop += row.top - container.top;
     else if (row.bottom > container.bottom) scroll.scrollTop += row.bottom - container.bottom;
-  }, [sourceNavigation, visible, showFiles, branch.active, branch.expanded]);
+  }, [sourceNavigation, visible, filesSelected, branch.active, branch.expanded]);
   return <nav className="expandable-code-map" aria-label="Code map" data-open={visible || undefined}>
     <Button variant="ghost" className="code-map-heading" aria-controls={listId} aria-expanded={visible}
       aria-label={visible ? "Hide code map" : "Show code map"} onClick={() => setVisible(open => !open)}>
       <Icon size={16} aria-hidden="true" />
       <span>Code map</span>
     </Button>
-    {visible && repository && <div className="repository-code-map-modes" role="group" aria-label="Code map view">
-      <Button type="button" variant="ghost" size="sm" aria-pressed={!showFiles} onClick={() => setShowFiles(false)}>Components</Button>
-      <Button type="button" variant="ghost" size="sm" aria-pressed={showFiles} onClick={() => setShowFiles(true)}>Files</Button>
+    {visible && (repository || inventoryOnly) && <div className="repository-code-map-modes" role="group" aria-label="Code map view">
+      <Button type="button" variant="ghost" size="sm" aria-pressed={!inventoryOnly && !filesSelected}
+        disabled={inventoryOnly} onClick={() => setShowFiles(false)}>Components</Button>
+      <Button type="button" variant="ghost" size="sm" aria-pressed={filesSelected}
+        disabled={!repository} onClick={() => setShowFiles(true)}>Files</Button>
     </div>}
     {visible && onOverview && <Button type="button" variant="ghost" size="sm" className="repository-overview"
       onClick={() => { setShowFiles(false); onOverview(); }}>Return to overview</Button>}
-    {visible && !showFiles && sourceNavigation && onOpenSource &&
+    {visible && !filesSelected && sourceNavigation && onOpenSource &&
       <CodeSourceSearch entries={sourceNavigation.search} label={sourceNavigation.searchLabel} onOpen={onOpenSource} />}
     <div id={listId} ref={list} className="code-map-scroll" hidden={!visible}>
-      {showFiles && repository ? <RepositoryFileIndex index={repository} active={branch.active}
+      {filesSelected && repository ? <RepositoryFileIndex index={repository} active={branch.active}
         locateFile={sourceNavigation && onOpenSource ? {
           target: sourceNavigation.fileTarget ?? "file",
           canLocate: path => sourceNavigation.fileIds.has(path),
@@ -89,7 +93,7 @@ export function ExpandableCodeMap({ states, repository, onOverview, sourceNaviga
               onOpenSource(id);
             }
           },
-        } : undefined} /> : <ul className="code-map-root">
+        } : undefined} /> : !inventoryOnly && <ul className="code-map-root">
         {states.map(state => <CodeMapBranch key={state.id} state={state} {...branch} />)}
       </ul>}
     </div>

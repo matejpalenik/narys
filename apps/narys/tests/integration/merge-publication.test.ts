@@ -12,7 +12,7 @@ import type {
   ReadIntegrationAt,
 } from '../../src/feature/architecture/application/merge-ports';
 import type {
-  RepositoryDescriptor,
+  SourceCodeRepositoryDescriptor,
   RepositoryReadFile,
 } from '../../src/feature/architecture/application/repository-reader';
 import type { AccessGrant } from '../../src/feature/architecture/application/workspace-access';
@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 interface SetupWorkspace {
-  readonly repository: RepositoryDescriptor;
+  readonly repository: SourceCodeRepositoryDescriptor;
   readonly path: string;
   readonly revision: string;
 }

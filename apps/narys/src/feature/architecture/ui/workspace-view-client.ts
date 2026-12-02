@@ -10,6 +10,8 @@ const setupResult = z.object({
     'queued',
     'already-configured',
     'invalid-path',
+    'invalid-branch',
+    'configuration-conflict',
     'temporarily-unavailable',
     'denied',
   ]),
@@ -86,10 +88,22 @@ export class WorkspaceViewClient {
 
   /** Asks the server to configure the selected file or folder. */
   static async setup(workspaceId: string, path: string) {
+    return WorkspaceViewClient.submitSetup(workspaceId, { path });
+  }
+
+  /** Accepts the configured branch and starts repository analysis at its exact tip. */
+  static async setupRepository(workspaceId: string, branch: string) {
+    return WorkspaceViewClient.submitSetup(workspaceId, { branch });
+  }
+
+  private static async submitSetup(
+    workspaceId: string,
+    input: { path: string } | { branch: string },
+  ) {
     const response = await fetch('/api/workspaces/' + encodeURIComponent(workspaceId) + '/setup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path }),
+      body: JSON.stringify(input),
       cache: 'no-store',
     });
     const raw: unknown = await response.json();

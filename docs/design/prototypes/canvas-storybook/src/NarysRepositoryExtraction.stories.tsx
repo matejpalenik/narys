@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
 import { patternCanvas, type PatternFragment, type PatternNode, type PatternRelationship } from "./pattern-graph";
+import { RepositoryOnboardingPreview } from "./RepositoryOnboardingPreview";
 import snapshot from "./narys-repository-canvas.json";
 import "./zipline-workflow-relationships.css";
 
@@ -38,3 +39,20 @@ const meta = {
 
 export default meta;
 export const FullRepository: StoryObj<typeof meta> = { name: "Full repository" };
+
+const onboarding = { snapshot: sourceSnapshot, branch: "main", repositoryIndex };
+
+export const RepositoryOnboarding: StoryObj<typeof meta> = {
+  name: "Repository onboarding",
+  render: () => <RepositoryOnboardingPreview {...onboarding} initialPhase="confirm" />,
+};
+
+export const IndexingRepository: StoryObj<typeof meta> = {
+  name: "Indexing repository",
+  render: () => <RepositoryOnboardingPreview {...onboarding} initialPhase="indexing" />,
+};
+
+export const ReturnToPinnedFiles: StoryObj<typeof meta> = {
+  name: "Return to pinned Files",
+  render: () => <RepositoryOnboardingPreview {...onboarding} initialPhase="files" />,
+};

@@ -5,9 +5,10 @@ import { RepositoryPath } from '../../domain/identity';
 import type { GitHubUserAccess, RepositoryAccessResult } from '../../application/workspace-access';
 import type {
   ReadRepositoryAt,
-  RepositoryDescriptor,
+  SourceCodeRepositoryDescriptor,
   RepositoryReadFile,
   RepositoryReader,
+  RepositoryBranchSource,
   ResolveRepositoryArea,
 } from '../../application/repository-reader';
 
@@ -73,15 +74,41 @@ export interface GitHubRepositoryReaderOptions {
 }
 
 /** Reads a bounded set of text source files only from the exact selected Git commit. */
-export class GitHubRepositoryReader implements RepositoryReader {
+export class GitHubRepositoryReader implements RepositoryReader, RepositoryBranchSource {
   private readonly fetcher: typeof fetch;
 
   constructor(private readonly options: GitHubRepositoryReaderOptions) {
     this.fetcher = options.fetcher ?? fetch;
   }
 
+  /** Pins a branch under the caller's access without interpreting it as a commit or tag. */
+  async resolveBranch(input: Parameters<RepositoryBranchSource['resolveBranch']>[0]) {
+    const token = await this.requireToken();
+    const base = repositoryUrl(input.repositoryId);
+    const metadata = await this.getJson(base, token, input.signal, repositoryMetadataSchema);
+    const ref = await this.getJson(
+      `${base}/git/ref/heads/${input.branch.split('/').map(encodeURIComponent).join('/')}`,
+      token,
+      input.signal,
+      z.object({
+        ref: z.string(),
+        object: z.object({ type: z.literal('commit'), sha: z.string().regex(/^[a-f0-9]{40}$/i) }),
+      }),
+    );
+    if (
+      ref.ref !== `refs/heads/${input.branch}` ||
+      metadata.full_name.toLowerCase() !== input.repositoryId
+    )
+      throw new Error('The exact repository branch could not be pinned.');
+    const [owner = '', name = ''] = metadata.full_name.split('/');
+    return {
+      repository: { id: metadata.full_name.toLowerCase(), owner, name, url: metadata.html_url },
+      revision: ref.object.sha.toLowerCase(),
+    };
+  }
+
   async resolveArea(input: ResolveRepositoryArea): Promise<{
-    readonly repository: RepositoryDescriptor;
+    readonly repository: SourceCodeRepositoryDescriptor;
     readonly revision: string;
     readonly files: readonly RepositoryReadFile[];
   }> {

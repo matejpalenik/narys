@@ -62,6 +62,13 @@ const canvasContextSchema = z.object({ ...comparisonContext, commit: revisionSch
 /** Selects the current map, one comparison side, or a claim at an exact revision. */
 export const WorkspaceQuerySchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('summary') }),
+  z.object({
+    kind: z.literal('files'),
+    commit: revisionSchema,
+    parent: z.uuid().optional(),
+    cursor: z.uuid().optional(),
+    search: z.string().max(240).optional(),
+  }),
   z.object({ kind: z.literal('canvas'), context: canvasContextSchema, scopeId: identifierSchema }),
   z.object({
     kind: z.literal('observation'),
@@ -200,8 +207,53 @@ export const WorkspaceProgressSchema = z.object({
 });
 export type WorkspaceProgress = z.infer<typeof WorkspaceProgressSchema>;
 
+/** Reports the repository revision and separate inventory and index progress. */
+export const RepositoryAnalysisViewSchema = z.object({
+  branch: z.string(),
+  commit: revisionSchema,
+  sourceUrl: githubUrl,
+  filesReady: z.boolean(),
+  status: z.enum(['queued', 'running', 'checked', 'failed']),
+  coverage: z
+    .array(
+      z.object({
+        project: z.string(),
+        status: z.string(),
+        reason: z.string().nullable(),
+      }),
+    )
+    .readonly(),
+});
+
+/** Exposes the stored coverage statuses through the sanctioned server schema. */
+export function repositoryCoverageStatusSchema<T extends Readonly<Record<string, string>>>(
+  statuses: T,
+) {
+  return z.enum(statuses);
+}
+
+export type RepositoryAnalysisView = z.infer<typeof RepositoryAnalysisViewSchema>;
+
+/** One authorized directory page bound to a verified inventory. */
+export const RepositoryFilesPageSchema = z.object({
+  entries: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        path: z.string(),
+        sourcePath: z.string().regex(/^(?:[a-zA-Z0-9._~!'()*\/-]|%[0-9A-F]{2})+$/),
+        mode: z.enum(['040000', '100644', '100755', '120000', '160000']),
+      }),
+    )
+    .readonly(),
+  nextCursor: z.uuid().nullable(),
+});
+export type RepositoryFilesPage = z.infer<typeof RepositoryFilesPageSchema>;
+
 const readResultSchema = z.object({
   map: WorkspaceMapViewSchema,
+  repositoryAnalysis: RepositoryAnalysisViewSchema.optional(),
+  files: RepositoryFilesPageSchema.optional(),
   observation: z
     .union([ObservationViewSchema, z.object({ kind: z.literal('unavailable') })])
     .optional(),

@@ -14,6 +14,7 @@ const workspaceRowSchema = z.object({
   repositoryName: z.string(),
   repositoryUrl: z.url(),
   selectedPath: z.string(),
+  trackedBranch: z.string().nullable().optional(),
   initialRevision: z.string(),
   currentRevision: z.string().nullable(),
   configuredBy: z.string(),
@@ -105,6 +106,7 @@ export class WorkspacePersistenceMapperSqlite {
       repositoryName: persisted.repositoryName,
       repositoryUrl: persisted.repositoryUrl,
       path: persisted.selectedPath,
+      ...(persisted.trackedBranch ? { trackedBranch: persisted.trackedBranch } : {}),
       initialRevision: persisted.initialRevision,
       configuredBy: persisted.configuredBy,
     };

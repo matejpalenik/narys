@@ -1,7 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { z } from 'zod';
 import { expect, it } from 'vitest';
 import { SqliteDatabase } from '../../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
 import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/migrations/migrate-sqlite';
@@ -39,3 +41,91 @@ it('accepts only a database at the checked-in migration version', () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+it.each([5, 6, 7])(
+  'retains the pin and distinct percent paths when upgrading from migration %i',
+  (previousMigration) => {
+    const directory = mkdtempSync(join(tmpdir(), 'narys-inventory-upgrade-'));
+    const path = join(directory, 'narys.sqlite');
+    const migrations = join(directory, 'migrations');
+    try {
+      cpSync(
+        new URL(
+          '../../src/feature/architecture/infrastructure/migrations/sqlite/',
+          import.meta.url,
+        ),
+        migrations,
+        { recursive: true },
+      );
+      const journalPath = join(migrations, 'meta', '_journal.json');
+      const journal = z
+        .object({ entries: z.array(z.object({ idx: z.number() }).passthrough()) })
+        .passthrough()
+        .parse(JSON.parse(readFileSync(journalPath, 'utf8')));
+      writeFileSync(
+        journalPath,
+        JSON.stringify({
+          ...journal,
+          entries: journal.entries.filter(({ idx }) => idx <= previousMigration),
+        }),
+      );
+      const previous = SqliteDatabase.openForMigration(path);
+      try {
+        migrate(previous.db, { migrationsFolder: migrations });
+        previous.db.run(sql`
+        INSERT INTO architecture_workspace
+          (id, repository_id, repository_owner, repository_name, repository_url, selected_path,
+           tracked_branch, initial_revision, configured_by, created_at)
+        VALUES ('workspace', 'demo/project', 'demo', 'project', 'https://github.com/demo/project',
+          '.', 'main', ${'a'.repeat(40)}, 'owner', 1)
+      `);
+        previous.db.run(sql`
+        INSERT INTO repository_analysis_run
+          (id, workspace_id, "commit", status, phase, next_attempt_at, inventory_digest, coverage)
+        VALUES ('run', 'workspace', ${'a'.repeat(40)}, 'checked', 'index', 1, ${'b'.repeat(64)}, '[]')
+      `);
+        if (previousMigration >= 6) {
+          previous.db.run(sql`UPDATE repository_analysis_run SET index_digest = ${'f'.repeat(64)}`);
+        }
+        const percent = previousMigration === 5 ? '%' : '%25';
+        const literalPercent = previousMigration === 5 ? '%25' : '%2525';
+        previous.db.run(sql`
+        INSERT INTO repository_inventory_entry (id, run_id, path, parent, mode, object_id)
+        VALUES ('dir', 'run', ${percent}, '', '040000', ${'c'.repeat(40)}),
+          ('child', 'run', ${`${percent}/source.ts`}, ${percent}, '100644', ${'d'.repeat(40)}),
+          ('file', 'run', ${literalPercent}, '', '100644', ${'e'.repeat(40)})
+      `);
+      } finally {
+        previous.close();
+      }
+
+      SqliteMigrations.apply(path);
+      const current = SqliteDatabase.open(path);
+      try {
+        expect(
+          current.db.all(sql`SELECT id, path, parent FROM repository_inventory_entry ORDER BY id`),
+        ).toEqual([
+          { id: 'child', path: '%25/source.ts', parent: '%25' },
+          { id: 'dir', path: '%25', parent: '' },
+          { id: 'file', path: '%2525', parent: '' },
+        ]);
+        expect(
+          current.db
+            .get(sql`SELECT "commit", phase, status, inventory_digest, coverage, index_digest
+        FROM repository_analysis_run WHERE id = 'run'`),
+        ).toEqual({
+          commit: 'a'.repeat(40),
+          phase: 'index',
+          status: 'queued',
+          inventory_digest: 'b'.repeat(64),
+          coverage: null,
+          index_digest: null,
+        });
+      } finally {
+        current.close();
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  },
+);

@@ -1,8 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { ArtifactDigest } from '../../../application/repository-analysis';
 import type { RecordedIntegrationChecks } from '../../../application/merge-ports';
 import type { GitHubSignal, TrackedIntegration } from '../../../domain/integration';
 import type { MergeComparisonView } from '../../../view-contract';
+import type {
+  AnalysisPhase,
+  AnalysisScopeStatus,
+  ProjectIndexCoverage,
+  TrackedRepositoryEntry,
+} from '../../../domain/repository-analysis';
 import type { StartingMap } from '../../../domain/observations';
 
 /** One configured repository area and the current complete map revision. */
@@ -13,6 +20,7 @@ export const architectureWorkspace = sqliteTable('architecture_workspace', {
   repositoryName: text('repository_name').notNull(),
   repositoryUrl: text('repository_url').notNull(),
   selectedPath: text('selected_path').notNull(),
+  trackedBranch: text('tracked_branch'),
   initialRevision: text('initial_revision').notNull(),
   currentRevision: text('current_revision'),
   configuredBy: text('configured_by').notNull(),
@@ -46,6 +54,57 @@ export const analysisJob = sqliteTable(
   (table) => [
     uniqueIndex('analysis_job_workspace_unique').on(table.workspaceId),
     index('analysis_job_due_idx').on(table.status, table.nextAttemptAt, table.leaseExpiresAt),
+  ],
+);
+
+/** One durable onboarding run for the accepted workspace and revision. */
+export const repositoryAnalysisRun = sqliteTable(
+  'repository_analysis_run',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => randomUUID()),
+    workspaceId: text('workspace_id')
+      .notNull()
+      .unique()
+      .references(() => architectureWorkspace.id, { onDelete: 'cascade' }),
+    commit: text('commit').notNull(),
+    status: text('status').$type<AnalysisScopeStatus>().notNull(),
+    phase: text('phase').$type<AnalysisPhase>().notNull(),
+    nextAttemptAt: integer('next_attempt_at').notNull(),
+    leaseToken: text('lease_token'),
+    leaseExpiresAt: integer('lease_expires_at'),
+    inventoryDigest: text('inventory_digest').$type<ArtifactDigest>(),
+    indexDigest: text('index_digest').$type<ArtifactDigest>(),
+    coverage: text('coverage', { mode: 'json' }).$type<readonly ProjectIndexCoverage[]>(),
+  },
+  (table) => [
+    index('repository_analysis_due_idx').on(
+      table.status,
+      table.nextAttemptAt,
+      table.leaseExpiresAt,
+    ),
+  ],
+);
+
+/** A file, tree, link, or submodule from an exact tracked Git inventory. */
+export const repositoryInventoryEntry = sqliteTable(
+  'repository_inventory_entry',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => randomUUID()),
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryAnalysisRun.id, { onDelete: 'cascade' }),
+    path: text('path').notNull(),
+    parent: text('parent').notNull(),
+    mode: text('mode').$type<TrackedRepositoryEntry['mode']>().notNull(),
+    objectId: text('object_id').notNull(),
+  },
+  (table) => [
+    uniqueIndex('repository_inventory_path_unique').on(table.runId, table.path),
+    index('repository_inventory_parent_idx').on(table.runId, table.parent, table.path),
   ],
 );
 

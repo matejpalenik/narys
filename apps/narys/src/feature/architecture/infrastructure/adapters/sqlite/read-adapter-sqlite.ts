@@ -6,9 +6,13 @@ import type {
 } from '../../../application/workspace-ports';
 import {
   MergeComparisonViewSchema,
+  RepositoryAnalysisViewSchema,
+  repositoryCoverageStatusSchema,
   type WorkspaceQuery,
   type WorkspaceReadResult,
 } from '../../../view-contract';
+import { AnalysisPhase, AnalysisScopeStatus } from '../../../domain/repository-analysis';
+import { GitTreePath } from '../../../domain/git-tree-path';
 import { RepositoryPath } from '../../../domain/identity';
 import type { StartingMap } from '../../../domain/observations';
 import {
@@ -18,6 +22,8 @@ import {
   mergeIntegration,
   mergeScan,
   workspaceGrant,
+  repositoryAnalysisRun,
+  repositoryInventoryEntry,
 } from './schema-sqlite';
 import type { NarysDatabase } from './database-sqlite';
 import { session } from '../../access/schema-auth-sqlite';
@@ -109,14 +115,104 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
         )
         .get();
       if (localGrant?.role !== access.role) return undefined;
+      if (workspace.trackedBranch !== null) {
+        return this.readRepositoryAnalysis(transaction, workspace, workspace.trackedBranch, query);
+      }
+      if (query.kind === 'files') return undefined;
       return this.readProjection(transaction, workspace, query);
     });
+  }
+
+  private readRepositoryAnalysis(
+    snapshot: Pick<NarysDatabase, 'select'>,
+    workspace: typeof architectureWorkspace.$inferSelect,
+    branch: string,
+    query: WorkspaceQuery,
+  ): WorkspaceReadResult | undefined {
+    if (query.kind !== 'summary' && query.kind !== 'files') return undefined;
+    if (query.kind === 'files' && query.commit !== workspace.initialRevision) return undefined;
+    const run = snapshot
+      .select()
+      .from(repositoryAnalysisRun)
+      .where(
+        and(
+          eq(repositoryAnalysisRun.workspaceId, workspace.id),
+          eq(repositoryAnalysisRun.commit, workspace.initialRevision),
+        ),
+      )
+      .get();
+    if (run === undefined) return undefined;
+    const filesReady = run.phase === AnalysisPhase.Index && run.inventoryDigest !== null;
+    const coverageStatus = repositoryCoverageStatusSchema(AnalysisScopeStatus);
+    const result: WorkspaceReadResult = {
+      map: { status: 'unavailable' },
+      repositoryAnalysis: {
+        branch,
+        commit: run.commit,
+        sourceUrl: workspace.repositoryUrl,
+        filesReady,
+        status: RepositoryAnalysisViewSchema.shape.status.parse(run.status),
+        coverage: (run.coverage ?? []).map(({ project, status, reason }) => ({
+          project,
+          status: coverageStatus.parse(status),
+          reason,
+        })),
+      },
+    };
+    if (query.kind !== 'files' || !filesReady) return result;
+    const resolveLocation = (id: string) =>
+      snapshot
+        .select({ path: repositoryInventoryEntry.path, mode: repositoryInventoryEntry.mode })
+        .from(repositoryInventoryEntry)
+        .where(and(eq(repositoryInventoryEntry.runId, run.id), eq(repositoryInventoryEntry.id, id)))
+        .get();
+    const parent = query.parent === undefined ? undefined : resolveLocation(query.parent);
+    const cursor = query.cursor === undefined ? undefined : resolveLocation(query.cursor);
+    if (
+      (query.parent !== undefined && parent?.mode !== '040000') ||
+      (query.cursor !== undefined && cursor === undefined)
+    )
+      return undefined;
+    const pageSize = 100;
+    const entries = snapshot
+      .select({
+        id: repositoryInventoryEntry.id,
+        path: repositoryInventoryEntry.path,
+        mode: repositoryInventoryEntry.mode,
+      })
+      .from(repositoryInventoryEntry)
+      .where(
+        and(
+          eq(repositoryInventoryEntry.runId, run.id),
+          query.search
+            ? and(
+                ne(repositoryInventoryEntry.mode, '040000'),
+                sql`instr(lower(${repositoryInventoryEntry.path}), lower(${GitTreePath.searchText(query.search)})) > 0`,
+              )
+            : eq(repositoryInventoryEntry.parent, parent?.path ?? ''),
+          cursor === undefined ? undefined : gt(repositoryInventoryEntry.path, cursor.path),
+        ),
+      )
+      .orderBy(repositoryInventoryEntry.path)
+      .limit(pageSize + 1)
+      .all();
+    return {
+      ...result,
+      files: {
+        entries: entries.slice(0, pageSize).map((entry) => ({
+          ...entry,
+          path: GitTreePath.display(entry.path),
+          sourcePath: GitTreePath.forSourceUrl(entry.path),
+        })),
+        nextCursor: entries.length > pageSize ? (entries[pageSize - 1]?.id ?? null) : null,
+      },
+    };
   }
 
   private readProjection(
     snapshot: Pick<NarysDatabase, 'select'>,
     workspace: typeof architectureWorkspace.$inferSelect,
-    query: WorkspaceQuery,
+    query: Exclude<WorkspaceQuery, { kind: 'files' }>,
   ): WorkspaceReadResult {
     const workspaceId = workspace.id;
     const readRevision = (commit: string) => {

@@ -6,6 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const setupBodySchema = z.object({ path: z.string().min(1).max(240) }).strict();
+const branchSetupSchema = z.object({ branch: z.string().min(1).max(255) }).strict();
 const maximumBodyBytes = 4_096;
 
 /** Queues one private workspace setup after same-origin and maintainer authorization. */
@@ -36,14 +37,16 @@ export async function POST(
   } catch {
     return privateJson({ kind: 'invalid-path' }, 400);
   }
-  const body = setupBodySchema.safeParse(raw);
-  if (!body.success) return privateJson({ kind: 'invalid-path' }, 400);
+  const branch = services.environment.NARYS_REPOSITORY_BRANCH;
+  const body = (branch === undefined ? setupBodySchema : branchSetupSchema).safeParse(raw);
+  if (!body.success)
+    return privateJson({ kind: branch === undefined ? 'invalid-path' : 'invalid-branch' }, 400);
 
   const result = await services.commands.configure({
     sessionId: services.session?.sessionId ?? null,
     workspaceId,
     repositoryId: services.repositoryId,
-    path: body.data.path,
+    ...body.data,
     signal: request.signal,
   });
   return privateJson(result);

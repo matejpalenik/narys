@@ -5,6 +5,7 @@ import {
   type IntegrationSourceComparison,
 } from './integration';
 import { CommitSha, RepositoryPath } from './identity';
+import { TrackedBranch } from './repository-analysis';
 import {
   ObservationStatus,
   type ArchitectureElement,
@@ -27,6 +28,7 @@ export interface ConfigureWorkspaceState {
   readonly repositoryName: string;
   readonly repositoryUrl: string;
   readonly path: string;
+  readonly trackedBranch?: string;
   readonly initialRevision: string;
   readonly configuredBy: string;
 }
@@ -51,7 +53,12 @@ export class ArchitectureWorkspace {
 
   /** Creates the aggregate from checked repository and path identities. */
   static configure(input: ConfigureWorkspaceState): ArchitectureWorkspace | undefined {
-    const path = RepositoryPath.decode(input.path);
+    const path =
+      input.trackedBranch === undefined
+        ? RepositoryPath.decode(input.path)?.value
+        : input.path === '.' && TrackedBranch.decode(input.trackedBranch) !== undefined
+          ? input.path
+          : undefined;
     const revision = CommitSha.decode(input.initialRevision);
     const validRepository =
       isNonEmpty(input.id) &&
@@ -63,7 +70,7 @@ export class ArchitectureWorkspace {
       isNonEmpty(input.configuredBy);
     if (!validRepository || path === undefined || revision === undefined) return undefined;
     return new ArchitectureWorkspace(
-      { ...input, path: path.value, initialRevision: revision.value },
+      { ...input, path, initialRevision: revision.value },
       undefined,
     );
   }

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Environment } from '../../src/config/environment';
+import { WorkerEnvironmentParser } from '../../src/config/worker-environment';
 import { StarterSettings } from '../fixtures/starter-settings';
 
 describe('Narys runtime settings', () => {
@@ -38,5 +39,28 @@ describe('Narys runtime settings', () => {
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
+  });
+});
+
+it('starts the pinned repository worker with blank optional model and SCIP settings', () => {
+  expect(
+    WorkerEnvironmentParser.parse({
+      DATABASE_PATH: 'fixture.sqlite',
+      NARYS_WORKSPACE_ID: 'workspace',
+      NARYS_REPOSITORY_ID: 'example/private',
+      NARYS_REPOSITORY_BRANCH: 'release/v1',
+      GITHUB_APP_ID: '123',
+      GITHUB_INSTALLATION_ID: '456',
+      GITHUB_APP_PRIVATE_KEY: 'test-key',
+      NARYS_MODEL_PROVIDER: '',
+      NARYS_MODEL_NAME: '',
+      OPENAI_API_KEY: '',
+      NARYS_SCIP_NODE: '',
+      NARYS_SCIP_TOOL_DIRECTORY: '',
+    }),
+  ).toMatchObject({
+    NARYS_REPOSITORY_BRANCH: 'release/v1',
+    NARYS_MODEL_PROVIDER: undefined,
+    NARYS_SCIP_NODE: undefined,
   });
 });

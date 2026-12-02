@@ -9,7 +9,12 @@ import { WorkspaceFixture } from './workspace-fixture';
 const origin = new URL(process.argv[2] ?? 'http://127.0.0.1:4318');
 const directory = mkdtempSync(join(tmpdir(), 'narys-browser-test-'));
 const databasePath = join(directory, 'auth.sqlite');
-const fixture = new WorkspaceFixture({ origin, directory, databasePath });
+const fixture = new WorkspaceFixture({
+  origin,
+  directory,
+  databasePath,
+  repositoryOnboarding: process.argv.includes('--repository-onboarding'),
+});
 
 try {
   SqliteMigrations.apply(databasePath);

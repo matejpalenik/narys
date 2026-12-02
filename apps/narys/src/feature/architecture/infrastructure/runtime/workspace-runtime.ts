@@ -87,7 +87,14 @@ export async function createWorkspaceRequestServices(
     repository,
     workspaceId: environment.NARYS_WORKSPACE_ID,
     repositoryId: environment.NARYS_REPOSITORY_ID?.toLowerCase(),
-    commands: new WorkspaceCommands({ access, workspaces, publicationWriter: writer, repository }),
+    commands: new WorkspaceCommands({
+      access,
+      workspaces,
+      publicationWriter: writer,
+      repository,
+      branchSource: repository,
+      configuredBranch: environment.NARYS_REPOSITORY_BRANCH,
+    }),
     queries: new WorkspaceQueries({
       access,
       readPort: new SqliteWorkspaceReadAdapter(database.db),

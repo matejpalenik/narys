@@ -5,6 +5,13 @@ import { writeFileSync, rmSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
+import {
+  RepositoryAnalysis,
+  type ArtifactDigest,
+} from '../../src/feature/architecture/application/repository-analysis';
+import { AnalysisScopeStatus } from '../../src/feature/architecture/domain/repository-analysis';
+import { SqliteRepositoryAnalysisStore } from '../../src/feature/architecture/infrastructure/stores/repository-analysis-store-sqlite';
+import { FLASK_JSON_REVISION } from '../fixtures/flask-json-area';
 import { WorkspaceMergeFixture } from './workspace-merge-fixture';
 import { StarterSettings } from '../fixtures/starter-settings';
 import { SqliteDatabase } from '../../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
@@ -20,12 +27,15 @@ interface WorkspaceFixtureOptions {
   readonly origin: URL;
   readonly directory: string;
   readonly databasePath: string;
+  readonly repositoryOnboarding?: boolean;
 }
 
 /** Exercises real Better Auth callbacks and the standalone worker against isolated test data. */
 export class WorkspaceFixture {
   readonly controlOrigin: string;
   readonly webEnvironment: NodeJS.ProcessEnv;
+
+  private pausedIndex?: { readonly release: () => void; readonly finished: Promise<void> };
 
   private readonly server = createServer((request, response) => {
     void this.route(request, response).catch((error: unknown) => {
@@ -41,6 +51,7 @@ export class WorkspaceFixture {
       ...StarterSettings.create(options.databasePath, options.origin.origin),
       NARYS_WORKSPACE_ID: workspaceId,
       NARYS_REPOSITORY_ID: 'pallets/flask',
+      NARYS_REPOSITORY_BRANCH: options.repositoryOnboarding === true ? 'main' : '',
       NARYS_BOOTSTRAP_GITHUB_IDS: '401,404',
       NARYS_TEST_FIXTURE_DIRECTORY: options.directory,
     };
@@ -56,6 +67,7 @@ export class WorkspaceFixture {
 
   /** Releases the local control listener. */
   close(): void {
+    this.pausedIndex?.release();
     this.server.close();
   }
 
@@ -75,7 +87,19 @@ export class WorkspaceFixture {
       return;
     }
     const merges = new WorkspaceMergeFixture(workspaceId, this.options.databasePath);
-    if (path === '/process') await this.processJob();
+    if (path === '/repository/advance' && this.options.repositoryOnboarding)
+      writeFileSync(join(this.options.directory, 'advanced-branch'), '');
+    else if (this.options.repositoryOnboarding && path === '/stage-inventory')
+      await this.stageInventory();
+    else if (this.options.repositoryOnboarding && path === '/process' && this.pausedIndex) {
+      this.pausedIndex.release();
+      await this.pausedIndex.finished;
+    } else if (
+      this.options.repositoryOnboarding &&
+      (path === '/process' || path === '/fail-inventory')
+    )
+      await this.processInventory(path === '/fail-inventory');
+    else if (path === '/process') await this.processJob();
     else if (path === '/merges/queue') merges.queue();
     else if (path === '/merges/queue-unattributed') merges.queue('branch');
     else if (path === '/merges/queue-unrelated') merges.queueUnrelated();
@@ -189,6 +213,85 @@ export class WorkspaceFixture {
       } finally {
         database.close();
       }
+    }
+  }
+
+  private async stageInventory(): Promise<void> {
+    const started = Promise.withResolvers<void>();
+    const gate = Promise.withResolvers<void>();
+    const finished = this.processInventory(false, () => {
+      started.resolve();
+      return gate.promise;
+    });
+    this.pausedIndex = { release: gate.resolve, finished };
+    await Promise.race([started.promise, finished]);
+  }
+
+  private async processInventory(
+    interrupt: boolean,
+    pauseIndex?: () => Promise<void>,
+  ): Promise<void> {
+    const database = SqliteDatabase.open(this.options.databasePath);
+    try {
+      const run = new RepositoryAnalysis({
+        store: new SqliteRepositoryAnalysisStore(database.db),
+        source: {
+          inventory: ({ source }) => {
+            if (interrupt) throw new Error('Fixture inventory interruption.');
+            if (source.commit !== FLASK_JSON_REVISION)
+              throw new Error('Expected the accepted commit.');
+            return Promise.resolve('9'.repeat(64) as ArtifactDigest);
+          },
+          readInventory: () =>
+            Promise.resolve([
+              { path: 'apps', mode: '040000', objectId: '1'.repeat(40) },
+              { path: 'apps/narys', mode: '040000', objectId: '2'.repeat(40) },
+              { path: 'apps/narys/package.json', mode: '100644', objectId: '3'.repeat(40) },
+              { path: 'README.md', mode: '100644', objectId: '4'.repeat(40) },
+              { path: 'legacy-%FF.txt', mode: '100644', objectId: '5'.repeat(40) },
+              { path: 'legacy-%25FF.txt', mode: '100644', objectId: '6'.repeat(40) },
+              { path: ' ', mode: '100644', objectId: '7'.repeat(40) },
+              { path: '  ', mode: '100644', objectId: '8'.repeat(40) },
+            ]),
+          readFile: () => Promise.resolve(undefined),
+        },
+        indexer: {
+          index: async () => {
+            await pauseIndex?.();
+            return {
+              index: null,
+              coverage: [
+                {
+                  project: 'apps/narys',
+                  status: AnalysisScopeStatus.Checked,
+                  reason: null,
+                  index: '6'.repeat(64),
+                },
+                {
+                  project: 'tools',
+                  status: AnalysisScopeStatus.Unresolved,
+                  reason: 'missing-build-context',
+                  index: null,
+                },
+                {
+                  project: 'packages/legacy',
+                  status: AnalysisScopeStatus.Unexamined,
+                  reason: 'outside-typescript-project',
+                  index: null,
+                },
+              ],
+            };
+          },
+        },
+      });
+      const outcome = await run.runDueWork({
+        workspaceId,
+        now: Date.now() + (interrupt ? 0 : 61_000),
+        signal: new AbortController().signal,
+      });
+      if (outcome.kind !== 'processed') throw new Error('Fixture inventory was not queued.');
+    } finally {
+      database.close();
     }
   }
 

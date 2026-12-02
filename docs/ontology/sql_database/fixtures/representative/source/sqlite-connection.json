@@ -1,0 +1,6 @@
+{
+  "client": "Embedded cache client",
+  "driver": "sqlite3",
+  "access": "direct",
+  "databaseFile": "/example/cache/cache.sqlite"
+}

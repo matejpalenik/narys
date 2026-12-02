@@ -26,8 +26,20 @@ export interface WorkspaceScope {
   label: string;
   title: string;
   kind: "context" | "overview" | "components" | "implementation";
+  parentId?: string;
+  componentId?: string;
+  /** Opens this merge when an engineer enters the scope. */
+  comparisonMerge?: number;
   diagram?: { label: string; qualifier: string; nodes: readonly ScopeNode[]; relationships: readonly RelationshipPresentation[] };
   unavailable?: { title: string; message: string };
+}
+
+/** Gives each overview component an addressable view under the same system. */
+export function componentScopes(root: WorkspaceScope, nodes: readonly OverviewNode[], focused?: WorkspaceScope): WorkspaceScope[] {
+  return [root, ...nodes.map(node => focused?.componentId === node.id ? focused : ({
+    id: node.id, label: node.name, title: node.name, kind: "components" as const,
+    parentId: root.id, componentId: node.id,
+  }))];
 }
 
 export interface MapRevision {

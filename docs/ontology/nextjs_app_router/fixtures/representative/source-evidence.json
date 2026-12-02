@@ -1,0 +1,388 @@
+{
+  "sources": {
+    "narys": {
+      "kind": "git",
+      "repository": "matejpalenik/narys",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "files": {
+        "apps/narys/src/app/page.tsx": {
+          "sha256": "94ab539b5d39b76ef9bfd2f761f8dc5675881c7b3b898c4c365a61c34a383817"
+        },
+        "apps/narys/src/feature/architecture/ui/workspace.tsx": {
+          "sha256": "32fb704a5348f28d9c367d3f458a5f23e1a6802ef84d6d7bce4f167ba390ec4a"
+        },
+        "apps/narys/src/feature/architecture/ui/index.ts": {
+          "sha256": "d267f5bfff30d9aaa23c0ba35b511eff282c412625c1be58233dc62d016f7963"
+        },
+        "apps/narys/src/feature/architecture/view-contract.ts": {
+          "sha256": "8779ff78fa4af74da5c87cacaa9d974a3a66cef29156cd245ce2cf6ba2794612"
+        },
+        "apps/narys/src/app/api/workspaces/[workspaceId]/view/route.ts": {
+          "sha256": "8f085680443038962577d56047b70c955fb39ff19e0690f9140e8e761d753999"
+        },
+        "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts": {
+          "sha256": "c8e7b635e407ef1fe737959a8f374df263410bcfeb092cebc92585bf84507ddd"
+        },
+        "apps/narys/src/app/layout.tsx": {
+          "sha256": "b44b9a7317182c90b70c3e7f3b577f0796aa5572010fdbcbb77228b5a6fcd222"
+        },
+        "apps/narys/src/app/providers.tsx": {
+          "sha256": "502b994359c0837b7a22408ff54c83ffe6c268eb74d4823546f3c2e4f0df57eb"
+        },
+        "apps/narys/tsconfig.json": {
+          "sha256": "5e53cee26c8c9b2e0fbc5325503a5998cc19b1d95ae105b1c6de2bcff4716ab6"
+        }
+      },
+      "spans": {
+        "n:page-definition-span": {
+          "file": "apps/narys/src/app/page.tsx",
+          "start": 14,
+          "end": 15,
+          "sha256": "374b8042f14bdca3c0d852a730b51f5b59c70882ab81efb022979b5720d1a06c"
+        },
+        "n:page-import-span": {
+          "file": "apps/narys/src/app/page.tsx",
+          "start": 4,
+          "end": 4,
+          "sha256": "4fe3fece83186a49cbf2f6026b92cdf93d9d89a82e4a44d2895b18fdcc1c8877"
+        },
+        "n:page-type-import-span": {
+          "file": "apps/narys/src/app/page.tsx",
+          "start": 5,
+          "end": 5,
+          "sha256": "613c5df91353b158249f8429fcd0b642f06e379201b813e0bf2417f9447f5337"
+        },
+        "n:workspace-use-span": {
+          "file": "apps/narys/src/app/page.tsx",
+          "start": 62,
+          "end": 67,
+          "sha256": "4f3c55dde8751d7ee21ce977d6c1a83c82e029608d2207e415b5d1125949e3cd"
+        },
+        "n:initial-view-span": {
+          "file": "apps/narys/src/app/page.tsx",
+          "start": 65,
+          "end": 65,
+          "sha256": "23be81c6f6836c79e253c95f03957f246c0012ca5fc0a79848aaf7a1fdbcf406"
+        },
+        "n:alias-config-span": {
+          "file": "apps/narys/tsconfig.json",
+          "start": 25,
+          "end": 27,
+          "sha256": "1d78770a3ba131675c5feb87dcdbed684d7ad2c48763469b4925e96ee13533e5"
+        },
+        "n:workspace-definition-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace.tsx",
+          "start": 44,
+          "end": 49,
+          "sha256": "6d9c337a592819df9528c19946cafb6f9f19fdd2fc68cbcbdfd21127533ef356"
+        },
+        "n:workspace-directive-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace.tsx",
+          "start": 1,
+          "end": 1,
+          "sha256": "3f37db1b8db3fbea36a5d2a6ffd5f3393a53ef05047e0b5e6e14a434e406fdfc"
+        },
+        "n:workspace-value-import-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace.tsx",
+          "start": 6,
+          "end": 11,
+          "sha256": "0ece49ce3dcecee321f494edf178628a5f7c6cc430cbc535f87424688e406918"
+        },
+        "n:workspace-side-use-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace.tsx",
+          "start": 25,
+          "end": 25,
+          "sha256": "c16e9f6c08fc32eac40d8323b1564b04e55addb738f1f4bac798ff99f6ad3f59"
+        },
+        "n:contract-revision-side-span": {
+          "file": "apps/narys/src/feature/architecture/view-contract.ts",
+          "start": 8,
+          "end": 8,
+          "sha256": "0ca3ac21bc072066c70c92c0452f768e7db4b8f0ccaa8eb05b4788b570d1ad3d"
+        },
+        "n:contract-query-schema-span": {
+          "file": "apps/narys/src/feature/architecture/view-contract.ts",
+          "start": 63,
+          "end": 75,
+          "sha256": "3d69bbba865e44783b546d4e6ef48a70a664a2f5de1006d55483be5d3aa251dc"
+        },
+        "n:contract-type-span": {
+          "file": "apps/narys/src/feature/architecture/view-contract.ts",
+          "start": 134,
+          "end": 134,
+          "sha256": "ef39fd743a2875206ebe7a8689b2f98daac976ce2a5e6d74cc873475f8fe09ea"
+        },
+        "n:view-value-import-span": {
+          "file": "apps/narys/src/app/api/workspaces/[workspaceId]/view/route.ts",
+          "start": 2,
+          "end": 2,
+          "sha256": "82f0f53fae33cd8f7451e77be90b41282b6a01c8fd89a5f75a1ce4d5920d307d"
+        },
+        "n:view-query-use-span": {
+          "file": "apps/narys/src/app/api/workspaces/[workspaceId]/view/route.ts",
+          "start": 38,
+          "end": 38,
+          "sha256": "707815025538d00123a6d9da08895ccec2896fb82c3b9afac577ee7dc5070f4e"
+        },
+        "n:setup-runtime-span": {
+          "file": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+          "start": 5,
+          "end": 5,
+          "sha256": "c95d52b83109de751bd02bf3a72d68874e8ecfee881b2d59818d573112e623ba"
+        },
+        "n:layout-provider-import-span": {
+          "file": "apps/narys/src/app/layout.tsx",
+          "start": 3,
+          "end": 3,
+          "sha256": "bf3b28cf59cf08b5b1d74067c7c1d0deb80d9a494ae56915a51466b3ab92095b"
+        },
+        "n:layout-provider-use-span": {
+          "file": "apps/narys/src/app/layout.tsx",
+          "start": 14,
+          "end": 14,
+          "sha256": "d660a04fe02b90ca9fc0f5aa2c05cf8440c3f283c6c3960adcd0aac5a4e7e17d"
+        },
+        "n:provider-directive-span": {
+          "file": "apps/narys/src/app/providers.tsx",
+          "start": 1,
+          "end": 1,
+          "sha256": "3f37db1b8db3fbea36a5d2a6ffd5f3393a53ef05047e0b5e6e14a434e406fdfc"
+        },
+        "n:provider-definition-span": {
+          "file": "apps/narys/src/app/providers.tsx",
+          "start": 8,
+          "end": 8,
+          "sha256": "4bf7520903b3d82ed2361b545b9abee59054913413ef203a534ce53ebb99c2e4"
+        },
+        "n:provider-children-span": {
+          "file": "apps/narys/src/app/providers.tsx",
+          "start": 13,
+          "end": 13,
+          "sha256": "1f3bf601ef0d98f8f9e930df5c5e3cc9c0743cf1169873c82b07075aabf0f375"
+        },
+        "n:view-route-span": {
+          "file": "apps/narys/src/app/api/workspaces/[workspaceId]/view/route.ts",
+          "start": 9,
+          "end": 13,
+          "sha256": "86ba84acd52143721eb0bec9f7a01321cfcc0c76bcd048107f9081e15abcf328"
+        },
+        "n:re-export-span": {
+          "file": "apps/narys/src/feature/architecture/ui/index.ts",
+          "start": 1,
+          "end": 5,
+          "sha256": "d267f5bfff30d9aaa23c0ba35b511eff282c412625c1be58233dc62d016f7963"
+        }
+      }
+    },
+    "control-value": {
+      "kind": "authored",
+      "repository": "narys-fixture/next-app-router/control",
+      "revision": "fd4d8f0aedf5ab4f909f789966af6bbdad5dba14f73b5bf89814070999e014b2",
+      "files": {
+        "package.json": {
+          "sha256": "90a5b4c95cf026772ad58c67a391482ef40d0abe8ca14063839c9c5d93b983da",
+          "file": "source/control/common/package.json"
+        },
+        "src/app/layout.tsx": {
+          "sha256": "f2cf71a75cd26e319fd01a17c5366f21edaa2784911bc1791380d806775af785",
+          "file": "source/control/common/src/app/layout.tsx"
+        },
+        "src/app/page.tsx": {
+          "sha256": "3627b0f804b062947c9825b9ab694ce35cd118112b3739721ba338fe2c0a0115",
+          "file": "source/control/common/src/app/page.tsx"
+        },
+        "src/status.ts": {
+          "sha256": "1ffd40d243f2adceb22f0e22f06365ea60340e3e50e852dd908a00bbde39742a",
+          "file": "source/control/common/src/status.ts"
+        },
+        "src/helpers/setup.ts": {
+          "sha256": "2860ff3cf6965628add7f94f8ae1ab71e8f7ee620cd7e2cb1de96acdbf9feac0",
+          "file": "source/control/common/src/helpers/setup.ts"
+        },
+        "src/status-panel.tsx": {
+          "sha256": "9a1002dd75787973989bdfc10f17b7cbf0f271ae8e2ea4ada1dd43cd5c37f480",
+          "file": "source/control/value/status-panel.tsx"
+        }
+      },
+      "spans": {
+        "cv:app-config-span": {
+          "file": "package.json",
+          "start": 2,
+          "end": 2,
+          "sha256": "474a56df932d6a1dd32ed6f8bbfb31bb213aa96fff899b1218151d7e57f6c265"
+        },
+        "cv:page-span": {
+          "file": "src/app/page.tsx",
+          "start": 1,
+          "end": 5,
+          "sha256": "3627b0f804b062947c9825b9ab694ce35cd118112b3739721ba338fe2c0a0115"
+        },
+        "cv:entry-directive-span": {
+          "file": "src/status-panel.tsx",
+          "start": 1,
+          "end": 1,
+          "sha256": "45ff3e85d6715a7a9d0f6c1b32f30cd8cb144cc79c8abae953ea137889fae2de"
+        },
+        "cv:status-import-span": {
+          "file": "src/status-panel.tsx",
+          "start": 2,
+          "end": 2,
+          "sha256": "bd0444b543a8df3a7d81becc28303b070b47a90db271b7fff1b1600b80934b27"
+        },
+        "cv:status-entry-span": {
+          "file": "src/status-panel.tsx",
+          "start": 4,
+          "end": 7,
+          "sha256": "d9e4c95ffc5f633ed0f19dd6f41e2ff229443a794caa0b670d3f234ca80693b9"
+        },
+        "cv:status-use-span": {
+          "file": "src/status-panel.tsx",
+          "start": 5,
+          "end": 6,
+          "sha256": "1ad0aca0fe40388d18566c8f2435a2268c92e08c7b959e676001d4fbac1e1ea6"
+        },
+        "cv:status-symbol-span": {
+          "file": "src/status.ts",
+          "start": 1,
+          "end": 3,
+          "sha256": "1ffd40d243f2adceb22f0e22f06365ea60340e3e50e852dd908a00bbde39742a"
+        },
+        "cv:ordinary-post-span": {
+          "file": "src/helpers/setup.ts",
+          "start": 1,
+          "end": 3,
+          "sha256": "2860ff3cf6965628add7f94f8ae1ab71e8f7ee620cd7e2cb1de96acdbf9feac0"
+        }
+      }
+    },
+    "control-type-only": {
+      "kind": "authored",
+      "repository": "narys-fixture/next-app-router/control",
+      "revision": "15510f18c3c9f5c73aaf29965d31682f709adec65ed444c677d7b9f8140d2a46",
+      "files": {
+        "package.json": {
+          "sha256": "90a5b4c95cf026772ad58c67a391482ef40d0abe8ca14063839c9c5d93b983da",
+          "file": "source/control/common/package.json"
+        },
+        "src/app/layout.tsx": {
+          "sha256": "f2cf71a75cd26e319fd01a17c5366f21edaa2784911bc1791380d806775af785",
+          "file": "source/control/common/src/app/layout.tsx"
+        },
+        "src/app/page.tsx": {
+          "sha256": "3627b0f804b062947c9825b9ab694ce35cd118112b3739721ba338fe2c0a0115",
+          "file": "source/control/common/src/app/page.tsx"
+        },
+        "src/status.ts": {
+          "sha256": "1ffd40d243f2adceb22f0e22f06365ea60340e3e50e852dd908a00bbde39742a",
+          "file": "source/control/common/src/status.ts"
+        },
+        "src/helpers/setup.ts": {
+          "sha256": "2860ff3cf6965628add7f94f8ae1ab71e8f7ee620cd7e2cb1de96acdbf9feac0",
+          "file": "source/control/common/src/helpers/setup.ts"
+        },
+        "src/status-panel.tsx": {
+          "sha256": "a09955ca47e9d700bc12f61a712eca6608d141f4d376f59c4df9a4e310f515ea",
+          "file": "source/control/type-only/status-panel.tsx"
+        }
+      },
+      "spans": {
+        "ct:app-config-span": {
+          "file": "package.json",
+          "start": 2,
+          "end": 2,
+          "sha256": "474a56df932d6a1dd32ed6f8bbfb31bb213aa96fff899b1218151d7e57f6c265"
+        },
+        "ct:page-span": {
+          "file": "src/app/page.tsx",
+          "start": 1,
+          "end": 5,
+          "sha256": "3627b0f804b062947c9825b9ab694ce35cd118112b3739721ba338fe2c0a0115"
+        },
+        "ct:entry-directive-span": {
+          "file": "src/status-panel.tsx",
+          "start": 1,
+          "end": 1,
+          "sha256": "45ff3e85d6715a7a9d0f6c1b32f30cd8cb144cc79c8abae953ea137889fae2de"
+        },
+        "ct:status-import-span": {
+          "file": "src/status-panel.tsx",
+          "start": 2,
+          "end": 2,
+          "sha256": "4dabcbe906bc246dde63a82033983f9c68b18138e9261b8e11b9ae9fb5a66c10"
+        },
+        "ct:status-entry-span": {
+          "file": "src/status-panel.tsx",
+          "start": 4,
+          "end": 7,
+          "sha256": "9cca9b1d903ae1cb570b419a805998284c60ad4357d917e3033b6f770ba22247"
+        },
+        "ct:status-use-span": {
+          "file": "src/status-panel.tsx",
+          "start": 5,
+          "end": 6,
+          "sha256": "882212b572dda68c5a59987fc554610190748821bfed3ab9049103fc5826c202"
+        },
+        "ct:status-symbol-span": {
+          "file": "src/status.ts",
+          "start": 1,
+          "end": 3,
+          "sha256": "1ffd40d243f2adceb22f0e22f06365ea60340e3e50e852dd908a00bbde39742a"
+        },
+        "ct:ordinary-post-span": {
+          "file": "src/helpers/setup.ts",
+          "start": 1,
+          "end": 3,
+          "sha256": "2860ff3cf6965628add7f94f8ae1ab71e8f7ee620cd7e2cb1de96acdbf9feac0"
+        }
+      }
+    }
+  },
+  "cases": {
+    "narys": {
+      "source": "narys",
+      "parts": [
+        "../../../frontend_backend_bridge/fixtures/representative/parts/narys-backend.ttl",
+        "parts/narys-view-backend.ttl",
+        "parts/narys-core.ttl",
+        "parts/narys-resolved.ttl"
+      ],
+      "withheldFiles": []
+    },
+    "narys-re-export-withheld": {
+      "source": "narys",
+      "parts": [
+        "../../../frontend_backend_bridge/fixtures/representative/parts/narys-backend.ttl",
+        "parts/narys-view-backend.ttl",
+        "parts/narys-core.ttl",
+        "parts/narys-withheld.ttl"
+      ],
+      "withheldFiles": [
+        "apps/narys/src/feature/architecture/ui/index.ts"
+      ]
+    },
+    "control-value": {
+      "source": "control-value",
+      "parts": [
+        "parts/control-value.ttl"
+      ],
+      "withheldFiles": []
+    },
+    "control-type-only": {
+      "source": "control-type-only",
+      "parts": [
+        "parts/control-type-only.ttl"
+      ],
+      "withheldFiles": []
+    }
+  },
+  "integrated": {
+    "narys": [
+      "../../../frontend/fixtures/representative/narys.ttl",
+      "../../../frontend_backend_bridge/fixtures/representative/parts/narys-bridge.ttl"
+    ],
+    "backend": [
+      "../../../frontend_backend_bridge/fixtures/representative/parts/narys-backend.ttl",
+      "parts/narys-view-backend.ttl"
+    ]
+  }
+}

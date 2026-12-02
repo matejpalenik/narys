@@ -1,0 +1,32 @@
+# Authored comparison source. Names stand for injected components.
+# OIDC handles the callback and verifies the ID token for this application.
+
+start_sign_in(request):
+    return oidc_provider.begin(request, scope="openid")
+
+finish_sign_in(request):
+    identity = oidc_provider.verified_identity(request)
+    user = users.lookup(issuer=identity.issuer, subject=identity.subject)
+    return cookie_sessions.establish(user)
+
+request_principal(request):
+    session = cookie_sessions.open(request.cookie)
+    return session.user if session.active else None
+
+read_report(request, team):
+    user = request_principal(request)
+    if user is None:
+        return deny("session")
+    if team_roles.get(team, user) != "reader":
+        return deny("role")
+    return report_store.read(team)
+
+issue_worker_credential():
+    return token_endpoint.issue_client_credentials(service_account, audience=report_service)
+
+background_read(team):
+    credential = issue_worker_credential()
+    return report_client.read(team, credential=credential)
+
+report_client.read(team, credential):
+    return transport.read_with_access_token(team, credential)

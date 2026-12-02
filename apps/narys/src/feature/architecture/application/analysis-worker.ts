@@ -8,7 +8,7 @@ import {
 } from './candidate-contract';
 import type {
   RepositoryReadFile,
-  RepositoryDescriptor,
+  SourceCodeRepositoryDescriptor,
   RepositoryReader,
 } from './repository-reader';
 import type {
@@ -24,7 +24,7 @@ export interface CandidateModel {
 }
 
 export interface CheckSourceCandidate {
-  readonly repository: RepositoryDescriptor;
+  readonly repository: SourceCodeRepositoryDescriptor;
   readonly workspaceId: string;
   readonly revision: string;
   readonly selectedPath: string;

@@ -1,0 +1,516 @@
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { promisify } from 'node:util';
+import { z } from 'zod';
+import { LocalExtractionArtifacts } from './local-extraction-artifacts';
+import type {
+  AnalysisRunReference,
+  ArtifactDigest,
+  PinnedSourceCodeRepositorySource,
+  RepositoryProjectIndexer,
+  RepositoryIndexResult,
+} from '../../application/repository-analysis';
+import { GitTreePath } from '../../domain/git-tree-path';
+import {
+  AnalysisScopeStatus,
+  projectIndexScopeId,
+  type ProjectIndexCoverage,
+  type TrackedRepositoryEntry,
+} from '../../domain/repository-analysis';
+
+const runFile = promisify(execFile);
+const regular = new Set(['100644', '100755']);
+const typescript = /\.[cm]?tsx?$/;
+const javascript = /\.[cm]?jsx?$/;
+const projectConfig = /(?:^|\/)tsconfig(?:\.[\w.-]+)?\.json$/;
+const unsupported = /\.(?:py|go|rs|rb|java|cs|php|kt|kts|scala|swift|exs?|[ch]|cpp|hpp)$/;
+const sandboxProfile = '(version 1) (allow default) (deny network*)';
+const childResult = z.object({
+  documents: z.array(z.string()),
+  emptyPaths: z.array(z.string()),
+  selectedPaths: z.array(z.string()).nullable(),
+  status: z.enum(['checked', 'unresolved', 'failed', 'solution']),
+});
+
+interface Project {
+  readonly label: string;
+  readonly config: string;
+  readonly root: string;
+}
+
+interface ProjectResult {
+  readonly project: Project;
+  /** Solution configs select no files and delegate coverage to their referenced projects. */
+  readonly coverage: ProjectIndexCoverage | null;
+  readonly examinedPaths: readonly string[];
+  /** Repository paths selected by the compiler, including imports. Null means selection is unknown. */
+  readonly selectedPaths: readonly string[] | null;
+}
+
+interface IndexTool {
+  readonly node: string;
+  readonly directory: string;
+  readonly source: string;
+  readonly outputDirectory: string;
+  readonly signal: AbortSignal;
+}
+
+interface SourceEntry {
+  readonly path: string;
+  readonly tracked: TrackedRepositoryEntry;
+  readonly canStage: boolean;
+}
+
+// Evaluates trusted compiler and indexer APIs. Target modules and configuration are only read as data.
+const childScript = String.raw`
+const fs = require('node:fs');
+const path = require('node:path');
+const { createRequire } = require('node:module');
+const [tool, fixture, operation, input, output] = process.argv.slice(1);
+const toolRequire = createRequire(path.join(tool, 'package.json'));
+const entry = toolRequire.resolve('@sourcegraph/scip-typescript/dist/src/main.js');
+const toolVersion = require(path.resolve(path.dirname(entry), '../package.json')).version;
+const ts = createRequire(entry)('typescript');
+if (toolVersion !== '0.4.0' || ts.version !== '5.9.3' || !/^v(22|24)\./.test(process.version)) {
+  throw new Error('Unsupported SCIP toolchain.');
+}
+const withinFixture = file => {
+  const relative = path.relative(fixture, file);
+  return relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
+};
+const relativePath = file => path.relative(fixture, file).split(path.sep).join('/');
+const host = { ...ts.sys, onUnRecoverableConfigFileDiagnostic() {} };
+const readConfig = (file, configHost, cache) => withinFixture(file)
+  ? ts.getParsedCommandLineOfConfigFile(file, {}, configHost, cache)
+  : undefined;
+const referencePaths = config => (config?.projectReferences ?? [])
+  .map(reference => ts.resolveProjectReferencePath(reference));
+
+if (operation === 'discover') {
+  const queue = JSON.parse(fs.readFileSync(input, 'utf8'));
+  const queued = new Set(queue);
+  const inherited = new Set();
+  const referenced = new Set();
+  // Resolve configuration relationships without enumerating each project's sources.
+  const discoveryHost = { ...host, readDirectory: () => [] };
+  const cache = new Map();
+  for (const candidate of queue) {
+    const config = readConfig(path.resolve(fixture, candidate), discoveryHost, cache);
+    for (const file of config?.options.configFile?.extendedSourceFiles ?? []) {
+      if (withinFixture(file)) inherited.add(relativePath(file));
+    }
+    for (const file of referencePaths(config).filter(withinFixture)) {
+      const target = relativePath(file);
+      referenced.add(target);
+      if (queued.has(target)) continue;
+      queued.add(target);
+      queue.push(target);
+    }
+  }
+  const projects = queue.filter(candidate => {
+    if (!inherited.has(candidate) || referenced.has(candidate) || path.basename(candidate) === 'tsconfig.json') {
+      return true;
+    }
+    // Inspect declared selectors. The parsed options may contain inherited selectors.
+    const { config, error } = ts.readConfigFile(path.resolve(fixture, candidate), host.readFile);
+    return error !== undefined || ['files', 'include', 'references'].some(key => Object.hasOwn(config ?? {}, key));
+  });
+  fs.writeFileSync(1, JSON.stringify(projects) + '\n');
+  process.exit(0);
+}
+
+const configFile = input;
+const config = readConfig(configFile, host);
+const references = referencePaths(config).filter(withinFixture);
+const report = (status, documents = [], selectedPaths = null, emptyPaths = []) =>
+  console.log(JSON.stringify({ documents, selectedPaths, emptyPaths, status }));
+const incompleteReferences = references.length !== (config?.projectReferences?.length ?? 0);
+
+if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Error && d.code !== 18003)) {
+  report('unresolved');
+} else if (config.fileNames.length === 0 && references.length > 0) {
+  // A solution groups projects. Its children are indexed independently.
+  report(incompleteReferences ? 'unresolved' : 'solution', [], []);
+} else {
+  try {
+    const program = ts.createProgram({
+      rootNames: config.fileNames,
+      options: { ...config.options, noEmit: true, noCheck: false, noUncheckedSideEffectImports: true },
+      projectReferences: config.projectReferences,
+    });
+    const compilerErrors = ts.getPreEmitDiagnostics(program)
+      .some(d => d.category === ts.DiagnosticCategory.Error);
+    const sources = program.getSourceFiles().filter(file => withinFixture(file.fileName));
+    const toRelative = file => relativePath(file.fileName);
+    const selectedPaths = sources.map(toRelative);
+    // SCIP may omit files with no statements. The compiler still examined them.
+    const emptyPaths = sources.filter(file => file.statements.length === 0).map(toRelative);
+    const examinedWithoutIndex = new Set(emptyPaths.map(file => path.resolve(fixture, file)));
+    // SCIP normally folds referenced projects into the requested index. Seed its visited
+    // set so this artifact contains the requested project's documents only.
+    const options = {
+      cwd: fixture, output, progressBar: false, maxFileByteSizeNumber: 1048576,
+      indexedProjects: new Set((config.projectReferences ?? []).map(reference => reference.path)),
+    };
+    options.indexedProjects.delete(configFile);
+    require(entry).indexCommand([configFile], options);
+    const { scip } = require(path.join(path.dirname(entry), 'scip.js'));
+    const index = scip.Index.deserializeBinary(new Uint8Array(fs.readFileSync(output)));
+    const documents = index.documents
+      .filter(document => document.occurrences.length > 0)
+      .map(document => document.relative_path);
+    const indexedPaths = new Set(documents.map(file => path.resolve(fixture, file)));
+    const incomplete = compilerErrors || incompleteReferences || config.fileNames.length === 0
+      || config.fileNames.some(file => !indexedPaths.has(file) && !examinedWithoutIndex.has(file));
+    report(incomplete ? 'unresolved' : 'checked', documents, selectedPaths, emptyPaths);
+  } catch {
+    report('failed');
+  }
+}
+`;
+
+/** Discovers TypeScript projects and verifies their coverage with the isolated, pinned SCIP toolchain. */
+export class ScipRepositoryIndex implements RepositoryProjectIndexer {
+  constructor(
+    private readonly options: {
+      readonly node?: string | undefined;
+      readonly toolDirectory?: string | undefined;
+      readonly artifacts: string;
+      readonly readFile: PinnedSourceCodeRepositorySource['readFile'];
+    },
+  ) {}
+
+  /** Saves a run-bound index manifest with each project outcome and usable SCIP artifact. */
+  async index(
+    run: AnalysisRunReference,
+    inventory: readonly TrackedRepositoryEntry[],
+    signal: AbortSignal,
+    inventoryDigest: ArtifactDigest,
+  ): Promise<RepositoryIndexResult> {
+    const sourceEntries: SourceEntry[] = inventory
+      .filter((entry) => regular.has(entry.mode))
+      .map((tracked) => {
+        const path = GitTreePath.toText(tracked.path);
+        return {
+          path: path ?? GitTreePath.display(tracked.path),
+          tracked,
+          canStage: path !== undefined,
+        };
+      })
+      .filter(
+        ({ path }) =>
+          !path.split('/').some((part) => ['.git', 'node_modules'].includes(part.toLowerCase())),
+      );
+    const packageRoots = new Set(
+      sourceEntries
+        .filter(({ path }) => basename(path) === 'package.json')
+        .map(({ path }) => dirname(path)),
+    );
+    const projects = sourceEntries
+      .filter(({ path }) => projectConfig.test(path))
+      .map(({ path }) => compilerProject(path))
+      .sort((left, right) => left.label.localeCompare(right.label));
+    const unsupportedScopes = new Set(
+      sourceEntries
+        .filter(({ path }) => unsupported.test(path))
+        .map(({ path }) => owningScope(path, packageRoots)),
+    );
+    const coverage: ProjectIndexCoverage[] = [...unsupportedScopes].sort().map((project) => ({
+      project,
+      status: AnalysisScopeStatus.Unsupported,
+      reason: 'unsupported-language',
+      index: null,
+    }));
+    const results = await this.indexProjects(
+      run,
+      inventoryDigest,
+      sourceEntries,
+      projects,
+      packageRoots,
+      signal,
+    );
+    const compilerRoots = new Set(results.map(({ project }) => project.root));
+    const owners = new Set([...packageRoots, ...compilerRoots]);
+    const examinedPaths = new Set(results.flatMap((result) => result.examinedPaths));
+    const selectedPaths = new Set(results.flatMap((result) => result.selectedPaths ?? []));
+    const rootsWithUnknownSelection = new Set(
+      results
+        .filter(({ selectedPaths }) => selectedPaths === null)
+        .map(({ project }) => project.root),
+    );
+    const unresolvedScopes = new Set<string>();
+    const outsideCompilerScopes = new Set<string>();
+    for (const { path } of sourceEntries) {
+      const isTypeScript = typescript.test(path);
+      if (examinedPaths.has(path) || (!isTypeScript && !javascript.test(path))) continue;
+      const scope = owningScope(path, owners);
+      const knownSelection = compilerRoots.has(scope) && !rootsWithUnknownSelection.has(scope);
+      if (!selectedPaths.has(path) && (knownSelection || !isTypeScript))
+        outsideCompilerScopes.add(scope);
+      else unresolvedScopes.add(scope);
+    }
+    const coveredLabels = new Set<string>();
+    const rootsWithGaps = new Set<string>();
+    for (const { project, coverage: outcome } of results) {
+      if (outcome === null) continue;
+      coveredLabels.add(outcome.project);
+      if (outcome.status !== AnalysisScopeStatus.Checked) rootsWithGaps.add(project.root);
+      coverage.push(
+        outcome.status === AnalysisScopeStatus.Checked && unresolvedScopes.has(outcome.project)
+          ? { ...missing(outcome.project), index: outcome.index }
+          : outcome,
+      );
+    }
+    for (const scope of unresolvedScopes) {
+      if (!coveredLabels.has(scope) && !rootsWithGaps.has(scope)) coverage.push(missing(scope));
+    }
+    const unexaminedRoots = new Set(
+      results
+        .filter(({ coverage }) => coverage?.status === AnalysisScopeStatus.Unexamined)
+        .map(({ project }) => project.root),
+    );
+    for (const project of outsideCompilerScopes) {
+      if (unexaminedRoots.has(project)) continue;
+      coverage.push({
+        project,
+        status: AnalysisScopeStatus.Unexamined,
+        reason: 'outside-typescript-project',
+        index: null,
+      });
+    }
+    coverage.sort((left, right) => left.project.localeCompare(right.project));
+    const index = coverage.some((outcome) => outcome.index !== null)
+      ? await new LocalExtractionArtifacts(this.options.artifacts).write(
+          Buffer.from(
+            JSON.stringify({
+              version: 1,
+              run,
+              inventory: inventoryDigest,
+              scopes: coverage.map((outcome) => ({ id: projectIndexScopeId(outcome), ...outcome })),
+            }),
+          ),
+        )
+      : null;
+    return { coverage, index };
+  }
+
+  private async indexProjects(
+    run: AnalysisRunReference,
+    digest: ArtifactDigest,
+    entries: readonly SourceEntry[],
+    projects: readonly Project[],
+    packageRoots: ReadonlySet<string>,
+    signal: AbortSignal,
+  ): Promise<readonly ProjectResult[]> {
+    if (projects.length === 0) return [];
+    const node = this.options.node;
+    const tool = this.options.toolDirectory;
+    if (process.platform !== 'darwin' || !node || !tool || !isAbsolute(node) || !isAbsolute(tool))
+      return projects.map((project) => ({
+        project,
+        coverage: { ...unavailable(project.label), status: AnalysisScopeStatus.Unexamined },
+        examinedPaths: [],
+        selectedPaths: null,
+      }));
+
+    const stage = await mkdtemp(join(tmpdir(), 'narys-scip-'));
+    const results: ProjectResult[] = [];
+    let queue = projects;
+    let completed = 0;
+    try {
+      const fixture = await realpath(stage);
+      const source = join(fixture, 'source');
+      const outputDirectory = join(fixture, 'output');
+      const toolPath = await realpath(tool);
+      await mkdir(source);
+      await mkdir(outputDirectory);
+      const sources = entries.filter(({ path }) =>
+        /\.(?:[cm]?tsx?|[cm]?jsx?|jsonc?|css|scss|sass)$/.test(path),
+      );
+      const blockedPaths = collidingPaths(sources);
+      const failedPaths = new Set<string>();
+      for (let start = 0; start < sources.length; start += 12) {
+        signal.throwIfAborted();
+        const batch = sources.slice(start, start + 12);
+        // Drain all started work before cleanup, even when an individual write fails.
+        const outcomes = await Promise.allSettled(
+          batch.map(async ({ path, tracked, canStage }) => {
+            const destination = resolve(source, path);
+            const location = relative(source, destination);
+            if (
+              !canStage ||
+              blockedPaths.has(path) ||
+              !location ||
+              location === '..' ||
+              location.startsWith('..' + sep) ||
+              isAbsolute(location)
+            ) {
+              throw new Error('This tracked path cannot be staged safely.');
+            }
+            const bytes = await this.options.readFile({
+              run,
+              path: { kind: 'inventory', value: tracked.path },
+              inventory: digest,
+              signal,
+            });
+            if (bytes === undefined) throw new Error('Pinned source file is unavailable.');
+            await mkdir(dirname(destination), { recursive: true });
+            await writeFile(destination, bytes, { flag: 'wx' });
+          }),
+        );
+        signal.throwIfAborted();
+        for (const [position, outcome] of outcomes.entries()) {
+          const entry = batch[position];
+          if (outcome.status === 'rejected' && entry !== undefined) {
+            failedPaths.add(entry.path);
+          }
+        }
+      }
+      const indexTool = { node, directory: toolPath, source, outputDirectory, signal };
+      const candidates = join(outputDirectory, 'projects.json');
+      await writeFile(candidates, JSON.stringify(projects.map(({ config }) => config)));
+      queue = z
+        .array(z.string())
+        .parse(await this.runIndexTool(indexTool, ['discover', candidates]))
+        .map(compilerProject);
+      for (const project of queue) {
+        signal.throwIfAborted();
+        const output = join(outputDirectory, completed + '.scip');
+        results.push(
+          failedPaths.has(project.config)
+            ? unavailableProject(project)
+            : await this.runProject(indexTool, project, output),
+        );
+        completed++;
+      }
+      const owners = new Set([...packageRoots, ...queue.map(({ root }) => root)]);
+      const failedScopes = new Set([...failedPaths].map((path) => owningScope(path, owners)));
+      return results.map((result) =>
+        failedScopes.has(result.project.root) ? unavailableProject(result.project) : result,
+      );
+    } catch (error) {
+      if (signal.aborted) throw error;
+      return [...results, ...queue.slice(completed).map(unavailableProject)];
+    } finally {
+      await rm(stage, { recursive: true, force: true });
+    }
+  }
+
+  private async runProject(
+    tool: IndexTool,
+    project: Project,
+    output: string,
+  ): Promise<ProjectResult> {
+    try {
+      const result = childResult.parse(
+        await this.runIndexTool(tool, ['index', resolve(tool.source, project.config), output]),
+      );
+      const { documents, emptyPaths, selectedPaths, status } = result;
+      if (status === 'solution') {
+        return { project, coverage: null, examinedPaths: [], selectedPaths };
+      }
+      if (status === 'failed') return unavailableProject(project);
+      const index =
+        documents.length > 0
+          ? await new LocalExtractionArtifacts(this.options.artifacts).write(await readFile(output))
+          : null;
+      const coverage =
+        status === 'unresolved'
+          ? { ...missing(project.label), index }
+          : { project: project.label, status: AnalysisScopeStatus.Checked, reason: null, index };
+      return { project, coverage, examinedPaths: [...documents, ...emptyPaths], selectedPaths };
+    } catch (error) {
+      if (tool.signal.aborted) throw error;
+      return unavailableProject(project);
+    }
+  }
+
+  private async runIndexTool(tool: IndexTool, args: string[]): Promise<unknown> {
+    const { node, directory, source, outputDirectory, signal } = tool;
+    const { stdout } = await runFile(
+      '/usr/bin/sandbox-exec',
+      [
+        '-p',
+        sandboxProfile,
+        node,
+        '--permission',
+        `--allow-fs-read=${directory}`,
+        `--allow-fs-read=${source}`,
+        `--allow-fs-read=${outputDirectory}`,
+        `--allow-fs-write=${outputDirectory}`,
+        '--eval',
+        childScript,
+        '--',
+        directory,
+        source,
+        ...args,
+      ],
+      {
+        cwd: directory,
+        env: { NODE_ENV: 'production', PATH: '/usr/bin:/bin', TMPDIR: outputDirectory },
+        signal,
+        maxBuffer: 32 * 1024 * 1024,
+      },
+    );
+    return JSON.parse(stdout.trim().split('\n').at(-1) ?? 'null');
+  }
+}
+
+function compilerProject(config: string): Project {
+  const root = dirname(config);
+  return { label: basename(config) === 'tsconfig.json' ? root : config, config, root };
+}
+
+function unavailableProject(project: Project): ProjectResult {
+  return { project, coverage: unavailable(project.label), examinedPaths: [], selectedPaths: null };
+}
+
+function owningScope(path: string, roots: ReadonlySet<string>): string {
+  let directory = dirname(path);
+  // A root configuration can own its own source. A separately declared package wins when closer.
+  while (directory !== '.' && !roots.has(directory)) directory = dirname(directory);
+  if (roots.has(directory)) return directory;
+  const separator = path.indexOf('/');
+  return separator === -1 ? '.' : path.slice(0, separator);
+}
+
+/** Rejects all paths that cannot coexist on the case-insensitive staging filesystem. */
+function collidingPaths(entries: readonly SourceEntry[]): ReadonlySet<string> {
+  const byFoldedPrefix = new Map<string, string>();
+  const collisions = new Set<string>();
+  for (const { path } of entries) {
+    for (const prefix of pathPrefixes(path)) {
+      const folded = prefix.normalize('NFD').toLowerCase();
+      const prior = byFoldedPrefix.get(folded);
+      if (prior === undefined) byFoldedPrefix.set(folded, prefix);
+      else if (prior !== prefix) collisions.add(folded);
+    }
+  }
+  return new Set(
+    entries
+      .filter(({ path }) =>
+        pathPrefixes(path).some((prefix) => collisions.has(prefix.normalize('NFD').toLowerCase())),
+      )
+      .map(({ path }) => path),
+  );
+}
+
+function pathPrefixes(path: string): string[] {
+  const segments = path.split('/');
+  return segments.map((_, index) => segments.slice(0, index + 1).join('/'));
+}
+
+function missing(project: string): ProjectIndexCoverage {
+  return {
+    project,
+    status: AnalysisScopeStatus.Unresolved,
+    reason: 'missing-build-context',
+    index: null,
+  };
+}
+
+function unavailable(project: string): ProjectIndexCoverage {
+  return { project, status: AnalysisScopeStatus.Failed, reason: 'index-unavailable', index: null };
+}

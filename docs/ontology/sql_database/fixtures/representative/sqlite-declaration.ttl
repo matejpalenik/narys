@@ -1,0 +1,21 @@
+@prefix Result_shape: <urn:uuid:6dac94a9-85d4-4be3-8fae-3ca2a6559512> .
+@prefix SQL_statement_definition: <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> .
+@prefix Statement_effect: <urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d> .
+@prefix Table: <urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264> .
+@prefix Target_reference: <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> .
+@prefix action_kind: <urn:uuid:2ae64a8f-04c1-48e4-9aa2-4ca3e758f9dc> .
+@prefix declared_result_description: <urn:uuid:2b9e6a1c-1a50-4551-a5ff-ccecbf019839> .
+@prefix declares_result_shape: <urn:uuid:9b0add5e-39f2-4604-9409-823fa0ae53c1> .
+@prefix has_action_target_reference: <urn:uuid:1ce03c3b-df9b-4aca-b862-17cc9a0bc057> .
+@prefix resolves_to: <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf> .
+@prefix specifies_statement_effect: <urn:uuid:bba7c3d4-31f8-49d8-9324-95e1741780cf> .
+@prefix written_target_expression: <urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f> .
+@prefix sq: <urn:narys:sql-example:sq:> .
+
+# Synthetic Narys SQL ontology example: sqlite-declaration.
+
+sq:insert a SQL_statement_definition: ; specifies_statement_effect: sq:insert-effect ; declares_result_shape: sq:cache-key-shape .
+sq:cache-key-shape a Result_shape: ; declared_result_description: "RETURNING cache_key" .
+sq:insert-effect a Statement_effect: ; action_kind: "insert" ; has_action_target_reference: sq:insert-target .
+sq:insert-target a Target_reference: ; written_target_expression: "cache_entries" ; resolves_to: sq:entries .
+sq:entries a Table: .

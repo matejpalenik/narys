@@ -1,0 +1,89 @@
+@prefix f: <urn:narys:background-work:fixture:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Authored source-analysis scenario. Work inputs and outcomes are illustrative.
+
+f:patchEnabled a <urn:uuid:a3dabb2d-1beb-48b2-8499-615ddfcaeb16> ;
+    rdfs:label "The event-property deletion patch is active" ;
+    <urn:uuid:8b65a544-66ce-4e31-b227-aba1d2c65b5c> f:activityAdmission ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:activitySchedule .
+
+f:activityAdmission a <urn:uuid:a83e1a9e-d2f3-44fc-929c-02da6fc96339> ;
+    rdfs:label "Schedule the cleanup activity with Temporal" ;
+    <urn:uuid:a36aa702-18e2-4366-9fba-8f23d5e44aea> f:activityWork ;
+    <urn:uuid:09b981a6-fd75-4e84-9fea-11e1faeaddf5> f:activityRetryPolicy ;
+    <urn:uuid:aa4bb26d-d0eb-43bf-8adf-174645988aa6> "Temporal delete-event-properties patch enabled" ;
+    <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> "team IDs: team_inputs.team_ids" ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:activitySchedule ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:activitySchedule, f:activityHandler ;
+    <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> f:activitySchedule, f:activityPolicy ;
+    <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> f:activitySchedule .
+
+f:activityWork a <urn:uuid:b66a5ef5-bd04-4fa3-99c1-b897ff2d2181> ;
+    rdfs:label "Authored scheduled team cleanup invocation" ;
+    <urn:uuid:2f342a44-1afa-4092-9414-daf0cc83eed1> f:activityDefinition ;
+    <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> "team IDs: team_inputs.team_ids" ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:activitySchedule, f:activityHandler ;
+    <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> f:activitySchedule .
+
+f:activityDefinition a <urn:uuid:d9273206-731a-4a22-86f1-ef4f21a5c718> ;
+    rdfs:label "Delete event properties for the supplied teams" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:activityHandler .
+
+f:activityHandlerCode a <urn:uuid:f90b9cdc-6b7a-4421-be3e-a81f7a53e441> ;
+    rdfs:label "delete_event_properties_activity" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:activityHandler .
+
+f:activityBinding a <urn:uuid:0d087e12-c94f-4de1-9f8e-15b6cbb6434c> ;
+    rdfs:label "Temporal schedule to the coded activity" ;
+    <urn:uuid:adaa0c5c-9256-44a0-8d7c-1c274bc0ec51> f:activityWork ;
+    <urn:uuid:2370da36-174b-46bd-91ef-c63219661231> f:activityHandlerCode ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:activitySchedule ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:activitySchedule ;
+    <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> f:activitySchedule, f:activityHandler .
+
+f:activityRetryPolicy a <urn:uuid:e41c047d-5446-4a1a-9279-9e0ed110af90> ;
+    rdfs:label "Configured Temporal activity retry policy" ;
+    <urn:uuid:e37f06d7-25d4-4e5c-ad66-8675fd2ee33b> "Initial interval 10 s", "Maximum interval 360 s", "Configured maximum_attempts = 0", "Non-retryable types: ProtectedError and RecursionError" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:activityPolicy .
+
+f:activityFirst a <urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda> ;
+    rdfs:label "Authored retryable Temporal activity failure" ;
+    <urn:uuid:a060f6fe-8364-4c98-a1a5-44151b025cea> f:activityWork ;
+    <urn:uuid:be8a53ae-346b-45c2-a8fb-9b7b0c247465> f:activityBinding ;
+    <urn:uuid:91135351-7adc-4521-a9cd-e820febaca5c> f:activityRetryPolicy ;
+    <urn:uuid:ad1d49cc-b9dc-4f3b-bc78-4fd61f4ea3b7> "Failure qualifies under the configured Temporal policy and applicable timeouts" ;
+    <urn:uuid:b40628c9-f9f9-49e3-9915-be283e22ff42> "Eligible for a new Temporal Activity Task Execution" ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:activitySchedule, f:activityPolicy ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:activitySchedule ;
+    <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> f:activitySchedule, f:activityPolicy .
+
+f:activityRetried a <urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda> ;
+    rdfs:label "Authored subsequent Temporal Activity Task Execution" ;
+    <urn:uuid:a060f6fe-8364-4c98-a1a5-44151b025cea> f:activityWork ;
+    <urn:uuid:be8a53ae-346b-45c2-a8fb-9b7b0c247465> f:activityBinding ;
+    <urn:uuid:373776c7-777c-48cc-878d-749125b4e0dd> f:activitySchedule ;
+    <urn:uuid:91dc431a-8f67-4074-8568-711bf3865983> f:activitySchedule ;
+    <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> f:activitySchedule, f:activityPolicy .
+
+f:posthogEvidenceRevision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "PostHog/posthog" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "b177f55cc7715a5248a55a989a2032b16d49754b" .
+
+f:activityHandler a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:posthogEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "posthog/temporal/delete_teams/activities.py" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 40 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 48 .
+
+f:activityPolicy a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:posthogEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "posthog/temporal/delete_teams/workflows.py" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 43 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 47 .
+
+f:activitySchedule a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> f:posthogEvidenceRevision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "posthog/temporal/delete_teams/workflows.py" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 119 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 126 .

@@ -1,0 +1,148 @@
+{
+  "sources": {
+    "narys": {
+      "kind": "git",
+      "repository": "matejpalenik/narys",
+      "namespace": "urn:narys:frontend:example:narys-f262cd016389:",
+      "revision": "f262cd016389982f9e8426c2d16a8650f1e5fce7",
+      "spans": {
+        "browser-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace.tsx",
+          "start": 1,
+          "end": 1,
+          "sha256": "3f37db1b8db3fbea36a5d2a6ffd5f3393a53ef05047e0b5e6e14a434e406fdfc"
+        },
+        "form-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace-surface.tsx",
+          "start": 364,
+          "end": 369,
+          "sha256": "356cc6e82007f3425be31752c0745e38ae9bcb8986262dc43ffa865278f9b58a"
+        },
+        "binding-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace-surface.tsx",
+          "start": 364,
+          "end": 364,
+          "sha256": "05de8d1c97530a7b52bd47b9b40b6ef502796c10934f9c450ff8640cb0127af4"
+        },
+        "button-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace-surface.tsx",
+          "start": 374,
+          "end": 376,
+          "sha256": "0075baa6e252a9070119d82d9832a183e9f1c643454deda897b28a42ec37fb89"
+        },
+        "guard-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace-surface.tsx",
+          "start": 70,
+          "end": 74,
+          "sha256": "9e37c56f90c8c7466d220e6e0148cf12070e23c400780c0fd8149e14bdbc6c1f"
+        },
+        "mutation-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace.tsx",
+          "start": 170,
+          "end": 171,
+          "sha256": "fd8ac107f0a0ca330b9f3d5ee44a39d6acdaa1f806e7e843ed581048635b35d8"
+        },
+        "wiring-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace.tsx",
+          "start": 299,
+          "end": 306,
+          "sha256": "9bd5edb773cc7dcc6198654c8d9eb6fff66e7f0c7ddcde93d8d709042f69935f"
+        },
+        "request-span": {
+          "file": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+          "start": 88,
+          "end": 94,
+          "sha256": "a6d7f67dfdf16d5bb754eaf0eedeafe1020c67d24e3c8cea6e2fd1189df19653"
+        }
+      },
+      "files": {
+        "apps/narys/src/feature/architecture/ui/workspace-surface.tsx": "3b4b3a6aa03acdf0c054ea29088267c4f2d70daa116e501fec6a2594d2a18131",
+        "apps/narys/src/feature/architecture/ui/workspace-view-client.ts": "0d2baf309eed2cf83fd83fc2f122a14fa2d13ec4374e401e83c455a0fdff59a0",
+        "apps/narys/src/feature/architecture/ui/workspace.tsx": "32fb704a5348f28d9c367d3f458a5f23e1a6802ef84d6d7bce4f167ba390ec4a"
+      }
+    },
+    "native-dom": {
+      "kind": "fixture",
+      "repository": "narys-fixture/frontend/native-dom",
+      "namespace": "urn:narys:frontend:example:native-dom:",
+      "spans": {
+        "page-span": {
+          "file": "index.html",
+          "start": 8,
+          "end": 13,
+          "sha256": "6804b8aeaa1ed5cb409c347753c0507c84796b6157f589d52a31f969104ceb1f"
+        },
+        "button-span": {
+          "file": "index.html",
+          "start": 11,
+          "end": 11,
+          "sha256": "6c07703a6ee0d1a1861aaac017eae430bb4bf168760f7065c2cb3ce8b4bd4dfe"
+        },
+        "binding-span": {
+          "file": "setup.mjs",
+          "start": 3,
+          "end": 4,
+          "sha256": "396b3f38101192a08a6037c359f069c130b5cb11569182cefdea97adf08257ac"
+        },
+        "handler-span": {
+          "file": "setup.mjs",
+          "start": 6,
+          "end": 17,
+          "sha256": "e89d28dddf140af0cc837388ffb00a513829f194532c80158a825b40e2ab25e0"
+        },
+        "guard-span": {
+          "file": "setup.mjs",
+          "start": 7,
+          "end": 10,
+          "sha256": "25564ce4015ee5908df443c878b99073265e7b0e87aaa300484d2b04ceea66a9"
+        },
+        "request-span": {
+          "file": "setup.mjs",
+          "start": 11,
+          "end": 15,
+          "sha256": "6f2365d619e959329f967a08f8e1c633af3a9d7b567c2e7fc480a7e708a4753f"
+        },
+        "import-span": {
+          "file": "setup.mjs",
+          "start": 1,
+          "end": 1,
+          "sha256": "94c2bcf745dfd5a92a4421f1dea6e3b4111e63e5aa9661b10373c2a800b07ac7"
+        },
+        "config-span": {
+          "file": "config.mjs",
+          "start": 1,
+          "end": 1,
+          "sha256": "5ae65fc93a2397f380b4df1e91c952f353974e3f9dbf6fbb00eb2e44e4412d12"
+        }
+      },
+      "files": {
+        "config.mjs": "5ae65fc93a2397f380b4df1e91c952f353974e3f9dbf6fbb00eb2e44e4412d12",
+        "index.html": "d583d73c407f2a48a9092a3196b7df6b864ce5e4a707d1831eb77c5a05e2437c",
+        "setup.mjs": "c0c32d52847bad1353318695ee1370b22d80d12380bd71988cdbc0bd6246a552"
+      },
+      "revision": "bdce509528b38fe0a941a9982918352b9a87944823e2191304b59a1ac70d3f62"
+    }
+  },
+  "cases": {
+    "narys": {
+      "source": "narys",
+      "withheldFiles": [],
+      "omittedSpans": []
+    },
+    "native-dom": {
+      "source": "native-dom",
+      "withheldFiles": [],
+      "omittedSpans": []
+    },
+    "native-dom-unresolved": {
+      "source": "native-dom",
+      "withheldFiles": [
+        "config.mjs"
+      ],
+      "omittedSpans": [
+        "import-span",
+        "config-span"
+      ]
+    }
+  }
+}

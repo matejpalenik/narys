@@ -13,6 +13,7 @@ export type Claim =
 export type ContextAction =
   | { id: string; label: string; kind: "inspect"; target: string; uncertainty?: string }
   | { id: string; label: string; kind: "explore"; scope: string; target?: string }
+  | { id: string; label: string; kind: "handoff" }
   | { id: string; label: string; kind: "unavailable"; reason: string };
 
 export interface ObservationPresentation {

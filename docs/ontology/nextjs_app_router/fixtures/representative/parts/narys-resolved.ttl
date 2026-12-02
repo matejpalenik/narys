@@ -1,0 +1,42 @@
+# The verified value import and re-export chain leading to ArchitectureWorkspace.
+@prefix n: <urn:narys:next-app-router:example:narys:> .
+@prefix ja: <urn:narys:frontend-backend-bridge:example:narys:> .
+@prefix cv: <urn:narys:next-app-router:example:control-value:> .
+@prefix ct: <urn:narys:next-app-router:example:control-type-only:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+n:re-export-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ja:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/ui/index.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 5 .
+
+n:ui-barrel a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> n:re-export-span .
+
+n:workspace-re-export a <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> n:ui-barrel ;
+    <urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> "./workspace" ;
+    <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> "ArchitectureWorkspace" ;
+    <urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "ArchitectureWorkspace" ;
+    <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "re-export" ;
+    <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "value" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> n:re-export-span .
+
+n:page-import-binding a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> n:page-workspace-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> n:page-import-span, n:alias-config-span, n:re-export-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ja:app ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> n:ui-barrel ;
+    <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> n:re-export-binding .
+
+n:re-export-binding a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> n:workspace-re-export ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> n:re-export-span, n:workspace-definition-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ja:app ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> n:workspace-module .
+
+n:workspace-use <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> n:page-import-binding ;
+    <urn:uuid:b63027ed-0df4-4583-a54a-ba3cd2ed452e> n:workspace-entry .

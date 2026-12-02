@@ -1,0 +1,119 @@
+@prefix ex: <urn:narys:frontend:constraint-probe:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Synthetic constraint probe. The evidence coordinates identify imaginary source.
+
+ex:sourceSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/probe.js" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 10 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 12 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:firstRevision .
+
+ex:firstRevision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "narys-probe-frontend" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" .
+
+ex:otherSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/probe.js" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 10 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 12 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:otherRevision .
+
+ex:otherRevision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "narys-probe-frontend" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" .
+
+ex:call a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:relative a <urn:uuid:884a7d61-1341-45a8-9d5c-0ebb282eb496> ;
+    <urn:uuid:c98942b5-a3d3-4129-9b3c-14605497a8b7> "/api/items/{id}" ;
+    <urn:uuid:8bf70094-13ea-433a-a22e-5e4c4c5964ab> "browser root-relative" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:guard a <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+    <urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> "path.trim()" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:noPin a <urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6> .
+
+ex:noCall a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:badMethod a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:call ;
+    <urn:uuid:dfc6f7a2-ed99-41f3-9666-84c873aefd37> "POST PUT" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:missingResolvedTarget a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:call ;
+    <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> "resolved-relative" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:unresolvedWithTarget a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:call ;
+    <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> "unresolved" ;
+    <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ex:relative ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:noAssessmentWithTarget a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:call ;
+    <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ex:relative ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:relativeAsAbsolute a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:call ;
+    <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> "resolved-absolute" ;
+    <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ex:relative ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:ambiguousPath a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> ex:guard ;
+    <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> ex:guard ;
+    <urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553> ex:known ;
+    <urn:uuid:30827272-69dd-487d-952f-15662100fde9> ex:known ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:known a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:call ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:untypedAction
+    <urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9> ex:cycle ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:cycle a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> ex:cycle ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:crossRevision a <urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6> ;
+    <urn:uuid:bacce174-2737-46d9-91b5-cdd4131129f0> ex:foreignBinding ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:foreignBinding a <urn:uuid:0869a3aa-8891-48af-a6a6-10cda8fa19e6> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:otherSpan .
+
+ex:mixedRevision a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan, ex:otherSpan .
+
+ex:backwardSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/probe.js" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 16 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 15 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:firstRevision .
+
+ex:badQualifier a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:call ;
+    <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> "maybe" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:absoluteAsRelative a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:call ;
+    <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> "resolved-relative" ;
+    <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ex:absolute ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:absolute a <urn:uuid:884a7d61-1341-45a8-9d5c-0ebb282eb496> ;
+    <urn:uuid:c98942b5-a3d3-4129-9b3c-14605497a8b7> "https://example.test/api/items/{id}" ;
+    <urn:uuid:8bf70094-13ea-433a-a22e-5e4c4c5964ab> "configured HTTPS service" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .

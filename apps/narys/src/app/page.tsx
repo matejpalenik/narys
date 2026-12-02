@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { WorkspaceEntry } from '@/feature/architecture/ui/workspace-entry';
 import { GitHubSessionAction } from '@/feature/architecture/ui/github-session-action';
 import { ArchitectureWorkspace } from '@/feature/architecture/ui';
+import { RepositoryOnboardingWorkspace } from '@/feature/architecture/ui/repository-onboarding-workspace';
 import type { WorkspaceMapView } from '@/feature/architecture/view-contract';
 import { createWorkspaceRequestServices } from '@/feature/architecture/infrastructure/runtime/workspace-runtime';
 
@@ -58,6 +59,25 @@ export default async function HomePage() {
     signal: new AbortController().signal,
   });
   const canConfigure = permission.kind === 'allow' && permission.grant.role === 'maintainer';
+  const branch = services.environment.NARYS_REPOSITORY_BRANCH;
+  if (branch !== undefined) {
+    if (result.kind !== 'workspace')
+      return (
+        <WorkspaceEntry
+          message="Workspace access is unavailable."
+          action={<GitHubSessionAction signedIn />}
+        />
+      );
+    return (
+      <RepositoryOnboardingWorkspace
+        workspaceId={workspaceId}
+        repository={services.repositoryId}
+        branch={branch}
+        canConfigure={canConfigure}
+        initialView={result.repositoryAnalysis}
+      />
+    );
+  }
   return (
     <ArchitectureWorkspace
       workspaceId={workspaceId}

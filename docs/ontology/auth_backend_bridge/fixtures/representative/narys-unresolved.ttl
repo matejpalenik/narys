@@ -1,0 +1,483 @@
+# Withheld control. Preserve the call and input context while omitting its concrete dispatch binding.
+@prefix ex: <urn:narys:auth-backend-bridge:fixture:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+ex:revision
+    a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "matejpalenik/narys" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "f262cd016389982f9e8426c2d16a8650f1e5fce7" .
+
+ex:appPackage
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/package.json" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 5 .
+
+ex:nextConfig
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/next.config.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 6 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 18 .
+
+ex:registration
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 11 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 15 .
+
+ex:routePrefix
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 16 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 19 .
+
+ex:originCode
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 52 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 60 .
+
+ex:acceptedInputs
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 20 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 40 .
+
+ex:configureDispatch
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 42 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 49 .
+
+ex:requestServices
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 39 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 62 .
+
+ex:lookupSite
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 52 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 52 .
+
+ex:commandWiring
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 82 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 94 .
+
+ex:commandCode
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/application/workspace-commands.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 43 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 55 .
+
+ex:authorizeSite
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/application/workspace-commands.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 45 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 51 .
+
+ex:sessionRule
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/application/workspace-access.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 84 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 90 .
+
+ex:roleRule
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/application/workspace-access.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 91 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 105 .
+
+ex:repoRule
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/application/workspace-access.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 107 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 143 .
+
+ex:roleStore
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/access/access-store-better-auth-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 26 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 51 .
+
+ex:verificationStore
+    a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "apps/narys/src/feature/architecture/infrastructure/access/access-store-better-auth-sqlite.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 91 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 104 .
+
+ex:app
+    a <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ;
+    rdfs:label "@narys/app" ;
+    <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b> ex:mount ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:appPackage, ex:nextConfig .
+
+ex:mount
+    a <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ;
+    <urn:uuid:4711fc2f-22c6-42d1-8196-132add20f47c> ex:route ;
+    <urn:uuid:d74c7bf1-7a89-47cb-b49f-e9189d8c9e43> ex:mountContext ;
+    <urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> ex:setup ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:registration, ex:nextConfig .
+
+ex:mountContext
+    a <urn:uuid:eb3bb806-4c85-47c9-bd0b-fd990b869b27> ;
+    <urn:uuid:d711b374-9d58-4b3e-9135-069736606e15> "" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:nextConfig .
+
+ex:route
+    a <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f> ;
+    <urn:uuid:1daa3a79-0120-4104-bd49-6846ca91b0dc> "POST" ;
+    <urn:uuid:198676f7-bab3-499d-9b1b-a03097d3cb5e> "/api/workspaces/{workspaceId}/setup" ;
+    <urn:uuid:ae66fc78-46cc-49c1-8b87-ddc11b474228> ex:handlerRef ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:registration .
+
+ex:setup
+    a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+    <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> "POST" ;
+    <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> "/api/workspaces/{workspaceId}/setup" ;
+    <urn:uuid:14364027-8b49-4b21-b860-33d9c3d288c0> ex:admitted, ex:rejected ;
+    <urn:uuid:bf861a2f-a2b0-4da6-8126-5fb634acb3ce> ex:handlerBinding ;
+    <urn:uuid:35502657-259e-4782-b7f4-c4b6aec8ee16> ex:forbidden ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:registration, ex:routePrefix, ex:configureDispatch .
+
+ex:handler
+    a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "POST" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:registration .
+
+ex:services
+    a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "createWorkspaceRequestServices" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:requestServices .
+
+ex:configure
+    a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "WorkspaceCommands.configure" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:commandCode .
+
+ex:authorize
+    a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "WorkspaceAccess.authorize" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sessionRule .
+
+ex:handlerRef
+    a <urn:uuid:f972d371-82b9-4e8f-b7a2-e94b979f0fd1> ;
+    <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> "POST" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:registration .
+
+ex:servicesRef
+    a <urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> ;
+    <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> "createWorkspaceRequestServices" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:routePrefix .
+
+ex:lookupRef
+    a <urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> ;
+    <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> "auth.api.getSession" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:lookupSite .
+
+ex:configureRef
+    a <urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> ;
+    <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> "services.commands.configure" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:configureDispatch .
+
+ex:authorizeRef
+    a <urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> ;
+    <urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> "this.deps.access.authorize" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:authorizeSite .
+
+ex:handlerBinding
+    a <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+    <urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> ex:handlerRef ;
+    <urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000> ex:handler ;
+    <urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "implementation" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:registration .
+
+ex:servicesBinding
+    a <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+    <urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> ex:servicesRef ;
+    <urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000> ex:services ;
+    <urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "implementation" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:routePrefix, ex:requestServices .
+
+ex:configureBinding
+    a <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+    <urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> ex:configureRef ;
+    <urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000> ex:configure ;
+    <urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "implementation" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:configureDispatch, ex:commandWiring, ex:commandCode .
+
+ex:servicesCall
+    a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> ex:handler ;
+    <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> ex:servicesRef ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:routePrefix .
+
+ex:lookupCall
+    a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> ex:services ;
+    <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> ex:lookupRef ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:lookupSite .
+
+ex:configureCall
+    a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> ex:handler ;
+    <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> ex:configureRef ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:configureDispatch .
+
+ex:authorizeCall
+    a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> ex:configure ;
+    <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> ex:authorizeRef ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:authorizeSite .
+
+ex:originGuard
+    a <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+    <urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> "!hasTrustedOrigin(request, services.environment.BETTER_AUTH_URL)" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:routePrefix, ex:originCode .
+
+ex:forbidden
+    a <urn:uuid:a645cc37-c14a-4f56-b814-c21e3b8dd96c> ;
+    <urn:uuid:74383712-757b-449d-bf69-2233615c48e0> 403 ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:routePrefix .
+
+ex:admitted
+    a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> ex:handler ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ex:servicesCall ;
+    <urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a> ex:servicesBinding ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> ex:admittedLookup ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:routePrefix .
+
+ex:admittedLookup
+    a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> ex:services ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ex:lookupCall ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> ex:admittedCommand ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:lookupSite, ex:requestServices .
+
+ex:admittedCommand
+    a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> ex:handler ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ex:configureCall ;
+    <urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a> ex:configureBinding ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> ex:admittedGate ;
+    <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> ex:originGuard ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:routePrefix, ex:acceptedInputs, ex:configureDispatch .
+
+ex:admittedGate
+    a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> ex:configure ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ex:authorizeCall ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:authorizeSite, ex:commandCode .
+
+ex:rejected
+    a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> ex:handler ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ex:servicesCall ;
+    <urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a> ex:servicesBinding ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> ex:rejectedLookup ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:routePrefix .
+
+ex:rejectedLookup
+    a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> ex:services ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ex:lookupCall ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> ex:rejectedOrigin ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:lookupSite, ex:requestServices .
+
+ex:rejectedOrigin
+    a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> ex:handler ;
+    <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> ex:originGuard ;
+    <urn:uuid:81688821-4dc7-48f4-9d5c-34706fb22263> ex:forbidden ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:routePrefix, ex:originCode .
+
+ex:requestBinding
+    a <urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2> ;
+    <urn:uuid:5a59bc9d-fcab-45cb-a910-55c765e96c76> ex:lookupSite ;
+    <urn:uuid:aef38d46-9c40-448b-95be-f79ae253cede> "resolved" ;
+    <urn:uuid:8919f31f-acc7-4cdc-bc54-a298001dea68> ex:session ;
+    <urn:uuid:5be0cd79-90b6-47e6-a6dc-b228abd22e17> ex:principal ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:lookupSite, ex:requestServices .
+
+ex:session
+    a <urn:uuid:40284f7a-9c3a-41bd-af58-8c085a52530f> ;
+    rdfs:label "Better Auth application session" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:requestServices .
+
+ex:principal
+    a <urn:uuid:a65ca4e0-21df-4b9c-b22a-787c8f9005b9> ;
+    rdfs:label "Request user when a session is found" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:requestServices .
+
+ex:protectedSetup
+    a <urn:uuid:45209650-ad36-4733-ae59-92d6d8cffb41> ;
+    rdfs:label "Configure private workspace" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:commandCode .
+
+ex:workspace
+    a <urn:uuid:ecd81bdc-aa11-481d-8708-b5f82fc73d90> ;
+    rdfs:label "Selected workspace" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:authorizeSite, ex:roleRule .
+
+ex:repository
+    a <urn:uuid:ecd81bdc-aa11-481d-8708-b5f82fc73d90> ;
+    rdfs:label "Selected GitHub repository" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:authorizeSite, ex:repoRule .
+
+ex:viewer
+    a <urn:uuid:4c8748e8-6741-42e5-bab8-e5b003732c0a> ;
+    rdfs:label "Viewer" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:roleRule, ex:roleStore .
+
+ex:maintainer
+    a <urn:uuid:4c8748e8-6741-42e5-bab8-e5b003732c0a> ;
+    rdfs:label "Maintainer" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:roleRule, ex:roleStore .
+
+ex:noActiveSession
+    a <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    rdfs:label "Session missing or expired" ;
+    <urn:uuid:4788388b-0596-4871-a1fc-39544aa90d02> "Session missing or expired" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sessionRule, ex:roleStore .
+
+ex:activeSession
+    a <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    rdfs:label "Session active and unexpired" ;
+    <urn:uuid:4788388b-0596-4871-a1fc-39544aa90d02> "Session active and unexpired" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sessionRule, ex:roleStore .
+
+ex:viewerRole
+    a <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    rdfs:label "Effective workspace role is viewer" ;
+    <urn:uuid:4788388b-0596-4871-a1fc-39544aa90d02> "Effective workspace role is viewer" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:roleRule, ex:roleStore .
+
+ex:storedMaintainer
+    a <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    rdfs:label "Maintainer role assigned for this workspace" ;
+    <urn:uuid:4788388b-0596-4871-a1fc-39544aa90d02> "Maintainer role assigned for this workspace" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:roleRule, ex:roleStore .
+
+ex:bootstrapEligible
+    a <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    rdfs:label "No local role, workspace absent, and GitHub account is bootstrap-eligible" ;
+    <urn:uuid:4788388b-0596-4871-a1fc-39544aa90d02> "No local role, workspace absent, and GitHub account is bootstrap-eligible" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:roleRule, ex:roleStore .
+
+ex:repositoryVerified
+    a <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    rdfs:label "Repository verification for this session and repository is fresh or succeeds when due" ;
+    <urn:uuid:4788388b-0596-4871-a1fc-39544aa90d02> "Repository verification for this session and repository is fresh or succeeds when due" ;
+    <urn:uuid:6ad02796-a8b8-482f-a17c-e660de4bf037> ex:repository ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:repoRule, ex:verificationStore .
+
+ex:gateSessionDenial
+    a <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:label "Conditional scenario: missing or expired session" ;
+    <urn:uuid:cb730c4d-a38b-4c64-ae25-ae3c3a76ce71> ex:protectedSetup ;
+    <urn:uuid:5b239760-2fda-41b3-91cc-14235bf1025c> ex:workspace ;
+    <urn:uuid:60428ba8-3bfe-433d-bd7c-b1cefd360c0b> ex:requestBinding ;
+    <urn:uuid:9d78dafc-9ebf-4c80-90f7-fc8583bc4b6b> "configure" ;
+    <urn:uuid:97a7b33c-a8c9-4cf6-9477-e0625434b70e> "deny" ;
+    <urn:uuid:3e970bf6-5328-4d37-936a-800f7ca00fcc> "session" ;
+    <urn:uuid:e3f00ad0-72ad-4ac1-a9d5-6a6ad79ee025> ex:noActiveSession ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sessionRule, ex:authorizeSite .
+
+ex:gateViewer
+    a <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:label "Conditional scenario: viewer" ;
+    <urn:uuid:cb730c4d-a38b-4c64-ae25-ae3c3a76ce71> ex:protectedSetup ;
+    <urn:uuid:5b239760-2fda-41b3-91cc-14235bf1025c> ex:workspace ;
+    <urn:uuid:60428ba8-3bfe-433d-bd7c-b1cefd360c0b> ex:requestBinding ;
+    <urn:uuid:9d78dafc-9ebf-4c80-90f7-fc8583bc4b6b> "configure" ;
+    <urn:uuid:97a7b33c-a8c9-4cf6-9477-e0625434b70e> "deny" ;
+    <urn:uuid:3e970bf6-5328-4d37-936a-800f7ca00fcc> "role" ;
+    <urn:uuid:332cb935-3aee-412b-9db9-a0bf3113d4d2> ex:viewer ;
+    <urn:uuid:e3f00ad0-72ad-4ac1-a9d5-6a6ad79ee025> ex:activeSession, ex:viewerRole ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sessionRule, ex:authorizeSite, ex:roleRule, ex:roleStore .
+
+ex:gateMaintainer
+    a <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:label "Conditional scenario: assigned maintainer" ;
+    <urn:uuid:cb730c4d-a38b-4c64-ae25-ae3c3a76ce71> ex:protectedSetup ;
+    <urn:uuid:5b239760-2fda-41b3-91cc-14235bf1025c> ex:workspace ;
+    <urn:uuid:60428ba8-3bfe-433d-bd7c-b1cefd360c0b> ex:requestBinding ;
+    <urn:uuid:9d78dafc-9ebf-4c80-90f7-fc8583bc4b6b> "configure" ;
+    <urn:uuid:97a7b33c-a8c9-4cf6-9477-e0625434b70e> "allow" ;
+    <urn:uuid:332cb935-3aee-412b-9db9-a0bf3113d4d2> ex:maintainer ;
+    <urn:uuid:e3f00ad0-72ad-4ac1-a9d5-6a6ad79ee025> ex:activeSession, ex:storedMaintainer, ex:repositoryVerified ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sessionRule, ex:authorizeSite, ex:roleRule, ex:roleStore, ex:repoRule, ex:verificationStore .
+
+ex:gateBootstrap
+    a <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:label "Conditional scenario: eligible bootstrap maintainer" ;
+    <urn:uuid:cb730c4d-a38b-4c64-ae25-ae3c3a76ce71> ex:protectedSetup ;
+    <urn:uuid:5b239760-2fda-41b3-91cc-14235bf1025c> ex:workspace ;
+    <urn:uuid:60428ba8-3bfe-433d-bd7c-b1cefd360c0b> ex:requestBinding ;
+    <urn:uuid:9d78dafc-9ebf-4c80-90f7-fc8583bc4b6b> "configure" ;
+    <urn:uuid:97a7b33c-a8c9-4cf6-9477-e0625434b70e> "allow" ;
+    <urn:uuid:332cb935-3aee-412b-9db9-a0bf3113d4d2> ex:maintainer ;
+    <urn:uuid:e3f00ad0-72ad-4ac1-a9d5-6a6ad79ee025> ex:activeSession, ex:bootstrapEligible, ex:repositoryVerified ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sessionRule, ex:authorizeSite, ex:roleRule, ex:roleStore, ex:repoRule, ex:verificationStore .
+
+ex:lookupAdmitted
+    a <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ;
+    <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:admitted ;
+    <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> ex:lookupCall ;
+    <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> "session-lookup" ;
+    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> "resolved" ;
+    <urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> ex:registration, ex:appPackage, ex:nextConfig ;
+    <urn:uuid:d9e03c4e-f015-4307-9524-fb67eab04831> ex:requestBinding ;
+    <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> ex:routePrefix, ex:lookupSite ;
+    <urn:uuid:7f9cbda3-199e-46d3-8f9f-5fcc5d6ecacf> ex:routePrefix, ex:requestServices ;
+    <urn:uuid:39b03c9f-9c2d-49dd-8593-42727afd6a24> ex:lookupSite, ex:requestServices ;
+    <urn:uuid:c84f1920-4c4f-4abc-bc54-e3ed55de0410> "request.headers reaches auth.api.getSession({ headers }) via createWorkspaceRequestServices." .
+
+ex:lookupRejected
+    a <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ;
+    <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:rejected ;
+    <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> ex:lookupCall ;
+    <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> "session-lookup" ;
+    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> "resolved" ;
+    <urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> ex:registration, ex:appPackage, ex:nextConfig ;
+    <urn:uuid:d9e03c4e-f015-4307-9524-fb67eab04831> ex:requestBinding ;
+    <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> ex:routePrefix, ex:lookupSite ;
+    <urn:uuid:7f9cbda3-199e-46d3-8f9f-5fcc5d6ecacf> ex:routePrefix, ex:requestServices ;
+    <urn:uuid:39b03c9f-9c2d-49dd-8593-42727afd6a24> ex:lookupSite, ex:requestServices ;
+    <urn:uuid:c84f1920-4c4f-4abc-bc54-e3ed55de0410> "request.headers reaches auth.api.getSession({ headers }) via createWorkspaceRequestServices." .
+
+ex:permissionAdmitted
+    a <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ;
+    <urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> ex:admitted ;
+    <urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> ex:authorizeCall ;
+    <urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> "permission-check" ;
+    <urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> "unresolved" ;
+    <urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> ex:registration, ex:appPackage, ex:nextConfig ;
+    <urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> ex:routePrefix, ex:acceptedInputs, ex:configureDispatch, ex:commandWiring, ex:authorizeSite ;
+    <urn:uuid:7f9cbda3-199e-46d3-8f9f-5fcc5d6ecacf> ex:configureDispatch, ex:commandWiring, ex:authorizeSite ;
+    <urn:uuid:c84f1920-4c4f-4abc-bc54-e3ed55de0410> "The configure call passes the session ID or null, workspace ID and configured repository ID to authorize with permission configure." ;
+    <urn:uuid:70d382fa-d0e3-4e12-919d-5ab035593da8> "The construction of the concrete access implementation passed into the command is withheld." .

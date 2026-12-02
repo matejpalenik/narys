@@ -17,6 +17,10 @@ The Vitest harness executes the actual SQLite transaction and lease code. A temp
 | Evidence, map pointer and completion roll back and commit together         | The SQLite transaction in `commitPublication` and architecture migrations              |
 | Retry and replay leave one readable publication                            | `SqliteAnalysisJobs`, the publication key and `SqliteWorkspaceReadAdapter.read`        |
 | Comparison, evidence, completion and contiguous map update commit together | The immediate SQLite transaction in `SqliteMergePublicationWriter.commitPublication`   |
+| Managed setup commits the workspace, initial grant and pinned run together | `WorkspaceCommands.configure` and `SqliteWorkspacePublicationWriter.saveConfiguration` |
+| Pinned inventory entries, digest and run phase commit together | `RepositoryAnalysis.runDueWork` and `SqliteRepositoryAnalysisStore.saveInventory` |
+
+The #11 setup trigger aborts the initial run insert after the workspace and grant writes. The inventory trigger aborts the second batch after SQLite stages 250 entries and updates the run phase and digest. The check inspects SQLite state and the Files response after the failure, then retries at the accepted commit. [SPEC-001 and SPEC-025](../../SPEC.md#3-observable-behavior) · [#11 local results and failing cases](managed-extraction-issue-11-property-verification.md)
 
 ## Results
 

@@ -1,0 +1,103 @@
+.expandable-workflow-stage .posthog-flow-handoff[data-relationship] {
+  border-style: dashed;
+}
+
+.posthog-flow-reference-card {
+  display: grid;
+  grid-template-columns: 43px minmax(0, 1fr);
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--scheme-rule);
+  background: var(--scheme-paper);
+}
+
+.posthog-flow-reference-card > div {
+  display: grid;
+  grid-template-rows: 22px 1fr;
+  min-width: 0;
+  padding: 2px 5px 2px 7px;
+}
+
+.posthog-flow-state:is([data-movable], [data-canvas-focus]) .posthog-flow-reference-card {
+  grid-template-columns: minmax(0, 1fr) var(--flow-icon-column, 34px);
+  padding-inline-start: var(--flow-grip-space, 0px);
+}
+.posthog-flow-inline-label { align-self: center; padding-inline: 3px; cursor: default; }
+
+.posthog-flow-reference-card > div > button {
+  justify-content: flex-start;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  padding: 0 3px;
+  border-radius: 2px;
+  text-align: start;
+}
+
+.posthog-flow-reference-card .posthog-flow-inline-reference {
+  gap: 4px;
+  color: var(--scheme-action);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.posthog-flow-inline-reference > span { overflow: hidden; text-overflow: ellipsis; }
+.posthog-flow-reference-card .posthog-flow-inline-evidence { white-space: normal; }
+.posthog-flow-reference-card > div > button:hover { background: var(--scheme-tint); }
+.posthog-flow-reference-card[data-inspected] { outline: 2px solid var(--scheme-action); outline-offset: 2px; }
+
+.relationship-overview-stage { position: relative; }
+
+.floating-workflow {
+  position: absolute;
+  z-index: 8;
+  inset: 104px 24px 22px clamp(72px, 17%, 250px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--scheme-ink);
+  background: var(--scheme-paper);
+  border: 1px solid var(--scheme-rule);
+  box-shadow: 0 8px 28px #17263824;
+}
+
+.floating-workflow > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--scheme-rule);
+}
+
+.floating-workflow h2 { margin: 0; font-size: 19px; font-weight: 650; }
+.floating-workflow > header p { margin: 5px 0 0; font-size: 13px; color: var(--scheme-quiet); }
+
+.floating-workflow-body {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+
+.floating-workflow-body[data-inspector] { grid-template-columns: minmax(0, 1fr) min(38%, 330px); }
+
+.floating-workflow-body > .posthog-flow {
+  grid-area: 1 / 1;
+  background: radial-gradient(circle, var(--grid) .7px, transparent 1px) center / 18px 18px var(--canvas);
+}
+
+.narys .floating-workflow-body > .inspector {
+  grid-area: 1 / 2;
+  align-self: stretch;
+  margin: 0;
+  border-width: 0 0 0 1px;
+}
+
+@media (max-width: 800px) {
+  .floating-workflow { inset-inline: 10px; }
+  .floating-workflow-body[data-inspector] { grid-template: minmax(180px, 1fr) minmax(110px, .8fr) / minmax(0, 1fr); }
+  .narys .floating-workflow-body > .inspector { grid-area: 2 / 1; border-width: 1px 0 0; }
+}

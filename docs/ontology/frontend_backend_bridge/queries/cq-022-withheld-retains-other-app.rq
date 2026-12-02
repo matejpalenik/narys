@@ -1,0 +1,9 @@
+PREFIX sx: <urn:narys:frontend-backend-bridge:example:two-app:>
+PREFIX u: <urn:uuid:>
+
+ASK {
+  sx:assessment u:e81fc3e2-97e4-4a67-8a7d-11595532eb81 sx:request ;
+    u:de0b2615-a17f-4a3b-8a24-f283ee6b0c10 sx:app-a ;
+    u:20277cd0-5c11-4be4-b6f9-09418c217327 "unresolved" .
+  sx:app-b u:5ac0e39b-25a8-4e17-9ced-e958503d934b/u:e0ae5a23-c89b-4418-9838-519254c81dd3 sx:operation-b .
+}

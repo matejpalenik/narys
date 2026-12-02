@@ -383,6 +383,18 @@ The authentication starter exercises GitHub sign-in initiation and session stora
 
 The [verify workflow](.github/workflows/verify.yml) runs on pull requests targeting `main` and pushes to `main`. It uses read-only permissions and test fixtures. The future public workspace processes verified merges to `main` through the GitHub App and worker, with inference credentials available only to that worker.
 
+### Try pinned repository onboarding
+
+Use a fresh local workspace database and set `NARYS_REPOSITORY_ID` and `NARYS_REPOSITORY_BRANCH` in `apps/narys/.env.local`. Install the GitHub App on that repository with read access to Contents. Start the app and, in another shell, run `pnpm --filter @narys/app exec tsx --env-file=.env.local scripts/worker-once.ts --watch`. Sign in as an authorized maintainer and confirm the repository and branch. Files becomes available at the accepted commit after the worker verifies the tracked tree.
+
+To enable TypeScript indexing on macOS, install the trusted tooling in a dedicated directory outside any target checkout. Set `NARYS_SCIP_TOOL_DIRECTORY` to that directory and `NARYS_SCIP_NODE` to the absolute path of a Node.js 22 or 24 binary.
+
+```bash
+npm install --ignore-scripts --save-exact @sourcegraph/scip-typescript@0.4.0 typescript@5.9.3
+```
+
+The worker stages tracked source and configuration without installing target dependencies or executing repository scripts. Index coverage distinguishes unresolved build context, unsupported languages, unexamined scopes, and failed attempts. **Files** stays available at the accepted revision if TypeScript indexing needs to retry. The worker stores source inventories, project indexes, and the index manifest in a private `repository-artifacts` directory alongside the SQLite file.
+
 ### Explore the design prototype
 
 Prototype prerequisites:

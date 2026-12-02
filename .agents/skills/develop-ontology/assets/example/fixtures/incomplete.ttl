@@ -1,0 +1,9 @@
+@prefix ex: <https://example.org/ontology/software-slice#> .
+@prefix f: <https://example.org/fixture/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+# Valid unknown: retain the operation and partial evidence without a resolved claim.
+f:unknownOperation a owl:NamedIndividual, ex:Operation .
+f:unknownObservation a owl:NamedIndividual, ex:IncompleteEffectObservation ; ex:operation f:unknownOperation ;
+    ex:revision "synthetic-r2" ; ex:evidence f:unknownOp ; ex:unresolvedReason "target binding is unknown" .
+f:unknownOp a owl:NamedIndividual, ex:SourceSpan ; ex:path "fixture-c.ts" ; ex:revision "synthetic-r2" ; ex:startLine 9 ; ex:endLine 10 ; ex:role "operation" .

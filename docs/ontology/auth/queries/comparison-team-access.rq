@@ -1,0 +1,13 @@
+PREFIX ex: <urn:narys:auth:fixture:oidc-server:>
+
+ASK {
+  ex:allowTeamReader a <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    <urn:uuid:cb730c4d-a38b-4c64-ae25-ae3c3a76ce71> ex:reportOperation ; <urn:uuid:5b239760-2fda-41b3-91cc-14235bf1025c> ex:team ;
+    <urn:uuid:9d78dafc-9ebf-4c80-90f7-fc8583bc4b6b> "read" ; <urn:uuid:97a7b33c-a8c9-4cf6-9477-e0625434b70e> "allow" ;
+    <urn:uuid:e3f00ad0-72ad-4ac1-a9d5-6a6ad79ee025> ex:teamRole ; <urn:uuid:1e065e69-a4ce-4956-beae-5aa3f2b1a532> ex:roleAssignment ;
+    <urn:uuid:60428ba8-3bfe-433d-bd7c-b1cefd360c0b> ex:requestBinding ; <urn:uuid:332cb935-3aee-412b-9db9-a0bf3113d4d2> ex:reader .
+  ex:roleAssignment <urn:uuid:82559f70-5f7d-4cf5-b0da-d6494d19f6e6> ex:reader ; <urn:uuid:e25ead72-d75b-4549-9242-2671108400b3> ex:user ;
+    <urn:uuid:26200685-557d-4245-8634-6b1b7e838045> ex:team .
+  ex:teamRole <urn:uuid:4788388b-0596-4871-a1fc-39544aa90d02> "Active session and team reader role" .
+  FILTER NOT EXISTS { ex:teamRole <urn:uuid:80e98aa3-72a2-4599-9941-1e147667046b> ?binding }
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Develop ontology"
+  short_description: "Guide a rigorous seven-step ontology development process"
+  default_prompt: "Use the develop-ontology skill to start or resume ontology development. Begin with the current step and ask one consequential question."
+policy:
+  allow_implicit_invocation: false

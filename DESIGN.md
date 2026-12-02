@@ -1,6 +1,6 @@
 # Narys visual design
 
-Status: Draft for V1 design baseline review. The Carbon light hybrid canvas remains the selected visual direction.
+Status: Draft for V1 design baseline review. Carbon light remains the selected visual direction.
 
 Scope: V1 canvas, Recent merges, and PR evidence overlay.
 
@@ -22,6 +22,10 @@ Use the synthetic Payments PR #128 in both variants. The reviewer opens Recent m
 Show the before and after states, merge analysis in progress, an unresolved merge, and a public read-only view. Keep source support, uncertainty, and deployment independently readable. Both dark treatments use amber for uncertainty. Check keyboard access and focus restoration, readable contrast, and reduced motion where applicable. Check the selected treatment on a narrower viewport. [Merge status](EXPERIENCE.md#13-merge-progress-on-the-canvas) · [Analysis gaps](EXPERIENCE.md#15-gaps-in-merge-analysis) · [Published workspace](EXPERIENCE.md#12-published-workspace-entry)
 
 ## 3. Local Storybook preview
+
+**Architecture canvas → Relationship graph → Expandable workflows** is the active Storybook visualization. The Zipline example uses the Carbon light canvas, a collapsible Code map, and a pinned source inspector. [Open the active story](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas-runtime-boundary-experiments-zipline-workflow-relationships--expandable-workflows) · [Selected navigation journey](EXPERIENCE.md#storybook-merge-review-baseline)
+
+Earlier visualization stories are under **Archive (deprecated)**. The previous Code Map Expandable Canvas still contains the Next.js, PostHog, and Flask merge examples. [Archived Next.js story](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas-next-js-navigation-experiments--expandable-canvas-with-code-map) · [Archived PostHog story](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas-expandable-canvas--post-hog-with-code-map) · [Archived Flask story](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas-expandable-canvas--flask-with-code-map)
 
 ### Industrial Graphite exploration
 

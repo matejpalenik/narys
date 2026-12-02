@@ -36,6 +36,48 @@
       "when": 1795942209007,
       "tag": "0004_merge-attribution-cursor",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796211023025,
+      "tag": "0005_repository-inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796212272727,
+      "tag": "0006_repository_index_manifest",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796216428946,
+      "tag": "0007_recheck_project_coverage",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796217343509,
+      "tag": "0008_reconcile_index_coverage",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796219726791,
+      "tag": "0009_recheck_compiler_selection",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796221936851,
+      "tag": "0010_recheck_inherited_tsconfig",
+      "breakpoints": true
     }
   ]
 }

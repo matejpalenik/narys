@@ -22,6 +22,14 @@ export async function GET(
   let input: unknown;
   if (kind === 'summary') {
     input = { kind: 'summary' };
+  } else if (kind === 'files') {
+    input = {
+      kind,
+      commit,
+      parent: params.get('parent') ?? undefined,
+      cursor: params.get('cursor') ?? undefined,
+      search: params.get('search') ?? undefined,
+    };
   } else if (kind === 'canvas') {
     input = { kind, context: { comparisonId, side, commit: commit ?? undefined }, scopeId };
   } else if (kind === 'observation') {

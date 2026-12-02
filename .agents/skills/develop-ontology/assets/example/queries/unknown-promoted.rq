@@ -1,0 +1,3 @@
+PREFIX ex: <https://example.org/ontology/software-slice#>
+PREFIX f: <https://example.org/fixture/>
+ASK { ?claim ex:operation f:unknownOperation ; ex:targetTable ?table . }

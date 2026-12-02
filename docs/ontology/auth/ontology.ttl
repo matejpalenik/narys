@@ -1,0 +1,343 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:a5832d3a-91df-4692-b0d8-494b2815a0b7> a owl:Ontology ;
+    owl:versionIRI <urn:uuid:36fac54a-f48c-4ece-b23d-0993ba49cd1d> ;
+    owl:versionInfo "0.1.0-draft.3" ;
+    rdfs:label "Narys standalone authentication and authorization module"@en ;
+    rdfs:comment "Source-defined authentication and authorization across a web application and its background services at a pinned repository revision."@en .
+
+# Identity and sign-in
+
+<urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a> a owl:Class ;
+    rdfs:label "Principal"@en ;
+    rdfs:comment "Identity under which an operation is authenticated or evaluated in the relevant system."@en .
+
+<urn:uuid:a65ca4e0-21df-4b9c-b22a-787c8f9005b9> a owl:Class ;
+    rdfs:subClassOf <urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a> ;
+    rdfs:label "Human principal"@en ;
+    rdfs:comment "Principal that represents a person as the identity of an operation in a particular system."@en .
+
+<urn:uuid:12ebad78-9c09-41d2-ab35-ade786e575b7> a owl:Class ;
+    rdfs:subClassOf <urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a> ;
+    rdfs:label "Service principal"@en ;
+    rdfs:comment "Principal that represents a service or workload as the identity of an operation in a particular system."@en .
+
+<urn:uuid:131d6634-3e23-4352-828c-1bd715845439> a owl:Class ;
+    rdfs:label "Sign-in path"@en ;
+    rdfs:comment "Source-described behavior by which an application can establish a user's authenticated context."@en .
+
+<urn:uuid:791b8d84-aee2-4278-b69e-348ab42b9a7b> a owl:Class ;
+    rdfs:label "Authentication provider"@en ;
+    rdfs:comment "Service the application relies on to obtain external account identity during sign-in."@en .
+
+<urn:uuid:d7df32dd-1204-495c-bd3c-3d7cd0f99db5> a owl:Class ;
+    rdfs:label "External account binding"@en ;
+    rdfs:comment "Association between a local principal and an account identified by an external provider."@en .
+
+<urn:uuid:40284f7a-9c3a-41bd-af58-8c085a52530f> a owl:Class ;
+    rdfs:label "Application session"@en ;
+    rdfs:comment "Authentication context the application maintains and can recognize across requests."@en .
+
+<urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2> a owl:Class ;
+    rdfs:label "Request identity binding"@en ;
+    rdfs:comment "Source-supported mechanism by which the application associates a request context with an authenticated principal."@en .
+
+# Credentials and outbound use
+
+<urn:uuid:1b61ca07-23ab-4a25-90fb-06ee33ec4ab5> a owl:Class ;
+    rdfs:label "Credential"@en ;
+    rdfs:comment "Artifact presented to establish an identity or obtain authorized access for a specific purpose."@en .
+
+<urn:uuid:7545b84b-cb6f-4445-a6fc-d30cfa6f51c7> a owl:Class ;
+    rdfs:label "Credential issuance"@en ;
+    rdfs:comment "Source-described step through which an issuer can produce a credential in an identified authentication or access context."@en .
+
+<urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b> a owl:Class ;
+    rdfs:label "Credential use binding"@en ;
+    rdfs:comment "Source-supported association through which a particular operation receives or uses a credential in the relevant context."@en .
+
+# Authorization
+
+<urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> a owl:Class ;
+    rdfs:label "Authorization gate"@en ;
+    rdfs:comment "Source-described check that decides whether a principal may proceed with a protected operation for a resource in the applicable context."@en .
+
+<urn:uuid:45209650-ad36-4733-ae59-92d6d8cffb41> a owl:Class ;
+    rdfs:label "Protected operation"@en ;
+    rdfs:comment "Behavior whose execution is subject to an authorization decision in the selected context."@en .
+
+<urn:uuid:ecd81bdc-aa11-481d-8708-b5f82fc73d90> a owl:Class ;
+    rdfs:label "Protected resource"@en ;
+    rdfs:comment "Resource to which a particular authorization question or decision applies."@en .
+
+<urn:uuid:4c8748e8-6741-42e5-bab8-e5b003732c0a> a owl:Class ;
+    rdfs:label "Access role"@en ;
+    rdfs:comment "Named authorization classification used when deciding access to a resource in a given scope."@en .
+
+<urn:uuid:b08c2f66-88e0-4821-a690-6697abe64f2f> a owl:Class ;
+    rdfs:label "Role assignment"@en ;
+    rdfs:comment "Association that gives a principal an access role in an identified scope."@en .
+
+<urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> a owl:Class ;
+    rdfs:label "Authorization condition"@en ;
+    rdfs:comment "Source-defined predicate whose result affects an authorization decision."@en .
+
+# Source evidence
+
+<urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> a owl:Class ;
+    rdfs:label "Source revision"@en ;
+    rdfs:comment "Exact repository source version used as evidence for an analysis."@en .
+
+<urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> a owl:Class ;
+    rdfs:label "Source span"@en ;
+    rdfs:comment "Identified portion of a source file at a particular revision."@en .
+
+# Authentication and authorization object properties
+
+<urn:uuid:a263d85b-1d45-4914-87a8-f970abef24ee> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:131d6634-3e23-4352-828c-1bd715845439> ;
+    rdfs:range <urn:uuid:791b8d84-aee2-4278-b69e-348ab42b9a7b> ;
+    rdfs:label "uses authentication provider"@en ;
+    rdfs:comment "Identifies the external provider selected by this sign-in path."@en .
+
+<urn:uuid:47c4d6d6-ff82-44bf-b004-4dd58e89dc26> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:131d6634-3e23-4352-828c-1bd715845439> ;
+    rdfs:range <urn:uuid:40284f7a-9c3a-41bd-af58-8c085a52530f> ;
+    rdfs:label "can establish application session"@en ;
+    rdfs:comment "Identifies the application session context that a successful execution of this sign-in path can establish."@en .
+
+<urn:uuid:f6c2a812-433f-40e7-8b4a-82a2b8a2fd98> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:d7df32dd-1204-495c-bd3c-3d7cd0f99db5> ;
+    rdfs:range <urn:uuid:791b8d84-aee2-4278-b69e-348ab42b9a7b> ;
+    rdfs:label "has external account provider"@en ;
+    rdfs:comment "Identifies the provider that scopes the external account in this binding."@en .
+
+<urn:uuid:600032d5-dd56-4f9e-8b6a-e2a4fcbac750> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:d7df32dd-1204-495c-bd3c-3d7cd0f99db5> ;
+    rdfs:range <urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a> ;
+    rdfs:label "has local account principal"@en ;
+    rdfs:comment "Identifies the local principal linked to the external provider account by this binding."@en .
+
+<urn:uuid:8919f31f-acc7-4cdc-bc54-a298001dea68> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2> ;
+    rdfs:range <urn:uuid:40284f7a-9c3a-41bd-af58-8c085a52530f> ;
+    rdfs:label "uses application session"@en ;
+    rdfs:comment "Identifies the application session context consulted by this request identity binding."@en .
+
+<urn:uuid:5be0cd79-90b6-47e6-a6dc-b228abd22e17> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2> ;
+    rdfs:range <urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a> ;
+    rdfs:label "identifies request principal"@en ;
+    rdfs:comment "Identifies the source-supported principal that this binding can associate with the request context."@en .
+
+<urn:uuid:16240ba2-d235-477a-9579-875a0a330ae1> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b> ;
+    rdfs:range <urn:uuid:d7df32dd-1204-495c-bd3c-3d7cd0f99db5> ;
+    rdfs:label "uses external account binding"@en ;
+    rdfs:comment "Identifies the external account association used to select the credential for this use."@en .
+
+<urn:uuid:65c61746-7beb-46bc-acf7-842a1c7c5193> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:7545b84b-cb6f-4445-a6fc-d30cfa6f51c7> ;
+    rdfs:range <urn:uuid:1b61ca07-23ab-4a25-90fb-06ee33ec4ab5> ;
+    rdfs:label "authenticates issuance with"@en ;
+    rdfs:comment "Identifies the credential presented to authenticate or authorize the request for issuance."@en .
+
+<urn:uuid:dfd9597f-a61a-425a-b58b-6b9692bcd56b> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:7545b84b-cb6f-4445-a6fc-d30cfa6f51c7> ;
+    rdfs:range <urn:uuid:1b61ca07-23ab-4a25-90fb-06ee33ec4ab5> ;
+    rdfs:label "can issue credential"@en ;
+    rdfs:comment "Identifies the credential that this issuance step can produce on its supported success path."@en .
+
+<urn:uuid:f79e3643-ffa7-4de3-9911-9b7ee8101793> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:7545b84b-cb6f-4445-a6fc-d30cfa6f51c7> ;
+    rdfs:range <urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a> ;
+    rdfs:label "requests credential for principal"@en ;
+    rdfs:comment "Identifies the principal for whom the issuance step requests the output credential."@en .
+
+<urn:uuid:1b6694cf-7877-4d5e-bb38-37022151f553> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b> ;
+    rdfs:range <urn:uuid:1b61ca07-23ab-4a25-90fb-06ee33ec4ab5> ;
+    rdfs:label "supplies credential"@en ;
+    rdfs:comment "Identifies the credential wired to the consumer through this use binding."@en .
+
+<urn:uuid:85ee47ca-e27e-4c98-b304-21f2f7c7011c> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b> ;
+    rdfs:range <urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a> ;
+    rdfs:label "acts under principal"@en ;
+    rdfs:comment "Identifies the principal this use represents in the authority that consumes its credential."@en .
+
+<urn:uuid:5a59bc9d-fcab-45cb-a910-55c765e96c76> a owl:ObjectProperty ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:label "has binding site"@en ;
+    rdfs:comment "Identifies a source site for an identity lookup or a credential use in the selected context."@en .
+
+<urn:uuid:cb730c4d-a38b-4c64-ae25-ae3c3a76ce71> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:range <urn:uuid:45209650-ad36-4733-ae59-92d6d8cffb41> ;
+    rdfs:label "guards operation"@en ;
+    rdfs:comment "Identifies the operation whose execution this gate governs in the selected context."@en .
+
+<urn:uuid:5b239760-2fda-41b3-91cc-14235bf1025c> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:range <urn:uuid:ecd81bdc-aa11-481d-8708-b5f82fc73d90> ;
+    rdfs:label "guards resource"@en ;
+    rdfs:comment "Identifies the protected resource this gate governs for its selected operation."@en .
+
+<urn:uuid:60428ba8-3bfe-433d-bd7c-b1cefd360c0b> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:range <urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2> ;
+    rdfs:label "evaluates request identity"@en ;
+    rdfs:comment "Identifies the request identity binding whose result the gate evaluates."@en .
+
+<urn:uuid:e3f00ad0-72ad-4ac1-a9d5-6a6ad79ee025> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:range <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    rdfs:label "evaluates condition"@en ;
+    rdfs:comment "Associates this gate with a predicate and its applicable branch in the selected decision path."@en .
+
+<urn:uuid:1e065e69-a4ce-4956-beae-5aa3f2b1a532> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:range <urn:uuid:b08c2f66-88e0-4821-a690-6697abe64f2f> ;
+    rdfs:label "evaluates role assignment"@en ;
+    rdfs:comment "Identifies a scoped assignment whose role the gate consults in this decision context."@en .
+
+<urn:uuid:332cb935-3aee-412b-9db9-a0bf3113d4d2> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:range <urn:uuid:4c8748e8-6741-42e5-bab8-e5b003732c0a> ;
+    rdfs:label "uses effective role"@en ;
+    rdfs:comment "Identifies the access role evaluated on the selected gate path."@en .
+
+<urn:uuid:82559f70-5f7d-4cf5-b0da-d6494d19f6e6> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:b08c2f66-88e0-4821-a690-6697abe64f2f> ;
+    rdfs:range <urn:uuid:4c8748e8-6741-42e5-bab8-e5b003732c0a> ;
+    rdfs:label "assigns role"@en ;
+    rdfs:comment "Identifies the role associated with the principal by this assignment."@en .
+
+<urn:uuid:e25ead72-d75b-4549-9242-2671108400b3> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:b08c2f66-88e0-4821-a690-6697abe64f2f> ;
+    rdfs:range <urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a> ;
+    rdfs:label "assigns role to principal"@en ;
+    rdfs:comment "Identifies the principal who receives the assignment."@en .
+
+<urn:uuid:26200685-557d-4245-8634-6b1b7e838045> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:b08c2f66-88e0-4821-a690-6697abe64f2f> ;
+    rdfs:range <urn:uuid:ecd81bdc-aa11-481d-8708-b5f82fc73d90> ;
+    rdfs:label "scopes role assignment to"@en ;
+    rdfs:comment "Identifies the resource scope of this role assignment."@en .
+
+<urn:uuid:6ad02796-a8b8-482f-a17c-e660de4bf037> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    rdfs:range <urn:uuid:ecd81bdc-aa11-481d-8708-b5f82fc73d90> ;
+    rdfs:label "checks resource"@en ;
+    rdfs:comment "Identifies a resource whose access is checked by this condition."@en .
+
+<urn:uuid:80e98aa3-72a2-4599-9941-1e147667046b> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    rdfs:range <urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b> ;
+    rdfs:label "uses verification credential binding"@en ;
+    rdfs:comment "Identifies the credential use used by an external access verification on this condition branch."@en .
+
+<urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> a owl:ObjectProperty ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:label "has source evidence"@en ;
+    rdfs:comment "Identifies a pinned source span used to support a recorded element or relationship occurrence."@en .
+
+<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:range <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    rdfs:label "is at source revision"@en ;
+    rdfs:comment "Identifies the exact repository revision to which the source span belongs."@en .
+
+<urn:uuid:6883e5f3-396a-4586-8ee9-45d87c36df92> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b> ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:label "has credential consumer source"@en ;
+    rdfs:comment "Identifies the pinned declaration or target span to which the credential consumer resolves for the selected use."@en .
+
+# Authentication and authorization literal properties
+
+<urn:uuid:bd3b9d91-10ac-4e97-a468-60b77103afef> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:131d6634-3e23-4352-828c-1bd715845439> ;
+    rdfs:label "has sign-in protocol"@en ;
+    rdfs:comment "Records the sign-in protocol supported by the selected path and its provider wiring."@en .
+
+<urn:uuid:bf7027e6-36f0-4f5e-9138-474293cf6fd5> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:131d6634-3e23-4352-828c-1bd715845439> ;
+    rdfs:label "has auth integration reference"@en ;
+    rdfs:comment "Records the source-supported implementation or configuration reference for this sign-in path."@en .
+
+<urn:uuid:c3cb8d82-9b5b-4b10-9617-9fa9aab03ef9> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:40284f7a-9c3a-41bd-af58-8c085a52530f> ;
+    rdfs:label "has session storage reference"@en ;
+    rdfs:comment "Records the source-supported storage reference for this application session context."@en .
+
+<urn:uuid:10f7cc6c-5507-47c5-8388-ef72984e330d> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:d7df32dd-1204-495c-bd3c-3d7cd0f99db5> ;
+    rdfs:label "has external account reference"@en ;
+    rdfs:comment "Records the provider account reference as expressed in the applicable binding source."@en .
+
+<urn:uuid:08f0cea0-f827-4720-b0a7-861695337366> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:1b61ca07-23ab-4a25-90fb-06ee33ec4ab5> ;
+    rdfs:label "has credential kind"@en ;
+    rdfs:comment "Records the credential kind supported by the issuing or consuming protocol and purpose in this context."@en .
+
+<urn:uuid:1ab9382e-b08b-4805-9c85-299985c67435> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:7545b84b-cb6f-4445-a6fc-d30cfa6f51c7> ;
+    rdfs:label "has requested credential scope"@en ;
+    rdfs:comment "Records the scope restriction expressed in the request for the output credential."@en .
+
+<urn:uuid:0bb1d375-abba-48ad-94ee-0560381b1ad0> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b> ;
+    rdfs:label "has credential consumer reference"@en ;
+    rdfs:comment "Records the source-supported consumer designation at the selected credential use site."@en .
+
+<urn:uuid:aef38d46-9c40-448b-95be-f79ae253cede> a owl:DatatypeProperty ;
+    rdfs:label "has binding resolution"@en ;
+    rdfs:comment "Records whether source evidence resolves the binding occurrence within its selected context."@en .
+
+<urn:uuid:9d78dafc-9ebf-4c80-90f7-fc8583bc4b6b> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:label "has requested permission"@en ;
+    rdfs:comment "Records the permission asked of this gate for the selected operation and resource."@en .
+
+<urn:uuid:4788388b-0596-4871-a1fc-39544aa90d02> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    rdfs:label "has condition description"@en ;
+    rdfs:comment "Records the predicate and relevant branch meaning described by the source for this condition."@en .
+
+<urn:uuid:97a7b33c-a8c9-4cf6-9477-e0625434b70e> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:label "has authorization outcome"@en ;
+    rdfs:comment "Records the decision prescribed by the source under the conditions recorded for this gate path."@en .
+
+<urn:uuid:3e970bf6-5328-4d37-936a-800f7ca00fcc> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:label "has authorization reason"@en ;
+    rdfs:comment "Records the reason given by the source for the outcome on this gate path."@en .
+
+<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    rdfs:label "has repository identifier"@en ;
+    rdfs:comment "Repository identifier that scopes the checked revision."@en .
+
+<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    rdfs:label "has revision identifier"@en ;
+    rdfs:comment "Immutable repository revision identifier used for the evidence."@en .
+
+<urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:label "has source path"@en ;
+    rdfs:comment "Path in the source revision for the cited span."@en .
+
+<urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:label "has start line"@en ;
+    rdfs:comment "Starting source line of the cited span."@en .
+
+<urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:label "has end line"@en ;
+    rdfs:comment "Ending source line of the cited span."@en .
+

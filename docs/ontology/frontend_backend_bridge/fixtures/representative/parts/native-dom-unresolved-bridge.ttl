@@ -1,0 +1,14 @@
+# Native DOM receiver assessment scoped to the available frontend evidence.
+@prefix ja: <urn:narys:frontend-backend-bridge:example:narys:> .
+@prefix nf: <urn:narys:frontend:example:narys-f262cd016389:> .
+@prefix dom: <urn:narys:frontend:example:native-dom:> .
+@prefix jd: <urn:narys:frontend-backend-bridge:example:native-dom:> .
+@prefix sx: <urn:narys:frontend-backend-bridge:example:two-app:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+jd:assessment a <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81> dom:request ;
+    <urn:uuid:a6936e99-608e-453b-9c12-382dc2ca423e> dom:accepted ;
+    <urn:uuid:4abd94ae-f442-4e69-8cc6-6c0d14bc83d3> dom:request-span ;
+    <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327> "unresolved" ;
+    <urn:uuid:63203fd8-c985-451e-9a19-bcce90ff7ec4> "Destination configuration is withheld." .

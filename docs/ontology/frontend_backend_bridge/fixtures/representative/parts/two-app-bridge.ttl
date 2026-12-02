@@ -1,0 +1,17 @@
+# The browser’s document and the registered receiver belong to App A.
+@prefix ja: <urn:narys:frontend-backend-bridge:example:narys:> .
+@prefix nf: <urn:narys:frontend:example:narys-f262cd016389:> .
+@prefix dom: <urn:narys:frontend:example:native-dom:> .
+@prefix jd: <urn:narys:frontend-backend-bridge:example:native-dom:> .
+@prefix sx: <urn:narys:frontend-backend-bridge:example:two-app:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+sx:assessment a <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81> sx:request ;
+    <urn:uuid:a6936e99-608e-453b-9c12-382dc2ca423e> sx:accepted ;
+    <urn:uuid:4abd94ae-f442-4e69-8cc6-6c0d14bc83d3> sx:call-span ;
+    <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327> "resolved" ;
+    <urn:uuid:de0b2615-a17f-4a3b-8a24-f283ee6b0c10> sx:app-a ;
+    <urn:uuid:3fbbff96-00da-4a52-ba56-6e30add1d577> sx:context-a-span ;
+    <urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5> sx:operation-a ;
+    <urn:uuid:cf4823c5-d377-4ebe-8ba8-ee949d121733> sx:route-a-span .

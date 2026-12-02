@@ -1,0 +1,6 @@
+PREFIX ex: <urn:narys:auth:fixture:narys-f262cd016389:>
+
+ASK {
+  VALUES ?binding { ex:workerReader ex:workerHistory }
+  ?binding a <urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b> ; <urn:uuid:aef38d46-9c40-448b-95be-f79ae253cede> "resolved" .
+}

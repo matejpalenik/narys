@@ -25,8 +25,14 @@ export class WorkspaceQueries {
 
   /** Resolves the workspace's repository identity before authorizing its protected read. */
   async read(input: ReadWorkspaceQuery): Promise<WorkspaceQueryResult> {
-    const repositoryId =
-      this.deps.readPort.repositoryForAccess(input.workspaceId) ?? input.repositoryId;
+    const configuredRepository = this.deps.readPort.repositoryForAccess(input.workspaceId);
+    if (
+      configuredRepository !== undefined &&
+      input.repositoryId !== undefined &&
+      configuredRepository !== input.repositoryId
+    )
+      return { kind: 'denied' };
+    const repositoryId = configuredRepository ?? input.repositoryId;
     const access = await this.deps.access.authorize({
       sessionId: input.sessionId,
       workspaceId: input.workspaceId,

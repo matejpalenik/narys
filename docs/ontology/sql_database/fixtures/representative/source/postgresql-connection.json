@@ -1,0 +1,11 @@
+{
+  "client": "File metadata client",
+  "driver": "pg",
+  "access": "pooled",
+  "pool": "metadata-pool",
+  "destination": "db.example.invalid:5432/metadata",
+  "roleSelector": "UPLOAD_DB_ROLE",
+  "environment": {
+    "UPLOAD_DB_ROLE": "app_writer"
+  }
+}

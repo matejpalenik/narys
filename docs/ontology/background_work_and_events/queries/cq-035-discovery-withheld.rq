@@ -1,0 +1,10 @@
+PREFIX f: <urn:narys:background-work:fixture:>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+ASK {
+  f:receipt <urn:uuid:ec7f2db5-f620-43c4-a3bd-3398ac38bde3> f:receiptWake ;
+      <urn:uuid:0664b9bb-dfc5-4631-84ee-7ab749218862> "The discovered interval and its recording" .
+  f:receiptWake <urn:uuid:78a38120-fe51-463d-a1f4-88bafb2ee328> f:receiptScan .
+  FILTER NOT EXISTS { ?attempt <urn:uuid:a060f6fe-8364-4c98-a1a5-44151b025cea> f:receiptScan ; <urn:uuid:13d959c2-c7a2-449b-8907-d6ac7d04a313> ?interval }
+  FILTER NOT EXISTS { ?admission <urn:uuid:179efaad-2b2c-418e-aae8-1d41bba0dd9f> ?interval }
+}

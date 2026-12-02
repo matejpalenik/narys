@@ -1,10 +1,15 @@
-import { resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { WorkerEnvironmentParser, type WorkerEnvironment } from '@/config/worker-environment';
 import {
   AnalysisWorker,
   WorkerRunKind,
   type WorkerRunResult,
 } from '../../application/analysis-worker';
+import { RepositoryAnalysis } from '../../application/repository-analysis';
+import { LocalExtractionArtifacts } from '../analysis/local-extraction-artifacts';
+import { PinnedGitSource } from '../analysis/pinned-git-source';
+import { ScipRepositoryIndex } from '../analysis/scip-repository-index';
+import { SqliteRepositoryAnalysisStore } from '../stores/repository-analysis-store-sqlite';
 import { MergeAnalysisWorker } from '../../application/merge-analysis-worker';
 import { IntegrationSourceChecker } from '../analysis/integration-source-checker';
 import { GitHubIntegrationHistory } from '../github/github-integration-history';
@@ -51,6 +56,35 @@ export async function runWorkspaceWorkerOnce(
       repositoryId,
       privateKey: environment.GITHUB_APP_PRIVATE_KEY,
     });
+    if (environment.NARYS_REPOSITORY_BRANCH !== undefined) {
+      const artifacts = join(
+        dirname(resolve(process.cwd(), environment.DATABASE_PATH)),
+        'repository-artifacts',
+      );
+      const source = new PinnedGitSource(
+        () => installationToken.get(signal),
+        new LocalExtractionArtifacts(artifacts),
+      );
+      const worker = new RepositoryAnalysis({
+        source,
+        store: new SqliteRepositoryAnalysisStore(database.db),
+        indexer: new ScipRepositoryIndex({
+          node: environment.NARYS_SCIP_NODE,
+          toolDirectory: environment.NARYS_SCIP_TOOL_DIRECTORY,
+          artifacts,
+          readFile: source.readFile.bind(source),
+        }),
+      });
+      try {
+        return await worker.runDueWork({
+          now: input.now ?? Date.now(),
+          signal,
+          workspaceId: environment.NARYS_WORKSPACE_ID,
+        });
+      } finally {
+        await source.close();
+      }
+    }
     const githubOptions = { accessToken: () => installationToken.get(signal) };
     const repository = new GitHubRepositoryReader(githubOptions);
     const history = new GitHubIntegrationHistory(githubOptions);

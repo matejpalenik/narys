@@ -1,0 +1,10 @@
+@prefix ex: <https://example.org/ontology/software-slice#> .
+@prefix f: <https://example.org/fixture/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+# Invalid claim: all other required fields are present but the target is missing.
+f:badOperation a owl:NamedIndividual, ex:Operation .
+f:badClaim a owl:NamedIndividual, ex:InsertClaim ; ex:operation f:badOperation ;
+    ex:revision "synthetic-r1" ; ex:evidence f:badOp, f:badBinding .
+f:badOp a owl:NamedIndividual, ex:SourceSpan ; ex:path "fixture-a.ts" ; ex:revision "synthetic-r1" ; ex:startLine 10 ; ex:endLine 12 ; ex:role "operation" .
+f:badBinding a owl:NamedIndividual, ex:SourceSpan ; ex:path "fixture-a.ts" ; ex:revision "synthetic-r1" ; ex:startLine 2 ; ex:endLine 4 ; ex:role "target-binding" .

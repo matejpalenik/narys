@@ -1,0 +1,114 @@
+@prefix ex: <urn:narys:frontend:constraint-probe:> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Synthetic constraint probe. The evidence coordinates identify imaginary source.
+
+ex:sourceSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/probe.js" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 10 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 12 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:firstRevision .
+
+ex:firstRevision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "narys-probe-frontend" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" .
+
+ex:call a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:relative a <urn:uuid:884a7d61-1341-45a8-9d5c-0ebb282eb496> ;
+    <urn:uuid:c98942b5-a3d3-4129-9b3c-14605497a8b7> "/api/items/{id}" ;
+    <urn:uuid:8bf70094-13ea-433a-a22e-5e4c4c5964ab> "browser root-relative" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:written a <urn:uuid:6f407842-dadb-4765-b107-d0c6ca1b1fd0> ;
+    <urn:uuid:ed525d34-13ee-41ca-b83a-c307b7c7d9f9> "settings.saveUrl" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:guard a <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+    <urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> "path.trim()" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:frontend a <urn:uuid:c3daf803-e311-4621-b31d-3e7a64c10848> ;
+    <urn:uuid:05f4804b-063d-483e-9c0e-2a0bb8703db1> ex:button, ex:form ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:button a <urn:uuid:2312272e-d7f3-4058-9744-c9d658670d18> ;
+    <urn:uuid:45f4cdee-c27d-4fe4-b352-d21866f7d681> ex:submit ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:form a <urn:uuid:2312272e-d7f3-4058-9744-c9d658670d18> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:submit a <urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6> ;
+    <urn:uuid:bacce174-2737-46d9-91b5-cdd4131129f0> ex:binding ;
+    <urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9> ex:allowed, ex:stopped ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:binding a <urn:uuid:0869a3aa-8891-48af-a6a6-10cda8fa19e6> ;
+    <urn:uuid:2cd4c727-bbe5-440f-be48-f4165541a37d> "submit" ;
+    <urn:uuid:4b663ce3-b7af-4fe4-9ab7-05be10ab102c> ex:form ;
+    <urn:uuid:c0c8ae05-672b-4d86-a8ec-2e9cd02cabb9> ex:handler ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:handler a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:allowed a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> ex:guard ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> ex:send ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:send a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ex:call ;
+    <urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553> ex:relativeRequest ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:stopped a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> ex:guard ;
+    <urn:uuid:30827272-69dd-487d-952f-15662100fde9> ex:relativeRequest ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:call <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> ex:handler .
+
+ex:relativeRequest a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:call ;
+    <urn:uuid:dfc6f7a2-ed99-41f3-9666-84c873aefd37> "POST" ;
+    <urn:uuid:94cfcb8a-f683-46e3-b6a9-7f8995ab54ec> ex:written ;
+    <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ex:relative ;
+    <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> "resolved-relative" ;
+    <urn:uuid:d29c6af9-ef6a-41c8-803f-b108be68a208> ex:input ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:input a <urn:uuid:3ac58240-af39-426f-b478-ff86bd82e859> ;
+    <urn:uuid:ee5edda6-28cf-44a4-9d76-5c4bd671db14> "JSON body" ;
+    <urn:uuid:e1c16e24-6cd8-4759-88e9-0a14ad9e9ec7> "path" ;
+    <urn:uuid:cf2d79a5-8b29-4b64-939d-9d702e4cb9bb> "path.trim()" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+# Separate request context at the same call site.
+ex:absoluteRequest a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:call ;
+    <urn:uuid:dfc6f7a2-ed99-41f3-9666-84c873aefd37> "Link+Meta" ;
+    <urn:uuid:94cfcb8a-f683-46e3-b6a9-7f8995ab54ec> ex:written ;
+    <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ex:absolute ;
+    <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> "resolved-absolute" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:absolute a <urn:uuid:884a7d61-1341-45a8-9d5c-0ebb282eb496> ;
+    <urn:uuid:c98942b5-a3d3-4129-9b3c-14605497a8b7> "https://example.test/api/items/{id}" ;
+    <urn:uuid:8bf70094-13ea-433a-a22e-5e4c4c5964ab> "configured HTTPS service" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:sourceSpan .
+
+ex:send <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:continuationSpan .
+
+# Two revision IRIs can name the same checked repository and revision.
+ex:continuationSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "src/request.js" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 5 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 7 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:equivalentCoordinates .
+
+ex:equivalentCoordinates a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "narys-probe-frontend" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" .

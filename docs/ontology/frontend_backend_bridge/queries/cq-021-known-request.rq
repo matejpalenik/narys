@@ -1,0 +1,13 @@
+PREFIX jd: <urn:narys:frontend-backend-bridge:example:native-dom:>
+PREFIX dom: <urn:narys:frontend:example:native-dom:>
+PREFIX u: <urn:uuid:>
+
+ASK {
+  jd:assessment u:e81fc3e2-97e4-4a67-8a7d-11595532eb81 dom:request ;
+    u:20277cd0-5c11-4be4-b6f9-09418c217327 "unresolved" ;
+    u:4abd94ae-f442-4e69-8cc6-6c0d14bc83d3 dom:request-span .
+  dom:request u:0c2555f6-35bc-46d6-9a26-c70192d5ab20 "unresolved" ;
+    u:dfc6f7a2-ed99-41f3-9666-84c873aefd37 "POST" ;
+    u:d4e00d11-934c-4aac-8e7d-caba8f10b100 dom:fetch-call ;
+    u:94cfcb8a-f683-46e3-b6a9-7f8995ab54ec/u:ed525d34-13ee-41ca-b83a-c307b7c7d9f9 "config.setupUrl" .
+}

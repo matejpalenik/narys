@@ -14,7 +14,8 @@ const area = "src/flask/json";
 const claimId = "jsonify-response";
 
 const meta = {
-  title: "Narys/Architecture canvas/Private starting map",
+  title: "Narys/Archive (deprecated)/Architecture canvas/Private starting map",
+  id: "narys-architecture-canvas-private-starting-map",
   component: WorkspaceSurface,
   parameters: { layout: "fullscreen" },
   render: (args) => <PrivateWorkspaceSpecimen {...args} />,

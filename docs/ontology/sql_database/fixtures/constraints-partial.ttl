@@ -1,0 +1,54 @@
+@prefix Column: <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> .
+@prefix Connection_configuration: <urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71> .
+@prefix Connection_target: <urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24> .
+@prefix Foreign_key: <urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9> .
+@prefix Index: <urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8> .
+@prefix Index_key_term: <urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3> .
+@prefix SQL_database: <urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205> .
+@prefix SQL_engine: <urn:uuid:8deeab14-b639-4cf5-a914-99e01f9dc126> .
+@prefix SQL_statement_definition: <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> .
+@prefix Schema_change: <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771> .
+@prefix Target_reference: <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> .
+@prefix action_kind: <urn:uuid:2ae64a8f-04c1-48e4-9aa2-4ca3e758f9dc> .
+@prefix declared_access_mode: <urn:uuid:db0cb49d-0786-478b-beba-6b1393f3312b> .
+@prefix has_action_target_reference: <urn:uuid:1ce03c3b-df9b-4aca-b862-17cc9a0bc057> .
+@prefix has_configured_role_reference: <urn:uuid:0d0deaa5-c90b-4e4c-b74d-46d12349bd10> .
+@prefix has_connection_target_reference: <urn:uuid:e352d76b-4be5-4f4a-9de2-b3092031e7d8> .
+@prefix has_index_key_term: <urn:uuid:63bc1f88-7593-4b98-9c0e-d5d99da9804c> .
+@prefix has_referenced_relation_reference: <urn:uuid:bf4beaf2-fbd2-4890-ac4f-97a5e76f85d4> .
+@prefix has_referencing_column_reference: <urn:uuid:2f5705b1-d1d3-4e7c-bf50-ce73088612f7> .
+@prefix names_counterpart_column: <urn:uuid:fff74047-3408-40de-885c-91a3835bb4e5> .
+@prefix ordinal_position: <urn:uuid:8783c8ff-d30d-43ba-ae04-10c5ea44d6c8> .
+@prefix prior_object_name: <urn:uuid:5e060e7f-8e53-4253-b775-25a77f412b8f> .
+@prefix resolves_to: <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf> .
+@prefix resulting_object_name: <urn:uuid:842eb361-a407-41de-b0a8-f0040990954c> .
+@prefix selects_database: <urn:uuid:8090154b-8d31-4c53-a82f-0af050ff77fe> .
+@prefix uses_SQL_engine: <urn:uuid:5c8d34e2-f1d0-4e63-9c86-9a2339d9cc5d> .
+@prefix written_target_expression: <urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f> .
+@prefix ex: <urn:narys:sql-constraint-probe:> .
+
+# Written but unresolved key and role references, a sparse index position, and an embedded SQL destination.
+ex:partial_fk a Foreign_key: ;
+    has_referenced_relation_reference: ex:user_ref ;
+    has_referencing_column_reference: ex:owner_slot .
+ex:user_ref a Target_reference: ; written_target_expression: "users" .
+ex:owner_slot a Target_reference: ; written_target_expression: "owner_id" ; ordinal_position: 1 ;
+    names_counterpart_column: ex:written_id .
+ex:written_id a Target_reference: ; written_target_expression: "id" .
+ex:index a Index: ; has_index_key_term: ex:second_term .
+ex:second_term a Index_key_term: ; ordinal_position: 2 .
+
+ex:config a Connection_configuration: ; declared_access_mode: "direct" ;
+    has_connection_target_reference: ex:target_ref ; has_configured_role_reference: ex:role_ref .
+ex:target_ref a Target_reference: ; written_target_expression: "cache.sqlite" ; resolves_to: ex:target .
+ex:role_ref a Target_reference: ; written_target_expression: "DB_ROLE" .
+ex:target a Connection_target: ; selects_database: ex:cache .
+ex:cache a SQL_database: ; uses_SQL_engine: ex:sqlite .
+ex:sqlite a SQL_engine: .
+
+ex:mv a Schema_change: ; action_kind: "rename" ;
+    prior_object_name: "user_id" ; resulting_object_name: "owner_id" ;
+    has_action_target_reference: ex:column_ref .
+ex:column_ref a Target_reference: ; written_target_expression: "files.user_id" .
+ex:definition_only a SQL_statement_definition: .
+ex:unknown_nullability a Column: .

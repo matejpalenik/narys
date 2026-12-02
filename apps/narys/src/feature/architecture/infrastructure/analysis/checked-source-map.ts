@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { RepositoryDescriptor } from '../../application/repository-reader';
+import type { SourceCodeRepositoryDescriptor } from '../../application/repository-reader';
 import { RepositoryPath } from '../../domain/identity';
 import {
   ObservationStatus,
@@ -20,7 +20,7 @@ import type {
 
 /** Identifies the workspace and repository used to publish checked source facts. */
 export interface SourceMapIdentity {
-  readonly repository: RepositoryDescriptor;
+  readonly repository: SourceCodeRepositoryDescriptor;
   readonly workspaceId: string;
   readonly selectedPath: string;
 }

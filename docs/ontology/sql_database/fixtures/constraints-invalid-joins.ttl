@@ -1,0 +1,80 @@
+@prefix Column: <urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77> .
+@prefix Foreign_key: <urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9> .
+@prefix Index: <urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8> .
+@prefix Index_key_term: <urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3> .
+@prefix SQL_statement_definition: <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> .
+@prefix Statement_execution: <urn:uuid:f70d50b6-f482-48dd-8e35-45fd9dbd9778> .
+@prefix Statement_result: <urn:uuid:e99d465a-1112-4fad-a410-1aa12f12d52d> .
+@prefix Table: <urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264> .
+@prefix Target_reference: <urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a> .
+@prefix affected_row_count: <urn:uuid:c3c01d2a-6491-43ff-91b1-6cff580a6677> .
+@prefix declared_name: <urn:uuid:1add65cd-032f-4a16-8ddd-7bb9d0577735> .
+@prefix declared_nullability: <urn:uuid:5da9bb88-6b98-49a6-b2b6-f4e4f75a7f41> .
+@prefix executes_statement_definition: <urn:uuid:ed91dff3-54f1-4bf7-8234-2ae70702b61b> .
+@prefix has_column: <urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1> .
+@prefix has_index_key_term: <urn:uuid:63bc1f88-7593-4b98-9c0e-d5d99da9804c> .
+@prefix has_integrity_constraint: <urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898> .
+@prefix has_referenced_relation_reference: <urn:uuid:bf4beaf2-fbd2-4890-ac4f-97a5e76f85d4> .
+@prefix has_referencing_column_reference: <urn:uuid:2f5705b1-d1d3-4e7c-bf50-ce73088612f7> .
+@prefix has_resolved_counterpart_column: <urn:uuid:9ad8d30e-0c76-4e3a-93a8-4566579aa18d> .
+@prefix has_statement_result: <urn:uuid:b1a09136-0fcc-4bf2-9711-0773a8580487> .
+@prefix indexes_relation: <urn:uuid:8509c0f7-cddd-4beb-9e04-22eb7ad4b370> .
+@prefix keys_on_column: <urn:uuid:ea3b7944-0f1d-4ee0-9d30-f29b6fe85d5b> .
+@prefix names_counterpart_column: <urn:uuid:fff74047-3408-40de-885c-91a3835bb4e5> .
+@prefix ordinal_position: <urn:uuid:8783c8ff-d30d-43ba-ae04-10c5ea44d6c8> .
+@prefix resolves_to: <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf> .
+@prefix written_target_expression: <urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f> .
+@prefix ex: <urn:narys:sql-constraint-probe:> .
+
+# A resolved composite foreign key, complete index keys, and separate execution results.
+ex:files a Table: ; declared_name: "files" ;
+    has_column: ex:owner, ex:team, ex:created ; has_integrity_constraint: ex:fk .
+ex:users a Table: ; has_column: ex:user_team, ex:user_id .
+ex:owner a Column: ; declared_nullability: false .
+ex:team a Column: .
+ex:created a Column: .
+ex:user_id a Column: .
+ex:user_team a Column: .
+
+ex:files_index a Index: ; indexes_relation: ex:files ; has_index_key_term: ex:index_2, ex:index_1 .
+ex:index_1 a Index_key_term: ; ordinal_position: 1 ; keys_on_column: ex:owner .
+ex:index_2 a Index_key_term: ; ordinal_position: 2 ; keys_on_column: ex:created .
+
+ex:fk a Foreign_key: ; has_referencing_column_reference: ex:slot_2, ex:slot_1 ;
+    has_referenced_relation_reference: ex:users_ref .
+ex:users_ref a Target_reference: ; written_target_expression: "users" ; resolves_to: ex:users .
+ex:slot_1 a Target_reference: ; written_target_expression: "team_id" ; ordinal_position: 1 ;
+    resolves_to: ex:team ; names_counterpart_column: ex:user_team_ref ; has_resolved_counterpart_column: ex:user_team .
+ex:slot_2 a Target_reference: ; written_target_expression: "owner_id" ; ordinal_position: 2 ;
+    resolves_to: ex:owner ; names_counterpart_column: ex:user_id_ref ; has_resolved_counterpart_column: ex:user_id .
+ex:user_id_ref a Target_reference: ; written_target_expression: "id" .
+
+ex:insert a SQL_statement_definition: .
+ex:execution_a a Statement_execution: ; executes_statement_definition: ex:insert ; has_statement_result: ex:result_a .
+ex:execution_b a Statement_execution: ; executes_statement_definition: ex:insert ; has_statement_result: ex:result_b .
+ex:result_a a Statement_result: ; affected_row_count: 0 .
+ex:result_b a Statement_result: ; affected_row_count: 1 .
+
+ex:user_team_ref a Target_reference: ; written_target_expression: "team_id" .
+
+ex:legacy_fk a Foreign_key: ; has_referencing_column_reference: ex:legacy_slot ;
+    has_referenced_relation_reference: ex:legacy_ref .
+ex:legacy_user a Table: ; has_column: ex:legacy_id .
+ex:legacy_id a Column: .
+ex:legacy_ref a Target_reference: ; written_target_expression: "legacy_user" ; resolves_to: ex:legacy_user .
+ex:legacy_slot a Target_reference: ; written_target_expression: "owner_id" ; ordinal_position: 1 ;
+    resolves_to: ex:owner ; has_resolved_counterpart_column: ex:legacy_id .
+
+# These nodes pass SHACL Core. Cross-node checks report three independent violations.
+ex:files_index has_index_key_term: ex:duplicate_index_slot .
+ex:duplicate_index_slot a Index_key_term: ; ordinal_position: 2 .
+
+ex:another_id a Column: .
+ex:another_table a Table: ; has_column: ex:another_id .
+ex:bad_fk a Foreign_key: ; has_referencing_column_reference: ex:bad_slot_1, ex:bad_slot_2 ;
+    has_referenced_relation_reference: ex:known_table .
+ex:known_table a Target_reference: ; written_target_expression: "users" ; resolves_to: ex:users .
+ex:bad_slot_1 a Target_reference: ; written_target_expression: "team_id" ; ordinal_position: 1 ;
+    resolves_to: ex:team ; has_resolved_counterpart_column: ex:user_team .
+ex:bad_slot_2 a Target_reference: ; written_target_expression: "owner_id" ; ordinal_position: 1 ;
+    resolves_to: ex:owner ; has_resolved_counterpart_column: ex:another_id .

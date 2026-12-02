@@ -1,0 +1,5 @@
+ASK {
+    ?action <urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9> ?stopped .
+    ?stopped <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> ?guard ;
+        <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5>*/<urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553> ?request .
+}

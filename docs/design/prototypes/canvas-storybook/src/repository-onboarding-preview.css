@@ -1,0 +1,81 @@
+.repository-onboarding-stage {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr);
+  justify-items: center;
+  align-items: safe center;
+  padding: clamp(18px, 4vw, 48px);
+}
+
+.repository-onboarding .repository-onboarding-card {
+  width: min(100%, 460px);
+  min-width: 0;
+  gap: 20px;
+  padding-block: 22px;
+  border: 1px solid var(--scheme-rule);
+  border-radius: 0;
+  background: var(--scheme-paper);
+  color: var(--scheme-ink);
+  box-shadow: none;
+}
+
+.repository-onboarding-card [data-slot="card-header"] { gap: 9px; }
+.repository-onboarding-card [data-slot="card-title"] h1 {
+  width: fit-content;
+  max-width: 100%;
+  font-size: clamp(21px, 3.2vw, 27px);
+  font-weight: 650;
+  letter-spacing: -.035em;
+  line-height: 1.16;
+}
+.repository-onboarding-card h1:focus-visible { outline: 2px solid var(--outline); outline-offset: 3px; }
+.repository-onboarding-card [data-slot="card-description"] { color: var(--scheme-quiet); }
+
+.repository-onboarding-symbol {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--scheme-rule);
+  background: var(--scheme-tint);
+  color: var(--scheme-action);
+}
+
+.repository-onboarding-details { margin: 0; border-top: 1px solid var(--scheme-rule); }
+.repository-onboarding-details > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--scheme-rule);
+}
+.repository-onboarding-details dt { color: var(--scheme-quiet); font-size: 13px; }
+.repository-onboarding-details dd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 570;
+  overflow-wrap: anywhere;
+}
+.repository-onboarding .repository-onboarding-entry {
+  width: 100%;
+  min-height: 55px;
+  height: auto;
+  justify-content: flex-start;
+  padding: 8px;
+  text-align: start;
+  white-space: normal;
+}
+.repository-onboarding-entry > span:first-of-type { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.repository-onboarding-entry small { color: var(--scheme-quiet); font-family: var(--mono); }
+
+@media (max-width: 730px) {
+  .repository-onboarding .expandable-with-code-map { grid-template-rows: auto minmax(0, 1fr); }
+  .repository-onboarding .code-map-scroll { max-height: 40dvh; }
+  .repository-onboarding .project-bar { flex-wrap: wrap; padding-block: 8px; }
+  .repository-onboarding .project-identity .branch { display: flex; }
+  .repository-onboarding-card :is([data-slot="card-header"], [data-slot="card-content"], [data-slot="card-footer"]) { padding-inline: 16px; }
+}

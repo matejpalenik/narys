@@ -1,0 +1,99 @@
+@prefix ex: <urn:narys:frontend-backend-bridge:constraint-probe:> .
+
+# Synthetic data for checking the bridge. All source locations are invented.
+
+ex:submit a <urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6> ;
+    <urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9> ex:accepted .
+
+ex:accepted a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> ex:send .
+
+ex:send a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553> ex:request .
+
+ex:request a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:dfc6f7a2-ed99-41f3-9666-84c873aefd37> "POST" ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:fetch ;
+    <urn:uuid:94cfcb8a-f683-46e3-b6a9-7f8995ab54ec> ex:written ;
+    <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577> ex:target ;
+    <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> "resolved-relative" .
+
+ex:fetch a <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:requestSpan .
+
+ex:written a <urn:uuid:6f407842-dadb-4765-b107-d0c6ca1b1fd0> ;
+    <urn:uuid:ed525d34-13ee-41ca-b83a-c307b7c7d9f9> "pathFor(workspaceId)" .
+
+ex:target a <urn:uuid:884a7d61-1341-45a8-9d5c-0ebb282eb496> ;
+    <urn:uuid:c98942b5-a3d3-4129-9b3c-14605497a8b7> "/api/workspaces/{workspaceId}/setup" .
+
+ex:appA a <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> .
+
+ex:appB a <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ;
+    <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b> ex:registrationB .
+
+ex:registrationB a <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ;
+    <urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> ex:operationB .
+
+ex:operationB a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+    <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> "POST" ;
+    <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> "/api/workspaces/{workspaceId}/setup" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ex:routeBSpan .
+
+ex:revision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "narys-fbb-constraint-probe" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" .
+
+ex:requestSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "app-a/ui.js" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 11 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 14 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .
+
+ex:appSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "app-a/config.js" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 5 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .
+
+ex:routeBSpan a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "app-b/route.js" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 4 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 10 ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ex:revision .
+
+ex:submit <urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9> ex:dynamicPath .
+
+ex:dynamicPath a <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    <urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553> ex:dynamicRequest .
+
+ex:dynamicRequest a <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> ;
+    <urn:uuid:dfc6f7a2-ed99-41f3-9666-84c873aefd37> "POST" ;
+    <urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100> ex:fetch ;
+    <urn:uuid:94cfcb8a-f683-46e3-b6a9-7f8995ab54ec> ex:dynamicExpression ;
+    <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> "unresolved" .
+
+ex:dynamicExpression a <urn:uuid:6f407842-dadb-4765-b107-d0c6ca1b1fd0> ;
+    <urn:uuid:ed525d34-13ee-41ca-b83a-c307b7c7d9f9> "config.setupUrl" .
+
+ex:appRegistrationWithheld a <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81> ex:request ;
+    <urn:uuid:a6936e99-608e-453b-9c12-382dc2ca423e> ex:accepted ;
+    <urn:uuid:de0b2615-a17f-4a3b-8a24-f283ee6b0c10> ex:appA ;
+    <urn:uuid:4abd94ae-f442-4e69-8cc6-6c0d14bc83d3> ex:requestSpan ;
+    <urn:uuid:3fbbff96-00da-4a52-ba56-6e30add1d577> ex:appSpan ;
+    <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327> "unresolved" ;
+    <urn:uuid:63203fd8-c985-451e-9a19-bcce90ff7ec4> "Applicable registration withheld." .
+
+ex:contextWithheld a <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81> ex:request ;
+    <urn:uuid:a6936e99-608e-453b-9c12-382dc2ca423e> ex:accepted ;
+    <urn:uuid:4abd94ae-f442-4e69-8cc6-6c0d14bc83d3> ex:requestSpan ;
+    <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327> "unresolved" .
+
+ex:destinationWithheld a <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81> ex:dynamicRequest ;
+    <urn:uuid:a6936e99-608e-453b-9c12-382dc2ca423e> ex:dynamicPath ;
+    <urn:uuid:4abd94ae-f442-4e69-8cc6-6c0d14bc83d3> ex:requestSpan ;
+    <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327> "unresolved" ;
+    <urn:uuid:63203fd8-c985-451e-9a19-bcce90ff7ec4> "Destination configuration withheld." .

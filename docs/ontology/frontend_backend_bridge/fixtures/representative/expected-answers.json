@@ -1,0 +1,222 @@
+{
+  "narys": {
+    "request": [
+      [
+        "ja:assessment",
+        "resolved",
+        "nf:submit",
+        "Generate starting map",
+        "nf:accepted",
+        "nf:request",
+        "POST",
+        "nf:fetch-call",
+        "'/api/workspaces/' + encodeURIComponent(workspaceId) + '/setup'",
+        "resolved-relative",
+        "/api/workspaces/{workspaceId}/setup"
+      ]
+    ],
+    "receiver": [
+      [
+        "ja:assessment",
+        "ja:app",
+        "@narys/app",
+        "ja:operation",
+        "POST",
+        "ja:handler-span"
+      ]
+    ],
+    "routes": [
+      [
+        "ja:app",
+        "ja:registration",
+        "ja:operation",
+        "POST",
+        "/api/workspaces/{workspaceId}/setup",
+        "matejpalenik/narys",
+        "f262cd016389982f9e8426c2d16a8650f1e5fce7"
+      ]
+    ],
+    "roles": [
+      [
+        "application",
+        "ja:app-context-span"
+      ],
+      [
+        "application",
+        "ja:mount-span"
+      ],
+      [
+        "operation",
+        "ja:route-span"
+      ],
+      [
+        "request",
+        "nf:request-span"
+      ]
+    ],
+    "resolved": true
+  },
+  "native-dom": {
+    "request": [
+      [
+        "jd:assessment",
+        "unresolved",
+        "dom:submit",
+        "Save project path",
+        "dom:accepted",
+        "dom:request",
+        "POST",
+        "dom:fetch-call",
+        "config.setupUrl",
+        "resolved-relative",
+        "/api/setup"
+      ]
+    ],
+    "receiver": [],
+    "routes": [],
+    "roles": [
+      [
+        "request",
+        "dom:request-span"
+      ]
+    ],
+    "resolved": false
+  },
+  "native-dom-unresolved": {
+    "request": [
+      [
+        "jd:assessment",
+        "unresolved",
+        "dom:submit",
+        "Save project path",
+        "dom:accepted",
+        "dom:request",
+        "POST",
+        "dom:fetch-call",
+        "config.setupUrl",
+        "unresolved",
+        null
+      ]
+    ],
+    "receiver": [],
+    "routes": [],
+    "roles": [
+      [
+        "request",
+        "dom:request-span"
+      ]
+    ],
+    "resolved": false
+  },
+  "two-app": {
+    "request": [
+      [
+        "sx:assessment",
+        "resolved",
+        "sx:submit",
+        "Generate starting map",
+        "sx:accepted",
+        "sx:request",
+        "POST",
+        "sx:fetch-call",
+        "url",
+        "resolved-relative",
+        "/api/workspaces/{workspaceId}/setup"
+      ]
+    ],
+    "receiver": [
+      [
+        "sx:assessment",
+        "sx:app-a",
+        "Setup application A",
+        "sx:operation-a",
+        "setupA",
+        "sx:handler-a-span"
+      ]
+    ],
+    "routes": [
+      [
+        "sx:app-a",
+        "sx:registration-a",
+        "sx:operation-a",
+        "POST",
+        "/api/workspaces/{workspaceId}/setup",
+        "narys-fixture/bridge/two-app",
+        "484a819fb699c8ec574e068553bbd47fe807b2a80b6b19a7d14f9802df435b70"
+      ],
+      [
+        "sx:app-b",
+        "sx:registration-b",
+        "sx:operation-b",
+        "POST",
+        "/api/workspaces/{workspaceId}/setup",
+        "narys-fixture/bridge/two-app",
+        "484a819fb699c8ec574e068553bbd47fe807b2a80b6b19a7d14f9802df435b70"
+      ]
+    ],
+    "roles": [
+      [
+        "application",
+        "sx:context-a-span"
+      ],
+      [
+        "operation",
+        "sx:route-a-span"
+      ],
+      [
+        "request",
+        "sx:call-span"
+      ]
+    ],
+    "resolved": true
+  },
+  "two-app-unresolved": {
+    "request": [
+      [
+        "sx:assessment",
+        "unresolved",
+        "sx:submit",
+        "Generate starting map",
+        "sx:accepted",
+        "sx:request",
+        "POST",
+        "sx:fetch-call",
+        "url",
+        "resolved-relative",
+        "/api/workspaces/{workspaceId}/setup"
+      ]
+    ],
+    "receiver": [
+      [
+        "sx:assessment",
+        "sx:app-a",
+        "Setup application A",
+        null,
+        null,
+        null
+      ]
+    ],
+    "routes": [
+      [
+        "sx:app-b",
+        "sx:registration-b",
+        "sx:operation-b",
+        "POST",
+        "/api/workspaces/{workspaceId}/setup",
+        "narys-fixture/bridge/two-app",
+        "484a819fb699c8ec574e068553bbd47fe807b2a80b6b19a7d14f9802df435b70"
+      ]
+    ],
+    "roles": [
+      [
+        "application",
+        "sx:context-a-span"
+      ],
+      [
+        "request",
+        "sx:call-span"
+      ]
+    ],
+    "resolved": false
+  }
+}

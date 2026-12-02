@@ -116,6 +116,16 @@ class WorkspaceBoundary {
         default_branch: 'main',
       });
     }
+    if (path === `${base}/git/ref/heads/main`)
+      return Response.json({
+        ref: 'refs/heads/main',
+        object: {
+          type: 'commit',
+          sha: existsSync(join(directory, 'advanced-branch'))
+            ? 'd'.repeat(40)
+            : FLASK_JSON_REVISION,
+        },
+      });
     if (path === `${base}/commits/main` || path === `${base}/commits/${FLASK_JSON_REVISION}`) {
       return Response.json({ sha: FLASK_JSON_REVISION, commit: { tree: { sha: this.treeSha } } });
     }

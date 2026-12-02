@@ -1,0 +1,525 @@
+# Synthetic Stage 6 constraint probe. Paths, revision and source ranges are invented.
+@prefix p: <urn:narys:next-app-router:constraint-probe:> .
+
+p:revision a <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+    <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> "narys-fixture/next-app-router" ;
+    <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> "1111111111111111111111111111111111111111" .
+
+p:page a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span .
+
+p:page-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "app/page.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 30 .
+
+p:ui-barrel a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:ui-barrel-span .
+
+p:ui-barrel-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "ui/index.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 30 .
+
+p:workspace a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span .
+
+p:workspace-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "ui/workspace.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 30 .
+
+p:data-barrel a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:data-barrel-span .
+
+p:data-barrel-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "data/index.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 30 .
+
+p:contract a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:contract-span .
+
+p:contract-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "data/contract.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 30 .
+
+p:view-route a <urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:view-route-span .
+
+p:view-route-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "app/api/view/route.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 30 .
+
+p:setup-route a <urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:setup-route-span .
+
+p:setup-route-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "app/api/workspaces/[workspaceId]/setup/route.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 30 .
+
+p:ordinary a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:ordinary-span .
+
+p:ordinary-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "helpers/post.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 30 .
+
+p:provider a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:provider-span .
+
+p:provider-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "app/providers.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 30 .
+
+p:directive-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "ui/workspace.tsx" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 1 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 1 .
+
+p:method-export-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "app/api/workspaces/[workspaceId]/setup/route.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 9 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 13 .
+
+p:config-span a <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> p:revision ;
+    <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> "next.config.ts" ;
+    <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> 2 ;
+    <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> 5 .
+
+p:app a <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ;
+    <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b> p:setup-registration, p:view-registration ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:config-span .
+
+p:other-app a <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ;
+    <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b> p:other-registration ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:config-span .
+
+p:setup-registration a <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ;
+    <urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> p:setup-operation .
+
+p:view-registration a <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ;
+    <urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> p:view-operation .
+
+p:other-registration a <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ;
+    <urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> p:other-operation .
+
+p:setup-operation a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+    <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> "POST" ;
+    <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> "/api/workspaces/{workspaceId}/setup" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:setup-route-span .
+
+p:view-operation a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+    <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> "GET" ;
+    <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> "/api/view" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:view-route-span .
+
+p:other-operation a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+    <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> "POST" ;
+    <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> "/api/workspaces/{workspaceId}/setup" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:setup-route-span .
+
+p:home a <urn:uuid:56320a2d-5582-4c6d-8280-817e24173216> ;
+    <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b> p:page ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:66b2c577-e570-4319-bd90-6654255c324a> "default" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span .
+
+p:workspace-entry a <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb> ;
+    <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b> p:workspace ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:66b2c577-e570-4319-bd90-6654255c324a> "ArchitectureWorkspace" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:fc9cf4ba-18c7-44cf-b316-a80a893bc66c> p:directive-span .
+
+p:initial-view a <urn:uuid:eee328a7-19b8-4074-87c6-481b27a3a2a9> ;
+    <urn:uuid:0a208270-b015-4546-833a-4ecca530bff6> "initialView" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:4b1f1d17-9fd4-4268-9705-1794e31d3ba8> "response.map" .
+
+p:workspace-import a <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> p:page ;
+    <urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> "@/ui" ;
+    <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> "WorkspaceAlias" ;
+    <urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "Workspace" ;
+    <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "import" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "value" .
+
+p:view-import a <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> p:view-route ;
+    <urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> "../../../data/contract" ;
+    <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> "WorkspaceQuerySchema" ;
+    <urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "WorkspaceQuerySchema" ;
+    <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "import" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:view-route-span ;
+    <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "value" .
+
+p:explicit-type a <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> p:workspace ;
+    <urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> "../data/contract" ;
+    <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> "WorkspaceMapView" ;
+    <urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "WorkspaceMapView" ;
+    <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "import" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "type-only" .
+
+p:view-resolution a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:view-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:view-route-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:contract ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:explicit-type-resolution a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:explicit-type ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:contract ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:server-use a <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> p:contract ;
+    <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> p:view-operation ;
+    <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> "server" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:view-route-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> p:view-resolution .
+
+p:setup-route <urn:uuid:c75cba9b-6f6b-4e7b-adff-7d9a265643a8> "[workspaceId]" ;
+    <urn:uuid:818a41d6-736b-4912-899e-8fc480350759> "nodejs" .
+
+p:framework-setup a <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> p:setup-route ;
+    <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> p:setup-registration ;
+    <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> p:setup-operation ;
+    <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec> "POST" ;
+    <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> p:method-export-span ;
+    <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282> p:config-span .
+
+p:ordinary-callable a <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    <urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> "POST" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:ordinary-span .
+
+p:children-use a <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    <urn:uuid:1ab52c31-084e-4057-9e8a-e3c17961e9cb> "children" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:provider-span .
+
+p:workspace-entry-use a <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> p:workspace ;
+    <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> p:workspace-entry ;
+    <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> "client" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:ui-export a <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> p:ui-barrel ;
+    <urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> "./workspace" ;
+    <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> "Workspace" ;
+    <urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "ArchitectureWorkspace" ;
+    <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "re-export" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:ui-barrel-span ;
+    <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "value" .
+
+p:page-first a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:workspace-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:ui-barrel ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> p:page-last .
+
+p:page-last a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:ui-export ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:ui-barrel-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:workspace ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:workspace-use a <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    <urn:uuid:1ab52c31-084e-4057-9e8a-e3c17961e9cb> "WorkspaceAlias" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> p:page-first ;
+    <urn:uuid:b63027ed-0df4-4583-a54a-ba3cd2ed452e> p:workspace-entry ;
+    <urn:uuid:184cca85-fc05-4785-8751-ab074f4b6e3e> p:workspace-import ;
+    <urn:uuid:e05d10f4-b74e-4c65-8b71-ac87c6e002c3> p:initial-view .
+
+p:home <urn:uuid:4a69de31-b6aa-483e-bba1-768a70edd96a> p:workspace-use .
+
+p:runtime-import a <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> p:workspace ;
+    <urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> "../data" ;
+    <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> "RevisionSide" ;
+    <urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "RevisionSide" ;
+    <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "import" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "value" .
+
+p:runtime-re-export a <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> p:data-barrel ;
+    <urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> "./contract" ;
+    <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> "RevisionSide" ;
+    <urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "RevisionSide" ;
+    <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "re-export" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:data-barrel-span ;
+    <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "value" .
+
+p:data-first a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:runtime-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:data-barrel ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> p:data-last .
+
+p:data-last a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:runtime-re-export ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:data-barrel-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:contract ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:client-use a <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> p:contract ;
+    <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> p:workspace-entry ;
+    <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> "client" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> p:data-first .
+
+p:type-only-first a <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> p:contract ;
+    <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> p:workspace-entry ;
+    <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> "client" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> p:explicit-type-resolution .
+
+p:type-only-re-export a <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> p:data-barrel ;
+    <urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> "./contract" ;
+    <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> "RevisionSide" ;
+    <urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "RevisionSide" ;
+    <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "re-export" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:data-barrel-span ;
+    <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "type-only" .
+
+p:type-only-chain-first a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:runtime-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:data-barrel ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> p:type-only-chain-last .
+
+p:type-only-chain-last a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:type-only-re-export ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:data-barrel-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:contract ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:type-only-later a <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> p:contract ;
+    <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> p:workspace-entry ;
+    <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> "client" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> p:type-only-chain-first .
+
+p:missing-value-path a <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> p:contract ;
+    <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> p:workspace-entry ;
+    <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> "client" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:wrong-context a <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> p:contract ;
+    <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> p:workspace-entry ;
+    <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> "server" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> p:data-first .
+
+p:withheld-first a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:workspace-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "unresolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:ui-barrel ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:fabricated-entry a <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    <urn:uuid:1ab52c31-084e-4057-9e8a-e3c17961e9cb> "WorkspaceAlias" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> p:withheld-first ;
+    <urn:uuid:b63027ed-0df4-4583-a54a-ba3cd2ed452e> p:workspace-entry ;
+    <urn:uuid:184cca85-fc05-4785-8751-ab074f4b6e3e> p:workspace-import ;
+    <urn:uuid:e05d10f4-b74e-4c65-8b71-ac87c6e002c3> p:initial-view .
+
+p:resolved-without-module a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:workspace-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:wrong-app-registration a <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:other-app ;
+    <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> p:setup-route ;
+    <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> p:setup-registration ;
+    <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> p:setup-operation ;
+    <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec> "POST" ;
+    <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> p:method-export-span ;
+    <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282> p:config-span .
+
+p:wrong-exported-method a <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> p:setup-route ;
+    <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> p:setup-registration ;
+    <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> p:setup-operation ;
+    <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec> "GET" ;
+    <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> p:method-export-span ;
+    <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282> p:config-span .
+
+p:ordinary-file-registration a <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> p:ordinary ;
+    <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> p:setup-registration ;
+    <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> p:setup-operation ;
+    <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec> "POST" ;
+    <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> p:ordinary-span ;
+    <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282> p:config-span .
+
+p:mixed-method-evidence a <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> p:setup-route ;
+    <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> p:setup-registration ;
+    <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> p:setup-operation ;
+    <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec> "POST" ;
+    <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> p:method-export-span, p:ordinary-span ;
+    <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282> p:config-span .
+
+p:wrong-name-export a <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> p:ui-barrel ;
+    <urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> "./workspace" ;
+    <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> "DifferentWorkspace" ;
+    <urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "ArchitectureWorkspace" ;
+    <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "re-export" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:ui-barrel-span ;
+    <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "value" .
+
+p:bad-re-export-first a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:workspace-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:ui-barrel ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> p:bad-re-export-last .
+
+p:bad-re-export-last a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:wrong-name-export ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:ui-barrel-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:workspace ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:unresolved-runtime-first a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:runtime-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:data-barrel ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> p:unresolved-runtime-last .
+
+p:unresolved-runtime-last a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:runtime-re-export ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "unresolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:data-barrel-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:contract ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:unresolved-runtime-later a <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> p:contract ;
+    <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> p:workspace-entry ;
+    <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> "client" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:workspace-span ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> p:unresolved-runtime-first .
+
+p:type-only-widget a <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> p:page ;
+    <urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> "../ui/workspace" ;
+    <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> "WorkspaceAlias" ;
+    <urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "ArchitectureWorkspace" ;
+    <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "import" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "type-only" .
+
+p:type-only-widget-binding a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:type-only-widget ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:workspace ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app .
+
+p:type-only-client-link a <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    <urn:uuid:1ab52c31-084e-4057-9e8a-e3c17961e9cb> "WorkspaceAlias" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> p:type-only-widget-binding ;
+    <urn:uuid:b63027ed-0df4-4583-a54a-ba3cd2ed452e> p:workspace-entry ;
+    <urn:uuid:184cca85-fc05-4785-8751-ab074f4b6e3e> p:type-only-widget .
+
+p:wrong-app-partial a <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> p:workspace-import ;
+    <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "unresolved" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> p:ui-barrel ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:other-app .
+
+p:wrong-app-use a <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    <urn:uuid:1ab52c31-084e-4057-9e8a-e3c17961e9cb> "WorkspaceAlias" ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:page-span ;
+    <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> p:wrong-app-partial ;
+    <urn:uuid:184cca85-fc05-4785-8751-ab074f4b6e3e> p:workspace-import .
+
+p:home <urn:uuid:4a69de31-b6aa-483e-bba1-768a70edd96a> p:wrong-app-use .
+
+p:app <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b> p:distinct-route-registration .
+
+p:distinct-route-registration a <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ;
+    <urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> p:distinct-route-operation .
+
+p:distinct-route-operation a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:view-route-span ;
+    <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> "POST" ;
+    <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> "/api/view" .
+
+p:wrong-route-source a <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> p:app ;
+    <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> p:setup-route ;
+    <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> p:distinct-route-registration ;
+    <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> p:distinct-route-operation ;
+    <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec> "POST" ;
+    <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> p:method-export-span ;
+    <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282> p:config-span .
+
+p:duplicate-contract a <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> p:contract-span .

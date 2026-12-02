@@ -1,0 +1,15 @@
+PREFIX n: <urn:narys:next-app-router:example:narys:>
+PREFIX ja: <urn:narys:frontend-backend-bridge:example:narys:>
+
+ASK {
+    n:setup-framework <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ja:app ;
+        <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> ja:registration ;
+        <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> ja:operation ;
+        <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec> "POST" ;
+        <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> n:setup-handler-file .
+    ja:app <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b>/<urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> ja:operation .
+    ja:operation <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> "POST" ;
+        <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> "/api/workspaces/{workspaceId}/setup" .
+    n:setup-handler-file <urn:uuid:c75cba9b-6f6b-4e7b-adff-7d9a265643a8> "[workspaceId]" ;
+        <urn:uuid:818a41d6-736b-4912-899e-8fc480350759> "nodejs" .
+}

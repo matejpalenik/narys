@@ -1,0 +1,26 @@
+PREFIX Foreign_key: <urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9>
+PREFIX has_integrity_constraint: <urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898>
+PREFIX has_referenced_relation_reference: <urn:uuid:bf4beaf2-fbd2-4890-ac4f-97a5e76f85d4>
+PREFIX has_referencing_column_reference: <urn:uuid:2f5705b1-d1d3-4e7c-bf50-ce73088612f7>
+PREFIX names_counterpart_column: <urn:uuid:fff74047-3408-40de-885c-91a3835bb4e5>
+PREFIX ordinal_position: <urn:uuid:8783c8ff-d30d-43ba-ae04-10c5ea44d6c8>
+PREFIX resolves_to: <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf>
+PREFIX written_target_expression: <urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f>
+PREFIX pg: <urn:narys:sql-example:pg:>
+
+# CQ-006
+ASK {
+  pg:files has_integrity_constraint: pg:files-fk .
+  pg:files-fk a Foreign_key: ; has_referenced_relation_reference: pg:users-ref ;
+    has_referencing_column_reference: pg:team-slot, pg:owner-slot .
+  pg:users-ref written_target_expression: "public.users" .
+  pg:team-slot ordinal_position: 1 ; written_target_expression: "team_id" ;
+    names_counterpart_column:/written_target_expression: "team_id" .
+  pg:owner-slot ordinal_position: 2 ; written_target_expression: "user_id" ;
+    resolves_to: pg:owner-column ;
+    names_counterpart_column:/written_target_expression: "id" .
+  FILTER NOT EXISTS {
+    pg:files-fk has_referencing_column_reference: ?extra .
+    FILTER (?extra NOT IN (pg:team-slot, pg:owner-slot))
+  }
+}

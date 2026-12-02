@@ -83,9 +83,70 @@ export class WorkspaceAccess implements WorkspaceAccessPort {
 
   /** Uses a successful repository check for at most sixty seconds and denies a failed due check. */
   async authorize(input: AuthorizeWorkspaceOperation): Promise<AccessDecision> {
-    if (input.sessionId === null) return { kind: 'denied', reason: 'session' };
-    const session = this.deps.store.activeSession(input.sessionId);
+    const sessionId = input.sessionId;
+    if (sessionId === null) return { kind: 'denied', reason: 'session' };
     const now = this.deps.now();
+    const before = this.localAccess(input, sessionId, now);
+    if (before.kind === 'denied') return before;
+    let current = before;
+    if (input.repositoryId === undefined) return { kind: 'denied', reason: 'repo-access' };
+    const lastVerifiedAt = this.deps.store.lastVerifiedAt({
+      sessionId,
+      repositoryId: input.repositoryId,
+    });
+    let repositoryVerifiedAt = lastVerifiedAt ?? 0;
+    if (lastVerifiedAt === undefined || now - lastVerifiedAt >= 60_000) {
+      const accessToken = await this.deps.store.accessToken(before.session.userId);
+      if (accessToken === undefined) return { kind: 'denied', reason: 'repo-access' };
+      const result = await this.deps.github.verify({
+        userId: before.session.userId,
+        accessToken,
+        repositoryId: input.repositoryId,
+        signal: input.signal,
+      });
+      if (result === 'unavailable') return { kind: 'denied', reason: 'verification-unavailable' };
+      if (result === 'denied') return { kind: 'denied', reason: 'repo-access' };
+      repositoryVerifiedAt = this.deps.now();
+      // The verification request may have outlived the local session or workspace grant.
+      const after = this.localAccess(input, sessionId, repositoryVerifiedAt);
+      if (after.kind === 'denied') return after;
+      if (after.session.userId !== before.session.userId)
+        return { kind: 'denied', reason: 'session' };
+      current = after;
+      this.deps.store.rememberVerification({
+        sessionId,
+        repositoryId: input.repositoryId,
+        verifiedAt: repositoryVerifiedAt,
+      });
+    }
+    return {
+      kind: 'allow',
+      grant: {
+        workspaceId: input.workspaceId,
+        repositoryId: input.repositoryId,
+        sessionId,
+        userId: current.session.userId,
+        bootstrapMaintainer: current.bootstrapMaintainer,
+        role: current.role,
+        sessionExpiresAt: current.session.expiresAt,
+        repositoryVerifiedAt,
+      },
+    };
+  }
+
+  private localAccess(
+    input: AuthorizeWorkspaceOperation,
+    sessionId: string,
+    now: number,
+  ):
+    | {
+        readonly kind: 'allow';
+        readonly session: ActiveWorkspaceSession;
+        readonly role: WorkspaceRole;
+        readonly bootstrapMaintainer: boolean;
+      }
+    | Extract<AccessDecision, { kind: 'denied' }> {
+    const session = this.deps.store.activeSession(sessionId);
     if (session === undefined || session.expiresAt <= now)
       return { kind: 'denied', reason: 'session' };
     const role = this.deps.store.localRole({
@@ -101,45 +162,8 @@ export class WorkspaceAccess implements WorkspaceAccessPort {
       effectiveRole === undefined ||
       (input.permission === WorkspacePermission.configure &&
         effectiveRole !== WorkspaceRole.maintainer)
-    ) {
+    )
       return { kind: 'denied', reason: 'role' };
-    }
-    if (input.repositoryId === undefined) return { kind: 'denied', reason: 'repo-access' };
-    const lastVerifiedAt = this.deps.store.lastVerifiedAt({
-      sessionId: input.sessionId,
-      repositoryId: input.repositoryId,
-    });
-    let repositoryVerifiedAt = lastVerifiedAt ?? 0;
-    if (lastVerifiedAt === undefined || now - lastVerifiedAt >= 60_000) {
-      const accessToken = await this.deps.store.accessToken(session.userId);
-      if (accessToken === undefined) return { kind: 'denied', reason: 'repo-access' };
-      const result = await this.deps.github.verify({
-        userId: session.userId,
-        accessToken,
-        repositoryId: input.repositoryId,
-        signal: input.signal,
-      });
-      if (result === 'unavailable') return { kind: 'denied', reason: 'verification-unavailable' };
-      if (result === 'denied') return { kind: 'denied', reason: 'repo-access' };
-      repositoryVerifiedAt = now;
-      this.deps.store.rememberVerification({
-        sessionId: input.sessionId,
-        repositoryId: input.repositoryId,
-        verifiedAt: now,
-      });
-    }
-    return {
-      kind: 'allow',
-      grant: {
-        workspaceId: input.workspaceId,
-        repositoryId: input.repositoryId,
-        sessionId: input.sessionId,
-        userId: session.userId,
-        bootstrapMaintainer,
-        role: effectiveRole,
-        sessionExpiresAt: session.expiresAt,
-        repositoryVerifiedAt,
-      },
-    };
+    return { kind: 'allow', session, role: effectiveRole, bootstrapMaintainer };
   }
 }

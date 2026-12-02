@@ -4,7 +4,7 @@ import {
   getSmoothStepPath, type Edge, type EdgeProps, type Node, type NodeProps,
   type ReactFlowInstance,
 } from "@xyflow/react";
-import { Check, CircleHelp, Focus, Minus, Plus, Sparkles } from "lucide-react";
+import { Check, ChevronRight, CircleHelp, Focus, Minus, Plus, Sparkles } from "lucide-react";
 import { Button } from "./components/ui/button";
 import type { MapRevision, OverviewNode, OverviewRelationship } from "./workspace-model";
 import { ChangeMark, ConnectionSample, ConnectionStroke, connectionNames, type ArchitectureChange } from "./architecture-visuals";
@@ -23,6 +23,7 @@ type ArchitectureNode = Node<{
   compact: boolean;
   schematic: boolean;
   selected: boolean;
+  opensComponent: boolean;
   change?: ArchitectureChange;
   status?: "unconfirmed" | "supported";
   open: () => void;
@@ -51,7 +52,7 @@ function ComponentCard({ data }: NodeProps<ArchitectureNode>) {
       <Handle className="graph-handle" type="target" id="top" position={Position.Top} />
       <Handle className="graph-handle" type="target" id="bottom" position={Position.Bottom} />
       <Button variant="ghost" size="sm" className={`${data.schematic ? "schematic-node-button" : "node-button"} nodrag nopan`} type="button"
-        onClick={data.open} aria-label={`Inspect ${node.name}`}
+        onClick={data.open} aria-label={`${data.opensComponent ? "Open" : "Inspect"} ${node.name}`}
         data-map-control={mapControlId({ kind: "component", id: node.id })}
         aria-pressed={data.schematic ? data.selected : undefined}
         aria-describedby={data.schematic && (data.status || data.change) ? statusId : undefined}>
@@ -67,6 +68,7 @@ function ComponentCard({ data }: NodeProps<ArchitectureNode>) {
         {data.status === "unconfirmed" && <span className="node-status"><CircleHelp size={13} /> Unconfirmed</span>}
         {data.status === "supported" && <span className="node-status"><Supported size={13} /> Source-backed change</span>}
         </>}
+        {data.opensComponent && <ChevronRight className="component-open-mark" size={15} aria-hidden="true" />}
       </Button>
       <Handle className="graph-handle" type="source" id="right" position={Position.Right} />
       <Handle className="graph-handle" type="source" id="bottom" position={Position.Bottom} />
@@ -126,12 +128,14 @@ interface GraphProps {
   layout: readonly OverviewNode[];
   label: string;
   onInspect: (selection: MapSelection) => void;
+  openComponent?: (id: string) => void;
 }
 
-export function ArchitectureGraph({ direction, compact, schematic, visible = true, panelVisible, compare, selected, revision, layout, label, onInspect }: GraphProps) {
+export function ArchitectureGraph({ direction, compact, schematic, visible = true, panelVisible, compare, selected, revision, layout, label, onInspect, openComponent }: GraphProps) {
   const container = useRef<HTMLDivElement>(null);
   const [flow, setFlow] = useState<ReactFlowInstance<ArchitectureNode, ArchitectureEdge> | null>(null);
   const [overviewScale, setOverviewScale] = useState(false);
+  const [zoomPercent, setZoomPercent] = useState(100);
   const manualViewport = useRef(false);
   const lastFit = useRef({ width: 0, height: 0, panelVisible });
   const wide = direction === "dark";
@@ -164,7 +168,7 @@ export function ArchitectureGraph({ direction, compact, schematic, visible = tru
       const width = canvas.clientWidth;
       const height = canvas.clientHeight;
       const sameSize = lastFit.current.width === width && lastFit.current.height === height;
-      if (schematic && sameSize && (manualViewport.current || lastFit.current.panelVisible === panelVisible)) return;
+      if (schematic && sameSize && (openComponent || manualViewport.current || lastFit.current.panelVisible === panelVisible)) return;
       lastFit.current = { width, height, panelVisible };
       fit(canvas, flow);
     });
@@ -182,10 +186,11 @@ export function ArchitectureGraph({ direction, compact, schematic, visible = tru
       compact,
       schematic: Boolean(schematic),
       selected: selected?.kind === "component" && selected.id === node.id,
+      opensComponent: Boolean(openComponent),
       change: schematic && compare ? revision.observations[node.id]?.change : undefined,
       responsibility: revision.observations[node.id]?.description ?? "",
       status: revision.observations[node.id]?.confidence,
-      open: () => onInspect({ kind: "component", id: node.id }),
+      open: () => openComponent ? openComponent(node.id) : onInspect({ kind: "component", id: node.id }),
     },
   }));
 
@@ -217,13 +222,15 @@ export function ArchitectureGraph({ direction, compact, schematic, visible = tru
         onMoveEnd={(event, viewport) => {
           if (event) manualViewport.current = true;
           if (schematic) setOverviewScale(viewport.zoom < 0.7);
+          if (openComponent) setZoomPercent(Math.round(viewport.zoom * 100));
         }}
         nodesFocusable={false} edgesFocusable={false} elementsSelectable={false}
         zoomOnDoubleClick={false} proOptions={{ hideAttribution: true }}
         aria-label={label}
       />
-      <div className="map-tools" aria-label="Map viewport controls">
+      <div className="map-tools" role={openComponent ? "group" : undefined} aria-label={openComponent ? "Canvas zoom" : "Map viewport controls"}>
         <Button variant="ghost" size="icon-sm" type="button" aria-label="Zoom out" title="Zoom out" onClick={() => { manualViewport.current = true; void flow?.zoomOut(); }}><Minus size={16} /></Button>
+        {openComponent && <span className="canvas-zoom-scale" title="Canvas zoom">{zoomPercent}%</span>}
         <Button variant="ghost" size="icon-sm" type="button" aria-label="Zoom in" title="Zoom in" onClick={() => { manualViewport.current = true; void flow?.zoomIn(); }}><Plus size={16} /></Button>
         <Button variant="ghost" size="icon-sm" type="button" aria-label="Fit map" title="Fit map" onClick={() => {
           if (container.current && flow) { manualViewport.current = true; fit(container.current, flow); }

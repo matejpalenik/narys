@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "developmentRecord": "development.md",
+  "ontology": "ontology.ttl",
+  "shapes": "shapes.ttl",
+  "profile": "DL",
+  "reasoner": "hermit",
+  "requiredQuestions": ["CQ-001", "CQ-002", "CQ-003"],
+  "fixtures": [
+    {"id":"complete", "data":"fixtures/complete.ttl", "conforms":true},
+    {"id":"incomplete", "data":"fixtures/incomplete.ttl", "conforms":true},
+    {"id":"missingTarget", "data":"fixtures/invalid.ttl", "conforms":false, "violationQuery":"queries/missing-target-violation.rq"}
+  ],
+  "queries": [
+    {"id":"writers", "question":"CQ-001", "fixture":"complete", "query":"queries/writers.rq", "expected":true},
+    {"id":"creation", "question":"CQ-002", "fixture":"complete", "query":"queries/creation.rq", "expected":true},
+    {"id":"unknownVisible", "question":"CQ-003", "fixture":"incomplete", "query":"queries/unknown-visible.rq", "expected":true},
+    {"id":"unknownPromoted", "question":"CQ-003", "fixture":"incomplete", "query":"queries/unknown-promoted.rq", "expected":false}
+  ]
+}

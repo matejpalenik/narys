@@ -6,6 +6,8 @@ Requirements: REQ-001 through REQ-004 in the [approved V1 discovery record](docs
 Approval: The product owner approved this V1 experience draft as written on November 27, 2026 in the experience conversation. Reviewed draft SHA-256 `30d5796922cbeac73036cb68f120e579b2f64630c966f62ae659068ce38da8bb`.
 Scope amendment: [UX-008](#14-automated-map-setup) replaces the earlier starting-map confirmation flow. The original approval records that earlier experience.
 
+Pending cutover experience: [UX-011](#17-repository-onboarding) proposes the journey for the accepted repository-wide scope.
+
 ## 1. Experience intent
 
 Help an engineer returning to a project understand a newly merged architectural change. They should be able to explain what changed, which behavior it affects, and why it was done when the reason is recorded. A maintainer first establishes a starting map by confirming or correcting a proposal from the repository.
@@ -67,6 +69,12 @@ The specification should define the feedback and recovery for an empty merge lis
 The proposed target is WCAG 2.2 AA. The essential tasks include identifying affected components and relationships, following evidence, and completing the starting map review by keyboard. Explain additions, removals, and evidence gaps in text. Highlighted lines and color supplement that text. Local prototype checks exercised keyboard paths at desktop widths. Narrow layouts and assistive technology still need evaluation. [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
 ## 8. Prototypes and decisions
+
+### Storybook merge review baseline
+
+The product owner selected **Relationship graph · Expandable workflows** as the Storybook visualization direction on November 30, 2026. The engineer starts with a graph of components and their relationships. Opening a workflow reveals its steps in a box on the same canvas. A reference on a step can open or close the related workflow. The canvas and Code map share the expansion state, and toggles preserve pan and zoom. The Zipline prototype demonstrates this with startup, sign-in, session persistence, and database migrations at one pinned revision. [Active and archived stories](DESIGN.md#3-local-storybook-preview)
+
+### Workspace prototype checks
 
 The product owner authorized two disposable local browser mockups for UX-001 using the same synthetic content. PR #128 adds a supported worker retry path and leaves Checkout's current retry behavior unconfirmed. It includes sourced rationale and an unconfirmed deployment. PR #124 exercises missing rationale and confirmed deployment. [GOV.UK prototyping guidance](https://www.gov.uk/service-manual/design/making-prototypes)
 
@@ -139,3 +147,34 @@ If analysis of #128 stalls, mark that gap. If Narys can establish #129 from its 
 ## 16. Published workspace unavailable
 
 **UX-010.** On November 28, 2026, the product owner approved pausing guest access when Narys cannot reverify that a repository is public. When the workspace next checks access and the check fails, show a temporary unavailable message in place of the map. Apply the same rule when an anonymous visitor opens a shared link or requests merge details. The public workspace becomes available again when the repository is verified public and publication is enabled. [Workspace publication](docs/adr/adr-0017-workspace-publication.md)
+
+## 17. Repository onboarding
+
+**UX-011 · Proposed.** The maintainer reviews the repository and tracked branch on setup and starts analysis for the whole repository. An authorized private repository follows the same setup journey. The workspace identifies the pinned revision and shows the current phase. The maintainer can leave and return to check progress or use the resulting map. This journey replaces the selected-area setup in UX-008 at cutover. [Approved scope](docs/requirements/v1-automated-map.md#repository-scope-at-the-managed-extraction-cutover)
+
+The following walkthrough follows a repository with a web app, a worker, and a utility whose language is outside the initial semantic coverage.
+
+| State | What the engineer sees and can do |
+|---|---|
+| Ready to connect | Review the repository and branch, then choose **Build architecture map**. When repository access is unavailable, the setup explains what access is needed. |
+| Indexing repository | See the repository, pinned revision, and **Indexing repository**. Leave safely and return to the same job. |
+| Analyzing architecture | See **Analyzing architecture** and browse **Files** once the pinned inventory is ready. Files shows the tracked source tree for that revision. |
+| Map available | Open **Components**, expand the web app, follow a relationship to the worker, and inspect its source at the displayed revision. The **Files** and **Components** views answer different navigation tasks. Selecting a file with no mapped component still lets the engineer inspect its source context. |
+| Map available with coverage gaps | Open **Partial coverage** beside the map revision to see affected scopes. If worker analysis failed, the engineer can inspect the verified web app findings and open the worker's failure details. The utility remains visible in **Files** with an unsupported-language explanation in the coverage details. |
+| Map unavailable | See the affected revision and whether Narys is retrying, needs repository access restored, or has no supported architecture to show. Open the failure details from this state when work failed. The complete **Files** view remains available when inventory is ready and access permits it. |
+
+Use the existing canvas, Code map **Components** and **Files** tabs, and pinned source inspector as the reference for the available-map state. Progress and recovery updates should leave keyboard focus and the engineer's open map selection in place. GitHub's file-level code navigation provides a familiar precedent for moving from a file to a source definition. [Full Repository story](docs/design/prototypes/canvas-storybook/src/NarysRepositoryExtraction.stories.tsx) · [GitHub code navigation](https://docs.github.com/en/repositories/working-with-files/using-files/navigating-code-on-github) · [WCAG status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)
+
+**Onboarding prototype approved for #11.** On December 2, 2026, the product owner replied “This looks good” after reviewing the rendered confirmation, indexing, and return-to-Files flow. Confirm the configured repository and branch in the canvas. Open **Workspaces** during indexing and reopen the same workspace. When the inventory is ready, the Code map opens **Files** while **Components** is still pending. The project bar keeps **Source at f262cd0** visible through both phases. [Repository onboarding story](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas-ontology-guided-extraction-narys--repository-onboarding) · [Issue #11](https://github.com/matejpalenik/narys/issues/11)
+
+A Chromium walkthrough checked keyboard confirmation and focus, reopening before and after the simulated inventory completed, and opening Files at the original commit. The Files layout was also checked at 390 px. The story uses all tracked paths from the pinned Narys fixture. Setup, background work, and reopening are simulated. The reviewed prototype has SHA-256 `d02f716fabe8e1f4d1e4fe0c1790241cb3abafb3c4c6a21e504df6ed663b9807` over the `shasum -a 256` output for `ExpandableCodeMap.tsx`, `NarysRepositoryExtraction.stories.tsx`, `RepositoryOnboardingPreview.tsx`, `narys-repository-canvas.json`, and `repository-onboarding-preview.css` in that order from the Storybook `src` directory. [Storybook source](docs/design/prototypes/canvas-storybook/src/NarysRepositoryExtraction.stories.tsx)
+
+**First-map decision.** The product owner approved opening the verified map with explicit gaps after the initial pass has reported an outcome for each planned scope. For a later merge, keep the last supported repository map visible until Narys establishes a coherent update. [Publication rules](SPEC.md#6-managed-extraction-amendment)
+
+### UX-012 — Inspect and retry a failed scope
+
+**Recovery direction approved. Interaction draft.** In the coverage details, an authorized engineer can see the affected scope, revision, phase, readable reason, and current recovery state. Separate a failed attempt from a scope outside current coverage or a binding the checked source leaves unresolved. For example, show **Worker · architecture analysis timed out** and identify the revision. An unsupported utility shows why it has no semantic map.
+
+Use the existing maintainer permission for **Retry analysis**. The action requests another attempt for the failed worker at the same revision. If recovery is already queued or running, show its status. If a prerequisite such as repository access is missing, explain what to restore. Keep the web app findings available while the worker is retried. When the retry succeeds, update the coverage details and keep the open map selection and keyboard focus in place. [Workspace roles](docs/adr/adr-0013-workspace-access.md) · [Retry contract](SPEC.md#6-managed-extraction-amendment)
+
+**Intended-use check.** Connect the repository, leave while the job runs, and return to identify the visible revision and available workflows. As a viewer, inspect why the worker failed. As a maintainer, retry the worker while reading a verified web app relationship and its pinned source. Observe recovery and repeat with a subsequent merge. The referenced Storybook shows an authored map. The setup and recovery interactions await rendered review.

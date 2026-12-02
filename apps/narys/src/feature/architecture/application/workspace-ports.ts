@@ -1,6 +1,6 @@
 import type { ArchitectureWorkspace } from '../domain/architecture-workspace';
 import type { StartingMap } from '../domain/observations';
-import type { RepositoryDescriptor } from './repository-reader';
+import type { SourceCodeRepositoryDescriptor } from './repository-reader';
 import type { AccessGrant } from './workspace-access';
 import type { WorkspaceQuery, WorkspaceReadResult } from '../view-contract';
 
@@ -57,7 +57,7 @@ export interface WorkspacePublicationWriter {
 }
 
 export interface AnalysisContext {
-  readonly repository: RepositoryDescriptor;
+  readonly repository: SourceCodeRepositoryDescriptor;
   readonly aggregate: ArchitectureWorkspace;
   readonly version: number;
 }

@@ -25,6 +25,7 @@ const environmentSchema = z.object({
     .string()
     .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)
     .optional(),
+  NARYS_REPOSITORY_BRANCH: z.string().min(1).max(255).optional(),
   GITHUB_APP_ID: z.string().trim().min(1).optional(),
   GITHUB_INSTALLATION_ID: z.string().trim().min(1).optional(),
   GITHUB_APP_PRIVATE_KEY: z.string().trim().min(1).optional(),
@@ -40,6 +41,7 @@ const environmentSchema = z.object({
 const optionalSettings = [
   'NARYS_WORKSPACE_ID',
   'NARYS_REPOSITORY_ID',
+  'NARYS_REPOSITORY_BRANCH',
   'GITHUB_APP_ID',
   'GITHUB_INSTALLATION_ID',
   'GITHUB_APP_PRIVATE_KEY',

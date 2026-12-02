@@ -5,16 +5,28 @@ const workerEnvironmentSchema = z
     DATABASE_PATH: z.string().trim().min(1),
     NARYS_WORKSPACE_ID: z.string().trim().min(1),
     NARYS_REPOSITORY_ID: z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/),
+    NARYS_REPOSITORY_BRANCH: z.string().min(1).max(255).optional(),
+    NARYS_SCIP_NODE: z.string().startsWith('/').optional(),
+    NARYS_SCIP_TOOL_DIRECTORY: z.string().startsWith('/').optional(),
     GITHUB_APP_ID: z.string().trim().min(1),
     GITHUB_INSTALLATION_ID: z.string().trim().min(1),
     GITHUB_APP_PRIVATE_KEY: z.string().trim().min(1),
-    NARYS_MODEL_PROVIDER: z.enum(['openai', 'anthropic', 'ollama']),
-    NARYS_MODEL_NAME: z.string().trim().min(1),
+    NARYS_MODEL_PROVIDER: z.enum(['openai', 'anthropic', 'ollama']).optional(),
+    NARYS_MODEL_NAME: z.string().trim().min(1).optional(),
     OPENAI_API_KEY: z.string().trim().min(1).optional(),
     ANTHROPIC_API_KEY: z.string().trim().min(1).optional(),
     OLLAMA_BASE_URL: z.url().optional(),
   })
   .superRefine((environment, context) => {
+    if (environment.NARYS_REPOSITORY_BRANCH !== undefined) return;
+    for (const key of ['NARYS_MODEL_PROVIDER', 'NARYS_MODEL_NAME'] as const) {
+      if (environment[key] === undefined)
+        context.addIssue({
+          code: 'custom',
+          path: [key],
+          message: 'A configured model is required.',
+        });
+    }
     if (environment.NARYS_MODEL_PROVIDER === 'openai' && environment.OPENAI_API_KEY === undefined) {
       context.addIssue({
         code: 'custom',
@@ -62,7 +74,16 @@ export class WorkerEnvironmentParser {
 function optionalBlankValues(input: unknown): unknown {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return input;
   const normalized = { ...input } as Record<string, unknown>;
-  for (const key of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'OLLAMA_BASE_URL']) {
+  for (const key of [
+    'NARYS_MODEL_PROVIDER',
+    'NARYS_MODEL_NAME',
+    'OPENAI_API_KEY',
+    'ANTHROPIC_API_KEY',
+    'OLLAMA_BASE_URL',
+    'NARYS_REPOSITORY_BRANCH',
+    'NARYS_SCIP_NODE',
+    'NARYS_SCIP_TOOL_DIRECTORY',
+  ]) {
     if (normalized[key] === '') normalized[key] = undefined;
   }
   return normalized;

@@ -157,4 +157,35 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   expect((await page.request.get(`${api}/view?kind=files&commit=${'d'.repeat(40)}`)).status()).toBe(
     404,
   );
+  await action('/extract/partial');
+  await expect(page.getByRole('button', { name: 'Files', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(search).toHaveValue('README');
+  await page.getByRole('button', { name: 'Components' }).click();
+  await expect(page.getByText('Dispatch due work', { exact: true })).toBeVisible();
+  const coverage = page.getByRole('button', { name: 'Partial coverage' });
+  await coverage.click();
+  await expect(page.getByRole('region', { name: 'Coverage details' })).toContainText(
+    'Analysis worker',
+  );
+  await page.screenshot({ path: testInfo.outputPath('first-map-partial.png') });
+  await coverage.press('Escape');
+  await expect(coverage).toBeFocused();
+  await page.getByRole('button', { name: 'Inspect Dispatch due work' }).click();
+  await page.getByRole('button', { name: /Inspect source at/ }).click();
+  await expect(page.getByText('return worker.runDueWork();', { exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('first-map-source.png') });
+  await page.getByRole('button', { name: 'Close inspector' }).click();
+
+  await action('/extract/unavailable');
+  await expect(page.getByRole('heading', { name: 'Architecture map unavailable' })).toBeVisible();
+  await page.getByRole('button', { name: 'View failure details' }).click();
+  await expect(page.getByRole('region', { name: 'Analysis details' })).toContainText(
+    'Analysis worker',
+  );
+  await page.screenshot({ path: testInfo.outputPath('first-map-unavailable.png') });
+  await page.getByRole('button', { name: 'Files', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'README.md' })).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import { initialMapStatus } from '../../../domain/extraction-publication';
 import { and, desc, eq, gt, isNotNull, ne, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import type {
@@ -23,6 +24,8 @@ import {
   mergeScan,
   workspaceGrant,
   repositoryAnalysisRun,
+  repositoryExtraction,
+  repositoryMapPublication,
   repositoryInventoryEntry,
 } from './schema-sqlite';
 import type { NarysDatabase } from './database-sqlite';
@@ -118,7 +121,7 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
       if (workspace.trackedBranch !== null) {
         return this.readRepositoryAnalysis(transaction, workspace, workspace.trackedBranch, query);
       }
-      if (query.kind === 'files') return undefined;
+      if (query.kind === 'files' || query.kind === 'components') return undefined;
       return this.readProjection(transaction, workspace, query);
     });
   }
@@ -129,7 +132,6 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
     branch: string,
     query: WorkspaceQuery,
   ): WorkspaceReadResult | undefined {
-    if (query.kind !== 'summary' && query.kind !== 'files') return undefined;
     if (query.kind === 'files' && query.commit !== workspace.initialRevision) return undefined;
     const run = snapshot
       .select()
@@ -143,15 +145,93 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
       .get();
     if (run === undefined) return undefined;
     const filesReady = run.phase === AnalysisPhase.Index && run.inventoryDigest !== null;
+    const extraction = snapshot
+      .select()
+      .from(repositoryExtraction)
+      .where(eq(repositoryExtraction.runId, run.id))
+      .get();
+    const publication = (id: string) =>
+      snapshot
+        .select()
+        .from(repositoryMapPublication)
+        .where(
+          and(
+            eq(repositoryMapPublication.id, id),
+            eq(repositoryMapPublication.runId, run.id),
+            eq(repositoryMapPublication.commit, run.commit),
+          ),
+        )
+        .get();
+    const current =
+      extraction?.publicationId && workspace.currentRevision === run.commit
+        ? publication(extraction.publicationId)
+        : undefined;
+    if (query.kind === 'components' || query.kind === 'observation') {
+      const target =
+        query.kind === 'components'
+          ? query
+          : query.context.kind === 'map'
+            ? query.context
+            : undefined;
+      if (!target?.publicationId || target.commit !== run.commit) return undefined;
+      const version = publication(target.publicationId);
+      if (!version) return undefined;
+      const decoded = WorkspacePersistenceMapperSqlite.decodeStartingMap(version.payload);
+      if (
+        decoded.workspaceId !== workspace.id ||
+        decoded.repositoryId !== workspace.repositoryId ||
+        decoded.commit !== run.commit ||
+        !decoded.scopes.some((scope) => scope.id === query.scopeId)
+      )
+        return undefined;
+      if (query.kind === 'observation')
+        return this.withObservation(decoded, workspace, query, false);
+      return {
+        map: asMapView(
+          {
+            ...decoded,
+            elements: decoded.elements.filter((item) => item.scopeId === query.scopeId),
+            relationships: decoded.relationships.filter((item) => item.scopeId === query.scopeId),
+            observations: decoded.observations.filter((item) => item.scopeId === query.scopeId),
+          },
+          workspace.selectedPath,
+        ),
+      };
+    }
+    if (query.kind !== 'summary' && query.kind !== 'files') return undefined;
     const coverageStatus = repositoryCoverageStatusSchema(AnalysisScopeStatus);
     const result: WorkspaceReadResult = {
-      map: { status: 'unavailable' },
+      map: current
+        ? { status: 'published', commit: run.commit, scopes: current.payload.scopes }
+        : { status: 'unavailable' },
       repositoryAnalysis: {
         branch,
         commit: run.commit,
         sourceUrl: workspace.repositoryUrl,
         filesReady,
         status: RepositoryAnalysisViewSchema.shape.status.parse(run.status),
+        ...(extraction
+          ? {
+              firstMap: {
+                status:
+                  extraction.completedAt === null
+                    ? 'pending'
+                    : initialMapStatus(
+                        filesReady,
+                        (extraction.scopes ?? []).map((item) => item.status),
+                        current?.payload.observations.length ?? 0,
+                      ),
+                publicationId: current?.id ?? null,
+                scopes: (extraction.scopes ?? []).map(({ id, label, phase, status, reason }) => ({
+                  id,
+                  label,
+                  phase,
+                  status,
+                  reason,
+                })),
+              },
+            }
+          : {}),
         coverage: (run.coverage ?? []).map(({ project, status, reason }) => ({
           project,
           status: coverageStatus.parse(status),
@@ -212,7 +292,7 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
   private readProjection(
     snapshot: Pick<NarysDatabase, 'select'>,
     workspace: typeof architectureWorkspace.$inferSelect,
-    query: Exclude<WorkspaceQuery, { kind: 'files' }>,
+    query: Exclude<WorkspaceQuery, { kind: 'files' | 'components' }>,
   ): WorkspaceReadResult {
     const workspaceId = workspace.id;
     const readRevision = (commit: string) => {

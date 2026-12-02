@@ -75,9 +75,19 @@ export const WorkspaceQuerySchema = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('canvas'), context: canvasContextSchema, scopeId: identifierSchema }),
   z.object({
+    kind: z.literal('components'),
+    publicationId: identifierSchema,
+    scopeId: identifierSchema,
+    commit: revisionSchema,
+  }),
+  z.object({
     kind: z.literal('observation'),
     context: z.discriminatedUnion('kind', [
-      z.object({ kind: z.literal('map'), commit: revisionSchema }),
+      z.object({
+        kind: z.literal('map'),
+        commit: revisionSchema,
+        publicationId: identifierSchema.optional(),
+      }),
       z.object({ kind: z.literal('comparison'), ...comparisonContext, commit: revisionSchema }),
     ]),
     scopeId: identifierSchema,
@@ -217,6 +227,23 @@ export const RepositoryAnalysisViewSchema = z.object({
   commit: revisionSchema,
   sourceUrl: githubUrl,
   filesReady: z.boolean(),
+  firstMap: z
+    .object({
+      status: z.enum(['pending', 'partial', 'available', 'unavailable']),
+      publicationId: identifierSchema.nullable(),
+      scopes: z
+        .array(
+          z.object({
+            id: identifierSchema,
+            label: z.string(),
+            phase: z.string(),
+            status: z.string(),
+            reason: z.string().nullable(),
+          }),
+        )
+        .readonly(),
+    })
+    .optional(),
   status: z.enum(['queued', 'running', 'checked', 'failed']),
   coverage: z
     .array(

@@ -1,3 +1,5 @@
+import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
+import { firstMapFixture } from '../fixtures/first-map';
 import { SqliteWorkspaceRoles } from '../../src/feature/architecture/infrastructure/stores/workspace-role-store-sqlite';
 import { spawn } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
@@ -19,7 +21,11 @@ import {
   account,
   session,
 } from '../../src/feature/architecture/infrastructure/access/schema-auth-sqlite';
-import { repositoryAccessVerification } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
+import {
+  architectureWorkspace,
+  repositoryAccessVerification,
+  repositoryExtraction,
+} from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 
 const workspaceId = 'flask-pilot';
 
@@ -99,6 +105,11 @@ export class WorkspaceFixture {
       (path === '/process' || path === '/fail-inventory')
     )
       await this.processInventory(path === '/fail-inventory');
+    else if (
+      this.options.repositoryOnboarding &&
+      (path === '/extract/partial' || path === '/extract/unavailable')
+    )
+      this.publishFirstMap(path === '/extract/partial');
     else if (path === '/process') await this.processJob();
     else if (path === '/merges/queue') merges.queue();
     else if (path === '/merges/queue-unattributed') merges.queue('branch');
@@ -120,6 +131,29 @@ export class WorkspaceFixture {
     response
       .writeHead(303, { Location: path === '/process' ? this.options.origin.origin : '/' })
       .end();
+  }
+
+  private publishFirstMap(available: boolean): void {
+    const database = SqliteDatabase.open(this.options.databasePath);
+    try {
+      if (!available) {
+        database.db.update(architectureWorkspace).set({ currentRevision: null }).run();
+        database.db.delete(repositoryExtraction).run();
+      }
+      const store = new SqliteExtractionStore(database.db);
+      const digest = '5'.repeat(64) as ArtifactDigest;
+      const lease = store.lease(Date.now(), digest, workspaceId);
+      if (!lease) throw new Error('Expected the sealed Files fixture.');
+      const fixture = firstMapFixture({
+        workspaceId,
+        repositoryId: 'pallets/flask',
+        commit: FLASK_JSON_REVISION,
+      });
+      if (!store.publish(lease, fixture.scopes, available ? fixture.map : null, digest, digest))
+        throw new Error('Failed to publish the first-map fixture.');
+    } finally {
+      database.close();
+    }
   }
 
   private async signIn(identity: string, response: ServerResponse): Promise<void> {

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
 import type { Viewport } from "@xyflow/react";
 import { EvidenceDisclosure } from "../../../../../apps/narys/src/feature/architecture/ui/evidence-panel";
@@ -24,6 +24,8 @@ interface ExpandableWorkflowCanvasProps {
   readonly section: string;
   readonly summary?: Record<RevisionSide, string>;
   readonly hideHeading?: boolean;
+  readonly projectActions?: ReactNode;
+  readonly emptyState?: ReactNode;
   readonly workflow: (side: RevisionSide) => ExpandableFlow;
   readonly initiallyExpanded?: readonly string[];
   readonly codeMap?: boolean;
@@ -67,7 +69,7 @@ function collectHandoffs(flow: ExpandableFlow): readonly FlowTransition[] {
   return handoffs;
 }
 
-export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summary, hideHeading = false, workflow, initiallyExpanded,
+export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summary, hideHeading = false, projectActions, emptyState, workflow, initiallyExpanded,
   codeMap = false, nodeFocus = false, repositoryIndex,
   handoffNavigation = false, canvasLayout = layoutExpandableFlow, keepOverviewOnComponentToggle = false,
   preserveViewportOnToggle = false, fitOverview = false, movableNodes = false, sourceNavigation, relationships }: ExpandableWorkflowCanvasProps) {
@@ -316,7 +318,7 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
           {followButton}
         </nav>}
       </header>}
-      <AlgorithmGraph diagram={graphDiagram} selected={evidence?.id} regions={regions} drilldowns={drilldowns} preserveViewport movableParents={movableParents}
+      {emptyState ?? <AlgorithmGraph diagram={graphDiagram} selected={evidence?.id} regions={regions} drilldowns={drilldowns} preserveViewport movableParents={movableParents}
         actions={hideHeading && (clearFocusButton || backButton || followButton) ? <>{clearFocusButton}{backButton}{followButton}</> : undefined}
         inlineReferences={inlineReferences.size ? inlineReferences : undefined}
         located={focused ?? location ?? undefined} focused={focused ?? undefined} viewportTarget={viewportTarget}
@@ -336,7 +338,7 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
             focusOnInspect.current = true;
             setSelection(state.id);
           }
-        }} />
+        }} />}
       {evidence && <Inspector title={evidence.title} onDismiss={closeSource} titleRef={element => {
         if (element) element.dataset.workflowInspector = "";
       }} leading={<span className="inspector-category">{revision ? "Pinned source" : "Illustrative source"}</span>}>
@@ -362,7 +364,7 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
     }}>
     <WorkspaceProjectBar repository={merge?.repository ?? snapshot?.repository ?? "Illustrative system"} branch={merge?.branch}
       actions={merge ? <Button asChild variant="outline" size="sm"><a href={merge.url} target="_blank" rel="noreferrer">Open PR on GitHub</a></Button>
-        : snapshot && <Button asChild variant="outline" size="sm"><a href={snapshot.url} target="_blank" rel="noreferrer">Source at {snapshot.revision.slice(0, 7)}</a></Button>} />
+        : (snapshot || projectActions) && <>{projectActions}{snapshot && <Button asChild variant="outline" size="sm"><a href={snapshot.url} target="_blank" rel="noreferrer">Source at {snapshot.revision.slice(0, 7)}</a></Button>}</>} />
     {merge && <WalkthroughNavigation levels={[{ id: "overview", label: section, title: section, kind: "overview" }]}
       mergeId={merge.id} side={side} revisions={merge.commits} onBack={() => {}} onLevel={() => {}} onSide={next => {
         if (next === side) return;
@@ -370,9 +372,9 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
         setViewportTarget(location ? { id: location } : undefined);
       }} />}
     {codeMap ? <div className="expandable-with-code-map">
-      <ExpandableCodeMap states={flow.states} repository={repositoryIndex} expanded={expanded} active={location ?? undefined} onToggle={id => toggle(id, true)}
+      <ExpandableCodeMap states={flow.states} repository={repositoryIndex} inventoryOnly={Boolean(emptyState)} expanded={expanded} active={location ?? undefined} onToggle={id => toggle(id, true)}
         focused={nodeFocus ? focused : undefined}
-        onLocate={nodeFocus ? focusNode : locate} onOverview={repositoryIndex ? returnToOverview : undefined}
+        onLocate={nodeFocus ? focusNode : locate} onOverview={repositoryIndex && !emptyState ? returnToOverview : undefined}
         sourceNavigation={sourceNavigation} onOpenSource={sourceNavigation ? openSource : undefined} />
       {stage}
     </div> : stage}

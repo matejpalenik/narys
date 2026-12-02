@@ -1,0 +1,105 @@
+import type { StartingMap } from '../../src/feature/architecture/domain/observations';
+import {
+  AnalysisPhase,
+  AnalysisScopeStatus,
+} from '../../src/feature/architecture/domain/repository-analysis';
+
+export function firstMapFixture(input: {
+  workspaceId: string;
+  repositoryId: string;
+  commit: string;
+}) {
+  const scope = {
+    id: 'checked-scope',
+    label: 'Workspace application',
+    root: 'src',
+    phase: AnalysisPhase.Verification,
+    status: AnalysisScopeStatus.Checked,
+    reason: null,
+    index: null,
+    deadline: 0,
+    attempt: null,
+    sessionId: null,
+    turnId: null,
+    records: null,
+  } as const;
+  const scopes = [
+    scope,
+    {
+      ...scope,
+      id: 'failed-scope',
+      label: 'Analysis worker',
+      status: AnalysisScopeStatus.Failed,
+      reason: 'managed-turn-failed',
+    },
+  ];
+  const elements = [
+    {
+      id: 'dispatch',
+      name: 'Dispatch due work',
+      kind: 'call',
+      scopeId: scope.id,
+      evidenceClaimId: 'invocation',
+    },
+    {
+      id: 'claim-work',
+      name: 'Claim the next job',
+      kind: 'method',
+      scopeId: scope.id,
+      evidenceClaimId: 'implementation',
+    },
+  ] as const;
+  const observations = [
+    {
+      id: 'invocation',
+      title: 'Dispatch due work',
+      path: 'src/dispatch.ts',
+      excerpt: 'return worker.runDueWork();',
+    },
+    {
+      id: 'implementation',
+      title: 'Claim the next job',
+      path: 'src/worker.ts',
+      excerpt: 'runDueWork() { return this.jobs.claim(); }',
+    },
+    { id: 'call', title: 'Calls', path: 'src/dispatch.ts', excerpt: 'return worker.runDueWork();' },
+  ].map((item) => ({
+    id: item.id,
+    scopeId: scope.id,
+    title: item.title,
+    description: 'Checked source at the pinned revision.',
+    status: 'supported' as const,
+    evidence: {
+      workspaceId: input.workspaceId,
+      scopeId: scope.id,
+      claimId: item.id,
+      revision: input.commit,
+      path: item.path,
+      startLine: 1,
+      endLine: 1,
+      excerpt: item.excerpt,
+      url: `https://github.com/${input.repositoryId}/blob/${input.commit}/${item.path}#L1-L1`,
+    },
+  }));
+  const map: StartingMap = {
+    ...input,
+    path: '.',
+    scopes: [
+      { id: 'root', label: 'Repository', parentId: null },
+      { id: scope.id, label: scope.label, parentId: 'root' },
+    ],
+    elements: elements.map((element) => ({ ...element, responsibility: element.name })),
+    relationships: [
+      {
+        id: 'call',
+        scopeId: scope.id,
+        sourceElementId: 'dispatch',
+        targetElementId: 'claim-work',
+        kind: 'Calls',
+        evidenceClaimId: 'call',
+      },
+    ],
+    observations,
+  };
+  return { scopes, map };
+}

@@ -1,0 +1,68 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { RepositoryFirstMap } from '../../../../../apps/narys/src/feature/architecture/ui/repository-first-map';
+import type { RepositoryAnalysisView } from '../../../../../apps/narys/src/feature/architecture/view-contract';
+import { firstMapFixture } from '../../../../../apps/narys/tests/fixtures/first-map';
+
+import '../../../../../apps/narys/src/feature/architecture/ui/architecture-design.css';
+import '../../../../../apps/narys/src/feature/architecture/ui/repository-onboarding.css';
+
+const repositoryId = 'matejpalenik/narys';
+const commit = '03a86bc08f0f47f14d0761df2368fad945c8606b';
+const sourceUrl = `https://github.com/${repositoryId}`;
+const fixture = firstMapFixture({ workspaceId: 'story', repositoryId, commit });
+const publicationId = 'example-publication';
+
+function FirstMapState({ available }: { readonly available: boolean }) {
+  const analysis: RepositoryAnalysisView = {
+    branch: 'main',
+    commit,
+    sourceUrl,
+    filesReady: true,
+    coverage: [],
+    status: 'checked',
+    firstMap: {
+      status: available ? 'partial' : 'unavailable',
+      publicationId: available ? publicationId : null,
+      scopes: fixture.scopes,
+    },
+  };
+  return (
+    <RepositoryFirstMap
+      repository={repositoryId}
+      branch="main"
+      analysis={analysis}
+      summary={
+        available
+          ? { status: 'published', commit, scopes: fixture.map.scopes }
+          : { status: 'unavailable' }
+      }
+      readComponents={() => Promise.resolve({ status: 'published', ...fixture.map })}
+      readObservation={(_publication, _revision, selection) =>
+        Promise.resolve(fixture.map.observations.find((item) => item.id === selection.claimId))
+      }
+      readFiles={() =>
+        Promise.resolve({
+          entries: [
+            {
+              id: 'c35c910f-396d-4446-bfac-3ac343040874',
+              path: 'README.md',
+              sourcePath: 'README.md',
+              mode: '100644',
+            },
+          ],
+          nextCursor: null,
+        })
+      }
+    />
+  );
+}
+
+const meta = {
+  title: 'Narys/Architecture canvas/Managed first map',
+  component: FirstMapState,
+  parameters: { layout: 'fullscreen' },
+} satisfies Meta<typeof FirstMapState>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+export const PartialCoverage: Story = { args: { available: true } };
+export const Unavailable: Story = { args: { available: false } };

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { FirstMapCoverage, FirstMapUnavailable as UnavailableState } from "./FirstMapCoverage";
 import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
 import { patternCanvas, type PatternFragment, type PatternNode, type PatternRelationship } from "./pattern-graph";
 import { RepositoryOnboardingPreview } from "./RepositoryOnboardingPreview";
@@ -55,4 +56,33 @@ export const IndexingRepository: StoryObj<typeof meta> = {
 export const ReturnToPinnedFiles: StoryObj<typeof meta> = {
   name: "Return to pinned Files",
   render: () => <RepositoryOnboardingPreview {...onboarding} initialPhase="files" />,
+};
+
+const checkedNodeIds = new Set([
+  "browser", "browser-setup", "choose-path", "send-setup",
+  "server", "setup", "validate", "reject", "configure", "authorize", "pin", "persist",
+  "sqlite", "setup-tx", "write-workspace", "write-grant", "write-job",
+]);
+const partialCanvas = patternCanvas({
+  nodes: graph.nodes.filter(node => checkedNodeIds.has(node.id)),
+  relationships: graph.relationships.filter(edge => checkedNodeIds.has(edge.from) && checkedNodeIds.has(edge.to)),
+}, snapshot.repository, snapshot.revision);
+const firstMap = {
+  title: "Narys repository", section: "Ontology-guided extraction", snapshot: sourceSnapshot,
+  repositoryIndex: { ...repositoryIndex, areas: {} }, hideHeading: true, codeMap: true,
+};
+const emptyWorkflow = () => ({ states: [], transitions: [], exit: "" });
+
+export const FirstMapPartialCoverage: StoryObj<typeof meta> = {
+  name: "First map · Partial coverage",
+  render: () => <ExpandableWorkflowCanvas {...partialCanvas} {...firstMap}
+    projectActions={<FirstMapCoverage revision={snapshot.revision} />}
+    nodeFocus fitOverview preserveViewportOnToggle movableNodes />,
+};
+
+export const FirstMapUnavailable: StoryObj<typeof meta> = {
+  name: "First map · Unavailable",
+  render: () => <ExpandableWorkflowCanvas {...firstMap} workflow={emptyWorkflow}
+    projectActions={<FirstMapCoverage revision={snapshot.revision} unavailable />}
+    emptyState={<UnavailableState revision={snapshot.revision} />} />,
 };

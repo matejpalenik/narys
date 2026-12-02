@@ -275,3 +275,57 @@
     padding-inline: 16px;
   }
 }
+
+.repository-first-map-coverage-panel {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 24px;
+  width: min(390px, calc(100% - 24px));
+  max-height: 65dvh;
+  overflow: auto;
+}
+.repository-first-map-coverage-panel [data-slot='card'] {
+  border-color: var(--border);
+  background: var(--panel);
+  border-radius: 0;
+}
+.repository-first-map-coverage-panel dl > div {
+  padding: 8px 0;
+  border-block-start: 1px solid var(--border);
+}
+.repository-first-map-coverage-panel dt {
+  font-weight: 600;
+}
+.repository-first-map-coverage-panel dd {
+  margin: 4px 0 0;
+}
+.repository-first-map-components {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 8px;
+}
+.repository-first-map-components button {
+  justify-content: start;
+  height: auto;
+  white-space: normal;
+  text-align: start;
+}
+.repository-first-map-stage {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 0;
+}
+.repository-first-map-stage .narys-map {
+  position: absolute;
+  inset: 0;
+}
+@media (max-width: 730px) {
+  .repository-first-map-coverage-panel {
+    inset-inline-end: 12px;
+  }
+  .repository-first-map-stage {
+    min-height: 300px;
+  }
+}

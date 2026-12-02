@@ -1,3 +1,9 @@
+import OpenAI from 'openai';
+import { ExtractionAdmission } from '../../application/extraction-admission';
+import { ExtractionBundle } from '../analysis/extraction-bundle';
+import { ExtractionVerifier } from '../analysis/extraction-verifier';
+import { ManagedCodexAdapter } from '../inference/managed-codex-adapter';
+import { SqliteExtractionStore } from '../stores/extraction-store-sqlite';
 import { dirname, join, resolve } from 'node:path';
 import { WorkerEnvironmentParser, type WorkerEnvironment } from '@/config/worker-environment';
 import {
@@ -5,7 +11,7 @@ import {
   WorkerRunKind,
   type WorkerRunResult,
 } from '../../application/analysis-worker';
-import { RepositoryAnalysis } from '../../application/repository-analysis';
+import { RepositoryAnalysis, RepositoryExtraction } from '../../application/repository-analysis';
 import { LocalExtractionArtifacts } from '../analysis/local-extraction-artifacts';
 import { PinnedGitSource } from '../analysis/pinned-git-source';
 import { ScipRepositoryIndex } from '../analysis/scip-repository-index';
@@ -61,10 +67,8 @@ export async function runWorkspaceWorkerOnce(
         dirname(resolve(process.cwd(), environment.DATABASE_PATH)),
         'repository-artifacts',
       );
-      const source = new PinnedGitSource(
-        () => installationToken.get(signal),
-        new LocalExtractionArtifacts(artifacts),
-      );
+      const artifactStore = new LocalExtractionArtifacts(artifacts);
+      const source = new PinnedGitSource(() => installationToken.get(signal), artifactStore);
       const worker = new RepositoryAnalysis({
         source,
         store: new SqliteRepositoryAnalysisStore(database.db),
@@ -76,11 +80,44 @@ export async function runWorkspaceWorkerOnce(
         }),
       });
       try {
-        return await worker.runDueWork({
+        const run = {
           now: input.now ?? Date.now(),
           signal,
           workspaceId: environment.NARYS_WORKSPACE_ID,
-        });
+        };
+        const index = await worker.runDueWork(run);
+        const limit = environment.NARYS_MANAGED_EXTRACTION_LIMIT_CENTS;
+        if (index.kind === WorkerRunKind.processed || limit === undefined) return index;
+        const {
+          OPENAI_API_KEY: apiKey,
+          NARYS_MODEL_NAME: model,
+          NARYS_MANAGED_EXTRACTION_ROOT: root,
+        } = environment;
+        if (!apiKey || !model || !root) throw new Error('Managed extraction is not configured.');
+        const bundle = await ExtractionBundle.load(root, { source, artifacts: artifactStore });
+        const verifier = new ExtractionVerifier(bundle, artifactStore);
+        const managed = new ManagedCodexAdapter(
+          new OpenAI({
+            apiKey,
+            baseURL: 'https://api.openai.com/v1',
+            maxRetries: 0,
+            timeout: 20_000,
+          }),
+          { model, spendLimitCents: limit },
+          { bundle: bundle.stage.bind(bundle), write: artifactStore.write.bind(artifactStore) },
+        );
+        return await new RepositoryExtraction({
+          registry: bundle.registry,
+          artifacts: artifactStore,
+          remote: managed,
+          store: new SqliteExtractionStore(database.db),
+          protocol: new ExtractionAdmission({
+            inputs: bundle,
+            artifacts: artifactStore,
+            verifySelection: verifier.verifySelection.bind(verifier),
+            verifyFragment: verifier.verifyFragment.bind(verifier),
+          }),
+        }).runDueWork(run);
       } finally {
         await source.close();
       }

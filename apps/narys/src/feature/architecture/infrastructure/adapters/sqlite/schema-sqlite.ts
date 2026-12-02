@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import type { ExtractionScope } from '../../../application/extraction-ports';
 import type { ArtifactDigest } from '../../../application/repository-analysis';
 import type { RecordedIntegrationChecks } from '../../../application/merge-ports';
 import type { GitHubSignal, TrackedIntegration } from '../../../domain/integration';
@@ -244,4 +245,37 @@ export const mergeIntegration = sqliteTable(
     ),
     index('merge_integration_due_idx').on(table.workspaceId, table.status, table.nextAttemptAt),
   ],
+);
+
+/** Durable first-map progress and the pointer to the visible publication. */
+export const repositoryExtraction = sqliteTable('repository_extraction', {
+  runId: text('run_id')
+    .primaryKey()
+    .references(() => repositoryAnalysisRun.id, { onDelete: 'cascade' }),
+  registryDigest: text('registry_digest').$type<ArtifactDigest>().notNull(),
+  scopes: text('scopes', { mode: 'json' }).$type<readonly ExtractionScope[]>(),
+  leaseToken: text('lease_token'),
+  leaseExpiresAt: integer('lease_expires_at'),
+  nextAttemptAt: integer('next_attempt_at').notNull(),
+  completedAt: integer('completed_at'),
+  publicationId: text('publication_id'),
+});
+
+/** A generation and its coverage remain addressable by ID even at an identical source revision. */
+export const repositoryMapPublication = sqliteTable(
+  'repository_map_publication',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => randomUUID()),
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryAnalysisRun.id, { onDelete: 'cascade' }),
+    commit: text('commit').notNull(),
+    graphDigest: text('graph_digest').$type<ArtifactDigest>().notNull(),
+    coverageDigest: text('coverage_digest').$type<ArtifactDigest>().notNull(),
+    payload: text('payload', { mode: 'json' }).$type<StartingMap>().notNull(),
+    createdAt: integer('created_at').notNull(),
+  },
+  (table) => [index('repository_map_publication_run_idx').on(table.runId)],
 );

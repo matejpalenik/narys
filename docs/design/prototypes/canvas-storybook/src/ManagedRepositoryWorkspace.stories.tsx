@@ -1,32 +1,49 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { GitTreePath } from "../../../../../apps/narys/src/feature/architecture/domain/git-tree-path";
 import { RepositoryOnboarding } from "../../../../../apps/narys/src/feature/architecture/ui/repository-onboarding";
 import type { RepositoryAnalysisView, RepositoryFilesPage } from "../../../../../apps/narys/src/feature/architecture/view-contract";
 import type { ReadRepositoryFiles } from "../../../../../apps/narys/src/feature/architecture/ui/code-map";
 import snapshot from "./narys-repository-canvas.json";
 import "../../../../../apps/narys/src/feature/architecture/ui/repository-onboarding.css";
 
-const sourcePath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
-const files = new Map<string, RepositoryFilesPage["entries"][number]>();
+const files = new Map<string, Omit<RepositoryFilesPage["entries"][number], "sourcePath">>();
 for (const path of snapshot.paths) {
-  files.set(path, { id: path, path, sourcePath: sourcePath(path), mode: "100644" });
+  files.set(path, { id: path, path: GitTreePath.fromText(path), mode: "100644" });
   let parent = path;
   while (parent.includes("/")) {
     parent = parent.slice(0, parent.lastIndexOf("/"));
-    files.set(parent, { id: parent, path: parent, sourcePath: sourcePath(parent), mode: "040000" });
+    files.set(parent, { id: parent, path: GitTreePath.fromText(parent), mode: "040000" });
   }
 }
-files.set("legacy-byte", { id: "legacy-byte", path: "legacy-\\xFF.txt", sourcePath: "legacy-%FF.txt", mode: "100644" });
-files.set("legacy-percent", { id: "legacy-percent", path: "legacy-%FF.txt", sourcePath: "legacy-%25FF.txt", mode: "100644" });
-files.set("space-only", { id: "space-only", path: "\\u0020", sourcePath: "%20", mode: "100644" });
-files.set("spaces-only", { id: "spaces-only", path: "\\u0020\\u0020", sourcePath: "%20%20", mode: "100644" });
+const filenameCases = {
+  "legacy-byte": "legacy-%FF.txt",
+  "legacy-percent": "legacy-%25FF.txt",
+  "space-only": " ",
+  "spaces-only": "  ",
+  "single-space": "a b.txt",
+  "repeated-space": "a  b.txt",
+  "leading-space": " a b.txt",
+  "trailing-space": "a b.txt ",
+  "long-space-run": "a" + " ".repeat(40) + "b.txt",
+};
+for (const [id, path] of Object.entries(filenameCases)) {
+  files.set(id, { id, path, mode: "100644" });
+}
 const readFiles: ReadRepositoryFiles = async ({ parent, search, cursor }) => {
-  const values = [...files.values()].filter(({ path, mode }) => search
-    ? mode !== "040000" && path.toLowerCase().includes(search.toLowerCase())
-    : (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "") === (parent ?? ""));
+  const searchKey = search === undefined ? "" : GitTreePath.searchText(search).toLowerCase();
+  const parentPath = parent === undefined ? "" : files.get(parent)?.path;
+  const values = [...files.values()].filter(({ path, mode }) => searchKey
+    ? mode !== "040000" && path.toLowerCase().includes(searchKey)
+    : (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "") === parentPath);
   const sorted = values.sort((left, right) => left.path.localeCompare(right.path));
   const offset = cursor === undefined ? 0 : sorted.findIndex(({ id }) => id === cursor) + 1;
-  return { entries: sorted.slice(offset, offset + 100), nextCursor: sorted[offset + 100] ? sorted[offset + 99]?.id ?? null : null };
+  const entries = sorted.slice(offset, offset + 100).map((entry) => ({
+    ...entry,
+    path: GitTreePath.display(entry.path),
+    sourcePath: GitTreePath.forSourceUrl(entry.path),
+  }));
+  return { entries, nextCursor: sorted[offset + 100] ? entries.at(-1)?.id ?? null : null };
 };
 const analysis = {
   branch: "main", commit: snapshot.revision, sourceUrl: "https://github.com/" + snapshot.repository,

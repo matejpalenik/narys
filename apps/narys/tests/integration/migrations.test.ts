@@ -42,7 +42,7 @@ it('accepts only a database at the checked-in migration version', () => {
   }
 });
 
-it.each([5, 6, 7])(
+it.each([5, 6, 7, 8])(
   'retains the pin and distinct percent paths when upgrading from migration %i',
   (previousMigration) => {
     const directory = mkdtempSync(join(tmpdir(), 'narys-inventory-upgrade-'));
@@ -87,6 +87,30 @@ it.each([5, 6, 7])(
         if (previousMigration >= 6) {
           previous.db.run(sql`UPDATE repository_analysis_run SET index_digest = ${'f'.repeat(64)}`);
         }
+        if (previousMigration === 8) {
+          previous.db.run(sql`
+            UPDATE repository_analysis_run
+            SET coverage = '[{"project":".","status":"unresolved","reason":"missing-build-context","index":null}]'
+            WHERE id = 'run'
+          `);
+          previous.db.run(sql`
+            INSERT INTO architecture_workspace
+              (id, repository_id, repository_owner, repository_name, repository_url, selected_path,
+               tracked_branch, initial_revision, configured_by, created_at)
+            VALUES ('other-workspace', 'demo/other', 'demo', 'other', 'https://github.com/demo/other',
+              '.', 'main', ${'f'.repeat(40)}, 'owner', 1),
+              ('outside-workspace', 'demo/outside', 'demo', 'outside', 'https://github.com/demo/outside',
+              '.', 'main', ${'e'.repeat(40)}, 'owner', 1)
+          `);
+          previous.db.run(sql`
+            INSERT INTO repository_analysis_run
+              (id, workspace_id, "commit", status, phase, next_attempt_at, inventory_digest, coverage)
+            VALUES ('unaffected', 'other-workspace', ${'f'.repeat(40)}, 'checked', 'index', 1,
+              ${'c'.repeat(64)}, '[]'),
+              ('outside', 'outside-workspace', ${'e'.repeat(40)}, 'checked', 'index', 1,
+              ${'d'.repeat(64)}, '[{"project":".","status":"unexamined","reason":"outside-typescript-project","index":null}]')
+          `);
+        }
         const percent = previousMigration === 5 ? '%' : '%25';
         const literalPercent = previousMigration === 5 ? '%25' : '%2525';
         previous.db.run(sql`
@@ -121,6 +145,18 @@ it.each([5, 6, 7])(
           coverage: null,
           index_digest: null,
         });
+        if (previousMigration === 8) {
+          expect(
+            current.db.get(
+              sql`SELECT status, coverage FROM repository_analysis_run WHERE id = 'unaffected'`,
+            ),
+          ).toEqual({ status: 'checked', coverage: '[]' });
+          expect(
+            current.db
+              .get(sql`SELECT status, coverage, inventory_digest FROM repository_analysis_run
+              WHERE id = 'outside'`),
+          ).toEqual({ status: 'queued', coverage: null, inventory_digest: 'd'.repeat(64) });
+        }
       } finally {
         current.close();
       }

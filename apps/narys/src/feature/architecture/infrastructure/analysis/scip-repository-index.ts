@@ -29,7 +29,9 @@ const unsupported = /\.(?:py|go|rs|rb|java|cs|php|kt|kts|scala|swift|exs?|[ch]|c
 const sandboxProfile = '(version 1) (allow default) (deny network*)';
 const childResult = z.object({
   documents: z.array(z.string()),
+  emptyPaths: z.array(z.string()),
   references: z.array(z.string()),
+  selectedPaths: z.array(z.string()).nullable(),
   status: z.enum(['checked', 'unresolved', 'failed', 'solution']),
 });
 
@@ -41,8 +43,11 @@ interface Project {
 
 interface ProjectResult {
   readonly project: Project;
-  readonly coverage: ProjectIndexCoverage;
-  readonly documents: readonly string[];
+  /** Solution configs select no files and delegate coverage to their referenced projects. */
+  readonly coverage: ProjectIndexCoverage | null;
+  readonly examinedPaths: readonly string[];
+  /** Repository paths selected by the compiler, including imports. Null means selection is unknown. */
+  readonly selectedPaths: readonly string[] | null;
 }
 
 interface ProjectAttempt {
@@ -82,14 +87,15 @@ const references = (config?.projectReferences ?? [])
   .map(reference => ts.resolveProjectReferencePath(reference))
   .filter(withinFixture)
   .map(file => path.relative(fixture, file).split(path.sep).join('/'));
-const report = (status, documents = []) => console.log(JSON.stringify({ documents, references, status }));
+const report = (status, documents = [], selectedPaths = null, emptyPaths = []) =>
+  console.log(JSON.stringify({ documents, references, selectedPaths, emptyPaths, status }));
 const incompleteReferences = references.length !== (config?.projectReferences?.length ?? 0);
 
 if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Error && d.code !== 18003)) {
   report('unresolved');
 } else if (config.fileNames.length === 0 && references.length > 0) {
   // A solution groups projects. Its children are indexed independently.
-  report(incompleteReferences ? 'unresolved' : 'solution');
+  report(incompleteReferences ? 'unresolved' : 'solution', [], []);
 } else {
   try {
     const program = ts.createProgram({
@@ -99,6 +105,12 @@ if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Erro
     });
     const compilerErrors = ts.getPreEmitDiagnostics(program)
       .some(d => d.category === ts.DiagnosticCategory.Error);
+    const sources = program.getSourceFiles().filter(file => withinFixture(file.fileName));
+    const toRelative = file => path.relative(fixture, file.fileName).split(path.sep).join('/');
+    const selectedPaths = sources.map(toRelative);
+    // SCIP may omit files with no statements. The compiler still examined them.
+    const emptyPaths = sources.filter(file => file.statements.length === 0).map(toRelative);
+    const examinedWithoutIndex = new Set(emptyPaths.map(file => path.resolve(fixture, file)));
     // SCIP normally folds referenced projects into the requested index. Seed its visited
     // set so this artifact contains the requested project's documents only.
     const options = {
@@ -113,9 +125,9 @@ if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Erro
       .filter(document => document.occurrences.length > 0)
       .map(document => document.relative_path);
     const indexedPaths = new Set(documents.map(file => path.resolve(fixture, file)));
-    const incomplete = compilerErrors || incompleteReferences || documents.length === 0
-      || config.fileNames.some(file => !indexedPaths.has(file));
-    report(incomplete ? 'unresolved' : 'checked', documents);
+    const incomplete = compilerErrors || incompleteReferences || config.fileNames.length === 0
+      || config.fileNames.some(file => !indexedPaths.has(file) && !examinedWithoutIndex.has(file));
+    report(incomplete ? 'unresolved' : 'checked', documents, selectedPaths, emptyPaths);
   } catch {
     report('failed');
   }
@@ -174,7 +186,6 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
       reason: 'unsupported-language',
       index: null,
     }));
-    const typedSources = sourceEntries.filter(({ path }) => typescript.test(path));
     const results = await this.indexProjects(
       run,
       inventoryDigest,
@@ -183,38 +194,47 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
       packageRoots,
       signal,
     );
-    const owners = new Set([...packageRoots, ...results.map(({ project }) => project.root)]);
-    const indexedPaths = new Set(results.flatMap(({ documents }) => documents));
-    const unindexedScopes = new Set(
-      typedSources
-        .filter(({ path }) => !indexedPaths.has(path))
-        .map(({ path }) => owningScope(path, owners)),
+    const compilerRoots = new Set(results.map(({ project }) => project.root));
+    const owners = new Set([...packageRoots, ...compilerRoots]);
+    const examinedPaths = new Set(results.flatMap((result) => result.examinedPaths));
+    const selectedPaths = new Set(results.flatMap((result) => result.selectedPaths ?? []));
+    const rootsWithUnknownSelection = new Set(
+      results
+        .filter(({ selectedPaths }) => selectedPaths === null)
+        .map(({ project }) => project.root),
     );
+    const unresolvedScopes = new Set<string>();
+    const outsideCompilerScopes = new Set<string>();
+    for (const { path } of sourceEntries) {
+      const isTypeScript = typescript.test(path);
+      if (examinedPaths.has(path) || (!isTypeScript && !javascript.test(path))) continue;
+      const scope = owningScope(path, owners);
+      const knownSelection = compilerRoots.has(scope) && !rootsWithUnknownSelection.has(scope);
+      if (!selectedPaths.has(path) && (knownSelection || !isTypeScript))
+        outsideCompilerScopes.add(scope);
+      else unresolvedScopes.add(scope);
+    }
     const coveredLabels = new Set<string>();
     const rootsWithGaps = new Set<string>();
     for (const { project, coverage: outcome } of results) {
+      if (outcome === null) continue;
       coveredLabels.add(outcome.project);
       if (outcome.status !== AnalysisScopeStatus.Checked) rootsWithGaps.add(project.root);
       coverage.push(
-        outcome.status === AnalysisScopeStatus.Checked && unindexedScopes.has(outcome.project)
+        outcome.status === AnalysisScopeStatus.Checked && unresolvedScopes.has(outcome.project)
           ? { ...missing(outcome.project), index: outcome.index }
           : outcome,
       );
     }
-    for (const scope of [...unindexedScopes].sort()) {
+    for (const scope of unresolvedScopes) {
       if (!coveredLabels.has(scope) && !rootsWithGaps.has(scope)) coverage.push(missing(scope));
     }
     const unexaminedRoots = new Set(
       results
-        .filter(({ coverage }) => coverage.status === AnalysisScopeStatus.Unexamined)
+        .filter(({ coverage }) => coverage?.status === AnalysisScopeStatus.Unexamined)
         .map(({ project }) => project.root),
     );
-    const unindexedJavaScript = new Set(
-      sourceEntries
-        .filter(({ path }) => javascript.test(path) && !indexedPaths.has(path))
-        .map(({ path }) => owningScope(path, owners)),
-    );
-    for (const project of unindexedJavaScript) {
+    for (const project of outsideCompilerScopes) {
       if (unexaminedRoots.has(project)) continue;
       coverage.push({
         project,
@@ -254,7 +274,8 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
       return projects.map((project) => ({
         project,
         coverage: { ...unavailable(project.label), status: AnalysisScopeStatus.Unexamined },
-        documents: [],
+        examinedPaths: [],
+        selectedPaths: null,
       }));
 
     const stage = await mkdtemp(join(tmpdir(), 'narys-scip-'));
@@ -383,8 +404,13 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         },
       );
       const result = childResult.parse(JSON.parse(stdout.trim().split('\n').at(-1) ?? 'null'));
-      const { references, documents, status } = result;
-      if (status === 'solution') return { references };
+      const { references, documents, emptyPaths, selectedPaths, status } = result;
+      if (status === 'solution') {
+        return {
+          references,
+          result: { project, coverage: null, examinedPaths: [], selectedPaths },
+        };
+      }
       if (status === 'failed') return { references, result: unavailableProject(project) };
       const index =
         documents.length > 0
@@ -394,7 +420,10 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         status === 'unresolved'
           ? { ...missing(project.label), index }
           : { project: project.label, status: AnalysisScopeStatus.Checked, reason: null, index };
-      return { references, result: { project, coverage, documents } };
+      return {
+        references,
+        result: { project, coverage, examinedPaths: [...documents, ...emptyPaths], selectedPaths },
+      };
     } catch (error) {
       if (signal.aborted) throw error;
       return { references: [], result: unavailableProject(project) };
@@ -408,7 +437,7 @@ function compilerProject(config: string): Project {
 }
 
 function unavailableProject(project: Project): ProjectResult {
-  return { project, coverage: unavailable(project.label), documents: [] };
+  return { project, coverage: unavailable(project.label), examinedPaths: [], selectedPaths: null };
 }
 
 function owningScope(path: string, roots: ReadonlySet<string>): string {

@@ -1,5 +1,7 @@
 # Publish the first verified map with coverage gaps
 
+The #11 readiness check below uses the proposed first-party acceptance amendment. The [approved ticket snapshot](../../approvals/managed-extraction-tickets-aa4c3d91a0a7/02-publish-initial-map.md.snapshot) records the prior wording.
+
 ## What to build
 
 Use the managed Codex runtime to select approved ontologies and investigate the pinned repository. Admit independently checked findings to Components. Publish the initial map with explicit coverage gaps once planned scopes have outcomes. Keep source evidence available by publication and revision. If the run admits zero findings, show why the architecture map is unavailable.
@@ -46,8 +48,24 @@ Apply REVIEW V0 through V4. Use the before pin of Narys #5 through the normal lo
 
 ## Dependencies
 
-[Ticket 1](01-connect-and-index.md), an authorized managed environment and scoped evidence and rendering review.
+[Ticket 1](01-connect-and-index.md#acceptance-criteria), an authorized managed environment and scoped evidence and rendering review. Confirm the #11 acceptance amendment, independently verify the committed candidate against it, and integrate #11 before dispatching production implementation of #12.
+
+## Readiness check
+
+**Result.** The committed runner passed the proposed local first-party checks. #12 production implementation is on hold pending amendment approval, independent review and #11 integration. The managed-session and rendered-state checks remain #12 prerequisites.
+
+Use the [#11 acceptance checks](01-connect-and-index.md#acceptance-criteria) on the committed candidate. At the #5 before pin, also confirm that the #12 consumer can read the stored `IndexedRevision`, verify the inventory and index digests, and follow a selected link to the exact source. Treat a symbol match as evidence for investigation. #12 independently verifies any semantic claim before publishing it. [Admission design](../managed-repository-extraction-program-design.md#call-stack)
+
+| Observation on candidate `0c184a7ccc6541c1b6f013da1fc75bff865256e4` | Result |
+|---|---|
+| Pinned Files and #12 input | The local worker fed exact Git objects from `f262cd0` and Narys #5 before `03a86bc` through the real SQLite store and protected Files adapter using fixture access. All 892 and 841 entries, respectively, matched Git paths and kinds across pages. Stored object IDs matched. A wrong pin was denied, and the stored index manifest referred to the same run and inventory. |
+| First-party workspace link | At `f262cd0`, Storybook's import and JSX use of `WorkspaceProjectBar` at lines 4 and 199 matched the app declaration at line 12. Both references and the definition shared one full SCIP symbol. |
+| Link on the #12 fixture | At `03a86bc`, the runtime's `runDueWork` call at line 58 matched `AnalysisWorker.runDueWork` at line 73. Both spans and the full SCIP symbol agreed. [Pinned #5 source](../../research/2026-11-29-pinned-merge-view-feasibility.md#what-the-current-pipeline-can-already-establish) |
+| Comparison repository | The isolated adapter examined 482 regular files from the pinned Zipline archive. Sign-in line 87 matched `saveSession` at line 65. The helper's table reference at line 100 matched the `userSessions` declaration at line 301. Each pair shared its full SCIP symbol. This is cross-file evidence from the archive. The Git inventory comparison was run separately on the Narys revisions. |
+| Existing #11 controls | The committed SCIP, Git, and migration suites passed 9 checks. All 3 Chromium cases passed against a Webpack production build. [Access and rollback evidence](../../verification/managed-extraction-issue-11-candidate.md#bounded-property-evidence) |
+
+The local replay used Node 22.19.0, SCIP TypeScript 0.4.0, TypeScript 5.9.3, the committed worker adapter, and pinned source without installing target dependencies or running target scripts. The index manifests retained missing-build-context gaps. The replay verifies the named bindings and the local Files handoff. Live private GitHub access, exact-candidate CI and the managed extraction run were outside this check.
 
 ## Approval
 
-Draft pending approval of this body and the ticket plan.
+The readiness amendment is pending approval with the updated #11 check.

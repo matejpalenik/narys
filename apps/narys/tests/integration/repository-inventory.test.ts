@@ -5,9 +5,12 @@ import { z } from 'zod';
 import { ScipRepositoryIndex } from '../../src/feature/architecture/infrastructure/analysis/scip-repository-index';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, sql } from 'drizzle-orm';
 import { expect, it, vi } from 'vitest';
-import { WorkspaceAccess } from '../../src/feature/architecture/application/workspace-access';
+import {
+  WorkspaceAccess,
+  type GitHubUserAccess,
+} from '../../src/feature/architecture/application/workspace-access';
 import { WorkspaceCommands } from '../../src/feature/architecture/application/workspace-commands';
 import { WorkspaceQueries } from '../../src/feature/architecture/application/workspace-queries';
 import {
@@ -15,7 +18,10 @@ import {
   type AnalysisRunReference,
   type ArtifactDigest,
 } from '../../src/feature/architecture/application/repository-analysis';
-import { AnalysisScopeStatus } from '../../src/feature/architecture/domain/repository-analysis';
+import {
+  AnalysisPhase,
+  AnalysisScopeStatus,
+} from '../../src/feature/architecture/domain/repository-analysis';
 import {
   session,
   user,
@@ -67,7 +73,7 @@ it('pins repository and branch before the browser closes and resumes into exact 
         updatedAt: now,
       })
       .run();
-    const verify = vi.fn(() => Promise.resolve('allowed' as const));
+    const verify = vi.fn<GitHubUserAccess['verify']>(() => Promise.resolve('allowed'));
     const access = new WorkspaceAccess({
       now: Date.now,
       bootstrapGitHubIds: new Set(['maintainer']),
@@ -78,8 +84,17 @@ it('pins repository and branch before the browser closes and resumes into exact 
             userId: 'maintainer',
             expiresAt: expiresAt.getTime(),
           },
-        localRole: () => db.select().from(workspaceGrant).get()?.role,
-        workspaceExists: () => db.select().from(repositoryAnalysisRun).get() !== undefined,
+        localRole: ({ workspaceId, userId }) =>
+          db
+            .select()
+            .from(workspaceGrant)
+            .where(
+              and(eq(workspaceGrant.workspaceId, workspaceId), eq(workspaceGrant.userId, userId)),
+            )
+            .get()?.role,
+        workspaceExists: (id) =>
+          db.select().from(architectureWorkspace).where(eq(architectureWorkspace.id, id)).get() !==
+          undefined,
         githubAccountId: () => 'maintainer',
         accessToken: () => 'fixture',
         lastVerifiedAt: () => undefined,
@@ -105,7 +120,8 @@ it('pins repository and branch before the browser closes and resumes into exact 
       repository: createFlaskJsonAreaFixture().repository,
       branchSource: { resolveBranch },
     });
-    const queries = new WorkspaceQueries({ access, readPort: new SqliteWorkspaceReadAdapter(db) });
+    const readPort = new SqliteWorkspaceReadAdapter(db);
+    const queries = new WorkspaceQueries({ access, readPort });
     const signal = new AbortController().signal;
     const setup = { sessionId: 'session', workspaceId, repositoryId, branch: 'release/v1', signal };
     await expect(commands.configure({ ...setup, sessionId: null })).resolves.toEqual({
@@ -114,8 +130,14 @@ it('pins repository and branch before the browser closes and resumes into exact 
     db.run(sql`CREATE TRIGGER interrupt_setup BEFORE INSERT ON repository_analysis_run
       BEGIN SELECT RAISE(ABORT, 'interrupted setup'); END`);
     await expect(commands.configure(setup)).resolves.toEqual({ kind: 'temporarily-unavailable' });
-    expect(db.select().from(architectureWorkspace).all()).toEqual([]);
-    expect(db.select().from(workspaceGrant).all()).toEqual([]);
+    expect(
+      {
+        workspaces: db.select().from(architectureWorkspace).all(),
+        grants: db.select().from(workspaceGrant).all(),
+        runs: db.select().from(repositoryAnalysisRun).all(),
+      },
+      'partial setup after the initial run insert aborts',
+    ).toEqual({ workspaces: [], grants: [], runs: [] });
     db.run(sql`DROP TRIGGER interrupt_setup`);
     await expect(commands.configure(setup)).resolves.toEqual({ kind: 'queued', revision: pinned });
     head = 'b'.repeat(40);
@@ -132,7 +154,20 @@ it('pins repository and branch before the browser closes and resumes into exact 
       kind: 'denied',
     });
     expect(resolveBranch).toHaveBeenCalledTimes(2);
-    expect(db.select({ count: count() }).from(repositoryAnalysisRun).get()?.count).toBe(1);
+    expect(db.select().from(architectureWorkspace).all()).toMatchObject([
+      { id: workspaceId, repositoryId, trackedBranch: setup.branch, initialRevision: pinned },
+    ]);
+    expect(db.select().from(workspaceGrant).all()).toMatchObject([
+      { workspaceId, userId: 'maintainer', role: 'maintainer' },
+    ]);
+    expect(db.select().from(repositoryAnalysisRun).all()).toMatchObject([
+      {
+        workspaceId,
+        commit: pinned,
+        phase: AnalysisPhase.Inventory,
+        status: AnalysisScopeStatus.Queued,
+      },
+    ]);
 
     const files = {
       sessionId: 'session',
@@ -154,7 +189,7 @@ it('pins repository and branch before the browser closes and resumes into exact 
     const longParents = longSegments.map((_, index) => longSegments.slice(0, index + 1).join('/'));
     const longParent = longSegments.join('/');
     const longFiles = Array.from(
-      { length: 102 },
+      { length: 252 },
       (_, index) => longParent + '/file-' + String(index).padStart(3, '0') + '.txt',
     );
     const readInventory = () =>
@@ -199,14 +234,30 @@ it('pins repository and branch before the browser closes and resumes into exact 
       repositoryAnalysis: { filesReady: false, status: AnalysisScopeStatus.Failed },
     });
     interrupt = false;
+    // The trigger runs in the second insert batch, after 250 entries have been staged.
     db.run(sql`CREATE TRIGGER interrupt_inventory BEFORE INSERT ON repository_inventory_entry
       WHEN NEW.path = 'link' BEGIN SELECT RAISE(ABORT, 'interrupted inventory'); END`);
     await worker.runDueWork({ workspaceId, now: Date.now() + 61_000, signal });
-    expect(db.select().from(repositoryInventoryEntry).all()).toEqual([]);
-    expect(db.select().from(repositoryAnalysisRun).get()?.inventoryDigest).toBeNull();
-    await expect(queries.read(files)).resolves.toMatchObject({
+    expect(
+      {
+        entryCount: db.select({ count: count() }).from(repositoryInventoryEntry).get()?.count,
+        run: db.select().from(repositoryAnalysisRun).get(),
+      },
+      'partial inventory after an insert in the second batch aborts',
+    ).toMatchObject({
+      entryCount: 0,
+      run: {
+        commit: pinned,
+        phase: AnalysisPhase.Inventory,
+        status: AnalysisScopeStatus.Failed,
+        inventoryDigest: null,
+      },
+    });
+    const interruptedFiles = await queries.read(files);
+    expect(interruptedFiles).toMatchObject({
       repositoryAnalysis: { filesReady: false, status: AnalysisScopeStatus.Failed },
     });
+    expect(interruptedFiles).not.toHaveProperty('files');
     db.run(sql`DROP TRIGGER interrupt_inventory`);
     expect(await worker.runDueWork({ workspaceId, now: Date.now() + 122_000, signal })).toEqual({
       kind: 'processed',
@@ -281,19 +332,46 @@ it('pins repository and branch before the browser closes and resumes into exact 
         cursor: first.files.nextCursor,
       },
     });
-    expect(second).toMatchObject({
+    if (second.kind !== 'workspace' || !second.files?.nextCursor)
+      throw new Error('Expected the opaque cursor for the last Files page.');
+    expect(second.files.entries.map(({ path }) => path)).toEqual(longFiles.slice(100, 200));
+    const third = await queries.read({
+      ...files,
+      query: { ...files.query, parent: longDirectory.id, cursor: second.files.nextCursor },
+    });
+    expect(third).toMatchObject({
       files: {
         nextCursor: null,
-        entries: longFiles.slice(100).map((path) => ({ path })),
+        entries: longFiles.slice(200).map((path) => ({ path })),
       },
     });
-    await expect(
-      queries.read({ ...files, query: { ...files.query, commit: head } }),
-    ).resolves.toEqual({ kind: 'denied' });
+    expect(
+      await queries.read({ ...files, query: { ...files.query, commit: head } }),
+      'Files request at a revision other than the accepted pin',
+    ).toEqual({ kind: 'denied' });
     await expect(queries.read({ ...files, repositoryId: 'example/different' })).resolves.toEqual({
       kind: 'denied',
     });
     await expect(queries.read({ ...files, sessionId: null })).resolves.toEqual({ kind: 'denied' });
+    verify.mockResolvedValueOnce('denied');
+    await expect(queries.read(files)).resolves.toEqual({ kind: 'denied' });
+    verify.mockResolvedValueOnce('unavailable');
+    await expect(queries.read(files)).resolves.toEqual({ kind: 'denied' });
+
+    const grant = db.select().from(workspaceGrant).get();
+    if (grant === undefined) throw new Error('Missing fixture maintainer grant.');
+    const readAuthorized = readPort.read.bind(readPort);
+    const guardedRead = vi.spyOn(readPort, 'read').mockImplementationOnce((input) => {
+      db.delete(workspaceGrant).run();
+      return readAuthorized(input);
+    });
+    expect(await queries.read(files), 'Files read after the authorized role is revoked').toEqual({
+      kind: 'denied',
+    });
+    expect(guardedRead).toHaveBeenCalledOnce();
+    guardedRead.mockRestore();
+    db.insert(workspaceGrant).values(grant).run();
+
     verify.mockImplementationOnce(() => {
       db.delete(workspaceGrant).run();
       return Promise.resolve('allowed');
@@ -381,8 +459,22 @@ it.runIf(
       ['missing/main.ts', 'import missing from "missing-package"; export const result = missing;'],
       ['side-effect/tsconfig.json', config],
       ['side-effect/main.ts', 'import "./missing-bootstrap"; export const ready = true;'],
-      ['tsconfig.json', JSON.stringify({ include: ['src/*.ts'] })],
+      ['tsconfig.json', JSON.stringify({ include: ['src/*.ts'], exclude: ['scripts'] })],
       ['src/root.ts', 'export const root = 1;'],
+      ['scripts/generate.ts', 'export const script = true;'],
+      [
+        'solution-excluding-scripts/tsconfig.json',
+        JSON.stringify({ files: [], references: [{ path: './app' }], exclude: ['scripts'] }),
+      ],
+      ['solution-excluding-scripts/app/tsconfig.json', config],
+      ['solution-excluding-scripts/app/main.ts', 'export const app = 1;'],
+      ['solution-excluding-scripts/scripts/generate.ts', 'export const script = true;'],
+      [
+        'empty-js/tsconfig.json',
+        JSON.stringify({ compilerOptions: { allowJs: true, noEmit: true }, include: ['*.ts'] }),
+      ],
+      ['empty-js/main.ts', 'import "./empty.js"; export const app = 1;'],
+      ['empty-js/empty.js', '// No symbols to index.'],
       ['packages/extra/package.json', '{"name":"extra","version":"1.0.0"}'],
       ['packages/extra/hidden.ts', 'export const hidden = 1;'],
       ['packages/legacy/package.json', '{"name":"legacy","main":"worker.js"}'],
@@ -470,6 +562,14 @@ it.runIf(
           ['shared', AnalysisScopeStatus.Checked, null],
           ['web', AnalysisScopeStatus.Checked, null],
           ['.', AnalysisScopeStatus.Checked, null],
+          ['.', AnalysisScopeStatus.Unexamined, 'outside-typescript-project'],
+          ['solution-excluding-scripts/app', AnalysisScopeStatus.Checked, null],
+          [
+            'solution-excluding-scripts',
+            AnalysisScopeStatus.Unexamined,
+            'outside-typescript-project',
+          ],
+          ['empty-js', AnalysisScopeStatus.Checked, null],
           ['packages/extra', AnalysisScopeStatus.Unresolved, 'missing-build-context'],
           ['packages/legacy', AnalysisScopeStatus.Unexamined, 'outside-typescript-project'],
           ['collision', AnalysisScopeStatus.Failed, 'index-unavailable'],
@@ -485,6 +585,10 @@ it.runIf(
           ['solution/tsconfig.app.json', AnalysisScopeStatus.Unresolved, 'missing-build-context'],
         ]),
       );
+      expect(output.filter(({ project }) => project === 'solution-excluding-scripts')).toHaveLength(
+        1,
+      );
+      expect(output.filter(({ project }) => project === 'empty-js')).toHaveLength(1);
       const artifacts = await readdir(directory);
       if (index === null) throw new Error('Missing index manifest.');
       expect(artifacts).toContain(index);

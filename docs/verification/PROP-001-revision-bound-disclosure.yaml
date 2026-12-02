@@ -1,5 +1,5 @@
-# Input digest is SHA-256 of the Git ls-tree -r output at last_synchronized.
-# Pass the coverage.dependencies paths after --, with no pathspec expansion.
+# The two synchronization fields refer to the prior manifest at that revision.
+# The expanded coverage is checked locally and awaits an immutable candidate.
 schema_version: 1
 method: empirical
 tool:
@@ -9,22 +9,27 @@ model: null
 harness: apps/narys/tests/integration/workspace-properties.test.ts
 command: >-
   pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
-  tests/integration/merge-publication.test.ts
+  tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
 last_synchronized: 9ee2cd6b59cabc58530095a161dd0af42fbff770
 covered_inputs_digest: fb820a28f8b742c2d8b5b3eb73c8f19b217596433e581b3c6a410a4f0c4ed04a
-status: synchronized
+status: blocked
 id: PROP-001
 property: >-
   A private map or comparison returns an excerpt only in the authorized workspace, scope, claim,
-  revision and applicable comparison side.
+  revision and applicable comparison side. Pinned Files are visible only to an authorized
+  reader for the workspace and its accepted commit.
 requirement_refs:
   - SPEC-004
   - SPEC-007
   - SPEC-021
   - SPEC-024
+  - SPEC-025
   - REQ-004
   - REQ-005
+  - CONF-002
+  - CONF-015
+  - CONF-016
 coverage:
   paths:
     - apps/narys/src/feature/architecture/**
@@ -35,15 +40,21 @@ coverage:
     - WorkspaceAccess.authorize
     - BetterAuthWorkspaceAccessStore
     - SqliteWorkspaceReadAdapter.read
+    - SqliteWorkspaceReadAdapter.readRepositoryAnalysis
     - MergeComparisonViewSchema
   protected_state:
     - private source excerpts for starting maps and both comparison sides
     - session and current workspace access
+    - sealed tracked file paths and their accepted commit
   dependencies:
     - SPEC.md
     - REVIEW.md
     - docs/adr/adr-0013-workspace-access.md
     - docs/adr/adr-0019-revision-bound-evidence.md
+    - docs/adr/adr-0023-repository-index-and-semantic-extraction.md
+    - docs/approvals/managed-extraction-issue-11-baseline.md
+    - docs/approvals/managed-extraction-issue-11-first-party-acceptance.md
+    - docs/approvals/managed-extraction-issue-11-first-party-aaa422be9977.snapshot.patch
     - docs/epics/v1-first-slice-program-design.md
     - docs/requirements
     - docs/verification/PROP-001-revision-bound-disclosure.md
@@ -73,3 +84,7 @@ bounds:
     Role revocation with a warm repository check, revocation before the read snapshot, and a
     fixed-clock expiry boundary.
   - Pinned Flask comparison with wrong revision, side, scope and comparison cases.
+  - >-
+    One private repository and tracked branch, an accepted commit and a later head,
+    a mismatched repository, no session, renewed repository denial or unavailability,
+    and local role revocation after query authorization but before the SQLite snapshot.

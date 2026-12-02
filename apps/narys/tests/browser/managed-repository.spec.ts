@@ -101,6 +101,10 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   for (const [name, path] of [
     ['\\u0020', '%20'],
     ['\\u0020\\u0020', '%20%20'],
+    ['a b.txt', 'a%20b.txt'],
+    ['a\\u0020\\u0020b.txt', 'a%20%20b.txt'],
+    ['\\u0020a b.txt', '%20a%20b.txt'],
+    ['a b.txt\\u0020', 'a%20b.txt%20'],
   ] as const) {
     await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute(
       'href',
@@ -123,7 +127,7 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   );
   await page.getByText('Index coverage').click();
   await expect(page.getByText('Missing build context')).toBeVisible();
-  await expect(page.getByText('JavaScript not examined')).toBeVisible();
+  await expect(page.getByText('Outside TypeScript project')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('pinned-files.png') });
   await search.fill('legacy-\\xFF.txt');
   await expect(page.getByRole('link', { name: 'legacy-\\xFF.txt', exact: true })).toBeVisible();
@@ -131,6 +135,17 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await search.fill('\\u0020\\u0020');
   await expect(page.getByRole('link', { name: '\\u0020\\u0020', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: '\\u0020', exact: true })).toHaveCount(0);
+  await search.fill('a\\u0020\\u0020b.txt');
+  await expect(page.getByRole('link', { name: 'a\\u0020\\u0020b.txt', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'a b.txt', exact: true })).toHaveCount(0);
+  await search.fill('a  b.txt');
+  await expect(page.getByRole('link', { name: 'a\\u0020\\u0020b.txt', exact: true })).toBeVisible();
+  const copiedName = 'a' + '\\u0020'.repeat(40) + 'b.txt';
+  await search.fill(copiedName);
+  await expect(page.getByRole('link', { name: copiedName, exact: true })).toHaveAttribute(
+    'href',
+    `https://github.com/pallets/flask/blob/${FLASK_JSON_REVISION}/a${'%20'.repeat(40)}b.txt`,
+  );
   await search.fill('README');
   await expect(page.getByRole('link', { name: 'README.md' })).toBeVisible();
   const candidates = await browser.newContext();

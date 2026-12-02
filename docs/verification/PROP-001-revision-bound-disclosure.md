@@ -17,6 +17,10 @@ The Vitest harness exercises real application authorization and persistence agai
 | Stored evidence must match the workspace, scope, claim and revision | `SqliteWorkspaceReadAdapter.read` and `WorkspacePersistenceMapperSqlite`                  |
 | A comparison response must match its own comparison, side and pin   | `SqliteWorkspaceReadAdapter.read` and `MergeComparisonViewSchema`                         |
 | Report an unconfirmed observation without source                    | `SqliteWorkspaceReadAdapter.read` and the browser evidence inspector                      |
+| Restrict pinned Files to the authorized workspace and accepted commit | `WorkspaceQueries.read` and `SqliteWorkspaceReadAdapter.readRepositoryAnalysis` |
+| Recheck the local role before opening the Files read snapshot | `SqliteWorkspaceReadAdapter.read` |
+
+For #11, a Files request uses current workspace access and the exact commit accepted at setup. A later branch head cannot select or substitute another inventory. With local role revocation after query authorization, the SQLite read must still deny the request. This is the Files portion of the approved onboarding contract. [SPEC-004, SPEC-024 and SPEC-025](../../SPEC.md#3-observable-behavior) · [#11 baseline](../approvals/managed-extraction-issue-11-baseline.md)
 
 ## Results
 
@@ -36,4 +40,4 @@ Denial was observed after the last successful GitHub access check had expired. T
 
 ## Limits and maintenance
 
-These are bounded empirical checks of private starting maps and comparisons in SQLite. The automated browser check substitutes the GitHub network boundary. Revisit the property if public publication or another evidence reader or writer enters scope.
+These are bounded empirical checks of private starting maps, comparisons and pinned Files in SQLite. The automated checks substitute the GitHub network boundary. The live rehearsal above covers an earlier map and excerpt route. Live private-repository onboarding for #11 remains a separate check. [#11 local results and failing cases](managed-extraction-issue-11-property-verification.md)

@@ -265,7 +265,7 @@ function coverageLabel(status: string, reason: string | null): string {
     case 'unsupported-language':
       return 'Unsupported language';
     case 'outside-typescript-project':
-      return 'JavaScript not examined';
+      return 'Outside TypeScript project';
     case 'index-unavailable':
       return status === 'unexamined' ? 'Not examined · indexer unavailable' : 'Index unavailable';
     default:

@@ -67,7 +67,11 @@ export const WorkspaceQuerySchema = z.discriminatedUnion('kind', [
     commit: revisionSchema,
     parent: z.uuid().optional(),
     cursor: z.uuid().optional(),
-    search: z.string().max(240).optional(),
+    // A displayed path can use a six-character escape for each original character.
+    search: z
+      .string()
+      .max(240 * 6)
+      .optional(),
   }),
   z.object({ kind: z.literal('canvas'), context: canvasContextSchema, scopeId: identifierSchema }),
   z.object({

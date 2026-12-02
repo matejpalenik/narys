@@ -41,21 +41,23 @@ export class GitTreePath {
     }
   }
 
-  /** Gives byte-only paths and otherwise blank labels distinct, searchable display names. */
+  /** Escapes byte-only paths and whitespace that would be ambiguous in a rendered label. */
   static display(path: string): string {
     return path
       .split('/')
       .map((segment) => {
         const decoded = this.toText(segment);
-        const escaped = (decoded ?? segment).replaceAll('\\', '\\\\');
-        if (decoded !== undefined) {
-          const invisible = decoded.trim().length === 0 ? /[^]/g : /[\u0000-\u001F\u007F-\u009F]/g;
-          return escaped.replace(
-            invisible,
-            (character) =>
-              '\\u' + character.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'),
+        // A single interior ASCII space displays unambiguously. Boundary and repeated spaces collapse.
+        const escaped = (decoded ?? segment)
+          .replaceAll('\\', '\\\\')
+          .replace(/^ +| +$| {2,}|[^\S ]|[\u0000-\u001F\u007F-\u009F]/g, (characters) =>
+            Array.from(
+              characters,
+              (character) =>
+                '\\u' + character.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0'),
+            ).join(''),
           );
-        }
+        if (decoded !== undefined) return escaped;
         return escaped.replace(/%([0-9A-F]{2})/g, (match: string, byte: string) =>
           match === '%25' ? '%' : '\\x' + byte,
         );

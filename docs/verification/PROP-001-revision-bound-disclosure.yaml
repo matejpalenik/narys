@@ -1,5 +1,5 @@
-# The two synchronization fields refer to the prior manifest at that revision.
-# The expanded coverage is checked locally and awaits an immutable candidate.
+# The input digest is the SHA-256 of Git ls-tree -r at last_synchronized.
+# Pass coverage.dependencies as literal paths after --.
 schema_version: 1
 method: empirical
 tool:
@@ -11,9 +11,9 @@ command: >-
   pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
   tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 9ee2cd6b59cabc58530095a161dd0af42fbff770
-covered_inputs_digest: fb820a28f8b742c2d8b5b3eb73c8f19b217596433e581b3c6a410a4f0c4ed04a
-status: blocked
+last_synchronized: a6fabde1974e54e9755f57f48a200d655d91ab43
+covered_inputs_digest: a44b13a9da826a05e92ad00ebf8c74fc1ff520c2e27d18e41959678217cc2eed
+status: synchronized
 id: PROP-001
 property: >-
   A private map or comparison returns an excerpt only in the authorized workspace, scope, claim,

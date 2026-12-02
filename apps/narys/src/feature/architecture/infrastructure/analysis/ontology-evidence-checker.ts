@@ -325,19 +325,40 @@ export class OntologyEvidenceChecker {
     declarationName: ts.Node | undefined,
     allows: (use: ts.Identifier) => boolean,
   ): boolean {
-    return this.program
-      .getSourceFiles()
-      .some((file) =>
-        this.containsRuntimeUse(
-          file,
-          (node) =>
-            ts.isIdentifier(node) &&
-            node !== declarationName &&
-            !ts.isImportSpecifier(node.parent) &&
-            this.valueSymbol(this.checker.getSymbolAtLocation(node)) === symbol &&
-            !allows(node),
-        ),
-      );
+    return this.program.getSourceFiles().some((file) =>
+      this.containsRuntimeUse(file, (node) => {
+        if (ts.isImportDeclaration(node) && this.includesNamespaceExport(node, symbol)) return true;
+        return (
+          ts.isIdentifier(node) &&
+          node !== declarationName &&
+          !ts.isImportSpecifier(node.parent) &&
+          this.valueSymbol(this.checker.getSymbolAtLocation(node)) === symbol &&
+          !allows(node)
+        );
+      }),
+    );
+  }
+
+  private includesNamespaceExport(imported: ts.ImportDeclaration, target: ts.Symbol): boolean {
+    const clause = imported.importClause;
+    if (
+      !clause ||
+      clause.isTypeOnly ||
+      !clause.namedBindings ||
+      !ts.isNamespaceImport(clause.namedBindings)
+    )
+      return false;
+    const importedModule = this.checker.getSymbolAtLocation(imported.moduleSpecifier);
+    return (
+      !!importedModule &&
+      this.checker
+        .getExportsOfModule(importedModule)
+        .some(
+          (entry) =>
+            (entry.flags & ts.SymbolFlags.Alias ? this.checker.getAliasedSymbol(entry) : entry) ===
+            target,
+        )
+    );
   }
 
   private containsRuntimeUse(node: ts.Node, match: (node: ts.Node) => boolean): boolean {

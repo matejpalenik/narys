@@ -177,3 +177,52 @@ it('rechecks access after trusted assets and before any repository upload', asyn
   );
   expect(uploaded).toEqual(['/workspace/capabilities/skills/extract/SKILL.md']);
 });
+
+it('honors the longest retry delay in a concurrent upload batch', async () => {
+  const sdk = new OpenAI({
+    apiKey: 'fixture',
+    maxRetries: 0,
+    fetch: async (target, options) => {
+      const request = new Request(target, options);
+      const path = new URL(request.url).pathname;
+      if (path.endsWith('/session-a'))
+        return Response.json({
+          environment: { id: 'env-a', type: 'openai_hosted', network: { access: 'disabled' } },
+          spend_control: { limit: 25 },
+          metadata: { narys_extraction_attempt: 'attempt-a' },
+        });
+      if (path.endsWith('/turns')) return Response.json({ data: [], has_more: false });
+      if (path.endsWith('/files')) {
+        const file = (await request.json()) as { readonly path: string };
+        return file.path.endsWith('/first')
+          ? Response.json({ error: { code: 'transient' } }, { status: 503 })
+          : Response.json(
+              { error: { code: 'rate_limit_exceeded' } },
+              {
+                status: 429,
+                headers: { 'Retry-After': '60' },
+              },
+            );
+      }
+      throw new Error('Unexpected root submission');
+    },
+  });
+  const adapter = new ManagedCodexAdapter(
+    sdk,
+    { model: 'gpt-6-luna', spendLimitCents: 25 },
+    {
+      bundle: () =>
+        Promise.resolve(
+          new Map([
+            ['/workspace/inputs/registry/first', Buffer.from('Trusted instructions')],
+            ['/workspace/inputs/registry/second', Buffer.from('Trusted schema')],
+          ]),
+        ),
+      authorizeSource: () => Promise.reject(new Error('Unexpected source upload')),
+      write: () => Promise.reject(new Error('Unexpected artifact write')),
+    },
+  );
+  await expect(adapter.start({ attempt, sessionId: 'session-a', signal })).rejects.toMatchObject({
+    retryDelayMs: 60_000,
+  });
+});

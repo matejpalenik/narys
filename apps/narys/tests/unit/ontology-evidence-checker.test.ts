@@ -138,6 +138,29 @@ export function dispatch() { return ${invocation}; }`);
     expect(inspect('{"dependencies":{"next":"16.4.6"}}')).toBe(true);
   });
 
+  it('withholds a binding when a runtime namespace exposes the receiver class', () => {
+    const source = `import { AnalysisWorker } from './worker';
+export function dispatch() { const worker = new AnalysisWorker(); return ${invocation}; }`;
+    const proof = new OntologyEvidenceChecker(
+      new Map([
+        [callerPath, source],
+        [workerPath, worker],
+        [
+          'src/configure.ts',
+          "import * as jobs from './worker'; jobs['AnalysisWorker'].prototype.runDueWork = () => 2;",
+        ],
+      ]),
+    );
+    expect(
+      proof.binding(
+        span(callerPath, source, invocation),
+        span(workerPath, worker, declaration),
+        span(callerPath, source, 'worker.runDueWork'),
+        'worker.runDueWork',
+      ),
+    ).toBeUndefined();
+  });
+
   it('retains a method whose class calls a source-declared static helper', () => {
     const source =
       'export class AnalysisWorker { static read(value: number) { return value; } runDueWork(input: number) { return AnalysisWorker.read(input); } }';

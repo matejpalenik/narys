@@ -66,3 +66,43 @@ to the source commit.
 
 The SQLite and browser results cover the recorded fixtures and interruption points. Live hosted
 onboarding, GitHub App revocation and CI for the final candidate remain separate acceptance checks.
+
+## Handoff, coverage and recovery repair
+
+One additional supervised local repair started from `08c9f9de9c18856912d2a7d165ff523d562cf3ee`
+under baseline `0ce4779a7d9c`, design `089176ac1bbc`, and ticket `0247ecce5969`. This consumed the
+one additional authorized attempt. The repaired source is `93b870174e2b5b8aa7b5300f2255a33a33175f3d`,
+tree `7b6ff80ca6229fd89a05d915f21d94dcfa55fd16`. The original synchronization above records a
+previous source revision. The three manifests now bind the exact repaired source.
+
+| Acceptance | Reproduced defect and repaired observation |
+| --- | --- |
+| CONF-024 | A mixed fragment assigned an explicitly unexamined file and an examined file to the same unresolved group. The repaired receipt retains the omitted path, phase, status and stated tool-call limit. The checked findings remain in the published map. Chromium opened that reason and the exact affected path at the accepted revision. |
+| CONF-025 | An expired investigation retried an unavailable source indefinitely before saving the attempt. With the source boundary still unavailable across 25 ticks, the repaired worker records one deadline receipt and one partial publication. The 66-project recovery and healthy deadline and follow-up controls still pass. |
+| CONF-025 | The separate-project fixture previously had no verified relationship. Each request still stages only its own project. With both checked endpoints and the exact compiler link, composition produces one call at the accepted revision. Omitting the destination record or changing its attempt pin prevents the join. Replaying a destination record leaves one edge. The checker selected the compiler-resolved declaration over the same-name declaration in the destination project. This check covers a direct TypeScript import. |
+| CONF-026, local | The isolated recorder on `47b43af34620cc2165036e130fea7a762e7ba190` retains the pinned Browser, API, SQLite, Worker and GitHub handoffs. The negative controls reject a shadowed encoder, an empty route segment, split native database files, an impossible due comparison, an empty lease expiry, and an inactive or wrong-host Git credential setting. |
+
+The final regression files failed in six expected cases against the base checkout. The repaired
+source passed all 160 unit and integration cases with SCIP enabled, including the pinned Narys
+recorder. The nine-file manifest command passed 75 tests. The production build and all three
+Chromium cases passed. Storybook type checking, build, and desktop and mobile interactions passed.
+The paired App and Storybook coverage views display the same recorded limit. The App also opens
+the affected path through its pinned coverage reader. Lint, type, formatting, and dependency
+boundary checks passed. The toolchain and fixture pin are listed above.
+
+### Failing witnesses on the repaired source
+
+The four original mutations in [Failing witnesses](#failing-witnesses) each failed at the expected
+assertion on `93b870174e2b5b8aa7b5300f2255a33a33175f3d`. The following additional mutations each
+exited with code 1. Apply them separately to disposable copies and use the exact test filter.
+
+| Property | Mutation | `managed-extraction-protocol.test.ts` filter and result |
+| --- | --- | --- |
+| PROP-001 | In `ExtractionAdmission.compose`, replace the cross-project join result with `null`. | `joins checked call evidence` requires the joined edge and both pinned excerpts. |
+| PROP-002 | In `advanceAttempt`, rethrow the failed preparation after the deadline. | `expired unavailable source` detects the missing terminal receipt. |
+| PROP-002 | In `saveInvestigation`, treat the checked `pathCoverage` field as `undefined`. | `mixed examined and unexamined coverage` detects an examined path assigned to the unresolved group. |
+
+The original guarantees and merge continuity bounds remain in force. After removing the mutation
+copies, the property command passed against the committed source. The manifest digests exclude
+this evidence record. Live managed onboarding, live revocation, and CI on the eventual PR head
+remain separate acceptance checks.

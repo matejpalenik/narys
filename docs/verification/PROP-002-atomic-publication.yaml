@@ -14,8 +14,8 @@ command: >-
   tests/integration/managed-extraction-protocol.test.ts tests/integration/legacy-extraction-upgrade.test.ts
   tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: d419930986524b2a891335206dbd7d2f6492a457
-covered_inputs_digest: 38581ca8e21439336e0628180e0214a261a7cf9a9239b3521132dd111c2e23c3
+last_synchronized: 93b870174e2b5b8aa7b5300f2255a33a33175f3d
+covered_inputs_digest: 9711fba02f436d3f472faf7f9625389d72ca45f7c989fe8160d74c4e8ae29c34
 status: synchronized
 id: PROP-002
 property: >-
@@ -153,3 +153,7 @@ bounds:
     seal and exposure roll back at their corresponding boundary. Restart resumes upload,
     recorded turn and graph stage. A timeout and a cross-batch binding are exercised separately.
   - One unfinished legacy run retains its saved turn and cannot stage or publish after upgrade.
+  - >-
+    An investigation expires after the SQLite database reopens and the pinned source boundary
+    remains unavailable on 25 ticks. The worker records one terminal receipt and one partial map.
+  - An admitted mixed coverage fragment retains the unexamined path and its reason.

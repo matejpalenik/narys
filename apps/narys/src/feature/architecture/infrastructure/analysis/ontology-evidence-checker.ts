@@ -1,8 +1,8 @@
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import ts from 'typescript';
 import { z } from 'zod';
 import type { SourceEvidence } from '../../domain/observations';
-import type { ScopedCompilerImport } from './extraction-bundle';
 
 const virtualRoot = '/narys-pinned-source';
 const nextDependency = z.object({ next: z.string().min(1) });
@@ -16,6 +16,26 @@ export type CheckedSpan = Omit<SourceEvidence, 'claimId' | 'scopeId'> & {
   readonly startByte: number;
   readonly endByte: number;
 };
+
+/** An import resolved by the compiler within the task's pinned source. */
+export interface ScopedCompilerImport {
+  readonly from: string;
+  readonly to: string;
+  readonly specifier: string;
+}
+
+type SourceRange = Pick<CheckedSpan, 'path' | 'startByte' | 'endByte'>;
+type CandidateRange = SourceRange & { readonly fileSha256: string };
+
+/** Locators for one cross-file call that the extractor can inspect and propose. */
+interface CallCandidate {
+  readonly caller: string;
+  readonly callee: string;
+  readonly writtenTarget: string;
+  readonly invocation: CandidateRange;
+  readonly reference: CandidateRange;
+  readonly declaration: CandidateRange;
+}
 
 /** Resolves concrete TypeScript call targets within a source-only compiler host. */
 export class OntologyEvidenceChecker {
@@ -83,9 +103,9 @@ export class OntologyEvidenceChecker {
 
   /** Proves the cited declaration and the exact invocation's binding to that declaration. */
   binding(
-    callSpan: CheckedSpan,
-    targetSpan: CheckedSpan,
-    referenceSpan: CheckedSpan,
+    callSpan: SourceRange,
+    targetSpan: SourceRange,
+    referenceSpan: SourceRange,
     writtenReference: string,
   ):
     | {
@@ -130,6 +150,62 @@ export class OntologyEvidenceChecker {
     };
   }
 
+  /** Finds up to three cross-file calls in the supplied search order using the existing proof rule. */
+  callCandidates(paths: readonly string[]): readonly CallCandidate[] {
+    const candidates: CallCandidate[] = [];
+    const hashes = new Map<string, string>();
+    const range = (node: ts.Node, end: number): CandidateRange => {
+      const source = node.getSourceFile();
+      const path = source.fileName.slice(virtualRoot.length + 1);
+      const fileSha256 = hashes.get(path) ?? createHash('sha256').update(source.text).digest('hex');
+      hashes.set(path, fileSha256);
+      return {
+        path,
+        fileSha256,
+        startByte: this.byteStart(node),
+        endByte: Buffer.byteLength(source.text.slice(0, end)),
+      };
+    };
+    const visit = (node: ts.Node): CallCandidate | undefined => {
+      if (ts.isCallExpression(node)) {
+        const target = this.checker.getResolvedSignature(node)?.declaration;
+        const opening = node
+          .getChildren()
+          .find((child) => child.kind === ts.SyntaxKind.OpenParenToken);
+        if (
+          opening &&
+          target &&
+          (ts.isFunctionDeclaration(target) || ts.isMethodDeclaration(target)) &&
+          target.body &&
+          target.getSourceFile() !== node.getSourceFile()
+        ) {
+          const invocation = range(node, opening.end);
+          const reference = range(node.expression, node.expression.end);
+          const declaration = range(target, target.body.getStart() + 1);
+          const writtenTarget = node.expression.getText();
+          const proof = this.binding(invocation, declaration, reference, writtenTarget);
+          if (proof)
+            return {
+              caller: proof.caller,
+              callee: proof.callee,
+              writtenTarget,
+              invocation,
+              reference,
+              declaration,
+            };
+        }
+      }
+      return ts.forEachChild(node, visit);
+    };
+    for (const path of paths) {
+      const source = this.program.getSourceFile(resolve(virtualRoot, path));
+      const candidate = source && visit(source);
+      if (candidate) candidates.push(candidate);
+      if (candidates.length === 3) break;
+    }
+    return candidates;
+  }
+
   private byteStart(node: ts.Node): number {
     const source = node.getSourceFile();
     return Buffer.byteLength(source.text.slice(0, node.getStart(source)));
@@ -165,12 +241,12 @@ export class OntologyEvidenceChecker {
     });
   }
 
-  private coversInvocation(span: CheckedSpan, call: ts.CallExpression): boolean {
+  private coversInvocation(span: SourceRange, call: ts.CallExpression): boolean {
     const opening = call.getChildren().find((node) => node.kind === ts.SyntaxKind.OpenParenToken);
     return opening !== undefined && this.coversThrough(span, call, opening.end);
   }
 
-  private coversThrough(span: CheckedSpan, node: ts.Node, end: number): boolean {
+  private coversThrough(span: SourceRange, node: ts.Node, end: number): boolean {
     const source = node.getSourceFile();
     return (
       source.fileName === resolve(virtualRoot, span.path) &&
@@ -394,7 +470,7 @@ export class OntologyEvidenceChecker {
   }
 
   private uniqueAt<T extends ts.Node>(
-    span: CheckedSpan,
+    span: SourceRange,
     predicate: (node: ts.Node) => node is T,
   ): T | undefined {
     const source = this.program.getSourceFile(resolve(virtualRoot, span.path));

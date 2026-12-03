@@ -40,6 +40,27 @@ A claim occurrence key distinguishes multiple calls/writes with the same endpoin
 
 Source spans identify exact repository bytes, not generated snippets. Store file digest and canonical offsets; derive human line/column locators and source links in the application. Evidence links carry the role (such as declaration, invocation, target-binding or guard); use the module's actual required role vocabulary. A byte-range check establishes that a span exists, not that it entails the candidate. Verify extraction semantics using rule-specific checkers, source review or calibrated independent review; distinguish checked structural validity from semantic support. Reject or quarantine contradictory/unsupported candidates. Only admitted facts appear as supported in the published graph.
 
+## Backend call recipe
+
+Use this recipe when `backend` is selected and the caller requests a cross-file call. `inputs/project-imports.json` can include `callCandidates` with the written target, names, and pinned byte ranges for `invocation`, `reference`, and `declaration`. Read those ranges under `inputs/source/` and confirm the invocation and its implementation. Use the supplied file hash and half-open byte offsets for each confirmed span. Treat a missing candidate as a coverage gap unless you can establish a binding from other supplied source.
+
+Use `backend` as `moduleId` for all three nodes and both claims. For each node set `ruleId` and the sole `typeIris` entry to the type IRI shown below. Use distinct local IDs and the source occurrence as the identity key.
+
+| Node ID | Type IRI | Attributes | Evidence |
+|---|---|---|---|
+| `binding` | `urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c` | `{"urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4":"implementation"}` | `invocation` |
+| `reference` | `urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53` | Set `urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a` to the exact `writtenTarget` | `reference` |
+| `callable` | `urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16` | `{}` | `declaration` |
+
+For **both** claims set `basis` to `possible-behavior`. Set `ruleId` and `predicateIri` to the same IRI for each row.
+
+| Source | Target | Predicate and rule IRI | Qualifiers | Evidence |
+|---|---|---|---|---|
+| `binding` | `reference` | `urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080` | `{}` | `reference` |
+| `binding` | `callable` | `urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000` | `{"resolutionLevel":"implementation"}` | `invocation` |
+
+Use `urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4` as the evidence link `role` for these nodes and claims. Reuse the same evidence ID for each shared span. Add coverage only for modules selected for the request's `scope.id` and describe the remaining work in `limitations`.
+
 ## Consumer contract
 
 Semantic containment is an ontology relation with its own evidence; distinguish deployment hierarchy, lexical containment, ownership and workflow membership. Define one explicit projection view with an acyclic primary containment forest (or a reviewed handling of multiple parents). Do not require the entire semantic graph to be acyclic. A workflow loop, a call cycle and a database relationship are not display-parent edges. Do not create domain nodes named `Columns` merely to make a collapsible UI group unless the ontology actually defines such an entity; use a derived presentation group instead.

@@ -275,6 +275,26 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     ).toBe(true);
     const attempt = await bundle.prepare(indexed, scope, selection, signal);
     const request = await bundle.request(attempt);
+    const extractionFiles = await bundle.stage(attempt, signal);
+    const extractionIndex = extractionFiles.get('/workspace/inputs/project-imports.json');
+    if (!extractionIndex) throw new Error('Missing extraction import index.');
+    const locator = (path: string, text: string) => {
+      const { startByte, endByte, fileSha256 } = sourceEvidence('locator', path, text);
+      return { path, startByte, endByte, fileSha256 };
+    };
+    const invocation = locator(caller, 'claimJob(');
+    expect(JSON.parse(Buffer.from(extractionIndex).toString())).toMatchObject({
+      callCandidates: [
+        {
+          caller: 'dispatch',
+          callee: 'claimJob',
+          writtenTarget: 'claimJob',
+          invocation,
+          reference: { ...invocation, endByte: invocation.endByte - 1 },
+          declaration: locator(declaration, 'export function claimJob(){'),
+        },
+      ],
+    });
     const proof = (id: string) => [{ evidenceId: id, role: vocab.source }];
     const node = (id: string, type: string, evidenceId: string, attributes = {}) => ({
       id,
@@ -433,9 +453,19 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     expect(
       await check({
         ...fragment,
-        coverage: [...fragment.coverage, { ...gap, status: 'examined' }],
+        coverage: [...fragment.coverage, { ...gap, status: 'partial' }],
       }),
     ).toBeUndefined();
+    expect(
+      await check({
+        ...fragment,
+        claims: fragment.claims.map((item) => ({
+          ...item,
+          basis: 'declaration',
+          qualifiers: { bindingLevel: 'implementation' },
+        })),
+      }),
+    ).toMatchObject({ complete: false, map: { relationships: [] } });
     expect(
       await check({ ...fragment, source: { ...fragment.source, revision: 'c'.repeat(40) } }),
     ).toBeUndefined();

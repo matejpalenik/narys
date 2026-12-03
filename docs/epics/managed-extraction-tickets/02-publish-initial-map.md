@@ -1,5 +1,7 @@
 # Publish the first verified map with coverage gaps
 
+**Local amendment for approval.** This draft amends existing [issue #12](https://github.com/matejpalenik/narys/issues/12) for [draft PR #16](https://github.com/matejpalenik/narys/pull/16). The reference candidate is `537e1a13a829e66d18f712d7507da9bef9f4b99c`. Apply baseline `0ce4779a7d9c` with approved specification amendment `f0c99c884594` and program design `941c66d346c9`. [Original baseline](../../approvals/managed-extraction-issue-12-baseline.md) · [Scope and design approvals](../../approvals/managed-extraction-issue-12-configured-onboarding.md)
+
 The #11 readiness check below uses the proposed first-party acceptance amendment. The [approved ticket snapshot](../../approvals/managed-extraction-tickets-aa4c3d91a0a7/02-publish-initial-map.md.snapshot) records the prior wording.
 
 ## What to build
@@ -8,13 +10,22 @@ Use the managed Codex runtime to select approved ontologies and investigate the 
 
 Parent [managed extraction epic](../managed-repository-extraction-cutover.md). Baseline [approved design and planning inputs](../../approvals/managed-extraction-program-design.md), REQ-004, UX-011, SPEC-016, SPEC-020, SPEC-021, SPEC-025 through SPEC-028, ADR-0022 and ADR-0023. Manual recovery belongs to ticket 3.
 
+For configured onboarding, read the root `narys.toml` and `.narysignore` from the accepted commit. Use their scope for local compiler staging and hosted assignment. Keep the complete pinned tree in Files and disclose policy outcomes in the existing coverage and unavailable states. Queue each eligible project once and resume it under the approved limit of 64 running scopes. This also applies to same-revision automatic recovery. Manual retry remains in #13. Merge processing and production cutover remain in #14. [SPEC-031–035 and CONF-021–023](../../../SPEC.md#7-configured-onboarding-scope-amendment)
+
 ## Acceptance criteria
 
 - [ ] With an authorized pinned TypeScript repository, run selection and extraction through managed Codex. The resulting map shows a verified cross-file relationship with decisive source at the accepted commit. Retain the checked registry, root turn, and admitted evidence.
 - [ ] Fail one scope while another verifies. After the initial pass has outcomes for all scopes, show verified findings and the explicit gap. Repeat with zero admitted claims and observe the unavailable state. Invalid evidence and unresolved targets cannot establish a supported edge or removal.
 - [ ] Interrupt after session creation and input submission. Recover the selected session and matching root turn. Replay a result and submit one with the wrong turn or commit. Observe one admitted outcome and no source disclosure after installation access is revoked.
+- [ ] **AC-04 · CONF-021.** Onboard the fixture with `projects = ["apps/"]` and advance the branch policies after setup. Initial processing and same-pin recovery use the accepted policies. Both apps queue once, including with overlapping folders. Compare local staged paths, hosted payloads, and the complete pinned Files tree. The unrelated standalone project stays outside staging and hosted work. Shared inputs resolve the first-party link at the pin and stay local.
+- [ ] **AC-05 · CONF-022.** Explicitly list the ignored app and verify its exclusion reason, continued presence in Files, and absence from local staging and hosted work. Repeat with a required shared dependency excluded. Its bytes and locators stay out of hosted payloads, its bytes stay out of local staging, and its binding stays unresolved. The eligible app still queues.
+- [ ] **AC-06 · CONF-023.** Exercise omitted `projects`, invalid policy, mixed eligible and missing or unsupported folders, and an empty effective selection. Check the planned work and readable coverage against the approved case matrix. Invalid policy and empty selection yield zero hosted jobs and an unavailable map. Compare Files with the accepted tree and verify that coverage updates preserve the selected view and keyboard focus.
+- [ ] **AC-07 · 66-project recovery.** Run the sealed manifest fixture through the real SQLite worker with a local service recorder. With 64 running, two stay queued. Restart after the plan write, after a staging checkpoint, and after the recorder accepts a root turn before the worker saves its ID. Release capacity and verify 66 distinct scope IDs, one resumed root turn for the interrupted attempt, one terminal outcome per scope, and one publication after the last outcome. Check zero premature publications and at most 64 running at each checkpoint.
+- [ ] **AC-08 · PROP-001 through PROP-003.** Run the affected property checks and retain exact-candidate results and failing witnesses for unauthorized or wrong-pin assignment, interrupted or premature publication, and attempted replacement of an existing map pointer by a stale initial worker. Preserve the merge model and existing live access revocation check. [Approved property correspondence](../managed-extraction-issue-12-configured-onboarding-draft.md#test-plan)
 
 ## Program design
+
+Apply the original design below with the approved `941c66d346c9` amendment. Use its [file plan](../managed-extraction-issue-12-configured-onboarding-draft.md#files), [types and signatures](../managed-extraction-issue-12-configured-onboarding-draft.md#types-and-signatures), [call stack](../managed-extraction-issue-12-configured-onboarding-draft.md#call-stack), [test assertions](../managed-extraction-issue-12-configured-onboarding-draft.md#test-plan), and [compatibility checks](../managed-extraction-issue-12-configured-onboarding-draft.md#least-confident-decisions) for AC-04 through AC-08. [Exact approved design snapshot](../../approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot)
 
 ### Files
 
@@ -37,6 +48,7 @@ Pin inventory → plan scope → validate selection → reserve and persist sess
 |---|---|
 | `recovers managed submission and only admits the expected turn` | Exact turn and artifact recovery, duplicate and wrong-turn controls, access denial. CONF-011, CONF-018. |
 | `checks claim correspondence and preserves unresolved bindings` | Wrong receiver, type-only import, unresolved table, and stale span controls. One valid cross-file proof. CONF-017, CONF-018. |
+| Configured scope fixtures and sealed 66-project manifest | Record local staging, scoped submissions, compiler references, queue checkpoints, and publication as distinct observations. AC-04 through AC-07. [Approved assertions](../managed-extraction-issue-12-configured-onboarding-draft.md#test-plan) |
 
 ### Least confident decisions
 
@@ -46,13 +58,21 @@ Verify session recovery, bounded bundle staging, and independent proof with auth
 
 Apply REVIEW V0 through V4. Use the before pin of Narys #5 through the normal local managed path for the first-map portion of AC-01. Use the approved ontology fixtures for controls. Retain turn identity, claim review, pinned evidence and coverage. Exercise atomic publication and revision-bound disclosure with failing witnesses.
 
+For AC-04 through AC-08, use the pinned SCIP toolchain on macOS and the approved local recorder fixtures. Run repository lint, type, boundary, build, and test checks. Render the coverage and unavailable states in Storybook and compare them with the same candidate in the running app under UX-011 and UX-012. Synchronize the affected property manifests after verification. Retain the existing live onboarding and GitHub App revocation checks as exact-candidate acceptance. Use a disposable private repository for the revocation check. [Repository commands](../../../README.md#run-the-application-starter) · [Review policy](../../../REVIEW.md) · [Approved #12 experience](../../../EXPERIENCE.md#17-repository-onboarding)
+
 ## Dependencies
+
+The recorded parent is [#10](https://github.com/matejpalenik/narys/issues/10) and the existing issue prerequisite is [#11](https://github.com/matejpalenik/narys/issues/11). [Original baseline preflight](../../approvals/managed-extraction-issue-12-baseline.md#preflight-evidence)
 
 [Ticket 1](01-connect-and-index.md#acceptance-criteria), an authorized managed environment and scoped evidence and rendering review. Confirm the #11 acceptance amendment, independently verify the committed candidate against it, and integrate #11 before dispatching production implementation of #12.
 
+## Approval
+
+The product owner approved the specification and program design. This exact local ticket revision awaits approval. Confirm the intended isolated candidate database at preflight. If it contains an unfinished legacy run requiring configured scope, apply the approved compatibility decision before resuming that run. Existing issue relationships and live acceptance prerequisites apply. [Approval record](../../approvals/managed-extraction-issue-12-configured-onboarding.md)
+
 ## Readiness check
 
-**Current result.** The first-party amendment is approved. #11 merged in [PR #15](https://github.com/matejpalenik/narys/pull/15) at `ec255966244f09085823335bb1fbf799fa85cb96`. The product owner approved the rendered #12 states. Hosted session recovery, bounded source staging, and independent semantic proof remain open. [First-party approval](../../approvals/managed-extraction-issue-11-first-party-acceptance.md) · [Rendered review](../../../EXPERIENCE.md#17-repository-onboarding)
+**Original readiness record.** The first-party amendment is approved. #11 merged in [PR #15](https://github.com/matejpalenik/narys/pull/15) at `ec255966244f09085823335bb1fbf799fa85cb96`. The product owner approved the rendered #12 states. Hosted session recovery, bounded source staging, and independent semantic proof were open at that review. The evidence below records subsequent rehearsals. [First-party approval](../../approvals/managed-extraction-issue-11-first-party-acceptance.md) · [Rendered review](../../../EXPERIENCE.md#17-repository-onboarding)
 
 Use the [#11 acceptance checks](01-connect-and-index.md#acceptance-criteria) on the committed candidate. At the #5 before pin, also confirm that the #12 consumer can read the stored `IndexedRevision`, verify the inventory and index digests, and follow a selected link to the exact source. Treat a symbol match as evidence for investigation. #12 independently verifies any semantic claim before publishing it. [Admission design](../managed-repository-extraction-program-design.md#call-stack)
 

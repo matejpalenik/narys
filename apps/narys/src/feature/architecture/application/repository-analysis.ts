@@ -188,31 +188,47 @@ export class RepositoryExtraction {
             },
           ] satisfies readonly ExtractionScope[];
         });
-        this.deps.store.save(lease, scopes, input.now);
+        if (new Set(scopes.map(({ id }) => id)).size !== scopes.length)
+          throw new Error('Duplicate extraction scope in the pinned plan.');
+        this.deps.store.save(
+          lease,
+          scopes.map((scope) => ({ ...scope, policyChecked: true })),
+          input.now,
+        );
+      } else if (
+        this.deps.protocol.reconcilePlan &&
+        lease.scopes.some((scope) => !scope.policyChecked)
+      ) {
+        const scopes = await this.deps.protocol.reconcilePlan(lease.indexed, lease.scopes, signal);
+        this.deps.store.save(
+          lease,
+          scopes.map((scope) => ({ ...scope, policyChecked: true })),
+          input.now,
+        );
       } else {
         const pending = lease.scopes.filter(
           (item) =>
             item.status === AnalysisScopeStatus.Queued ||
             item.status === AnalysisScopeStatus.Running,
         );
-        const scope = pending.find((item) => (item.retryAt ?? 0) <= input.now);
+        const runnable = this.runnable(pending);
+        const scope = runnable.find((item) => this.dueAt(item, input.now) <= input.now);
         if (scope) {
           const updated = await this.advance(lease, scope, input.now, signal);
           const next = [...lease.scopes.filter((item) => item.id !== scope.id), updated];
-          const nextDue = pending
-            .filter((item) => item !== scope)
-            .reduce(
-              (earliest, item) => Math.min(earliest, item.retryAt ?? input.now),
-              updated.status === AnalysisScopeStatus.Running
-                ? (updated.retryAt ?? input.now)
-                : input.now,
-            );
-          this.deps.store.save(lease, next, nextDue);
+          const nextDue = this.runnable(next).reduce(
+            (earliest, item) => Math.min(earliest, this.dueAt(item, input.now)),
+            Infinity,
+          );
+          this.deps.store.save(lease, next, Number.isFinite(nextDue) ? nextDue : input.now);
         } else if (pending.length > 0) {
           this.deps.store.save(
             lease,
             lease.scopes,
-            Math.min(...pending.map((item) => item.retryAt ?? input.now)),
+            runnable.reduce(
+              (earliest, item) => Math.min(earliest, this.dueAt(item, input.now)),
+              Infinity,
+            ),
           );
         } else {
           const map = await this.deps.protocol.compose(lease.indexed, lease.scopes);
@@ -233,6 +249,20 @@ export class RepositoryExtraction {
     }
     input.signal.throwIfAborted();
     return { kind: WorkerRunKind.processed };
+  }
+
+  private runnable(scopes: readonly ExtractionScope[]): readonly ExtractionScope[] {
+    const hasCapacity =
+      scopes.filter(({ status }) => status === AnalysisScopeStatus.Running).length < 64;
+    return scopes.filter(
+      ({ status }) =>
+        status === AnalysisScopeStatus.Running ||
+        (hasCapacity && status === AnalysisScopeStatus.Queued),
+    );
+  }
+
+  private dueAt(scope: ExtractionScope, now: number): number {
+    return Math.min(scope.retryAt ?? now, scope.deadline || Infinity);
   }
 
   private async advance(

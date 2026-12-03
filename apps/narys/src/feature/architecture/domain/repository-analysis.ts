@@ -18,6 +18,16 @@ export enum AnalysisScopeStatus {
   Failed = 'failed',
 }
 
+/** Identifies a terminal onboarding policy or configured directory outcome. */
+export enum RepositoryPolicyCoverageReason {
+  Unreadable = 'policy-unreadable',
+  Invalid = 'configuration-invalid',
+  DirectoryUnavailable = 'configured-directory-unavailable',
+  NoSupportedProject = 'no-supported-project',
+  NoEligibleProjects = 'no-eligible-projects',
+  ReindexRequired = 'policy-reindex-required',
+}
+
 /** Identifies a branch name that can be resolved as an exact GitHub branch ref. */
 export class TrackedBranch {
   private constructor(readonly value: string) {}
@@ -62,12 +72,24 @@ export interface ProjectIndexCoverage {
     | 'outside-typescript-project'
     | 'excluded-by-narysignore'
     | 'index-unavailable'
+    | RepositoryPolicyCoverageReason
     | null;
   readonly index: string | null;
 }
 
 /** Derives the stable identity shared by an index manifest and its durable run. */
 export function projectIndexScopeId({ project, status, reason }: ProjectIndexCoverage): string {
+  if (
+    reason === RepositoryPolicyCoverageReason.Unreadable ||
+    reason === RepositoryPolicyCoverageReason.Invalid
+  )
+    return `policy:${project}`;
+  if (
+    reason === RepositoryPolicyCoverageReason.DirectoryUnavailable ||
+    reason === RepositoryPolicyCoverageReason.NoSupportedProject ||
+    reason === RepositoryPolicyCoverageReason.NoEligibleProjects
+  )
+    return `${reason}:${project}`;
   if (status === AnalysisScopeStatus.Unsupported) return `unsupported:${project}`;
   if (reason === 'outside-typescript-project') return `unindexed-source:${project}`;
   if (reason === 'excluded-by-narysignore') return `excluded:${project}`;

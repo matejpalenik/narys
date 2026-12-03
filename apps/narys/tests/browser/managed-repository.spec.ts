@@ -233,4 +233,17 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await expect(failureDetails).toBeFocused();
   await page.getByRole('button', { name: 'Files', exact: true }).click();
   await expect(page.getByRole('link', { name: 'README.md' })).toBeVisible();
+  await action('/extract/invalid-policy');
+  await expect(page.getByRole('button', { name: 'Files', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await failureDetails.press('Enter');
+  const invalid = page.getByRole('region', { name: 'Analysis details' });
+  await expect(invalid.getByText('narys.toml', { exact: true })).toBeVisible();
+  await expect(invalid.getByText('Invalid configuration', { exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('invalid-onboarding-policy-390.png') });
+  await failureDetails.press('Escape');
+  await expect(failureDetails).toBeFocused();
+  await expect(page.getByRole('link', { name: 'README.md' })).toBeVisible();
 });

@@ -6,6 +6,12 @@ import type {
 import type { AnalysisPhase, AnalysisScopeStatus } from '../domain/repository-analysis';
 import type { StartingMap } from '../domain/observations';
 
+/** Identifies the immutable project assignment in a new local task attempt. */
+export interface PinnedProjectAssignment {
+  readonly version: 3;
+  readonly manifest: ArtifactDigest;
+}
+
 /** Identifies one scoped task attempt and the exact prepared request. */
 export interface TaskAttempt {
   readonly run: AnalysisRunReference;
@@ -19,6 +25,7 @@ export interface TaskAttempt {
   readonly sourceComplete: boolean;
   /** Marks a request prepared from a manifest with exact compiler membership. */
   readonly compilerAssignmentVersion?: 2;
+  readonly assignment?: PinnedProjectAssignment;
   /** References the bounded, pinned source bytes prepared for staging. */
   readonly sourceBundle?: ArtifactDigest;
 }
@@ -82,6 +89,8 @@ export interface ExtractionScope extends ExtractionCoverage {
   readonly root: string;
   readonly index: ArtifactDigest | null;
   readonly deadline: number;
+  /** Indicates that this checkpoint was planned or reconciled against pinned policy. */
+  readonly policyChecked?: true;
   /** Earliest next advance after transport backoff. */
   readonly retryAt?: number;
   readonly transportFailures?: number;
@@ -150,6 +159,12 @@ export type ExtractionAdmissionResult =
 /** Prepares exact task input and validates candidates against it. */
 export interface ExtractionProtocol {
   plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]>;
+  /** Applies pinned-policy compatibility to previously saved work. */
+  reconcilePlan?(
+    indexed: IndexedRevision,
+    scopes: readonly ExtractionScope[],
+    signal: AbortSignal,
+  ): Promise<readonly ExtractionScope[]>;
   prepare(
     indexed: IndexedRevision,
     scope: ExtractionScope,

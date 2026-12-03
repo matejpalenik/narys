@@ -18,6 +18,47 @@ import {
 } from '../../../ui/primitives/collapsible';
 import type { RepositoryAnalysisView } from '../view-contract';
 
+/** Supplies the same configured-scope reason in index and first-map coverage. */
+export function onboardingCoverageReason(
+  reason: string | null,
+): { readonly label: string; readonly detail: string } | undefined {
+  switch (reason) {
+    case 'configuration-invalid':
+      return {
+        label: 'Invalid configuration',
+        detail: 'Check the pinned narys.toml. Files remains available.',
+      };
+    case 'policy-unreadable':
+      return {
+        label: 'Configuration unreadable',
+        detail: 'The worker could not read this policy file at the pinned revision.',
+      };
+    case 'configured-directory-unavailable':
+      return {
+        label: 'Configured folder unavailable',
+        detail: 'This path must identify a tracked folder at the pinned revision.',
+      };
+    case 'no-supported-project':
+      return {
+        label: 'No supported project found',
+        detail: 'The worker found no compatible configuration in this folder.',
+      };
+    case 'no-eligible-projects':
+      return {
+        label: 'No eligible projects',
+        detail: 'Files remains available for the pinned revision.',
+      };
+    case 'policy-reindex-required':
+      return {
+        label: 'Scoped index required',
+        detail: 'Reindex this revision with the pinned configuration before resuming extraction.',
+      };
+    case null:
+    default:
+      return undefined;
+  }
+}
+
 /** Discloses the failure or gap beside the pinned revision without changing the map viewport. */
 export function AnalysisCoverage({ analysis }: { readonly analysis: RepositoryAnalysisView }) {
   const [open, setOpen] = useState(false);
@@ -68,36 +109,38 @@ export function AnalysisCoverage({ analysis }: { readonly analysis: RepositoryAn
                     <dt>{scope.label === '.' ? 'Repository root' : scope.label}</dt>
                     <dd>
                       <Badge variant="outline">
-                        {scope.reason === 'excluded-by-narysignore'
-                          ? 'Excluded by .narysignore'
-                          : scope.status === 'checked'
-                            ? 'No findings verified'
-                            : scope.status === 'unsupported'
-                              ? 'Unsupported language'
-                              : scope.status === 'failed'
-                                ? 'Failed'
-                                : scope.status === 'unresolved'
-                                  ? 'Unresolved evidence'
-                                  : 'Unexamined'}
+                        {onboardingCoverageReason(scope.reason)?.label ??
+                          (scope.reason === 'excluded-by-narysignore'
+                            ? 'Excluded by .narysignore'
+                            : scope.status === 'checked'
+                              ? 'No findings verified'
+                              : scope.status === 'unsupported'
+                                ? 'Unsupported language'
+                                : scope.status === 'failed'
+                                  ? 'Failed'
+                                  : scope.status === 'unresolved'
+                                    ? 'Unresolved evidence'
+                                    : 'Unexamined')}
                       </Badge>
                       <p>
-                        {scope.reason === 'excluded-by-narysignore'
-                          ? 'Source is available in Files.'
-                          : scope.status === 'checked'
-                            ? 'The checked source did not support an architecture finding.'
-                            : scope.status === 'unsupported'
-                              ? 'Source is available in Files. This language is outside semantic coverage.'
-                              : scope.reason === 'source-bundle-limit'
-                                ? 'Only part of this source scope fit the current analysis budget.'
-                                : scope.reason === 'missing-build-context'
-                                  ? 'Some links could not be resolved from the indexed project.'
-                                  : scope.reason === 'scope-deadline'
-                                    ? 'Architecture analysis did not finish in time.'
-                                    : scope.status === 'failed'
-                                      ? `The ${scope.phase} phase did not complete successfully.`
-                                      : scope.status === 'unresolved'
-                                        ? 'Some proposed findings could not be established from the pinned source.'
-                                        : 'Source is available in Files. This scope could not be examined.'}
+                        {onboardingCoverageReason(scope.reason)?.detail ??
+                          (scope.reason === 'excluded-by-narysignore'
+                            ? 'Source is available in Files.'
+                            : scope.status === 'checked'
+                              ? 'The checked source did not support an architecture finding.'
+                              : scope.status === 'unsupported'
+                                ? 'Source is available in Files. This language is outside semantic coverage.'
+                                : scope.reason === 'source-bundle-limit'
+                                  ? 'Only part of this source scope fit the current analysis budget.'
+                                  : scope.reason === 'missing-build-context'
+                                    ? 'Some links could not be resolved from the indexed project.'
+                                    : scope.reason === 'scope-deadline'
+                                      ? 'Architecture analysis did not finish in time.'
+                                      : scope.status === 'failed'
+                                        ? `The ${scope.phase} phase did not complete successfully.`
+                                        : scope.status === 'unresolved'
+                                          ? 'Some proposed findings could not be established from the pinned source.'
+                                          : 'Source is available in Files. This scope could not be examined.')}
                       </p>
                     </dd>
                   </div>

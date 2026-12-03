@@ -11,7 +11,10 @@ import {
   RepositoryAnalysis,
   type ArtifactDigest,
 } from '../../src/feature/architecture/application/repository-analysis';
-import { AnalysisScopeStatus } from '../../src/feature/architecture/domain/repository-analysis';
+import {
+  AnalysisPhase,
+  AnalysisScopeStatus,
+} from '../../src/feature/architecture/domain/repository-analysis';
 import { SqliteRepositoryAnalysisStore } from '../../src/feature/architecture/infrastructure/stores/repository-analysis-store-sqlite';
 import { FLASK_JSON_REVISION } from '../fixtures/flask-json-area';
 import { WorkspaceMergeFixture } from './workspace-merge-fixture';
@@ -107,9 +110,11 @@ export class WorkspaceFixture {
       await this.processInventory(path === '/fail-inventory');
     else if (
       this.options.repositoryOnboarding &&
-      (path === '/extract/partial' || path === '/extract/unavailable')
+      (path === '/extract/partial' ||
+        path === '/extract/unavailable' ||
+        path === '/extract/invalid-policy')
     )
-      this.publishFirstMap(path === '/extract/partial');
+      this.publishFirstMap(path === '/extract/partial', path === '/extract/invalid-policy');
     else if (path === '/process') await this.processJob();
     else if (path === '/merges/queue') merges.queue();
     else if (path === '/merges/queue-unattributed') merges.queue('branch');
@@ -133,7 +138,7 @@ export class WorkspaceFixture {
       .end();
   }
 
-  private publishFirstMap(available: boolean): void {
+  private publishFirstMap(available: boolean, invalidPolicy: boolean): void {
     const database = SqliteDatabase.open(this.options.databasePath);
     try {
       if (!available) {
@@ -149,7 +154,20 @@ export class WorkspaceFixture {
         repositoryId: 'pallets/flask',
         commit: FLASK_JSON_REVISION,
       });
-      if (!store.publish(lease, fixture.scopes, available ? fixture.map : null, digest, digest))
+      const failed = fixture.scopes.find(({ reason }) => reason === 'managed-turn-failed');
+      const scopes =
+        invalidPolicy && failed
+          ? [
+              {
+                ...failed,
+                id: 'policy-narys',
+                label: 'narys.toml',
+                phase: AnalysisPhase.Index,
+                reason: 'configuration-invalid',
+              },
+            ]
+          : fixture.scopes;
+      if (!store.publish(lease, scopes, available ? fixture.map : null, digest, digest))
         throw new Error('Failed to publish the first-map fixture.');
     } finally {
       database.close();

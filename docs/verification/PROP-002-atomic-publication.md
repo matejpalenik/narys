@@ -35,4 +35,6 @@ After managed publication, the harness replays the original authorized setup com
 
 ## Limits and maintenance
 
+The configured onboarding harness interrupts the initial work-list write and restarts the extraction worker during source staging and turn reconciliation. The worker recovers all 66 logical scopes, retains two pending when 64 are running, and publishes one generation after the final outcome. The separate publication harness detects a variant that permits a map write while a scope is pending. [Configured onboarding evidence](managed-extraction-issue-12-configured-onboarding.md#failing-witnesses)
+
 The cases cover controlled write order and recovery after a transaction abort. They give no general proof of crash behavior or arbitrary scheduling. See [PROP-003](PROP-003-contiguous-map-advancement.md) for order and coverage during catch-up.

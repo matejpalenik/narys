@@ -10,9 +10,10 @@ harness: apps/narys/tests/integration/workspace-properties.test.ts
 command: >-
   pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
   tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
+  tests/integration/managed-extraction-protocol.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 416fa003d2a44af3c1b3f1878131a482c5a7646d
-covered_inputs_digest: aa16a16bf69e3479f1dbdbf4bb0431f2599659bd7ad6ba79829f5db93271b3eb
+last_synchronized: a4a3d04a3141a93194e446ee5837bad88091d771
+covered_inputs_digest: aa8fec7b678c04f9c71397c0801465e0d52277df8ba739b53f5fa2d10d995f79
 status: synchronized
 id: PROP-001
 property: >-
@@ -30,6 +31,8 @@ requirement_refs:
   - CONF-002
   - CONF-015
   - CONF-016
+  - CONF-021
+  - CONF-022
 coverage:
   paths:
     - apps/narys/src/feature/architecture/**
@@ -43,6 +46,8 @@ coverage:
     - SqliteWorkspaceReadAdapter.readRepositoryAnalysis
     - SqliteWorkspaceReadAdapter.withObservation
     - MergeComparisonViewSchema
+    - ExtractionBundle.assigned
+    - ExtractionBundle.stage
   protected_state:
     - private source excerpts for starting maps and both comparison sides
     - session and current workspace access
@@ -61,11 +66,16 @@ coverage:
     - docs/approvals/managed-extraction-issue-11-first-party-acceptance.md
     - docs/approvals/managed-extraction-issue-11-first-party-aaa422be9977.snapshot.patch
     - docs/approvals/managed-extraction-issue-12-baseline.md
+    - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
+    - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-c355c0addb88.snapshot
+    - docs/approvals/spec-configured-onboarding-f0c99c884594.snapshot
     - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
     - docs/epics/v1-first-slice-program-design.md
     - docs/requirements
     - docs/verification/PROP-001-revision-bound-disclosure.md
     - docs/verification/PROP-002-atomic-publication.md
+    - docs/verification/managed-extraction-issue-12-configured-onboarding.md
     - apps/narys/src
     - apps/narys/scripts
     - apps/narys/next.config.ts
@@ -84,6 +94,7 @@ assumptions:
   - >-
     The harness controls repository access and does not test external GitHub installation
     permissions.
+  - The configured assignment case requires the opt-in pinned macOS SCIP toolchain.
 bounds:
   - >-
     All sixteen combinations of matching workspace, scope, claim and revision, plus individual
@@ -103,3 +114,4 @@ bounds:
     One relationship with invocation and declaration excerpts at the accepted revision and
     a target node shared across scopes. A stale target pin and a read through the wrong scope
     cannot disclose the excerpt.
+  - Two configured projects and one otherwise valid project assignment bound to the wrong pin.

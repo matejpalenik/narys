@@ -130,3 +130,27 @@ property detected a wrong revision (PROP-001), stale publication fence (PROP-002
 replacement of an existing first-map pointer (PROP-003). The restored candidate passed.
 The hosted transport fixture made no live provider calls. Live onboarding of a pin containing
 `.narysignore` remains unverified.
+
+## Scoped call candidates and extraction instructions
+
+The tested implementation is `416fa003d2a44af3c1b3f1878131a482c5a7646d` under baseline
+`0ce4779a7d9c`. The hosted run analyzed Narys source at `7fe6ce8507756c51f1b15113a30e86de2575aa6a`.
+
+- The saved fragment `cd4a7a71685a091ca700ed755752775a151b1856fcf763b960eb36f748e78518`
+  still failed admission. Changing only the two unselected modules' coverage statuses in a
+  diagnostic copy yielded zero admitted relationships.
+- The historical Narys #5 artifact still verified the call from `runWorkspaceWorkerOnce` to
+  `AnalysisWorker.runDueWork`. A synthetic fragment built from the repaired call candidates
+  verified `runWorkspaceWorkerOnce` calling `RepositoryAnalysis.runDueWork` at `7fe6ce8` with
+  both pinned excerpts. This was an offline control using the unchanged admission rules.
+- All 44 unit tests and 86 integration tests passed with isolated SCIP. Type checking, lint,
+  formatting, dependency checks and the production build passed. In a disposable checkout,
+  the property harnesses detected one deliberate violation each for PROP-001, PROP-002 and
+  PROP-003. The restored candidate passed.
+- The live app matched all 1,546 tracked entries to Git. The 185 Storybook paths stayed in
+  Files. The app reported the exclusion and Storybook had no managed attempt. The worker
+  staged 144 inputs and GPT-6 Luna completed the selection turn. Narys rejected the saved
+  selection `9935cabb091f1dc89af2d767fede58a08c8f46065fc34852f1a774fefea7c5fa` because
+  four evidence spans exceeded the verifier's limit of 26 lines. A read-only diagnostic
+  replay accepted the selection after shortening those spans. The hosted run ended before
+  extraction, and the app showed the unavailable state. Live publication remains unverified.

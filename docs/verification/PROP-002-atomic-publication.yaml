@@ -12,8 +12,8 @@ command: >-
   tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
   tests/integration/migrations.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: c73287c67166c6f224af026900fc286b692c92c6
-covered_inputs_digest: 004be0c903836212cd805346302c3b25231ac913c6417a736325e988ada6582e
+last_synchronized: 416fa003d2a44af3c1b3f1878131a482c5a7646d
+covered_inputs_digest: aa16a16bf69e3479f1dbdbf4bb0431f2599659bd7ad6ba79829f5db93271b3eb
 status: synchronized
 id: PROP-002
 property: >-
@@ -57,6 +57,8 @@ coverage:
     - the accepted inventory entries, digest and run phase
     - first-map generation, its evidence, extraction coverage and completion
   dependencies:
+    - .agents/skills/extract-semantic-model/SKILL.md
+    - .agents/skills/extract-semantic-model/references/graph-contract.md
     - .narysignore
     - SPEC.md
     - REVIEW.md

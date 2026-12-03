@@ -14,8 +14,8 @@ command: >-
   tests/integration/managed-extraction-protocol.test.ts tests/integration/legacy-extraction-upgrade.test.ts
   tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 4bafced815616f1dfde6c40de46f3aeeeb39e6dc
-covered_inputs_digest: b09ff8b010ee017a8808d1fce5d3873fda5730431edbe22ecb0a209e1b20b24b
+last_synchronized: 48a28207f6231feb30b4355932bb93cb02e93134
+covered_inputs_digest: 67ae424482bf20dbe4320ee1575bbea04468fe7caeae51ffe6c9345596873246
 status: synchronized
 id: PROP-002
 property: >-
@@ -68,6 +68,8 @@ coverage:
     - SqliteExtractionStore.stageProjection
     - SqliteExtractionStore.matchesStage
     - SqliteExtractionStore.workspaceBinding
+    - ManagedCodexAdapter.startTurn
+    - RepositoryExtraction.turnLimited
   protected_state:
     - starting map and retained evidence
     - retained comparison and its before and after evidence
@@ -108,6 +110,9 @@ coverage:
     - docs/approvals/managed-extraction-issue-11-first-party-aaa422be9977.snapshot.patch
     - docs/approvals/managed-extraction-issue-11-first-party-acceptance.md
     - docs/approvals/managed-extraction-issue-12-baseline.md
+    - docs/approvals/managed-extraction-issue-12-conf-026-fc4a25a30617.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-93586e0dd485.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-d7bfdae36f68.snapshot
     - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
     - docs/approvals/managed-extraction-issue-12-design-089176ac1bbc.snapshot
     - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot

@@ -40,6 +40,7 @@ coverage:
     - SqliteExtractionStore.stageProjection
     - SqliteExtractionStore.reconcileComposedCoverage
     - SqliteExtractionStore.workspaceBinding
+    - RepositoryExtraction.finishInvestigation
   protected_state:
     - last supported map revision
     - analyzed and unresolved integration intervals
@@ -58,6 +59,9 @@ coverage:
     - docs/adr/adr-0019-revision-bound-evidence.md
     - docs/adr/adr-0022-managed-codex-extraction.md
     - docs/approvals/managed-extraction-issue-12-baseline.md
+    - docs/approvals/managed-extraction-issue-12-conf-026-fc4a25a30617.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-93586e0dd485.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-d7bfdae36f68.snapshot
     - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
     - docs/approvals/managed-extraction-issue-12-design-089176ac1bbc.snapshot
     - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot
@@ -95,6 +99,6 @@ bounds:
   - A terminal source-preparation failure permits one initial partial publication after recovery.
   - Reconciliation and staged promotion retain the unpublished workspace fence and the newer-pointer control.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 4bafced815616f1dfde6c40de46f3aeeeb39e6dc
-covered_inputs_digest: 137d56db32253a5bedba048273dd71527188173d02f17ab31a24f79fdda832e0
+last_synchronized: 48a28207f6231feb30b4355932bb93cb02e93134
+covered_inputs_digest: b6585664dd0f5c056dacb1ea17e029c72afdaf659f4d65382a2dd2763e585da1
 status: synchronized

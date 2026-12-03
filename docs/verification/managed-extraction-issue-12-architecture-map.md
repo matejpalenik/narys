@@ -159,3 +159,45 @@ at the listed assertion. The test filters below follow the command in
 The manifests bind the checked source and retain the approved guarantees and continuity bounds.
 The local checks use a recorder at the managed service boundary. Independent review, exact-head CI,
 hosted onboarding and the owner's manual GitHub App revocation check remain outstanding.
+
+## Full-app workflow amendment
+
+The local implementation started at `d97c1c0e46634dc8ca5f211747c62a37edd71da2`.
+The approved [CONF-026 case](../approvals/managed-extraction-issue-12-conf-026-fc4a25a30617.snapshot),
+[design](../approvals/managed-extraction-issue-12-design-93586e0dd485.snapshot), and
+[ticket](../approvals/managed-extraction-issue-12-ticket-d7bfdae36f68.snapshot) bind the
+baseline `0ce4779a7d9c`. See the [approval and attempt reservation](../approvals/managed-extraction-issue-12-repository-architecture-map.md#full-app-ticket-approval-and-supervised-authorization).
+The implementation is `78c75b120b1c539d216aa90baabafd1c7e4d9bd3`. The checked source is
+`48a28207f6231feb30b4355932bb93cb02e93134`, tree `a1741480f1261374c7791491f84f8d4ada025766`.
+Local runs exceeded wall-clock limits while rebuilding the compiler for historical adverse
+variants and while replaying the larger app pin. The test-only commits give those tests 45 and
+180 seconds and reuse immutable Git fixture bytes. The assertions and production investigation
+limits stay the same.
+
+| Acceptance | Reproduction and checked boundary |
+| --- | --- |
+| CONF-022, CONF-024–026 | The isolated TypeScript SCIP case checks later pages of one file's references and their UTF-8 byte positions. The pinned app replay compares staged anchor bytes with Git and checks that references at distinct offsets keep distinct seed identities. Both recorder pins keep Storybook in the inventory and out of investigation source. |
+| CONF-025, PROP-002 | The recorder fills a bundle, interrupts staging and submission, and reopens SQLite. A budget-limited selection, a partial extraction, and an oversized output issue bounded continuations. The checks require pending work before promotion, continued coverage after reopening SQLite, and one sealed publication after replay. The 66-project recovery retains the 64-active limit. |
+| CONF-026, local | The replay uses the real pinned source, isolated indexer, worker, verifier, and SQLite. Proposals come from a recorder. It checks the setup chain, GitHub sign-in with SQLite session and protected workspace read, GitHub App access and pinned inventory, and the managed result through the sealed writer. It compares both excerpts and additional binding evidence with Git. Negative source cases change the mount, request headers, permission, tree pin or entries, selected result turn, or map pointer fence. |
+| UX-011, UX-012 | The built Storybook and local app show the coverage phases, pinned evidence, unavailable state and expandable Components on the existing UI. Chromium checks keyboard focus, responsive coverage, and the viewport during expansion. The app ran from a Webpack production build because the host denied the Turbopack CSS subprocess its port. |
+
+The local suite passed all 180 tests in 24 files with opt-in SCIP and both recorder pins.
+All 94 cases covered by the registered PROP-001–003 command passed within that run. Use the
+variables in [Reproduce the checks](#reproduce-the-checks) with a checkout containing both
+recorded commits. Lint, typecheck, formatting, dependency boundaries, the Webpack production
+build, and all three Chromium cases passed. The browser build checked the implementation
+commit. The later source commits change test fixtures only.
+
+### Failing witnesses for the full-app amendment
+
+Each witness ran in a disposable copy of the exact source. The prior [twelve witnesses](#failing-witnesses-on-the-supervised-repair) reached their expected failing assertions. The new witness in `RepositoryExtraction.advanceAttempt` drops the continuation after a partial turn. The `partial turn with tool-budget continuation` test finds no pending follow-up for `services/api/src/orders.ts` after saving the first receipt. This detects a loss of work under PROP-002. Separate source negatives retain the independent Browser → API edge while rejecting the wrong workflow binding.
+
+### Rehearsal boundary
+
+The local recordings use `47b43af34620cc2165036e130fea7a762e7ba190` and
+`d97c1c0e46634dc8ca5f211747c62a37edd71da2`. The latter contains the ignore rule and has
+no root `narys.toml`. The configured-onboarding tests exercise folder selection separately.
+The CONF-026 config-only child, hosted proposals, live coverage reconciliation, CI and manual
+GitHub App revocation are outstanding. The application still verifies evidence inside each
+authorized assignment. The local four-workflow checks did not require a wider source grant or a
+different evidence rule.

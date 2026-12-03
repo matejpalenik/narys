@@ -105,7 +105,7 @@ function fixture(
       check: () => {
         throw new Error('No artifact');
       },
-      compose: () => Promise.resolve(null),
+      compose: () => Promise.resolve({ map: null, resolvedBindings: [] }),
     },
     remote,
     artifacts: {

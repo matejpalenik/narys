@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type {
   CheckExtractionCandidate,
+  ComposedExtraction,
   CrossProjectEvidence,
   CrossProjectRecord,
   ExtractionAdmissionResult,
@@ -9,9 +10,10 @@ import type {
   ExtractionPathCoverage,
   ExtractionProtocol,
   ExtractionScope,
+  ResolvedBinding,
   TaskAttempt,
 } from './extraction-ports';
-import type { ArtifactDigest, IndexedRevision } from './repository-analysis';
+import type { IndexedRevision } from './repository-analysis';
 import type { StartingMap } from '../domain/observations';
 import { AnalysisPhase, AnalysisScopeStatus } from '../domain/repository-analysis';
 
@@ -26,13 +28,12 @@ export interface ExtractionAdmissionInputs {
   joinCrossProjectCalls?(
     indexed: IndexedRevision,
     records: readonly CrossProjectRecord[],
-  ): Promise<StartingMap | null>;
-  prepare(
-    indexed: IndexedRevision,
-    scope: ExtractionScope,
-    selection: ArtifactDigest | null,
-    signal: AbortSignal,
-  ): Promise<TaskAttempt>;
+  ): Promise<{
+    readonly map: StartingMap | null;
+    readonly resolvedBindings: readonly (ResolvedBinding & { readonly relationshipId: string })[];
+  }>;
+  prepare(...input: Parameters<ExtractionProtocol['prepare']>): Promise<TaskAttempt>;
+  expirePreparation?: NonNullable<ExtractionProtocol['expirePreparation']>;
 }
 
 /** A checked fragment uses the existing map and evidence vocabulary. */
@@ -49,6 +50,10 @@ const admittedFragmentSchema = z.custom<
 /** Coordinates independent checking and composes only checked fragment records. */
 export class ExtractionAdmission implements ExtractionProtocol {
   readonly requiresInvestigationPlan = true;
+
+  get requiresSealedPreparation(): true | undefined {
+    return this.deps.inputs.expirePreparation ? true : undefined;
+  }
 
   constructor(
     private readonly deps: {
@@ -68,6 +73,7 @@ export class ExtractionAdmission implements ExtractionProtocol {
             readonly unexamined: boolean;
             readonly pathCoverage?: readonly ExtractionPathCoverage[];
             readonly crossProjectEvidence?: readonly CrossProjectEvidence[];
+            readonly resolvedBindings?: readonly ResolvedBinding[];
           }
         | undefined
       >;
@@ -83,7 +89,11 @@ export class ExtractionAdmission implements ExtractionProtocol {
             ...scope,
             reason: null,
             phase: AnalysisPhase.Selection,
-            investigationProgress: { ordinal: 0, sourceOffset: 0, firstGap: scope.reason },
+            investigationProgress: scope.investigationProgress ?? {
+              ordinal: 0,
+              sourceOffset: 0,
+              firstGap: scope.reason,
+            },
           }
         : scope,
     );
@@ -99,6 +109,11 @@ export class ExtractionAdmission implements ExtractionProtocol {
   /** Retains the exact prepared task for independent comparison with the result. */
   prepare(...input: Parameters<ExtractionProtocol['prepare']>): Promise<TaskAttempt> {
     return this.deps.inputs.prepare(...input);
+  }
+
+  /** Locates an expired preparation without reading repository blobs. */
+  expirePreparation(...input: Parameters<NonNullable<ExtractionProtocol['expirePreparation']>>) {
+    return this.deps.inputs.expirePreparation?.(...input) ?? Promise.resolve(undefined);
   }
 
   /** Checks the selection against the same source, scope and catalog as the task. */
@@ -139,6 +154,7 @@ export class ExtractionAdmission implements ExtractionProtocol {
       records,
       coverage,
       ...(result.pathCoverage && { pathCoverage: result.pathCoverage }),
+      ...(result.resolvedBindings && { resolvedBindings: result.resolvedBindings }),
     };
   }
 
@@ -146,7 +162,7 @@ export class ExtractionAdmission implements ExtractionProtocol {
   async compose(
     indexed: IndexedRevision,
     scopes: readonly ExtractionScope[],
-  ): Promise<StartingMap | null> {
+  ): Promise<ComposedExtraction> {
     const { run } = indexed;
     const maps: StartingMap[] = [];
     const records: CrossProjectRecord[] = [];
@@ -166,8 +182,8 @@ export class ExtractionAdmission implements ExtractionProtocol {
         records.push({ attempt: scope.attempt, evidence: map.crossProjectEvidence });
     }
     const joined = await this.deps.inputs.joinCrossProjectCalls?.(indexed, records);
-    if (joined) maps.push(joined);
-    if (maps.length === 0) return null;
+    if (joined?.map) maps.push(joined.map);
+    if (maps.length === 0) return { map: null, resolvedBindings: [] };
     const unique = <T extends { readonly id: string }>(items: readonly T[]) => [
       ...new Map(items.map((item) => [item.id, item])).values(),
     ];
@@ -196,19 +212,61 @@ export class ExtractionAdmission implements ExtractionProtocol {
           ]
         : [];
     });
+    const projection = scopes.some((scope) => scope.investigationProgress);
+    const elements = projection ? [...projectNodes, ...graphElements] : graphElements;
+    const elementById = new Map(elements.map((element) => [element.id, element]));
+    const scopeById = new Map(graphScopes.map((scope) => [scope.id, scope]));
+    const observed = new Set(observations.map(({ id }) => id));
+    const rootGroups = new Map(
+      elements.flatMap(({ scopeId, expandableScopeId, id }) =>
+        scopeId === 'root' && expandableScopeId ? [[expandableScopeId, id]] : [],
+      ),
+    );
+    const representative = (id: string) => {
+      const element = elementById.get(id);
+      if (!element) return;
+      let scopeId = element.scopeId;
+      if (scopeId === 'root') return id;
+      for (let depth = 0; depth < graphScopes.length; depth++) {
+        const scope = scopeById.get(scopeId);
+        if (!scope?.parentId) return;
+        if (scope.parentId === 'root') return rootGroups.get(scopeId);
+        scopeId = scope.parentId;
+      }
+      return undefined;
+    };
+    const relationships = unique(maps.flatMap((map) => map.relationships)).flatMap((edge) => {
+      if (
+        !elementById.has(edge.sourceElementId) ||
+        !elementById.has(edge.targetElementId) ||
+        !observed.has(edge.evidenceClaimId) ||
+        (edge.scopeId !== 'root' && !scopeById.has(edge.scopeId))
+      )
+        return [];
+      if (!projection || edge.scopeId !== 'root') return [edge];
+      const sourceGroupElementId = representative(edge.sourceElementId);
+      const targetGroupElementId = representative(edge.targetElementId);
+      return sourceGroupElementId && targetGroupElementId
+        ? [{ ...edge, sourceGroupElementId, targetGroupElementId }]
+        : [];
+    });
+    const retained = new Set(relationships.map(({ id }) => id));
     return {
-      workspaceId: run.workspaceId,
-      repositoryId: run.source.sourceCodeRepository.id,
-      commit: run.source.commit,
-      path: '.',
-      ...(scopes.some((scope) => scope.investigationProgress) && { projectionRoot: 'root' }),
-      scopes: [{ id: 'root', label: 'Repository', parentId: null }, ...graphScopes],
-      elements: [
-        ...(scopes.some((scope) => scope.investigationProgress) ? projectNodes : []),
-        ...graphElements,
-      ],
-      relationships: unique(maps.flatMap((map) => map.relationships)),
-      observations,
+      map: {
+        workspaceId: run.workspaceId,
+        repositoryId: run.source.sourceCodeRepository.id,
+        commit: run.source.commit,
+        path: '.',
+        ...(projection && { projectionRoot: 'root' }),
+        scopes: [{ id: 'root', label: 'Repository', parentId: null }, ...graphScopes],
+        elements,
+        relationships,
+        observations,
+      },
+      resolvedBindings:
+        joined?.resolvedBindings.flatMap(({ relationshipId, ...binding }) =>
+          retained.has(relationshipId) ? [binding] : [],
+        ) ?? [],
     };
   }
 }

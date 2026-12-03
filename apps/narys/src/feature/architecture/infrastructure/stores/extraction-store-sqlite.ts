@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { and, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import type {
   ExtractionLease,
+  ExtractionScope,
   ExtractionStore,
   PrepareExtractionPublication,
   SaveInvestigationCheckpoint,
@@ -13,7 +14,7 @@ import { AnalysisPhase, AnalysisScopeStatus } from '../../domain/repository-anal
 import { initialMapStatus } from '../../domain/extraction-publication';
 import { GitTreePath } from '../../domain/git-tree-path';
 import type { StartingMap } from '../../domain/observations';
-import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
+import type { NarysDatabase, NarysTransaction } from '../adapters/sqlite/database-sqlite';
 import {
   architectureWorkspace,
   repositoryAnalysisRun,
@@ -175,6 +176,49 @@ export class SqliteExtractionStore implements ExtractionStore {
     );
   }
 
+  /** Persists the active read under the same plan, lease, and unpublished workspace. */
+  savePreparation({
+    lease,
+    project,
+    checkpoint,
+  }: Parameters<NonNullable<ExtractionStore['savePreparation']>>[0]): boolean {
+    return this.db.transaction(
+      (tx) => {
+        const current = tx
+          .select({ scopes: repositoryExtraction.scopes })
+          .from(repositoryExtraction)
+          .innerJoin(architectureWorkspace, this.workspaceBinding(lease))
+          .where(this.active(lease))
+          .get();
+        const active = current?.scopes?.find(({ id }) => id === project.id);
+        const progress = active?.investigationProgress;
+        if (
+          !current?.scopes ||
+          !progress ||
+          active?.attempt ||
+          progress.plan !== checkpoint.plan ||
+          progress.ordinal !== checkpoint.ordinal ||
+          progress.sourceOffset !== checkpoint.sourceOffset ||
+          progress.followUps?.[0]?.key !== checkpoint.followUpKey
+        )
+          return false;
+        const scopes = current.scopes.map((item) =>
+          item.id === project.id
+            ? {
+                ...item,
+                investigationProgress: { ...progress, preparation: checkpoint },
+              }
+            : item,
+        );
+        return (
+          tx.update(repositoryExtraction).set({ scopes }).where(this.active(lease)).run()
+            .changes === 1
+        );
+      },
+      { behavior: 'immediate' },
+    );
+  }
+
   /** Commits the terminal receipt and advances the project cursor as one fenced SQLite write. */
   saveInvestigation({
     lease,
@@ -188,10 +232,16 @@ export class SqliteExtractionStore implements ExtractionStore {
     const expected = project.investigationProgress;
     const { run } = lease.indexed;
     if (!expected) return false;
+    const expired = outcome.expiredPreparation;
     const expiredBeforePreparation =
       !attempt &&
+      expired !== undefined &&
       outcome.status === AnalysisScopeStatus.Failed &&
-      outcome.reason === 'scope-deadline';
+      outcome.reason === 'scope-deadline' &&
+      expired.plan === expected.plan &&
+      expired.ordinal === expected.ordinal &&
+      expired.sourceOffset === expected.sourceOffset &&
+      expired.followUpKey === expected.followUps?.[0]?.key;
     if (
       !expiredBeforePreparation &&
       (!attempt ||
@@ -237,6 +287,10 @@ export class SqliteExtractionStore implements ExtractionStore {
         if (
           cursor?.ordinal !== expected.ordinal ||
           cursor.sourceOffset !== expected.sourceOffset ||
+          cursor.plan !== expected.plan ||
+          (expired &&
+            cursor.preparation &&
+            JSON.stringify(cursor.preparation) !== JSON.stringify(expired)) ||
           cursor.followUps?.[0]?.key !== expected.followUps?.[0]?.key ||
           workspace?.version !== lease.workspaceVersion ||
           workspace.revision !== null
@@ -251,30 +305,20 @@ export class SqliteExtractionStore implements ExtractionStore {
             outcome,
           })
           .run();
-        if (!assignment) {
-          tx.update(repositoryCoverageEntry)
-            .set({ groupId: `${id}:deadline` })
-            .where(
-              and(
-                eq(repositoryCoverageEntry.runId, run.runId),
-                eq(repositoryCoverageEntry.groupId, project.id),
-              ),
+        if (expired) {
+          tx.insert(repositoryCoverageEntry)
+            .values(
+              [...new Set([expired.read.seed, expired.read.path])].map((path) => ({
+                runId: run.runId,
+                groupId: `${id}:deadline`,
+                path: GitTreePath.fromText(path),
+              })),
             )
+            .onConflictDoNothing()
             .run();
-          const pendingBindings = [...new Set(expected.followUps?.map(({ seed }) => seed))];
-          if (pendingBindings.length > 0)
-            tx.insert(repositoryCoverageEntry)
-              .values(
-                pendingBindings.map((path) => ({
-                  runId: run.runId,
-                  groupId: `${id}:deadline`,
-                  path: GitTreePath.fromText(path),
-                })),
-              )
-              .onConflictDoNothing()
-              .run();
         }
         const affected = new Set(gaps.map(({ path }) => path));
+        if (expired?.read.kind === 'primary') affected.add(expired.read.path);
         const disposedPaths = [...new Set([...(assignment?.ownedPaths ?? []), ...affected])];
         if (disposedPaths.length > 0)
           tx.delete(repositoryCoverageEntry)
@@ -309,9 +353,10 @@ export class SqliteExtractionStore implements ExtractionStore {
                 path: GitTreePath.fromText(path),
               })),
             )
+            .onConflictDoNothing()
             .run();
         if (
-          !pathCoverage &&
+          !pathCoverage?.length &&
           analyzedPaths.length > 0 &&
           outcome.status !== AnalysisScopeStatus.Checked
         )
@@ -324,11 +369,144 @@ export class SqliteExtractionStore implements ExtractionStore {
               })),
             )
             .run();
+        for (const { key, path, projectScopeId } of outcome.resolvedBindings ?? []) {
+          if (projectScopeId === project.id)
+            tx.delete(repositoryCoverageEntry)
+              .where(
+                and(
+                  eq(repositoryCoverageEntry.runId, run.runId),
+                  eq(repositoryCoverageEntry.groupId, `binding-${key}`),
+                  eq(repositoryCoverageEntry.path, GitTreePath.fromText(path)),
+                ),
+              )
+              .run();
+        }
         tx.update(repositoryExtraction)
-          .set({ scopes, nextAttemptAt: nextDueAt, leaseToken: null, leaseExpiresAt: null })
+          .set({
+            scopes: scopes.map((scope) =>
+              scope.id === project.id ? this.withActiveCoverage(tx, run.runId, scope) : scope,
+            ),
+            nextAttemptAt: nextDueAt,
+            leaseToken: null,
+            leaseExpiresAt: null,
+          })
           .where(eq(repositoryExtraction.runId, run.runId))
           .run();
         return true;
+      },
+      { behavior: 'immediate' },
+    );
+  }
+
+  private withActiveCoverage(
+    tx: NarysTransaction,
+    runId: string,
+    scope: ExtractionScope,
+  ): ExtractionScope {
+    const progress = scope.investigationProgress;
+    if (
+      !progress?.plan ||
+      scope.status === AnalysisScopeStatus.Queued ||
+      scope.status === AnalysisScopeStatus.Running
+    )
+      return scope;
+    const receipts = tx
+      .select({
+        id: repositoryExtractionInvestigation.id,
+        outcome: repositoryExtractionInvestigation.outcome,
+      })
+      .from(repositoryExtractionInvestigation)
+      .where(
+        and(
+          eq(repositoryExtractionInvestigation.runId, runId),
+          eq(repositoryExtractionInvestigation.projectScopeId, scope.id),
+        ),
+      )
+      .orderBy(repositoryExtractionInvestigation.ordinal)
+      .all();
+    const group = (id: string) =>
+      tx
+        .select({ groupId: repositoryCoverageEntry.groupId })
+        .from(repositoryCoverageEntry)
+        .where(
+          and(eq(repositoryCoverageEntry.runId, runId), eq(repositoryCoverageEntry.groupId, id)),
+        )
+        .get();
+    let active = progress.initialGap ?? null;
+    for (const { id, outcome } of receipts) {
+      if (active) break;
+      active =
+        extractionPathCoverageGroups(id, outcome.pathCoverage ?? []).find((entry) =>
+          group(entry.id),
+        )?.reason ??
+        outcome.attempt?.investigation?.gaps.find(({ reason }) => group(`${id}:${reason}`))
+          ?.reason ??
+        (group(`${id}:deadline`) || group(id) ? outcome.reason : null);
+    }
+    return {
+      ...scope,
+      investigationProgress: { ...progress, firstGap: active },
+      status: active
+        ? scope.status === AnalysisScopeStatus.Checked
+          ? AnalysisScopeStatus.Unresolved
+          : scope.status
+        : AnalysisScopeStatus.Checked,
+      reason: active,
+    };
+  }
+
+  /** Applies a bounded set of checked binding closures before a graph may be staged. */
+  reconcileComposedCoverage({
+    lease,
+    resolvedBindings,
+  }: Parameters<NonNullable<ExtractionStore['reconcileComposedCoverage']>>[0]) {
+    const runId = lease.indexed.run.runId;
+    return this.db.transaction(
+      (tx): 'unchanged' | 'saved' | 'stale' => {
+        const state = tx
+          .select({ scopes: repositoryExtraction.scopes })
+          .from(repositoryExtraction)
+          .innerJoin(architectureWorkspace, this.workspaceBinding(lease))
+          .where(this.active(lease))
+          .get();
+        if (
+          !state?.scopes ||
+          state.scopes.some(
+            ({ status }) =>
+              status === AnalysisScopeStatus.Queued || status === AnalysisScopeStatus.Running,
+          )
+        )
+          return 'stale';
+        const known = new Set(state.scopes.map(({ id }) => id));
+        const affected = new Set<string>();
+        let written = 0;
+        for (const { key, path, projectScopeId } of resolvedBindings) {
+          if (!known.has(projectScopeId)) continue;
+          const changes = tx
+            .delete(repositoryCoverageEntry)
+            .where(
+              and(
+                eq(repositoryCoverageEntry.runId, runId),
+                eq(repositoryCoverageEntry.groupId, `binding-${key}`),
+                eq(repositoryCoverageEntry.path, GitTreePath.fromText(path)),
+              ),
+            )
+            .run().changes;
+          if (changes) {
+            affected.add(projectScopeId);
+            written += changes;
+          }
+          if (written === 64) break;
+        }
+        if (affected.size === 0) return 'unchanged';
+        const scopes = state.scopes.map((scope) =>
+          affected.has(scope.id) ? this.withActiveCoverage(tx, runId, scope) : scope,
+        );
+        tx.update(repositoryExtraction)
+          .set({ scopes, leaseToken: null, leaseExpiresAt: null })
+          .where(this.active(lease))
+          .run();
+        return 'saved';
       },
       { behavior: 'immediate' },
     );

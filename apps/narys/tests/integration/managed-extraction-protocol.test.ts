@@ -142,8 +142,12 @@ it.each([
   'upload and promotion',
   'expired prepared cursor',
   'expired unavailable source',
+  'expired blocked source read',
+  'expired source read after tick timeout',
   'cross-batch binding',
+  'follow-up clears only its checked binding',
   'mixed examined and unexamined coverage',
+  'unlocalized fragment limitation',
 ] as const)(
   'recovers bounded investigations after interruption during %s',
   async (interruption) => {
@@ -172,13 +176,22 @@ it.each([
     const storage = root + '/src/storage.ts';
     const orders = root + '/src/orders.ts';
     const extra = root + '/src/z-extra.ts';
-    const followUpCase = interruption === 'cross-batch binding';
+    const refunds = root + '/src/refunds.ts';
+    const resolveBinding = interruption === 'follow-up clears only its checked binding';
+    const followUpCase = interruption === 'cross-batch binding' || resolveBinding;
     const unavailableSource = interruption === 'expired unavailable source';
-    const deadlineCase = unavailableSource || interruption === 'expired prepared cursor';
+    const blockedRead = interruption === 'expired blocked source read';
+    const tickTimeout = interruption === 'expired source read after tick timeout';
+    const deadlineCase =
+      unavailableSource || blockedRead || tickTimeout || interruption === 'expired prepared cursor';
     const mixedCoverage = interruption === 'mixed examined and unexamined coverage';
+    const limitationOnly = interruption === 'unlocalized fragment limitation';
     const unexamined = root + '/src/aaa.ts';
     const limitReason = 'The extraction tool-call budget expired before examining this file.';
     let sourceAvailable = true;
+    let blocked = false;
+    let tickSignal: AbortController | undefined;
+    const blobReads: string[] = [];
     const sources = new Map(repositoryWorkflowSource);
     if (mixedCoverage) sources.set(unexamined, 'export const unrelated = 1;');
     const imports = ['orders', 'refunds'].map((name) => ({
@@ -196,6 +209,22 @@ it.each([
         `export function finish() { return "stored"; }\n// ${'s'.repeat(110_000)}`,
       );
       imports.push({ from: storage, to: extra, specifier: './z-extra' });
+      if (resolveBinding) {
+        sources.set(root + '/src/api.prefill.ts', '// ' + 'p'.repeat(90_000));
+        sources.set(
+          orders,
+          [
+            "import { store } from './storage';",
+            "import { finish } from './z-extra';",
+            "import { unknownTarget } from './unavailable';",
+            'export function continueOrder() { return finish(); }',
+            'export function orders() { return store(); }',
+            'export function unresolvedOrder() { return unknownTarget(); }',
+            '// ' + 'o'.repeat(220_000),
+          ].join('\n'),
+        );
+        imports.push({ from: orders, to: extra, specifier: './z-extra' });
+      }
     } else if (deadlineCase) {
       sources.set(
         extra,
@@ -241,7 +270,13 @@ it.each([
             sourceAvailable
               ? Promise.resolve(paths)
               : Promise.reject(new Error('Pinned source unavailable after restart.')),
-          readFile: ({ path }) => {
+          readFile: ({ path, signal }) => {
+            blobReads.push(path.value);
+            if (blocked && path.value === refunds) {
+              tickSignal?.abort(new DOMException('Worker tick timeout', 'TimeoutError'));
+              signal.throwIfAborted();
+              return Promise.reject(new Error('The one refunds blob could not be read.'));
+            }
             const contents = sources.get(path.value);
             return Promise.resolve(contents === undefined ? undefined : Buffer.from(contents));
           },
@@ -338,16 +373,21 @@ it.each([
         } else {
           const scopedIndex = stage.get('/workspace/inputs/project-imports.json');
           if (!scopedIndex) throw new Error('Missing staged compiler links.');
-          const {
-            callCandidates: [call],
-          } = JSON.parse(Buffer.from(scopedIndex).toString()) as {
+          const { callCandidates } = JSON.parse(Buffer.from(scopedIndex).toString()) as {
             callCandidates: readonly {
               writtenTarget: string;
-              invocation: object;
+              invocation: { readonly path: string };
               reference: object;
               declaration: object;
             }[];
           };
+          const call =
+            resolveBinding && attempt.investigation?.followUp
+              ? callCandidates.find(
+                  ({ writtenTarget, invocation }) =>
+                    writtenTarget === 'finish' && invocation.path === orders,
+                )
+              : callCandidates[0];
           if (!call) throw new Error('Missing checked call candidate for this workflow.');
           const node = (id: string, type: string, evidenceId: string, attributes = {}) => ({
             id,
@@ -376,30 +416,83 @@ it.each([
             qualifiers: {},
             evidenceLinks: proof(evidenceId),
           });
+          const pending =
+            resolveBinding && attempt.investigation?.ordinal === 0
+              ? ['finish', 'unknownTarget'].map((writtenTarget) => {
+                  const text = sources.get(orders) ?? '';
+                  const startByte = text.indexOf(writtenTarget + '()');
+                  const id = 'pending-' + writtenTarget;
+                  const invocation = id + '-invocation';
+                  const reference = id + '-reference';
+                  const evidence = { path: orders, startByte, fileSha256: extractionDigest(text) };
+                  return {
+                    nodes: [
+                      {
+                        ...node(id, 'urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd', invocation),
+                        evidenceLinks: [{ evidenceId: invocation, role: 'invocation' }],
+                      },
+                      {
+                        ...node(reference, vocab.written, reference, {
+                          [vocab.writtenText]: writtenTarget,
+                        }),
+                        evidenceLinks: [{ evidenceId: reference, role: 'written-reference' }],
+                      },
+                    ],
+                    evidence: [
+                      {
+                        ...evidence,
+                        id: invocation,
+                        endByte: startByte + writtenTarget.length + 2,
+                      },
+                      { ...evidence, id: reference, endByte: startByte + writtenTarget.length },
+                    ],
+                    claim: {
+                      ...claim(
+                        id,
+                        'urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226',
+                        reference,
+                        reference,
+                      ),
+                      sourceId: id,
+                      evidenceLinks: [{ evidenceId: reference, role: 'written-reference' }],
+                    },
+                  };
+                })
+              : [];
           output = {
             ...envelope,
             scopeId,
             selectionDigest: attempt.selection,
-            status: mixedBatch ? 'partial' : 'complete-for-scope',
+            status:
+              mixedBatch || (limitationOnly && attempt.investigation?.ordinal === 0)
+                ? 'partial'
+                : 'complete-for-scope',
             nodes: [
               node('binding', vocab.binding, 'call', { [vocab.bindingLevel]: 'implementation' }),
               node('target', vocab.callable, 'declaration'),
               node('written', vocab.written, 'reference', {
                 [vocab.writtenText]: call.writtenTarget,
               }),
+              ...pending.flatMap(({ nodes }) => nodes),
             ],
             claims: [
               claim('callable', vocab.hasCallable, 'target', 'call'),
               claim('written-reference', vocab.hasWritten, 'written', 'reference'),
+              ...pending.map(({ claim }) => claim),
             ],
             evidence: [
               { ...call.invocation, id: 'call' },
               { ...call.reference, id: 'reference' },
               { ...call.declaration, id: 'declaration' },
+              ...pending.flatMap(({ evidence }) => evidence),
             ],
             unresolved: [],
             dependencies: [],
-            limitations: mixedBatch ? [limitReason] : [],
+            limitations: mixedBatch
+              ? [limitReason]
+              : limitationOnly && attempt.investigation?.ordinal === 0
+                ? ['A source limitation was not localized.']
+                : [],
             coverage: request.scope.seedIds?.map((seedId) => {
               const omitted =
                 mixedBatch && seedId === `seed-${extractionDigest(unexamined).slice(0, 24)}`;
@@ -495,27 +588,51 @@ it.each([
         expect(active?.status).toBe('running');
         expect(active?.attempt).toBeNull();
         if (!active?.deadline) throw new Error('Second investigation was not activated');
+        let expiredPaths = [refunds];
+        if (!unavailableSource) {
+          blocked = blockedRead || tickTimeout;
+          const timeout = tickTimeout
+            ? vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+                tickSignal = new AbortController();
+                return tickSignal.signal;
+              })
+            : undefined;
+          try {
+            await advance();
+          } finally {
+            timeout?.mockRestore();
+          }
+          const current = database.db.select().from(repositoryExtraction).get()?.scopes?.[0];
+          if (blocked) expect(current?.investigationProgress?.preparation?.read.path).toBe(refunds);
+          else {
+            expiredPaths = [...(current?.attempt?.investigation?.ownedPaths ?? [])];
+            expect(expiredPaths).toContain(refunds);
+          }
+        }
         database.close();
         database = SqliteDatabase.open(path);
         now = active.deadline + 1;
         if (unavailableSource) {
           sourceAvailable = false;
-          for (let tick = 0; tick < 25; tick++) await advance();
+          const beforeExpiry = blobReads.length;
+          await advance();
           expect(database.db.select().from(repositoryExtractionInvestigation).all()).toMatchObject([
             { ordinal: 0, outcome: { status: 'checked' } },
             { ordinal: 1, outcome: { status: 'failed', reason: 'scope-deadline' } },
           ]);
-          expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
-          expect(database.db.select().from(repositoryCoverageEntry).all()).toEqual(
-            expect.arrayContaining([expect.objectContaining({ path: extra })]),
-          );
+          expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+          expect(blobReads).toHaveLength(beforeExpiry);
           expect(recorded.size).toBe(2);
-          return;
+          sourceAvailable = true;
         }
+        const beforeExpiry = blobReads.length;
         await advance();
+        expect(blobReads).toHaveLength(beforeExpiry);
         const checkpoint = database.db.select().from(repositoryExtraction).get();
         expect(checkpoint?.scopes?.[0]?.investigationProgress?.firstGap).toBe('scope-deadline');
-        expect(checkpoint?.scopes?.[0]?.status).toBe(AnalysisScopeStatus.Queued);
+        expect(checkpoint?.scopes?.[0]?.status).toBe(
+          unavailableSource ? AnalysisScopeStatus.Running : AnalysisScopeStatus.Queued,
+        );
         expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
         for (let tick = 0; tick < 15; tick++) await advance();
         expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
@@ -527,6 +644,18 @@ it.each([
         ]);
         expect(receipts[1]?.outcome.reason).toBe('scope-deadline');
         expect(receipts[2]?.outcome.attempt?.investigation?.ownedPaths).toContain(extra);
+        expect(
+          receipts.flatMap(({ outcome }) => outcome.attempt?.investigation?.ownedPaths ?? []),
+        ).toContain(orders);
+        expect(
+          database.db
+            .select()
+            .from(repositoryCoverageEntry)
+            .all()
+            .filter(({ groupId }) => groupId.includes('deadline') || groupId.includes('coverage'))
+            .map(({ path }) => path)
+            .sort(),
+        ).toEqual(expiredPaths.sort());
         expect(recorded.size).toBe(4);
         return;
       }
@@ -655,6 +784,44 @@ it.each([
             { path: unexamined, phase: 'extraction', status: 'unexamined', reason: limitReason },
           ],
         });
+        return;
+      }
+      if (limitationOnly) {
+        expect(receipts[0]?.outcome.status).toBe('unresolved');
+        expect(receipts[0]?.outcome.pathCoverage).toContainEqual(
+          expect.objectContaining({
+            status: 'unresolved',
+            phase: 'verification',
+            reason: 'investigation-limitation-unlocalized',
+          }),
+        );
+        expect(
+          database.db
+            .select()
+            .from(repositoryCoverageEntry)
+            .all()
+            .some(({ path }) => path === orders),
+        ).toBe(true);
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+        return;
+      }
+      if (resolveBinding) {
+        const past = receipts[0]?.outcome.pathCoverage ?? [];
+        expect(past.filter(({ binding }) => binding)).toHaveLength(2);
+        const proved = receipts[1]?.outcome.resolvedBindings?.find(({ path }) => path === orders);
+        expect(proved).toBeDefined();
+        const remaining = past.find(({ binding }) => binding !== proved?.key)?.binding;
+        expect(database.db.select().from(repositoryCoverageEntry).all()).toMatchObject([
+          { path: orders, groupId: 'binding-' + remaining },
+        ]);
+        expect(
+          database.db
+            .select()
+            .from(repositoryMapClaim)
+            .all()
+            .map(({ observation }) => observation.title),
+        ).toContain('continueOrder calls finish');
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
         return;
       }
       expect(
@@ -841,13 +1008,14 @@ it('drains all 66 eligible projects with a running limit of 64 across SQLite res
       acceptSelection: () => Promise.resolve(true),
       check: () => Promise.resolve({ kind: 'admitted', records: admitted, coverage: admitted }),
       compose: () =>
-        Promise.resolve(
-          firstMapFixture({
+        Promise.resolve({
+          map: firstMapFixture({
             workspaceId: run.workspaceId,
             repositoryId: run.source.sourceCodeRepository.id,
             commit,
           }).map,
-        ),
+          resolvedBindings: [],
+        }),
     };
     const newWorker = () =>
       new RepositoryExtraction({
@@ -1157,12 +1325,21 @@ it('admits only a concrete cross-project binding of the selected ontology at the
 it('joins checked call evidence across separate project assignments', () =>
   checkCrossProjectFixture('separate project assignments'));
 
+it.each(['control', 'rebound', 'overlap'] as const)(
+  'checks scoped call composition with %s context',
+  (context) => checkCrossProjectFixture('separate project assignments', context),
+);
+
 async function checkCrossProjectFixture(
   mode: 'shared compiler context' | 'separate project assignments',
+  context?: 'control' | 'rebound' | 'overlap',
 ) {
   const temp = await mkdtemp(join(tmpdir(), 'narys-extraction-protocol-'));
   const signal = new AbortController().signal;
   const root = fileURLToPath(new URL('../../../..', import.meta.url));
+  const rebind = context === 'control' || context === 'rebound';
+  const overlap = context === 'overlap';
+  const configure = 'packages/web/src/configure.ts';
   const caller = 'packages/web/src/dispatcher.ts';
   const route = 'packages/web/src/app/route.ts';
   const declaration = 'packages/jobs/src/queue.native.ts';
@@ -1176,23 +1353,48 @@ async function checkCrossProjectFixture(
   const acceptedRouteSpan =
     routeComment.repeat(25) + 'export function GET(){ return new Response(); }';
   const fullRoute = routeComment + acceptedRouteSpan;
-  const content = new Map([
+  const content = new Map<string, string>([
     ['.narysignore', `/${ignored}\n`],
     [ignored, 'export const generated = true;'],
     ['packages/web/package.json', '{"dependencies":{"next":"16.4.6"}}'],
     [route, fullRoute],
     [
       caller,
-      "import { claimJob } from '../../jobs/src/queue';\nexport { type Other } from '../../jobs/src/unrelated';\nexport function dispatch(){ return claimJob(); }",
+      rebind
+        ? "import { Worker } from '../../jobs/src/queue';\nimport { configure } from './configure';\nexport function dispatch(){ configure(); const worker = new Worker(); return worker.run(); }"
+        : "import { claimJob } from '../../jobs/src/queue';\nexport { type Other } from '../../jobs/src/unrelated';\nexport function dispatch(){ return claimJob(); }",
     ],
-    [declaration, '// Job declaration\nexport function claimJob(){ return 1; }'],
-    [alternative, 'export function claimJob(){ return 2; }'],
+    [
+      declaration,
+      rebind
+        ? 'export class Worker { run(){ return 1; } }'
+        : '// Job declaration\nexport function claimJob(){ return 1; }',
+    ],
+    [
+      alternative,
+      rebind
+        ? 'export class Worker { run(){ return 3; } }'
+        : 'export function claimJob(){ return 2; }',
+    ],
+    ...(rebind
+      ? ([
+          [
+            configure,
+            context === 'control'
+              ? 'export function configure(){}'
+              : "import { Worker } from '../../jobs/src/queue';\nexport function configure(){ Worker.prototype.run = function(){ return 2; }; }",
+          ],
+        ] as const)
+      : []),
     [disjoint, 'export const repositoryInternal = true;'],
     [
       'packages/web/tsconfig.json',
       '{"compilerOptions":{"moduleSuffixes":[".native",""]},"include":["src"]}',
     ],
-    ['packages/web/tsconfig.internal.json', '{"include":["internal"]}'],
+    [
+      'packages/web/tsconfig.internal.json',
+      overlap ? '{"include":["src","internal"]}' : '{"include":["internal"]}',
+    ],
     ['packages/jobs/tsconfig.json', '{"include":["src"]}'],
     [excluded, '/** EXCLUDED_INDEX_DOCUMENT */'],
     [unrelated, 'export type Other = string;'],
@@ -1270,8 +1472,16 @@ async function checkCrossProjectFixture(
           [
             'packages/web',
             'packages/web/tsconfig.json',
-            [caller, route, ignored],
-            [{ from: caller, to: declaration, specifier }],
+            [caller, route, ignored, ...(rebind ? [configure] : [])],
+            [
+              { from: caller, to: declaration, specifier },
+              ...(rebind
+                ? [
+                    { from: caller, to: configure, specifier: './configure' },
+                    { from: configure, to: declaration, specifier },
+                  ]
+                : []),
+            ],
           ],
           [
             'packages/jobs',
@@ -1282,8 +1492,8 @@ async function checkCrossProjectFixture(
           [
             'packages/web/tsconfig.internal.json',
             'packages/web/tsconfig.internal.json',
-            [disjoint],
-            [],
+            overlap ? [caller, route, disjoint] : [disjoint],
+            overlap ? [{ from: caller, to: alternative, specifier }] : [],
           ],
         ] as const
       ).map(([project, config, sourcePaths, imports]) => ({
@@ -1338,7 +1548,7 @@ async function checkCrossProjectFixture(
         const evidence = sourceEvidence(
           'entry',
           entry,
-          from ? 'export function GET(){' : 'export function claimJob(){',
+          from ? 'export function GET(){' : rebind ? 'run(){' : 'export function claimJob(){',
         );
         const prepared = await admission.prepare(indexed, side, null, signal);
         const request = await bundle.request(prepared);
@@ -1346,6 +1556,8 @@ async function checkCrossProjectFixture(
         expect(await bundle.assigned(prepared, request, signal, indexed)).toBe(true);
         const staged = await bundle.stage(prepared, signal);
         expect(staged.has(`/workspace/inputs/source/${from ? declaration : caller}`)).toBe(false);
+        if (from && rebind) expect(staged.has(`/workspace/inputs/source/${configure}`)).toBe(true);
+
         const selected = {
           ...envelope(request),
           scopes: [{ id: request.scope.id, root: request.scope.root, kind: 'typescript-project' }],
@@ -1400,14 +1612,23 @@ async function checkCrossProjectFixture(
           status: 'complete-for-scope',
           evidence: from
             ? [
-                sourceEvidence('invocation', caller, 'claimJob()'),
-                sourceEvidence('name', caller, 'claimJob()'),
+                sourceEvidence('invocation', caller, rebind ? 'worker.run()' : 'claimJob()'),
+                sourceEvidence('name', caller, rebind ? 'worker.run' : 'claimJob()'),
               ]
-            : [evidence, sourceEvidence('other', alternative, 'export function claimJob(){')],
+            : [
+                evidence,
+                sourceEvidence(
+                  'other',
+                  alternative,
+                  rebind ? 'run(){' : 'export function claimJob(){',
+                ),
+              ],
           nodes: from
             ? [
                 node('call', 'urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd', 'invocation'),
-                node('written', vocab.written, 'name', { [vocab.writtenText]: 'claimJob' }),
+                node('written', vocab.written, 'name', {
+                  [vocab.writtenText]: rebind ? 'worker.run' : 'claimJob',
+                }),
               ]
             : [node('native', vocab.callable, 'entry'), node('other', vocab.callable, 'other')],
           claims: from
@@ -1444,7 +1665,17 @@ async function checkCrossProjectFixture(
         };
         const result = await admission.check({ indexed, attempt, turn, artifact }, signal);
         if (result.kind !== 'admitted') throw new Error(`Local side was rejected: ${side.root}`);
-        return { ...side, attempt, records: result.records, status: AnalysisScopeStatus.Checked };
+        const observedCoverage: unknown = JSON.parse(
+          (await artifacts.read(result.coverage)).toString(),
+        );
+        return {
+          ...side,
+          attempt,
+          records: result.records,
+          status: AnalysisScopeStatus.Checked,
+          observedPathCoverage: result.pathCoverage,
+          observedCoverage,
+        };
       };
       const projectPlan = await admission.plan(indexed, signal);
       const [web, jobs] = ['packages/web', 'packages/jobs'].map((project) =>
@@ -1453,15 +1684,146 @@ async function checkCrossProjectFixture(
       if (!web || !jobs) throw new Error('Missing project assignment.');
       const left = await checkLocalSide(web);
       const right = await checkLocalSide(jobs);
-      expect((await admission.compose(indexed, [left]))?.relationships ?? []).toEqual([]);
-      const composed = await admission.compose(indexed, [left, right]);
+      expect((await admission.compose(indexed, [left])).map?.relationships ?? []).toEqual([]);
+      expect(left.observedCoverage).toBe('unresolved');
+      expect(left.observedPathCoverage).toContainEqual(expect.objectContaining({ path: caller }));
+
+      const composition = await admission.compose(indexed, [left, right]);
+      const composed = composition.map;
+      if (rebind) {
+        const titles = composed?.observations.map(({ title }) => title) ?? [];
+        if (context === 'control') expect(titles).toContain('dispatch calls Worker.run');
+        else expect(titles).not.toContain('dispatch calls Worker.run');
+        return;
+      }
+      if (overlap) {
+        const secondary = projectPlan.find(
+          ({ label }) => label === 'packages/web/tsconfig.internal.json',
+        );
+        if (!secondary) throw new Error('Missing secondary project.');
+        const alternate = await checkLocalSide(secondary);
+        const { map: graph, resolvedBindings } = await admission.compose(indexed, [
+          left,
+          right,
+          alternate,
+        ]);
+        expect(resolvedBindings).toHaveLength(2);
+        expect(graph?.relationships).toHaveLength(2);
+        expect(graph?.elements.map(({ id }) => id)).toEqual(
+          expect.arrayContaining(
+            graph?.relationships.map(({ sourceGroupElementId }) => sourceGroupElementId) ?? [],
+          ),
+        );
+        return;
+      }
+
       expect(composed?.relationships).toMatchObject([{ kind: 'Calls' }]);
       const joined = composed?.observations.find(
         ({ title }) => title === 'dispatch calls claimJob',
       );
       expect(joined?.evidence).toMatchObject({ path: caller, revision: commit });
       expect(joined?.targetEvidence).toMatchObject({ path: declaration, revision: commit });
-      expect(await admission.compose(indexed, [left, right, right])).toEqual(composed);
+      expect(await admission.compose(indexed, [left, right, right])).toEqual(composition);
+      expect(composition.resolvedBindings).toEqual([expect.objectContaining({ path: caller })]);
+      const gap = left.observedPathCoverage?.find(({ binding }) => binding);
+      if (!gap?.binding) throw new Error('The caller did not record its pending binding.');
+      const databasePath = join(temp, 'composition.sqlite');
+      SqliteMigrations.apply(databasePath);
+      const database = SqliteDatabase.open(databasePath);
+      try {
+        const now = Date.now();
+        const { run } = indexed;
+        const repo = run.source.sourceCodeRepository;
+        database.db
+          .insert(architectureWorkspace)
+          .values({
+            id: run.workspaceId,
+            repositoryId: repo.id,
+            repositoryOwner: repo.owner,
+            repositoryName: repo.name,
+            repositoryUrl: repo.url,
+            selectedPath: '.',
+            initialRevision: commit,
+            trackedBranch: run.source.branch,
+            configuredBy: 'fixture',
+            version: 1,
+            createdAt: now,
+          })
+          .run();
+        database.db
+          .insert(repositoryAnalysisRun)
+          .values({
+            id: run.runId,
+            workspaceId: run.workspaceId,
+            commit,
+            status: AnalysisScopeStatus.Checked,
+            phase: AnalysisPhase.Index,
+            nextAttemptAt: now,
+            inventoryDigest: indexed.inventory,
+            indexDigest: indexed.index,
+            coverage: [],
+          })
+          .run();
+        const pending = { ...left, status: AnalysisScopeStatus.Unresolved, reason: gap.reason };
+        const scopes = [pending, right];
+        const lease = { indexed, scopes, fence: 'composition-lease', workspaceVersion: 1 };
+        database.db
+          .insert(repositoryExtraction)
+          .values({
+            runId: run.runId,
+            registryDigest: indexed.registry,
+            nextAttemptAt: now,
+            leaseToken: lease.fence,
+            leaseExpiresAt: now + 120_000,
+            scopes,
+          })
+          .run();
+        const other = { ...gap, binding: 'independent-proof' };
+        database.db
+          .insert(repositoryExtractionInvestigation)
+          .values({
+            id: left.attempt.scopeId,
+            runId: run.runId,
+            projectScopeId: left.id,
+            ordinal: 0,
+            outcome: { ...pending, pathCoverage: [gap, other] },
+          })
+          .run();
+        database.db
+          .insert(repositoryCoverageEntry)
+          .values(
+            [gap, other].map(({ binding, path }) => ({
+              runId: run.runId,
+              groupId: 'binding-' + binding,
+              path: GitTreePath.fromText(path),
+            })),
+          )
+          .run();
+        const store = new SqliteExtractionStore(database.db);
+        const reconcile = () =>
+          store.reconcileComposedCoverage({
+            lease,
+            resolvedBindings: composition.resolvedBindings,
+          });
+        database.db
+          .run(sql`CREATE TRIGGER interrupt_reconciliation BEFORE UPDATE ON repository_extraction
+          BEGIN SELECT RAISE(ABORT, 'interrupted coverage reconciliation'); END`);
+        expect(reconcile).toThrow('interrupted coverage reconciliation');
+        expect(database.db.select().from(repositoryCoverageEntry).all()).toHaveLength(2);
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+        database.db.run(sql`DROP TRIGGER interrupt_reconciliation`);
+        expect(reconcile()).toBe('saved');
+        expect(reconcile()).toBe('stale');
+        expect(database.db.select().from(repositoryCoverageEntry).all()).toMatchObject([
+          { path: caller, groupId: 'binding-independent-proof' },
+        ]);
+        expect(database.db.select().from(repositoryExtraction).get()?.scopes?.[0]?.status).toBe(
+          AnalysisScopeStatus.Unresolved,
+        );
+        expect(database.db.select().from(repositoryExtractionInvestigation).all()).toHaveLength(1);
+      } finally {
+        database.close();
+      }
       expect(
         (
           await admission.compose(indexed, [
@@ -1477,7 +1839,7 @@ async function checkCrossProjectFixture(
               },
             },
           ])
-        )?.relationships ?? [],
+        ).map?.relationships ?? [],
       ).toEqual([]);
       return;
     }
@@ -1655,7 +2017,7 @@ async function checkCrossProjectFixture(
       selectionDigest: selection,
       status: 'complete-for-scope',
       evidence: [
-        sourceEvidence('invocation', caller, 'claimJob()'),
+        sourceEvidence('invocation', caller, rebind ? 'worker.run()' : 'claimJob()'),
         sourceEvidence('written-text', caller, 'claimJob()'),
         sourceEvidence('implementation', declaration, 'export function claimJob(){ return 1; }'),
       ],

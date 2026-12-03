@@ -45,8 +45,31 @@ export interface InvestigationProgress {
   readonly ordinal: number;
   readonly sourceOffset: number;
   readonly firstGap: string | null;
+  readonly initialGap?: string | null | undefined;
+  readonly plan?: ArtifactDigest;
+  readonly preparation?: PreparationCheckpoint | undefined;
+  readonly skippedReads?: readonly PreparationCheckpoint[];
   /** Saved in the same transaction as the outcome that scheduled these bindings. */
   readonly followUps?: readonly InvestigationFollowUp[];
+}
+
+/** Identifies the source read and the seed that needs it before making the request. */
+export interface PreparationRead {
+  readonly path: string;
+  readonly seed: string;
+  readonly kind: 'primary' | 'context' | 'follow-up';
+}
+
+/** Fences a source read to one plan and bounded original-offset window. */
+export interface PreparationCheckpoint {
+  readonly plan: ArtifactDigest;
+  readonly ordinal: number;
+  readonly sourceOffset: number;
+  readonly windowEnd: number;
+  readonly sourceCount: number;
+  readonly readOffset?: number;
+  readonly followUpKey?: string;
+  readonly read: PreparationRead;
 }
 
 /** Identifies one scoped task attempt and the exact prepared request. */
@@ -128,6 +151,20 @@ export interface ExtractionPathCoverage {
   readonly phase: typeof AnalysisPhase.Extraction | typeof AnalysisPhase.Verification;
   readonly status: typeof AnalysisScopeStatus.Unexamined | typeof AnalysisScopeStatus.Unresolved;
   readonly reason: string;
+  readonly binding?: string;
+}
+
+/** Identifies the exact checked binding whose active gap can be closed. */
+export interface ResolvedBinding {
+  readonly key: string;
+  readonly projectScopeId: string;
+  readonly path: string;
+}
+
+/** Holds the complete admitted graph and the specific provisional gaps it closes. */
+export interface ComposedExtraction {
+  readonly map: StartingMap | null;
+  readonly resolvedBindings: readonly ResolvedBinding[];
 }
 
 /** Pinned bytes and coordinates admitted in one investigation before project composition. */
@@ -143,6 +180,7 @@ export type CrossProjectEvidence =
       readonly call: AssignedSourceSpan;
       readonly reference: AssignedSourceSpan;
       readonly written: string;
+      readonly key: string;
     }
   | { readonly kind: 'declaration'; readonly declaration: AssignedSourceSpan };
 
@@ -158,13 +196,19 @@ export function extractionPathCoverageGroups(
   coverage: readonly ExtractionPathCoverage[],
 ) {
   return [
-    ...Map.groupBy(coverage, ({ phase, status, reason }) =>
-      JSON.stringify([phase, status, reason]),
+    ...Map.groupBy(coverage, ({ phase, status, reason, binding }) =>
+      JSON.stringify([phase, status, reason, binding]),
     ).values(),
   ].flatMap((paths, ordinal) => {
     const first = paths[0];
     return first
-      ? [{ id: `${id}:coverage:${ordinal}`, ...first, paths: paths.map(({ path }) => path) }]
+      ? [
+          {
+            id: first.binding ? `binding-${first.binding}` : `${id}:coverage:${ordinal}`,
+            ...first,
+            paths: [...new Set(paths.map(({ path }) => path))],
+          },
+        ]
       : [];
   });
 }
@@ -177,6 +221,9 @@ export interface ExtractionScope extends ExtractionCoverage {
   /** Transient membership used once when the store seals a new project plan. */
   readonly pendingPaths?: readonly string[];
   readonly pathCoverage?: readonly ExtractionPathCoverage[];
+  readonly resolvedBindings?: readonly ResolvedBinding[];
+  /** Holds the exact pre-attempt read on an immutable expired receipt. */
+  readonly expiredPreparation?: PreparationCheckpoint | undefined;
   readonly deadline: number;
   /** Indicates that this checkpoint was planned or reconciled against pinned policy. */
   readonly policyChecked?: true;
@@ -212,6 +259,10 @@ export interface ExtractionStore {
   lease(now: number, registry: ArtifactDigest, workspaceId?: string): ExtractionLease | undefined;
   /** Saves a checkpoint and releases the lease. */
   save(lease: ExtractionLease, scopes: readonly ExtractionScope[] | null, due: number): boolean;
+  /** Persists the active source read without releasing the current lease. */
+  savePreparation?(input: SavePreparationCheckpoint): boolean;
+  /** Reconciles verified bindings in a bounded transaction before staging any graph. */
+  reconcileComposedCoverage?(input: ReconcileComposedCoverage): 'unchanged' | 'saved' | 'stale';
   /** Commits a project's next cursor and the terminal child receipt under the same lease. */
   saveInvestigation?(input: SaveInvestigationCheckpoint): boolean;
   /** Reads terminal child outcomes from the leased run for first-map composition. */
@@ -226,6 +277,19 @@ export interface ExtractionStore {
     graph: ArtifactDigest,
     coverage: ArtifactDigest,
   ): boolean;
+}
+
+/** Fences the closure of exact checked binding gaps to the current unpublished run. */
+export interface ReconcileComposedCoverage {
+  readonly lease: ExtractionLease;
+  readonly resolvedBindings: readonly ResolvedBinding[];
+}
+
+/** Associates the next source read with the leased project's expected cursor. */
+export interface SavePreparationCheckpoint {
+  readonly lease: ExtractionLease;
+  readonly project: ExtractionScope;
+  readonly checkpoint: PreparationCheckpoint;
 }
 
 /** Binds an invisible first-map projection to one complete extraction plan and lease. */
@@ -266,6 +330,7 @@ export type ExtractionAdmissionResult =
       readonly records: ArtifactDigest;
       readonly coverage: ArtifactDigest;
       readonly pathCoverage?: readonly ExtractionPathCoverage[];
+      readonly resolvedBindings?: readonly ResolvedBinding[];
     }
   | { readonly kind: 'rejected'; readonly reasonCode: string };
 
@@ -273,6 +338,8 @@ export type ExtractionAdmissionResult =
 export interface ExtractionProtocol {
   /** Indicates that a pending legacy plan requires an operator-controlled restart. */
   readonly requiresInvestigationPlan?: true;
+  /** Indicates that a pre-repair unfinished investigation requires a same-pin restart. */
+  readonly requiresSealedPreparation?: true | undefined;
   plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]>;
   /** Applies pinned-policy compatibility to previously saved work. */
   reconcilePlan?(
@@ -285,13 +352,19 @@ export interface ExtractionProtocol {
     scope: ExtractionScope,
     selection: ArtifactDigest | null,
     signal: AbortSignal,
+    beforeSourceRead?: (checkpoint: PreparationCheckpoint) => void,
   ): Promise<TaskAttempt>;
+  /** Resolves the affected read on expiry from worker-local state only. */
+  expirePreparation?(
+    indexed: IndexedRevision,
+    scope: ExtractionScope,
+  ): Promise<PreparationCheckpoint | undefined>;
   acceptSelection(input: CheckExtractionCandidate, signal: AbortSignal): Promise<boolean>;
   check(input: CheckExtractionCandidate, signal: AbortSignal): Promise<ExtractionAdmissionResult>;
   compose(
     indexed: IndexedRevision,
     scopes: readonly ExtractionScope[],
-  ): Promise<StartingMap | null>;
+  ): Promise<ComposedExtraction>;
 }
 
 /** Identifies the only output path permitted by the approved task contract. */

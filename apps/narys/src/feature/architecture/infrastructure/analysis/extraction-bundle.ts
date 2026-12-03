@@ -97,6 +97,13 @@ const scopedIndexSchema = z.strictObject({
 });
 const fileLimit = 72;
 const bytesLimit = 400_000;
+
+/** Evidence span limits shared by managed task guidance and admission. */
+export const extractionEvidenceSpanLimits = {
+  lines: 26,
+  characters: 4_500,
+} as const;
+
 const stagedSourceSchema = z.object({
   request: digestSchema,
   files: z.record(z.string(), z.string()),
@@ -567,6 +574,7 @@ export class ExtractionBundle {
         mode === 'select'
           ? [
               'Which approved ontology modules apply to this scope based on pinned source and wired entry points?',
+              `Before writing selection.json, check each evidence span against the pinned source. Use exact UTF-8 byte ranges of at most ${extractionEvidenceSpanLimits.lines} lines and ${extractionEvidenceSpanLimits.characters} characters. Cite short declarations or call sites. Use separate evidence spans when a decision needs more than one excerpt. Record a gap if the bounded excerpts do not support the decision.`,
             ]
           : [
               'Using only the accepted module selection, check the call candidates in inputs/project-imports.json in order. When backend is selected, propose at least one source-supported cross-file invocation and its implementation using the exact backend call recipe in references/graph-contract.md. If no candidate is supported, report the gap.',

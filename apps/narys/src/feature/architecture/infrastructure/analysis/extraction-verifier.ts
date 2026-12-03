@@ -13,6 +13,7 @@ import type {
 } from '../../domain/observations';
 import {
   extractionDigest,
+  extractionEvidenceSpanLimits,
   canonicalExtractionJson,
   type ExtractionBundle,
   type ExtractionRequest,
@@ -528,7 +529,12 @@ export class ExtractionVerifier {
         return undefined;
       }
       const endLine = startLine + excerpt.replace(/\r?\n$/, '').split('\n').length - 1;
-      if (endLine > 100_000 || endLine - startLine > 25 || excerpt.length > 4_500) return undefined;
+      if (
+        endLine > 100_000 ||
+        endLine - startLine + 1 > extractionEvidenceSpanLimits.lines ||
+        excerpt.length > extractionEvidenceSpanLimits.characters
+      )
+        return undefined;
       checked.set(item.id, {
         workspaceId: input.indexed.run.workspaceId,
         revision: request.source.revision,

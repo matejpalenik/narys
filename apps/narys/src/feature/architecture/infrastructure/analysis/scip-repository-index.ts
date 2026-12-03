@@ -538,16 +538,20 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
     const roots = new Set([...projects.values()].map(({ project }) => project.root));
     const scopes = coverage.map((outcome) => {
       const project = outcome.index ? projects.get(outcome.project) : undefined;
+      const sourcePaths = configured
+        ? project?.selectedPaths?.filter(
+            (path) => owningScope(path, roots) === project.project.root,
+          )
+        : project?.rootPaths;
       return {
         id: projectIndexScopeId(outcome),
         ...outcome,
-        ...(project?.rootPaths && {
-          config: project.project.config,
-          sourcePaths: configured
-            ? project.rootPaths.filter((path) => owningScope(path, roots) === project.project.root)
-            : project.rootPaths,
-          imports: project.imports,
-        }),
+        ...(project &&
+          sourcePaths && {
+            config: project.project.config,
+            sourcePaths,
+            imports: project.imports,
+          }),
       };
     });
     const index = await new LocalExtractionArtifacts(this.options.artifacts).write(

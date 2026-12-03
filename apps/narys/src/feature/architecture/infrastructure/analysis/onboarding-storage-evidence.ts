@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import type { OnboardingHandoff, OnboardingLocator, RouteEntry } from './onboarding-evidence';
-import type { OnboardingProgram, SourceCall, SourceFrame } from './onboarding-program';
+import type { OnboardingProgram, SourceCall, SourceFrame, SourceValue } from './onboarding-program';
 
 interface StorageBinding {
   readonly table: ts.Declaration;
@@ -29,6 +29,8 @@ interface QueuedWrite {
   readonly guard: ts.Expression;
   readonly branch: ts.Expression;
   readonly revision: ts.Expression;
+  readonly due: ts.Expression;
+  readonly workspaceValue: ts.Declaration;
 }
 
 type Locator = (node: ts.Node, end?: number) => OnboardingLocator;
@@ -77,7 +79,7 @@ export class OnboardingStorageEvidence {
           site.handle.pathKey !== write.storage.pathKey
         )
           continue;
-        const claim = this.claims(site, write.storage);
+        const claim = this.claims(site, write);
         const entry = site.path[0];
         const invoked = site.path.at(-2);
         if (!claim || !entry || !invoked) continue;
@@ -102,6 +104,10 @@ export class OnboardingStorageEvidence {
             this.evidence('worker-entry', entry.node),
             this.evidence('worker-invocation', invoked.node),
             this.evidence('eligible-rows', claim.condition),
+            this.evidence('eligible-rows', claim.clock),
+            this.evidence('eligible-rows', claim.guard),
+            this.evidence('queued-write', write.due),
+            this.evidence('workspace-and-revision', claim.configuration),
             this.evidence('workspace-and-revision', claim.join),
             this.evidence('claim-update', claim.update),
           ],
@@ -324,15 +330,18 @@ export class OnboardingStorageEvidence {
         const commit = leaf(this.program.property(row, 'commit'), ['state', 'initialRevision']);
         const phase = this.program.property(row, 'phase');
         const status = this.program.property(row, 'status');
+        const due = this.program.property(row, 'nextAttemptAt');
+        const workspaceValue = workspace && this.program.declaration(workspace);
         if (
           !storage ||
+          !due ||
           !['workspaceId', 'commit', 'status', 'phase', 'nextAttemptAt'].every((field) =>
             this.program.property(storage.columns, field),
           ) ||
           !workspace ||
           !commit ||
-          !this.program.declaration(workspace) ||
-          this.program.declaration(workspace) !== this.program.declaration(commit) ||
+          !workspaceValue ||
+          workspaceValue !== this.program.declaration(commit) ||
           this.literal(status) !== 'queued' ||
           this.literal(phase) !== 'inventory'
         )
@@ -353,7 +362,17 @@ export class OnboardingStorageEvidence {
           (ifStatement?.elseStatement && statement.pos >= ifStatement.elseStatement.pos)
         )
           continue;
-        found.push({ route, storage, statement, site, guard, branch, revision });
+        found.push({
+          route,
+          storage,
+          statement,
+          site,
+          guard,
+          branch,
+          revision,
+          due,
+          workspaceValue,
+        });
       }
     }
     return found;
@@ -436,10 +455,23 @@ export class OnboardingStorageEvidence {
     };
   }
 
-  private claims(site: TransactionSite, storage: StorageBinding) {
+  private claims(site: TransactionSite, write: QueuedWrite) {
+    const { storage } = write;
     const owner = site.call.frame.body;
     const clock = !ts.isSourceFile(owner) && owner.parameters[0];
-    if (!clock) return undefined;
+    const caller = site.call.frame.caller;
+    const actualClock = caller?.node.arguments[0];
+    const due = this.clockValue({ expression: write.due, frame: write.site.call.frame });
+    const now =
+      caller && actualClock && this.clockValue({ expression: actualClock, frame: caller.frame });
+    if (
+      !clock ||
+      !actualClock ||
+      !now ||
+      !due ||
+      (typeof now.value === 'number' && (typeof due.value !== 'number' || now.value < due.value))
+    )
+      return undefined;
     const input = this.program.reachableNodes(site.callback.body, ts.isCallExpression);
     for (const query of input) {
       const [select, from, join, where] =
@@ -470,6 +502,8 @@ export class OnboardingStorageEvidence {
         !this.eligible(condition, storage.table, clock)
       )
         continue;
+      const configuration = this.persistedWorkspace(write, workspaceTable);
+      if (!configuration) continue;
       const selected = select.arguments[0];
       if (!selected || !ts.isObjectLiteralExpression(selected)) continue;
       const runField = selected.properties
@@ -499,16 +533,157 @@ export class OnboardingStorageEvidence {
           continue;
         const [record, identity] = predicate.arguments;
         const claimed = leaf(identity, [runField, 'id']);
+        const guard = this.selectedRowGuard(
+          site.callback.body,
+          row,
+          update,
+          workspaceTable,
+          selected,
+        );
         if (
+          guard &&
           this.column(record, storage.table) === 'id' &&
           claimed &&
           this.program.declaration(claimed) === row &&
           update.getStart() > query.end
         )
-          return { update, condition, join: joinCondition };
+          return { update, condition, join: joinCondition, guard, clock: now.node, configuration };
       }
     }
     return undefined;
+  }
+
+  /** Ties a joined workspace row to the configuration saved with the queued record. */
+  private persistedWorkspace(
+    write: QueuedWrite,
+    workspaceTable: ts.Declaration,
+  ): ts.Expression | undefined {
+    for (const statement of this.program.reachableNodes(
+      write.site.callback.body,
+      ts.isCallExpression,
+    )) {
+      if (statement.getStart() >= write.statement.getStart()) continue;
+      const [insert, values] =
+        this.chain(statement, ['insert', 'values', 'run'], write.site.transaction) ?? [];
+      const object = values?.arguments[0];
+      if (
+        !insert?.arguments[0] ||
+        this.program.declaration(insert.arguments[0]) !== workspaceTable ||
+        !object ||
+        !ts.isObjectLiteralExpression(object)
+      )
+        continue;
+      const id = leaf(this.program.property(object, 'id'), ['state', 'id']);
+      const revision = leaf(this.program.property(object, 'initialRevision'), [
+        'state',
+        'initialRevision',
+      ]);
+      const value = this.program.property(object, 'trackedBranch');
+      const tracked =
+        value &&
+        ts.isBinaryExpression(value) &&
+        value.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken
+          ? value.left
+          : value;
+      const branch = leaf(tracked, ['state', 'trackedBranch']);
+      if (
+        id &&
+        revision &&
+        branch &&
+        [id, revision, branch].every(
+          (item) => this.program.declaration(item) === write.workspaceValue,
+        )
+      )
+        return value;
+    }
+    return undefined;
+  }
+
+  /** Traces the due value through the worker's actual arguments and the host clock. */
+  private clockValue(
+    value: SourceValue,
+    depth = 0,
+  ): { value: number | 'wall-clock'; node: ts.Expression } | undefined {
+    if (depth >= 16) return undefined;
+    const resolved = this.program.argument(value);
+    const { expression, frame } = resolved;
+    if (ts.isNumericLiteral(expression))
+      return { value: Number(expression.text), node: expression };
+    if (
+      ts.isCallExpression(expression) &&
+      ts.isPropertyAccessExpression(expression.expression) &&
+      expression.expression.name.text === 'now' &&
+      expression.expression.expression.getText() === 'Date' &&
+      !this.program.checker.getSymbolAtLocation(expression.expression.expression) &&
+      expression.arguments.length === 0
+    )
+      return { value: 'wall-clock', node: expression };
+    if (ts.isPropertyAccessExpression(expression)) {
+      const owner = this.program.argument({ expression: expression.expression, frame });
+      const field =
+        ts.isObjectLiteralExpression(owner.expression) &&
+        this.program.property(owner.expression, expression.name.text);
+      if (field) return this.clockValue({ expression: field, frame: owner.frame }, depth + 1);
+    }
+    if (
+      ts.isBinaryExpression(expression) &&
+      expression.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken &&
+      ts.isPropertyAccessExpression(expression.left)
+    ) {
+      const owner = this.program.argument({ expression: expression.left.expression, frame });
+      if (
+        ts.isObjectLiteralExpression(owner.expression) &&
+        !owner.expression.properties.some(ts.isSpreadAssignment) &&
+        !this.program.property(owner.expression, expression.left.name.text)
+      )
+        return this.clockValue({ expression: expression.right, frame }, depth + 1);
+    }
+    return undefined;
+  }
+
+  /** Confirms that the configured queued row can pass the guard before its lease update. */
+  private selectedRowGuard(
+    body: ts.Node,
+    row: ts.VariableDeclaration,
+    update: ts.CallExpression,
+    workspaceTable: ts.Declaration,
+    projection: ts.ObjectLiteralExpression,
+  ): ts.Expression | undefined {
+    const field = projection.properties
+      .find(
+        (part): part is ts.PropertyAssignment =>
+          ts.isPropertyAssignment(part) &&
+          this.program.declaration(part.initializer) === workspaceTable,
+      )
+      ?.name.getText();
+    const guards = this.program
+      .reachableNodes(body, ts.isIfStatement)
+      .filter((node) => node.getStart() > row.end && node.getStart() < update.getStart());
+    const guard = guards.length === 1 ? guards[0] : undefined;
+    const condition = guard?.expression;
+    if (
+      !field ||
+      !guard ||
+      !ts.isReturnStatement(guard.thenStatement) ||
+      guard.elseStatement ||
+      !condition ||
+      !ts.isBinaryExpression(condition) ||
+      condition.operatorToken.kind !== ts.SyntaxKind.BarBarToken
+    )
+      return undefined;
+    const { left, right } = condition;
+    if (
+      !ts.isBinaryExpression(left) ||
+      left.operatorToken.kind !== ts.SyntaxKind.EqualsEqualsEqualsToken ||
+      left.right.getText() !== 'undefined' ||
+      this.program.declaration(left.left) !== row ||
+      !ts.isBinaryExpression(right) ||
+      right.operatorToken.kind !== ts.SyntaxKind.EqualsEqualsEqualsToken ||
+      right.right.kind !== ts.SyntaxKind.NullKeyword
+    )
+      return undefined;
+    const selected = leaf(right.left, [field, 'trackedBranch']);
+    return selected && this.program.declaration(selected) === row ? condition : undefined;
   }
 
   private createsLease(
@@ -714,7 +889,16 @@ export class OnboardingStorageEvidence {
         !ts.isArrayLiteralExpression(args) ||
         this.literal(args.elements[0]) !== 'fetch' ||
         !args.elements.some(
-          (arg) => ts.isTemplateExpression(arg) && arg.head.text.startsWith('https://github.com/'),
+          (arg, index) =>
+            ts.isTemplateExpression(arg) &&
+            arg.head.text === 'https://github.com/' &&
+            arg.templateSpans.length === 1 &&
+            arg.templateSpans[0]?.literal.text === '.git' &&
+            index === args.elements.length - 2 &&
+            Boolean(leaf(args.elements[index + 1], ['source', 'commit'])),
+        ) ||
+        args.elements.some(
+          (arg) => ts.isSpreadElement(arg) || ['-h', '--help'].includes(this.literal(arg) ?? ''),
         ) ||
         !credential ||
         !ts.isIdentifier(credential) ||
@@ -897,6 +1081,8 @@ export class OnboardingStorageEvidence {
             this.program.property(settings, 'fetcher')))
       )
         continue;
+      const flow = this.tokenResponse(node, trace);
+      if (!flow) continue;
       return {
         kind: 'worker-github',
         source: worker,
@@ -911,6 +1097,7 @@ export class OnboardingStorageEvidence {
           this.evidence('credential-header', credential.header),
           this.evidence('credential-request', node, options.getStart()),
           this.evidence('credential-method', method),
+          ...flow.map((part) => this.evidence('credential-path', part)),
           ...[...path, ...trace.slice(0, -1)].map((call) =>
             this.evidence('credential-path', call.node),
           ),
@@ -918,5 +1105,109 @@ export class OnboardingStorageEvidence {
       };
     }
     return undefined;
+  }
+
+  /** Checks the installation response's token through return and cache paths. */
+  private tokenResponse(
+    request: ts.CallExpression,
+    trace: readonly SourceCall[],
+  ): readonly ts.Node[] | undefined {
+    const active = trace.at(-1)?.frame;
+    const getter = trace.at(-2)?.frame;
+    const body = active && !ts.isSourceFile(active.body) && active.body.body;
+    const getBody = getter && !ts.isSourceFile(getter.body) && getter.body.body;
+    if (
+      !active ||
+      !body ||
+      !getBody ||
+      !getter ||
+      !ts.isAwaitExpression(request.parent) ||
+      !ts.isVariableDeclaration(request.parent.parent)
+    )
+      return undefined;
+    const response = request.parent.parent;
+    const returns = this.program.reachableNodes(body, ts.isReturnStatement);
+    const returned = returns.length === 1 ? returns[0]?.expression : undefined;
+    const token = leaf(returned, ['data', 'token']);
+    const parsed = token && this.program.declaration(token);
+    if (
+      !parsed ||
+      !ts.isVariableDeclaration(parsed) ||
+      !parsed.initializer ||
+      !ts.isCallExpression(parsed.initializer) ||
+      !propertyCall(parsed.initializer, 'safeParse')
+    )
+      return undefined;
+    const [json] = parsed.initializer.arguments;
+    if (!json || !ts.isAwaitExpression(json) || !ts.isCallExpression(json.expression))
+      return undefined;
+    const read = propertyCall(json.expression, 'catch')?.expression ?? json.expression;
+    if (
+      !ts.isCallExpression(read) ||
+      this.program.declaration(propertyCall(read, 'json')?.expression ?? read) !== response
+    )
+      return undefined;
+    const validation = this.program.reachableNodes(body, ts.isIfStatement).find(
+      (guard) =>
+        guard.getStart() > parsed.end &&
+        guard.end < (returned?.getStart() ?? 0) &&
+        this.program.reachableNodes(guard.thenStatement, ts.isThrowStatement).length === 1 &&
+        this.program.reachableNodes(guard.expression, ts.isPrefixUnaryExpression).some((term) => {
+          const successful = leaf(term.operand, ['success']);
+          return (
+            term.operator === ts.SyntaxKind.ExclamationToken &&
+            successful &&
+            this.program.declaration(successful) === parsed
+          );
+        }),
+    );
+    const getterReturns = this.program.reachableNodes(getBody, ts.isReturnStatement);
+    const refresh = trace.at(-2)?.node;
+    const cached = getterReturns.find(
+      ({ expression }) =>
+        expression &&
+        ts.isPropertyAccessExpression(expression) &&
+        expression.expression.kind === ts.SyntaxKind.ThisKeyword &&
+        ts.isPrivateIdentifier(expression.name),
+    )?.expression;
+    if (
+      !validation ||
+      !returned ||
+      !refresh ||
+      !cached ||
+      !ts.isPropertyAccessExpression(cached) ||
+      getterReturns.length !== 2 ||
+      !getterReturns.some(({ expression }) => expression === refresh)
+    )
+      return undefined;
+    const cache = this.program.declaration(cached.name);
+    const owner = cache?.parent;
+    if (
+      !cache ||
+      !ts.isPropertyDeclaration(cache) ||
+      cache.initializer ||
+      !owner ||
+      !ts.isClassDeclaration(owner)
+    )
+      return undefined;
+    const writes = this.program
+      .nodes(owner, ts.isBinaryExpression)
+      .filter(
+        ({ left, operatorToken }) =>
+          operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+          ts.isPropertyAccessExpression(left) &&
+          this.program.declaration(left.name) === cache,
+      );
+    const saved = writes.find(({ right }) => {
+      const origin = leaf(right, ['data', 'token']);
+      return origin && this.program.declaration(origin) === parsed;
+    });
+    if (
+      !saved ||
+      saved.getStart() < validation.end ||
+      writes.some((part) => part !== saved && part.right.getText() !== 'undefined')
+    )
+      return undefined;
+    return [parsed.initializer, validation.expression, saved, returned, cached];
   }
 }

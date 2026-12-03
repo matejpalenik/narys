@@ -1,5 +1,9 @@
 import { createHash } from 'node:crypto';
-import type { InvestigationFollowUp, InvestigationGap } from '../../application/extraction-ports';
+import type {
+  InvestigationFollowUp,
+  InvestigationGap,
+  PreparationRead,
+} from '../../application/extraction-ports';
 
 /** Maximum source paths in one managed request. */
 export const investigationFileLimit = 72;
@@ -13,7 +17,7 @@ interface InvestigationInput {
   /** Pinned project metadata required by an investigation dedicated to one binding. */
   readonly bindingContext?: readonly string[];
   readonly dependencies: ReadonlyMap<string, readonly string[]>;
-  readonly read: (path: string) => Promise<Uint8Array | undefined>;
+  readonly read: (path: string, context: PreparationRead) => Promise<Uint8Array | undefined>;
 }
 
 /** One prepared batch and the first path that has not received a disposition. */
@@ -31,16 +35,21 @@ export class InvestigationPlan {
   constructor(private readonly input: InvestigationInput) {}
 
   /** Repeated context is charged to the current batch without advancing its source cursor. */
-  async prepare(offset: number, signal: AbortSignal): Promise<PreparedInvestigation> {
+  async prepare(
+    offset: number,
+    signal: AbortSignal,
+    windowEnd = offset + investigationFileLimit,
+    skipped: readonly string[] = [],
+  ): Promise<PreparedInvestigation> {
     const files = new Map<string, Uint8Array>();
     const ownedPaths: string[] = [];
     const gaps: InvestigationGap[] = [];
     const fetched = new Map<string, Uint8Array | undefined>();
     let bytes = 0;
-    const read = async (path: string) => {
+    const read = async (path: string, seed: string, kind: PreparationRead['kind']) => {
       signal.throwIfAborted();
       if (!fetched.has(path)) {
-        const content = await this.input.read(path);
+        const content = await this.input.read(path, { path, seed, kind });
         fetched.set(path, content?.includes(0) ? undefined : content);
       }
       return fetched.get(path);
@@ -53,23 +62,27 @@ export class InvestigationPlan {
       bytes += content.length;
       return true;
     };
-    const addContext = async (paths: readonly string[]) => {
+    const addContext = async (paths: readonly string[], seed: string) => {
       for (const path of paths.slice(0, investigationFileLimit)) {
         if (files.size === investigationFileLimit) break;
-        const content = await read(path);
+        const content = await read(path, seed, 'context');
         if (content) add(path, content);
       }
     };
     let nextSourceOffset = offset;
-    for (const path of this.input.paths.slice(offset, offset + investigationFileLimit)) {
-      const content = await read(path);
+    for (const path of this.input.paths.slice(offset, windowEnd)) {
+      if (skipped.includes(path)) {
+        nextSourceOffset++;
+        continue;
+      }
+      const content = await read(path, path, 'primary');
       if (!content || content.length > investigationByteLimit) {
         gaps.push({ path, reason: content ? 'source-file-limit' : 'source-unavailable' });
       } else {
         if (!add(path, content)) break;
-        if (ownedPaths.length === 0) await addContext(this.input.context);
+        if (ownedPaths.length === 0) await addContext(this.input.context, path);
         ownedPaths.push(path);
-        await addContext(this.input.dependencies.get(path) ?? []);
+        await addContext(this.input.dependencies.get(path) ?? [], path);
       }
       nextSourceOffset++;
     }
@@ -89,7 +102,7 @@ export class InvestigationPlan {
       for (const path of binding.paths) {
         signal.throwIfAborted();
         if (!sizes.has(path)) {
-          const value = await this.input.read(path);
+          const value = await read(path, seed, 'context');
           sizes.set(path, value?.includes(0) ? undefined : value?.length);
         }
         const size = sizes.get(path);
@@ -131,7 +144,7 @@ export class InvestigationPlan {
     let bytes = 0;
     for (const path of binding.paths) {
       signal.throwIfAborted();
-      const content = await this.input.read(path);
+      const content = await this.input.read(path, { path, seed: binding.seed, kind: 'follow-up' });
       if (!content || content.includes(0)) {
         gaps.push({ path: binding.seed, reason: 'source-unavailable' });
         break;

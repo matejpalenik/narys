@@ -161,6 +161,16 @@ export function onboardingCoverageReason(
         label: 'Unresolved evidence',
         detail: 'Some proposed findings could not be established from the pinned source.',
       };
+    case 'binding-target-unresolved':
+      return {
+        label: 'Unresolved evidence',
+        detail: 'No target declaration was verified for this call.',
+      };
+    case 'investigation-limitation-unlocalized':
+      return {
+        label: 'Unresolved evidence',
+        detail: 'The investigation reported a limitation without identifying a path.',
+      };
     case null:
     default:
       return undefined;
@@ -228,7 +238,11 @@ export function AnalysisCoverage({
                     <dt>{scope.label === '.' ? 'Repository root' : scope.label}</dt>
                     <dd>
                       <p>
-                        {scope.phase === 'index' ? 'TypeScript indexing' : 'Semantic extraction'}
+                        {scope.phase === 'index'
+                          ? 'TypeScript indexing'
+                          : scope.phase === 'verification'
+                            ? 'Evidence verification'
+                            : 'Semantic extraction'}
                       </p>
                       <Badge variant="outline">
                         {onboardingCoverageReason(scope.reason)?.label ??

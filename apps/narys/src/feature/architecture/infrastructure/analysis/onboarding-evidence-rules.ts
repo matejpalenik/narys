@@ -50,8 +50,9 @@ function requestPath(
 }
 
 function sameRoute(written: string, route: string): boolean {
-  if (!written.startsWith('/') || written.startsWith('//') || /[?#%]/.test(written)) return false;
-  const actual = written.split('/');
+  if (!written.startsWith('/') || written.startsWith('//') || /[?#%\\\s]/.test(written))
+    return false;
+  const actual = new URL(written, 'https://source.invalid').pathname.split('/');
   const expected = route.split('/');
   return (
     actual.length === expected.length &&
@@ -184,9 +185,14 @@ export class OnboardingEvidenceRules {
             )
               continue;
             const [destination, options] = last.node.arguments;
+            const segmentEvidence: ts.Node[] = [];
             const written =
               destination &&
-              requestPath(destination, (call) => this.encodedSegment(call, last.frame));
+              requestPath(destination, (call) => {
+                const segment = this.encodedSegment(call, last.frame, mounted, { body: page });
+                if (segment) segmentEvidence.push(...segment.evidence);
+                return segment?.text;
+              });
             const method =
               options &&
               ts.isObjectLiteralExpression(options) &&
@@ -211,6 +217,10 @@ export class OnboardingEvidenceRules {
                   { role: 'request', ...request },
                   { role: 'application-context', ...this.locator(mounted.tagName) },
                   { role: 'client-boundary', ...this.locator(directive) },
+                  ...segmentEvidence.map((node) => ({
+                    role: 'application-context',
+                    ...this.locator(node),
+                  })),
                   ...wiring.map((node) => ({ role: 'event-binding', ...this.locator(node) })),
                   ...path
                     .slice(0, -1)
@@ -226,7 +236,12 @@ export class OnboardingEvidenceRules {
     return results;
   }
 
-  private encodedSegment(call: ts.CallExpression, frame: SourceFrame): string | undefined {
+  private encodedSegment(
+    call: ts.CallExpression,
+    frame: SourceFrame,
+    mounted: RenderedTag,
+    page: SourceFrame,
+  ): { readonly text: string; readonly evidence: readonly ts.Node[] } | undefined {
     const [input] = call.arguments;
     if (
       !input ||
@@ -236,14 +251,127 @@ export class OnboardingEvidenceRules {
       this.program.checker.getSymbolAtLocation(call.expression)
     )
       return undefined;
-    const { expression } = this.program.argument({ expression: input, frame });
-    if (ts.isStringLiteralLike(expression)) {
-      // Only a known safe segment can take part in literal route comparison.
-      return /^[\w~-]+$/.test(expression.text) ? expression.text : undefined;
-    }
-    // Dynamic string inputs can match a parameterized route, never a fixed route segment.
-    return this.program.checker.getTypeAtLocation(expression).flags & ts.TypeFlags.String
-      ? '[segment]'
+    const expression = this.program.access(
+      this.program.argument({ expression: input, frame }),
+    ).expression;
+    if (ts.isStringLiteralLike(expression))
+      return /^[\w~-]+$/.test(expression.text)
+        ? { text: expression.text, evidence: [] }
+        : undefined;
+    const declaration = this.program.declaration(expression);
+    if (
+      !declaration ||
+      !ts.isBindingElement(declaration) ||
+      declaration.initializer ||
+      declaration.dotDotDotToken ||
+      !ts.isParameter(declaration.parent.parent) ||
+      declaration.parent.parent.parent !== this.program.declaration(mounted.tagName)
+    )
+      return undefined;
+    const name = declaration.propertyName ?? declaration.name;
+    const supplied = ts.isIdentifier(name) && this.attribute(mounted, name.text);
+    if (!supplied || !supplied.initializer) return undefined;
+    if (ts.isStringLiteral(supplied.initializer))
+      return /^[\w~-]+$/.test(supplied.initializer.text)
+        ? { text: supplied.initializer.text, evidence: [supplied] }
+        : undefined;
+    const expressionValue =
+      ts.isJsxExpression(supplied.initializer) && supplied.initializer.expression;
+    const validation = expressionValue && this.configuredSegment(expressionValue, page);
+    return validation ? { text: '[segment]', evidence: [supplied, validation] } : undefined;
+  }
+
+  /** Finds a configured nonempty string behind a mounted client property. */
+  private configuredSegment(expression: ts.Expression, frame: SourceFrame): ts.Node | undefined {
+    const resolved = this.program.access({ expression, frame });
+    const property = resolved.expression;
+    if (!ts.isPropertyAccessExpression(property)) return undefined;
+    const parsed = this.program.access(
+      { expression: property.expression, frame: resolved.frame },
+      0,
+      false,
+    );
+    const call = parsed.expression;
+    if (
+      !ts.isCallExpression(call) ||
+      !parsed.frame ||
+      call.arguments[0]?.getText() !== 'process.env'
+    )
+      return undefined;
+    const parser = this.program.target({ node: call, frame: parsed.frame });
+    const body = parser && !ts.isSourceFile(parser.body) && parser.body.body;
+    if (!body) return undefined;
+    const returned = this.program.reachableNodes(body, ts.isReturnStatement);
+    const value = returned.length === 1 ? returned[0]?.expression : undefined;
+    if (!value || !ts.isPropertyAccessExpression(value) || value.name.text !== 'data')
+      return undefined;
+    const result = this.program.access(
+      { expression: value.expression, frame: parser },
+      0,
+      false,
+    ).expression;
+    if (
+      !ts.isCallExpression(result) ||
+      !ts.isPropertyAccessExpression(result.expression) ||
+      result.expression.name.text !== 'safeParse'
+    )
+      return undefined;
+    const schema = this.program.access(
+      { expression: result.expression.expression, frame: parser },
+      0,
+      false,
+    ).expression;
+    if (!ts.isCallExpression(schema)) return undefined;
+    const method = schema.expression;
+    if (
+      !ts.isPropertyAccessExpression(method) ||
+      !this.program.imported(method.expression, 'zod', 'z')
+    )
+      return undefined;
+    const object =
+      method.name.text === 'preprocess' && schema.arguments[1]
+        ? this.program.access({ expression: schema.arguments[1], frame: parser }, 0, false)
+            .expression
+        : schema;
+    if (
+      !ts.isCallExpression(object) ||
+      !ts.isPropertyAccessExpression(object.expression) ||
+      object.expression.name.text !== 'object' ||
+      !this.program.imported(object.expression.expression, 'zod', 'z')
+    )
+      return undefined;
+    const [shape] = object.arguments;
+    const field =
+      shape &&
+      ts.isObjectLiteralExpression(shape) &&
+      this.program.property(shape, property.name.text);
+    if (!field) return undefined;
+    let rule = field;
+    if (
+      ts.isCallExpression(rule) &&
+      ts.isPropertyAccessExpression(rule.expression) &&
+      rule.expression.name.text === 'optional'
+    )
+      rule = rule.expression.expression;
+    if (
+      !ts.isCallExpression(rule) ||
+      !ts.isPropertyAccessExpression(rule.expression) ||
+      rule.expression.name.text !== 'min' ||
+      rule.arguments[0]?.getText() !== '1'
+    )
+      return undefined;
+    let string = rule.expression.expression;
+    if (
+      ts.isCallExpression(string) &&
+      ts.isPropertyAccessExpression(string.expression) &&
+      string.expression.name.text === 'trim'
+    )
+      string = string.expression.expression;
+    return ts.isCallExpression(string) &&
+      ts.isPropertyAccessExpression(string.expression) &&
+      string.expression.name.text === 'string' &&
+      this.program.imported(string.expression.expression, 'zod', 'z')
+      ? field
       : undefined;
   }
 

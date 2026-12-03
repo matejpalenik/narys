@@ -30,6 +30,8 @@ import {
   type OnboardingLocator,
 } from './onboarding-evidence';
 import { onboardingClaimRules } from './onboarding-claim-rules';
+import { checkedBindingKey } from './cross-project-calls';
+import type { ResolvedBinding } from '../../application/extraction-ports';
 
 function covers(span: CheckedSpan, locator: OnboardingLocator): boolean {
   return (
@@ -199,6 +201,7 @@ export class ExtractionVerifier {
         readonly unexamined: boolean;
         readonly pathCoverage?: readonly ExtractionPathCoverage[];
         readonly crossProjectEvidence?: readonly CrossProjectEvidence[];
+        readonly resolvedBindings?: readonly ResolvedBinding[];
       }
     | undefined
   > {
@@ -463,6 +466,17 @@ export class ExtractionVerifier {
       }
     }
 
+    const resolvedBindings = new Map<string, ResolvedBinding>();
+    const projectScopeId = input.attempt.investigation?.projectScopeId;
+    const bindingKey = (path: string, start: number, written: string) =>
+      checkedBindingKey(
+        input.indexed.run,
+        projectScopeId ?? request.scope.id,
+        input.attempt.assignment?.manifest,
+        path,
+        start,
+        written,
+      );
     for (const edge of result.claims) {
       const from = nodes.get(edge.sourceId);
       const to = nodes.get(edge.targetId);
@@ -620,10 +634,15 @@ export class ExtractionVerifier {
       represented.add(from.id);
       represented.add(to.id);
       represented.add(reference.id);
+      if (projectScopeId) {
+        const key = bindingKey(call.path, binding.invocationStart, written);
+        resolvedBindings.set(key, { key, projectScopeId, path: call.path });
+      }
     }
     const assignment = input.attempt.investigation;
     const paths = assignment?.followUp ? [assignment.followUp.seed] : assignment?.ownedPaths;
     const crossProjectEvidence: CrossProjectEvidence[] = [];
+    const pendingBindings: ExtractionPathCoverage[] = [];
     if (paths && selected.has('backend')) {
       const owned = new Set(paths);
       for (const endpoint of result.nodes) {
@@ -684,14 +703,29 @@ export class ExtractionVerifier {
           );
           const [reference] = matches;
           if (matches.length !== 1 || !reference) continue;
-          crossProjectEvidence.push({ kind: 'invocation', call, reference, written });
+          const invocation = proof.callAt(call, reference, written);
+          if (!invocation) continue;
+          const offset = Buffer.byteLength(
+            invocation.getSourceFile().text.slice(0, invocation.getStart()),
+          );
+          const key = bindingKey(call.path, offset, written);
+          if (!resolvedBindings.has(key)) {
+            crossProjectEvidence.push({ kind: 'invocation', call, reference, written, key });
+            pendingBindings.push({
+              path: call.path,
+              phase: AnalysisPhase.Verification,
+              status: AnalysisScopeStatus.Unresolved,
+              reason: 'binding-target-unresolved',
+              binding: key,
+            });
+          }
           supported.add(edge.id);
           represented.add(from.id);
           represented.add(to.id);
         }
       }
     }
-    const pathCoverage: ExtractionPathCoverage[] = [];
+    const pathCoverage: ExtractionPathCoverage[] = [...pendingBindings];
     if (paths) {
       const gapByPath = new Map<string, Set<string>>();
       const recordGap = (links: readonly z.infer<typeof link>[], reason: string) => {
@@ -735,6 +769,15 @@ export class ExtractionVerifier {
             reason,
           });
       }
+      if (result.limitations.length && pathCoverage.length === 0) {
+        for (const path of paths)
+          pathCoverage.push({
+            path,
+            phase: AnalysisPhase.Verification,
+            status: AnalysisScopeStatus.Unresolved,
+            reason: 'investigation-limitation-unlocalized',
+          });
+      }
     }
     return {
       map: {
@@ -756,6 +799,7 @@ export class ExtractionVerifier {
         !result.coverage.some((item) => item.status === 'examined'),
       complete:
         result.status === 'complete-for-scope' &&
+        pathCoverage.length === 0 &&
         result.unresolved.length === 0 &&
         result.limitations.length === 0 &&
         result.coverage.length > 0 &&
@@ -769,6 +813,7 @@ export class ExtractionVerifier {
         selected.size === new Set(result.coverage.map((item) => item.moduleId)).size,
       ...(paths && { pathCoverage }),
       ...(crossProjectEvidence.length && { crossProjectEvidence }),
+      ...(resolvedBindings.size && { resolvedBindings: [...resolvedBindings.values()] }),
     };
   }
 

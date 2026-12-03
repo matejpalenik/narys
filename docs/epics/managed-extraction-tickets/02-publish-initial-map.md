@@ -1,6 +1,6 @@
 # Publish the first verified map with coverage gaps
 
-**Approved amendment `0247ecce5969`.** This amendment updates existing [issue #12](https://github.com/matejpalenik/narys/issues/12) for [draft PR #16](https://github.com/matejpalenik/narys/pull/16) at reference candidate `a80fdd173a345b29f1b25233e2504add2d971eb9`. Apply baseline `0ce4779a7d9c` and approved configured-onboarding ticket `c355c0addb88` with specification amendments `f0c99c884594` and `df5783e5c175` and program designs `941c66d346c9` and `089176ac1bbc`. [Original baseline](../../approvals/managed-extraction-issue-12-baseline.md) · [Configured-onboarding approvals](../../approvals/managed-extraction-issue-12-configured-onboarding.md) · [Repository map approvals](../../approvals/managed-extraction-issue-12-repository-architecture-map.md)
+**Approved local repair amendment `ded511c2dace`.** Update existing [issue #12](https://github.com/matejpalenik/narys/issues/12) for [draft PR #16](https://github.com/matejpalenik/narys/pull/16) from local head `4f775b2151b693c53a67b2ebdb893acc25ddb760` and product source `93b870174e2b5b8aa7b5300f2255a33a33175f3d`. Apply baseline `0ce4779a7d9c`, prior ticket `0247ecce5969`, and approved repair design `f6933cff3fca`. The previous configured-onboarding and repository map amendments remain applicable. [Baseline](../../approvals/managed-extraction-issue-12-baseline.md) · [Approved ticket snapshot](../../approvals/managed-extraction-issue-12-ticket-ded511c2dace.snapshot) · [Configured-onboarding approvals](../../approvals/managed-extraction-issue-12-configured-onboarding.md) · [Repair design approval](../../approvals/managed-extraction-issue-12-repository-architecture-map.md#repair-program-design-approval)
 
 The readiness record below retains the original #11 evidence. The [original ticket snapshot](../../approvals/managed-extraction-tickets-aa4c3d91a0a7/02-publish-initial-map.md.snapshot) records the earlier wording.
 
@@ -13,6 +13,8 @@ Parent [managed extraction epic](../managed-repository-extraction-cutover.md). B
 For configured onboarding, read the root `narys.toml` and `.narysignore` from the accepted commit. Use their scope for local compiler staging and hosted assignment. Keep the complete pinned tree in Files and disclose policy outcomes in the existing coverage and unavailable states. Queue each eligible project once and resume it under the approved limit of 64 running scopes. This also applies to same-revision automatic recovery. Manual retry remains in #13. Merge processing and production cutover remain in #14. [SPEC-031–035 and CONF-021–023](../../../SPEC.md#7-configured-onboarding-scope-amendment)
 
 Within each eligible project, plan bounded, resumable investigations against the pinned source and approved ontology registry. Compose the admitted findings into one revision-pinned graph. In **Components**, show expandable source-supported components with pinned evidence and coverage that explains each gap by phase and affected paths. [SPEC-036–040 and CONF-024–026](../../../SPEC.md#8-repository-architecture-map-amendment)
+
+For this repair, prove each handoff with checked pinned source and keep unproved bindings visible in coverage. After a deadline, record the affected work and continue healthy investigations. Clear only a gap resolved by checked evidence. Make each composed edge open its verified detail and source from the existing canvas. Reuse the approved source boundaries, ontology registry, and UI. [Repair design](../managed-extraction-issue-12-repair-design-draft.md#call-stack)
 
 ## Acceptance criteria
 
@@ -33,6 +35,8 @@ Within each eligible project, plan bounded, resumable investigations against the
 Apply the original design below with the approved `941c66d346c9` amendment. Use its [file plan](../managed-extraction-issue-12-configured-onboarding-draft.md#files), [types and signatures](../managed-extraction-issue-12-configured-onboarding-draft.md#types-and-signatures), [call stack](../managed-extraction-issue-12-configured-onboarding-draft.md#call-stack), [test assertions](../managed-extraction-issue-12-configured-onboarding-draft.md#test-plan), and [compatibility checks](../managed-extraction-issue-12-configured-onboarding-draft.md#least-confident-decisions) for AC-04 through AC-08. [Exact approved design snapshot](../../approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot)
 
 For AC-09 through AC-11 use the repository map amendment `089176ac1bbc`: [file plan](../managed-extraction-issue-12-repository-architecture-map-draft.md#files), [types and signatures](../managed-extraction-issue-12-repository-architecture-map-draft.md#types-and-signatures), [call stack](../managed-extraction-issue-12-repository-architecture-map-draft.md#call-stack), [test plan](../managed-extraction-issue-12-repository-architecture-map-draft.md#test-plan), and [least confident decisions](../managed-extraction-issue-12-repository-architecture-map-draft.md#least-confident-decisions). Keep one active investigation per project, up to 64 active projects per run, and the 15-minute deadline per investigation. Preserve scoped authorization and verify each binding before admitting it. Expose one sealed, evidence-backed graph through the authorized workspace reads. [Exact approved design snapshot](../../approvals/managed-extraction-issue-12-design-089176ac1bbc.snapshot)
+
+Apply approved repair design `f6933cff3fca` to the affected verification, preparation, coverage, and composition paths. The repair design supplies the [file plan](../managed-extraction-issue-12-repair-design-draft.md#files), [local signatures](../managed-extraction-issue-12-repair-design-draft.md#types-and-signatures), [call stack](../managed-extraction-issue-12-repair-design-draft.md#call-stack), [test assertions](../managed-extraction-issue-12-repair-design-draft.md#test-plan), and [decision limits](../managed-extraction-issue-12-repair-design-draft.md#least-confident-decisions). [Exact approved repair snapshot](../../approvals/managed-extraction-issue-12-design-f6933cff3fca.snapshot)
 
 ### Files
 
@@ -57,6 +61,29 @@ Pin inventory → plan scope → validate selection → reserve and persist sess
 | `checks claim correspondence and preserves unresolved bindings` | Wrong receiver, type-only import, unresolved table, and stale span controls. One valid cross-file proof. CONF-017, CONF-018. |
 | Configured scope fixtures and sealed 66-project manifest | Record local staging, scoped submissions, compiler references, queue checkpoints, and publication as distinct observations. AC-04 through AC-07. [Approved assertions](../managed-extraction-issue-12-configured-onboarding-draft.md#test-plan) |
 
+#### Repair recorder assertions
+
+Run the approved controls through the local worker, service recorder, and isolated SQLite database. For semantic negatives, submit a valid proposal with pinned spans through admission. Check the published graph and coverage separately from discovery hints. [Approved assertions](../managed-extraction-issue-12-repair-design-draft.md#test-plan)
+
+| Recorder case | Observable result | Existing acceptance |
+|---|---|---|
+| Effective request and pinned onboarding handoffs | At `47b43af`, the recorder publishes the five components and pinned handoffs. Separate variants reject the dot-segment and empty-helper routes, same path in another app, wrong database binding, impossible row guard or clock, and substituted token. An independently supported edge remains visible. | AC-11, CONF-026, local regression evidence |
+| Cross-project call context | A direct call and an imported no-op produce one verified edge with both excerpts. Rebound, missing, ambiguous, ignored, unavailable, wrong-pin, and wrong-turn targets stay unresolved. Each hosted assignment keeps its own source. Replay leaves one effect. | AC-05, AC-09–10, CONF-022 and CONF-024–025 |
+| Expired preparation after restart | A read error or tick timeout produces one exact expiry receipt with zero remote work for that receipt. Healthy paths on both sides finish. Repeat for follow-up and prepared work. A stale or interrupted write preserves the prior checkpoint and unfinished work holds publication. | AC-09–10, CONF-024–025 |
+| Current path and binding gaps | An unlocalized limitation exposes its owned seed group. A missing target remains unresolved. A verified follow-up clears only its matching binding and retains the historical receipt and sibling gap. Check active group paths, phase, complete pinned Files and access denial. | AC-09–10, CONF-024–025 |
+| Composed endpoints and evidence | Overlapping compiler contexts retain both occurrences and valid collapsed and expanded endpoints. A shared entity appears once. Inspect both excerpts for each edge and exercise the existing coverage panel, keyboard, focus, and viewport in Storybook and the app. | AC-10–11, CONF-025–026 |
+| One sealed publication | Interrupt coverage reconciliation, page staging, and promotion separately. Verify no premature reads, one publication after replay, and preservation of an existing newer pointer. | AC-10, CONF-025 |
+
+#### Repair property witnesses
+
+Retain the existing witnesses and merge-continuity model. Run each mutation in isolation and require failure at its intended assertion. Restore the candidate and bind passing results and failing witnesses to the repaired source. [Property plan](../managed-extraction-issue-12-repair-design-draft.md#test-plan)
+
+| Property | Failing witness | Existing acceptance |
+|---|---|---|
+| PROP-001 | Restrict a join to its endpoints or remove the exact-pin coverage group guard. Detect the false edge or wrong-pin disclosure. | AC-08, AC-09–11 |
+| PROP-002 | Expire all remaining paths or skip keyed coverage reconciliation. Detect lost healthy work, stale coverage, or premature publication. Interrupt the checkpoint and seal writes to check rollback. | AC-08, AC-09–10 |
+| PROP-003 | Remove the relevant pointer or workspace fence on promotion. The newer-pointer witness detects the incorrect advance. | AC-08, AC-10 |
+
 ### Least confident decisions
 
 Verify session recovery, bounded bundle staging, and independent proof with authorized fixtures before releasing the affected work. Review the rendered partial and unavailable states. [Design evidence gates](../managed-repository-extraction-program-design.md#least-confident-decisions)
@@ -77,7 +104,7 @@ The recorded parent is [#10](https://github.com/matejpalenik/narys/issues/10) an
 
 ## Approval
 
-The product owner approved the repository map specification, program design, and amended ticket. Confirm the isolated candidate database at preflight. Apply the approved compatibility decision to any unfinished legacy run before it can enter the new hosted plan. Existing issue relationships and live acceptance prerequisites apply. [Approval record](../../approvals/managed-extraction-issue-12-repository-architecture-map.md#ticket-approval-and-implementation-authorization) · [Exact approved ticket](../../approvals/managed-extraction-issue-12-ticket-0247ecce5969.snapshot) · [Configured-onboarding approval history](../../approvals/managed-extraction-issue-12-configured-onboarding.md)
+The product owner approved the exact repair ticket and authorized one supervised local attempt. Confirm the isolated candidate database and apply the approved hold to unfinished legacy work at preflight. Hosted onboarding and the product owner's GitHub App revocation check remain open for later acceptance. [Repair approval and budget](../../approvals/managed-extraction-issue-12-repository-architecture-map.md#repair-ticket-approval-and-supervised-authorization)
 
 ## Readiness check
 

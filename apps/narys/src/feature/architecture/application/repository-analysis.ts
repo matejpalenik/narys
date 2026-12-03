@@ -6,6 +6,7 @@ import type {
   ExtractionScope,
   ExtractionStore,
   ManagedExtractionPort,
+  PreparationCheckpoint,
 } from './extraction-ports';
 import {
   AnalysisPhase,
@@ -228,8 +229,7 @@ export class RepositoryExtraction {
           const outcome = await this.advance(lease, scope, input.now, signal);
           const completedChild =
             scope.investigationProgress &&
-            (outcome.attempt?.investigation ||
-              (!outcome.attempt && outcome.reason === 'scope-deadline')) &&
+            (outcome.attempt?.investigation || outcome.expiredPreparation) &&
             outcome.status !== AnalysisScopeStatus.Running &&
             outcome.status !== AnalysisScopeStatus.Queued;
           const updated = completedChild ? this.finishInvestigation(outcome, input.now) : outcome;
@@ -260,10 +260,18 @@ export class RepositoryExtraction {
             ),
           );
         } else {
-          const map = await this.deps.protocol.compose(lease.indexed, [
+          const { map, resolvedBindings } = await this.deps.protocol.compose(lease.indexed, [
             ...lease.scopes,
             ...(this.deps.store.investigationOutcomes?.(lease) ?? []),
           ]);
+          if (resolvedBindings.length > 0) {
+            if (!this.deps.store.reconcileComposedCoverage)
+              throw new Error('Composed coverage storage is unavailable.');
+            if (
+              this.deps.store.reconcileComposedCoverage({ lease, resolvedBindings }) !== 'unchanged'
+            )
+              return { kind: WorkerRunKind.processed };
+          }
           const graph = await this.deps.artifacts.write(
             new TextEncoder().encode(JSON.stringify(map)),
           );
@@ -299,12 +307,14 @@ export class RepositoryExtraction {
   }
 
   private hasLegacyWork(scope: ExtractionScope): boolean {
+    if (scope.reason === 'legacy-plan-requires-restart') return true;
     return (
-      !scope.investigationProgress &&
+      (!scope.investigationProgress ||
+        (this.deps.protocol.requiresSealedPreparation === true &&
+          !scope.investigationProgress.plan)) &&
       (scope.status === AnalysisScopeStatus.Running ||
         scope.status === AnalysisScopeStatus.Queued ||
         (scope.status === AnalysisScopeStatus.Checked && scope.index !== null) ||
-        scope.reason === 'legacy-plan-requires-restart' ||
         scope.attempt !== null ||
         scope.sessionId !== null ||
         scope.turnId !== null ||
@@ -325,18 +335,41 @@ export class RepositoryExtraction {
     if (scope.status === AnalysisScopeStatus.Running && scope.deadline === 0)
       scope = { ...scope, deadline: now + 900_000, retryAt: 0 };
     let staging = scope.staging ?? null;
+    let checkpoint = scope.investigationProgress?.preparation;
     try {
-      const result = await this.advanceAttempt(lease, scope, now, signal, (checkpoint) => {
-        staging = checkpoint;
-      });
+      const result = await this.advanceAttempt(
+        lease,
+        scope,
+        now,
+        signal,
+        (checkpoint) => {
+          staging = checkpoint;
+        },
+        (read) => {
+          if (!this.deps.store.savePreparation?.({ lease, project: scope, checkpoint: read }))
+            throw new Error('Source preparation lease changed.');
+          checkpoint = read;
+        },
+      );
       const waiting = result === scope && staging === (scope.staging ?? null);
       return {
         ...result,
+        ...(result.investigationProgress && {
+          investigationProgress: {
+            ...result.investigationProgress,
+            preparation: result.attempt || result.expiredPreparation ? undefined : checkpoint,
+          },
+        }),
         staging: result.sessionId === scope.sessionId && !result.turnId ? staging : null,
         retryAt: waiting ? now + 2_500 : (result.retryAt ?? now),
         transportFailures: 0,
       };
     } catch (error) {
+      if (scope.investigationProgress && checkpoint)
+        scope = {
+          ...scope,
+          investigationProgress: { ...scope.investigationProgress, preparation: checkpoint },
+        };
       if (!(error instanceof ManagedServiceUnavailable))
         return { ...scope, staging, retryAt: now + 5_000 };
       const failures = (scope.transportFailures ?? 0) + 1;
@@ -357,26 +390,31 @@ export class RepositoryExtraction {
     now: number,
     signal: AbortSignal,
     rememberStaging: NonNullable<Parameters<ManagedExtractionPort['start']>[0]['rememberStaging']>,
+    beforeSourceRead: (checkpoint: PreparationCheckpoint) => void,
   ): Promise<ExtractionScope> {
     const { indexed } = lease;
     const { attempt, sessionId, turnId } = scope;
     if (scope.deadline !== 0 && now >= scope.deadline) {
-      // Resolve the pending assignment locally so expiry accounts for its exact paths.
-      let expired = attempt;
-      if (!attempt && scope.investigationProgress) {
-        try {
-          expired = await this.deps.protocol.prepare(
-            indexed,
-            scope,
-            scope.selectionOutcome?.artifact ?? null,
-            signal,
-          );
-        } catch {
-          signal.throwIfAborted();
-          // The sealed project checkpoint can account for its remaining paths without source reads.
-        }
+      if (attempt) {
+        const assignment = attempt.investigation;
+        const paths = assignment?.followUp ? [assignment.followUp.seed] : assignment?.ownedPaths;
+        return {
+          ...this.failed(scope, 'scope-deadline'),
+          phase: AnalysisPhase.Extraction,
+          ...(paths && {
+            pathCoverage: paths.map((path) => ({
+              path,
+              phase: AnalysisPhase.Extraction,
+              status: AnalysisScopeStatus.Unexamined,
+              reason: 'scope-deadline',
+            })),
+          }),
+        };
       }
-      return this.failed({ ...scope, attempt: expired }, 'scope-deadline');
+      const expiredPreparation = await this.deps.protocol.expirePreparation?.(indexed, scope);
+      if (!expiredPreparation && scope.investigationProgress)
+        return this.failed(scope, 'legacy-plan-requires-restart');
+      return this.failed({ ...scope, expiredPreparation }, 'scope-deadline');
     }
     if (scope.status === AnalysisScopeStatus.Queued) {
       return {
@@ -392,6 +430,7 @@ export class RepositoryExtraction {
         scope,
         scope.selectionOutcome?.artifact ?? null,
         signal,
+        beforeSourceRead,
       );
       if (
         prepared.investigation &&
@@ -443,7 +482,13 @@ export class RepositoryExtraction {
     if (attempt.mode === 'select') {
       if (!(await this.deps.protocol.acceptSelection(candidate, signal)))
         return this.failed(scope, 'selection-rejected');
-      const next = await this.deps.protocol.prepare(indexed, scope, outcome.artifact, signal);
+      const next = await this.deps.protocol.prepare(
+        indexed,
+        scope,
+        outcome.artifact,
+        signal,
+        beforeSourceRead,
+      );
       return {
         ...scope,
         phase: AnalysisPhase.Extraction,
@@ -474,6 +519,7 @@ export class RepositoryExtraction {
       reason: coverage === AnalysisScopeStatus.Unexamined ? 'scope-unexamined' : reason,
       records: result.records,
       ...(result.pathCoverage && { pathCoverage: result.pathCoverage }),
+      ...(result.resolvedBindings && { resolvedBindings: result.resolvedBindings }),
       outcome: { artifact: outcome.artifact, turn },
     };
   }
@@ -487,8 +533,22 @@ export class RepositoryExtraction {
     const previous = scope.investigationProgress;
     if (!previous) throw new Error('Investigation has no project cursor.');
     const firstGap = previous.firstGap ?? scope.reason ?? assignment?.gaps[0]?.reason ?? null;
-    const followUps = assignment?.followUp ? previous.followUps?.slice(1) : assignment?.followUps;
-    const exhausted = assignment?.exhausted ?? true;
+    const expired = scope.expiredPreparation;
+    const followUps =
+      assignment?.followUp || expired?.followUpKey
+        ? previous.followUps?.slice(1)
+        : (assignment?.followUps ?? previous.followUps);
+    const nextOffset =
+      assignment?.nextSourceOffset ??
+      (expired?.readOffset === previous.sourceOffset
+        ? previous.sourceOffset + 1
+        : previous.sourceOffset);
+    const skipped = previous.skippedReads ?? [];
+    const skippedReads = expired && !expired.followUpKey ? [...skipped, expired] : skipped;
+    const retained = skippedReads.filter(({ windowEnd }) => nextOffset < windowEnd);
+    const exhausted =
+      assignment?.exhausted ??
+      (expired !== undefined && nextOffset >= expired.sourceCount && !followUps?.length);
     return {
       id: scope.id,
       label: scope.label,
@@ -497,7 +557,10 @@ export class RepositoryExtraction {
       ...(scope.policyChecked && { policyChecked: scope.policyChecked }),
       investigationProgress: {
         ordinal: previous.ordinal + 1,
-        sourceOffset: assignment?.nextSourceOffset ?? previous.sourceOffset,
+        sourceOffset: nextOffset,
+        ...(previous.plan && { plan: previous.plan }),
+        initialGap: previous.initialGap,
+        ...(retained.length && { skippedReads: retained }),
         firstGap,
         ...(followUps?.length && { followUps }),
       },

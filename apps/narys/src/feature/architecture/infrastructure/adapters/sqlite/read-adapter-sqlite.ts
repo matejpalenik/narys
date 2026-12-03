@@ -339,7 +339,7 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
       })),
       ...investigationGaps.flatMap(({ id, outcome }) => [
         ...(counts.has(id) ? [{ ...outcome, id }] : []),
-        ...(outcome.reason === 'scope-deadline' && !outcome.attempt
+        ...(outcome.reason === 'scope-deadline' && !outcome.attempt && counts.has(`${id}:deadline`)
           ? [
               {
                 id: `${id}:deadline`,
@@ -360,15 +360,15 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
             label: outcome.label,
             reportedReason: true,
           })),
-        ...[...new Set(outcome.attempt?.investigation?.gaps.map(({ reason }) => reason))].map(
-          (reason) => ({
+        ...[...new Set(outcome.attempt?.investigation?.gaps.map(({ reason }) => reason))]
+          .filter((reason) => counts.has(`${id}:${reason}`))
+          .map((reason) => ({
             id: `${id}:${reason}`,
             label: outcome.label,
             phase: AnalysisPhase.Extraction,
             status: AnalysisScopeStatus.Unexamined,
             reason,
-          }),
-        ),
+          })),
       ]),
     ];
     const result: WorkspaceReadResult = {
@@ -398,16 +398,18 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
                         current?.payload.findingCount ?? current?.payload.observations.length ?? 0,
                       ),
                 publicationId: current?.id ?? null,
-                scopes: coverageScopes.map((scope) => ({
-                  id: scope.id,
-                  label: scope.label,
-                  phase: scope.phase,
-                  status: scope.status,
-                  reason: scope.reason,
-                  ...('reportedReason' in scope &&
-                    scope.reportedReason === true && { reportedReason: true }),
-                  ...(counts.has(scope.id) && { pathCount: counts.get(scope.id) }),
-                })),
+                scopes: [...new Map(coverageScopes.map((scope) => [scope.id, scope])).values()].map(
+                  (scope) => ({
+                    id: scope.id,
+                    label: scope.label,
+                    phase: scope.phase,
+                    status: scope.status,
+                    reason: scope.reason,
+                    ...('reportedReason' in scope &&
+                      scope.reportedReason === true && { reportedReason: true }),
+                    ...(counts.has(scope.id) && { pathCount: counts.get(scope.id) }),
+                  }),
+                ),
               },
             }
           : {}),

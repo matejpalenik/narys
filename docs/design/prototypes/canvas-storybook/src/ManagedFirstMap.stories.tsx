@@ -6,6 +6,7 @@ import {
   expandableFirstMapFixture,
   firstMapFixture,
   firstMapReportedGap,
+  firstMapVerificationGap,
 } from '../../../../../apps/narys/tests/fixtures/first-map';
 
 import '../../../../../apps/narys/src/feature/architecture/ui/architecture-design.css';
@@ -56,6 +57,7 @@ function FirstMapState({
                 ...firstMapReportedGap,
                 reportedReason: true,
               },
+              { ...firstMapVerificationGap, reportedReason: true },
             ]
           : selected.scopes,
     },
@@ -120,6 +122,9 @@ export const PartialCoverage: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: 'Partial coverage' }));
     await expect(canvas.getByText(firstMapReportedGap.reason)).toBeVisible();
+    const verification = canvas.getByText(firstMapVerificationGap.reason);
+    await expect(verification).toBeVisible();
+    await expect(verification.closest('dd')).toHaveTextContent('Evidence verification');
   },
 };
 export const Unavailable: Story = { args: { available: false } };

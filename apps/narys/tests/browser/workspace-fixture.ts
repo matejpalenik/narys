@@ -3,6 +3,7 @@ import {
   expandableFirstMapFixture,
   firstMapFixture,
   firstMapReportedGap,
+  firstMapVerificationGap,
 } from '../fixtures/first-map';
 import { GitTreePath } from '../../src/feature/architecture/domain/git-tree-path';
 import { SqliteWorkspaceRoles } from '../../src/feature/architecture/infrastructure/stores/workspace-role-store-sqlite';
@@ -196,22 +197,25 @@ export class WorkspaceFixture {
       if (!store.publish(lease, scopes, map, graph, coverage))
         throw new Error('Failed to publish the first-map fixture.');
       if (available && !expandable && failed) {
-        const { id, label, phase, status, reason, path } = firstMapReportedGap;
         const runId = lease.indexed.run.runId;
-        database.db
-          .insert(repositoryExtractionInvestigation)
-          .values({
-            id,
-            runId,
-            projectScopeId: 'checked-scope',
-            ordinal: 0,
-            outcome: { ...failed, label, pathCoverage: [{ phase, status, reason, path }] },
-          })
-          .run();
-        database.db
-          .insert(repositoryCoverageEntry)
-          .values({ runId, groupId: `${id}:coverage:0`, path: GitTreePath.fromText(path) })
-          .run();
+        [firstMapReportedGap, firstMapVerificationGap].forEach(
+          ({ id, label, phase, status, reason, path }, ordinal) => {
+            database.db
+              .insert(repositoryExtractionInvestigation)
+              .values({
+                id,
+                runId,
+                projectScopeId: 'checked-scope',
+                ordinal,
+                outcome: { ...failed, label, pathCoverage: [{ phase, status, reason, path }] },
+              })
+              .run();
+            database.db
+              .insert(repositoryCoverageEntry)
+              .values({ runId, groupId: `${id}:coverage:0`, path: GitTreePath.fromText(path) })
+              .run();
+          },
+        );
       }
     } finally {
       database.close();

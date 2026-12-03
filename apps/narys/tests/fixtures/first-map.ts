@@ -13,6 +13,14 @@ export const firstMapReportedGap = {
   reason: 'The extraction tool-call budget expired before examining this file.',
 } as const;
 
+export const firstMapVerificationGap = {
+  ...firstMapReportedGap,
+  id: 'checked-binding',
+  phase: AnalysisPhase.Verification,
+  status: AnalysisScopeStatus.Unresolved,
+  reason: 'No target declaration was verified for this call.',
+} as const;
+
 export function firstMapFixture(input: {
   workspaceId: string;
   repositoryId: string;

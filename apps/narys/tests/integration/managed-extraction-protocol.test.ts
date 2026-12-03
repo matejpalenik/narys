@@ -2,7 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { IndexedRevision } from '../../src/feature/architecture/application/repository-analysis';
 import { GitTreePath } from '../../src/feature/architecture/domain/git-tree-path';
 import { AnalysisScopeStatus } from '../../src/feature/architecture/domain/repository-analysis';
@@ -38,7 +38,10 @@ it('admits only a concrete cross-project binding of the selected ontology at the
   const excluded = 'packages/jobs/src/queue.test.ts';
   const unrelated = 'packages/jobs/src/unrelated.ts';
   const disjoint = 'packages/web/internal/secret-fixture.ts';
+  const ignored = 'packages/web/src/generated.ts';
   const content = new Map([
+    ['.narysignore', `/${ignored}\n`],
+    [ignored, 'export const generated = true;'],
     ['packages/web/package.json', '{"dependencies":{"next":"16.4.6"}}'],
     [route, 'export function GET(){ return new Response(); }'],
     [
@@ -79,16 +82,17 @@ it('admits only a concrete cross-project binding of the selected ontology at the
   const artifacts = new LocalExtractionArtifacts(temp);
   const write = (value: unknown) => artifacts.write(Buffer.from(JSON.stringify(value)));
   const inventory = await write(tracked);
+  const readPinned = vi.fn(({ path }: { readonly path: { readonly value: string } }) => {
+    const text = content.get(path.value);
+    return Promise.resolve(text === undefined ? undefined : Buffer.from(text));
+  });
   try {
     const bundle = await ExtractionBundle.load(root, {
       artifacts,
       source: {
         inventory: () => Promise.resolve(inventory),
         readInventory: () => Promise.resolve(tracked),
-        readFile: ({ path }) => {
-          const text = content.get(path.value);
-          return Promise.resolve(text === undefined ? undefined : Buffer.from(text));
-        },
+        readFile: readPinned,
       },
     });
     const verify = new ExtractionVerifier(bundle, artifacts);
@@ -110,6 +114,13 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     const unfiltered = Buffer.from('SCIP with EXCLUDED_INDEX_DOCUMENT and source documentation');
     const rawIndex = await artifacts.write(unfiltered);
     const scopes = [
+      {
+        id: 'excluded:storybook',
+        project: 'storybook',
+        status: 'unexamined',
+        reason: 'excluded-by-narysignore',
+        index: null,
+      },
       ...Array.from({ length: 64 }, (_, position) => ({
         id: `unsupported:${position}`,
         project: `unsupported-${position}`,
@@ -122,7 +133,7 @@ it('admits only a concrete cross-project binding of the selected ontology at the
           [
             'packages/web',
             'packages/web/tsconfig.json',
-            [caller, route],
+            [caller, route, ignored],
             [{ from: caller, to: declaration, specifier }],
           ],
           [
@@ -158,6 +169,10 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     };
     const plan = await bundle.plan(indexed, signal);
     expect(plan.filter(({ status }) => status === AnalysisScopeStatus.Queued)).toHaveLength(3);
+    expect(plan.find(({ label }) => label === 'storybook')).toMatchObject({
+      status: AnalysisScopeStatus.Unexamined,
+      reason: 'excluded-by-narysignore',
+    });
     const scope = plan.find((candidate) => candidate.label === 'packages/web');
     const internal = plan.find(
       (candidate) => candidate.label === 'packages/web/tsconfig.internal.json',
@@ -180,7 +195,10 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     expect(selectRequest.scope.allowedPaths).not.toContain(excluded);
     expect(selectRequest.scope.allowedPaths).not.toContain(disjoint);
     expect(selectRequest.scope.allowedPaths).not.toContain('packages/web/tsconfig.internal.json');
+    expect(selectRequest.scope.allowedPaths).not.toContain(ignored);
+    readPinned.mockClear();
     const staged = await bundle.stage(selectionAttempt, signal);
+    expect(readPinned).not.toHaveBeenCalled();
     expect(staged.has('/workspace/inputs/project.scip')).toBe(false);
     expect(
       [...staged.values()].some((bytes) => Buffer.from(bytes).includes('EXCLUDED_INDEX_DOCUMENT')),

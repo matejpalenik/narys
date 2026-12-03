@@ -36,6 +36,7 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "drizzle-orm": "0.45.4",
+    "ignore": "7.0.17",
     "lucide-react": "1.83.0",
     "next": "16.4.6",
     "nuqs": "2.10.3",

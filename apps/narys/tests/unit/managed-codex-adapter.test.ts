@@ -5,6 +5,7 @@ import { GitHubAppInstallationToken } from '../../src/feature/architecture/infra
 import { ManagedCodexAdapter } from '../../src/feature/architecture/infrastructure/inference/managed-codex-adapter';
 import {
   ManagedServiceUnavailable,
+  type ManagedStagingCheckpoint,
   type TaskAttempt,
 } from '../../src/feature/architecture/application/extraction-ports';
 
@@ -266,6 +267,8 @@ it.each([
 );
 
 it('honors the longest retry delay in a concurrent upload batch', async () => {
+  const confirmed = '/workspace/inputs/registry/confirmed';
+  const checkpoints: ManagedStagingCheckpoint[] = [];
   const sdk = new OpenAI({
     apiKey: 'fixture',
     maxRetries: 0,
@@ -281,6 +284,7 @@ it('honors the longest retry delay in a concurrent upload batch', async () => {
       if (path.endsWith('/turns')) return Response.json({ data: [], has_more: false });
       if (path.endsWith('/files')) {
         const file = (await request.json()) as { readonly path: string };
+        if (file.path === confirmed) return Response.json({ path: confirmed, size_bytes: 1 });
         return file.path.endsWith('/first')
           ? Response.json({ error: { code: 'transient' } }, { status: 503 })
           : Response.json(
@@ -303,13 +307,90 @@ it('honors the longest retry delay in a concurrent upload batch', async () => {
           new Map([
             ['/workspace/inputs/registry/first', Buffer.from('Trusted instructions')],
             ['/workspace/inputs/registry/second', Buffer.from('Trusted schema')],
+            [confirmed, Buffer.from('x')],
           ]),
         ),
       authorizeSource: () => Promise.reject(new Error('Unexpected source upload')),
       write: () => Promise.reject(new Error('Unexpected artifact write')),
     },
   );
-  await expect(adapter.start({ attempt, sessionId: 'session-a', signal })).rejects.toMatchObject({
+  await expect(
+    adapter.start({
+      attempt,
+      sessionId: 'session-a',
+      signal,
+      rememberStaging: (value) => checkpoints.push(value),
+    }),
+  ).rejects.toMatchObject({
     retryDelayMs: 60_000,
   });
+  expect(checkpoints).toEqual([{ environmentId: 'env-a', uploadedPaths: [confirmed] }]);
+});
+
+it('resumes 143 staged inputs across worker calls and starts one turn after every file is confirmed', async () => {
+  const uploaded = new Set<string>();
+  let submissions = 0;
+  let staging: ManagedStagingCheckpoint | null = null;
+  const sdk = new OpenAI({
+    apiKey: 'fixture',
+    maxRetries: 0,
+    fetch: async (target, options) => {
+      const request = new Request(target, options);
+      const path = new URL(request.url).pathname;
+      if (path.endsWith('/session-a'))
+        return Response.json({
+          environment: { id: 'env-a', type: 'openai_hosted', network: { access: 'disabled' } },
+          spend_control: { limit: 25 },
+          metadata: { narys_extraction_attempt: 'attempt-a' },
+        });
+      if (path.endsWith('/turns'))
+        return Response.json({
+          data: submissions ? [{ id: 'turn-a', session_id: 'session-a', subagent_id: null }] : [],
+          has_more: false,
+        });
+      if (path.endsWith('/files')) {
+        const file = (await request.json()) as { readonly path: string };
+        expect(uploaded.has(file.path)).toBe(false);
+        uploaded.add(file.path);
+        return Response.json({ path: file.path, size_bytes: 1 });
+      }
+      if (path.endsWith('/events')) {
+        expect(uploaded.size).toBe(143);
+        expect(request.headers.get('idempotency-key')).toBe(attempt.submissionKey);
+        submissions++;
+        return Response.json({});
+      }
+      throw new Error('Unexpected request');
+    },
+  });
+  const files = new Map(
+    Array.from({ length: 143 }, (_, index) => [
+      `/workspace/inputs/${index < 66 ? 'registry' : 'source'}/file-${index}`,
+      Buffer.from('x'),
+    ]),
+  );
+  for (let tick = 0; tick < 8; tick++) {
+    const adapter = new ManagedCodexAdapter(
+      sdk,
+      { model: 'gpt-6-luna', spendLimitCents: 25 },
+      {
+        bundle: () => Promise.resolve(files),
+        authorizeSource: () => Promise.resolve(),
+        write: () => Promise.reject(new Error('Unexpected artifact write')),
+      },
+    );
+    const before = uploaded.size;
+    await adapter.start({
+      attempt,
+      sessionId: 'session-a',
+      signal,
+      staging,
+      rememberStaging: (checkpoint) => {
+        staging = checkpoint;
+      },
+    });
+    expect(uploaded.size - before).toBeLessThanOrEqual(24);
+  }
+  expect(uploaded.size).toBe(143);
+  expect(submissions).toBe(1);
 });

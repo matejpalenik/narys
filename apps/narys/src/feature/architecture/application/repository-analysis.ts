@@ -199,7 +199,15 @@ export class RepositoryExtraction {
         if (scope) {
           const updated = await this.advance(lease, scope, input.now, signal);
           const next = [...lease.scopes.filter((item) => item.id !== scope.id), updated];
-          this.deps.store.save(lease, next, updated === scope ? input.now + 2_500 : input.now);
+          const nextDue = pending
+            .filter((item) => item !== scope)
+            .reduce(
+              (earliest, item) => Math.min(earliest, item.retryAt ?? input.now),
+              updated.status === AnalysisScopeStatus.Running
+                ? (updated.retryAt ?? input.now)
+                : input.now,
+            );
+          this.deps.store.save(lease, next, nextDue);
         } else if (pending.length > 0) {
           this.deps.store.save(
             lease,
@@ -223,6 +231,7 @@ export class RepositoryExtraction {
       if (input.signal.aborted) input.signal.throwIfAborted();
       if (lease.scopes === null) throw error;
     }
+    input.signal.throwIfAborted();
     return { kind: WorkerRunKind.processed };
   }
 
@@ -232,15 +241,28 @@ export class RepositoryExtraction {
     now: number,
     signal: AbortSignal,
   ): Promise<ExtractionScope> {
+    if (scope.status === AnalysisScopeStatus.Running && scope.deadline === 0)
+      scope = { ...scope, deadline: now + 900_000, retryAt: 0 };
+    let staging = scope.staging ?? null;
     try {
-      const result = await this.advanceAttempt(lease, scope, now, signal);
-      return result.transportFailures ? { ...result, transportFailures: 0 } : result;
+      const result = await this.advanceAttempt(lease, scope, now, signal, (checkpoint) => {
+        staging = checkpoint;
+      });
+      const waiting = result === scope && staging === (scope.staging ?? null);
+      return {
+        ...result,
+        staging: result.sessionId === scope.sessionId && !result.turnId ? staging : null,
+        retryAt: waiting ? now + 2_500 : (result.retryAt ?? now),
+        transportFailures: 0,
+      };
     } catch (error) {
-      if (!(error instanceof ManagedServiceUnavailable)) throw error;
+      if (!(error instanceof ManagedServiceUnavailable))
+        return { ...scope, staging, retryAt: now + 5_000 };
       const failures = (scope.transportFailures ?? 0) + 1;
       const backoff = Math.min(300_000, 5_000 * 2 ** Math.min(failures - 1, 6));
       return {
         ...scope,
+        staging,
         deadline: 0,
         transportFailures: failures,
         retryAt: now + Math.max(backoff, error.retryDelayMs),
@@ -253,6 +275,7 @@ export class RepositoryExtraction {
     scope: ExtractionScope,
     now: number,
     signal: AbortSignal,
+    rememberStaging: NonNullable<Parameters<ManagedExtractionPort['start']>[0]['rememberStaging']>,
   ): Promise<ExtractionScope> {
     const { indexed } = lease;
     const { attempt, sessionId, turnId } = scope;
@@ -265,7 +288,6 @@ export class RepositoryExtraction {
         deadline: now + 900_000,
       };
     }
-    if (scope.deadline === 0) scope = { ...scope, deadline: now + 900_000, retryAt: 0 };
     if (!attempt)
       return {
         ...scope,
@@ -278,7 +300,13 @@ export class RepositoryExtraction {
       };
     if (!sessionId) return { ...scope, sessionId: await this.deps.remote.reserve(attempt, signal) };
     if (!turnId) {
-      const turn = await this.deps.remote.start({ attempt, sessionId, signal });
+      const turn = await this.deps.remote.start({
+        attempt,
+        sessionId,
+        signal,
+        staging: scope.staging ?? null,
+        rememberStaging,
+      });
       if (turn && turn.sessionId !== sessionId) return this.failed(scope, 'turn-mismatch');
       return turn ? { ...scope, turnId: turn.turnId } : scope;
     }

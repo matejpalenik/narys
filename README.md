@@ -395,6 +395,16 @@ npm install --ignore-scripts --save-exact @sourcegraph/scip-typescript@0.4.0 typ
 
 The worker stages tracked source and configuration without installing target dependencies or executing repository scripts. Index coverage distinguishes unresolved build context, unsupported languages, unexamined scopes, and failed attempts. **Files** stays available at the accepted revision if TypeScript indexing needs to retry. The worker stores source inventories, project indexes, and the index manifest in a private `repository-artifacts` directory alongside the SQLite file.
 
+#### Configure analysis scope
+
+Commit a `.narysignore` file at the repository root to exclude paths from analysis. Use `.gitignore` pattern syntax. For example, Narys excludes its Storybook design catalog with this rule:
+
+```gitignore
+/docs/design/prototypes/canvas-storybook/
+```
+
+The worker reads `.narysignore` from the exact revision it analyzes. Matching paths are excluded from TypeScript indexing and semantic extraction. Index coverage shows **Excluded by .narysignore**. **Files** still lists the complete tracked tree at that revision, and workspace permissions still govern access to it. [Pinned Files and coverage contract](SPEC.md#6-managed-extraction-amendment)
+
 ### Explore the design prototype
 
 Prototype prerequisites:

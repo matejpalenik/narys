@@ -38,6 +38,7 @@ coverage:
     - RepositoryExtraction.runDueWork
     - RepositoryExtraction.hasLegacyWork
     - SqliteExtractionStore.stageProjection
+    - SqliteExtractionStore.reconcileComposedCoverage
     - SqliteExtractionStore.workspaceBinding
   protected_state:
     - last supported map revision
@@ -60,9 +61,11 @@ coverage:
     - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
     - docs/approvals/managed-extraction-issue-12-design-089176ac1bbc.snapshot
     - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-f6933cff3fca.snapshot
     - docs/approvals/managed-extraction-issue-12-repository-architecture-map.md
     - docs/approvals/managed-extraction-issue-12-ticket-0247ecce5969.snapshot
     - docs/approvals/managed-extraction-issue-12-ticket-c355c0addb88.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-ded511c2dace.snapshot
     - docs/approvals/spec-configured-onboarding-f0c99c884594.snapshot
     - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
     - docs/approvals/spec-repository-architecture-map-df5783e5c175.snapshot
@@ -90,7 +93,8 @@ bounds:
     One unfinished legacy first-map checkpoint, one sealed stage reopened before promotion and one
     replay after promotion. The merge model retains three revisions, two intervals and five events.
   - A terminal source-preparation failure permits one initial partial publication after recovery.
+  - Reconciliation and staged promotion retain the unpublished workspace fence and the newer-pointer control.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 93b870174e2b5b8aa7b5300f2255a33a33175f3d
-covered_inputs_digest: 769290801a6948bce64bd1b00cfcfdc583fd4c98bb71992b3cf5d7643fc84c77
+last_synchronized: 4bafced815616f1dfde6c40de46f3aeeeb39e6dc
+covered_inputs_digest: 137d56db32253a5bedba048273dd71527188173d02f17ab31a24f79fdda832e0
 status: synchronized

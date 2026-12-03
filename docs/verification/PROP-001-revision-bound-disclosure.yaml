@@ -14,8 +14,8 @@ command: >-
   tests/integration/managed-extraction-protocol.test.ts tests/integration/legacy-extraction-upgrade.test.ts
   tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 93b870174e2b5b8aa7b5300f2255a33a33175f3d
-covered_inputs_digest: 9711fba02f436d3f472faf7f9625389d72ca45f7c989fe8160d74c4e8ae29c34
+last_synchronized: 4bafced815616f1dfde6c40de46f3aeeeb39e6dc
+covered_inputs_digest: b09ff8b010ee017a8808d1fce5d3873fda5730431edbe22ecb0a209e1b20b24b
 status: synchronized
 id: PROP-001
 property: >-
@@ -62,6 +62,7 @@ coverage:
     - ExtractionVerifier.verifyFragment
     - ExtractionBundle.joinCrossProjectCalls
     - crossProjectCallMap
+    - SqliteExtractionStore.reconcileComposedCoverage
   protected_state:
     - private source excerpts for starting maps and both comparison sides
     - session and current workspace access
@@ -101,9 +102,11 @@ coverage:
     - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
     - docs/approvals/managed-extraction-issue-12-design-089176ac1bbc.snapshot
     - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-f6933cff3fca.snapshot
     - docs/approvals/managed-extraction-issue-12-repository-architecture-map.md
     - docs/approvals/managed-extraction-issue-12-ticket-0247ecce5969.snapshot
     - docs/approvals/managed-extraction-issue-12-ticket-c355c0addb88.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-ded511c2dace.snapshot
     - docs/approvals/spec-configured-onboarding-f0c99c884594.snapshot
     - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
     - docs/approvals/spec-repository-architecture-map-df5783e5c175.snapshot
@@ -154,3 +157,7 @@ bounds:
     endpoint pin and absent declaration. Preserve one checked edge with both excerpts on replay.
   - >-
     A pinned coverage group with a reported extraction reason and one authorized tracked member.
+  - >-
+    Browser requests with two independently cited invocations, a dot segment, and an empty return
+    from a helper. Cross-project controls include a rebound method, a no-op initializer, and two
+    overlapping compiler configurations. An unpaired call retains a pinned coverage gap.

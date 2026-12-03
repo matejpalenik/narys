@@ -598,7 +598,7 @@ it.each([
               })
             : undefined;
           try {
-            await advance();
+            for (let tick = 0; tick < (tickTimeout ? 25 : 1); tick++) await advance();
           } finally {
             timeout?.mockRestore();
           }

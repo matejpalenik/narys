@@ -12,7 +12,11 @@ import {
   CardHeader,
   CardTitle,
 } from '../../../ui/primitives/card';
-import { AnalysisCoverage, onboardingCoverageReason } from './analysis-coverage';
+import {
+  AnalysisCoverage,
+  onboardingCoverageReason,
+  type ReadCoveragePaths,
+} from './analysis-coverage';
 import type { RepositoryAnalysisView } from '../view-contract';
 import { CodeMap, type ReadRepositoryFiles } from './code-map';
 import { WorkspaceProjectBar } from './workspace-project-bar';
@@ -27,6 +31,7 @@ export interface RepositoryOnboardingProps {
   readonly message?: string | undefined;
   readonly sessionAction?: ReactNode;
   readonly readFiles: ReadRepositoryFiles;
+  readonly readCoverage?: ReadCoveragePaths | undefined;
   readonly components?: ReactNode;
   readonly map?: ReactNode;
 }
@@ -41,6 +46,7 @@ export function RepositoryOnboarding({
   message,
   sessionAction,
   readFiles,
+  readCoverage,
   components,
   map,
 }: RepositoryOnboardingProps) {
@@ -133,7 +139,7 @@ export function RepositoryOnboarding({
                 >
                   <ArrowLeft size={15} aria-hidden="true" /> Workspaces
                 </Button>
-                <AnalysisCoverage analysis={analysis} />
+                <AnalysisCoverage analysis={analysis} readCoverage={readCoverage} />
                 <Button asChild variant="outline" size="sm" className="repository-pinned-source">
                   <a
                     href={`${analysis.sourceUrl}/tree/${analysis.commit}`}

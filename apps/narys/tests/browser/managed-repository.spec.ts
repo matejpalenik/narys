@@ -215,6 +215,35 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await coverage.press('Escape');
   await expect(coverage).toBeFocused();
 
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await action('/extract/expandable');
+  const expand = page.getByRole('button', { name: 'Expand Workspace application' });
+  await expect(expand).toBeVisible();
+  const viewport = page.locator('.react-flow__viewport');
+  const initialViewport = await viewport.getAttribute('style');
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(viewport).not.toHaveAttribute('style', initialViewport ?? '');
+  const zoomedViewport = await viewport.getAttribute('style');
+  await expand.click();
+  await expect(page.getByRole('button', { name: 'Inspect Dispatch due work' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /inspect calls from dispatch due work/i }),
+  ).toBeVisible();
+  await expect(viewport).toHaveAttribute('style', zoomedViewport ?? '');
+  const sidebar = page.getByRole('button', { name: 'Workspace application', exact: true });
+  await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
+  await sidebar.press('Enter');
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Inspect Dispatch due work' })).toHaveCount(0);
+  await expect(viewport).toHaveAttribute('style', zoomedViewport ?? '');
+  await page.getByRole('button', { name: /inspect calls from workspace application/i }).click();
+  await page.getByRole('button', { name: /inspect source at/i }).click();
+  await expect(page.getByText('return worker.runDueWork();', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('runDueWork() { return this.jobs.claim(); }', { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('expandable-map-evidence.png') });
+
   await action('/extract/unavailable');
   await expect(page.getByRole('heading', { name: 'Architecture map unavailable' })).toBeVisible();
   const failureDetails = page.getByRole('button', { name: 'View failure details' });

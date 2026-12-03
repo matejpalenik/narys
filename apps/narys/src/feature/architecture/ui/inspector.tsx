@@ -98,10 +98,21 @@ export function ArchitectureInspector({
                   kind: 'available',
                   excerpts: claim.targetEvidence
                     ? [
-                        sourceExcerpt(evidence, 'Invocation'),
-                        sourceExcerpt(claim.targetEvidence, 'Target declaration'),
+                        sourceExcerpt(evidence, evidence.role ?? 'Invocation'),
+                        sourceExcerpt(
+                          claim.targetEvidence,
+                          claim.targetEvidence.role ?? 'Target declaration',
+                        ),
+                        ...(claim.additionalEvidence ?? []).map((span) =>
+                          sourceExcerpt(span, span.role?.replaceAll('-', ' ')),
+                        ),
                       ]
-                    : [sourceExcerpt(evidence)],
+                    : [
+                        sourceExcerpt(evidence),
+                        ...(claim.additionalEvidence ?? []).map((span) =>
+                          sourceExcerpt(span, span.role?.replaceAll('-', ' ')),
+                        ),
+                      ],
                 }}
               />
             )}

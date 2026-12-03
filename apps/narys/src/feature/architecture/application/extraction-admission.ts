@@ -10,11 +10,15 @@ import type {
 } from './extraction-ports';
 import type { ArtifactDigest, IndexedRevision } from './repository-analysis';
 import type { StartingMap } from '../domain/observations';
-import { AnalysisScopeStatus } from '../domain/repository-analysis';
+import { AnalysisPhase, AnalysisScopeStatus } from '../domain/repository-analysis';
 
 /** The trusted bundle can validate published transport schemas without attaching provider types. */
 export interface ExtractionAdmissionInputs {
-  plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]>;
+  plan(
+    indexed: IndexedRevision,
+    signal: AbortSignal,
+    investigations?: boolean,
+  ): Promise<readonly ExtractionScope[]>;
   reconcilePlan?: NonNullable<ExtractionProtocol['reconcilePlan']>;
   prepare(
     indexed: IndexedRevision,
@@ -35,6 +39,8 @@ export const admittedFragmentSchema = z.custom<StartingMap>(
 
 /** Coordinates independent checking and composes only checked fragment records. */
 export class ExtractionAdmission implements ExtractionProtocol {
+  readonly requiresInvestigationPlan = true;
+
   constructor(
     private readonly deps: {
       readonly inputs: ExtractionAdmissionInputs;
@@ -58,8 +64,18 @@ export class ExtractionAdmission implements ExtractionProtocol {
   ) {}
 
   /** Plans work from the sealed index and makes missing project scopes explicit. */
-  plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]> {
-    return this.deps.inputs.plan(indexed, signal);
+  async plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]> {
+    const scopes = await this.deps.inputs.plan(indexed, signal, true);
+    return scopes.map((scope) =>
+      scope.status === AnalysisScopeStatus.Queued
+        ? {
+            ...scope,
+            reason: null,
+            phase: AnalysisPhase.Selection,
+            investigationProgress: { ordinal: 0, sourceOffset: 0, firstGap: scope.reason },
+          }
+        : scope,
+    );
   }
 
   /** Rechecks work saved before the worker recorded pinned scope policy. */
@@ -130,21 +146,41 @@ export class ExtractionAdmission implements ExtractionProtocol {
     const scopeLabels = new Map<string, ExtractionCoverage>(
       scopes.map((scope) => [scope.id, scope]),
     );
+    const graphScopes = unique(maps.flatMap((map) => map.scopes)).map((scope) => ({
+      ...scope,
+      label: scopeLabels.get(scope.id)?.label ?? scope.label,
+    }));
+    const observations = unique(maps.flatMap((map) => map.observations));
+    const graphElements = unique(maps.flatMap((map) => map.elements));
+    const openedScopes = new Set(graphElements.map((item) => item.expandableScopeId));
+    const projectNodes = graphScopes.flatMap((scope) => {
+      const finding = observations.find((item) => item.scopeId === scope.id);
+      return finding && scope.parentId === 'root' && !openedScopes.has(scope.id)
+        ? [
+            {
+              id: `group-${scope.id}`,
+              scopeId: 'root',
+              name: scope.label,
+              expandableScopeId: scope.id,
+              responsibility: 'Verified findings in this project.',
+              evidenceClaimId: finding.id,
+            },
+          ]
+        : [];
+    });
     return {
       workspaceId: run.workspaceId,
       repositoryId: run.source.sourceCodeRepository.id,
       commit: run.source.commit,
       path: '.',
-      scopes: [
-        { id: 'root', label: 'Repository', parentId: null },
-        ...unique(maps.flatMap((map) => map.scopes)).map((scope) => ({
-          ...scope,
-          label: scopeLabels.get(scope.id)?.label ?? scope.label,
-        })),
+      ...(scopes.some((scope) => scope.investigationProgress) && { projectionRoot: 'root' }),
+      scopes: [{ id: 'root', label: 'Repository', parentId: null }, ...graphScopes],
+      elements: [
+        ...(scopes.some((scope) => scope.investigationProgress) ? projectNodes : []),
+        ...graphElements,
       ],
-      elements: unique(maps.flatMap((map) => map.elements)),
       relationships: unique(maps.flatMap((map) => map.relationships)),
-      observations: unique(maps.flatMap((map) => map.observations)),
+      observations,
     };
   }
 }

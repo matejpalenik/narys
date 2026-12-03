@@ -1,10 +1,11 @@
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { LocalExtractionArtifacts } from './local-extraction-artifacts';
+import { OnboardingDiscovery } from './onboarding-discovery';
 import {
   RepositoryAnalysisPolicy,
   RepositoryAnalysisPolicyKind,
@@ -57,6 +58,7 @@ interface ProjectResult {
   /** Repository paths selected by the compiler, including imports. Null means selection is unknown. */
   readonly selectedPaths: readonly string[] | null;
   readonly rootPaths: readonly string[] | null;
+  readonly onboardingPaths?: readonly string[];
   readonly imports: readonly z.infer<typeof compilerImport>[];
 }
 
@@ -378,9 +380,16 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         .filter(({ reason }) => reason === 'excluded-by-narysignore')
         .map(({ project }) => project),
     );
-    const compilerEntries = trackedSources.filter(({ path }) => {
+    const excludedPaths = new Map<string, string[]>();
+    const compilerEntries = trackedSources.filter(({ path, tracked }) => {
       if (!ignores(path)) return true;
-      if (inScope(path)) excludedScopes.add(owningScope(path, declaredRoots));
+      const group =
+        [...excludedScopes].find((scope) => path.startsWith(`${scope}/`)) ??
+        owningScope(path, declaredRoots);
+      if (inScope(path)) excludedScopes.add(group);
+      const paths = excludedPaths.get(group) ?? [];
+      paths.push(tracked.path);
+      excludedPaths.set(group, paths);
       return false;
     });
     const sourceEntries = compilerEntries.filter(({ path }) => inScope(path));
@@ -419,6 +428,13 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         index: null,
       });
     }
+    for (const [position, outcome] of coverage.entries()) {
+      if (outcome.reason !== 'excluded-by-narysignore') continue;
+      coverage[position] = {
+        ...outcome,
+        affectedPaths: (excludedPaths.get(outcome.project) ?? []).toSorted(),
+      };
+    }
     const results = await this.indexProjects(
       run,
       inventoryDigest,
@@ -438,15 +454,17 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         .map(({ project }) => project.root),
     );
     const unresolvedScopes = new Set<string>();
-    const outsideCompilerScopes = new Set<string>();
-    for (const { path } of sourceEntries) {
+    const outsideCompilerScopes = new Map<string, string[]>();
+    for (const { path, tracked } of sourceEntries) {
       const isTypeScript = typescript.test(path);
       if (examinedPaths.has(path) || (!isTypeScript && !javascript.test(path))) continue;
       const scope = owningScope(path, owners);
       const knownSelection = compilerRoots.has(scope) && !rootsWithUnknownSelection.has(scope);
-      if (!selectedPaths.has(path) && (knownSelection || !isTypeScript))
-        outsideCompilerScopes.add(scope);
-      else unresolvedScopes.add(scope);
+      if (!selectedPaths.has(path) && (knownSelection || !isTypeScript)) {
+        const paths = outsideCompilerScopes.get(scope) ?? [];
+        paths.push(tracked.path);
+        outsideCompilerScopes.set(scope, paths);
+      } else unresolvedScopes.add(scope);
     }
     const coveredLabels = new Set<string>();
     const rootsWithGaps = new Set<string>();
@@ -468,13 +486,14 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         .filter(({ coverage }) => coverage?.status === AnalysisScopeStatus.Unexamined)
         .map(({ project }) => project.root),
     );
-    for (const project of outsideCompilerScopes) {
+    for (const [project, affectedPaths] of outsideCompilerScopes) {
       if (unexaminedRoots.has(project)) continue;
       coverage.push({
         project,
         status: AnalysisScopeStatus.Unexamined,
         reason: 'outside-typescript-project',
         index: null,
+        affectedPaths,
       });
     }
     if (directories !== null) {
@@ -551,6 +570,7 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
             config: project.project.config,
             sourcePaths,
             imports: project.imports,
+            ...(project.onboardingPaths?.length && { onboardingPaths: project.onboardingPaths }),
           }),
       };
     });
@@ -685,13 +705,18 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
           await stageSources(needs);
         }
       }
+      const roots = new Set(queue.map(({ root }) => root));
+      const packages = new Set(queue.map(({ root }) => join(root, 'package.json')));
+      await stageSources(
+        sources.filter((entry) => packages.has(entry.path) && !seen.has(entry.path)),
+      );
       for (const project of queue) {
         signal.throwIfAborted();
         const output = join(outputDirectory, completed + '.scip');
         results.push(
           failedPaths.has(project.config)
             ? unavailableProject(project)
-            : await this.runProject(indexTool, project, output),
+            : await this.runProject(indexTool, project, output, roots, seen),
         );
         completed++;
       }
@@ -712,6 +737,8 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
     tool: IndexTool,
     project: Project,
     output: string,
+    roots: ReadonlySet<string>,
+    staged: ReadonlySet<string>,
   ): Promise<ProjectResult> {
     try {
       const result = childResult.parse(
@@ -730,9 +757,18 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         status === 'unresolved'
           ? { ...missing(project.label), index }
           : { project: project.label, status: AnalysisScopeStatus.Checked, reason: null, index };
+      const onboardingPaths = await this.onboardingPaths(
+        tool,
+        project,
+        selectedPaths ?? [],
+        roots,
+        staged,
+        imports,
+      );
       return {
         project,
         coverage,
+        onboardingPaths,
         examinedPaths: [...documents, ...emptyPaths],
         selectedPaths,
         rootPaths,
@@ -741,6 +777,42 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
     } catch (error) {
       if (tool.signal.aborted) throw error;
       return unavailableProject(project);
+    }
+  }
+
+  private async onboardingPaths(
+    tool: IndexTool,
+    project: Project,
+    paths: readonly string[],
+    roots: ReadonlySet<string>,
+    staged: ReadonlySet<string>,
+    imports: readonly z.infer<typeof compilerImport>[],
+  ): Promise<readonly string[]> {
+    const packagePath = join(project.root, 'package.json');
+    if (!staged.has(packagePath) || paths.length > 240) return [];
+    const selected = [
+      packagePath,
+      ...paths.filter(
+        (path) =>
+          staged.has(path) && owningScope(path, roots) === project.root && typescript.test(path),
+      ),
+    ];
+    const sources = new Map<string, string>();
+    let total = 0;
+    try {
+      for (const path of selected) {
+        tool.signal.throwIfAborted();
+        const file = resolve(tool.source, path);
+        if (!file.startsWith(tool.source + sep)) return [];
+        const { size } = await stat(file);
+        total += size;
+        if (total > 2_000_000) return [];
+        sources.set(path, await readFile(file, 'utf8'));
+      }
+      return OnboardingDiscovery.preferredPaths(project.root, sources, imports);
+    } catch (error) {
+      if (tool.signal.aborted) throw error;
+      return [];
     }
   }
 

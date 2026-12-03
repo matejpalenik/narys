@@ -8,6 +8,7 @@ import {
   AnalysisPhase,
   AnalysisScopeStatus,
   RepositoryPolicyCoverageReason,
+  type TrackedRepositoryEntry,
 } from '../../domain/repository-analysis';
 import type {
   ExtractionArtifacts,
@@ -24,6 +25,13 @@ import {
   RepositoryAnalysisPolicyKind,
 } from './repository-analysis-policy';
 import { OntologyEvidenceChecker, type ScopedCompilerImport } from './ontology-evidence-checker';
+import { onboardingClaimRules } from './onboarding-claim-rules';
+import { isNextRoutingFile } from './onboarding-evidence';
+import {
+  InvestigationPlan,
+  investigationByteLimit,
+  investigationFileLimit,
+} from './investigation-plan';
 
 const digestSchema = z.string().regex(/^[a-f0-9]{64}$/);
 const moduleSchema = z.object({
@@ -67,6 +75,7 @@ const manifestSchema = z.object({
       sourcePaths: z.array(z.string()).optional(),
       config: z.string().optional(),
       imports: z.array(compilerImport).optional(),
+      onboardingPaths: z.array(z.string()).max(65).optional(),
     }),
   ),
 });
@@ -77,10 +86,23 @@ const candidateRange = z.strictObject({
   startByte: z.number().int().nonnegative(),
   endByte: z.number().int().positive(),
 });
+const architectureCandidate = z.strictObject({
+  kind: z.enum(['browser-api', 'api-sqlite', 'sqlite-worker', 'worker-github']),
+  module: z.string(),
+  predicate: z.string(),
+  source: z.string(),
+  target: z.string(),
+  evidence: z.array(candidateRange.extend({ role: z.string() })).max(40),
+});
 const scopedIndexSchema = z.strictObject({
   version: z.literal(2),
   commit: z.string(),
   links: z.array(compilerImport),
+  onboardingCandidates: z.array(architectureCandidate).max(16).optional(),
+  seeds: z
+    .array(z.strictObject({ id: z.string(), path: z.string() }))
+    .max(72)
+    .optional(),
   callCandidates: z
     .array(
       z.strictObject({
@@ -95,8 +117,8 @@ const scopedIndexSchema = z.strictObject({
     .max(3)
     .optional(),
 });
-const fileLimit = 72;
-const bytesLimit = 400_000;
+const fileLimit = investigationFileLimit;
+const bytesLimit = investigationByteLimit;
 
 /** Evidence span limits shared by managed task guidance and admission. */
 export const extractionEvidenceSpanLimits = {
@@ -150,7 +172,12 @@ const requestShape = z.object({
   }),
   registryDigest: digestSchema,
   requestDigest: digestSchema,
-  scope: z.object({ id: z.string(), root: z.string(), allowedPaths: z.array(z.string()) }),
+  scope: z.object({
+    id: z.string(),
+    root: z.string(),
+    allowedPaths: z.array(z.string()),
+    seedIds: z.array(z.string()).optional(),
+  }),
   inventory: artifactPointer,
   indexes: z.array(artifactPointer),
   mode: z.enum(['select', 'extract']),
@@ -235,7 +262,11 @@ export class ExtractionBundle {
   }
 
   /** Uses the sealed project index manifest's run, inventory and coverage identities. */
-  async plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]> {
+  async plan(
+    indexed: IndexedRevision,
+    signal: AbortSignal,
+    investigations = false,
+  ): Promise<readonly ExtractionScope[]> {
     const entries = await this.deps.source.readInventory(indexed.run, indexed.inventory, signal);
     const data = indexed.index ? await this.manifest(indexed, indexed.index) : undefined;
     if (
@@ -266,6 +297,19 @@ export class ExtractionBundle {
           'index-unavailable',
         ),
       ];
+    const policy = investigations
+      ? await RepositoryAnalysisPolicy.read({
+          entries,
+          run: indexed.run,
+          inventory: indexed.inventory,
+          signal,
+          readFile: this.deps.source.readFile.bind(this.deps.source),
+        })
+      : undefined;
+    const candidates =
+      policy && policy.kind !== RepositoryAnalysisPolicyKind.Failed
+        ? this.candidatePaths(entries, policy.ignores)
+        : undefined;
     const scopes = data.scopes.map((item) => {
       const root = item.config ? dirname(item.config) : this.projectRoot(item.project);
       if (!item.id.startsWith('typescript:') || (root !== '.' && !safePath(root))) {
@@ -285,7 +329,7 @@ export class ExtractionBundle {
           ? item.status
           : AnalysisScopeStatus.Unexamined;
       const reason = assigned ? item.reason : (item.reason ?? 'index-membership-unavailable');
-      return this.scope(
+      const scope = this.scope(
         this.scopeId(item.id),
         item.project,
         root,
@@ -293,6 +337,14 @@ export class ExtractionBundle {
         reason,
         item.index as ArtifactDigest | null,
       );
+      return assigned && candidates
+        ? {
+            ...scope,
+            pendingPaths: [...new Set(item.sourcePaths)].filter(
+              (path) => path !== item.config && this.isSource(path) && candidates.has(path),
+            ),
+          }
+        : scope;
     });
     return scopes.length
       ? scopes
@@ -426,9 +478,11 @@ export class ExtractionBundle {
     )
       throw new Error('Assigned compiler project membership is unavailable.');
     const packagePath = scope.root === '.' ? 'package.json' : `${scope.root}/package.json`;
-    const assignment = configured
-      ? new Set([project.config, packagePath, ...project.sourcePaths])
-      : null;
+    const progress = scope.investigationProgress;
+    const assignment =
+      configured || progress
+        ? new Set([project.config, packagePath, ...project.sourcePaths])
+        : null;
     if (
       configured &&
       (!policy.directories.some((directory) => project.config?.startsWith(`${directory}/`)) ||
@@ -436,27 +490,22 @@ export class ExtractionBundle {
     )
       throw new Error('Project assignment crosses the configured source scope.');
     const candidates = new Set(
-      entries.flatMap((entry) => {
-        const path = GitTreePath.toText(entry.path);
-        return path &&
-          (entry.mode === '100644' || entry.mode === '100755') &&
-          safePath(path) &&
-          !ignores(path) &&
+      [...this.candidatePaths(entries, ignores)].filter(
+        (path) =>
           (assignment === null || assignment.has(path)) &&
-          (this.isSource(path) || path === project.config || /(?:^|\/)package\.json$/.test(path)) &&
-          !/(?:^|\/)(?:node_modules|vendor|dist|\.git|\.agents|\.github|__tests__|fixtures)(?:\/|$)|(?:\.test|\.spec)\./i.test(
-            path,
-          )
-          ? [path]
-          : [];
-      }),
+          (this.isSource(path) || path === project.config || /(?:^|\/)package\.json$/.test(path)),
+      ),
     );
     const supported = new Set(projects.flatMap((item) => item.sourcePaths ?? []));
+    const preferred = (project.onboardingPaths ?? []).filter((path) => candidates.has(path));
+    const ranks = new Map(preferred.map((path, index) => [path, index]));
     const local = [...new Set([project.config, packagePath, ...project.sourcePaths])]
       .filter((path) => candidates.has(path))
       .sort(
         (left, right) =>
-          this.priority(left) - this.priority(right) || left.localeCompare(right, 'en'),
+          (ranks.get(left) ?? 65) - (ranks.get(right) ?? 65) ||
+          this.priority(left) - this.priority(right) ||
+          left.localeCompare(right, 'en'),
       );
     const scoped = new Set(local);
     const dependencies: string[] = [];
@@ -471,7 +520,90 @@ export class ExtractionBundle {
       links.push(link);
       importsByPath.set(link.from, links);
     }
-    while (allowed.size < fileLimit && total < bytesLimit) {
+    const prior = progress && selection ? (scope.selectionOutcome?.attempt ?? scope.attempt) : null;
+    const routingContext = local.filter((path) => isNextRoutingFile(scope.root, path));
+    const bindingContext = [
+      project.config,
+      packagePath,
+      ...routingContext,
+      ...local.filter((path) => /(?:^|\/)routes?\.ts$/.test(path)).slice(0, 1),
+    ].filter((path) => candidates.has(path));
+    const pendingBindings = progress?.followUps ?? [];
+    const [followUp] = pendingBindings;
+    const planner =
+      progress && !prior
+        ? new InvestigationPlan({
+            paths: local.filter((path) => path !== project.config && path !== packagePath),
+            context: [...bindingContext, ...(progress.ordinal === 0 ? preferred : [])],
+            bindingContext,
+            dependencies: new Map(
+              [...importsByPath].map(([path, imports]) => [
+                path,
+                imports.filter(({ to }) => candidates.has(to)).map(({ to }) => to),
+              ]),
+            ),
+            read: (path) =>
+              this.deps.source.readFile({
+                run: indexed.run,
+                inventory: indexed.inventory,
+                path: { kind: 'text', value: path },
+                signal,
+              }),
+          })
+        : undefined;
+    const prepared =
+      !planner || !progress
+        ? undefined
+        : followUp
+          ? await planner.prepareFollowUp(
+              followUp,
+              progress.sourceOffset,
+              pendingBindings.length > 1,
+              signal,
+            )
+          : await planner.prepare(progress.sourceOffset, signal);
+    const investigation =
+      prepared && progress
+        ? {
+            projectScopeId: scope.id,
+            ordinal: progress.ordinal,
+            sourceOffset: progress.sourceOffset,
+            nextSourceOffset: prepared.nextSourceOffset,
+            exhausted: prepared.exhausted,
+            ownedPaths: prepared.ownedPaths,
+            gaps: prepared.gaps,
+            ...(followUp && { followUp }),
+            ...(prepared.followUps.length > 0 && { followUps: prepared.followUps }),
+          }
+        : prior?.investigation;
+    if (progress && !investigation) throw new Error('Missing sealed investigation assignment.');
+    if (prepared) {
+      for (const [path, content] of prepared.files) {
+        allowed.add(path);
+        sourceFiles.set(path, Buffer.from(content).toString('base64'));
+      }
+    } else if (prior) {
+      if (
+        !prior.sourceBundle ||
+        investigation?.projectScopeId !== scope.id ||
+        investigation.ordinal !== progress?.ordinal
+      )
+        throw new Error('Selection belongs to another investigation.');
+      const source = stagedSourceSchema.parse(
+        JSON.parse(new TextDecoder().decode(await this.deps.artifacts.read(prior.sourceBundle))),
+      );
+      if (source.request !== prior.request) throw new Error('Selection source assignment changed.');
+      for (const [path, encoded] of Object.entries(source.files)) {
+        if (!candidates.has(path))
+          throw new Error('Selection source is outside the pinned project.');
+        allowed.add(path);
+        sourceFiles.set(path, encoded);
+      }
+    }
+    if (investigation) {
+      links.push(...project.imports.filter(({ from, to }) => allowed.has(from) && allowed.has(to)));
+    }
+    while (!investigation && allowed.size < fileLimit && total < bytesLimit) {
       signal.throwIfAborted();
       const path = dependencies.shift() ?? local[position++];
       if (path === undefined) break;
@@ -495,6 +627,10 @@ export class ExtractionBundle {
       }
     }
     const allowedPaths = [...allowed];
+    const seeds = this.investigationSeeds(investigation)?.map((path) => ({
+      id: `seed-${extractionDigest(path).slice(0, 24)}`,
+      path,
+    }));
     const scopedLinks = links.filter(({ to }) => allowed.has(to));
     const selected =
       selection &&
@@ -511,17 +647,46 @@ export class ExtractionBundle {
         Number(/\b(?:workers?|jobs?)\b/i.test(right)) -
         Number(/\b(?:workers?|jobs?)\b/i.test(left)),
     );
-    const callCandidates = backendSelected
-      ? new OntologyEvidenceChecker(
-          new Map(
-            [...sourceFiles].map(([path, encoded]) => [
-              path,
-              Buffer.from(encoded, 'base64').toString('utf8'),
-            ]),
-          ),
-          scopedLinks,
-        ).callCandidates(callSources)
-      : undefined;
+    const sourceContents = new Map(
+      [...sourceFiles].map(([path, encoded]) => [
+        path,
+        Buffer.from(encoded, 'base64').toString('utf8'),
+      ]),
+    );
+    const checker =
+      backendSelected || preferred.length > 0 || followUp
+        ? new OntologyEvidenceChecker(sourceContents, scopedLinks)
+        : undefined;
+    const callCandidates = backendSelected ? checker?.callCandidates(callSources) : undefined;
+    const onboardingCandidates =
+      preferred.length > 0 || followUp
+        ? checker
+            ?.onboardingHandoffs(scope.root, sourceContents)
+            .flatMap((proof) => {
+              const { module, predicate } = onboardingClaimRules[proof.kind];
+              if (
+                selected &&
+                !selected.decisions.some(
+                  (entry) => entry.module.id === module && entry.status === 'selected',
+                )
+              )
+                return [];
+              return [
+                {
+                  kind: proof.kind,
+                  module,
+                  predicate,
+                  source: proof.source.label,
+                  target: proof.target.label,
+                  evidence: proof.evidence.map((span) => ({
+                    ...span,
+                    fileSha256: extractionDigest(sourceContents.get(span.path) ?? ''),
+                  })),
+                },
+              ];
+            })
+            .slice(0, 16)
+        : undefined;
     const paths = new Set(allowedPaths.map(GitTreePath.fromText.bind(GitTreePath)));
     const scopedInventory = await this.deps.artifacts.write(
       Buffer.from(
@@ -543,7 +708,9 @@ export class ExtractionBundle {
                   version: 2,
                   commit: indexed.run.source.commit,
                   links: scopedLinks,
+                  ...(seeds && { seeds }),
                   ...(callCandidates && { callCandidates }),
+                  ...(onboardingCandidates?.length && { onboardingCandidates }),
                 }),
               ),
             ),
@@ -551,7 +718,16 @@ export class ExtractionBundle {
         ]
       : [];
     const mode = selection ? 'extract' : 'select';
-    const taskId = `${scope.id}-${mode}`;
+    const taskScopeId = investigation
+      ? this.investigationId(
+          indexed.run.runId,
+          indexed.index,
+          scope.id,
+          investigation.ordinal,
+          investigation.followUp?.key,
+        )
+      : scope.id;
+    const taskId = `${taskScopeId}-${mode}`;
     const attemptId = randomUUID();
     const input = {
       schemaVersion: 1,
@@ -569,15 +745,27 @@ export class ExtractionBundle {
       registryPath: 'inputs/registry/approved-ontology-catalog.json',
       registryDigest: indexed.registry,
       indexes,
-      scope: { id: scope.id, root: scope.root, kind: 'typescript-project', allowedPaths },
+      scope: {
+        id: taskScopeId,
+        root: scope.root,
+        kind: 'typescript-project',
+        allowedPaths,
+        ...(seeds && { seedIds: seeds.map(({ id }) => id) }),
+      },
       competencyQuestions:
         mode === 'select'
           ? [
-              'Which approved ontology modules apply to this scope based on pinned source and wired entry points?',
+              'Which approved ontology modules apply to this scope based on pinned source and wired entry points? Use onboardingCandidates as evidence locators where present.',
               `Before writing selection.json, check each evidence span against the pinned source. Use exact UTF-8 byte ranges of at most ${extractionEvidenceSpanLimits.lines} lines and ${extractionEvidenceSpanLimits.characters} characters. Cite short declarations or call sites. Use separate evidence spans when a decision needs more than one excerpt. Record a gap if the bounded excerpts do not support the decision.`,
             ]
           : [
-              'Using only the accepted module selection, check the call candidates in inputs/project-imports.json in order. When backend is selected, propose at least one source-supported cross-file invocation and its implementation using the exact backend call recipe in references/graph-contract.md. If no candidate is supported, report the gap.',
+              ...(investigation
+                ? [
+                    'Investigate the assigned source and seed IDs. Extract all source-supported workflow facts in this scope using the accepted modules and their evidence rules. Cite each endpoint and its binding when proposing a relationship. Record unexamined source and unresolved bindings explicitly.',
+                    'If project-imports.json lists onboardingCandidates, validate their pinned excerpts and use the ontology handoff recipe with the exact roles in each proof.',
+                  ]
+                : []),
+              'Using only the accepted module selection, check the call candidates in inputs/project-imports.json in order. When backend is selected, use the backend call recipe in references/graph-contract.md for each supported cross-file invocation. Record the gap for a candidate that cannot be established.',
             ],
       budgets: { maxOutputBytes: 256000, maxToolCalls: 40, maxRepairAttempts: 1, maxSubagents: 0 },
       outputDirectory: 'outputs',
@@ -599,7 +787,7 @@ export class ExtractionBundle {
     );
     return {
       run: indexed.run,
-      scopeId: scope.id,
+      scopeId: taskScopeId,
       taskId,
       attemptId,
       mode,
@@ -610,8 +798,10 @@ export class ExtractionBundle {
         ? { assignment: { version: 3, manifest: indexed.index } as const }
         : { compilerAssignmentVersion: 2 as const }),
       sourceBundle,
-      sourceComplete:
-        allowed.size === scoped.size && links.length === scopedLinks.length && indexes.length > 0,
+      ...(investigation && { investigation }),
+      sourceComplete: investigation
+        ? indexes.length > 0
+        : allowed.size === scoped.size && links.length === scopedLinks.length && indexes.length > 0,
     };
   }
 
@@ -619,10 +809,45 @@ export class ExtractionBundle {
     return /\.(?:[cm]?ts|tsx|sql)$/.test(path) && !path.endsWith('.d.ts');
   }
 
+  private candidatePaths(
+    entries: readonly TrackedRepositoryEntry[],
+    ignores: (path: string) => boolean,
+  ): Set<string> {
+    return new Set(
+      entries.flatMap(({ path: raw, mode }) => {
+        const path = GitTreePath.toText(raw);
+        return path &&
+          (mode === '100644' || mode === '100755') &&
+          safePath(path) &&
+          !ignores(path) &&
+          !/(?:^|\/)(?:node_modules|vendor|dist|\.git|\.agents|\.github|__tests__|fixtures)(?:\/|$)|(?:\.test|\.spec)\./i.test(
+            path,
+          )
+          ? [path]
+          : [];
+      }),
+    );
+  }
+
   private priority(path: string): number {
     if (/(?:^|\/)(?:package|tsconfig)\.json$/.test(path)) return 0;
     if (/(?:^|\/)(?:worker|runtime|routes?|server|jobs?|api)(?:[\/.\-]|$)/.test(path)) return 1;
     return 2;
+  }
+
+  private investigationSeeds(investigation: TaskAttempt['investigation']) {
+    if (!investigation?.followUp) return investigation?.ownedPaths;
+    return investigation.gaps.length === 0 ? [investigation.followUp.seed] : [];
+  }
+
+  private investigationId(
+    runId: string,
+    manifest: string,
+    project: string,
+    ordinal: number,
+    binding?: string,
+  ) {
+    return `investigation-${extractionDigest(JSON.stringify([runId, manifest, project, ordinal, ...(binding ? [binding] : [])])).slice(0, 24)}`;
   }
 
   /** Decodes the exact stored request after validating the approved transport contract. */
@@ -710,6 +935,24 @@ export class ExtractionBundle {
     return result;
   }
 
+  /** Checks that tracked routing configuration was available in the authorized source bundle. */
+  async hasCompleteRoutingContext(
+    attempt: TaskAttempt,
+    request: ExtractionRequest,
+    source: ReadonlyMap<string, string>,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    const inventory = await this.deps.source.readInventory(
+      attempt.run,
+      request.source.snapshotDigest as ArtifactDigest,
+      signal,
+    );
+    return inventory.every(({ path }) => {
+      const text = GitTreePath.toText(path);
+      return !text || !isNextRoutingFile(request.scope.root, text) || source.has(text);
+    });
+  }
+
   /** Checks the saved source assignment before disclosure or independent admission. */
   async assigned(
     attempt: TaskAttempt,
@@ -756,7 +999,9 @@ export class ExtractionBundle {
     )
       return false;
     const project = scopes.find(
-      (item) => item.id.startsWith('typescript:') && this.scopeId(item.id) === attempt.scopeId,
+      (item) =>
+        item.id.startsWith('typescript:') &&
+        this.scopeId(item.id) === (attempt.investigation?.projectScopeId ?? attempt.scopeId),
     );
     if (
       !project?.config ||
@@ -765,13 +1010,55 @@ export class ExtractionBundle {
       dirname(project.config) !== request.scope.root
     )
       return false;
+    if (
+      attempt.investigation &&
+      (this.investigationId(
+        attempt.run.runId,
+        attempt.assignment.manifest,
+        attempt.investigation.projectScopeId,
+        attempt.investigation.ordinal,
+        attempt.investigation.followUp?.key,
+      ) !== attempt.scopeId ||
+        this.investigationSeeds(attempt.investigation)?.some(
+          (path) => !request.scope.allowedPaths.includes(path),
+        ) ||
+        (attempt.investigation.followUp !== undefined &&
+          (attempt.investigation.ownedPaths.length !== 0 ||
+            attempt.investigation.nextSourceOffset !== attempt.investigation.sourceOffset ||
+            canonicalExtractionJson(attempt.investigation.followUp.paths.toSorted()) !==
+              canonicalExtractionJson(request.scope.allowedPaths.toSorted()))) ||
+        canonicalExtractionJson(request.scope.seedIds) !==
+          canonicalExtractionJson(
+            this.investigationSeeds(attempt.investigation)?.map(
+              (path) => `seed-${extractionDigest(path).slice(0, 24)}`,
+            ),
+          ))
+    )
+      return false;
+    if (attempt.investigation) {
+      const currentPolicy = await RepositoryAnalysisPolicy.read({
+        entries,
+        run: attempt.run,
+        inventory,
+        signal,
+        readFile: this.deps.source.readFile.bind(this.deps.source),
+      });
+      if (
+        currentPolicy.kind === RepositoryAnalysisPolicyKind.Failed ||
+        currentPolicy.kind !== policy.kind ||
+        request.scope.allowedPaths.some(currentPolicy.ignores)
+      )
+        return false;
+    }
     const packagePath =
       request.scope.root === '.' ? 'package.json' : `${request.scope.root}/package.json`;
     const configured = policy.kind === RepositoryAnalysisPolicyKind.Configured;
     const paths = new Set([
       project.config,
       packagePath,
-      ...(configured ? project.sourcePaths : scopes.flatMap((item) => item.sourcePaths ?? [])),
+      ...(configured || attempt.investigation
+        ? project.sourcePaths
+        : scopes.flatMap((item) => item.sourcePaths ?? [])),
     ]);
     const tracked = new Map(
       entries
@@ -823,6 +1110,16 @@ export class ExtractionBundle {
     if (
       scoped.commit !== request.source.revision ||
       scoped.links.some(({ from, to }) => !allowed.has(from) || !allowed.has(to)) ||
+      scoped.onboardingCandidates?.some(({ evidence }) =>
+        evidence.some(({ path }) => !allowed.has(path)),
+      ) ||
+      (request.scope.seedIds !== undefined &&
+        canonicalExtractionJson(scoped.seeds?.map(({ id }) => id)) !==
+          canonicalExtractionJson(request.scope.seedIds)) ||
+      scoped.seeds?.some(
+        ({ id, path }) =>
+          !allowed.has(path) || id !== `seed-${extractionDigest(path).slice(0, 24)}`,
+      ) ||
       scoped.callCandidates?.some(({ invocation, reference, declaration }) =>
         [invocation, reference, declaration].some(({ path }) => !allowed.has(path)),
       )

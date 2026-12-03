@@ -3,6 +3,9 @@ import { resolve } from 'node:path';
 import ts from 'typescript';
 import { z } from 'zod';
 import type { SourceEvidence } from '../../domain/observations';
+import { OnboardingEvidenceRules } from './onboarding-evidence-rules';
+import type { OnboardingHandoff } from './onboarding-evidence';
+import { OnboardingProgram } from './onboarding-program';
 
 const virtualRoot = '/narys-pinned-source';
 const nextDependency = z.object({ next: z.string().min(1) });
@@ -99,6 +102,17 @@ export class OntologyEvidenceChecker {
     if (path.endsWith('.mts')) return ts.Extension.Mts;
     if (path.endsWith('.cts')) return ts.Extension.Cts;
     return ts.Extension.Ts;
+  }
+
+  /** Discovers candidate handoffs using the same scoped compiler bindings as call verification. */
+  onboardingHandoffs(
+    root: string,
+    source: ReadonlyMap<string, string>,
+  ): readonly OnboardingHandoff[] {
+    if (!this.hasHttpEntry(root, source)) return [];
+    return new OnboardingEvidenceRules(
+      new OnboardingProgram(this.checker, this.program.getSourceFiles(), virtualRoot),
+    ).handoffs(root, source);
   }
 
   /** Proves the cited declaration and the exact invocation's binding to that declaration. */

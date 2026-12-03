@@ -1,0 +1,425 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, it } from 'vitest';
+import { z } from 'zod';
+import { ExtractionAdmission } from '../../src/feature/architecture/application/extraction-admission';
+import {
+  extractionOutputPath,
+  type ManagedExtractionPort,
+} from '../../src/feature/architecture/application/extraction-ports';
+import {
+  RepositoryAnalysis,
+  RepositoryExtraction,
+  type AnalysisRunReference,
+  type PinnedSourceCodeRepositorySource,
+} from '../../src/feature/architecture/application/repository-analysis';
+import { GitTreePath } from '../../src/feature/architecture/domain/git-tree-path';
+import {
+  AnalysisPhase,
+  AnalysisScopeStatus,
+  type TrackedRepositoryEntry,
+} from '../../src/feature/architecture/domain/repository-analysis';
+import { ExtractionBundle } from '../../src/feature/architecture/infrastructure/analysis/extraction-bundle';
+import { LocalExtractionArtifacts } from '../../src/feature/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { ExtractionVerifier } from '../../src/feature/architecture/infrastructure/analysis/extraction-verifier';
+import { onboardingClaimRules } from '../../src/feature/architecture/infrastructure/analysis/onboarding-claim-rules';
+import { ScipRepositoryIndex } from '../../src/feature/architecture/infrastructure/analysis/scip-repository-index';
+import { SqliteDatabase } from '../../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/migrations/migrate-sqlite';
+import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
+import { SqliteRepositoryAnalysisStore } from '../../src/feature/architecture/infrastructure/stores/repository-analysis-store-sqlite';
+import {
+  architectureWorkspace,
+  repositoryAnalysisRun,
+  repositoryExtraction,
+  repositoryInventoryEntry,
+  repositoryMapClaim,
+  repositoryMapPage,
+  repositoryMapPublication,
+  repositoryMapStage,
+} from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
+
+const checkout = process.env.NARYS_TEST_ONBOARDING_CHECKOUT;
+const node = process.env.NARYS_TEST_SCIP_NODE;
+const toolDirectory = process.env.NARYS_TEST_SCIP_TOOL_DIRECTORY;
+const commit = '47b43af34620cc2165036e130fea7a762e7ba190';
+const repositoryId = 'matejpalenik/narys';
+const storybook = 'docs/design/prototypes/canvas-storybook/';
+
+const stageHints = z.object({
+  onboardingCandidates: z
+    .array(
+      z.object({
+        kind: z.enum(['browser-api', 'api-sqlite', 'sqlite-worker', 'worker-github']),
+        evidence: z.array(
+          z.object({
+            role: z.string(),
+            path: z.string(),
+            fileSha256: z.string(),
+            startByte: z.number(),
+            endByte: z.number(),
+          }),
+        ),
+      }),
+    )
+    .optional(),
+});
+
+it.runIf(Boolean(checkout && node && toolDirectory))(
+  'publishes the pinned Narys workflow from scoped recorder artifacts and staged SQLite pages',
+  async () => {
+    const directory = await mkdtemp(join(tmpdir(), 'narys-pinned-handoffs-'));
+    const databasePath = join(directory, 'map.sqlite');
+    SqliteMigrations.apply(databasePath);
+    let database = SqliteDatabase.open(databasePath);
+    const artifacts = new LocalExtractionArtifacts(directory);
+    const write = (value: unknown) => artifacts.write(Buffer.from(JSON.stringify(value)));
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-C', checkout ?? '', ...args], { maxBuffer: 8_000_000 });
+    const descriptor = {
+      id: repositoryId,
+      owner: 'matejpalenik',
+      name: 'narys',
+      url: 'https://github.com/' + repositoryId,
+    };
+    const run: AnalysisRunReference = {
+      runId: 'original-pinned-run',
+      workspaceId: 'recorder-workspace',
+      source: { branch: 'verified-onboarding', commit, sourceCodeRepository: descriptor },
+    };
+    const signal = new AbortController().signal;
+    try {
+      const inventory = git('ls-tree', '-r', '-t', '--full-tree', '-z', commit)
+        .toString('utf8')
+        .split('\0')
+        .flatMap((record) => {
+          if (!record) return [];
+          const tab = record.indexOf('\t');
+          const [mode, , objectId] = record.slice(0, tab).split(' ');
+          if (
+            !objectId ||
+            (mode !== '040000' &&
+              mode !== '100644' &&
+              mode !== '100755' &&
+              mode !== '120000' &&
+              mode !== '160000')
+          )
+            throw new Error('Unsupported tracked entry in pinned fixture.');
+          return [
+            { path: GitTreePath.fromText(record.slice(tab + 1)), mode, objectId },
+          ] satisfies TrackedRepositoryEntry[];
+        });
+      const entries = new Map(inventory.map((entry) => [entry.path, entry]));
+      const inventoryDigest = await write(inventory);
+      const source: PinnedSourceCodeRepositorySource = {
+        inventory: () => Promise.resolve(inventoryDigest),
+        readInventory: (owner, digest) =>
+          Promise.resolve(
+            owner.source.commit === commit && digest === inventoryDigest ? inventory : [],
+          ),
+        readFile: ({ run: owner, path, inventory }) => {
+          if (owner.source.commit !== commit || inventory !== inventoryDigest)
+            return Promise.resolve(undefined);
+          const key = path.kind === 'inventory' ? path.value : GitTreePath.fromText(path.value);
+          const entry = entries.get(key);
+          return Promise.resolve(
+            entry && (entry.mode === '100644' || entry.mode === '100755')
+              ? git('cat-file', 'blob', entry.objectId)
+              : undefined,
+          );
+        },
+      };
+      let now = Date.now();
+      database.db
+        .insert(architectureWorkspace)
+        .values({
+          id: run.workspaceId,
+          repositoryId,
+          repositoryOwner: descriptor.owner,
+          repositoryName: descriptor.name,
+          repositoryUrl: descriptor.url,
+          selectedPath: '.',
+          initialRevision: commit,
+          trackedBranch: run.source.branch,
+          configuredBy: 'local-recorder',
+          createdAt: now,
+        })
+        .run();
+      database.db
+        .insert(repositoryAnalysisRun)
+        .values({
+          id: run.runId,
+          workspaceId: run.workspaceId,
+          commit,
+          status: AnalysisScopeStatus.Queued,
+          phase: AnalysisPhase.Inventory,
+          nextAttemptAt: now,
+        })
+        .run();
+      const worker = new RepositoryAnalysis({
+        source,
+        store: new SqliteRepositoryAnalysisStore(database.db),
+        indexer: new ScipRepositoryIndex({
+          artifacts: directory,
+          readFile: (...arguments_) => source.readFile(...arguments_),
+          node,
+          toolDirectory,
+        }),
+      });
+      await worker.runDueWork({ workspaceId: run.workspaceId, now, signal });
+      if (
+        database.db.select().from(repositoryAnalysisRun).get()?.status !==
+        AnalysisScopeStatus.Checked
+      )
+        await worker.runDueWork({ workspaceId: run.workspaceId, now: ++now, signal });
+      expect(database.db.select().from(repositoryInventoryEntry).all()).toHaveLength(
+        inventory.length,
+      );
+      expect(inventory.some(({ path }) => path.startsWith(storybook))).toBe(true);
+      const index = database.db.select().from(repositoryAnalysisRun).get();
+      expect(index?.indexDigest).toBeTruthy();
+      if (!index?.indexDigest)
+        throw new Error('The local pinned fixture needs a sealed TypeScript index.');
+      const plan = z
+        .object({
+          scopes: z.array(
+            z.object({
+              project: z.string(),
+              onboardingPaths: z.array(z.string()).optional(),
+              sourcePaths: z.array(z.string()).optional(),
+            }),
+          ),
+        })
+        .parse(JSON.parse(Buffer.from(await artifacts.read(index.indexDigest)).toString()));
+      const project = plan.scopes.find(({ project }) => project === 'apps/narys');
+      expect(
+        project?.onboardingPaths?.length,
+        'the pinned first-party index locates a bounded handoff investigation',
+      ).toBeGreaterThan(0);
+
+      const bundle = await ExtractionBundle.load(
+        fileURLToPath(new URL('../../../..', import.meta.url)),
+        { artifacts, source },
+      );
+      const verifier = new ExtractionVerifier(bundle, artifacts);
+      const protocol = new ExtractionAdmission({
+        inputs: bundle,
+        artifacts,
+        verifySelection: verifier.verifySelection.bind(verifier),
+        verifyFragment: verifier.verifyFragment.bind(verifier),
+      });
+      const outcomes = new Map<string, Awaited<ReturnType<typeof write>>>();
+      const submittedKinds = new Set<string>();
+      const remote: ManagedExtractionPort = {
+        reserve: (attempt) => Promise.resolve('fixture-session-' + attempt.taskId),
+        start: async ({ attempt, sessionId, signal }) => {
+          const request = await bundle.request(attempt);
+          const staged = await bundle.stage(attempt, signal);
+          const stagedPaths = [...staged.keys()].filter((path) =>
+            path.startsWith('/workspace/inputs/source/'),
+          );
+          expect(stagedPaths.every((path) => !path.includes(storybook))).toBe(true);
+          expect(stagedPaths.length).toBeLessThanOrEqual(72);
+          const envelope = {
+            schemaVersion: 1,
+            runId: request.runId,
+            taskId: request.taskId,
+            attemptId: request.attemptId,
+            source: request.source,
+            registryDigest: request.registryDigest,
+            requestDigest: request.requestDigest,
+          };
+          const scopeId = request.scope.id;
+          const indexBytes = staged.get('/workspace/inputs/project-imports.json');
+          if (!indexBytes) throw new Error('Expected the checked scoped compiler locators.');
+          const hints =
+            stageHints.parse(JSON.parse(Buffer.from(indexBytes).toString())).onboardingCandidates ??
+            [];
+          const turnId = 'fixture-turn-' + attempt.taskId;
+          if (!outcomes.has(turnId)) {
+            const evidence = hints.flatMap(({ evidence }, offset) =>
+              evidence.map((item, index) => ({
+                ...item,
+                id: 'span-' + offset + '-' + index,
+              })),
+            );
+            const { nodes, claims } = hints.reduce(
+              ({ nodes, claims }, hint, offset) => {
+                const rule = onboardingClaimRules[hint.kind];
+                submittedKinds.add(hint.kind);
+                const refs = evidence
+                  .filter(({ id }) => id.startsWith('span-' + offset + '-'))
+                  .map(({ id, role }) => ({ evidenceId: id, role }));
+                const sourceId = 'source-' + offset;
+                const targetId = 'target-' + offset;
+                for (const [id, [moduleId, type, role]] of [
+                  [sourceId, rule.from],
+                  [targetId, rule.to],
+                ] as const) {
+                  nodes.push({
+                    id,
+                    moduleId,
+                    ruleId: type,
+                    typeIris: [type],
+                    label: id,
+                    attributes: {},
+                    identity: { scheme: 'source-occurrence-v1', key: { id } },
+                    evidenceLinks: refs.filter((ref) => ref.role === role),
+                  });
+                }
+                claims.push({
+                  id: 'handoff-' + offset,
+                  moduleId: rule.module,
+                  ruleId: rule.predicate,
+                  predicateIri: rule.predicate,
+                  sourceId,
+                  targetId,
+                  occurrenceKey: { id: 'handoff-' + offset },
+                  basis: 'possible-behavior',
+                  qualifiers: {},
+                  evidenceLinks: refs,
+                });
+                return { nodes, claims };
+              },
+              { nodes: [] as object[], claims: [] as object[] },
+            );
+            const evidenceRows = evidence.map(({ id, path, fileSha256, startByte, endByte }) => ({
+              id,
+              path,
+              fileSha256,
+              startByte,
+              endByte,
+            }));
+            const output =
+              attempt.mode === 'extract'
+                ? {
+                    ...envelope,
+                    scopeId,
+                    selectionDigest: attempt.selection,
+                    status: hints.length > 0 ? 'partial' : 'blocked',
+                    nodes,
+                    claims,
+                    evidence: evidenceRows,
+                    dependencies: [],
+                    unresolved: [],
+                    limitations: ['This offline recorder provides the named handoff candidates.'],
+                    coverage: [],
+                  }
+                : {
+                    ...envelope,
+                    scopes: [{ id: scopeId, root: request.scope.root, kind: 'typescript-project' }],
+                    decisions:
+                      evidenceRows.length === 0
+                        ? []
+                        : [...bundle.modules.values()].map(({ id, version, digest }) => ({
+                            scopeId,
+                            module: { id, version, digest },
+                            basis: 'direct-evidence',
+                            status: 'selected',
+                            reason: 'Record pinned source for the bounded fixture.',
+                            evidenceIds: [evidenceRows[0]?.id],
+                          })),
+                    evidence: evidenceRows.slice(0, 1),
+                    gaps: [],
+                  };
+            outcomes.set(turnId, await write(output));
+          }
+          return { sessionId, turnId, artifactPath: extractionOutputPath(attempt) };
+        },
+        observe: ({ turnId }) => {
+          const artifact = outcomes.get(turnId);
+          if (!artifact) throw new Error('Unexpected root turn.');
+          return Promise.resolve({ kind: 'completed', artifact });
+        },
+      };
+      let resumed = false;
+      // Each primary input can own one investigation and schedule one bounded follow-up.
+      const maximumTicks = (project?.sourcePaths?.length ?? 0) * 2 * 10 + 64;
+      for (let tick = 0; tick < maximumTicks; tick++) {
+        const previous = database.db.select().from(repositoryExtraction).get();
+        if (previous?.completedAt != null) break;
+        now = Math.max(now + 1, previous?.nextAttemptAt ?? now);
+        await new RepositoryExtraction({
+          store: new SqliteExtractionStore(database.db),
+          protocol,
+          remote,
+          artifacts,
+          registry: bundle.registry,
+        }).runDueWork({ workspaceId: run.workspaceId, now, signal });
+        if (!resumed && database.db.select().from(repositoryMapStage).get()?.sealed) {
+          expect(database.db.select().from(repositoryMapPublication).all()).toEqual([]);
+          database.close();
+          database = SqliteDatabase.open(databasePath);
+          resumed = true;
+        }
+      }
+      expect([...submittedKinds].sort()).toEqual([
+        'api-sqlite',
+        'browser-api',
+        'sqlite-worker',
+        'worker-github',
+      ]);
+      const progress = database.db
+        .select()
+        .from(repositoryExtraction)
+        .get()
+        ?.scopes?.map((scope) => ({
+          status: scope.status,
+          phase: scope.phase,
+          reason: scope.reason,
+          ordinal: scope.investigationProgress?.ordinal,
+          offset: scope.investigationProgress?.sourceOffset,
+          pendingBindings: scope.investigationProgress?.followUps?.length,
+        }));
+      expect(resumed, JSON.stringify(progress)).toBe(true);
+      expect(database.db.select().from(repositoryMapPublication).all()).toMatchObject([{ commit }]);
+      const pages = database.db.select().from(repositoryMapPage).all();
+      const root = pages.find((item) => item.scopeId === 'root')?.payload;
+      expect(root?.elements.map(({ name }) => name).sort()).toEqual([
+        'Browser',
+        'GitHub',
+        'SQLite',
+        'Web server',
+        'Worker',
+      ]);
+      expect(root?.relationships.map(({ kind }) => kind).sort()).toEqual([
+        'Authenticates with',
+        'Can reach',
+        'Claimed by',
+        'Queues in',
+      ]);
+      const claims = database.db
+        .select()
+        .from(repositoryMapClaim)
+        .all()
+        .filter(({ scopeId }) => scopeId === 'root');
+      expect(claims).toHaveLength(4);
+      for (const { observation } of claims) {
+        expect(observation.evidence).toMatchObject({ revision: commit });
+        expect(observation.targetEvidence).toMatchObject({ revision: commit });
+        expect(observation.additionalEvidence?.length).toBeGreaterThan(0);
+        const spans = [
+          observation.evidence,
+          observation.targetEvidence,
+          ...(observation.additionalEvidence ?? []),
+        ];
+        for (const span of spans) {
+          if (!span) throw new Error('Missing decisive evidence.');
+          const src = git('show', commit + ':' + span.path)
+            .toString('utf8')
+            .split('\n');
+          expect(src.slice(span.startLine - 1, span.endLine).join('\n')).toContain(
+            span.excerpt.trimEnd(),
+          );
+        }
+      }
+    } finally {
+      database.close();
+      await rm(directory, { recursive: true, force: true });
+    }
+  },
+  120_000,
+);

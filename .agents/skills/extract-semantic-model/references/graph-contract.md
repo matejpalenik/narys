@@ -61,6 +61,21 @@ For **both** claims set `basis` to `possible-behavior`. Set `ruleId` and `predic
 
 Use `urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4` as the evidence link `role` for these nodes and claims. Reuse the same evidence ID for each shared span. Add coverage only for modules selected for the request's `scope.id` and describe the remaining work in `limitations`.
 
+When the request supplies `scope.seedIds`, use those IDs for fragment coverage. The scoped import index lists the seed path for each ID. A dependency can support a finding while another investigation owns that dependency's primary coverage. Keep the assigned seed unresolved when its required binding could not be established.
+
+## Ontology handoff recipe
+
+When `inputs/project-imports.json` contains `onboardingCandidates`, check the cited pinned bytes and the binding that makes each candidate possible. Use the existing ontology predicates below. Preserve the invocation and event binding excerpts for each distinct occurrence, including calls to the same helper. A candidate supplies source locations for the worker to verify. A follow-up can revisit a seed with more of its import context.
+
+| Candidate | Claim module and predicate | Source node and evidence role | Target node and evidence role |
+|---|---|---|---|
+| Browser request reaches an API | `frontend_backend_bridge`, `urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5` | `frontend_backend_bridge`, Receiver assessment `urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6`, `request` | `backend`, HTTP operation `urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74`, `operation` |
+| API queues work in SQLite | `backend_sql_bridge`, `urn:uuid:5cb948dd-d0aa-48a1-958d-ccea6e05a11e` | `backend_sql_bridge`, Write claim `urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a`, `operation` | `sql_database`, Statement effect `urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d`, `write-effect` |
+| Worker can claim stored work | `background_work_and_events`, `urn:uuid:a060f6fe-8364-4c98-a1a5-44151b025cea` | `background_work_and_events`, Work attempt `urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda`, `claim-update` | `background_work_and_events`, Work item `urn:uuid:b66a5ef5-bd04-4fa3-99c1-b897ff2d2181`, `queued-write` |
+| Worker uses a GitHub App credential | `auth`, `urn:uuid:1b6694cf-7877-4d5e-bb38-37022151f553` | `auth`, Credential use binding `urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b`, `credential-use` | `auth`, Credential `urn:uuid:1b61ca07-23ab-4a25-90fb-06ee33ec4ab5`, `credential-request` |
+
+Use the predicate IRI for the claim's `ruleId`, `possible-behavior` for `basis`, and an empty `qualifiers` object for this recipe. Use the node's type IRI for its `ruleId` and sole `typeIris` member. Link all of the candidate's decisive evidence spans, using the listed role for each one. The worker projects the SQL effect onto the resolved table and the work attempt onto the worker that can claim it. If the context leaves a binding unresolved, preserve the gap. A reused route pattern or table name supplies no binding on its own.
+
 ## Consumer contract
 
 Semantic containment is an ontology relation with its own evidence; distinguish deployment hierarchy, lexical containment, ownership and workflow membership. Define one explicit projection view with an acyclic primary containment forest (or a reviewed handling of multiple parents). Do not require the entire semantic graph to be acyclic. A workflow loop, a call cycle and a database relationship are not display-parent edges. Do not create domain nodes named `Columns` merely to make a collapsible UI group unless the ontology actually defines such an entity; use a derived presentation group instead.

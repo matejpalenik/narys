@@ -27,6 +27,8 @@ const startingMapSchema = z.object({
   repositoryId: z.string(),
   path: z.string(),
   commit: z.string().regex(/^[a-f0-9]{40}$/i),
+  projectionRoot: z.string().optional(),
+  findingCount: z.number().int().positive().optional(),
   scopes: z.array(z.object({ id: z.string(), parentId: z.string().nullable(), label: z.string() })),
   elements: z.array(
     z.object({
@@ -36,6 +38,7 @@ const startingMapSchema = z.object({
       kind: z.enum(SourceElementKind).optional(),
       responsibility: z.string(),
       evidenceClaimId: z.string(),
+      expandableScopeId: z.string().optional(),
     }),
   ),
   relationships: z.array(
@@ -46,6 +49,9 @@ const startingMapSchema = z.object({
       targetElementId: z.string(),
       kind: z.string(),
       evidenceClaimId: z.string(),
+      evidenceScopeId: z.string().optional(),
+      sourceGroupElementId: z.string().optional(),
+      targetGroupElementId: z.string().optional(),
     }),
   ),
   observations: z.array(z.unknown()),
@@ -61,6 +67,9 @@ function decodeObservation(input: unknown): Observation {
     status: parsed.status,
     ...(parsed.evidence === undefined ? {} : { evidence: parsed.evidence }),
     ...(parsed.targetEvidence === undefined ? {} : { targetEvidence: parsed.targetEvidence }),
+    ...(parsed.additionalEvidence === undefined
+      ? {}
+      : { additionalEvidence: parsed.additionalEvidence }),
     ...(parsed.uncertainty === undefined ? {} : { uncertainty: parsed.uncertainty }),
     ...(parsed.subjectId === undefined ? {} : { subjectId: parsed.subjectId }),
   };

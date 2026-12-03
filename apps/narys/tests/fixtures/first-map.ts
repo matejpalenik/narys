@@ -119,3 +119,33 @@ export function firstMapFixture(input: {
   };
   return { scopes, map };
 }
+
+/** Provides the same expandable, pinned worker handoff to Storybook and the running app. */
+export function expandableFirstMapFixture(input: Parameters<typeof firstMapFixture>[0]) {
+  const { scopes, map } = firstMapFixture(input);
+  const nodes = scopes.slice(0, 2).map((scope, index) => ({
+    id: 'group-' + scope.id,
+    scopeId: 'root',
+    name: scope.label,
+    expandableScopeId: scope.id,
+    evidenceClaimId: index === 0 ? 'invocation' : 'implementation',
+    responsibility: scope.label,
+  }));
+  const relation = map.relationships[0];
+  if (!relation) throw new Error('The worker handoff fixture requires a checked relationship.');
+  const projection: StartingMap = {
+    ...map,
+    projectionRoot: 'root',
+    elements: [...nodes, ...map.elements],
+    relationships: [
+      {
+        ...relation,
+        scopeId: 'root',
+        evidenceScopeId: relation.scopeId,
+        sourceGroupElementId: 'group-checked-scope',
+        targetGroupElementId: 'group-shared-scope',
+      },
+    ],
+  };
+  return { scopes, map: projection };
+}

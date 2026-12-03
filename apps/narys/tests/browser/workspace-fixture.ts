@@ -1,8 +1,9 @@
 import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
-import { firstMapFixture } from '../fixtures/first-map';
+import { expandableFirstMapFixture, firstMapFixture } from '../fixtures/first-map';
 import { SqliteWorkspaceRoles } from '../../src/feature/architecture/infrastructure/stores/workspace-role-store-sqlite';
 import { spawn } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
+import { extractionDigest } from '../../src/feature/architecture/infrastructure/analysis/extraction-bundle';
 import { writeFileSync, rmSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
@@ -111,10 +112,15 @@ export class WorkspaceFixture {
     else if (
       this.options.repositoryOnboarding &&
       (path === '/extract/partial' ||
+        path === '/extract/expandable' ||
         path === '/extract/unavailable' ||
         path === '/extract/invalid-policy')
     )
-      this.publishFirstMap(path === '/extract/partial', path === '/extract/invalid-policy');
+      this.publishFirstMap(
+        path === '/extract/partial' || path === '/extract/expandable',
+        path === '/extract/invalid-policy',
+        path === '/extract/expandable',
+      );
     else if (path === '/process') await this.processJob();
     else if (path === '/merges/queue') merges.queue();
     else if (path === '/merges/queue-unattributed') merges.queue('branch');
@@ -138,18 +144,18 @@ export class WorkspaceFixture {
       .end();
   }
 
-  private publishFirstMap(available: boolean, invalidPolicy: boolean): void {
+  private publishFirstMap(available: boolean, invalidPolicy: boolean, expandable = false): void {
     const database = SqliteDatabase.open(this.options.databasePath);
     try {
-      if (!available) {
+      if (!available || expandable) {
         database.db.update(architectureWorkspace).set({ currentRevision: null }).run();
         database.db.delete(repositoryExtraction).run();
       }
       const store = new SqliteExtractionStore(database.db);
       const digest = '5'.repeat(64) as ArtifactDigest;
-      const lease = store.lease(Date.now(), digest, workspaceId);
+      let lease = store.lease(Date.now(), digest, workspaceId);
       if (!lease) throw new Error('Expected the sealed Files fixture.');
-      const fixture = firstMapFixture({
+      const fixture = (expandable ? expandableFirstMapFixture : firstMapFixture)({
         workspaceId,
         repositoryId: 'pallets/flask',
         commit: FLASK_JSON_REVISION,
@@ -167,7 +173,20 @@ export class WorkspaceFixture {
               },
             ]
           : fixture.scopes;
-      if (!store.publish(lease, scopes, available ? fixture.map : null, digest, digest))
+      const map = available ? fixture.map : null;
+      const graph = extractionDigest(JSON.stringify(map));
+      const coverage = extractionDigest(JSON.stringify(scopes));
+      if (map?.projectionRoot) {
+        if (!store.save(lease, scopes, Date.now())) throw new Error('Expected to save the plan.');
+        lease = store.lease(Date.now(), digest, workspaceId);
+        if (!lease) throw new Error('Expected a lease for the fixture projection.');
+        if (
+          store.stageProjection({ lease, map, graph, coverage }) !== 'pending' ||
+          store.stageProjection({ lease, map, graph, coverage }) !== 'ready'
+        )
+          throw new Error('Expected the graph fixture to fit in one staged batch.');
+      }
+      if (!store.publish(lease, scopes, map, graph, coverage))
         throw new Error('Failed to publish the first-map fixture.');
     } finally {
       database.close();

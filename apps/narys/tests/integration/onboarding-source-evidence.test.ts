@@ -1,0 +1,362 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, it, vi } from 'vitest';
+import {
+  extractionOutputPath,
+  type TaskAttempt,
+} from '../../src/feature/architecture/application/extraction-ports';
+import { OntologyEvidenceChecker } from '../../src/feature/architecture/infrastructure/analysis/ontology-evidence-checker';
+import {
+  ExtractionBundle,
+  extractionDigest,
+} from '../../src/feature/architecture/infrastructure/analysis/extraction-bundle';
+import { ExtractionVerifier } from '../../src/feature/architecture/infrastructure/analysis/extraction-verifier';
+import { LocalExtractionArtifacts } from '../../src/feature/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { onboardingClaimRules } from '../../src/feature/architecture/infrastructure/analysis/onboarding-claim-rules';
+
+const root = 'apps/web';
+const route = root + '/src/app/api/jobs/[id]/route.ts';
+const page = root + '/src/app/page.tsx';
+const form = root + '/src/form.tsx';
+const browserSource = new Map([
+  [root + '/package.json', '{"dependencies":{"next":"16"}}'],
+  [page, "import { Form } from '../form'; export default function Page() { return <Form />; }"],
+  [
+    form,
+    "'use client'; export function Form() { return <button onClick={() => submit('example')}/>; } function submit(id: string) { return fetch('/api/jobs/' + encodeURIComponent(id), { method: 'POST' }); }",
+  ],
+  [route, 'export async function POST(request: Request) { return new Response(); }'],
+]);
+
+it('checks a rendered client request against the effective route of the same application', () => {
+  const proofs = (files: ReadonlyMap<string, string>) =>
+    new OntologyEvidenceChecker(files).onboardingHandoffs(root, files);
+  expect(proofs(browserSource)).toMatchObject([
+    { kind: 'browser-api', target: { label: 'POST /api/jobs/[id]' } },
+  ]);
+  expect(proofs(new Map(browserSource).set(root + '/package.json', '{}'))).toEqual([]);
+  const outside = new Map(browserSource);
+  const ownRoute = outside.get(route) ?? '';
+  outside.delete(route);
+  outside.set(route.replace(root, 'apps/other'), ownRoute);
+  expect(proofs(outside)).toEqual([]);
+  expect(proofs(new Map(browserSource).set(route, ownRoute.replace('POST', 'GET')))).toEqual([]);
+  expect(
+    proofs(new Map(browserSource).set(page, 'export default function Page() { return null; }')),
+  ).toEqual([]);
+});
+
+it.each([
+  [
+    'an unused JSX value',
+    page,
+    "import { Form } from '../form'; export default function Page() { const unused = <Form />; return null; }",
+  ],
+  [
+    'an unreachable click callback',
+    form,
+    "'use client'; export function Form() { return <button onClick={() => { if (false) submit('example'); }}/>; } function submit(id: string) { return fetch('/api/jobs/' + encodeURIComponent(id), { method: 'POST' }); }",
+  ],
+  [
+    'a custom component that discards the callback',
+    form,
+    "'use client'; export function Form() { return <Control onSubmit={() => submit('example')}/>; } function Control({ onSubmit }) { return <div/>; } function submit(id: string) { return fetch('/api/jobs/' + encodeURIComponent(id), { method: 'POST' }); }",
+  ],
+  [
+    'a permanently disabled button',
+    form,
+    "'use client'; export function Form() { return <button disabled onClick={() => submit('example')}/>; } function submit(id: string) { return fetch('/api/jobs/' + encodeURIComponent(id), { method: 'POST' }); }",
+  ],
+  [
+    'an incompatible routing base path',
+    root + '/next.config.mjs',
+    "export default { basePath: '/console' };",
+  ],
+])('does not prove a browser handoff from %s', (_label, path, source) => {
+  const files = new Map(browserSource).set(path, source);
+  expect(new OntologyEvidenceChecker(files).onboardingHandoffs(root, files)).toEqual([]);
+});
+
+const pinnedCheckout = process.env.NARYS_TEST_ONBOARDING_CHECKOUT;
+const pin = '47b43af34620cc2165036e130fea7a762e7ba190';
+it.runIf(Boolean(pinnedCheckout))(
+  'checks the four ontology handoffs in the pinned Narys tree',
+  () => {
+    const read = (...args: string[]) =>
+      execFileSync('git', ['-C', pinnedCheckout ?? '', ...args], { encoding: 'utf8' });
+    const files = read('ls-tree', '-r', '--name-only', pin, '--', 'apps/narys')
+      .trim()
+      .split('\n')
+      .filter((name) => /(?:\.tsx?$|\/package\.json$)/.test(name) && !name.includes('/tests/'));
+    const source = new Map(files.map((file) => [file, read('show', pin + ':' + file)]));
+    const links = files.flatMap((from) =>
+      [
+        ...(source.get(from) ?? '').matchAll(/(?:from\s+|import\s+)['"]((?:@\/|\.)[^'"]+)['"]/g),
+      ].flatMap(([, specifier]) => {
+        if (!specifier) return [];
+        const base = specifier.startsWith('@/')
+          ? 'apps/narys/src/' + specifier.slice(2)
+          : posix.join(posix.dirname(from), specifier);
+        const to = [base + '.ts', base + '.tsx', base + '/index.ts'].find((name) =>
+          source.has(name),
+        );
+        return to ? [{ from, to, specifier }] : [];
+      }),
+    );
+    const replay = (source: ReadonlyMap<string, string>) =>
+      new OntologyEvidenceChecker(source, links).onboardingHandoffs('apps/narys', source);
+    expect(replay(source).map(({ kind }) => kind)).toEqual(
+      expect.arrayContaining(['browser-api', 'api-sqlite', 'sqlite-worker', 'worker-github']),
+    );
+    const change = (suffix: string, from: string, to: string) => {
+      const changed = new Map(source);
+      const path = files.find((path) => path.endsWith(suffix));
+      if (!path) throw new Error('Missing fixture ' + suffix);
+      const text = changed.get(path) ?? '';
+      expect(text).toContain(from);
+      changed.set(path, text.replace(from, to));
+      return replay(changed).map(({ kind }) => kind);
+    };
+    expect(
+      change(
+        '/workspace-publication-writer-sqlite.ts',
+        '.insert(repositoryAnalysisRun)',
+        '.insert(analysisJob)',
+      ),
+    ).not.toContain('api-sqlite');
+    expect(
+      change(
+        '/setup/route.ts',
+        '  const { workspaceId }',
+        '  return new Response();\n  const { workspaceId }',
+      ),
+    ).not.toContain('api-sqlite');
+    expect(change('/repository-onboarding.tsx', 'onConfirm();', 'void onConfirm;')).not.toContain(
+      'browser-api',
+    );
+    expect(
+      change('/workspace-commands.ts', 'trackedBranch: branch.value,', 'trackedBranch: undefined,'),
+    ).not.toContain('api-sqlite');
+    expect(
+      change(
+        '/repository-analysis-store-sqlite.ts',
+        'eq(architectureWorkspace.initialRevision, repositoryAnalysisRun.commit)',
+        'eq(architectureWorkspace.initialRevision, repositoryAnalysisRun.id)',
+      ),
+    ).not.toContain('sqlite-worker');
+    expect(
+      change(
+        '/repository-analysis-store-sqlite.ts',
+        'workspaceId === undefined\n',
+        "eq(repositoryAnalysisRun.id, 'first'),\n              eq(repositoryAnalysisRun.id, 'second'),\n              workspaceId === undefined\n",
+      ),
+    ).not.toContain('sqlite-worker');
+    expect(
+      change(
+        '/analysis-worker-runtime.ts',
+        'resolve(process.cwd(), environment.DATABASE_PATH)',
+        'resolve(process.cwd(), environment.GITHUB_APP_ID)',
+      ),
+    ).not.toContain('sqlite-worker');
+    expect(
+      change(
+        '/github-app-token.ts',
+        'https://api.github.com/app/installations/',
+        'https://example.com/app/installations/',
+      ),
+    ).not.toContain('worker-github');
+    expect(
+      change('/pinned-git-source.ts', 'x-access-token:${token}', 'x-access-token:unrelated'),
+    ).not.toContain('worker-github');
+  },
+  20_000,
+);
+
+it('retains both independently evidenced invocations of the same request helper', async () => {
+  const directory = await mkdtemp(posix.join(tmpdir(), 'narys-invocations-'));
+  try {
+    const artifacts = new LocalExtractionArtifacts(directory);
+    const save = (value: unknown) => artifacts.write(Buffer.from(JSON.stringify(value)));
+    const inventory = await save([]);
+    const contents = new Map(browserSource).set(
+      form,
+      `
+'use client';
+export function Form() {
+  return <><button onClick={() => submit('first')}/><button onClick={() => submit('second')}/></>;
+}
+function submit(id: string) { return fetch('/api/jobs/' + encodeURIComponent(id), { method: 'POST' }); }
+`.trim(),
+    );
+    const bundle = await ExtractionBundle.load(
+      fileURLToPath(new URL('../../../..', import.meta.url)),
+      {
+        artifacts,
+        source: {
+          inventory: () => Promise.resolve(inventory),
+          readInventory: () => Promise.resolve([]),
+          readFile: ({ path }) => {
+            const bytes = contents.get(path.value);
+            return Promise.resolve(bytes === undefined ? undefined : Buffer.from(bytes));
+          },
+        },
+      },
+    );
+    const commit = 'a'.repeat(40);
+    const repository = {
+      id: 'fixture/example',
+      owner: 'fixture',
+      name: 'example',
+      url: 'https://github.com/fixture/example',
+    };
+    const run = {
+      runId: 'fixture-run',
+      workspaceId: 'fixture-workspace',
+      source: { branch: 'main', commit, sourceCodeRepository: repository },
+    };
+    const rule = onboardingClaimRules['browser-api'];
+    const proofs = new OntologyEvidenceChecker(contents).onboardingHandoffs(root, contents);
+    expect(proofs).toHaveLength(2);
+    const emitted = proofs.map((proof, index) => {
+      const ranges = proof.evidence.map(({ role, ...span }, offset) => ({
+        span: {
+          ...span,
+          id: `span-${index}-${offset}`,
+          fileSha256: extractionDigest(contents.get(span.path) ?? ''),
+        },
+        role,
+      }));
+      const links = ranges.map(({ span, role }) => ({ evidenceId: span.id, role }));
+      const nodes = [rule.from, rule.to].map(([moduleId, type, role], side) => {
+        const id = `node-${index}-${side}`;
+        return {
+          id,
+          moduleId,
+          ruleId: type,
+          typeIris: [type],
+          identity: { scheme: 'source-occurrence-v1', key: { id } },
+          label: id,
+          attributes: {},
+          evidenceLinks: links.filter((link) => link.role === role),
+        };
+      });
+      return {
+        ranges,
+        nodes,
+        claim: {
+          id: `claim-${index}`,
+          moduleId: rule.module,
+          ruleId: rule.predicate,
+          predicateIri: rule.predicate,
+          sourceId: `node-${index}-0`,
+          targetId: `node-${index}-1`,
+          occurrenceKey: { index },
+          basis: 'possible-behavior',
+          qualifiers: {},
+          evidenceLinks: links,
+        },
+      };
+    });
+    const evidence = emitted.flatMap(({ ranges }) => ranges.map(({ span }) => span));
+    const first = evidence[0];
+    if (!first) throw new Error('Expected request evidence.');
+    const envelope = {
+      schemaVersion: 1 as const,
+      runId: run.runId,
+      taskId: 'fixture-task',
+      attemptId: 'fixture-attempt',
+      source: { repositoryId: repository.id, revision: commit, snapshotDigest: inventory },
+      registryDigest: bundle.registry,
+      requestDigest: extractionDigest('request'),
+    };
+    const scope = { id: 'scope', root, allowedPaths: [...contents.keys()] };
+    const selection = await save({
+      ...envelope,
+      scopes: [{ id: scope.id, root, kind: 'typescript-project' }],
+      decisions: [...bundle.modules.values()].map(({ id, version, digest }) => ({
+        scopeId: scope.id,
+        module: { id, version, digest },
+        basis: 'direct-evidence',
+        status: 'selected',
+        reason: 'Analyze the fixture source.',
+        evidenceIds: [first.id],
+      })),
+      evidence: [first],
+      gaps: [],
+    });
+    const attempt: TaskAttempt = {
+      run,
+      scopeId: scope.id,
+      taskId: envelope.taskId,
+      attemptId: envelope.attemptId,
+      mode: 'extract',
+      request: envelope.requestDigest,
+      submissionKey: 'fixture',
+      selection,
+      sourceComplete: true,
+      compilerAssignmentVersion: 2,
+    };
+    vi.spyOn(bundle, 'request').mockResolvedValue({
+      ...envelope,
+      mode: 'extract',
+      scope,
+      inventory: { path: 'inputs/inventory.json', digest: inventory },
+      indexes: [],
+      selection: { path: 'inputs/selection.json', digest: selection },
+    });
+    vi.spyOn(bundle, 'assigned').mockResolvedValue(true);
+    vi.spyOn(bundle, 'compilerImports').mockResolvedValue([
+      { from: page, to: form, specifier: '../form' },
+    ]);
+    vi.spyOn(bundle, 'source').mockImplementation((_request, _attempt, path) => {
+      const bytes = contents.get(path);
+      return Promise.resolve(bytes === undefined ? undefined : Buffer.from(bytes));
+    });
+    const artifact = await save({
+      ...envelope,
+      scopeId: scope.id,
+      selectionDigest: selection,
+      status: 'partial',
+      nodes: emitted.flatMap(({ nodes }) => nodes),
+      claims: emitted.map(({ claim }) => claim),
+      evidence,
+      dependencies: [],
+      unresolved: [],
+      coverage: [],
+      limitations: ['Fixture exercises distinct occurrences.'],
+    });
+    const result = await new ExtractionVerifier(bundle, artifacts).verifyFragment(
+      {
+        indexed: { run, inventory, registry: bundle.registry, index: null, projectScopeIds: [] },
+        attempt,
+        artifact,
+        turn: {
+          sessionId: 'fixture-session',
+          turnId: 'fixture-turn',
+          artifactPath: extractionOutputPath(attempt),
+        },
+      },
+      new AbortController().signal,
+    );
+    const edges = result?.map.relationships.filter(({ kind }) => kind === 'Can reach');
+    expect(edges).toHaveLength(2);
+    expect(new Set(edges?.map(({ sourceElementId }) => sourceElementId)).size).toBe(1);
+    const tested = new Set(edges?.map(({ evidenceClaimId }) => evidenceClaimId));
+    expect(
+      result?.map.observations
+        .filter(({ id }) => tested.has(id))
+        .flatMap(
+          ({ additionalEvidence }) =>
+            additionalEvidence
+              ?.filter(({ role }) => role === 'browser-invocation')
+              .map(({ excerpt }) => excerpt) ?? [],
+        )
+        .sort(),
+    ).toEqual(["submit('first')", "submit('second')"]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

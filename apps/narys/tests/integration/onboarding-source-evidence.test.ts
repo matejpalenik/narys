@@ -138,6 +138,7 @@ it('checks all four workflows and rejects mismatched pinned bindings', () => {
       'sign-in-provider',
       'workspace-session',
       'protected-workspace-read',
+      'workspace-configure-guard',
       'managed-provider',
       'sealed-publication',
     ]),
@@ -167,6 +168,24 @@ it('checks all four workflows and rejects mismatched pinned bindings', () => {
       "permission: 'read'",
       "permission: 'maintain'",
       'protected-workspace-read',
+    ],
+    [
+      '/workspace-commands.ts',
+      "permission: 'configure'",
+      "permission: 'read'",
+      'workspace-configure-guard',
+    ],
+    [
+      '/workspace-commands.ts',
+      "permission.grant.role !== 'maintainer'",
+      "permission.grant.role !== 'viewer'",
+      'workspace-configure-guard',
+    ],
+    [
+      '/api/workspaces/[workspaceId]/setup/route.ts',
+      'services.session?.sessionId ?? null',
+      'null',
+      'workspace-configure-guard',
     ],
     [
       '/managed-codex-adapter.ts',

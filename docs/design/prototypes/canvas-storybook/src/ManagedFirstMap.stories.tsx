@@ -22,10 +22,12 @@ function FirstMapState({
   available,
   invalidPolicy = false,
   expandable = false,
+  usageBlocked = false,
 }: {
   readonly available: boolean;
   readonly invalidPolicy?: boolean;
   readonly expandable?: boolean;
+  readonly usageBlocked?: boolean;
 }) {
   const selected = expandable
     ? expandableFirstMapFixture({ workspaceId: 'story', repositoryId, commit })
@@ -59,7 +61,11 @@ function FirstMapState({
               },
               { ...firstMapVerificationGap, reportedReason: true },
             ]
-          : selected.scopes,
+          : selected.scopes.map((scope) =>
+              usageBlocked && scope.reason === 'managed-turn-failed'
+                ? { ...scope, reason: 'managed-usage-blocked' }
+                : scope,
+            ),
     },
   };
   return (
@@ -128,6 +134,15 @@ export const PartialCoverage: Story = {
   },
 };
 export const Unavailable: Story = { args: { available: false } };
+export const ProviderUsageBlocked: Story = {
+  args: { available: false, usageBlocked: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'View failure details' }));
+    await expect(canvas.getByText('Managed provider limit reached')).toBeVisible();
+    await expect(canvas.getByText('Check project usage or billing in OpenAI.')).toBeVisible();
+  },
+};
 
 export const ExpandableComponents: Story = {
   args: { available: true, expandable: true },

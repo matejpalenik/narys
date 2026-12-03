@@ -395,6 +395,10 @@ npm install --ignore-scripts --save-exact @sourcegraph/scip-typescript@0.4.0 typ
 
 The worker stages tracked source and configuration without installing target dependencies or executing repository scripts. Index coverage distinguishes unresolved build context, unsupported languages, unexamined scopes, and failed attempts. **Files** stays available at the accepted revision if TypeScript indexing needs to retry. The worker stores source inventories, project indexes, and the index manifest in a private `repository-artifacts` directory alongside the SQLite file.
 
+With managed extraction enabled, the worker analyzes eligible source in batches and verifies results before publishing Components. Large source files can span multiple batches. The worker keeps submitted work and upload progress in SQLite so it can recover the original turn after a restart. Coverage reports what remains pending and which bindings could not be verified. If OpenAI reports a usage block, check usage or billing for the worker's project.
+
+For a manual test of a new mapping version, use a fresh workspace with a separate SQLite database and run the app and worker against that database. The worker holds unfinished investigations from the earlier mapping version at their original revision and retains their records. [Repository map and coverage contract](SPEC.md#8-repository-architecture-map-amendment)
+
 #### Configure analysis scope
 
 Commit `narys.toml` at the repository root to select project folders. Each folder is searched recursively. For example, this configuration searches for supported projects under `apps/`.

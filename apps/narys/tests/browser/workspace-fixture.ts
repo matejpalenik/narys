@@ -180,7 +180,11 @@ export class WorkspaceFixture {
                 reason: 'configuration-invalid',
               },
             ]
-          : fixture.scopes;
+          : fixture.scopes.map((scope) =>
+              !available && scope.reason === 'managed-turn-failed'
+                ? { ...scope, reason: 'managed-usage-blocked' }
+                : scope,
+            );
       const map = available ? fixture.map : null;
       const graph = extractionDigest(JSON.stringify(map));
       const coverage = extractionDigest(JSON.stringify(scopes));

@@ -1,4 +1,9 @@
-import { extractionOutputPath, ManagedServiceUnavailable } from './extraction-ports';
+import {
+  extractionOutputPath,
+  ManagedAttemptFailed,
+  ManagedDestinationBlocked,
+  ManagedServiceUnavailable,
+} from './extraction-ports';
 import type {
   ExtractionArtifacts,
   ExtractionLease,
@@ -6,8 +11,10 @@ import type {
   ExtractionScope,
   ExtractionStore,
   ManagedExtractionPort,
+  ManagedDispatchCheckpoint,
   PreparationCheckpoint,
   TaskAttempt,
+  InvestigationFollowUp,
 } from './extraction-ports';
 import {
   AnalysisPhase,
@@ -15,6 +22,7 @@ import {
   type ProjectIndexCoverage,
   type TrackedRepositoryEntry,
 } from '../domain/repository-analysis';
+import { RepositoryMappingBudget } from '../domain/repository-mapping';
 import {
   WorkerRunKind,
   type RunDueAnalysis,
@@ -60,12 +68,32 @@ export interface PinnedSourceCodeRepositorySource {
       | { readonly kind: 'text'; readonly value: string };
     readonly signal: AbortSignal;
   }): Promise<Uint8Array | undefined>;
+  /** Reads a bounded UTF-8 window and the digest of the original pinned blob. */
+  readFileWindow?(input: ReadPinnedSourceWindow): Promise<PinnedSourceWindow | undefined>;
   /** Resolves a verified inventory artifact with the accepted run identity. */
   readInventory(
     run: AnalysisRunReference,
     inventory: ArtifactDigest,
     signal: AbortSignal,
   ): Promise<readonly TrackedRepositoryEntry[]>;
+}
+
+/** Extends an authorized pinned read with a byte cursor and one transfer budget. */
+export interface ReadPinnedSourceWindow {
+  readonly run: AnalysisRunReference;
+  readonly inventory: ArtifactDigest;
+  readonly path: { readonly kind: 'inventory' | 'text'; readonly value: string };
+  readonly signal: AbortSignal;
+  readonly startByte: number;
+  readonly maximumBytes: number;
+}
+
+/** Provides one exact window of a pinned source file and its continuation boundary. */
+export interface PinnedSourceWindow {
+  readonly bytes: Uint8Array;
+  readonly endByte: number;
+  readonly fileSha256: string;
+  readonly hasMore: boolean;
 }
 
 /** Runs isolated SCIP using the verified inventory for the accepted commit. */
@@ -261,10 +289,33 @@ export class RepositoryExtraction {
             ),
           );
         } else {
-          const { map, resolvedBindings } = await this.deps.protocol.compose(lease.indexed, [
-            ...lease.scopes,
-            ...(this.deps.store.investigationOutcomes?.(lease) ?? []),
-          ]);
+          const previous = this.deps.store.pendingProjection?.(lease);
+          if (previous && this.deps.protocol.restoreComposed) {
+            const map = await this.deps.protocol.restoreComposed(previous.graph);
+            signal.throwIfAborted();
+            this.stageOrPublish(
+              lease,
+              lease.scopes,
+              map,
+              previous.graph,
+              previous.coverage,
+              input.now,
+            );
+            return { kind: WorkerRunKind.processed };
+          }
+          const projectOutcomes = lease.scopes;
+          const investigations = this.deps.store.investigationOutcomes?.(lease) ?? [];
+          function* outcomes(): Iterable<ExtractionScope> {
+            yield* projectOutcomes;
+            for (const outcome of investigations) {
+              signal.throwIfAborted();
+              yield outcome;
+            }
+          }
+          const { map, resolvedBindings } = await this.deps.protocol.compose(
+            lease.indexed,
+            outcomes(),
+          );
           if (resolvedBindings.length > 0) {
             if (!this.deps.store.reconcileComposedCoverage)
               throw new Error('Composed coverage storage is unavailable.');
@@ -280,12 +331,7 @@ export class RepositoryExtraction {
             new TextEncoder().encode(JSON.stringify(lease.scopes)),
           );
           signal.throwIfAborted();
-          const projection = map?.projectionRoot
-            ? this.deps.store.stageProjection({ lease, map, graph, coverage })
-            : 'ready';
-          if (projection === 'ready')
-            this.deps.store.publish(lease, lease.scopes, map, graph, coverage);
-          else this.deps.store.save(lease, lease.scopes, input.now);
+          this.stageOrPublish(lease, lease.scopes, map, graph, coverage, input.now);
         }
       }
     } catch (error) {
@@ -295,6 +341,19 @@ export class RepositoryExtraction {
     }
     input.signal.throwIfAborted();
     return { kind: WorkerRunKind.processed };
+  }
+
+  private stageOrPublish(
+    ...[lease, scopes, map, graph, coverage, now]: [
+      ...Parameters<ExtractionStore['publish']>,
+      number,
+    ]
+  ): void {
+    const projection = map?.projectionRoot
+      ? this.deps.store.stageProjection({ lease, map, graph, coverage })
+      : 'ready';
+    if (projection === 'ready') this.deps.store.publish(lease, scopes, map, graph, coverage);
+    else this.deps.store.save(lease, scopes, now);
   }
 
   private runnable(scopes: readonly ExtractionScope[]): readonly ExtractionScope[] {
@@ -311,8 +370,10 @@ export class RepositoryExtraction {
     if (scope.reason === 'legacy-plan-requires-restart') return true;
     return (
       (!scope.investigationProgress ||
+        (this.deps.protocol.requiresBatchedPlan === true &&
+          scope.investigationProgress.version !== 3) ||
         (this.deps.protocol.requiresPagedPlan === true &&
-          scope.investigationProgress.version !== 2) ||
+          scope.investigationProgress.version === undefined) ||
         (this.deps.protocol.requiresSealedPreparation === true &&
           !scope.investigationProgress.plan)) &&
       (scope.status === AnalysisScopeStatus.Running ||
@@ -355,8 +416,12 @@ export class RepositoryExtraction {
         },
       );
       const waiting = result === scope && staging === (scope.staging ?? null);
+      const progressMade =
+        (staging?.uploadedPaths.length ?? 0) > (scope.staging?.uploadedPaths.length ?? 0);
       return {
         ...result,
+        ...(progressMade && !result.turnId && { deadline: now + 900_000 }),
+        ...(result.reason === 'managed-destination-waiting' && { reason: null }),
         ...(result.investigationProgress && {
           investigationProgress: {
             ...result.investigationProgress,
@@ -373,6 +438,11 @@ export class RepositoryExtraction {
           ...scope,
           investigationProgress: { ...scope.investigationProgress, preparation: checkpoint },
         };
+      if (error instanceof ManagedAttemptFailed) {
+        if (error.reasonCode === 'managed-usage-blocked')
+          this.deps.store.blockProvider?.(lease, now + 300_000);
+        return this.recoverAttempt({ ...scope, staging }, error.reasonCode, error.retryable, now);
+      }
       if (!(error instanceof ManagedServiceUnavailable))
         return { ...scope, staging, retryAt: now + 5_000 };
       const failures = (scope.transportFailures ?? 0) + 1;
@@ -381,6 +451,9 @@ export class RepositoryExtraction {
         ...scope,
         staging,
         deadline: 0,
+        ...(error instanceof ManagedDestinationBlocked && {
+          reason: 'managed-destination-waiting',
+        }),
         transportFailures: failures,
         retryAt: now + Math.max(backoff, error.retryDelayMs),
       };
@@ -461,41 +534,66 @@ export class RepositoryExtraction {
       return {
         ...scope,
         attempt: prepared,
+        phase: prepared.mode === 'extract' ? AnalysisPhase.Extraction : AnalysisPhase.Selection,
       };
     }
-    if (!sessionId) return { ...scope, sessionId: await this.deps.remote.reserve(attempt, signal) };
+    let journal = this.deps.store.dispatchCheckpoint?.(lease, attempt) ?? {};
+    if (!turnId) {
+      const retryAt = this.deps.store.providerRetryAt?.();
+      if (retryAt !== undefined && retryAt > now)
+        throw new ManagedDestinationBlocked(retryAt - now);
+    }
+    const saveJournal = (checkpoint: ManagedDispatchCheckpoint) => {
+      if (!this.deps.store.saveDispatchCheckpoint?.({ lease, attempt, checkpoint }))
+        throw new Error('Managed dispatch lease changed.');
+      journal = checkpoint;
+    };
+    if (!sessionId) {
+      const sessionId = await this.deps.remote.reserve(
+        attempt,
+        signal,
+        this.deps.store.saveDispatchCheckpoint && {
+          ...(journal.reservationStartedAt !== undefined && {
+            startedAt: journal.reservationStartedAt,
+          }),
+          rememberStart: () => saveJournal({ ...journal, reservationStartedAt: Date.now() }),
+        },
+      );
+      return { ...scope, sessionId, deadline: now + 900_000 };
+    }
     if (!turnId) {
       const turn = await this.deps.remote.start({
         attempt,
         sessionId,
         signal,
-        staging: scope.staging ?? null,
-        rememberStaging,
+        staging: journal.staging ?? scope.staging ?? null,
+        rememberStaging: (checkpoint) => {
+          if (this.deps.store.saveDispatchCheckpoint)
+            saveJournal({ ...journal, staging: checkpoint });
+          rememberStaging(checkpoint);
+        },
+        ...(journal.submissionStartedAt !== undefined && {
+          submissionStartedAt: journal.submissionStartedAt,
+        }),
+        ...(this.deps.store.saveDispatchCheckpoint && {
+          rememberSubmission: () => saveJournal({ ...journal, submissionStartedAt: Date.now() }),
+        }),
       });
       if (turn && turn.sessionId !== sessionId) return this.failed(scope, 'turn-mismatch');
-      return turn ? { ...scope, turnId: turn.turnId } : scope;
+      return turn ? { ...scope, turnId: turn.turnId, deadline: now + 900_000 } : scope;
     }
     const turn = { sessionId, turnId, artifactPath: extractionOutputPath(attempt) };
     const outcome = await this.deps.remote.observe(turn, signal);
     if (outcome.kind === 'waiting') return scope;
     if (outcome.kind === 'failed') {
+      if (outcome.reasonCode === 'managed-usage-blocked')
+        this.deps.store.blockProvider?.(lease, now + 300_000);
       if (outcome.reasonCode === 'artifact-too-large') {
         const remaining = await this.continueAssignedWork(attempt);
         if (remaining.length > 0)
           return this.turnLimited(scope, attempt, 'output-budget', remaining);
       }
-      if (outcome.retryable && (scope.recoveryAttempts ?? 0) === 0) {
-        return {
-          ...scope,
-          attempt: null,
-          sessionId: null,
-          turnId: null,
-          recoveryAttempts: 1,
-          deadline: 0,
-          retryAt: now + 5_000,
-        };
-      }
-      return this.failed(scope, outcome.reasonCode);
+      return this.recoverAttempt(scope, outcome.reasonCode, outcome.retryable, now);
     }
     const candidate = { indexed, attempt, turn, artifact: outcome.artifact };
     if (attempt.mode === 'select') {
@@ -516,10 +614,7 @@ export class RepositoryExtraction {
       );
       if (budget) {
         const remaining = await this.continueAssignedWork(attempt);
-        return {
-          ...this.turnLimited(scope, attempt, budget.detail, remaining),
-          selectionOutcome: selection,
-        };
+        return this.turnLimited(scope, attempt, budget.detail, remaining);
       }
       const next = await this.deps.protocol.prepare(
         indexed,
@@ -546,9 +641,11 @@ export class RepositoryExtraction {
     const remaining = result.continuationPaths?.length
       ? await this.continueAssignedWork(attempt, result.continuationPaths)
       : [];
+    const followUps = [...remaining, ...(result.bindingInvestigations ?? [])];
     const reason = !attempt.sourceComplete
       ? 'source-bundle-limit'
-      : (scope.reason ?? (coverage === 'checked' ? null : 'incomplete-source-proof'));
+      : ((scope.reason === 'managed-destination-waiting' ? null : scope.reason) ??
+        (coverage === 'checked' ? null : 'incomplete-source-proof'));
     return {
       ...scope,
       phase: AnalysisPhase.Verification,
@@ -563,13 +660,32 @@ export class RepositoryExtraction {
       ...(result.pathCoverage && { pathCoverage: result.pathCoverage }),
       ...(result.resolvedBindings && { resolvedBindings: result.resolvedBindings }),
       ...(result.dispositions && { dispositions: result.dispositions }),
-      ...(remaining.length > 0 && { continuedInvestigations: remaining }),
+      ...(followUps.length > 0 && { continuedInvestigations: followUps }),
       outcome: { artifact: outcome.artifact, turn },
     };
   }
 
   private failed(scope: ExtractionScope, reason: string): ExtractionScope {
     return { ...scope, status: AnalysisScopeStatus.Failed, reason };
+  }
+
+  private recoverAttempt(
+    scope: ExtractionScope,
+    reason: string,
+    retryable: boolean,
+    now: number,
+  ): ExtractionScope {
+    if (!retryable || (scope.recoveryAttempts ?? 0) !== 0) return this.failed(scope, reason);
+    return {
+      ...scope,
+      attempt: null,
+      sessionId: null,
+      turnId: null,
+      staging: null,
+      recoveryAttempts: 1,
+      deadline: 0,
+      retryAt: now + 5_000,
+    };
   }
 
   /** Accounts for a turn that returned no usable result for its assigned seeds. */
@@ -610,8 +726,11 @@ export class RepositoryExtraction {
     const previous = scope.investigationProgress;
     if (!previous) throw new Error('Investigation has no project cursor.');
     const continued = new Set(scope.continuedInvestigations?.map(({ seed }) => seed));
-    const remainingGap = scope.pathCoverage?.find(
-      ({ path, binding }) => binding || !continued.has(path),
+    const bindingWork = new Set(
+      scope.continuedInvestigations?.flatMap(({ bindingKeys }) => bindingKeys ?? []),
+    );
+    const remainingGap = scope.pathCoverage?.find(({ path, binding }) =>
+      binding ? !bindingWork.has(binding) : !continued.has(path),
     );
     const firstGap =
       previous.firstGap ??
@@ -619,18 +738,14 @@ export class RepositoryExtraction {
       remainingGap?.reason ??
       (continued.size === 0 ? scope.reason : null);
     const expired = scope.expiredPreparation;
-    const alreadyPlanned =
+    const existing =
       assignment?.followUp || expired?.followUpKey
-        ? [...(previous.followUps?.slice(1) ?? []), ...(assignment?.followUps ?? [])]
-        : (assignment?.followUps ?? previous.followUps);
-    const followUps = [
-      ...new Map(
-        [...(alreadyPlanned ?? []), ...(scope.continuedInvestigations ?? [])].map((item) => [
-          item.key,
-          item,
-        ]),
-      ).values(),
-    ];
+        ? (previous.followUps?.slice(1) ?? [])
+        : (previous.followUps ?? []);
+    const followUps = this.mergeFollowUps(existing, [
+      ...(assignment?.followUps ?? []),
+      ...(scope.continuedInvestigations ?? []),
+    ]);
     const nextOffset =
       assignment?.nextSourceOffset ??
       (expired?.readOffset === previous.sourceOffset
@@ -652,6 +767,9 @@ export class RepositoryExtraction {
         ...(previous.version && { version: previous.version }),
         ordinal: previous.ordinal + 1,
         sourceOffset: nextOffset,
+        ...(assignment?.nextSourceByteOffset !== undefined && {
+          sourceByteOffset: assignment.nextSourceByteOffset,
+        }),
         ...(previous.plan && { plan: previous.plan }),
         initialGap: previous.initialGap,
         ...(retained.length && { skippedReads: retained }),
@@ -670,9 +788,50 @@ export class RepositoryExtraction {
       turnId: null,
       records: null,
       staging: null,
+      ...(scope.selectionOutcome?.attempt.selectionProfileKey && {
+        selectionOutcome: scope.selectionOutcome,
+      }),
       recoveryAttempts: 0,
       deadline: 0,
       retryAt: now,
     };
+  }
+
+  private mergeFollowUps(
+    existing: readonly InvestigationFollowUp[],
+    incoming: readonly InvestigationFollowUp[],
+  ): readonly InvestigationFollowUp[] {
+    const queued = new Map(existing.map((item) => [item.key, item]));
+    const bindings = new Set(existing.flatMap(({ bindingKeys }) => bindingKeys ?? []));
+    for (const work of incoming) {
+      if (queued.has(work.key)) continue;
+      if (!work.bindingTarget || !work.bindingKeys || !work.pathBytes) {
+        queued.set(work.key, work);
+        continue;
+      }
+      const newBindings = work.bindingKeys.filter((key) => !bindings.has(key));
+      if (newBindings.length === 0) continue;
+      const prior = [...queued.values()].find((item) => item.bindingTarget === work.bindingTarget);
+      const pathBytes = { ...prior?.pathBytes, ...work.pathBytes };
+      const paths = Object.keys(pathBytes);
+      const bytes = Object.values(pathBytes).reduce((sum, size) => sum + size, 0);
+      const seeds =
+        work.seeds?.filter(({ id }) => newBindings.includes(id.slice('binding-'.length))) ?? [];
+      if (
+        prior &&
+        paths.length <= RepositoryMappingBudget.paths &&
+        bytes <= RepositoryMappingBudget.bytes
+      ) {
+        queued.set(prior.key, {
+          ...prior,
+          paths,
+          pathBytes,
+          bindingKeys: [...(prior.bindingKeys ?? []), ...newBindings],
+          seeds: [...(prior.seeds ?? []), ...seeds],
+        });
+      } else queued.set(work.key, { ...work, bindingKeys: newBindings, seeds });
+      for (const key of newBindings) bindings.add(key);
+    }
+    return [...queued.values()];
   }
 }

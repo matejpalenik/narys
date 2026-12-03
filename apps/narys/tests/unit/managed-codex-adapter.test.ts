@@ -339,6 +339,136 @@ it('honors the longest retry delay in a concurrent upload batch', async () => {
   expect(checkpoints).toEqual([{ environmentId: 'env-a', uploadedPaths: [confirmed] }]);
 });
 
+it('ends staging when a file conflict belongs to a failed hosted container', async () => {
+  let uploaded = 0;
+  const sdk = new OpenAI({
+    apiKey: 'fixture',
+    maxRetries: 0,
+    fetch: (target) => {
+      const path = new URL(target instanceof Request ? target.url : target.toString()).pathname;
+      if (path.endsWith('/session-a'))
+        return Promise.resolve(
+          Response.json({
+            status: 'idle',
+            environment: { id: 'env-a', type: 'openai_hosted', network: { access: 'disabled' } },
+            spend_control: { limit: 25 },
+            metadata: { narys_extraction_attempt: 'attempt-a' },
+          }),
+        );
+      if (path.endsWith('/turns'))
+        return Promise.resolve(Response.json({ data: [], has_more: false }));
+      if (path.endsWith('/files')) {
+        uploaded++;
+        return Promise.resolve(
+          Response.json({ error: { message: 'Container disconnected' } }, { status: 409 }),
+        );
+      }
+      if (path.endsWith('/env-a')) return Promise.resolve(Response.json({ status: 'failed' }));
+      throw new Error('Unexpected request.');
+    },
+  });
+  const adapter = new ManagedCodexAdapter(
+    sdk,
+    { model: 'gpt-6-luna', spendLimitCents: 25 },
+    {
+      bundle: () =>
+        Promise.resolve(new Map([['/workspace/inputs/source/entry.ts', Buffer.from('export {}')]])),
+      authorizeSource: () => Promise.resolve(),
+      write: () => Promise.reject(new Error('Unexpected artifact write')),
+    },
+  );
+  await expect(adapter.start({ attempt, sessionId: 'session-a', signal })).rejects.toMatchObject({
+    reasonCode: 'managed-container-failed',
+    retryable: true,
+  });
+  expect(uploaded).toBe(1);
+});
+
+it('distinguishes an organization usage block from a retryable turn failure', async () => {
+  const sdk = new OpenAI({
+    apiKey: 'fixture',
+    maxRetries: 0,
+    fetch: () =>
+      Promise.resolve(
+        Response.json({
+          id: 'turn-a',
+          status: 'failed',
+          session_id: 'session-a',
+          subagent_id: null,
+          error: { code: 'usage_limit_exceeded' },
+        }),
+      ),
+  });
+  const unexpected = () => Promise.reject(new Error('Unexpected managed write.'));
+  const adapter = new ManagedCodexAdapter(
+    sdk,
+    { model: 'gpt-6-luna', spendLimitCents: 25 },
+    {
+      bundle: unexpected,
+      authorizeSource: unexpected,
+      write: unexpected,
+    },
+  );
+  await expect(
+    adapter.observe(
+      {
+        sessionId: 'session-a',
+        turnId: 'turn-a',
+        artifactPath: '/workspace/outputs/selection.json',
+      },
+      signal,
+    ),
+  ).resolves.toMatchObject({
+    kind: 'failed',
+    retryable: false,
+    reasonCode: 'managed-usage-blocked',
+  });
+});
+
+it('does not send an expired submission key when no receipt can be recovered', async () => {
+  let submissions = 0;
+  const sdk = new OpenAI({
+    apiKey: 'fixture',
+    maxRetries: 0,
+    fetch: (target, options) => {
+      const request = new Request(target, options);
+      if (request.method !== 'GET') submissions++;
+      const path = new URL(request.url).pathname;
+      if (path.endsWith('/session-a'))
+        return Promise.resolve(
+          Response.json({
+            status: 'idle',
+            environment: { id: 'env-a', type: 'openai_hosted', network: { access: 'disabled' } },
+            spend_control: { limit: 25 },
+            metadata: { narys_extraction_attempt: 'attempt-a' },
+          }),
+        );
+      if (path.endsWith('/turns'))
+        return Promise.resolve(Response.json({ data: [], has_more: false }));
+      throw new Error('Unexpected request.');
+    },
+  });
+  const unexpected = () => Promise.reject(new Error('Unexpected managed write.'));
+  const adapter = new ManagedCodexAdapter(
+    sdk,
+    { model: 'gpt-6-luna', spendLimitCents: 25 },
+    {
+      bundle: unexpected,
+      authorizeSource: unexpected,
+      write: unexpected,
+    },
+  );
+  await expect(
+    adapter.start({
+      attempt,
+      sessionId: 'session-a',
+      signal,
+      submissionStartedAt: Date.now() - 86_400_001,
+    }),
+  ).rejects.toMatchObject({ reasonCode: 'managed-submission-uncertain', retryable: false });
+  expect(submissions).toBe(0);
+});
+
 it('resumes 143 staged inputs across worker calls and starts one turn after every file is confirmed', async () => {
   const uploaded = new Set<string>();
   let submissions = 0;

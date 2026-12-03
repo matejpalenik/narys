@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { ExtractionScope } from '../../../application/extraction-ports';
+import type {
+  ExtractionScope,
+  ManagedDispatchCheckpoint,
+} from '../../../application/extraction-ports';
 import type { ArtifactDigest } from '../../../application/repository-analysis';
 import type { RecordedIntegrationChecks } from '../../../application/merge-ports';
 import type { GitHubSignal, TrackedIntegration } from '../../../domain/integration';
@@ -259,6 +262,26 @@ export const repositoryExtraction = sqliteTable('repository_extraction', {
   nextAttemptAt: integer('next_attempt_at').notNull(),
   completedAt: integer('completed_at'),
   publicationId: text('publication_id'),
+});
+
+/** Dispatch intent and upload acknowledgments are durable before the next external action. */
+export const repositoryMappingAttempt = sqliteTable(
+  'repository_mapping_attempt',
+  {
+    id: text('id').primaryKey(),
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryExtraction.runId, { onDelete: 'cascade' }),
+    request: text('request').$type<ArtifactDigest>().notNull(),
+    checkpoint: text('checkpoint', { mode: 'json' }).$type<ManagedDispatchCheckpoint>().notNull(),
+  },
+  (table) => [index('repository_mapping_attempt_run').on(table.runId)],
+);
+
+/** Shares a provider retry decision across workers targeting the same configured destination. */
+export const repositoryMappingProviderBlock = sqliteTable('repository_mapping_provider_block', {
+  destination: text('destination').primaryKey(),
+  retryAt: integer('retry_at').notNull(),
 });
 
 /** Durable terminal receipts for the bounded investigations of one scheduled project. */

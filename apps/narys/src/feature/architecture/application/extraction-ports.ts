@@ -24,11 +24,18 @@ export interface InvestigationFollowUp {
   readonly seed: string;
   readonly paths: readonly string[];
   /** Narrows managed work to the one seed that was left unfinished by its turn. */
-  readonly kind?: 'continuation' | 'candidates';
+  readonly kind?: 'continuation' | 'candidates' | 'binding';
+  /** One source-supported invocation identity per unresolved relationship. */
+  readonly bindingKeys?: readonly string[];
+  /** Compatible work for the same missing target can share the next assignment. */
+  readonly bindingTarget?: string;
+  readonly pathBytes?: Readonly<Record<string, number>>;
   /** Page of scoped candidate occurrences to include in the next request. */
   readonly candidatePage?: number;
   /** Original seed identities retained by a narrowed continuation. */
   readonly seeds?: readonly InvestigationSeed[];
+  /** Previously assigned ranges still needed to finish this work. */
+  readonly ranges?: readonly AssignedSourceRange[];
 }
 
 /** Identifies owned work in a pinned project, with an anchor for a written binding. */
@@ -36,10 +43,18 @@ export interface InvestigationSeed {
   readonly id: string;
   readonly path: string;
   readonly anchor?: {
-    readonly kind: 'entry-point' | 'binding';
+    readonly kind: 'entry-point' | 'binding' | 'source-region';
     readonly startByte: number;
     readonly endByte: number;
   };
+}
+
+/** Locates a staged UTF-8 segment in an original pinned blob. */
+export interface AssignedSourceRange {
+  readonly path: string;
+  readonly startByte: number;
+  readonly endByte: number;
+  readonly fileSha256: string;
 }
 
 /** Retains the disposition of each assigned seed in the verified task receipt. */
@@ -55,10 +70,13 @@ export interface InvestigationAssignment {
   readonly ordinal: number;
   readonly sourceOffset: number;
   readonly nextSourceOffset: number;
+  /** Byte offset of unfinished source at the next path cursor. */
+  readonly nextSourceByteOffset?: number;
   readonly exhausted: boolean;
   readonly ownedPaths: readonly string[];
   readonly seeds?: readonly InvestigationSeed[];
   readonly gaps: readonly InvestigationGap[];
+  readonly ranges?: readonly AssignedSourceRange[];
   /** Follow-ups discovered while assigning this batch of primary source. */
   readonly followUps?: readonly InvestigationFollowUp[];
   /** The binding being checked by this child, when it owns no new files. */
@@ -68,9 +86,10 @@ export interface InvestigationAssignment {
 /** Locates pending project work and remembers the first terminal coverage gap. */
 export interface InvestigationProgress {
   /** Identifies plans that retain paged work and turn continuations. */
-  readonly version?: 2;
+  readonly version?: 2 | 3;
   readonly ordinal: number;
   readonly sourceOffset: number;
+  readonly sourceByteOffset?: number;
   readonly firstGap: string | null;
   readonly initialGap?: string | null | undefined;
   readonly plan?: ArtifactDigest;
@@ -109,6 +128,8 @@ export interface TaskAttempt {
   readonly request: ArtifactDigest;
   readonly submissionKey: string;
   readonly selection: ArtifactDigest | null;
+  /** Binds a checked ontology selection to this project's pinned analysis inputs. */
+  readonly selectionProfileKey?: ArtifactDigest;
   readonly sourceComplete: boolean;
   /** Marks a request prepared from a manifest with exact compiler membership. */
   readonly compilerAssignmentVersion?: 2;
@@ -131,6 +152,19 @@ export interface ManagedStagingCheckpoint {
   readonly uploadedPaths: readonly string[];
 }
 
+/** Retains the exact externally visible actions begun under a fenced SQLite lease. */
+export interface ManagedDispatchCheckpoint {
+  readonly reservationStartedAt?: number;
+  readonly submissionStartedAt?: number;
+  readonly staging?: ManagedStagingCheckpoint;
+}
+
+/** Reconciles session creation against a reservation recorded before the external call. */
+export interface ManagedReservation {
+  readonly startedAt?: number;
+  readonly rememberStart: () => void;
+}
+
 /** Separates waiting, completed artifacts and terminal service outcomes. */
 export type ManagedOutcome =
   | { readonly kind: 'waiting' }
@@ -147,10 +181,31 @@ export class ManagedServiceUnavailable extends Error {
   }
 }
 
+/** Reports a conclusive remote failure separately from temporary transport failures. */
+export class ManagedAttemptFailed extends Error {
+  constructor(
+    readonly reasonCode: string,
+    readonly retryable: boolean,
+  ) {
+    super(reasonCode);
+  }
+}
+
+/** Exposes the next permitted probe without treating a billing block as failed source evidence. */
+export class ManagedDestinationBlocked extends ManagedServiceUnavailable {
+  constructor(retryDelayMs: number) {
+    super(retryDelayMs);
+  }
+}
+
 /** Owns the managed session lifecycle without leaking provider types. */
 export interface ManagedExtractionPort {
   /** Finds or creates an input-free session for this attempt's opaque metadata key. */
-  reserve(attempt: TaskAttempt, signal: AbortSignal): Promise<string>;
+  reserve(
+    attempt: TaskAttempt,
+    signal: AbortSignal,
+    reservation?: ManagedReservation,
+  ): Promise<string>;
   /** Advances bounded staging or submits a single root turn with the persisted submission key. */
   start(input: {
     readonly attempt: TaskAttempt;
@@ -158,6 +213,8 @@ export interface ManagedExtractionPort {
     readonly signal: AbortSignal;
     readonly staging?: ManagedStagingCheckpoint | null;
     readonly rememberStaging?: (checkpoint: ManagedStagingCheckpoint) => void;
+    readonly submissionStartedAt?: number;
+    readonly rememberSubmission?: () => void;
   }): Promise<ManagedTurn | undefined>;
   /** Observes the exact recorded root turn and retrieves its expected artifact. */
   observe(turn: ManagedTurn, signal: AbortSignal): Promise<ManagedOutcome>;
@@ -293,12 +350,27 @@ export interface ExtractionStore {
   save(lease: ExtractionLease, scopes: readonly ExtractionScope[] | null, due: number): boolean;
   /** Persists the active source read without releasing the current lease. */
   savePreparation?(input: SavePreparationCheckpoint): boolean;
+  /** Loads only the journal for the same attempt and immutable request. */
+  dispatchCheckpoint?(
+    lease: ExtractionLease,
+    attempt: TaskAttempt,
+  ): ManagedDispatchCheckpoint | undefined;
+  /** Retains observed acknowledgments and preflight intent before a remote effect. */
+  saveDispatchCheckpoint?(input: SaveDispatchCheckpoint): boolean;
+  /** Retrieves the persisted retry time for the configured hosted destination. */
+  providerRetryAt?(): number | undefined;
+  /** Suppresses additional sends after an observed provider usage block. */
+  blockProvider?(lease: ExtractionLease, retryAt: number): void;
   /** Reconciles verified bindings in a bounded transaction before staging any graph. */
   reconcileComposedCoverage?(input: ReconcileComposedCoverage): 'unchanged' | 'saved' | 'stale';
   /** Commits a project's next cursor and the terminal child receipt under the same lease. */
   saveInvestigation?(input: SaveInvestigationCheckpoint): boolean;
   /** Reads terminal child outcomes from the leased run for first-map composition. */
-  investigationOutcomes?(lease: ExtractionLease): readonly ExtractionScope[];
+  investigationOutcomes?(lease: ExtractionLease): Iterable<ExtractionScope>;
+  /** Resumes an existing private projection at the same run and workspace revision. */
+  pendingProjection?(
+    lease: ExtractionLease,
+  ): Pick<PrepareExtractionPublication, 'graph' | 'coverage'> | undefined;
   /** Advances one bounded projection batch and observes an existing seal after restart. */
   stageProjection(input: PrepareExtractionPublication): 'pending' | 'ready' | 'stale';
   /** Commits checked scope outcomes and an optional immutable graph together. */
@@ -309,6 +381,13 @@ export interface ExtractionStore {
     graph: ArtifactDigest,
     coverage: ArtifactDigest,
   ): boolean;
+}
+
+/** Commits the attempt journal without releasing the lease that guards the remote action. */
+export interface SaveDispatchCheckpoint {
+  readonly lease: ExtractionLease;
+  readonly attempt: TaskAttempt;
+  readonly checkpoint: ManagedDispatchCheckpoint;
 }
 
 /** Fences the closure of exact checked binding gaps to the current unpublished run. */
@@ -365,6 +444,7 @@ export type ExtractionAdmissionResult =
       readonly resolvedBindings?: readonly ResolvedBinding[];
       /** Assigned paths whose turn did not complete their examination. */
       readonly continuationPaths?: readonly string[];
+      readonly bindingInvestigations?: readonly InvestigationFollowUp[];
       readonly dispositions?: readonly InvestigationDisposition[];
     }
   | { readonly kind: 'rejected'; readonly reasonCode: string };
@@ -377,6 +457,8 @@ export interface ExtractionProtocol {
   readonly requiresSealedPreparation?: true | undefined;
   /** Holds earlier in-flight plans that cannot retain paged continuation work. */
   readonly requiresPagedPlan?: true | undefined;
+  /** Holds unfinished whole-file plans before changing their assignment format. */
+  readonly requiresBatchedPlan?: true | undefined;
   plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]>;
   /** Applies pinned-policy compatibility to previously saved work. */
   reconcilePlan?(
@@ -403,10 +485,9 @@ export interface ExtractionProtocol {
   ): Promise<readonly InvestigationFollowUp[]>;
   acceptSelection(input: CheckExtractionCandidate, signal: AbortSignal): Promise<boolean>;
   check(input: CheckExtractionCandidate, signal: AbortSignal): Promise<ExtractionAdmissionResult>;
-  compose(
-    indexed: IndexedRevision,
-    scopes: readonly ExtractionScope[],
-  ): Promise<ComposedExtraction>;
+  compose(indexed: IndexedRevision, scopes: Iterable<ExtractionScope>): Promise<ComposedExtraction>;
+  /** Loads an already composed private generation by its immutable artifact identity. */
+  restoreComposed?(graph: ArtifactDigest): Promise<StartingMap>;
 }
 
 /** Identifies the only output path permitted by the approved task contract. */

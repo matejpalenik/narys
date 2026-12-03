@@ -1,25 +1,31 @@
 import { createHash } from 'node:crypto';
 import type {
+  AssignedSourceRange,
   InvestigationFollowUp,
   InvestigationGap,
   PreparationRead,
 } from '../../application/extraction-ports';
+import type { PinnedSourceWindow } from '../../application/repository-analysis';
+import { RepositoryMappingBudget } from '../../domain/repository-mapping';
 
 /** Maximum source paths in one managed request. */
-export const investigationFileLimit = 72;
+export const investigationFileLimit = RepositoryMappingBudget.paths;
 /** Maximum source bytes in one managed request. */
-export const investigationByteLimit = 400_000;
+export const investigationByteLimit = RepositoryMappingBudget.bytes;
 
 /** Gives a batch planner ordered project-owned source and permitted first-party context. */
 interface InvestigationInput {
   readonly paths: readonly string[];
   readonly context: readonly string[];
-  /** Pinned project metadata required by an investigation dedicated to one binding. */
-  readonly bindingContext?: readonly string[];
   readonly dependencies: ReadonlyMap<string, readonly string[]>;
   /** One-hop symbol leads guide reading without becoming verified dependency closure. */
   readonly nearby?: Readonly<Record<string, readonly string[]>>;
   readonly read: (path: string, context: PreparationRead) => Promise<Uint8Array | undefined>;
+  readonly readWindow?: (
+    read: PreparationRead,
+    startByte: number,
+    maximumBytes: number,
+  ) => Promise<PinnedSourceWindow | undefined>;
 }
 
 /** One prepared batch and the first path that has not received a disposition. */
@@ -28,6 +34,8 @@ interface PreparedInvestigation {
   readonly ownedPaths: readonly string[];
   readonly gaps: readonly InvestigationGap[];
   readonly nextSourceOffset: number;
+  readonly nextSourceByteOffset?: number;
+  readonly ranges?: readonly AssignedSourceRange[];
   readonly exhausted: boolean;
   readonly followUps: readonly InvestigationFollowUp[];
 }
@@ -42,6 +50,7 @@ export class InvestigationPlan {
     signal: AbortSignal,
     windowEnd = offset + investigationFileLimit,
     skipped: readonly string[] = [],
+    byteOffset = 0,
   ): Promise<PreparedInvestigation> {
     const files = new Map<string, Uint8Array>();
     const ownedPaths: string[] = [];
@@ -51,7 +60,15 @@ export class InvestigationPlan {
     const read = async (path: string, seed: string, kind: PreparationRead['kind']) => {
       signal.throwIfAborted();
       if (!fetched.has(path)) {
-        const content = await this.input.read(path, { path, seed, kind });
+        const request = { path, seed, kind };
+        const window =
+          this.input.readWindow &&
+          (await this.input.readWindow(request, 0, investigationByteLimit));
+        const content = this.input.readWindow
+          ? window?.hasMore
+            ? undefined
+            : window?.bytes
+          : await this.input.read(path, request);
         fetched.set(path, content?.includes(0) ? undefined : content);
       }
       return fetched.get(path);
@@ -72,14 +89,57 @@ export class InvestigationPlan {
       }
     };
     let nextSourceOffset = offset;
+    let nextSourceByteOffset: number | undefined;
+    const ranges: AssignedSourceRange[] = [];
     for (const path of this.input.paths.slice(offset, windowEnd)) {
       if (skipped.includes(path)) {
         nextSourceOffset++;
         continue;
       }
-      const content = await read(path, path, 'primary');
-      if (!content || content.length > investigationByteLimit) {
-        gaps.push({ path, reason: content ? 'source-file-limit' : 'source-unavailable' });
+      const start = nextSourceOffset === offset ? byteOffset : 0;
+      const readWindow =
+        start > 0 || fetched.get(path) === undefined ? this.input.readWindow : undefined;
+      const window = readWindow
+        ? await readWindow({ path, seed: path, kind: 'primary' }, start, investigationByteLimit)
+        : undefined;
+      const content = readWindow ? window?.bytes : await read(path, path, 'primary');
+      if (window && !window.hasMore && start === 0) fetched.set(path, window.bytes);
+      if (!content) {
+        gaps.push({ path, reason: 'source-unavailable' });
+      } else if (window && (start > 0 || window.hasMore)) {
+        if (ownedPaths.length > 0) break;
+        if (!add(path, window.bytes)) break;
+        ownedPaths.push(path);
+        ranges.push({
+          path,
+          startByte: start,
+          endByte: window.endByte,
+          fileSha256: window.fileSha256,
+        });
+        if (window.hasMore) nextSourceByteOffset = window.endByte;
+        else nextSourceOffset++;
+        break;
+      } else if (
+        content.length > investigationByteLimit ||
+        (nextSourceOffset === offset && byteOffset > 0)
+      ) {
+        if (ownedPaths.length > 0) break;
+        const startByte = nextSourceOffset === offset ? byteOffset : 0;
+        if (startByte >= content.length) throw new Error('Invalid pinned source byte cursor.');
+        let endByte = Math.min(startByte + investigationByteLimit, content.length);
+        while (endByte < content.length && ((content[endByte] ?? 0) & 0xc0) === 0x80) endByte--;
+        if (endByte <= startByte) throw new Error('Invalid UTF-8 range boundary.');
+        if (!add(path, content.subarray(startByte, endByte))) break;
+        ownedPaths.push(path);
+        ranges.push({
+          path,
+          startByte,
+          endByte,
+          fileSha256: createHash('sha256').update(content).digest('hex'),
+        });
+        if (endByte < content.length) nextSourceByteOffset = endByte;
+        else nextSourceOffset++;
+        break;
       } else {
         if (!add(path, content)) break;
         if (ownedPaths.length === 0) await addContext(this.input.context, path);
@@ -89,46 +149,15 @@ export class InvestigationPlan {
       }
       nextSourceOffset++;
     }
-    const followUps: InvestigationFollowUp[] = [];
-    const sizes = new Map([...fetched].map(([path, value]) => [path, value?.length]));
-    for (const seed of ownedPaths) {
-      if (!this.input.dependencies.get(seed)?.length) continue;
-      const binding = this.binding(seed);
-      if (!binding) {
-        if (this.input.dependencies.get(seed)?.some((path) => !files.has(path)))
-          gaps.push({ path: seed, reason: 'source-bundle-limit' });
-        continue;
-      }
-      if (binding.paths.every((path) => files.has(path))) continue;
-      let total = 0;
-      let reason: InvestigationGap['reason'] | undefined;
-      for (const path of binding.paths) {
-        signal.throwIfAborted();
-        if (!sizes.has(path)) {
-          const value = await read(path, seed, 'context');
-          sizes.set(path, value?.includes(0) ? undefined : value?.length);
-        }
-        const size = sizes.get(path);
-        if (size === undefined) {
-          reason = 'source-unavailable';
-          break;
-        }
-        total += size;
-        if (total > investigationByteLimit) {
-          reason = 'source-bundle-limit';
-          break;
-        }
-      }
-      if (reason) gaps.push({ path: seed, reason });
-      else followUps.push(binding);
-    }
     return {
       files,
       ownedPaths,
       gaps,
       nextSourceOffset,
-      exhausted: nextSourceOffset === this.input.paths.length && followUps.length === 0,
-      followUps,
+      ...(nextSourceByteOffset !== undefined && { nextSourceByteOffset }),
+      ...(ranges.length > 0 && { ranges }),
+      exhausted: nextSourceOffset === this.input.paths.length,
+      followUps: [],
     };
   }
 
@@ -139,25 +168,40 @@ export class InvestigationPlan {
     hasMoreBindings: boolean,
     signal: AbortSignal,
   ): Promise<PreparedInvestigation> {
-    const binding = followUp.kind ? followUp : this.binding(followUp.seed);
-    if (!binding || binding.key !== followUp.key)
-      throw new Error('Saved investigation binding does not match the pinned project.');
+    const binding = followUp;
+    if (!binding.kind) throw new Error('Legacy binding work requires an authorized restart.');
     const files = new Map<string, Uint8Array>();
     const gaps: InvestigationGap[] = [];
     let bytes = 0;
     for (const path of binding.paths) {
       signal.throwIfAborted();
-      const content = await this.input.read(path, { path, seed: binding.seed, kind: 'follow-up' });
+      const request = { path, seed: binding.seed, kind: 'follow-up' } as const;
+      const range = binding.ranges?.find((item) => item.path === path);
+      const window =
+        range && this.input.readWindow
+          ? await this.input.readWindow(request, range.startByte, range.endByte - range.startByte)
+          : undefined;
+      const content = window?.bytes ?? (await this.input.read(path, request));
       if (!content || content.includes(0)) {
         gaps.push({ path: binding.seed, reason: 'source-unavailable' });
         break;
       }
-      bytes += content.length;
+      if (
+        range &&
+        (window
+          ? window.endByte !== range.endByte || window.fileSha256 !== range.fileSha256
+          : range.endByte > content.length ||
+            range.startByte >= range.endByte ||
+            createHash('sha256').update(content).digest('hex') !== range.fileSha256)
+      )
+        throw new Error('Pending evidence range no longer matches pinned source.');
+      const part = range && !window ? content.subarray(range.startByte, range.endByte) : content;
+      bytes += part.length;
       if (bytes > investigationByteLimit) {
         gaps.push({ path: binding.seed, reason: 'source-bundle-limit' });
         break;
       }
-      files.set(path, content);
+      files.set(path, part);
     }
     if (gaps.length > 0) files.clear();
     return {
@@ -165,26 +209,9 @@ export class InvestigationPlan {
       gaps,
       ownedPaths: [],
       nextSourceOffset: offset,
+      ...(binding.ranges && gaps.length === 0 && { ranges: binding.ranges }),
       exhausted: offset === this.input.paths.length && !hasMoreBindings,
       followUps: [],
     };
-  }
-
-  private binding(seed: string): InvestigationFollowUp | undefined {
-    const paths = new Set([seed, ...(this.input.bindingContext ?? [])]);
-    const frontier = new Set([seed]);
-    const edges: [string, string][] = [];
-    for (const from of frontier) {
-      for (const to of this.input.dependencies.get(from) ?? []) {
-        paths.add(to);
-        if (paths.size > investigationFileLimit) return undefined;
-        frontier.add(to);
-        edges.push([from, to]);
-      }
-    }
-    const key = createHash('sha256')
-      .update(JSON.stringify([seed, [...paths], edges]))
-      .digest('hex');
-    return { key, seed, paths: [...paths] };
   }
 }

@@ -31,7 +31,7 @@ Write `selection.json` under the requested output directory using the [selection
 
 ### 3. Investigate when `mode` is `extract`
 
-Verify the caller-pinned selection digest, source, registry, and scope. Load only selected module artifacts. If new evidence requires another module, report a gap for the caller to schedule a new selection. Read the [graph contract](references/graph-contract.md) and [source investigation](references/source-investigation.md).
+Verify the caller-pinned selection digest, source, registry, and scope. The caller can supply a selection certificate for the current batch from an independently checked profile for the same project. Its selected decisions use the `task-required` basis. The original source proof remains with the caller. Load only selected module artifacts. If new evidence requires another module, report a gap for the caller to schedule a new selection. Read the [graph contract](references/graph-contract.md) and [source investigation](references/source-investigation.md).
 
 Build fragment coverage from `selection.decisions` whose status is `selected` for this scope. Omit coverage rows for every other module. Preserve gaps in the accepted selection and describe new gaps in `limitations`.
 
@@ -65,7 +65,7 @@ Record the exact inputs, module selection digest, task/run identity, consulted f
 
 ### 6. Check and hand off
 
-Before finalizing, run available approved schema and integrity checks against the actual artifacts. Check term/rule applicability, endpoint identities and types, local references, evidence roles, source byte ranges, content hashes, qualifying context and coverage. Check cross-module relationships and any required ontology-specific constraints. If validation is unavailable or fails, identify the problem; do not weaken the contract or claim success. Repair within the supplied budget; report remaining errors.
+Before finalizing, run available approved schema and integrity checks against the actual artifacts. Check term/rule applicability, endpoint identities and types, local references, evidence roles, source byte ranges, content hashes, qualifying context and coverage. When the inventory lists a source range, the staged file contains only that half-open UTF-8 byte segment. Add the range's starting offset to local byte positions and cite the original file SHA-256 from the range. Leave evidence outside the assignment unresolved. Check cross-module relationships and any required ontology-specific constraints. If validation is unavailable or fails, identify the problem. Keep the approved contract and repair within the supplied budget.
 
 Publish only the requested machine-readable files to the caller's output directory. In OpenAI-hosted environments, use the configured location under `/workspace/outputs`. Write completed files atomically where possible; do not treat a natural-language response or session completion as a successful graph import. The caller independently checks input identity, module closure, schemas, evidence, reconciliation and admission before publishing a graph snapshot. Do not write to the production database, update GitHub, publish the repository or contact external services.
 

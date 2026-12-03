@@ -206,6 +206,8 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
           scopes: z.array(
             z.object({
               project: z.string(),
+              reason: z.string().nullable().optional(),
+              status: z.string().optional(),
               onboardingPaths: z.array(z.string()).optional(),
               sourcePaths: z.array(z.string()).optional(),
             }),
@@ -214,8 +216,8 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
         .parse(JSON.parse(Buffer.from(await artifacts.read(index.indexDigest)).toString()));
       const project = plan.scopes.find(({ project }) => project === 'apps/narys');
       expect(
-        project?.onboardingPaths?.length,
-        'the pinned first-party index locates a bounded handoff investigation',
+        project?.onboardingPaths?.length ?? 0,
+        `the pinned first-party index locates a bounded handoff investigation: ${JSON.stringify(plan.scopes.map(({ project, status, reason }) => ({ project, status, reason })))}`,
       ).toBeGreaterThan(0);
 
       const bundle = await ExtractionBundle.load(

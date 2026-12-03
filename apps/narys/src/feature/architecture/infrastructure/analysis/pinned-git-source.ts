@@ -1,4 +1,6 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,6 +12,8 @@ import {
   type ArtifactDigest,
   type AnalysisRunReference,
   type PinnedSourceCodeRepositorySource,
+  type PinnedSourceWindow,
+  type ReadPinnedSourceWindow,
 } from '../../application/repository-analysis';
 import { GitTreePath } from '../../domain/git-tree-path';
 import { CommitSha } from '../../domain/identity';
@@ -129,6 +133,103 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     path,
     signal,
   }: Parameters<PinnedSourceCodeRepositorySource['readFile']>[0]): Promise<Uint8Array | undefined> {
+    const blob = await this.trackedBlob(run, inventory, path, signal);
+    return blob && this.git(blob.directory, ['cat-file', 'blob', blob.objectId], signal);
+  }
+
+  /** Streams the original object without materializing the full blob in worker memory. */
+  async readFileWindow(input: ReadPinnedSourceWindow): Promise<PinnedSourceWindow | undefined> {
+    const { run, inventory, path, signal, startByte, maximumBytes } = input;
+    if (
+      !Number.isSafeInteger(startByte) ||
+      startByte < 0 ||
+      !Number.isSafeInteger(maximumBytes) ||
+      maximumBytes < 1 ||
+      maximumBytes > 1024 * 1024
+    )
+      throw new Error('Invalid pinned source window.');
+    const blob = await this.trackedBlob(run, inventory, path, signal);
+    if (!blob) return undefined;
+    const { directory, objectId } = blob;
+    const size = Number(
+      (await this.git(directory, ['cat-file', '-s', objectId], signal)).toString().trim(),
+    );
+    if (
+      !Number.isSafeInteger(size) ||
+      size < 0 ||
+      startByte > size ||
+      (startByte === size && size > 0)
+    )
+      throw new Error('Invalid pinned Git object size or cursor.');
+    const hash = createHash('sha256');
+    const objectHash = createHash('sha1').update(`blob ${size}\0`);
+    const buffer = Buffer.alloc(Math.min(maximumBytes + 1, size - startByte));
+    const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+    const child = spawn('git', ['cat-file', 'blob', objectId], {
+      cwd: directory,
+      signal,
+      stdio: ['ignore', 'pipe', 'ignore'],
+      env: {
+        NODE_ENV: 'production',
+        PATH: '/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin',
+        GIT_CONFIG_GLOBAL: '/dev/null',
+        GIT_CONFIG_SYSTEM: '/dev/null',
+        GIT_OPTIONAL_LOCKS: '0',
+      },
+    });
+    const closed = once(child, 'close').then((details): unknown => details[0]);
+    let position = 0;
+    let binary = false;
+    const [exit] = await Promise.all([
+      closed,
+      (async () => {
+        for await (const chunk of child.stdout) {
+          if (!Buffer.isBuffer(chunk))
+            throw new Error('Git object stream did not return byte buffers.');
+          objectHash.update(chunk);
+          hash.update(chunk);
+          if (!binary) {
+            try {
+              decoder.decode(chunk, { stream: true });
+              binary = chunk.includes(0);
+            } catch {
+              binary = true;
+            }
+          }
+          const first = Math.max(startByte, position);
+          const end = Math.min(startByte + buffer.length, position + chunk.length);
+          if (end > first) chunk.copy(buffer, first - startByte, first - position, end - position);
+          position += chunk.length;
+        }
+      })(),
+    ]);
+    if (exit !== 0 || position !== size || objectHash.digest('hex') !== objectId)
+      throw new Error('Git object stream does not match the pinned blob.');
+    if (binary) return undefined;
+    try {
+      decoder.decode();
+    } catch {
+      return undefined;
+    }
+    let length = Math.min(buffer.length, maximumBytes);
+    while (length < buffer.length && ((buffer[length] ?? 0) & 0xc0) === 0x80) length--;
+    if ((buffer.length > 0 && length === 0) || ((buffer[0] ?? 0) & 0xc0) === 0x80)
+      throw new Error('Pinned source window is not on a UTF-8 boundary.');
+    const endByte = startByte + length;
+    return {
+      bytes: buffer.subarray(0, length),
+      endByte,
+      fileSha256: hash.digest('hex'),
+      hasMore: endByte < size,
+    };
+  }
+
+  private async trackedBlob(
+    run: AnalysisRunReference,
+    inventory: ArtifactDigest,
+    path: ReadPinnedSourceWindow['path'],
+    signal: AbortSignal,
+  ) {
     const directory = await this.open(run, signal);
     const cached = this.inventoryCache;
     if (
@@ -142,7 +243,7 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     const inventoryPath = path.kind === 'inventory' ? path.value : GitTreePath.fromText(path.value);
     const entry = this.inventoryCache?.entries.get(inventoryPath);
     if (entry === undefined || !regularModes.has(entry.mode)) return undefined;
-    return this.git(directory, ['cat-file', 'blob', entry.objectId], signal);
+    return { directory, objectId: entry.objectId };
   }
 
   /** Releases the temporary object database after each worker invocation. */

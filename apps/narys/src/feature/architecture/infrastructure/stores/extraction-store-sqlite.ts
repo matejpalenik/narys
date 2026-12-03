@@ -5,6 +5,9 @@ import type {
   ExtractionLease,
   ExtractionScope,
   ExtractionStore,
+  SaveDispatchCheckpoint,
+  ManagedDispatchCheckpoint,
+  TaskAttempt,
   PrepareExtractionPublication,
   SaveInvestigationCheckpoint,
 } from '../../application/extraction-ports';
@@ -20,6 +23,8 @@ import {
   repositoryAnalysisRun,
   repositoryExtraction,
   repositoryExtractionInvestigation,
+  repositoryMappingAttempt,
+  repositoryMappingProviderBlock,
   repositoryCoverageEntry,
   repositoryMapPublication,
   repositoryMapClaim,
@@ -36,7 +41,44 @@ type ProjectionRow =
 
 /** Checkpoints one attempt at a time and guards initial map publication. */
 export class SqliteExtractionStore implements ExtractionStore {
-  constructor(private readonly db: NarysDatabase) {}
+  constructor(
+    private readonly db: NarysDatabase,
+    private readonly providerDestination = 'managed-codex',
+  ) {}
+
+  /** Reads the usage gate for this provider configuration without releasing a run lease. */
+  providerRetryAt(): number | undefined {
+    return this.db
+      .select({ retryAt: repositoryMappingProviderBlock.retryAt })
+      .from(repositoryMappingProviderBlock)
+      .where(eq(repositoryMappingProviderBlock.destination, this.providerDestination))
+      .get()?.retryAt;
+  }
+
+  /** Extends provider backoff only on an observation made by the active worker. */
+  blockProvider(lease: ExtractionLease, retryAt: number): void {
+    this.db.transaction(
+      (tx) => {
+        if (
+          !tx
+            .select({ run: repositoryExtraction.runId })
+            .from(repositoryExtraction)
+            .innerJoin(architectureWorkspace, this.workspaceBinding(lease))
+            .where(this.active(lease))
+            .get()
+        )
+          return;
+        tx.insert(repositoryMappingProviderBlock)
+          .values({ destination: this.providerDestination, retryAt })
+          .onConflictDoUpdate({
+            target: repositoryMappingProviderBlock.destination,
+            set: { retryAt: sql`max(${repositoryMappingProviderBlock.retryAt}, ${retryAt})` },
+          })
+          .run();
+      },
+      { behavior: 'immediate' },
+    );
+  }
 
   /** Claims a due sealed index under a short write transaction. */
   lease(now: number, registry: ArtifactDigest, workspaceId?: string): ExtractionLease | undefined {
@@ -199,7 +241,8 @@ export class SqliteExtractionStore implements ExtractionStore {
           progress.plan !== checkpoint.plan ||
           progress.ordinal !== checkpoint.ordinal ||
           progress.sourceOffset !== checkpoint.sourceOffset ||
-          progress.followUps?.[0]?.key !== checkpoint.followUpKey
+          (checkpoint.followUpKey !== undefined &&
+            progress.followUps?.[0]?.key !== checkpoint.followUpKey)
         )
           return false;
         const scopes = current.scopes.map((item) =>
@@ -213,6 +256,64 @@ export class SqliteExtractionStore implements ExtractionStore {
         return (
           tx.update(repositoryExtraction).set({ scopes }).where(this.active(lease)).run()
             .changes === 1
+        );
+      },
+      { behavior: 'immediate' },
+    );
+  }
+
+  /** Loads an existing journal only for the exact prepared task. */
+  dispatchCheckpoint(
+    lease: ExtractionLease,
+    attempt: TaskAttempt,
+  ): ManagedDispatchCheckpoint | undefined {
+    return this.db
+      .select({ checkpoint: repositoryMappingAttempt.checkpoint })
+      .from(repositoryMappingAttempt)
+      .where(
+        and(
+          eq(repositoryMappingAttempt.runId, lease.indexed.run.runId),
+          eq(repositoryMappingAttempt.id, attempt.attemptId),
+          eq(repositoryMappingAttempt.request, attempt.request),
+        ),
+      )
+      .get()?.checkpoint;
+  }
+
+  /** Commits the exact intent or receipt under the current scope, workspace and lease. */
+  saveDispatchCheckpoint({ lease, attempt, checkpoint }: SaveDispatchCheckpoint): boolean {
+    return this.db.transaction(
+      (tx) => {
+        const current = tx
+          .select({ scopes: repositoryExtraction.scopes })
+          .from(repositoryExtraction)
+          .innerJoin(architectureWorkspace, this.workspaceBinding(lease))
+          .where(this.active(lease))
+          .get();
+        if (
+          !current?.scopes?.some(
+            ({ attempt: saved }) =>
+              saved?.attemptId === attempt.attemptId &&
+              saved.request === attempt.request &&
+              saved.scopeId === attempt.scopeId,
+          )
+        )
+          return false;
+        return (
+          tx
+            .insert(repositoryMappingAttempt)
+            .values({
+              id: attempt.attemptId,
+              runId: lease.indexed.run.runId,
+              request: attempt.request,
+              checkpoint,
+            })
+            .onConflictDoUpdate({
+              target: repositoryMappingAttempt.id,
+              set: { checkpoint },
+              setWhere: sql`${repositoryMappingAttempt.runId} = ${lease.indexed.run.runId} and ${repositoryMappingAttempt.request} = ${attempt.request}`,
+            })
+            .run().changes === 1
         );
       },
       { behavior: 'immediate' },
@@ -241,7 +342,7 @@ export class SqliteExtractionStore implements ExtractionStore {
       expired.plan === expected.plan &&
       expired.ordinal === expected.ordinal &&
       expired.sourceOffset === expected.sourceOffset &&
-      expired.followUpKey === expected.followUps?.[0]?.key;
+      (expired.followUpKey === undefined || expired.followUpKey === expected.followUps?.[0]?.key);
     if (
       !expiredBeforePreparation &&
       (!attempt ||
@@ -249,7 +350,8 @@ export class SqliteExtractionStore implements ExtractionStore {
         assignment.projectScopeId !== project.id ||
         assignment.ordinal !== expected.ordinal ||
         assignment.sourceOffset !== expected.sourceOffset ||
-        assignment.followUp?.key !== expected.followUps?.[0]?.key ||
+        (assignment.followUp !== undefined &&
+          assignment.followUp.key !== expected.followUps?.[0]?.key) ||
         attempt.run.runId !== run.runId ||
         attempt.run.source.commit !== run.source.commit)
     )
@@ -264,8 +366,18 @@ export class SqliteExtractionStore implements ExtractionStore {
         : (assignment?.ownedPaths ?? []);
     const { pathCoverage } = outcome;
     if (pathCoverage?.some(({ path }) => !analyzedPaths.includes(path))) return false;
-    const pending = new Set(outcome.continuedInvestigations?.map(({ seed }) => seed));
+    const pending = new Set(
+      outcome.continuedInvestigations?.flatMap(({ seed, kind }) =>
+        kind === 'binding' ? [] : [seed],
+      ),
+    );
     if ([...pending].some((path) => !analyzedPaths.includes(path))) return false;
+    if (assignment?.nextSourceByteOffset !== undefined && !assignment.followUp)
+      for (const { path, endByte } of assignment.ranges ?? [])
+        if (endByte === assignment.nextSourceByteOffset) pending.add(path);
+    for (const work of scopes.find(({ id }) => id === project.id)?.investigationProgress
+      ?.followUps ?? [])
+      if (work.kind === 'continuation') pending.add(work.seed);
     const id =
       attempt?.scopeId ??
       `expired-${createHash('sha256')
@@ -291,6 +403,7 @@ export class SqliteExtractionStore implements ExtractionStore {
         if (
           cursor?.ordinal !== expected.ordinal ||
           cursor.sourceOffset !== expected.sourceOffset ||
+          cursor.sourceByteOffset !== expected.sourceByteOffset ||
           cursor.plan !== expected.plan ||
           (expired &&
             cursor.preparation &&
@@ -323,7 +436,8 @@ export class SqliteExtractionStore implements ExtractionStore {
         }
         const affected = new Set(gaps.map(({ path }) => path));
         if (expired?.read.kind === 'primary') affected.add(expired.read.path);
-        const continued = assignment?.followUp ?? (expired ? expected.followUps?.[0] : undefined);
+        const continued =
+          assignment?.followUp ?? (expired?.followUpKey ? expected.followUps?.[0] : undefined);
         if (continued?.kind === 'continuation') affected.add(continued.seed);
         const disposedPaths = [...new Set([...(assignment?.ownedPaths ?? []), ...affected])].filter(
           (path) => !pending.has(path),
@@ -525,17 +639,51 @@ export class SqliteExtractionStore implements ExtractionStore {
   }
 
   /** Reads the immutable child dispositions for the current run in stable project order. */
-  investigationOutcomes(lease: ExtractionLease) {
-    return this.db
-      .select({ outcome: repositoryExtractionInvestigation.outcome })
-      .from(repositoryExtractionInvestigation)
-      .where(eq(repositoryExtractionInvestigation.runId, lease.indexed.run.runId))
-      .orderBy(
-        repositoryExtractionInvestigation.projectScopeId,
-        repositoryExtractionInvestigation.ordinal,
-      )
-      .all()
-      .map(({ outcome }) => outcome);
+  *investigationOutcomes(lease: ExtractionLease): Iterable<ExtractionScope> {
+    const { runId, projectScopeId, ordinal, outcome } = repositoryExtractionInvestigation;
+    let after: { readonly project: string; readonly ordinal: number } | undefined;
+    for (;;) {
+      const page = this.db
+        .select({ project: projectScopeId, ordinal, outcome })
+        .from(repositoryExtractionInvestigation)
+        .where(
+          and(
+            eq(runId, lease.indexed.run.runId),
+            after &&
+              or(
+                gt(projectScopeId, after.project),
+                and(eq(projectScopeId, after.project), gt(ordinal, after.ordinal)),
+              ),
+          ),
+        )
+        .orderBy(projectScopeId, ordinal)
+        .limit(64)
+        .all();
+      const last = page.at(-1);
+      if (!last) return;
+      for (const entry of page) yield entry.outcome;
+      after = { project: last.project, ordinal: last.ordinal };
+    }
+  }
+
+  /** Loads a private generation only while the same workspace and coverage remain active. */
+  pendingProjection(
+    lease: ExtractionLease,
+  ): Pick<PrepareExtractionPublication, 'graph' | 'coverage'> | undefined {
+    const previous = this.db
+      .select()
+      .from(repositoryMapStage)
+      .innerJoin(repositoryExtraction, eq(repositoryExtraction.runId, repositoryMapStage.runId))
+      .innerJoin(architectureWorkspace, this.workspaceBinding(lease))
+      .where(this.active(lease))
+      .get()?.repository_map_stage;
+    if (
+      !previous ||
+      !this.matchesStage(previous, lease, previous.graph, previous.coverage) ||
+      !this.hasArtifactDigest(lease.scopes, previous.coverage)
+    )
+      return undefined;
+    return { graph: previous.graph, coverage: previous.coverage };
   }
 
   /** Writes one bounded batch under the active lease, then seals it before publication. */
@@ -590,8 +738,7 @@ export class SqliteExtractionStore implements ExtractionStore {
         if (!previous) WorkspacePersistenceMapperSqlite.decodeStartingMap(map);
 
         const offset = previous?.offset ?? 0;
-        const rows = this.projectionRows(run.runId, graph, map, descriptor)
-          .drop(offset)
+        const rows = this.projectionRows(run.runId, graph, map, descriptor, offset)
           .take(65)
           .toArray();
         const sealed = rows.length <= 64;
@@ -726,25 +873,32 @@ export class SqliteExtractionStore implements ExtractionStore {
     graph: ArtifactDigest,
     map: StartingMap,
     descriptor: StartingMap,
+    start: number,
   ): Generator<ProjectionRow> {
     const pageSize = 100;
     const elementsByScope = Map.groupBy(map.elements, ({ scopeId }) => scopeId);
     const relationsByScope = Map.groupBy(map.relationships, ({ scopeId }) => scopeId);
     const scopesByParent = Map.groupBy(map.scopes, ({ parentId }) => parentId);
+    let remaining = start;
     for (const scope of map.scopes) {
       const elements = elementsByScope.get(scope.id) ?? [];
       const relationships = relationsByScope.get(scope.id) ?? [];
+      const size = Math.max(elements.length, relationships.length, 1);
+      const pages = Math.ceil(size / pageSize);
+      if (remaining >= pages) {
+        remaining -= pages;
+        continue;
+      }
       const children = new Map(
         (scopesByParent.get(scope.id) ?? []).map((child) => [child.id, child]),
       );
-      const size = Math.max(elements.length, relationships.length, 1);
       const cursorFor = (offset: number) =>
         offset === 0
           ? ''
           : createHash('sha256')
               .update(JSON.stringify([runId, graph, scope.id, offset]))
               .digest('hex');
-      for (let offset = 0; offset < size; offset += pageSize) {
+      for (let offset = remaining * pageSize; offset < size; offset += pageSize) {
         const pageElements = elements.slice(offset, offset + pageSize);
         const pageScopes = pageElements.flatMap((element) => {
           const child = element.expandableScopeId && children.get(element.expandableScopeId);
@@ -766,8 +920,11 @@ export class SqliteExtractionStore implements ExtractionStore {
           },
         };
       }
+      remaining = 0;
     }
-    for (const observation of map.observations) {
+    for (let i = remaining; i < map.observations.length; i++) {
+      const observation = map.observations[i];
+      if (!observation) throw new Error('Missing admitted projection observation.');
       yield {
         claim: {
           runId,

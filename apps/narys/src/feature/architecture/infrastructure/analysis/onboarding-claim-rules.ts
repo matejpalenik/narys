@@ -90,6 +90,15 @@ export const onboardingClaimRules = {
     description:
       'The configured workspace read is reachable only after the access decision permits it.',
   },
+  'workspace-configure-guard': {
+    module: 'auth_backend_bridge',
+    predicate: 'urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1',
+    from: ['auth_backend_bridge', 'urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e', 'request-entry'],
+    to: ['auth', 'urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11', 'configure-gate'],
+    view: 'Authorizes setup',
+    description:
+      'The mounted setup operation passes the request session, workspace and repository to its configure gate and denies setup before a write unless the maintainer check allows it.',
+  },
   'managed-provider': {
     module: 'auth',
     predicate: 'urn:uuid:1b6694cf-7877-4d5e-bb38-37022151f553',

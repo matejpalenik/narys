@@ -49,3 +49,17 @@ The product owner authorized a local draft amendment to existing issue #12. Tick
 On December 3, 2026, the product owner replied “I approve amended ticket `d7bfdae36f68` for #12 / PR #16. I authorize one additional supervised local implementation attempt for this amendment.” The [approved ticket snapshot](managed-extraction-issue-12-ticket-d7bfdae36f68.snapshot) has SHA-256 `d7bfdae36f683500ec27632eae13c8c01d7df5ba0493baab7cd108dcd9d6ab99`. It binds candidate `d97c1c0e46634dc8ca5f211747c62a37edd71da2`, baseline `0ce4779a7d9c`, CONF-026 amendment `fc4a25a30617`, and design `93586e0dd485`.
 
 Reserve the one additional authorized attempt before editing source. The remaining allocation after reservation is zero. Use isolated SQLite and hold unfinished incompatible runs at the accepted revision. Local implementation, recorder and browser verification, and local commits are authorized. Fixture provisioning, hosted execution, revocation, push, merge, and #13 remain deferred.
+
+## Repository-wide mapping program design approval
+
+On December 3, 2026, the product owner replied “OK, I approve design `f47e2cea0385`” and requested a local planning-only amendment to existing issue #12 for draft PR #16. The [approved design snapshot](managed-extraction-issue-12-design-f47e2cea0385.snapshot) preserves the reviewed bytes. Its SHA-256 is `f47e2cea0385d9e3027673291d91acdd0357ba3aa7a38d379f182f6b3eddf60c`. [Readable program design](../epics/managed-extraction-issue-12-repository-mapping-redesign.md)
+
+The approval binds reference head `0c4ec008b730e607aa58bcb43212d422bc569111`, [baseline `0ce4779a7d9c`](managed-extraction-issue-12-baseline.md), [CONF-026 amendment `fc4a25a30617`](managed-extraction-issue-12-conf-026-fc4a25a30617.snapshot), [prior design `93586e0dd485`](managed-extraction-issue-12-design-93586e0dd485.snapshot), and [prior ticket `d7bfdae36f68`](managed-extraction-issue-12-ticket-d7bfdae36f68.snapshot). It covers range-based assignments, verified selection reuse, claim-specific evidence disposition, and a durable work and attempt ledger within the approved source authorization and publication rules.
+
+The [ticket amendment](../epics/managed-extraction-tickets/issue-12-repository-mapping-amendment-draft.md) is pending its own approval. The previous supervised allocation is exhausted. Publication and implementation require separate authorization. The live fixture, hosted acceptance, and the product owner's manual revocation gate remain open.
+
+## Repository-wide mapping ticket approval and supervised attempt
+
+On December 3, 2026, the product owner replied “I approve ticket `cd3450be4d5d` and authorize one supervised local attempt for #12 on PR #16.” The [approved ticket snapshot](managed-extraction-issue-12-ticket-cd3450be4d5d.snapshot) has SHA-256 `cd3450be4d5da3c0087fc3457954b18b311d319aae0cf1a8a8d414513851ffa3`. It binds feature head `0c4ec008b730e607aa58bcb43212d422bc569111`, baseline `0ce4779a7d9c`, approved CONF-026 amendment `fc4a25a30617`, and program design `f47e2cea0385`.
+
+Reserve the single authorized supervised attempt before editing source. The unused allocation after reservation is zero. Use isolated SQLite. Local verification and commits are authorized. The product owner will run hosted testing manually. Hosted calls, fixture provisioning, revocation, GitHub writes and integration are outside this attempt.

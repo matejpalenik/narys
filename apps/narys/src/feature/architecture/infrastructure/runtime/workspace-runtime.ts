@@ -153,18 +153,3 @@ export async function getAuthenticatedWorkspaceSession(
     return undefined;
   }
 }
-
-/** Exposes the configured, server-only workspace identity for a page or route. */
-export function workspaceConfiguration(environment: AppEnvironment): {
-  readonly workspaceId?: string;
-  readonly repositoryId?: string;
-} {
-  return {
-    ...(environment.NARYS_WORKSPACE_ID === undefined
-      ? {}
-      : { workspaceId: environment.NARYS_WORKSPACE_ID }),
-    ...(environment.NARYS_REPOSITORY_ID === undefined
-      ? {}
-      : { repositoryId: environment.NARYS_REPOSITORY_ID.toLowerCase() }),
-  };
-}

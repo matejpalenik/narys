@@ -79,11 +79,12 @@ export class OnboardingEvidenceRules {
     const storage = new OnboardingStorageEvidence(this.program, this.locator.bind(this));
     const entries = this.workerEntries(root, source);
     const workflows = new OnboardingWorkflowEvidence(this.program, this.locator.bind(this));
+    const storedWork = storage.handoffs(routes, entries);
     return [
       ...browser.map(({ handoff }) => handoff),
-      ...storage.handoffs(routes, entries),
+      ...storedWork,
       ...workflows.inventory(entries),
-      ...workflows.sessionReads(routes),
+      ...workflows.sessionReads(routes, storedWork),
       ...workflows.managed(entries),
       ...workflows.signIn(
         root,

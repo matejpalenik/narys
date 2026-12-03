@@ -17,13 +17,13 @@ export const SourceEvidenceSchema = z
     claimId: z.string().min(1),
     revision: revisionSchema,
     path: z.string().min(1).max(240),
-    startLine: z.number().int().positive().max(100_000),
-    endLine: z.number().int().positive().max(100_000),
+    startLine: z.number().int().positive(),
+    endLine: z.number().int().positive(),
     excerpt: z.string().min(1).max(8_000),
     role: z.string().min(1).max(80).optional(),
     url: githubUrl,
   })
-  .refine((value) => value.endLine >= value.startLine && value.endLine - value.startLine < 40);
+  .refine((value) => value.endLine >= value.startLine);
 export type SourceEvidenceView = z.infer<typeof SourceEvidenceSchema>;
 
 export const WorkspaceObservationStatus = Object.freeze({

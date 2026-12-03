@@ -57,6 +57,8 @@ it('matches a real pinned Git tree and refuses untracked, nonregular, and mismat
     await writeFile(join(checkout, 'tools/run.py'), '# tool\n', { mode: 0o755 });
     await writeFile(join(checkout, 'package.json'), '{"scripts":{"prepare":"exit 1"}}\n');
     await writeFile(join(checkout, 'image.bin'), new Uint8Array([0x00, 0xff]));
+    const regionSource = Buffer.from('above\né\nexport const tail = true;\n');
+    await writeFile(join(checkout, 'regions.ts'), regionSource);
     await writeFile(join(checkout, '.gitignore'), 'scratch.txt\n');
     await writeFile(join(checkout, 'scratch.txt'), 'untracked\n');
     await symlink('app.ts', join(checkout, 'link'));
@@ -117,6 +119,29 @@ it('matches a real pinned Git tree and refuses untracked, nonregular, and mismat
         })) ?? [],
       ).toString(),
     ).toBe('export const original = true;\n');
+    const first = await source.readFileWindow({
+      run,
+      inventory,
+      path: { kind: 'text', value: 'regions.ts' },
+      signal,
+      startByte: 0,
+      maximumBytes: 7,
+    });
+    expect(first).toMatchObject({ bytes: regionSource.subarray(0, 6), endByte: 6, hasMore: true });
+    const second = await source.readFileWindow({
+      run,
+      inventory,
+      path: { kind: 'text', value: 'regions.ts' },
+      signal,
+      startByte: 6,
+      maximumBytes: 100,
+    });
+    expect(second).toMatchObject({
+      bytes: regionSource.subarray(6),
+      fileSha256: first?.fileSha256,
+      endByte: regionSource.length,
+      hasMore: false,
+    });
     expect(
       await source.readFile({ run, inventory, path: { kind: 'text', value: 'image.bin' }, signal }),
     ).toEqual(Buffer.from([0x00, 0xff]));

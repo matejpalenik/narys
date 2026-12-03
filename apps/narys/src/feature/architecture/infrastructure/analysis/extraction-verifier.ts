@@ -18,7 +18,6 @@ import type {
 } from '../../domain/observations';
 import {
   extractionDigest,
-  extractionEvidenceSpanLimits,
   canonicalExtractionJson,
   type ExtractionBundle,
   type ExtractionRequest,
@@ -230,25 +229,31 @@ export class ExtractionVerifier {
     const contents = new Map<string, string>();
     const spans = await this.spans(input, request, result.evidence, signal, contents);
     if (!spans) return undefined;
-    const nodes = new Map(result.nodes.map((node) => [node.id, node]));
+    const proposedNodes = new Map(result.nodes.map((node) => [node.id, node]));
     const claims = new Set(result.claims.map((item) => item.id));
     if (
-      nodes.size !== result.nodes.length ||
+      proposedNodes.size !== result.nodes.length ||
       claims.size !== result.claims.length ||
-      result.nodes.some(
-        (node) =>
-          !selected.has(node.moduleId) ||
-          node.evidenceLinks.some((item) => !spans.has(item.evidenceId)),
-      ) ||
+      result.nodes.some((node) => !selected.has(node.moduleId)) ||
       result.claims.some(
         (item) =>
-          !nodes.has(item.sourceId) ||
-          !nodes.has(item.targetId) ||
-          !selected.has(item.moduleId) ||
-          item.evidenceLinks.some((ref) => !spans.has(ref.evidenceId)),
+          !proposedNodes.has(item.sourceId) ||
+          !proposedNodes.has(item.targetId) ||
+          !selected.has(item.moduleId),
       )
     )
       return undefined;
+    const checkedLinks = (links: readonly z.infer<typeof link>[]): boolean =>
+      links.every(({ evidenceId }) => spans.has(evidenceId));
+    const nodes = new Map(
+      result.nodes.flatMap((node) =>
+        checkedLinks(node.evidenceLinks) ? [[node.id, node] as const] : [],
+      ),
+    );
+    const admittedCandidates = result.claims.filter(
+      (item) =>
+        nodes.has(item.sourceId) && nodes.has(item.targetId) && checkedLinks(item.evidenceLinks),
+    );
     if (
       result.coverage.some(
         (item) =>
@@ -322,7 +327,7 @@ export class ExtractionVerifier {
       ),
     ];
 
-    const proposedHandoffs = result.claims.filter((edge) =>
+    const proposedHandoffs = admittedCandidates.filter((edge) =>
       Object.values(onboardingClaimRules).some(
         ({ module, predicate }) => edge.moduleId === module && edge.predicateIri === predicate,
       ),
@@ -482,7 +487,7 @@ export class ExtractionVerifier {
         start,
         written,
       );
-    for (const edge of result.claims) {
+    for (const edge of admittedCandidates) {
       const from = nodes.get(edge.sourceId);
       const to = nodes.get(edge.targetId);
       if (
@@ -511,7 +516,7 @@ export class ExtractionVerifier {
         from.attributes[bindingLevel] !== 'implementation'
       )
         continue;
-      const outgoing = result.claims.filter(
+      const outgoing = admittedCandidates.filter(
         (item) => item.moduleId === 'backend' && item.sourceId === from.id,
       );
       if (outgoing.filter((item) => item.predicateIri === bindingHasCallable).length !== 1)
@@ -544,7 +549,7 @@ export class ExtractionVerifier {
       const directCalls = evidenceOf(edge.evidenceLinks).filter((call) =>
         bindingEvidence.includes(call),
       );
-      const callSites = result.claims
+      const callSites = admittedCandidates
         .filter(
           (item) =>
             item.moduleId === 'backend' &&
@@ -645,12 +650,14 @@ export class ExtractionVerifier {
       }
     }
     const assignment = input.attempt.investigation;
-    const paths = assignment?.followUp ? [assignment.followUp.seed] : assignment?.ownedPaths;
+    const paths = assignment?.followUp
+      ? (assignment.followUp.seeds?.map(({ path }) => path) ?? [assignment.followUp.seed])
+      : assignment?.ownedPaths;
     const crossProjectEvidence: CrossProjectEvidence[] = [];
     const pendingBindings: ExtractionPathCoverage[] = [];
     if (paths && selected.has('backend')) {
       const owned = new Set(paths);
-      for (const endpoint of result.nodes) {
+      for (const endpoint of nodes.values()) {
         if (
           endpoint.moduleId !== 'backend' ||
           endpoint.ruleId !== callable ||
@@ -666,7 +673,7 @@ export class ExtractionVerifier {
           represented.add(endpoint.id);
         }
       }
-      for (const edge of result.claims) {
+      for (const edge of admittedCandidates) {
         if (
           !backendApplies ||
           edge.moduleId !== 'backend' ||
@@ -735,15 +742,18 @@ export class ExtractionVerifier {
     const dispositions: InvestigationDisposition[] = [];
     if (paths) {
       const gapByPath = new Map<string, Set<string>>();
+      const evidencePaths = new Map(result.evidence.map(({ id, path }) => [id, path]));
       const recordGap = (links: readonly z.infer<typeof link>[], reason: string) => {
         for (const { evidenceId } of links) {
-          const entry = spans.get(evidenceId);
-          if (!entry) continue;
-          const reasons = gapByPath.get(entry.path) ?? new Set<string>();
+          const path = evidencePaths.get(evidenceId);
+          if (!path) continue;
+          const reasons = gapByPath.get(path) ?? new Set<string>();
           reasons.add(reason);
-          gapByPath.set(entry.path, reasons);
+          gapByPath.set(path, reasons);
         }
       };
+      for (const endpoint of result.nodes)
+        if (!nodes.has(endpoint.id)) recordGap(endpoint.evidenceLinks, 'incomplete-source-proof');
       for (const issue of result.unresolved)
         recordGap(issue.evidenceLinks, issue.detail ?? issue.reason ?? 'incomplete-source-proof');
       for (const claim of result.claims)
@@ -761,9 +771,7 @@ export class ExtractionVerifier {
             (status === 'partial' || status === 'unexamined') &&
             (reason === 'tool-budget' || reason === 'output-budget'),
         );
-        const pending =
-          assignment?.followUp?.kind !== 'continuation' &&
-          (rows.length === 0 || unfinished !== undefined);
+        const pending = rows.length === 0 || unfinished !== undefined;
         if (pending) continuationPaths.add(path);
         const omitted = new Set(
           rows
@@ -890,13 +898,28 @@ export class ExtractionVerifier {
     contents = new Map<string, string>(),
   ): Promise<Map<string, CheckedSpan> | undefined> {
     const checked = new Map<string, CheckedSpan>();
+    const allowed = new Set(request.scope.allowedPaths);
+    const identities = new Set<string>();
     for (const item of records) {
-      if (checked.has(item.id) || item.path.length > 240) return undefined;
+      if (identities.has(item.id) || !allowed.has(item.path)) return undefined;
+      identities.add(item.id);
+      const range = input.attempt.investigation?.ranges?.find(({ path }) => path === item.path);
+      if (
+        range &&
+        (item.startByte < range.startByte ||
+          item.endByte > range.endByte ||
+          item.fileSha256 !== range.fileSha256)
+      )
+        continue;
       let text = contents.get(item.path);
       if (text === undefined) {
         const file = await this.bundle.source(request, input.attempt, item.path, signal);
-        if (!file) return undefined;
-        text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(file);
+        if (!file) continue;
+        try {
+          text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(file);
+        } catch {
+          continue;
+        }
         contents.set(item.path, text);
       }
       const bytes = Buffer.from(text);
@@ -905,7 +928,7 @@ export class ExtractionVerifier {
         item.startByte >= item.endByte ||
         item.endByte > bytes.length
       )
-        return undefined;
+        continue;
       const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
       let excerpt: string;
       let startLine: number;
@@ -913,15 +936,9 @@ export class ExtractionVerifier {
         startLine = decoder.decode(bytes.subarray(0, item.startByte)).split('\n').length;
         excerpt = decoder.decode(bytes.subarray(item.startByte, item.endByte));
       } catch {
-        return undefined;
+        continue;
       }
       const endLine = startLine + excerpt.replace(/\r?\n$/, '').split('\n').length - 1;
-      if (
-        endLine > 100_000 ||
-        endLine - startLine + 1 > extractionEvidenceSpanLimits.lines ||
-        excerpt.length > extractionEvidenceSpanLimits.characters
-      )
-        return undefined;
       checked.set(item.id, {
         workspaceId: input.indexed.run.workspaceId,
         revision: request.source.revision,

@@ -54,6 +54,7 @@ import { firstMapFixture } from '../fixtures/first-map';
 import { sql } from 'drizzle-orm';
 import { InvestigationPlan } from '../../src/feature/architecture/infrastructure/analysis/investigation-plan';
 import { repositoryWorkflowSource } from '../fixtures/repository-workflow';
+import { SourceEvidenceSchema } from '../../src/feature/architecture/view-contract';
 
 const vocab = {
   source: 'urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4',
@@ -65,6 +66,25 @@ const vocab = {
   hasCallable: 'urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000',
   hasWritten: 'urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080',
 } as const;
+
+it('preserves long inspector coordinates with a bounded excerpt', () => {
+  const revision = 'a'.repeat(40);
+  const evidence = {
+    workspaceId: 'workspace',
+    scopeId: 'root',
+    claimId: 'claim',
+    revision,
+    path: 'schema.sql',
+    startLine: 70_000,
+    endLine: 120_001,
+    excerpt: 'CREATE TABLE entries (id integer);',
+    url: `https://github.com/example/project/blob/${revision}/schema.sql#L70000-L120001`,
+  };
+  expect(SourceEvidenceSchema.parse(evidence)).toEqual(evidence);
+  expect(SourceEvidenceSchema.safeParse({ ...evidence, excerpt: 'x'.repeat(8001) }).success).toBe(
+    false,
+  );
+});
 
 it('retains the next eligible workflow when a bounded source bundle fills', async () => {
   const project = 'services/api';
@@ -95,7 +115,35 @@ it('retains the next eligible workflow when a bounded source bundle fills', asyn
   expect([...first.ownedPaths, ...second.ownedPaths]).toEqual([orders, refunds, storage]);
 });
 
-it('plans a later investigation for a fitting binding split across source batches', async () => {
+it('resumes a source file larger than a turn at a valid UTF-8 byte boundary', async () => {
+  const text = 'x'.repeat(399_999) + 'é\nexport const tail = true;\n';
+  const bytes = Buffer.from(text);
+  const plan = new InvestigationPlan({
+    paths: ['large.ts'],
+    context: [],
+    dependencies: new Map(),
+    read: () => Promise.resolve(bytes),
+  });
+  const signal = new AbortController().signal;
+  const first = await plan.prepare(0, signal);
+  expect(first).toMatchObject({
+    nextSourceOffset: 0,
+    nextSourceByteOffset: 399_999,
+    exhausted: false,
+    gaps: [],
+  });
+  const next = await plan.prepare(
+    first.nextSourceOffset,
+    signal,
+    1,
+    [],
+    first.nextSourceByteOffset,
+  );
+  expect(next).toMatchObject({ nextSourceOffset: 1, exhausted: true, gaps: [] });
+  expect(Buffer.concat([...first.files.values(), ...next.files.values()])).toEqual(bytes);
+});
+
+it('keeps compiler imports as context without scheduling their transitive closure', async () => {
   const size = new Map([
     ['route.ts', 170_000],
     ['unrelated.ts', 231_000],
@@ -106,8 +154,6 @@ it('plans a later investigation for a fitting binding split across source batche
     ['route.ts', ['command.ts']],
     ['command.ts', ['store.ts']],
   ]);
-  const required = ['route.ts', 'command.ts', 'store.ts'];
-  expect(required.reduce((sum, path) => sum + (size.get(path) ?? 0), 0)).toBeLessThan(400_000);
   const plan = new InvestigationPlan({
     paths: [...size.keys()],
     context: [],
@@ -117,25 +163,8 @@ it('plans a later investigation for a fitting binding split across source batche
   const signal = new AbortController().signal;
   const first = await plan.prepare(0, signal);
   expect([...first.files.keys()]).toEqual(['route.ts', 'command.ts']);
-  const [binding] = first.followUps;
-  expect(binding?.seed).toBe('route.ts');
-  if (!binding) throw new Error('Expected the missed binding to be scheduled.');
-  const afterRestart = new InvestigationPlan({
-    paths: [...size.keys()],
-    context: [],
-    dependencies,
-    read: (path) => Promise.resolve(Buffer.alloc(size.get(path) ?? 0, 'x')),
-  });
-  const followUp = await afterRestart.prepareFollowUp(
-    binding,
-    first.nextSourceOffset,
-    false,
-    signal,
-  );
-  expect([...followUp.files.keys()].sort()).toEqual(required.sort());
-  expect(followUp.nextSourceOffset).toBe(first.nextSourceOffset);
-  expect(followUp.ownedPaths).toEqual([]);
-  expect(followUp.exhausted).toBe(false);
+  expect(first.followUps).toEqual([]);
+  expect(first.nextSourceOffset).toBe(1);
 });
 
 it.each([
@@ -222,22 +251,24 @@ it.each([
         `export function finish() { return "stored"; }\n// ${'s'.repeat(110_000)}`,
       );
       imports.push({ from: storage, to: extra, specifier: './z-extra' });
-      if (resolveBinding) {
-        sources.set(root + '/src/api.prefill.ts', '// ' + 'p'.repeat(90_000));
-        sources.set(
-          orders,
-          [
-            "import { store } from './storage';",
-            "import { finish } from './z-extra';",
-            "import { unknownTarget } from './unavailable';",
-            'export function continueOrder() { return finish(); }',
-            'export function orders() { return store(); }',
-            'export function unresolvedOrder() { return unknownTarget(); }',
-            '// ' + 'o'.repeat(220_000),
-          ].join('\n'),
-        );
-        imports.push({ from: orders, to: extra, specifier: './z-extra' });
-      }
+      sources.set(root + '/src/api.prefill.ts', '// ' + 'p'.repeat(90_000));
+      sources.set(
+        orders,
+        [
+          "import { store } from './storage';",
+          "import { finish } from './z-extra';",
+          'export function continueOrder() { return finish(); }',
+          'export function orders() { return store(); }',
+          ...(resolveBinding
+            ? [
+                "import { unknownTarget } from './unavailable';",
+                'export function unresolvedOrder() { return unknownTarget(); }',
+              ]
+            : []),
+          '// ' + 'o'.repeat(220_000),
+        ].join('\n'),
+      );
+      imports.push({ from: orders, to: extra, specifier: './z-extra' });
     } else if (deadlineCase) {
       sources.set(
         extra,
@@ -316,6 +347,7 @@ it.each([
     let interruptedStage: string | undefined;
     let interruptedSubmit: string | undefined;
     let checkpointReused = false;
+    let recorderFailure: string | undefined;
     const proof = (evidenceId: string) => [{ evidenceId, role: vocab.source }];
     const recorder: ManagedExtractionPort = {
       reserve: (attempt) => Promise.resolve('session-' + attempt.attemptId),
@@ -330,9 +362,7 @@ it.each([
             expect(request.scope.allowedPaths).not.toContain(refunds);
           } else
             expect(request.scope.allowedPaths).toEqual(
-              expect.arrayContaining(
-                budgetContinuation ? [orders, storage] : [orders, storage, extra],
-              ),
+              expect.arrayContaining(budgetContinuation ? [orders, storage] : [orders, extra]),
             );
           expect(request.scope.seedIds).toHaveLength(1);
         }
@@ -405,7 +435,7 @@ it.each([
             }[];
           };
           const call =
-            resolveBinding && attempt.investigation?.followUp
+            followUpCase && attempt.investigation?.followUp
               ? callCandidates.find(
                   ({ writtenTarget, invocation }) =>
                     writtenTarget === 'finish' && invocation.path === orders,
@@ -440,8 +470,8 @@ it.each([
             evidenceLinks: proof(evidenceId),
           });
           const pending =
-            resolveBinding && attempt.investigation?.ordinal === 0
-              ? ['finish', 'unknownTarget'].map((writtenTarget) => {
+            followUpCase && attempt.investigation?.ordinal === 0
+              ? (resolveBinding ? ['finish', 'unknownTarget'] : ['finish']).map((writtenTarget) => {
                   const text = sources.get(orders) ?? '';
                   const startByte = text.indexOf(writtenTarget + '()');
                   const id = 'pending-' + writtenTarget;
@@ -560,6 +590,15 @@ it.each([
         );
       },
     };
+    const start = recorder.start.bind(recorder);
+    recorder.start = async (input) => {
+      try {
+        return await start(input);
+      } catch (error) {
+        recorderFailure = error instanceof Error ? error.message : String(error);
+        throw error;
+      }
+    };
     try {
       let now = Date.now();
       database.db
@@ -636,13 +675,17 @@ it.each([
         return;
       }
       if (deadlineCase) {
+        const completedBeforeExpiry = blockedFollowUp ? 2 : 1;
         for (let tick = 0; tick < 60; tick++) {
-          if (database.db.select().from(repositoryExtractionInvestigation).all().length === 1)
+          if (
+            database.db.select().from(repositoryExtractionInvestigation).all().length ===
+            completedBeforeExpiry
+          )
             break;
           await advance();
         }
         const before = database.db.select().from(repositoryExtraction).get();
-        expect(before?.scopes?.[0]?.investigationProgress?.ordinal).toBe(1);
+        expect(before?.scopes?.[0]?.investigationProgress?.ordinal).toBe(completedBeforeExpiry);
         expect(before?.scopes?.[0]?.status).toBe('queued');
         await advance();
         const active = database.db.select().from(repositoryExtraction).get()?.scopes?.[0];
@@ -708,7 +751,7 @@ it.each([
             const staleWrite = writes.mock.calls[0]?.[0];
             if (!staleWrite) throw new Error('Missing interrupted expiry write.');
             expect(database.db.select().from(repositoryExtractionInvestigation).all()).toHaveLength(
-              1,
+              completedBeforeExpiry,
             );
             expect(database.db.select().from(repositoryCoverageEntry).all()).toEqual(
               coverageBeforeFailure,
@@ -724,7 +767,7 @@ it.each([
               false,
             );
             expect(database.db.select().from(repositoryExtractionInvestigation).all()).toHaveLength(
-              2,
+              completedBeforeExpiry + 1,
             );
           } finally {
             writes.mockRestore();
@@ -735,9 +778,15 @@ it.each([
         expect(blobReads).toHaveLength(beforeExpiry);
         expect(recorded.size).toBe(remoteBeforeExpiry);
         const checkpoint = database.db.select().from(repositoryExtraction).get();
-        expect(checkpoint?.scopes?.[0]?.investigationProgress?.firstGap).toBe('scope-deadline');
+        expect(checkpoint?.scopes?.[0]?.investigationProgress?.firstGap).toBe(
+          blockedFollowUp ? 'binding-target-unresolved' : 'scope-deadline',
+        );
         expect(checkpoint?.scopes?.[0]?.status).toBe(
-          unavailableSource ? AnalysisScopeStatus.Running : AnalysisScopeStatus.Queued,
+          blockedFollowUp
+            ? AnalysisScopeStatus.Failed
+            : unavailableSource
+              ? AnalysisScopeStatus.Running
+              : AnalysisScopeStatus.Queued,
         );
         expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
         if (blockedFollowUp) {
@@ -751,12 +800,14 @@ it.each([
         expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
         const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
         expect(receipts.map(({ ordinal, outcome }) => [ordinal, outcome.status])).toEqual([
-          [0, 'checked'],
-          [1, 'failed'],
-          [2, 'checked'],
+          [0, blockedFollowUp ? 'unresolved' : 'checked'],
+          [1, blockedFollowUp ? 'checked' : 'failed'],
+          [2, blockedFollowUp ? 'failed' : 'checked'],
         ]);
-        expect(receipts[1]?.outcome.reason).toBe('scope-deadline');
-        expect(receipts[2]?.outcome.attempt?.investigation?.ownedPaths).toContain(extra);
+        expect(receipts[completedBeforeExpiry]?.outcome.reason).toBe('scope-deadline');
+        expect(
+          receipts[blockedFollowUp ? 1 : 2]?.outcome.attempt?.investigation?.ownedPaths,
+        ).toContain(extra);
         expect(
           receipts.flatMap(({ outcome }) => outcome.attempt?.investigation?.ownedPaths ?? []),
         ).toContain(orders);
@@ -769,7 +820,7 @@ it.each([
             .map(({ path }) => path)
             .sort(),
         ).toEqual(expiredPaths.sort());
-        expect(recorded.size).toBe(4);
+        expect(recorded.size).toBe(3);
         return;
       }
       let restarted = false;
@@ -877,12 +928,37 @@ it.each([
         }
       }
       expect(restarted).toBe(true);
-      expect(restartedAfterProjection).toBe(true);
+      expect(
+        restartedAfterProjection,
+        JSON.stringify({
+          expectedInvestigations: investigationCount,
+          recorderFailure,
+          receipts: database.db
+            .select()
+            .from(repositoryExtractionInvestigation)
+            .all()
+            .map(({ ordinal, outcome }) => ({
+              ordinal,
+              status: outcome.status,
+              reason: outcome.reason,
+              pending: outcome.continuedInvestigations?.length,
+            })),
+          scopes: database.db
+            .select()
+            .from(repositoryExtraction)
+            .get()
+            ?.scopes?.map((scope) => ({
+              status: scope.status,
+              reason: scope.reason,
+              cursor: scope.investigationProgress,
+            })),
+        }),
+      ).toBe(true);
       expect(stageRollback && publicationRollback).toBe(true);
       expect(stagingRestart && rootTurnRestart && checkpointReused && receiptRollback).toBe(true);
       expect([...resumedTurns]).toEqual([interruptedSubmit]);
       expect([...polls.values()].sort()).toEqual([
-        ...Array.from({ length: investigationCount * 2 - 1 }, () => 1),
+        ...Array.from({ length: investigationCount }, () => 1),
         2,
       ]);
       const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
@@ -928,7 +1004,9 @@ it.each([
       if (resolveBinding) {
         const past = receipts[0]?.outcome.pathCoverage ?? [];
         expect(past.filter(({ binding }) => binding)).toHaveLength(2);
-        const proved = receipts[1]?.outcome.resolvedBindings?.find(({ path }) => path === orders);
+        const proved = receipts
+          .find(({ outcome }) => outcome.attempt?.investigation?.followUp?.kind === 'binding')
+          ?.outcome.resolvedBindings?.find(({ path }) => path === orders);
         expect(proved).toBeDefined();
         const remaining = past.find(({ binding }) => binding !== proved?.key)?.binding;
         expect(database.db.select().from(repositoryCoverageEntry).all()).toMatchObject([
@@ -946,23 +1024,33 @@ it.each([
       }
       expect(
         receipts.map(({ ordinal, outcome }) => [ordinal, outcome.status, outcome.reason]),
-      ).toEqual(Array.from({ length: investigationCount }, (_, index) => [index, 'checked', null]));
+      ).toEqual(
+        Array.from({ length: investigationCount }, (_, index) =>
+          followUpCase && index === 0
+            ? [index, 'unresolved', 'incomplete-source-proof']
+            : [index, 'checked', null],
+        ),
+      );
       if (followUpCase) {
-        const [saved] = receipts[0]?.outcome.attempt?.investigation?.followUps ?? [];
+        const [saved] = receipts[0]?.outcome.continuedInvestigations ?? [];
         expect(saved).toBeDefined();
-        expect(receipts[1]?.outcome.attempt?.investigation?.followUp).toEqual(saved);
+        expect(receipts[1]?.outcome.attempt?.investigation?.ownedPaths).toContain(extra);
+        expect(receipts[2]?.outcome.attempt?.investigation?.followUp).toEqual(saved);
         expect(
           [...recorded.values()].filter(
             ({ attempt }) => attempt.investigation?.followUp?.key === saved?.key,
           ),
-        ).toHaveLength(2);
+        ).toHaveLength(1);
       }
       expect(
         receipts.flatMap(({ outcome }) => outcome.attempt?.investigation?.ownedPaths ?? []).sort(),
       ).toEqual(sourcePaths.sort());
-      expect(recorded.size).toBe(investigationCount * 2);
+      expect(
+        [...recorded.values()].filter(({ attempt }) => attempt.mode === 'select'),
+      ).toHaveLength(1);
+      expect(recorded.size).toBe(investigationCount + 1);
       expect(database.db.select().from(repositoryMapPublication).get()?.payload.findingCount).toBe(
-        5,
+        followUpCase ? 8 : 5,
       );
       expect(database.db.select().from(repositoryCoverageEntry).all()).toHaveLength(0);
       const claims = database.db
@@ -970,6 +1058,8 @@ it.each([
         .from(repositoryMapClaim)
         .all()
         .map(({ observation }) => observation);
+      if (followUpCase)
+        expect(claims.map(({ title }) => title)).toContain('continueOrder calls finish');
       for (const title of ['orders calls store', 'refunds calls store']) {
         expect(claims.find((claim) => claim.title === title)?.targetEvidence).toMatchObject({
           revision: run.source.commit,
@@ -978,7 +1068,7 @@ it.each([
       }
       await advance();
       expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
-      expect(recorded.size).toBe(investigationCount * 2);
+      expect(recorded.size).toBe(investigationCount + 1);
     } finally {
       database.close();
       await rm(directory, { recursive: true, force: true });
@@ -1820,8 +1910,15 @@ async function checkCrossProjectFixture(
         const secondary = projectPlan.find(
           ({ label }) => label === 'packages/web/tsconfig.internal.json',
         );
-        if (!secondary) throw new Error('Missing secondary project.');
-        const alternate = await checkLocalSide(secondary);
+        if (!secondary?.investigationProgress) throw new Error('Missing secondary project.');
+        const primary = await admission.prepare(indexed, secondary, null, signal);
+        expect(primary.investigation?.ownedPaths).toEqual([disjoint]);
+        const sourceOffset = primary.investigation?.nextSourceOffset;
+        if (sourceOffset === undefined) throw new Error('Missing secondary source cursor.');
+        const alternate = await checkLocalSide({
+          ...secondary,
+          investigationProgress: { ...secondary.investigationProgress, ordinal: 1, sourceOffset },
+        });
         const { map: graph, resolvedBindings } = await admission.compose(indexed, [
           left,
           right,
@@ -1999,7 +2096,7 @@ async function checkCrossProjectFixture(
       JSON.parse(new TextDecoder().decode(staged.get('/workspace/inputs/request.json'))),
     ).toHaveProperty(
       'competencyQuestions',
-      expect.arrayContaining([expect.stringMatching(/26 lines.*4500 characters/)]),
+      expect.arrayContaining([expect.stringMatching(/exact UTF-8 byte ranges/)]),
     );
     expect(staged.has('/workspace/inputs/project.scip')).toBe(false);
     expect(
@@ -2076,16 +2173,16 @@ async function checkCrossProjectFixture(
         signal,
       ),
     ).toBe(true);
-    const oversizedSelection = await write({
+    const longEvidenceSelection = await write({
       ...selectionResult,
       evidence: [sourceEvidence('entry', route, fullRoute)],
     });
     expect(
       await verify.verifySelection(
-        { indexed, attempt: selectionAttempt, turn, artifact: oversizedSelection },
+        { indexed, attempt: selectionAttempt, turn, artifact: longEvidenceSelection },
         signal,
       ),
-    ).toBe(false);
+    ).toBe(true);
     const attempt = await bundle.prepare(indexed, scope, selection, signal);
     const request = await bundle.request(attempt);
     const extractionFiles = await bundle.stage(attempt, signal);
@@ -2186,6 +2283,17 @@ async function checkCrossProjectFixture(
       evidence: { path: caller, revision: commit },
       targetEvidence: { path: declaration, revision: commit },
     });
+    const invalidSpan = sourceEvidence('out-of-bounds', route, acceptedRouteSpan);
+    expect(
+      await check({
+        ...fragment,
+        evidence: [
+          ...fragment.evidence,
+          { ...invalidSpan, endByte: Buffer.byteLength(fullRoute) + 1 },
+        ],
+        nodes: [...fragment.nodes, node('unproved', vocab.callable, invalidSpan.id)],
+      }),
+    ).toMatchObject({ complete: false, map: { relationships: [{ kind: 'Calls' }] } });
     const expandedCitation = await check({
       ...fragment,
       evidence: fragment.evidence.map((item) =>
@@ -2287,6 +2395,14 @@ async function checkCrossProjectFixture(
         ...fragment,
         evidence: fragment.evidence.map((item) =>
           item.id === 'implementation' ? { ...item, fileSha256: 'c'.repeat(64) } : item,
+        ),
+      }),
+    ).toMatchObject({ complete: false, map: { relationships: [] } });
+    expect(
+      await check({
+        ...fragment,
+        evidence: fragment.evidence.map((item) =>
+          item.id === 'implementation' ? { ...item, path: excluded } : item,
         ),
       }),
     ).toBeUndefined();

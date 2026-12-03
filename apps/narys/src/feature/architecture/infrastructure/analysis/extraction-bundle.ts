@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
+import ts from 'typescript';
 import { z } from 'zod';
 import { GitTreePath } from '../../domain/git-tree-path';
 import {
@@ -12,6 +13,8 @@ import {
 } from '../../domain/repository-analysis';
 import type {
   AssignedSourceSpan,
+  CheckExtractionCandidate,
+  CrossProjectEvidence,
   CrossProjectRecord,
   ExtractionArtifacts,
   ExtractionProtocol,
@@ -57,6 +60,21 @@ const catalogSchema = z.object({ modules: z.array(moduleSchema) });
 const selectedModulesSchema = z.object({
   decisions: z.array(z.object({ status: z.string(), module: z.object({ id: z.string() }) })),
 });
+const verifiedSelectionSchema = selectedModulesSchema.extend({
+  runId: z.string(),
+  source: z.object({
+    repositoryId: z.string(),
+    revision: z.string(),
+    snapshotDigest: digestSchema,
+  }),
+  registryDigest: digestSchema,
+  decisions: z.array(
+    z.object({
+      status: z.string(),
+      module: z.object({ id: z.string(), version: z.string(), digest: digestSchema }),
+    }),
+  ),
+});
 const artifactPointer = z.object({ path: z.string(), digest: digestSchema });
 const compilerImport = z.strictObject({ from: z.string(), to: z.string(), specifier: z.string() });
 
@@ -92,6 +110,7 @@ const manifestSchema = z.object({
     }),
   ),
 });
+type IndexedProject = z.infer<typeof manifestSchema>['scopes'][number];
 const scopedIndexPath = 'inputs/project-imports.json';
 const candidateRange = z.strictObject({
   path: z.string(),
@@ -134,7 +153,7 @@ const scopedIndexSchema = z.strictObject({
         path: z.string(),
         anchor: z
           .strictObject({
-            kind: z.enum(['entry-point', 'binding']),
+            kind: z.enum(['entry-point', 'binding', 'source-region']),
             startByte: z.number().int().nonnegative(),
             endByte: z.number().int().positive(),
           })
@@ -160,12 +179,6 @@ const scopedIndexSchema = z.strictObject({
 const fileLimit = investigationFileLimit;
 const bytesLimit = investigationByteLimit;
 
-/** Evidence span limits shared by managed task guidance and admission. */
-export const extractionEvidenceSpanLimits = {
-  lines: 26,
-  characters: 4_500,
-} as const;
-
 const stagedSourceSchema = z.object({
   request: digestSchema,
   files: z.record(z.string(), z.string()),
@@ -174,6 +187,7 @@ const scopedInventorySchema = z.object({
   commit: z.string(),
   sourceInventory: digestSchema,
   entries: z.array(z.object({ path: z.string(), mode: z.string(), objectId: z.string() })),
+  ranges: z.array(candidateRange).optional(),
 });
 
 /** SHA-256 for exact transport bytes. */
@@ -227,6 +241,8 @@ export type ExtractionRequest = z.infer<typeof requestShape>;
 
 /** Loads the reviewed capability independently of the analyzed repository. */
 export class ExtractionBundle {
+  readonly batchedInvestigations = true;
+
   private constructor(
     readonly registry: ArtifactDigest,
     readonly modules: ReadonlyMap<string, z.infer<typeof moduleSchema>>,
@@ -380,10 +396,11 @@ export class ExtractionBundle {
         );
         if (!assigned || !candidates) return scope;
         const paths = this.orderedSources(
-          item.sourcePaths ?? [],
+          this.ownedSourcePaths(item, data.scopes, candidates),
           item.onboardingPaths ?? [],
           candidates,
         );
+        const checkedContexts = this.alternateBindingContexts(item, data.scopes, paths, candidates);
         const related = await this.postingTargets(indexed, item, new Set(paths), signal);
         const plan = await this.deps.artifacts.write(
           Buffer.from(
@@ -405,7 +422,8 @@ export class ExtractionBundle {
             firstGap: reason,
             initialGap: reason,
             plan,
-            version: 2,
+            version: 3,
+            ...(checkedContexts.length > 0 && { followUps: checkedContexts }),
           },
         };
       }),
@@ -439,6 +457,93 @@ export class ExtractionBundle {
           this.priority(left) - this.priority(right) ||
           left.localeCompare(right, 'en'),
       );
+  }
+
+  private ownedSourcePaths(
+    project: IndexedProject,
+    indexedProjects: readonly IndexedProject[],
+    candidates: ReadonlySet<string>,
+  ): readonly string[] {
+    const root = project.config && dirname(project.config);
+    if (!root) return [];
+    const projects = indexedProjects
+      .flatMap((item) =>
+        item.config && item.index && item.sourcePaths && item.imports
+          ? [
+              {
+                id: item.id,
+                root: dirname(item.config),
+                config: item.config,
+                source: new Set(item.sourcePaths),
+              },
+            ]
+          : [],
+      )
+      .sort(
+        (left, right) =>
+          right.root.split('/').length - left.root.split('/').length ||
+          Number(right.config.endsWith('/tsconfig.json')) -
+            Number(left.config.endsWith('/tsconfig.json')) ||
+          left.config.localeCompare(right.config, 'en'),
+      );
+    return [...candidates].filter((path) => {
+      if (!this.isSource(path) || (root !== '.' && !path.startsWith(root + '/'))) return false;
+      const applicable = projects.filter(
+        (item) => item.root === '.' || path.startsWith(item.root + '/'),
+      );
+      const owner = applicable.find(({ source }) => source.has(path)) ?? applicable[0];
+      return owner?.id === project.id;
+    });
+  }
+
+  private alternateBindingContexts(
+    project: IndexedProject,
+    indexedProjects: readonly IndexedProject[],
+    owned: readonly string[],
+    candidates: ReadonlySet<string>,
+  ): readonly InvestigationFollowUp[] {
+    if (!project.config || !project.sourcePaths) return [];
+    const root = dirname(project.config);
+    const primary = new Set(owned);
+    const member = new Set(project.sourcePaths);
+    const effectiveTargets = Map.groupBy(
+      indexedProjects.flatMap((item) => (item.id === project.id ? [] : (item.imports ?? []))),
+      ({ from, specifier }) => canonicalExtractionJson([from, specifier]),
+    );
+    const differs = (link: ScopedCompilerImport): boolean =>
+      effectiveTargets
+        .get(canonicalExtractionJson([link.from, link.specifier]))
+        ?.some(({ to }) => to !== link.to) === true;
+    const alternate = Map.groupBy(
+      (project.imports ?? []).filter(
+        ({ from, ...link }) =>
+          !primary.has(from) && candidates.has(from) && differs({ from, ...link }),
+      ),
+      ({ from }) => from,
+    );
+    const packagePath = root === '.' ? 'package.json' : root + '/package.json';
+    const context = [
+      packagePath,
+      project.config,
+      ...project.sourcePaths.filter(
+        (path) =>
+          isNextRoutingFile(root, path) ||
+          /(?:^|\/)routes?\.ts$/.test(path) ||
+          /\/route\.ts$/.test(path),
+      ),
+    ];
+    return [...alternate].map(([seed, links]) => ({
+      kind: 'binding',
+      seed,
+      key: extractionDigest(canonicalExtractionJson([project.id, seed, links])),
+      paths: [
+        ...new Set([
+          seed,
+          ...context,
+          ...links.map(({ to }) => to).filter((path) => member.has(path)),
+        ]),
+      ].filter((path) => candidates.has(path)),
+    }));
   }
 
   private async postingTargets(
@@ -513,11 +618,11 @@ export class ExtractionBundle {
     scope: ExtractionScope,
     paths: readonly string[],
     read: PreparationRead,
+    followUpKey?: string,
   ): PreparationCheckpoint {
     const progress = scope.investigationProgress;
     if (!progress?.plan) throw new Error('Source read has no sealed preparation plan.');
     const { ordinal, sourceOffset, plan } = progress;
-    const followUpKey = progress.followUps?.[0]?.key;
     return {
       plan,
       ordinal,
@@ -539,9 +644,59 @@ export class ExtractionBundle {
     paths: readonly string[],
   ): Promise<readonly InvestigationFollowUp[]> {
     const assignment = attempt.investigation;
-    if (!assignment || assignment.followUp?.kind === 'continuation') return [];
+    if (!assignment) return [];
     const request = await this.request(attempt);
     const owned = Map.groupBy(this.coverageSeeds(assignment) ?? [], ({ path }) => path);
+    if (assignment.followUp?.kind === 'continuation') {
+      if (!attempt.sourceBundle) return [];
+      const source = stagedSourceSchema.parse(
+        JSON.parse(Buffer.from(await this.deps.artifacts.read(attempt.sourceBundle)).toString()),
+      );
+      if (source.request !== attempt.request)
+        throw new Error('Pending work has a different source request.');
+      return [...new Set(paths)].flatMap((path) => {
+        const encoded = Object.hasOwn(source.files, path) && source.files[path];
+        if (!encoded || !owned.has(path)) return [];
+        const bytes = Buffer.from(encoded, 'base64');
+        let split = Math.floor(bytes.length / 2);
+        while (split > 0 && ((bytes[split] ?? 0) & 0xc0) === 0x80) split--;
+        if (split === 0) return [];
+        const origin = assignment.ranges?.find((range) => range.path === path);
+        const start = origin?.startByte ?? 0;
+        const fileSha256 = origin?.fileSha256 ?? extractionDigest(bytes);
+        return [
+          { path, startByte: start, endByte: start + split, fileSha256 },
+          { path, startByte: start + split, endByte: start + bytes.length, fileSha256 },
+        ].map((range) => {
+          const key = extractionDigest(
+            canonicalExtractionJson([
+              attempt.run.runId,
+              assignment.projectScopeId,
+              attempt.assignment?.manifest,
+              range,
+            ]),
+          );
+          return {
+            kind: 'continuation' as const,
+            key,
+            seed: path,
+            paths: [path],
+            ranges: [range],
+            seeds: [
+              {
+                id: `source-region-${key.slice(0, 24)}`,
+                path,
+                anchor: {
+                  kind: 'source-region' as const,
+                  startByte: range.startByte,
+                  endByte: range.endByte,
+                },
+              },
+            ],
+          };
+        });
+      });
+    }
     const locator = request.indexes.find(({ path }) => path === scopedIndexPath);
     const scoped = locator
       ? scopedIndexSchema.parse(
@@ -577,6 +732,7 @@ export class ExtractionBundle {
           }
         }
         const files = [...allowed].filter((path) => context.has(path));
+        const ranges = assignment.ranges?.filter(({ path }) => files.includes(path));
         return {
           kind: 'continuation',
           key: extractionDigest(
@@ -590,9 +746,177 @@ export class ExtractionBundle {
           seed,
           paths: files,
           seeds: owned.get(seed) ?? [],
+          ...(ranges?.length && { ranges }),
           ...(page !== undefined && { candidatePage: page }),
         };
       });
+  }
+
+  /** Schedules only missing direct bindings observed in a checked artifact. */
+  async followBindings(
+    { attempt, indexed }: CheckExtractionCandidate,
+    evidence: readonly CrossProjectEvidence[],
+    signal: AbortSignal,
+  ): Promise<readonly InvestigationFollowUp[]> {
+    const assignment = attempt.investigation;
+    if (!assignment || !indexed.index || assignment.followUp?.kind === 'binding') return [];
+    const request = await this.request(attempt);
+    if (!(await this.assigned(attempt, request, signal, indexed))) return [];
+    const manifest = await this.manifest(indexed, indexed.index);
+    const project = manifest.scopes.find(
+      ({ id }) => this.scopeId(id) === assignment.projectScopeId,
+    );
+    if (!project?.sourcePaths || !project.imports) return [];
+    const membership = new Set(project.sourcePaths);
+    const input = new Set(request.scope.allowedPaths);
+    const imports = Map.groupBy(project.imports, ({ from }) => from);
+    const policy = await this.policy(attempt.run, indexed.inventory, signal);
+    if (policy.kind === RepositoryAnalysisPolicyKind.Failed) return [];
+    const bytes = new Map<string, Uint8Array | undefined>();
+    const read = async (path: string) => {
+      if (!bytes.has(path))
+        bytes.set(
+          path,
+          await this.deps.source.readFile({
+            run: attempt.run,
+            inventory: indexed.inventory,
+            path: { kind: 'text', value: path },
+            signal,
+          }),
+        );
+      return bytes.get(path);
+    };
+    const byTarget = new Map<
+      string,
+      Array<Extract<CrossProjectEvidence, { kind: 'invocation' }>>
+    >();
+    for (const binding of evidence) {
+      if (
+        binding.kind !== 'invocation' ||
+        !input.has(binding.call.path) ||
+        assignment.ranges?.some(({ path }) => path === binding.call.path)
+      )
+        continue;
+      const source = await read(binding.call.path);
+      if (!source) continue;
+      const specifier = this.bindingSpecifier(binding.call.path, source, binding.written);
+      if (!specifier) continue;
+      const targets = new Set(
+        (imports.get(binding.call.path) ?? []).flatMap(({ to, specifier: id }) =>
+          id === specifier && membership.has(to) && !input.has(to) && !policy.ignores(to)
+            ? [to]
+            : [],
+        ),
+      );
+      if (targets.size !== 1) continue;
+      const [target] = targets;
+      if (!target) continue;
+      const sameTarget = byTarget.get(target) ?? [];
+      if (!sameTarget.some(({ key }) => key === binding.key)) sameTarget.push(binding);
+      byTarget.set(target, sameTarget);
+    }
+    const common = [...input].filter(
+      (path) =>
+        path === project.config ||
+        path.endsWith('/package.json') ||
+        /(?:^|\/)routes?\.ts$/.test(path) ||
+        isNextRoutingFile(request.scope.root, path),
+    );
+    const result: InvestigationFollowUp[] = [];
+    for (const [target, bindings] of byTarget) {
+      const pathSize = async (path: string) => (await read(path))?.byteLength ?? Infinity;
+      let paths = new Set([target, ...common]);
+      let keys: string[] = [];
+      let seeds: InvestigationSeed[] = [];
+      let total = (await Promise.all([...paths].map(pathSize))).reduce(
+        (sum, size) => sum + size,
+        0,
+      );
+      const flush = () => {
+        const [first] = seeds;
+        if (!first) return;
+        result.push({
+          kind: 'binding',
+          seed: first.path,
+          key: extractionDigest(
+            canonicalExtractionJson([
+              indexed.index,
+              assignment.projectScopeId,
+              target,
+              keys.toSorted(),
+            ]),
+          ),
+          bindingKeys: keys,
+          bindingTarget: target,
+          pathBytes: Object.fromEntries(
+            [...paths].map((path) => [path, bytes.get(path)?.byteLength ?? 0]),
+          ),
+          paths: [...paths],
+          seeds,
+        });
+      };
+      for (const binding of bindings) {
+        const path = binding.call.path;
+        const length = paths.has(path) ? 0 : await pathSize(path);
+        if (
+          (!paths.has(path) && paths.size === investigationFileLimit) ||
+          total + length > investigationByteLimit
+        ) {
+          flush();
+          paths = new Set([target, ...common]);
+          total = (await Promise.all([...paths].map(pathSize))).reduce(
+            (sum, size) => sum + size,
+            0,
+          );
+          keys = [];
+          seeds = [];
+        }
+        const extra = paths.has(path) ? 0 : await pathSize(path);
+        if (
+          total + extra > investigationByteLimit ||
+          (!paths.has(path) && paths.size === investigationFileLimit)
+        )
+          continue;
+        paths.add(path);
+        total += extra;
+        keys.push(binding.key);
+        seeds.push({
+          path,
+          id: `binding-${binding.key}`,
+          anchor: {
+            kind: 'binding',
+            startByte: binding.call.startByte,
+            endByte: binding.call.endByte,
+          },
+        });
+      }
+      flush();
+    }
+    return result;
+  }
+
+  private bindingSpecifier(path: string, bytes: Uint8Array, written: string): string | undefined {
+    const [identifier] = written.split('.');
+    const file = ts.createSourceFile(
+      path,
+      Buffer.from(bytes).toString('utf8'),
+      ts.ScriptTarget.Latest,
+    );
+    const matches = file.statements.flatMap((statement) => {
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
+        return [];
+      const clause = statement.importClause;
+      if (!clause || clause.isTypeOnly) return [];
+      const bindings = clause.namedBindings;
+      const match =
+        clause.name?.text === identifier ||
+        (bindings &&
+          (ts.isNamespaceImport(bindings)
+            ? bindings.name.text === identifier
+            : bindings.elements.some((item) => !item.isTypeOnly && item.name.text === identifier)));
+      return match ? [statement.moduleSpecifier.text] : [];
+    });
+    return matches.length === 1 ? matches[0] : undefined;
   }
 
   /** Locates an expired preparation using its saved read or next sealed seed. */
@@ -605,7 +929,9 @@ export class ExtractionBundle {
     const paths = (await this.sealedProject(indexed, scope))?.paths;
     if (!paths) return undefined;
     if (progress.preparation) return progress.preparation;
-    const followUp = progress.followUps?.[0];
+    const [head] = progress.followUps ?? [];
+    const followUp =
+      head?.kind === 'binding' && progress.sourceOffset < paths.length ? undefined : head;
     const path =
       followUp?.seed ??
       paths
@@ -620,11 +946,16 @@ export class ExtractionBundle {
             ),
         );
     return path
-      ? this.preparation(scope, paths, {
-          path,
-          seed: path,
-          kind: followUp ? 'follow-up' : 'primary',
-        })
+      ? this.preparation(
+          scope,
+          paths,
+          {
+            path,
+            seed: path,
+            kind: followUp ? 'follow-up' : 'primary',
+          },
+          followUp?.key,
+        )
       : undefined;
   }
 
@@ -749,9 +1080,11 @@ export class ExtractionBundle {
       throw new Error('Assigned compiler project membership is unavailable.');
     const packagePath = scope.root === '.' ? 'package.json' : `${scope.root}/package.json`;
     const progress = scope.investigationProgress;
+    const eligible = this.candidatePaths(entries, ignores);
+    const owned = progress ? this.ownedSourcePaths(project, projects, eligible) : undefined;
     const assignment =
       configured || progress
-        ? new Set([project.config, packagePath, ...project.sourcePaths])
+        ? new Set([project.config, packagePath, ...project.sourcePaths, ...(owned ?? [])])
         : null;
     if (
       configured &&
@@ -760,7 +1093,7 @@ export class ExtractionBundle {
     )
       throw new Error('Project assignment crosses the configured source scope.');
     const candidates = new Set(
-      [...this.candidatePaths(entries, ignores)].filter(
+      [...eligible].filter(
         (path) =>
           (assignment === null || assignment.has(path)) &&
           (this.isSource(path) || path === project.config || /(?:^|\/)package\.json$/.test(path)),
@@ -769,7 +1102,9 @@ export class ExtractionBundle {
     const supported = new Set(projects.flatMap((item) => item.sourcePaths ?? []));
     const preferred = (project.onboardingPaths ?? []).filter((path) => candidates.has(path));
     const ranks = new Map(preferred.map((path, index) => [path, index]));
-    const local = [...new Set([project.config, packagePath, ...project.sourcePaths])]
+    const local = [
+      ...new Set([project.config, packagePath, ...project.sourcePaths, ...(owned ?? [])]),
+    ]
       .filter((path) => candidates.has(path))
       .sort(
         (left, right) =>
@@ -790,7 +1125,37 @@ export class ExtractionBundle {
       links.push(link);
       importsByPath.set(link.from, links);
     }
-    const prior = progress && selection ? (scope.selectionOutcome?.attempt ?? scope.attempt) : null;
+    const profileKey =
+      progress && indexed.index
+        ? extractionDigest(
+            canonicalExtractionJson({
+              run: indexed.run,
+              inventory: indexed.inventory,
+              index: indexed.index,
+              project: scope.id,
+              plan: progress.plan,
+              registry: indexed.registry,
+              files: [...this.trusted]
+                .filter(([path]) => path.startsWith('/workspace/capabilities/'))
+                .sort(([left], [right]) => left.localeCompare(right, 'en'))
+                .map(([path, bytes]) => [path, extractionDigest(bytes)]),
+              protocol: 'project-selection-1',
+            }),
+          )
+        : undefined;
+    const priorCandidate =
+      scope.attempt?.mode === 'select' ? scope.attempt : scope.selectionOutcome?.attempt;
+    const prior =
+      progress && selection && priorCandidate?.investigation?.ordinal === progress.ordinal
+        ? priorCandidate
+        : undefined;
+    const reusing = Boolean(progress && selection && !prior && scope.selectionOutcome);
+    if (
+      reusing &&
+      (scope.selectionOutcome?.artifact !== selection ||
+        scope.selectionOutcome?.attempt.selectionProfileKey !== profileKey)
+    )
+      selection = null;
     const routingContext = local.filter((path) => isNextRoutingFile(scope.root, path));
     const bindingContext = [
       project.config,
@@ -798,9 +1163,13 @@ export class ExtractionBundle {
       ...routingContext,
       ...local.filter((path) => /(?:^|\/)routes?\.ts$/.test(path)).slice(0, 1),
     ].filter((path) => candidates.has(path));
+    const ordered = owned
+      ? this.orderedSources(owned, project.onboardingPaths ?? [], candidates)
+      : local.filter((path) => path !== project.config && path !== packagePath);
     const pendingBindings = progress?.followUps ?? [];
-    const [followUp] = pendingBindings;
-    const ordered = local.filter((path) => path !== project.config && path !== packagePath);
+    const [head] = pendingBindings;
+    const followUp =
+      head?.kind === 'binding' && (progress?.sourceOffset ?? 0) < ordered.length ? undefined : head;
     const sealedProject = await this.sealedProject(indexed, scope);
     const sealed = sealedProject?.paths;
     if (sealed && canonicalExtractionJson(sealed) !== canonicalExtractionJson(ordered))
@@ -815,7 +1184,7 @@ export class ExtractionBundle {
         )
       )
         return false;
-      beforeSourceRead?.(this.preparation(scope, sealed, read));
+      beforeSourceRead?.(this.preparation(scope, sealed, read, followUp?.key));
       return true;
     };
     const planner =
@@ -823,8 +1192,20 @@ export class ExtractionBundle {
         ? new InvestigationPlan({
             paths: ordered,
             context: [...bindingContext, ...(progress.ordinal === 0 ? preferred : [])],
-            bindingContext,
             ...(sealedProject?.related && { nearby: sealedProject.related }),
+            ...(this.deps.source.readFileWindow && {
+              readWindow: (read: PreparationRead, startByte: number, maximumBytes: number) =>
+                !candidates.has(read.path) || !prepareRead(read)
+                  ? Promise.resolve(undefined)
+                  : (this.deps.source.readFileWindow?.({
+                      run: indexed.run,
+                      inventory: indexed.inventory,
+                      path: { kind: 'text', value: read.path },
+                      signal,
+                      startByte,
+                      maximumBytes,
+                    }) ?? Promise.resolve(undefined)),
+            }),
             dependencies: new Map(
               ordered.map((path) => [
                 path,
@@ -867,6 +1248,7 @@ export class ExtractionBundle {
               progress.skippedReads?.flatMap(({ read }) =>
                 read.kind === 'primary' ? [read.path] : [],
               ),
+              progress.sourceByteOffset,
             );
     let investigation =
       prepared && progress
@@ -875,9 +1257,15 @@ export class ExtractionBundle {
             ordinal: progress.ordinal,
             sourceOffset: progress.sourceOffset,
             nextSourceOffset: prepared.nextSourceOffset,
+            ...(prepared.nextSourceByteOffset !== undefined
+              ? { nextSourceByteOffset: prepared.nextSourceByteOffset }
+              : followUp && progress.sourceByteOffset !== undefined
+                ? { nextSourceByteOffset: progress.sourceByteOffset }
+                : {}),
             exhausted: prepared.exhausted,
             ownedPaths: prepared.ownedPaths,
             gaps: prepared.gaps,
+            ...(prepared.ranges && { ranges: prepared.ranges }),
             ...(followUp && { followUp }),
             ...(prepared.followUps.length > 0 && { followUps: prepared.followUps }),
           }
@@ -934,7 +1322,7 @@ export class ExtractionBundle {
     }
     const allowedPaths = [...allowed];
     const scopedLinks = links.filter(({ to }) => allowed.has(to));
-    const selected =
+    let selected =
       selection &&
       selectedModulesSchema.parse(
         JSON.parse(new TextDecoder().decode(await this.deps.artifacts.read(selection))),
@@ -950,10 +1338,9 @@ export class ExtractionBundle {
         Number(/\b(?:workers?|jobs?)\b/i.test(left)),
     );
     const sourceContents = new Map(
-      [...sourceFiles].map(([path, encoded]) => [
-        path,
-        Buffer.from(encoded, 'base64').toString('utf8'),
-      ]),
+      [...sourceFiles]
+        .filter(([path]) => !investigation?.ranges?.some((range) => range.path === path))
+        .map(([path, encoded]) => [path, Buffer.from(encoded, 'base64').toString('utf8')]),
     );
     const checker =
       project.postingPages?.length || backendSelected || preferred.length > 0 || followUp
@@ -969,6 +1356,21 @@ export class ExtractionBundle {
     const handoffPage = checker
       ?.onboardingHandoffs(scope.root, sourceContents)
       .slice(page * 16, (page + 1) * 16 + 1);
+    if (
+      selected &&
+      reusing &&
+      handoffPage?.some(
+        ({ kind }) =>
+          !selected ||
+          !selected.decisions.some(
+            ({ status, module }) =>
+              status === 'selected' && module.id === onboardingClaimRules[kind].module,
+          ),
+      )
+    ) {
+      selection = null;
+      selected = null;
+    }
     const onboardingCandidates = handoffPage?.slice(0, 16).flatMap((proof) => {
       const { module, predicate } = onboardingClaimRules[proof.kind];
       if (
@@ -1059,6 +1461,7 @@ export class ExtractionBundle {
           commit: indexed.run.source.commit,
           entries: entries.filter((entry) => paths.has(entry.path)),
           sourceInventory: indexed.inventory,
+          ...(investigation?.ranges && { ranges: investigation.ranges }),
         }),
       ),
     );
@@ -1094,17 +1497,58 @@ export class ExtractionBundle {
       : scope.id;
     const taskId = `${taskScopeId}-${mode}`;
     const attemptId = randomUUID();
+    const source = {
+      repositoryId: indexed.run.source.sourceCodeRepository.id,
+      revision: indexed.run.source.commit,
+      snapshotDigest: indexed.inventory,
+    };
+    if (reusing && selection) {
+      const profile = verifiedSelectionSchema.parse(
+        JSON.parse(Buffer.from(await this.deps.artifacts.read(selection)).toString()),
+      );
+      if (
+        profile.runId !== indexed.run.runId ||
+        profile.registryDigest !== indexed.registry ||
+        canonicalExtractionJson(profile.source) !== canonicalExtractionJson(source)
+      )
+        throw new Error(
+          'The checked ontology selection does not match the pinned project profile.',
+        );
+      const certificate = {
+        schemaVersion: 1,
+        runId: indexed.run.runId,
+        taskId: `${taskScopeId}-profile`,
+        attemptId,
+        source,
+        registryDigest: indexed.registry,
+        requestDigest: scope.selectionOutcome?.attempt.request,
+        scopes: [{ id: taskScopeId, root: scope.root, kind: 'typescript-project' }],
+        decisions: profile.decisions
+          .filter(({ status }) => status === 'selected')
+          .map(({ module }) => ({
+            scopeId: taskScopeId,
+            module,
+            status: 'selected',
+            basis: 'task-required',
+            reason: 'The caller verified this module for the same pinned project profile.',
+            evidenceIds: [],
+          })),
+        evidence: [],
+        gaps: [],
+      };
+      if (!this.valid('selection', certificate))
+        throw new Error('Invalid scoped selection certificate.');
+      selection = await this.deps.artifacts.write(
+        Buffer.from(canonicalExtractionJson(certificate)),
+      );
+    }
     const input = {
       schemaVersion: 1,
       mode,
       runId: indexed.run.runId,
       taskId,
       attemptId,
-      source: {
-        repositoryId: indexed.run.source.sourceCodeRepository.id,
-        revision: indexed.run.source.commit,
-        snapshotDigest: indexed.inventory,
-      },
+      source,
       sourceRoot: 'inputs/source',
       inventory: { path: 'inputs/inventory.json', digest: scopedInventory },
       registryPath: 'inputs/registry/approved-ontology-catalog.json',
@@ -1121,7 +1565,12 @@ export class ExtractionBundle {
         mode === 'select'
           ? [
               'Which approved ontology modules apply to this scope based on pinned source and wired entry points? Use onboardingCandidates as evidence locators where present.',
-              `Before writing selection.json, check each evidence span against the pinned source. Use exact UTF-8 byte ranges of at most ${extractionEvidenceSpanLimits.lines} lines and ${extractionEvidenceSpanLimits.characters} characters. Cite short declarations or call sites. Use separate evidence spans when a decision needs more than one excerpt. Record a gap if the bounded excerpts do not support the decision.`,
+              'Before writing selection.json, check each evidence span against the pinned source. Use exact UTF-8 byte ranges. Cite the decisive declarations, call sites or configuration. Use separate evidence spans when a decision needs multiple source locations. Record a gap if assigned evidence does not support a decision.',
+              ...(investigation?.ranges
+                ? [
+                    'When inventory.json lists ranges, use the SHA-256 and original starting offset from the matching range for each citation. The staged file is a segment of the original pinned blob.',
+                  ]
+                : []),
             ]
           : [
               ...(investigation
@@ -1129,6 +1578,11 @@ export class ExtractionBundle {
                     'Investigate the assigned source and seed IDs. Extract all source-supported workflow facts in this scope using the accepted modules and their evidence rules. Cite each endpoint and its binding when proposing a relationship. Record unexamined source and unresolved bindings explicitly.',
                     'If project-imports.json lists onboardingCandidates, validate their pinned excerpts and use the ontology handoff recipe with the exact roles in each proof.',
                     'For a call with no assigned declaration, cite the local CallSite and WrittenCallTarget with the backend reference relation. Report local callable declarations with their declaration spans. A compiler check can join separately assigned endpoints.',
+                  ]
+                : []),
+              ...(investigation?.ranges
+                ? [
+                    'When inventory.json lists ranges, the file under inputs/source contains only the listed bytes. Cite absolute byte offsets by adding startByte from the range to the local offset. Use the range fileSha256, which identifies the full pinned file. Do not infer code outside the range.',
                   ]
                 : []),
               'Using only the accepted module selection, check the call candidates in inputs/project-imports.json in order. When backend is selected, use the backend call recipe in references/graph-contract.md for each supported cross-file invocation. Record the gap for a candidate that cannot be established.',
@@ -1160,6 +1614,7 @@ export class ExtractionBundle {
       request: requestArtifact,
       submissionKey: randomUUID(),
       selection,
+      ...(profileKey && { selectionProfileKey: profileKey }),
       ...(data.version === 3
         ? { assignment: { version: 3, manifest: indexed.index } as const }
         : { compilerAssignmentVersion: 2 as const }),
@@ -1203,7 +1658,9 @@ export class ExtractionBundle {
 
   private investigationSeeds(investigation: TaskAttempt['investigation']) {
     if (!investigation?.followUp) return investigation?.ownedPaths;
-    return investigation.gaps.length === 0 ? [investigation.followUp.seed] : [];
+    return investigation.gaps.length === 0
+      ? (investigation.followUp.seeds?.map(({ path }) => path) ?? [investigation.followUp.seed])
+      : [];
   }
 
   private coverageSeeds(
@@ -1211,10 +1668,20 @@ export class ExtractionBundle {
   ): InvestigationSeed[] | undefined {
     return investigation?.seeds
       ? [...investigation.seeds]
-      : this.investigationSeeds(investigation)?.map((path) => ({
-          id: `seed-${extractionDigest(path).slice(0, 24)}`,
-          path,
-        }));
+      : this.investigationSeeds(investigation)?.map((path) => {
+          const range = investigation?.ranges?.find((item) => item.path === path);
+          return {
+            id: `${range ? 'source-region' : 'seed'}-${extractionDigest(range ? canonicalExtractionJson(range) : path).slice(0, 24)}`,
+            path,
+            ...(range && {
+              anchor: {
+                kind: 'source-region' as const,
+                startByte: range.startByte,
+                endByte: range.endByte,
+              },
+            }),
+          };
+        });
   }
 
   private investigationId(
@@ -1305,6 +1772,9 @@ export class ExtractionBundle {
           : Buffer.from(encoded, 'base64')
         : await this.source(request, attempt, path, signal);
       if (bytes === undefined || bytes.includes(0)) throw new Error('Pinned source unavailable.');
+      const range = attempt.investigation?.ranges?.find((item) => item.path === path);
+      if (range && bytes.length !== range.endByte - range.startByte)
+        throw new Error('Scoped bundle does not match the authorized range.');
       total += bytes.length;
       if (total > bytesLimit) throw new Error('Scoped bundle exceeds the byte limit.');
       result.set(`/workspace/inputs/source/${path}`, bytes);
@@ -1408,6 +1878,7 @@ export class ExtractionBundle {
           canonicalExtractionJson(this.coverageSeeds(attempt.investigation)?.map(({ id }) => id)))
     )
       return false;
+    let extraOwned: readonly string[] = [];
     if (attempt.investigation) {
       const currentPolicy = await RepositoryAnalysisPolicy.read({
         entries,
@@ -1422,6 +1893,11 @@ export class ExtractionBundle {
         request.scope.allowedPaths.some(currentPolicy.ignores)
       )
         return false;
+      extraOwned = this.ownedSourcePaths(
+        project,
+        scopes,
+        this.candidatePaths(entries, currentPolicy.ignores),
+      );
     }
     const packagePath =
       request.scope.root === '.' ? 'package.json' : `${request.scope.root}/package.json`;
@@ -1429,6 +1905,7 @@ export class ExtractionBundle {
     const paths = new Set([
       project.config,
       packagePath,
+      ...extraOwned,
       ...(configured || attempt.investigation
         ? project.sourcePaths
         : scopes.flatMap((item) => item.sourcePaths ?? [])),
@@ -1451,6 +1928,13 @@ export class ExtractionBundle {
       scoped.data.commit !== request.source.revision ||
       scoped.data.sourceInventory !== inventory ||
       scoped.data.entries.length !== allowed.size ||
+      canonicalExtractionJson(scoped.data.ranges) !==
+        canonicalExtractionJson(attempt.investigation?.ranges) ||
+      (scoped.data.ranges &&
+        (new Set(scoped.data.ranges.map(({ path }) => path)).size !== scoped.data.ranges.length ||
+          scoped.data.ranges.some(
+            ({ path, startByte, endByte }) => !allowed.has(path) || startByte >= endByte,
+          ))) ||
       new Set(scoped.data.entries.map(({ path }) => path)).size !== allowed.size ||
       scoped.data.entries.some((entry) => {
         const path = GitTreePath.toText(entry.path);

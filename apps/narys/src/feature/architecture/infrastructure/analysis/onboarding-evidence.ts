@@ -25,6 +25,7 @@ export interface OnboardingHandoff {
     | 'sign-in-provider'
     | 'workspace-session'
     | 'protected-workspace-read'
+    | 'workspace-configure-guard'
     | 'managed-provider'
     | 'sealed-publication';
   readonly source: OnboardingEndpoint;

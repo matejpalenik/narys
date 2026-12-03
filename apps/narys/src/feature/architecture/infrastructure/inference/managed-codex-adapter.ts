@@ -1,12 +1,14 @@
 import OpenAI from 'openai';
 import {
   extractionOutputPath,
+  ManagedAttemptFailed,
   ManagedServiceUnavailable,
 } from '../../application/extraction-ports';
 import type {
   ExtractionArtifacts,
   ManagedExtractionPort,
   ManagedOutcome,
+  ManagedReservation,
   ManagedTurn,
   TaskAttempt,
 } from '../../application/extraction-ports';
@@ -15,6 +17,16 @@ const maximumArtifactBytes = 256_000;
 const stagingBatchSize = 6;
 const stagingBatchLimit = 4;
 const stagingBudgetMs = 35_000;
+const submissionReplayMs = 24 * 60 * 60 * 1000;
+const usageBlocks = new Set([
+  'insufficient_quota',
+  'usage_limit_exceeded',
+  'project_spend_limit_exceeded',
+  'organization_spend_limit_exceeded',
+  'organization_usage_limit_exceeded',
+  'billing_not_active',
+  'credit_balance_exhausted',
+]);
 
 /** Runs a single scoped attempt through the OpenAI-hosted session API. */
 export class ManagedCodexAdapter implements ManagedExtractionPort {
@@ -31,16 +43,33 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
   ) {}
 
   /** Reuses an existing reservation by caller-owned metadata, leaving input to a later step. */
-  reserve(attempt: TaskAttempt, signal: AbortSignal): Promise<string> {
-    return this.providerCall(() => this.reserveSession(attempt, signal));
+  reserve(
+    attempt: TaskAttempt,
+    signal: AbortSignal,
+    reservation?: ManagedReservation,
+  ): Promise<string> {
+    return this.providerCall(() => this.reserveSession(attempt, signal, reservation));
   }
 
-  private async reserveSession(attempt: TaskAttempt, signal: AbortSignal): Promise<string> {
+  private async reserveSession(
+    attempt: TaskAttempt,
+    signal: AbortSignal,
+    reservation?: ManagedReservation,
+  ): Promise<string> {
     const sessions = this.client.beta.agents.sessions;
     const metadata = { narys_extraction_attempt: attempt.attemptId };
+    let matching: string | undefined;
     for await (const session of sessions.list({ metadata, order: 'asc' }, { signal })) {
-      if (session.metadata.narys_extraction_attempt === attempt.attemptId) return session.id;
+      if (session.metadata.narys_extraction_attempt !== attempt.attemptId) continue;
+      if (matching) throw new ManagedAttemptFailed('managed-reservation-uncertain', false);
+      matching = session.id;
     }
+    if (matching) return matching;
+    if (reservation?.startedAt !== undefined) {
+      if (Date.now() - reservation.startedAt < 30_000) throw new ManagedServiceUnavailable(5_000);
+      throw new ManagedAttemptFailed('managed-reservation-uncertain', false);
+    }
+    reservation?.rememberStart();
     const session = await sessions.create(
       {
         agent: { model: this.config.model, multi_agent: { enabled: false } },
@@ -72,6 +101,8 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
     signal,
     staging,
     rememberStaging,
+    submissionStartedAt,
+    rememberSubmission,
   }: Parameters<ManagedExtractionPort['start']>[0]): Promise<ManagedTurn | undefined> {
     const started = performance.now();
     const sessions = this.client.beta.agents.sessions;
@@ -86,6 +117,12 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
     const artifactPath = extractionOutputPath(attempt);
     const previous = await this.rootTurn(sessionId, artifactPath, signal);
     if (previous) return previous;
+    if (submissionStartedAt !== undefined && Date.now() - submissionStartedAt >= submissionReplayMs)
+      throw new ManagedAttemptFailed('managed-submission-uncertain', false);
+    if (session.status === 'budget_reached')
+      throw new ManagedAttemptFailed('managed-session-budget', false);
+    if (session.status === 'failed')
+      throw new ManagedAttemptFailed('managed-container-failed', true);
     const environmentId = session.environment.id;
     const bundle = await this.artifacts.bundle(attempt, signal);
     const trusted = ([path]: readonly [string, Uint8Array]) =>
@@ -116,6 +153,7 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
     // Let the worker save the final file acknowledgments before the turn can start.
     if (!stagedBeforeCall || performance.now() - started >= stagingBudgetMs) return undefined;
     await this.artifacts.authorizeSource(attempt, signal);
+    if (submissionStartedAt === undefined) rememberSubmission?.();
     await sessions.events.create(
       sessionId,
       {
@@ -167,6 +205,12 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
       result.status === 'rejected' ? [result.reason as unknown] : [],
     );
     if (failures.length > 0) {
+      if (
+        failures.some(
+          (error) => error instanceof OpenAI.APIError && usageBlocks.has(error.code ?? ''),
+        )
+      )
+        throw new ManagedAttemptFailed('managed-usage-blocked', false);
       const unexpected = failures.find(
         (reason) => !this.stagingPending(reason) && this.retryDelay(reason) === undefined,
       );
@@ -174,6 +218,15 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
         throw new Error('Managed file staging failed.', { cause: unexpected });
       const delays = failures.flatMap((reason) => this.retryDelay(reason) ?? []);
       if (delays.length > 0) throw new ManagedServiceUnavailable(Math.max(...delays));
+      const state = await this.client.beta.agents.environments.retrieve(environmentId, { signal });
+      if (
+        state.status === 'failed' ||
+        state.status === 'expired' ||
+        state.status === 'disconnected'
+      )
+        throw new ManagedAttemptFailed('managed-container-failed', true);
+      if (state.status === 'connected')
+        throw new ManagedAttemptFailed('managed-staging-conflict', false);
       return false;
     }
     return true;
@@ -197,6 +250,15 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
       saved.subagent_id !== null
     )
       return { kind: 'failed', retryable: false, reasonCode: 'turn-mismatch' };
+    if (saved.status === 'failed' && usageBlocks.has(saved.error?.code ?? ''))
+      return { kind: 'failed', retryable: false, reasonCode: 'managed-usage-blocked' };
+    if (saved.status === 'failed' && saved.error?.code === 'session_budget_exceeded')
+      return { kind: 'failed', retryable: false, reasonCode: 'managed-session-budget' };
+    if (
+      saved.status === 'failed' &&
+      (saved.error?.code === 'max_output_tokens' || saved.error?.code === 'context_length_exceeded')
+    )
+      return { kind: 'failed', retryable: false, reasonCode: 'artifact-too-large' };
     if (saved.status === 'failed' || saved.status === 'cancelled' || saved.status === 'waiting')
       return { kind: 'failed', retryable: true, reasonCode: 'managed-turn-failed' };
     if (saved.status !== 'completed') return { kind: 'waiting' };
@@ -215,16 +277,38 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
       { session_id: turn.sessionId },
       { signal },
     );
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (bytes.length > maximumArtifactBytes)
+    const body = response.body?.getReader();
+    if (!body) return { kind: 'failed', retryable: false, reasonCode: 'artifact-unavailable' };
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    try {
+      for (;;) {
+        const { done, value } = await body.read();
+        if (done) break;
+        length += value.byteLength;
+        if (length > maximumArtifactBytes) {
+          await body.cancel();
+          break;
+        }
+        chunks.push(value);
+      }
+    } finally {
+      body.releaseLock();
+    }
+    if (length > maximumArtifactBytes)
       return { kind: 'failed', retryable: false, reasonCode: 'artifact-too-large' };
-    return { kind: 'completed', artifact: await this.artifacts.write(bytes) };
+    return {
+      kind: 'completed',
+      artifact: await this.artifacts.write(Buffer.concat(chunks, length)),
+    };
   }
 
   private async providerCall<T>(call: () => Promise<T>): Promise<T> {
     try {
       return await call();
     } catch (error) {
+      if (error instanceof OpenAI.APIError && usageBlocks.has(error.code ?? ''))
+        throw new ManagedAttemptFailed('managed-usage-blocked', false);
       const delay = this.retryDelay(error);
       if (delay !== undefined) throw new ManagedServiceUnavailable(delay, error);
       throw error;

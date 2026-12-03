@@ -121,18 +121,25 @@ export class OnboardingWorkflowEvidence {
     });
   }
 
-  /** Checks the protected operation and the concrete session lookup it consumes. */
-  sessionReads(routes: readonly RouteEntry[]): readonly OnboardingHandoff[] {
-    return routes.flatMap((route) => {
-      if (route.method !== 'GET' || !route.declaration.body) return [];
+  /** Checks the protected operation and the concrete request session it consumes. */
+  sessionReads(
+    routes: readonly RouteEntry[],
+    storedWork: readonly OnboardingHandoff[],
+  ): readonly OnboardingHandoff[] {
+    return routes.flatMap<OnboardingHandoff>((route) => {
+      const configuring = route.method === 'POST';
+      if ((!configuring && route.method !== 'GET') || !route.declaration.body) return [];
       const calls = this.program.calls({ body: route.declaration });
       for (const call of calls) {
-        // Check the use case through its wired receiver rather than its class name.
-        if (!this.memberCall(call.node, 'read')) continue;
+        if (!this.memberCall(call.node, configuring ? 'configure' : 'read')) continue;
         const view = this.program.target(call);
         const input = call.node.arguments[0];
         if (!view || !input || !ts.isObjectLiteralExpression(input)) continue;
-        const sessionInput = this.forwardedProperty(input, 'sessionId');
+        const forwardedSession = this.forwardedProperty(input, 'sessionId', configuring);
+        const sessionInput = forwardedSession
+          ? this.program.access({ expression: forwardedSession, frame: call.frame }, 0, false)
+              .expression
+          : undefined;
         const session =
           sessionInput &&
           ts.isBinaryExpression(sessionInput) &&
@@ -211,12 +218,8 @@ export class OnboardingWorkflowEvidence {
         if (!configured || !auth) continue;
         const lookupValue = this.variable(lookup.node);
         if (!lookupValue || !this.sessionAssigned(services.body, lookupValue.name)) continue;
-        const gate = this.gatedRead(view);
-        if (!gate) continue;
         const from = this.locate(lookup.node);
         const target = this.locate(configured.database);
-        const permission = this.locate(gate.authorize);
-        const read = this.locate(gate.read);
         const common = [
           {
             role: 'request-entry',
@@ -226,6 +229,43 @@ export class OnboardingWorkflowEvidence {
           { role: 'session-forwarding', ...this.locate(sessionInput ?? session) },
           { role: 'auth-instance', ...this.locate(auth) },
         ];
+        if (configuring) {
+          const gate = this.configuredWrite(
+            route,
+            input,
+            call,
+            view,
+            session.expression.expression,
+            storedWork,
+          );
+          if (!gate) continue;
+          const entry = this.locate(route.declaration, route.declaration.body.getStart());
+          const authorize = this.locate(gate.authorize);
+          return [
+            {
+              kind: 'workspace-configure-guard',
+              source: { role: 'Web server', label: route.method + ' ' + route.path, anchor: entry },
+              target: {
+                role: 'Web server',
+                label: 'Check maintainer permission to configure',
+                anchor: authorize,
+              },
+              evidence: [
+                ...common,
+                { role: 'session-lookup', ...from },
+                { role: 'configure-gate', ...authorize },
+                { role: 'configure-call', ...this.locate(call.node) },
+                { role: 'maintainer-guard', ...this.locate(gate.guard) },
+                { role: 'repository-check', ...this.locate(gate.repositoryCheck) },
+                { ...gate.write, role: 'queued-write' },
+              ],
+            },
+          ];
+        }
+        const gate = this.gatedRead(view);
+        if (!gate) continue;
+        const permission = this.locate(gate.authorize);
+        const read = this.locate(gate.read);
         return [
           {
             kind: 'workspace-session',
@@ -365,6 +405,7 @@ export class OnboardingWorkflowEvidence {
   private forwardedProperty(
     object: ts.ObjectLiteralExpression,
     key: string,
+    allowCheckedBody = false,
   ): ts.Expression | undefined {
     const name = (node: ts.ObjectLiteralElementLike) =>
       node.name && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name))
@@ -372,9 +413,15 @@ export class OnboardingWorkflowEvidence {
         : undefined;
     const matches = object.properties.filter((node) => name(node) === key);
     const field = matches.length === 1 ? matches[0] : undefined;
-    if (!field || !ts.isPropertyAssignment(field)) return undefined;
+    if (!field || (!ts.isPropertyAssignment(field) && !ts.isShorthandPropertyAssignment(field)))
+      return undefined;
     for (const entry of object.properties) {
       if (ts.isSpreadAssignment(entry)) {
+        if (
+          allowCheckedBody &&
+          this.checkedBodyFields(entry.expression)?.every((name) => name !== key)
+        )
+          continue;
         const condition = ts.isParenthesizedExpression(entry.expression)
           ? entry.expression.expression
           : entry.expression;
@@ -389,7 +436,235 @@ export class OnboardingWorkflowEvidence {
           return undefined;
       } else if (name(entry) === undefined) return undefined;
     }
-    return field.initializer;
+    return ts.isPropertyAssignment(field) ? field.initializer : field.name;
+  }
+
+  private checkedBodyFields(expression: ts.Expression): readonly string[] | undefined {
+    if (!ts.isPropertyAccessExpression(expression) || expression.name.text !== 'data')
+      return undefined;
+    const body = this.program.declaration(expression.expression);
+    if (
+      !body ||
+      !ts.isVariableDeclaration(body) ||
+      !body.initializer ||
+      !ts.isCallExpression(body.initializer)
+    )
+      return undefined;
+    const parse = body.initializer.expression;
+    if (!ts.isPropertyAccessExpression(parse) || parse.name.text !== 'safeParse') return undefined;
+    const schema = ts.isParenthesizedExpression(parse.expression)
+      ? parse.expression.expression
+      : parse.expression;
+    const branches = ts.isConditionalExpression(schema)
+      ? [schema.whenTrue, schema.whenFalse]
+      : [schema];
+    const fields = branches.map((branch) => {
+      const definition = this.program.declaration(branch);
+      const strict = definition && ts.isVariableDeclaration(definition) && definition.initializer;
+      if (
+        !strict ||
+        !ts.isCallExpression(strict) ||
+        !ts.isPropertyAccessExpression(strict.expression) ||
+        strict.expression.name.text !== 'strict'
+      )
+        return undefined;
+      const factory = strict.expression.expression;
+      if (
+        !ts.isCallExpression(factory) ||
+        !ts.isPropertyAccessExpression(factory.expression) ||
+        factory.expression.name.text !== 'object' ||
+        !this.program.imported(factory.expression.expression, 'zod', 'z')
+      )
+        return undefined;
+      const shape = factory.arguments[0];
+      if (!shape || !ts.isObjectLiteralExpression(shape)) return undefined;
+      return shape.properties.map(({ name }) =>
+        name && (ts.isIdentifier(name) || ts.isStringLiteral(name)) ? name.text : undefined,
+      );
+    });
+    const names = fields.flatMap((branch) => branch ?? [undefined]);
+    return names.every((name) => name !== undefined) ? names : undefined;
+  }
+
+  private configuredWrite(
+    route: RouteEntry,
+    input: ts.ObjectLiteralExpression,
+    call: SourceCall,
+    frame: SourceFrame,
+    services: ts.Expression,
+    storedWork: readonly OnboardingHandoff[],
+  ) {
+    if (ts.isSourceFile(frame.body) || !frame.body.body || !ts.isBlock(frame.body.body))
+      return undefined;
+    const member = call.node.expression;
+    if (
+      !ts.isPropertyAccessExpression(member) ||
+      !ts.isPropertyAccessExpression(member.expression) ||
+      member.expression.name.text !== 'commands' ||
+      !this.sameExpression(member.expression.expression, services)
+    )
+      return undefined;
+    const workspace = this.forwardedProperty(input, 'workspaceId', true);
+    const workspaceBinding = workspace && this.program.declaration(workspace);
+    if (
+      !workspaceBinding ||
+      !ts.isBindingElement(workspaceBinding) ||
+      !ts.isObjectBindingPattern(workspaceBinding.parent) ||
+      !ts.isVariableDeclaration(workspaceBinding.parent.parent)
+    )
+      return undefined;
+    const lookup = workspaceBinding.parent.parent.initializer;
+    const context = route.declaration.parameters[1]?.name;
+    if (
+      !context ||
+      !lookup ||
+      !ts.isAwaitExpression(lookup) ||
+      !ts.isPropertyAccessExpression(lookup.expression) ||
+      lookup.expression.name.text !== 'params' ||
+      !this.sameDeclaration(lookup.expression.expression, context)
+    )
+      return undefined;
+    const repository = this.forwardedProperty(input, 'repositoryId', true);
+    if (repository) {
+      if (
+        !ts.isPropertyAccessExpression(repository) ||
+        repository.name.text !== 'repositoryId' ||
+        !this.sameExpression(repository.expression, services)
+      )
+        return undefined;
+    } else if (
+      !input.properties.some(
+        (entry) =>
+          ts.isSpreadAssignment(entry) &&
+          this.checkedBodyFields(entry.expression)?.includes('repositoryId'),
+      )
+    )
+      return undefined;
+    const parameter = frame.body.parameters[0]?.name;
+    if (!parameter) return undefined;
+    const reach = this.program.calls(frame);
+    const invoke = this.locate(call.node);
+    for (const candidate of reach) {
+      const { node } = candidate;
+      const options = node.arguments[0];
+      const permission =
+        options &&
+        ts.isObjectLiteralExpression(options) &&
+        this.forwardedProperty(options, 'permission');
+      if (
+        !this.memberCall(node, 'authorize') ||
+        !options ||
+        !ts.isObjectLiteralExpression(options) ||
+        !permission ||
+        !ts.isStringLiteral(permission) ||
+        permission.text !== 'configure' ||
+        !['workspaceId', 'repositoryId', 'sessionId'].every((key) => {
+          const value = this.forwardedProperty(options, key);
+          return (
+            value &&
+            ts.isPropertyAccessExpression(value) &&
+            value.name.text === key &&
+            this.sameDeclaration(value.expression, parameter)
+          );
+        })
+      )
+        continue;
+      const decision = this.variable(node);
+      const gate = this.program.target(candidate);
+      if (
+        !decision ||
+        !gate ||
+        !ts.isVariableDeclarationList(decision.parent) ||
+        !ts.isVariableStatement(decision.parent.parent) ||
+        decision.parent.parent.parent !== frame.body.body
+      )
+        continue;
+      const guard = frame.body.body.statements.find(
+        (item) =>
+          ts.isIfStatement(item) &&
+          item.pos >= decision.end &&
+          this.deniesNonMaintainers(item, decision.name),
+      );
+      const repositoryCheck = this.program
+        .calls(gate)
+        .find(
+          (entry) =>
+            this.memberCall(entry.node, 'verify') && this.program.target(entry) !== undefined,
+        );
+      if (!guard || !repositoryCheck) continue;
+      for (const proof of storedWork) {
+        if (
+          proof.kind !== 'api-sqlite' ||
+          !proof.evidence.some(
+            (item) =>
+              item.role === 'write-path' &&
+              item.path === invoke.path &&
+              item.startByte === invoke.startByte,
+          )
+        )
+          continue;
+        const write = proof.evidence.find(({ role }) => role === 'write-effect');
+        const routesToWrite = reach.filter((entry) => {
+          const anchor = this.locate(entry.node);
+          return proof.evidence.some(
+            (item) =>
+              item.role === 'write-path' &&
+              item.path === anchor.path &&
+              item.startByte === anchor.startByte,
+          );
+        });
+        if (
+          write &&
+          routesToWrite.length > 0 &&
+          routesToWrite.every(({ node }) => node.pos >= guard.end)
+        )
+          return { authorize: node, guard, repositoryCheck: repositoryCheck.node, write };
+      }
+    }
+    return undefined;
+  }
+
+  private deniesNonMaintainers(guard: ts.IfStatement, decision: ts.BindingName): boolean {
+    const condition = guard.expression;
+    const branch =
+      ts.isBlock(guard.thenStatement) && guard.thenStatement.statements.length === 1
+        ? guard.thenStatement.statements[0]
+        : guard.thenStatement;
+    if (
+      !branch ||
+      !ts.isReturnStatement(branch) ||
+      !branch.expression ||
+      !ts.isObjectLiteralExpression(branch.expression) ||
+      !ts.isBinaryExpression(condition) ||
+      condition.operatorToken.kind !== ts.SyntaxKind.BarBarToken
+    )
+      return false;
+    const denied = this.program.property(branch.expression, 'kind');
+    const [kind, role] = [condition.left, condition.right];
+    if (
+      !denied ||
+      !ts.isStringLiteral(denied) ||
+      denied.text !== 'denied' ||
+      !ts.isBinaryExpression(kind) ||
+      !ts.isBinaryExpression(role)
+    )
+      return false;
+    const not = (item: ts.BinaryExpression, property: string, value: string) =>
+      item.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken &&
+      ts.isPropertyAccessExpression(item.left) &&
+      item.left.name.text === property &&
+      ts.isStringLiteral(item.right) &&
+      item.right.text === value;
+    return (
+      not(kind, 'kind', 'allow') &&
+      not(role, 'role', 'maintainer') &&
+      ts.isPropertyAccessExpression(kind.left) &&
+      this.sameDeclaration(kind.left.expression, decision) &&
+      ts.isPropertyAccessExpression(role.left) &&
+      ts.isPropertyAccessExpression(role.left.expression) &&
+      role.left.expression.name.text === 'grant' &&
+      this.sameDeclaration(role.left.expression.expression, decision)
+    );
   }
 
   private gatedRead(frame: SourceFrame) {

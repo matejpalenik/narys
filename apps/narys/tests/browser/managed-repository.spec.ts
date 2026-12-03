@@ -272,6 +272,8 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await expect(page.getByRole('region', { name: 'Analysis details' })).toContainText(
     'No findings verified',
   );
+  await expect(page.getByText('Managed provider limit reached')).toBeVisible();
+  await expect(page.getByText('Check project usage or billing in OpenAI.')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('first-map-unavailable.png') });
   await failureDetails.press('Escape');
   await expect(failureDetails).toBeFocused();

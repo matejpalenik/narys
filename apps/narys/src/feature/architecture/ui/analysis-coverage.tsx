@@ -96,6 +96,23 @@ export function onboardingCoverageReason(
   reason: string | null,
 ): { readonly label: string; readonly detail: string } | undefined {
   switch (reason) {
+    case 'managed-usage-blocked':
+    case 'managed-destination-waiting':
+      return {
+        label: 'Managed provider limit reached',
+        detail: 'Check project usage or billing in OpenAI.',
+      };
+    case 'managed-container-failed':
+      return {
+        label: 'Managed environment failed',
+        detail: 'The worker could not resume the hosted environment for this scope.',
+      };
+    case 'managed-reservation-uncertain':
+    case 'managed-submission-uncertain':
+      return {
+        label: 'Managed request could not be confirmed',
+        detail: 'The worker retained the request without starting a duplicate.',
+      };
     case 'configuration-invalid':
       return {
         label: 'Invalid configuration',

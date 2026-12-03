@@ -6,19 +6,20 @@ import type {
   CrossProjectRecord,
   ExtractionAdmissionResult,
   ExtractionArtifacts,
-  ExtractionCoverage,
   ExtractionPathCoverage,
   ExtractionProtocol,
   ExtractionScope,
+  InvestigationFollowUp,
   ResolvedBinding,
   TaskAttempt,
 } from './extraction-ports';
-import type { IndexedRevision } from './repository-analysis';
-import type { StartingMap } from '../domain/observations';
+import type { ArtifactDigest, IndexedRevision } from './repository-analysis';
+import type { SourceEvidence, StartingMap } from '../domain/observations';
 import { AnalysisPhase, AnalysisScopeStatus } from '../domain/repository-analysis';
 
 /** The trusted bundle can validate published transport schemas without attaching provider types. */
 export interface ExtractionAdmissionInputs {
+  readonly batchedInvestigations?: true;
   plan(
     indexed: IndexedRevision,
     signal: AbortSignal,
@@ -35,6 +36,11 @@ export interface ExtractionAdmissionInputs {
   prepare(...input: Parameters<ExtractionProtocol['prepare']>): Promise<TaskAttempt>;
   expirePreparation?: NonNullable<ExtractionProtocol['expirePreparation']>;
   continueInvestigation?: NonNullable<ExtractionProtocol['continueInvestigation']>;
+  followBindings?(
+    input: CheckExtractionCandidate,
+    evidence: readonly CrossProjectEvidence[],
+    signal: AbortSignal,
+  ): Promise<readonly InvestigationFollowUp[]>;
 }
 
 /** A checked fragment uses the existing map and evidence vocabulary. */
@@ -48,6 +54,14 @@ const admittedFragmentSchema = z.custom<
     Array.isArray(value.observations),
 );
 
+function evidencePreview(evidence: SourceEvidence): SourceEvidence {
+  if (evidence.excerpt.length <= 8_000) return evidence;
+  return {
+    ...evidence,
+    excerpt: evidence.excerpt.slice(0, 7_999).replace(/[\uD800-\uDBFF]$/, '') + '…',
+  };
+}
+
 /** Coordinates independent checking and composes only checked fragment records. */
 export class ExtractionAdmission implements ExtractionProtocol {
   readonly requiresInvestigationPlan = true;
@@ -58,6 +72,10 @@ export class ExtractionAdmission implements ExtractionProtocol {
 
   get requiresPagedPlan(): true | undefined {
     return this.deps.inputs.continueInvestigation ? true : undefined;
+  }
+
+  get requiresBatchedPlan(): true | undefined {
+    return this.deps.inputs.batchedInvestigations;
   }
 
   constructor(
@@ -166,6 +184,14 @@ export class ExtractionAdmission implements ExtractionProtocol {
     return {
       kind: 'admitted',
       records,
+      ...(result.crossProjectEvidence?.length &&
+        this.deps.inputs.followBindings && {
+          bindingInvestigations: await this.deps.inputs.followBindings(
+            input,
+            result.crossProjectEvidence,
+            signal,
+          ),
+        }),
       coverage,
       ...(result.pathCoverage && { pathCoverage: result.pathCoverage }),
       ...(result.resolvedBindings && { resolvedBindings: result.resolvedBindings }),
@@ -175,14 +201,25 @@ export class ExtractionAdmission implements ExtractionProtocol {
   }
 
   /** Reuses checked records only at their original workspace and source revision. */
+  async restoreComposed(graph: ArtifactDigest): Promise<StartingMap> {
+    return admittedFragmentSchema.parse(
+      JSON.parse(new TextDecoder().decode(await this.deps.artifacts.read(graph))),
+    );
+  }
+
+  /** Combines checked facts before staging the initial projection. */
   async compose(
     indexed: IndexedRevision,
-    scopes: readonly ExtractionScope[],
+    scopes: Iterable<ExtractionScope>,
   ): Promise<ComposedExtraction> {
     const { run } = indexed;
     const maps: StartingMap[] = [];
     const records: CrossProjectRecord[] = [];
+    const scopeLabels = new Map<string, string>();
+    let projection = false;
     for (const scope of scopes) {
+      scopeLabels.set(scope.id, scope.label);
+      projection ||= Boolean(scope.investigationProgress);
       if (!scope.records) continue;
       const map = admittedFragmentSchema.parse(
         JSON.parse(new TextDecoder().decode(await this.deps.artifacts.read(scope.records))),
@@ -203,14 +240,18 @@ export class ExtractionAdmission implements ExtractionProtocol {
     const unique = <T extends { readonly id: string }>(items: readonly T[]) => [
       ...new Map(items.map((item) => [item.id, item])).values(),
     ];
-    const scopeLabels = new Map<string, ExtractionCoverage>(
-      scopes.map((scope) => [scope.id, scope]),
-    );
     const graphScopes = unique(maps.flatMap((map) => map.scopes)).map((scope) => ({
       ...scope,
-      label: scopeLabels.get(scope.id)?.label ?? scope.label,
+      label: scopeLabels.get(scope.id) ?? scope.label,
     }));
-    const observations = unique(maps.flatMap((map) => map.observations));
+    const observations = unique(maps.flatMap((map) => map.observations)).map((item) => ({
+      ...item,
+      ...(item.evidence && { evidence: evidencePreview(item.evidence) }),
+      ...(item.targetEvidence && { targetEvidence: evidencePreview(item.targetEvidence) }),
+      ...(item.additionalEvidence && {
+        additionalEvidence: item.additionalEvidence.map(evidencePreview),
+      }),
+    }));
     const graphElements = unique(maps.flatMap((map) => map.elements));
     const openedScopes = new Set(graphElements.map((item) => item.expandableScopeId));
     const projectNodes = graphScopes.flatMap((scope) => {
@@ -228,7 +269,6 @@ export class ExtractionAdmission implements ExtractionProtocol {
           ]
         : [];
     });
-    const projection = scopes.some((scope) => scope.investigationProgress);
     const elements = projection ? [...projectNodes, ...graphElements] : graphElements;
     const elementById = new Map(elements.map((element) => [element.id, element]));
     const scopeById = new Map(graphScopes.map((scope) => [scope.id, scope]));

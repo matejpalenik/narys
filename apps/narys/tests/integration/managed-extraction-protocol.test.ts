@@ -284,6 +284,7 @@ it.runIf(
     const signal = new AbortController().signal;
     const root = fileURLToPath(new URL('../../../..', import.meta.url));
     const commit = 'a'.repeat(40);
+    const appHelper = 'apps/narys/internal/pinned.ts';
     const run = {
       workspaceId: 'configured',
       runId: 'configured-run',
@@ -308,8 +309,10 @@ it.runIf(
       ],
       [
         'apps/narys/main.ts',
-        'import { shared } from "../../packages/shared/model"; export const result = shared();',
+        'import { local } from "./internal/pinned"; import { shared } from "../../packages/shared/model"; export const result = local() + shared();',
       ],
+      [appHelper, 'export const local = () => "app";'],
+      ['apps/narys/internal/unused.ts', 'export const unreachable = true;'],
       ['apps/website/tsconfig.build.json', '{"include":["*.ts"]}'],
       ['apps/website/main.ts', 'export const page = true;'],
       [
@@ -337,7 +340,7 @@ it.runIf(
     const ignoredPin = 'b'.repeat(40);
     const ignoredFiles = new Map(files).set(
       '.narysignore',
-      '/apps/website/\n/packages/shared/model.ts\n',
+      `/apps/website/\n/packages/shared/model.ts\n/${appHelper}\n`,
     );
     const readFile = vi.fn<PinnedSourceCodeRepositorySource['readFile']>(
       ({ run: supplied, path }) => {
@@ -376,6 +379,8 @@ it.runIf(
       expect(local).toContain('tsconfig.base.json');
       expect(local, local.join(', ')).toContain('packages/shared/model.ts');
       expect(local).toContain('packages/shared/tsconfig.json');
+      expect(local).toContain(appHelper);
+      expect(local).not.toContain('apps/narys/internal/unused.ts');
       expect(local).not.toContain('tools/standalone/main.ts');
       expect(local).not.toContain('tools/standalone/tsconfig.json');
       expect(result.index).not.toBeNull();
@@ -441,12 +446,20 @@ it.runIf(
         expect(
           [...payload.keys()].filter((path) => path.startsWith('/workspace/inputs/source/')),
         ).toEqual(expect.arrayContaining([`/workspace/inputs/source/${scope.root}/main.ts`]));
+        expect(payload.has(`/workspace/inputs/source/${appHelper}`)).toBe(
+          scope.root === 'apps/narys',
+        );
+        expect(payload.has('/workspace/inputs/source/apps/narys/internal/unused.ts')).toBe(false);
         expect(
           [...payload.keys()]
             .filter((path) => path.startsWith('/workspace/inputs/source/'))
             .every((path) => path.startsWith(`/workspace/inputs/source/${scope.root}/`)),
         ).toBe(true);
-        expect(await bundle.compilerImports(await bundle.request(attempt))).toEqual([]);
+        expect(await bundle.compilerImports(await bundle.request(attempt))).toEqual(
+          scope.root === 'apps/narys'
+            ? [{ from: 'apps/narys/main.ts', to: appHelper, specifier: './internal/pinned' }]
+            : [],
+        );
         const foreign = {
           ...attempt,
           assignment: { version: 3 as const, manifest: foreignManifest },
@@ -485,6 +498,7 @@ it.runIf(
       expect(readFile.mock.calls.map(([{ path }]) => path.value)).not.toContain(
         'apps/website/main.ts',
       );
+      expect(readFile.mock.calls.map(([{ path }]) => path.value)).not.toContain(appHelper);
     } finally {
       await rm(temp, { recursive: true, force: true });
     }
@@ -505,11 +519,15 @@ it('admits only a concrete cross-project binding of the selected ontology at the
   const unrelated = 'packages/jobs/src/unrelated.ts';
   const disjoint = 'packages/web/internal/secret-fixture.ts';
   const ignored = 'packages/web/src/generated.ts';
+  const routeComment = '// Route context\n';
+  const acceptedRouteSpan =
+    routeComment.repeat(25) + 'export function GET(){ return new Response(); }';
+  const fullRoute = routeComment + acceptedRouteSpan;
   const content = new Map([
     ['.narysignore', `/${ignored}\n`],
     [ignored, 'export const generated = true;'],
     ['packages/web/package.json', '{"dependencies":{"next":"16.4.6"}}'],
-    [route, 'export function GET(){ return new Response(); }'],
+    [route, fullRoute],
     [
       caller,
       "import { claimJob } from '../../jobs/src/queue';\nexport { type Other } from '../../jobs/src/unrelated';\nexport function dispatch(){ return claimJob(); }",
@@ -665,6 +683,12 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     readPinned.mockClear();
     const staged = await bundle.stage(selectionAttempt, signal);
     expect(readPinned).not.toHaveBeenCalled();
+    expect(
+      JSON.parse(new TextDecoder().decode(staged.get('/workspace/inputs/request.json'))),
+    ).toHaveProperty(
+      'competencyQuestions',
+      expect.arrayContaining([expect.stringMatching(/26 lines.*4500 characters/)]),
+    );
     expect(staged.has('/workspace/inputs/project.scip')).toBe(false);
     expect(
       [...staged.values()].some((bytes) => Buffer.from(bytes).includes('EXCLUDED_INDEX_DOCUMENT')),
@@ -712,7 +736,7 @@ it('admits only a concrete cross-project binding of the selected ontology at the
       registryDigest: request.registryDigest,
       requestDigest: request.requestDigest,
     });
-    const selection = await write({
+    const selectionResult = {
       ...envelope(selectRequest),
       scopes: [{ id: scope.id, root: scope.root, kind: 'typescript-project' }],
       decisions: [
@@ -725,9 +749,10 @@ it('admits only a concrete cross-project binding of the selected ontology at the
           evidenceIds: ['entry'],
         },
       ],
-      evidence: [sourceEvidence('entry', route, 'export function GET')],
+      evidence: [sourceEvidence('entry', route, acceptedRouteSpan)],
       gaps: [],
-    });
+    };
+    const selection = await write(selectionResult);
     const turn = {
       sessionId: 'session',
       turnId: 'root',
@@ -739,6 +764,16 @@ it('admits only a concrete cross-project binding of the selected ontology at the
         signal,
       ),
     ).toBe(true);
+    const oversizedSelection = await write({
+      ...selectionResult,
+      evidence: [sourceEvidence('entry', route, fullRoute)],
+    });
+    expect(
+      await verify.verifySelection(
+        { indexed, attempt: selectionAttempt, turn, artifact: oversizedSelection },
+        signal,
+      ),
+    ).toBe(false);
     const attempt = await bundle.prepare(indexed, scope, selection, signal);
     const request = await bundle.request(attempt);
     const extractionFiles = await bundle.stage(attempt, signal);

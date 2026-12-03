@@ -9,11 +9,14 @@ import {
   type IndexedRevision,
   type PinnedSourceCodeRepositorySource,
 } from '../../src/feature/architecture/application/repository-analysis';
-import type {
-  ExtractionProtocol,
-  ManagedExtractionPort,
-  ManagedTurn,
+import {
+  extractionOutputPath,
+  type TaskAttempt,
+  type ExtractionProtocol,
+  type ManagedExtractionPort,
+  type ManagedTurn,
 } from '../../src/feature/architecture/application/extraction-ports';
+import { ExtractionAdmission } from '../../src/feature/architecture/application/extraction-admission';
 import { GitTreePath } from '../../src/feature/architecture/domain/git-tree-path';
 import {
   AnalysisPhase,
@@ -36,13 +39,20 @@ import { SqliteDatabase } from '../../src/feature/architecture/infrastructure/ad
 import {
   architectureWorkspace,
   repositoryAnalysisRun,
+  repositoryCoverageEntry,
   repositoryExtraction,
+  repositoryExtractionInvestigation,
+  repositoryMapClaim,
+  repositoryMapPage,
   repositoryMapPublication,
+  repositoryMapStage,
 } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/migrations/migrate-sqlite';
 import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
 import { firstMapFixture } from '../fixtures/first-map';
 import { sql } from 'drizzle-orm';
+import { InvestigationPlan } from '../../src/feature/architecture/infrastructure/analysis/investigation-plan';
+import { repositoryWorkflowSource } from '../fixtures/repository-workflow';
 
 const vocab = {
   source: 'urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4',
@@ -54,6 +64,591 @@ const vocab = {
   hasCallable: 'urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000',
   hasWritten: 'urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080',
 } as const;
+
+it('retains the next eligible workflow when a bounded source bundle fills', async () => {
+  const project = 'services/api';
+  const orders = project + '/src/orders.ts';
+  const refunds = project + '/src/refunds.ts';
+  const storage = project + '/src/storage.ts';
+  const plan = new InvestigationPlan({
+    paths: [orders, refunds, storage],
+    context: [project + '/package.json', project + '/tsconfig.json'],
+    dependencies: new Map([
+      [orders, [storage]],
+      [refunds, [storage]],
+    ]),
+    read: (path) => {
+      const source = repositoryWorkflowSource.get(path);
+      return Promise.resolve(source === undefined ? undefined : Buffer.from(source));
+    },
+  });
+  const first = await plan.prepare(0, new AbortController().signal);
+  expect([...first.files.keys()]).toContain(orders);
+  expect([...first.files.keys()]).not.toContain(refunds);
+  expect([...first.files.keys()]).toContain(storage);
+  expect(first.nextSourceOffset).toBe(1);
+  const second = await plan.prepare(first.nextSourceOffset, new AbortController().signal);
+  expect([...second.files.keys()]).toContain(refunds);
+  expect([...second.files.keys()]).toContain(storage);
+  expect(second.exhausted).toBe(true);
+  expect([...first.ownedPaths, ...second.ownedPaths]).toEqual([orders, refunds, storage]);
+});
+
+it('plans a later investigation for a fitting binding split across source batches', async () => {
+  const size = new Map([
+    ['route.ts', 170_000],
+    ['unrelated.ts', 231_000],
+    ['command.ts', 15_000],
+    ['store.ts', 180_000],
+  ]);
+  const dependencies = new Map([
+    ['route.ts', ['command.ts']],
+    ['command.ts', ['store.ts']],
+  ]);
+  const required = ['route.ts', 'command.ts', 'store.ts'];
+  expect(required.reduce((sum, path) => sum + (size.get(path) ?? 0), 0)).toBeLessThan(400_000);
+  const plan = new InvestigationPlan({
+    paths: [...size.keys()],
+    context: [],
+    dependencies,
+    read: (path) => Promise.resolve(Buffer.alloc(size.get(path) ?? 0, 'x')),
+  });
+  const signal = new AbortController().signal;
+  const first = await plan.prepare(0, signal);
+  expect([...first.files.keys()]).toEqual(['route.ts', 'command.ts']);
+  const [binding] = first.followUps;
+  expect(binding?.seed).toBe('route.ts');
+  if (!binding) throw new Error('Expected the missed binding to be scheduled.');
+  const afterRestart = new InvestigationPlan({
+    paths: [...size.keys()],
+    context: [],
+    dependencies,
+    read: (path) => Promise.resolve(Buffer.alloc(size.get(path) ?? 0, 'x')),
+  });
+  const followUp = await afterRestart.prepareFollowUp(
+    binding,
+    first.nextSourceOffset,
+    false,
+    signal,
+  );
+  expect([...followUp.files.keys()].sort()).toEqual(required.sort());
+  expect(followUp.nextSourceOffset).toBe(first.nextSourceOffset);
+  expect(followUp.ownedPaths).toEqual([]);
+  expect(followUp.exhausted).toBe(false);
+});
+
+it.each(['upload and promotion', 'expired prepared cursor', 'cross-batch binding'] as const)(
+  'recovers bounded investigations after interruption during %s',
+  async (interruption) => {
+    const directory = await mkdtemp(join(tmpdir(), 'narys-two-workflows-'));
+    const path = join(directory, 'map.sqlite');
+    SqliteMigrations.apply(path);
+    let database = SqliteDatabase.open(path);
+    const artifacts = new LocalExtractionArtifacts(directory);
+    const write = (value: unknown) => artifacts.write(Buffer.from(JSON.stringify(value)));
+    const run = {
+      workspaceId: 'repository-workflow',
+      runId: 'workflow-run',
+      source: {
+        branch: 'main',
+        commit: 'a'.repeat(40),
+        sourceCodeRepository: {
+          id: 'fixture/workflows',
+          owner: 'fixture',
+          name: 'workflows',
+          url: 'https://github.com/fixture/workflows',
+        },
+      },
+    };
+    const root = 'services/api';
+    const route = root + '/src/route.ts';
+    const storage = root + '/src/storage.ts';
+    const orders = root + '/src/orders.ts';
+    const extra = root + '/src/z-extra.ts';
+    const followUpCase = interruption === 'cross-batch binding';
+    const deadlineCase = interruption === 'expired prepared cursor';
+    const sources = new Map(repositoryWorkflowSource);
+    const imports = ['orders', 'refunds'].map((name) => ({
+      from: root + `/src/${name}.ts`,
+      to: storage,
+      specifier: './storage',
+    }));
+    if (followUpCase) {
+      sources.set(
+        storage,
+        "import { finish } from './z-extra';\nexport function store() { return finish(); }",
+      );
+      sources.set(
+        extra,
+        `export function finish() { return "stored"; }\n// ${'s'.repeat(110_000)}`,
+      );
+      imports.push({ from: storage, to: extra, specifier: './z-extra' });
+    } else if (deadlineCase) {
+      sources.set(
+        extra,
+        `import { store } from './storage';\nexport function extra() { return store(); }\n// ${'s'.repeat(220_000)}`,
+      );
+      imports.push({ from: extra, to: storage, specifier: './storage' });
+    }
+    const sourcePaths = [...sources.keys()].filter((name) => name.endsWith('.ts'));
+    const paths = [...sources].map(([name, contents]) => ({
+      path: GitTreePath.fromText(name),
+      objectId: extractionDigest(contents).slice(0, 40),
+      mode: '100644' as const,
+    }));
+    const inventory = await write(paths);
+    const coverage = {
+      project: root,
+      status: AnalysisScopeStatus.Checked,
+      reason: null,
+      index: await write('index'),
+    };
+    const index = await write({
+      version: 3,
+      run,
+      inventory,
+      policy: { kind: 'repository', configurationBlob: null, ignoreBlob: null },
+      scopes: [
+        {
+          ...coverage,
+          id: projectIndexScopeId(coverage),
+          config: root + '/tsconfig.json',
+          sourcePaths,
+          imports,
+        },
+      ],
+    });
+    const bundle = await ExtractionBundle.load(
+      fileURLToPath(new URL('../../../..', import.meta.url)),
+      {
+        artifacts,
+        source: {
+          inventory: () => Promise.resolve(inventory),
+          readInventory: () => Promise.resolve(paths),
+          readFile: ({ path }) => {
+            const contents = sources.get(path.value);
+            return Promise.resolve(contents === undefined ? undefined : Buffer.from(contents));
+          },
+        },
+      },
+    );
+    const verifier = new ExtractionVerifier(bundle, artifacts);
+    const protocol = new ExtractionAdmission({
+      inputs: bundle,
+      artifacts,
+      verifySelection: verifier.verifySelection.bind(verifier),
+      verifyFragment: verifier.verifyFragment.bind(verifier),
+    });
+    const backend = bundle.modules.get('backend');
+    const routeText = repositoryWorkflowSource.get(route);
+    if (!backend || !routeText)
+      throw new Error('Missing recorder source or approved backend ontology.');
+    const recorded = new Map<
+      string,
+      { attempt: TaskAttempt; turn: ManagedTurn; artifact: Awaited<ReturnType<typeof write>> }
+    >();
+    const resumedTurns = new Set<string>();
+    const polls = new Map<string, number>();
+    let interruptedStage: string | undefined;
+    let interruptedSubmit: string | undefined;
+    let checkpointReused = false;
+    const proof = (evidenceId: string) => [{ evidenceId, role: vocab.source }];
+    const recorder: ManagedExtractionPort = {
+      reserve: (attempt) => Promise.resolve('session-' + attempt.attemptId),
+      start: async ({ attempt, sessionId, signal, staging, rememberStaging }) => {
+        const request = await bundle.request(attempt);
+        const stage = await bundle.stage(attempt, signal);
+        if (attempt.investigation?.followUp) {
+          expect(attempt.investigation.ownedPaths).toEqual([]);
+          expect(attempt.investigation.nextSourceOffset).toBe(attempt.investigation.sourceOffset);
+          expect(request.scope.allowedPaths).toEqual(
+            expect.arrayContaining([orders, storage, extra]),
+          );
+          expect(request.scope.seedIds).toHaveLength(1);
+        }
+        if (!interruptedStage) {
+          interruptedStage = attempt.submissionKey;
+          rememberStaging?.({
+            environmentId: 'recorder',
+            uploadedPaths: ['/workspace/inputs/request.json'],
+          });
+          throw new Error('Interrupted after staging one file.');
+        }
+        if (attempt.submissionKey === interruptedStage)
+          checkpointReused =
+            staging?.uploadedPaths.includes('/workspace/inputs/request.json') === true;
+        const envelope = {
+          schemaVersion: 1,
+          runId: request.runId,
+          taskId: request.taskId,
+          attemptId: request.attemptId,
+          source: request.source,
+          registryDigest: request.registryDigest,
+          requestDigest: request.requestDigest,
+        };
+        const scopeId = request.scope.id;
+        const prior = recorded.get(attempt.submissionKey);
+        if (prior) {
+          resumedTurns.add(prior.turn.turnId);
+          return prior.turn;
+        }
+        let output: unknown;
+        if (attempt.mode === 'select') {
+          output = {
+            ...envelope,
+            scopes: [{ id: scopeId, root, kind: 'typescript-project' }],
+            decisions: [
+              {
+                scopeId,
+                module: { id: backend.id, version: backend.version, digest: backend.digest },
+                basis: 'direct-evidence',
+                status: 'selected',
+                reason: 'Registers a Fastify route.',
+                evidenceIds: ['entry'],
+              },
+            ],
+            evidence: [
+              {
+                id: 'entry',
+                path: route,
+                startByte: 0,
+                endByte: routeText.length,
+                fileSha256: extractionDigest(routeText),
+              },
+            ],
+            gaps: [],
+          };
+        } else {
+          const scopedIndex = stage.get('/workspace/inputs/project-imports.json');
+          if (!scopedIndex) throw new Error('Missing staged compiler links.');
+          const {
+            callCandidates: [call],
+          } = JSON.parse(Buffer.from(scopedIndex).toString()) as {
+            callCandidates: readonly {
+              writtenTarget: string;
+              invocation: object;
+              reference: object;
+              declaration: object;
+            }[];
+          };
+          if (!call) throw new Error('Missing checked call candidate for this workflow.');
+          const node = (id: string, type: string, evidenceId: string, attributes = {}) => ({
+            id,
+            moduleId: 'backend',
+            ruleId: type,
+            typeIris: [type],
+            label: id,
+            attributes,
+            identity: { scheme: 'source-occurrence-v1', key: { evidenceId } },
+            evidenceLinks: proof(evidenceId),
+          });
+          const claim = (
+            id: string,
+            predicateIri: string,
+            targetId: string,
+            evidenceId: string,
+          ) => ({
+            id,
+            moduleId: 'backend',
+            ruleId: predicateIri,
+            predicateIri,
+            sourceId: 'binding',
+            targetId,
+            occurrenceKey: { id },
+            basis: 'possible-behavior',
+            qualifiers: {},
+            evidenceLinks: proof(evidenceId),
+          });
+          output = {
+            ...envelope,
+            scopeId,
+            selectionDigest: attempt.selection,
+            status: 'complete-for-scope',
+            nodes: [
+              node('binding', vocab.binding, 'call', { [vocab.bindingLevel]: 'implementation' }),
+              node('target', vocab.callable, 'declaration'),
+              node('written', vocab.written, 'reference', {
+                [vocab.writtenText]: call.writtenTarget,
+              }),
+            ],
+            claims: [
+              claim('callable', vocab.hasCallable, 'target', 'call'),
+              claim('written-reference', vocab.hasWritten, 'written', 'reference'),
+            ],
+            evidence: [
+              { ...call.invocation, id: 'call' },
+              { ...call.reference, id: 'reference' },
+              { ...call.declaration, id: 'declaration' },
+            ],
+            unresolved: [],
+            dependencies: [],
+            limitations: [],
+            coverage: request.scope.seedIds?.map((seedId) => ({
+              scopeId,
+              seedId,
+              moduleId: 'backend',
+              status: 'examined',
+              reason: 'Checked this input as part of the call and project context.',
+            })),
+          };
+        }
+        const turn = {
+          sessionId,
+          turnId: 'turn-' + attempt.attemptId,
+          artifactPath: extractionOutputPath(attempt),
+        };
+        recorded.set(attempt.submissionKey, { attempt, turn, artifact: await write(output) });
+        if (!interruptedSubmit) {
+          interruptedSubmit = turn.turnId;
+          throw new Error('Root turn accepted before local save.');
+        }
+        return turn;
+      },
+      observe: (turn) => {
+        polls.set(turn.turnId, (polls.get(turn.turnId) ?? 0) + 1);
+        const artifact = [...recorded.values()].find(
+          (item) => item.turn.turnId === turn.turnId,
+        )?.artifact;
+        if (!artifact) throw new Error('Unexpected root turn.');
+        return Promise.resolve({ kind: 'completed', artifact });
+      },
+    };
+    try {
+      let now = Date.now();
+      database.db
+        .insert(architectureWorkspace)
+        .values({
+          id: run.workspaceId,
+          repositoryId: run.source.sourceCodeRepository.id,
+          repositoryOwner: 'fixture',
+          repositoryName: 'workflows',
+          repositoryUrl: run.source.sourceCodeRepository.url,
+          selectedPath: '.',
+          initialRevision: run.source.commit,
+          trackedBranch: 'main',
+          configuredBy: 'fixture',
+          createdAt: now,
+        })
+        .run();
+      database.db
+        .insert(repositoryAnalysisRun)
+        .values({
+          id: run.runId,
+          workspaceId: run.workspaceId,
+          commit: run.source.commit,
+          status: AnalysisScopeStatus.Checked,
+          phase: AnalysisPhase.Index,
+          nextAttemptAt: now,
+          inventoryDigest: inventory,
+          indexDigest: index,
+          coverage: [coverage],
+        })
+        .run();
+      const advance = () =>
+        new RepositoryExtraction({
+          protocol,
+          artifacts,
+          registry: bundle.registry,
+          store: new SqliteExtractionStore(database.db),
+          remote: recorder,
+        }).runDueWork({
+          now: (now = Math.max(
+            now + 1,
+            database.db.select().from(repositoryExtraction).get()?.nextAttemptAt ?? now,
+          )),
+          signal: new AbortController().signal,
+        });
+      if (deadlineCase) {
+        for (let tick = 0; tick < 60; tick++) {
+          if (database.db.select().from(repositoryExtractionInvestigation).all().length === 1)
+            break;
+          await advance();
+        }
+        const before = database.db.select().from(repositoryExtraction).get();
+        expect(before?.scopes?.[0]?.investigationProgress?.ordinal).toBe(1);
+        expect(before?.scopes?.[0]?.status).toBe('queued');
+        await advance();
+        const active = database.db.select().from(repositoryExtraction).get()?.scopes?.[0];
+        expect(active?.status).toBe('running');
+        expect(active?.attempt).toBeNull();
+        if (!active?.deadline) throw new Error('Second investigation was not activated');
+        database.close();
+        database = SqliteDatabase.open(path);
+        now = active.deadline + 1;
+        await advance();
+        const checkpoint = database.db.select().from(repositoryExtraction).get();
+        expect(checkpoint?.scopes?.[0]?.investigationProgress?.firstGap).toBe('scope-deadline');
+        expect(checkpoint?.scopes?.[0]?.status).toBe(AnalysisScopeStatus.Queued);
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+        for (let tick = 0; tick < 15; tick++) await advance();
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+        const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
+        expect(receipts.map(({ ordinal, outcome }) => [ordinal, outcome.status])).toEqual([
+          [0, 'checked'],
+          [1, 'failed'],
+          [2, 'checked'],
+        ]);
+        expect(receipts[1]?.outcome.reason).toBe('scope-deadline');
+        expect(receipts[2]?.outcome.attempt?.investigation?.ownedPaths).toContain(extra);
+        expect(recorded.size).toBe(4);
+        return;
+      }
+      let restarted = false;
+      let stagingRestart = false;
+      let rootTurnRestart = false;
+      let receiptRollback = false;
+      let restartedAfterProjection = false;
+      let stageRollback = false;
+      let publicationRollback = false;
+      const investigationCount = followUpCase ? 3 : 2;
+      const restart = () => {
+        database.close();
+        database = SqliteDatabase.open(path);
+      };
+      database.db
+        .run(sql`CREATE TRIGGER interrupt_investigation BEFORE INSERT ON repository_extraction_investigation
+      BEGIN SELECT RAISE(ABORT, 'interrupted child receipt'); END`);
+      database.db.run(sql`CREATE TRIGGER interrupt_seal BEFORE INSERT ON repository_map_stage
+      BEGIN SELECT RAISE(ABORT, 'interrupted projection seal'); END`);
+      await advance();
+      expect(
+        database.db
+          .select()
+          .from(repositoryCoverageEntry)
+          .all()
+          .map(({ path }) => path)
+          .sort(),
+      ).toEqual(sourcePaths.toSorted());
+      for (
+        let tick = 0;
+        tick < 60 && database.db.select().from(repositoryMapPublication).all().length === 0;
+        tick++
+      ) {
+        await advance();
+        const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
+        const pages = database.db.select().from(repositoryMapPage).all();
+        const stage = database.db.select().from(repositoryMapStage).get();
+        if (!stageRollback && receipts.length === investigationCount) {
+          const checkpoint = database.db.select().from(repositoryExtraction).get();
+          if ((checkpoint?.nextAttemptAt ?? now) > now) {
+            expect(stage).toBeUndefined();
+            expect(pages).toHaveLength(0);
+            database.db.run(sql`DROP TRIGGER interrupt_seal`);
+            restart();
+            stageRollback = true;
+          }
+        }
+        if (!restartedAfterProjection && pages.length > 0) {
+          expect(
+            database.db.select().from(repositoryMapPublication).all(),
+            'projection pages precede publication',
+          ).toHaveLength(0);
+          expect(
+            database.db.select().from(architectureWorkspace).get()?.currentRevision,
+          ).toBeNull();
+          expect(receipts).toHaveLength(investigationCount);
+          expect(stage?.sealed).toBe(true);
+          database.db
+            .run(sql`CREATE TRIGGER interrupt_exposure BEFORE UPDATE OF publication_id ON repository_extraction
+          BEGIN SELECT RAISE(ABORT, 'interrupted graph exposure'); END`);
+          restart();
+          restartedAfterProjection = true;
+        } else if (restartedAfterProjection && !publicationRollback) {
+          expect(stage?.sealed).toBe(true);
+          expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+          expect(
+            database.db.select().from(architectureWorkspace).get()?.currentRevision,
+          ).toBeNull();
+          database.db.run(sql`DROP TRIGGER interrupt_exposure`);
+          restart();
+          publicationRollback = true;
+        }
+        if (!stagingRestart && interruptedStage) {
+          restart();
+          stagingRestart = true;
+        }
+        if (!rootTurnRestart && interruptedSubmit) {
+          restart();
+          rootTurnRestart = true;
+        }
+        if (
+          !receiptRollback &&
+          [...recorded.values()].some(
+            ({ attempt, turn }) => attempt.mode === 'extract' && polls.has(turn.turnId),
+          )
+        ) {
+          expect(receipts).toHaveLength(0);
+          expect(database.db.select().from(repositoryCoverageEntry).all()).toHaveLength(
+            sourcePaths.length,
+          );
+          expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+          database.db.run(sql`DROP TRIGGER interrupt_investigation`);
+          restart();
+          receiptRollback = true;
+        }
+        if (!restarted && receipts.length === 1) {
+          expect(database.db.select().from(repositoryMapPage).all()).toHaveLength(0);
+          expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+          if (followUpCase) {
+            const checkpoint = database.db.select().from(repositoryExtraction).get()?.scopes?.[0];
+            expect(checkpoint?.investigationProgress?.followUps).toMatchObject([{ seed: orders }]);
+          }
+          restart();
+          restarted = true;
+        }
+      }
+      expect(restarted).toBe(true);
+      expect(restartedAfterProjection).toBe(true);
+      expect(stageRollback && publicationRollback).toBe(true);
+      expect(stagingRestart && rootTurnRestart && checkpointReused && receiptRollback).toBe(true);
+      expect([...resumedTurns]).toEqual([interruptedSubmit]);
+      expect([...polls.values()].sort()).toEqual([
+        ...Array.from({ length: investigationCount * 2 - 1 }, () => 1),
+        2,
+      ]);
+      const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
+      expect(
+        receipts.map(({ ordinal, outcome }) => [ordinal, outcome.status, outcome.reason]),
+      ).toEqual(Array.from({ length: investigationCount }, (_, index) => [index, 'checked', null]));
+      if (followUpCase) {
+        const [saved] = receipts[0]?.outcome.attempt?.investigation?.followUps ?? [];
+        expect(saved).toBeDefined();
+        expect(receipts[1]?.outcome.attempt?.investigation?.followUp).toEqual(saved);
+        expect(
+          [...recorded.values()].filter(
+            ({ attempt }) => attempt.investigation?.followUp?.key === saved?.key,
+          ),
+        ).toHaveLength(2);
+      }
+      expect(
+        receipts.flatMap(({ outcome }) => outcome.attempt?.investigation?.ownedPaths ?? []).sort(),
+      ).toEqual(sourcePaths.sort());
+      expect(recorded.size).toBe(investigationCount * 2);
+      expect(database.db.select().from(repositoryMapPublication).get()?.payload.findingCount).toBe(
+        5,
+      );
+      expect(database.db.select().from(repositoryCoverageEntry).all()).toHaveLength(0);
+      const claims = database.db
+        .select()
+        .from(repositoryMapClaim)
+        .all()
+        .map(({ observation }) => observation);
+      for (const title of ['orders calls store', 'refunds calls store']) {
+        expect(claims.find((claim) => claim.title === title)?.targetEvidence).toMatchObject({
+          revision: run.source.commit,
+          path: storage,
+        });
+      }
+      await advance();
+      expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+      expect(recorded.size).toBe(investigationCount * 2);
+    } finally {
+      database.close();
+      await rm(directory, { recursive: true, force: true });
+    }
+  },
+  20_000,
+);
 
 it('drains all 66 eligible projects with a running limit of 64 across SQLite restarts', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'narys-66-projects-'));

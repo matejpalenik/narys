@@ -1,0 +1,41 @@
+import type ts from 'typescript';
+
+/** Locates a source excerpt within one pinned file by UTF-8 byte offsets. */
+export interface OnboardingLocator {
+  readonly path: string;
+  readonly startByte: number;
+  readonly endByte: number;
+}
+
+/** Connects a verified source anchor to its display component. */
+export interface OnboardingEndpoint {
+  readonly label: string;
+  readonly role: 'Browser' | 'Web server' | 'SQLite' | 'Worker' | 'GitHub';
+  readonly anchor: OnboardingLocator;
+}
+
+/** A supported handoff and every source locator needed to establish the relationship. */
+export interface OnboardingHandoff {
+  readonly kind: 'browser-api' | 'api-sqlite' | 'sqlite-worker' | 'worker-github';
+  readonly source: OnboardingEndpoint;
+  readonly target: OnboardingEndpoint;
+  readonly evidence: readonly (OnboardingLocator & { readonly role: string })[];
+}
+
+/** A route path, HTTP method and registered handler declaration. */
+export interface RouteEntry {
+  readonly path: string;
+  readonly method: string;
+  readonly declaration: ts.FunctionDeclaration;
+}
+
+/** Identifies app-local Next.js files that can alter the effective destination. */
+export function isNextRoutingFile(root: string, path: string): boolean {
+  const prefix = root === '.' ? '' : root + '/';
+  return (
+    path.startsWith(prefix) &&
+    /^(?:next\.config\.(?:[cm]?js|ts)|(?:src\/)?(?:middleware|proxy)\.(?:[cm]?js|tsx?))$/.test(
+      path.slice(prefix.length),
+    )
+  );
+}

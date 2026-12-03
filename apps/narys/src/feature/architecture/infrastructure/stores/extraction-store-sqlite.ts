@@ -1,20 +1,36 @@
 import { WorkspacePersistenceMapperSqlite } from '../mappers/workspace-persistence-mapper-sqlite';
-import { randomUUID } from 'node:crypto';
-import { and, eq, gt, isNull, lte, or, sql } from 'drizzle-orm';
-import type { ExtractionLease, ExtractionStore } from '../../application/extraction-ports';
+import { createHash, randomUUID } from 'node:crypto';
+import { and, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import type {
+  ExtractionLease,
+  ExtractionStore,
+  PrepareExtractionPublication,
+  SaveInvestigationCheckpoint,
+} from '../../application/extraction-ports';
 import type { ArtifactDigest } from '../../application/repository-analysis';
 import { AnalysisPhase, AnalysisScopeStatus } from '../../domain/repository-analysis';
 import { initialMapStatus } from '../../domain/extraction-publication';
+import { GitTreePath } from '../../domain/git-tree-path';
+import type { StartingMap } from '../../domain/observations';
 import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
 import {
   architectureWorkspace,
   repositoryAnalysisRun,
   repositoryExtraction,
+  repositoryExtractionInvestigation,
+  repositoryCoverageEntry,
   repositoryMapPublication,
+  repositoryMapClaim,
+  repositoryMapPage,
+  repositoryMapStage,
 } from '../adapters/sqlite/schema-sqlite';
 import { SqliteRepositoryAnalysisStore } from './repository-analysis-store-sqlite';
 
 class StaleExtraction extends Error {}
+
+type ProjectionRow =
+  | { readonly page: typeof repositoryMapPage.$inferInsert }
+  | { readonly claim: typeof repositoryMapClaim.$inferInsert };
 
 /** Checkpoints one attempt at a time and guards initial map publication. */
 export class SqliteExtractionStore implements ExtractionStore {
@@ -111,12 +127,253 @@ export class SqliteExtractionStore implements ExtractionStore {
 
   /** Releases a lease only after retaining the exact scope checkpoint. */
   save(...[lease, scopes, due]: Parameters<ExtractionStore['save']>): boolean {
+    if (lease.scopes === null && scopes?.some(({ pendingPaths }) => pendingPaths !== undefined)) {
+      return this.db.transaction(
+        (tx) => {
+          const checkpoint = scopes.map((scope) => {
+            const checkpointScope = { ...scope };
+            delete checkpointScope.pendingPaths;
+            return checkpointScope;
+          });
+          const saved = tx
+            .update(repositoryExtraction)
+            .set({
+              scopes: checkpoint,
+              nextAttemptAt: due,
+              leaseToken: null,
+              leaseExpiresAt: null,
+            })
+            .where(this.active(lease))
+            .run();
+          if (saved.changes !== 1) return false;
+          const runId = lease.indexed.run.runId;
+          for (const { id, pendingPaths = [] } of scopes) {
+            for (let offset = 0; offset < pendingPaths.length; offset += 250) {
+              tx.insert(repositoryCoverageEntry)
+                .values(
+                  pendingPaths.slice(offset, offset + 250).map((path) => ({
+                    runId,
+                    groupId: id,
+                    path: GitTreePath.fromText(path),
+                  })),
+                )
+                .run();
+            }
+          }
+          return true;
+        },
+        { behavior: 'immediate' },
+      );
+    }
     return (
       this.db
         .update(repositoryExtraction)
         .set({ scopes, nextAttemptAt: due, leaseToken: null, leaseExpiresAt: null })
         .where(this.active(lease))
         .run().changes === 1
+    );
+  }
+
+  /** Commits the terminal receipt and advances the project cursor as one fenced SQLite write. */
+  saveInvestigation({
+    lease,
+    scopes,
+    project,
+    outcome,
+    nextDueAt,
+  }: SaveInvestigationCheckpoint): boolean {
+    const attempt = outcome.attempt;
+    const assignment = attempt?.investigation;
+    const expected = project.investigationProgress;
+    const { run } = lease.indexed;
+    if (
+      !attempt ||
+      !assignment ||
+      !expected ||
+      assignment.projectScopeId !== project.id ||
+      assignment.ordinal !== expected.ordinal ||
+      assignment.sourceOffset !== expected.sourceOffset ||
+      assignment.followUp?.key !== expected.followUps?.[0]?.key ||
+      attempt.run.runId !== run.runId ||
+      attempt.run.source.commit !== run.source.commit
+    )
+      return false;
+    return this.db.transaction(
+      (tx) => {
+        const active = tx
+          .select({ scopes: repositoryExtraction.scopes })
+          .from(repositoryExtraction)
+          .where(this.active(lease))
+          .get();
+        const cursor = active?.scopes?.find(({ id }) => id === project.id)?.investigationProgress;
+        const workspace = tx
+          .select({
+            version: architectureWorkspace.version,
+            revision: architectureWorkspace.currentRevision,
+          })
+          .from(architectureWorkspace)
+          .where(eq(architectureWorkspace.id, run.workspaceId))
+          .get();
+        if (
+          cursor?.ordinal !== expected.ordinal ||
+          cursor.sourceOffset !== expected.sourceOffset ||
+          cursor.followUps?.[0]?.key !== expected.followUps?.[0]?.key ||
+          workspace?.version !== lease.workspaceVersion ||
+          workspace.revision !== null
+        )
+          return false;
+        tx.insert(repositoryExtractionInvestigation)
+          .values({
+            id: attempt.scopeId,
+            runId: run.runId,
+            projectScopeId: project.id,
+            ordinal: assignment.ordinal,
+            outcome,
+          })
+          .run();
+        const affected = new Set(assignment.gaps.map(({ path }) => path));
+        const disposedPaths = [...new Set([...assignment.ownedPaths, ...affected])];
+        if (disposedPaths.length > 0)
+          tx.delete(repositoryCoverageEntry)
+            .where(
+              and(
+                eq(repositoryCoverageEntry.runId, run.runId),
+                eq(repositoryCoverageEntry.groupId, project.id),
+                inArray(
+                  repositoryCoverageEntry.path,
+                  disposedPaths.map((path) => GitTreePath.fromText(path)),
+                ),
+              ),
+            )
+            .run();
+        for (const [reason, gaps] of Map.groupBy(assignment.gaps, ({ reason }) => reason)) {
+          tx.insert(repositoryCoverageEntry)
+            .values(
+              gaps.map(({ path }) => ({
+                runId: run.runId,
+                groupId: `${attempt.scopeId}:${reason}`,
+                path: GitTreePath.fromText(path),
+              })),
+            )
+            .run();
+        }
+        const analyzedPaths = assignment.followUp
+          ? assignment.gaps.length > 0
+            ? []
+            : [assignment.followUp.seed]
+          : assignment.ownedPaths;
+        if (analyzedPaths.length > 0 && outcome.status !== AnalysisScopeStatus.Checked)
+          tx.insert(repositoryCoverageEntry)
+            .values(
+              analyzedPaths.map((path) => ({
+                runId: run.runId,
+                groupId: attempt.scopeId,
+                path: GitTreePath.fromText(path),
+              })),
+            )
+            .run();
+        tx.update(repositoryExtraction)
+          .set({ scopes, nextAttemptAt: nextDueAt, leaseToken: null, leaseExpiresAt: null })
+          .where(eq(repositoryExtraction.runId, run.runId))
+          .run();
+        return true;
+      },
+      { behavior: 'immediate' },
+    );
+  }
+
+  /** Reads the immutable child dispositions for the current run in stable project order. */
+  investigationOutcomes(lease: ExtractionLease) {
+    return this.db
+      .select({ outcome: repositoryExtractionInvestigation.outcome })
+      .from(repositoryExtractionInvestigation)
+      .where(eq(repositoryExtractionInvestigation.runId, lease.indexed.run.runId))
+      .orderBy(
+        repositoryExtractionInvestigation.projectScopeId,
+        repositoryExtractionInvestigation.ordinal,
+      )
+      .all()
+      .map(({ outcome }) => outcome);
+  }
+
+  /** Writes one bounded batch under the active lease, then seals it before publication. */
+  stageProjection({
+    lease,
+    map,
+    graph,
+    coverage,
+  }: PrepareExtractionPublication): 'pending' | 'ready' | 'stale' {
+    const { run, registry } = lease.indexed;
+    if (
+      !map.projectionRoot ||
+      map.workspaceId !== run.workspaceId ||
+      map.repositoryId !== run.source.sourceCodeRepository.id ||
+      map.commit !== run.source.commit ||
+      !lease.scopes ||
+      initialMapStatus(
+        true,
+        lease.scopes.map(({ status }) => status),
+        1,
+      ) === 'pending' ||
+      !this.hasArtifactDigest(map, graph) ||
+      !this.hasArtifactDigest(lease.scopes, coverage)
+    )
+      return 'stale';
+    const descriptor: StartingMap = {
+      ...map,
+      scopes: map.scopes.filter(({ id }) => id === map.projectionRoot),
+      elements: [],
+      relationships: [],
+      observations: [],
+      findingCount: map.observations.filter(({ status }) => status === 'supported').length,
+    };
+    if (descriptor.scopes.length !== 1 || descriptor.findingCount === 0) return 'stale';
+
+    return this.db.transaction(
+      (tx) => {
+        const current = tx
+          .select({ scopes: repositoryExtraction.scopes })
+          .from(repositoryExtraction)
+          .innerJoin(architectureWorkspace, this.workspaceBinding(lease))
+          .where(this.active(lease))
+          .get();
+        if (!current || !this.hasArtifactDigest(current.scopes, coverage)) return 'stale';
+        const previous = tx
+          .select()
+          .from(repositoryMapStage)
+          .where(eq(repositoryMapStage.runId, run.runId))
+          .get();
+        if (previous && !this.matchesStage(previous, lease, graph, coverage)) return 'stale';
+        if (previous?.sealed) return 'ready';
+        if (!previous) WorkspacePersistenceMapperSqlite.decodeStartingMap(map);
+
+        const offset = previous?.offset ?? 0;
+        const rows = this.projectionRows(run.runId, graph, map, descriptor)
+          .drop(offset)
+          .take(65)
+          .toArray();
+        const sealed = rows.length <= 64;
+        const batch = rows.slice(0, 64);
+        for (const row of batch) {
+          if ('page' in row) tx.insert(repositoryMapPage).values(row.page).run();
+          else tx.insert(repositoryMapClaim).values(row.claim).run();
+        }
+        const progress = { offset: offset + batch.length, sealed };
+        tx.insert(repositoryMapStage)
+          .values({
+            runId: run.runId,
+            graph,
+            coverage,
+            registry,
+            workspaceVersion: lease.workspaceVersion,
+            descriptor,
+            ...progress,
+          })
+          .onConflictDoUpdate({ target: repositoryMapStage.runId, set: progress })
+          .run();
+        return 'pending';
+      },
+      { behavior: 'immediate' },
     );
   }
 
@@ -142,13 +399,7 @@ export class SqliteExtractionStore implements ExtractionStore {
     try {
       return this.db.transaction(
         (tx) => {
-          const binding = and(
-            eq(architectureWorkspace.id, run.workspaceId),
-            eq(architectureWorkspace.version, lease.workspaceVersion),
-            eq(architectureWorkspace.initialRevision, run.source.commit),
-            eq(architectureWorkspace.repositoryId, run.source.sourceCodeRepository.id),
-            isNull(architectureWorkspace.currentRevision),
-          );
+          const binding = this.workspaceBinding(lease);
           const workspace = tx
             .select({ id: architectureWorkspace.id })
             .from(architectureWorkspace)
@@ -157,8 +408,30 @@ export class SqliteExtractionStore implements ExtractionStore {
           if (!workspace) throw new StaleExtraction();
           let publicationId: string | null = null;
           if (map !== null) {
-            WorkspacePersistenceMapperSqlite.decodeStartingMap(map);
             publicationId = randomUUID();
+            let payload = map;
+            if (map.projectionRoot) {
+              const stage = tx
+                .select()
+                .from(repositoryMapStage)
+                .where(eq(repositoryMapStage.runId, run.runId))
+                .get();
+              const current = tx
+                .select({ scopes: repositoryExtraction.scopes })
+                .from(repositoryExtraction)
+                .where(this.active(lease))
+                .get();
+              if (
+                !stage?.sealed ||
+                !this.matchesStage(stage, lease, graph, coverage) ||
+                !current ||
+                !this.hasArtifactDigest(current.scopes, coverage) ||
+                !this.hasArtifactDigest(scopes, coverage) ||
+                !this.hasArtifactDigest(map, graph)
+              )
+                throw new StaleExtraction();
+              payload = stage.descriptor;
+            } else WorkspacePersistenceMapperSqlite.decodeStartingMap(map);
             tx.insert(repositoryMapPublication)
               .values({
                 id: publicationId,
@@ -166,7 +439,7 @@ export class SqliteExtractionStore implements ExtractionStore {
                 commit: run.source.commit,
                 graphDigest: graph,
                 coverageDigest: coverage,
-                payload: map,
+                payload,
                 createdAt: now,
               })
               .run();
@@ -204,6 +477,94 @@ export class SqliteExtractionStore implements ExtractionStore {
       if (error instanceof StaleExtraction) return false;
       throw error;
     }
+  }
+
+  private *projectionRows(
+    runId: string,
+    graph: ArtifactDigest,
+    map: StartingMap,
+    descriptor: StartingMap,
+  ): Generator<ProjectionRow> {
+    const pageSize = 100;
+    const elementsByScope = Map.groupBy(map.elements, ({ scopeId }) => scopeId);
+    const relationsByScope = Map.groupBy(map.relationships, ({ scopeId }) => scopeId);
+    const scopesByParent = Map.groupBy(map.scopes, ({ parentId }) => parentId);
+    for (const scope of map.scopes) {
+      const elements = elementsByScope.get(scope.id) ?? [];
+      const relationships = relationsByScope.get(scope.id) ?? [];
+      const children = new Map(
+        (scopesByParent.get(scope.id) ?? []).map((child) => [child.id, child]),
+      );
+      const size = Math.max(elements.length, relationships.length, 1);
+      const cursorFor = (offset: number) =>
+        offset === 0
+          ? ''
+          : createHash('sha256')
+              .update(JSON.stringify([runId, graph, scope.id, offset]))
+              .digest('hex');
+      for (let offset = 0; offset < size; offset += pageSize) {
+        const pageElements = elements.slice(offset, offset + pageSize);
+        const pageScopes = pageElements.flatMap((element) => {
+          const child = element.expandableScopeId && children.get(element.expandableScopeId);
+          return child ? [child] : [];
+        });
+        yield {
+          page: {
+            runId,
+            graph,
+            scopeId: scope.id,
+            cursor: cursorFor(offset),
+            nextCursor: offset + pageSize < size ? cursorFor(offset + pageSize) : null,
+            payload: {
+              ...descriptor,
+              scopes: [scope, ...pageScopes],
+              elements: pageElements,
+              relationships: relationships.slice(offset, offset + pageSize),
+            },
+          },
+        };
+      }
+    }
+    for (const observation of map.observations) {
+      yield {
+        claim: {
+          runId,
+          graph,
+          scopeId: observation.scopeId,
+          claimId: observation.id,
+          observation,
+        },
+      };
+    }
+  }
+
+  private hasArtifactDigest(value: unknown, digest: ArtifactDigest): boolean {
+    return createHash('sha256').update(JSON.stringify(value)).digest('hex') === digest;
+  }
+
+  private matchesStage(
+    stage: typeof repositoryMapStage.$inferSelect,
+    lease: ExtractionLease,
+    graph: ArtifactDigest,
+    coverage: ArtifactDigest,
+  ): boolean {
+    return (
+      stage.graph === graph &&
+      stage.coverage === coverage &&
+      stage.workspaceVersion === lease.workspaceVersion &&
+      stage.registry === lease.indexed.registry
+    );
+  }
+
+  private workspaceBinding(lease: ExtractionLease) {
+    const { run } = lease.indexed;
+    return and(
+      eq(architectureWorkspace.id, run.workspaceId),
+      eq(architectureWorkspace.version, lease.workspaceVersion),
+      eq(architectureWorkspace.initialRevision, run.source.commit),
+      eq(architectureWorkspace.repositoryId, run.source.sourceCodeRepository.id),
+      isNull(architectureWorkspace.currentRevision),
+    );
   }
 
   private active(lease: ExtractionLease) {

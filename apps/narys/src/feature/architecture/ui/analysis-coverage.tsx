@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, TriangleAlert } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../../../ui/primitives/button';
 import { Badge } from '../../../ui/primitives/badge';
 import {
@@ -16,7 +16,80 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '../../../ui/primitives/collapsible';
-import type { RepositoryAnalysisView } from '../view-contract';
+import type { RepositoryAnalysisView, WorkspaceReadResult } from '../view-contract';
+
+type CoveragePage = NonNullable<WorkspaceReadResult['coveragePaths']>;
+
+/** Reads paths attached to one authorized coverage reason at the accepted revision. */
+export type ReadCoveragePaths = (
+  commit: string,
+  groupId: string,
+  signal: AbortSignal,
+  cursor?: string,
+) => Promise<CoveragePage>;
+
+function CoverageMembers({
+  revision,
+  group,
+  analysis,
+  read,
+}: {
+  readonly revision: string;
+  readonly group: string;
+  readonly analysis: RepositoryAnalysisView;
+  readonly read: ReadCoveragePaths;
+}) {
+  const [pages, setPages] = useState<readonly CoveragePage[]>([]);
+  const [cursor, setCursor] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const request = new AbortController();
+    void read(revision, group, request.signal, cursor).then(
+      (page) => {
+        if (!request.signal.aborted) setPages((existing) => [...existing, page]);
+      },
+      () => {
+        if (!request.signal.aborted) setFailed(true);
+      },
+    );
+    return () => request.abort();
+  }, [revision, group, read, cursor]);
+  const next = pages.at(-1)?.nextCursor;
+  return (
+    <>
+      {failed && <p role="status">Affected paths could not be loaded.</p>}
+      {pages.length === 0 && !failed && <p role="status">Loading affected paths…</p>}
+      <ul>
+        {pages
+          .flatMap(({ entries }) => entries)
+          .map((entry) => (
+            <li key={entry.id}>
+              <Button asChild size="sm" variant="link">
+                <a
+                  href={`${analysis.sourceUrl}/blob/${revision}/${entry.sourcePath}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {entry.path}
+                </a>
+              </Button>
+            </li>
+          ))}
+      </ul>
+      {next && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={next === cursor}
+          onClick={() => setCursor(next)}
+        >
+          Load more affected paths
+        </Button>
+      )}
+    </>
+  );
+}
 
 /** Supplies the same configured-scope reason in index and first-map coverage. */
 export function onboardingCoverageReason(
@@ -53,6 +126,41 @@ export function onboardingCoverageReason(
         label: 'Scoped index required',
         detail: 'Reindex this revision with the pinned configuration before resuming extraction.',
       };
+    case 'legacy-plan-requires-restart':
+      return {
+        label: 'Analysis needs a restart',
+        detail: 'The saved investigation uses an earlier plan. Its recorded results were retained.',
+      };
+    case 'outside-typescript-project':
+      return {
+        label: 'Outside TypeScript project',
+        detail: 'These files were outside the compiler project.',
+      };
+    case 'missing-build-context':
+      return {
+        label: 'Missing build context',
+        detail: 'Some imports could not be resolved by the TypeScript compiler.',
+      };
+    case 'source-file-limit':
+      return {
+        label: 'File exceeds investigation limit',
+        detail: 'The file is available in Files.',
+      };
+    case 'source-unavailable':
+      return {
+        label: 'Source unavailable to the worker',
+        detail: 'The tracked path remains in Files.',
+      };
+    case 'scope-unexamined':
+      return {
+        label: 'Investigation unexamined',
+        detail: 'The semantic investigation did not examine these inputs.',
+      };
+    case 'incomplete-source-proof':
+      return {
+        label: 'Unresolved evidence',
+        detail: 'Some proposed findings could not be established from the pinned source.',
+      };
     case null:
     default:
       return undefined;
@@ -60,12 +168,19 @@ export function onboardingCoverageReason(
 }
 
 /** Discloses the failure or gap beside the pinned revision without changing the map viewport. */
-export function AnalysisCoverage({ analysis }: { readonly analysis: RepositoryAnalysisView }) {
+export function AnalysisCoverage({
+  analysis,
+  readCoverage,
+}: {
+  readonly analysis: RepositoryAnalysisView;
+  readonly readCoverage?: ReadCoveragePaths | undefined;
+}) {
   const [open, setOpen] = useState(false);
+  const [group, setGroup] = useState<string>();
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useId();
   const map = analysis.firstMap;
-  if (!map || (map.status !== 'partial' && map.status !== 'unavailable')) return null;
+  if (!map || map.status === 'available') return null;
   const unavailable = map.status === 'unavailable';
   const details = unavailable
     ? map.scopes
@@ -85,7 +200,11 @@ export function AnalysisCoverage({ analysis }: { readonly analysis: RepositoryAn
       <CollapsibleTrigger asChild>
         <Button ref={trigger} type="button" variant="outline" size="sm">
           <TriangleAlert aria-hidden="true" data-icon="inline-start" />
-          {unavailable ? 'View failure details' : 'Partial coverage'}
+          {unavailable
+            ? 'View failure details'
+            : map.status === 'pending'
+              ? 'Analysis coverage'
+              : 'Partial coverage'}
           <ChevronDown aria-hidden="true" data-icon="inline-end" />
         </Button>
       </CollapsibleTrigger>
@@ -108,6 +227,9 @@ export function AnalysisCoverage({ analysis }: { readonly analysis: RepositoryAn
                   <div key={scope.id}>
                     <dt>{scope.label === '.' ? 'Repository root' : scope.label}</dt>
                     <dd>
+                      <p>
+                        {scope.phase === 'index' ? 'TypeScript indexing' : 'Semantic extraction'}
+                      </p>
                       <Badge variant="outline">
                         {onboardingCoverageReason(scope.reason)?.label ??
                           (scope.reason === 'excluded-by-narysignore'
@@ -116,11 +238,13 @@ export function AnalysisCoverage({ analysis }: { readonly analysis: RepositoryAn
                               ? 'No findings verified'
                               : scope.status === 'unsupported'
                                 ? 'Unsupported language'
-                                : scope.status === 'failed'
-                                  ? 'Failed'
-                                  : scope.status === 'unresolved'
-                                    ? 'Unresolved evidence'
-                                    : 'Unexamined')}
+                                : scope.status === 'queued' || scope.status === 'running'
+                                  ? 'Pending'
+                                  : scope.status === 'failed'
+                                    ? 'Failed'
+                                    : scope.status === 'unresolved'
+                                      ? 'Unresolved evidence'
+                                      : 'Unexamined')}
                       </Badge>
                       <p>
                         {onboardingCoverageReason(scope.reason)?.detail ??
@@ -138,10 +262,35 @@ export function AnalysisCoverage({ analysis }: { readonly analysis: RepositoryAn
                                       ? 'Architecture analysis did not finish in time.'
                                       : scope.status === 'failed'
                                         ? `The ${scope.phase} phase did not complete successfully.`
-                                        : scope.status === 'unresolved'
-                                          ? 'Some proposed findings could not be established from the pinned source.'
-                                          : 'Source is available in Files. This scope could not be examined.')}
+                                        : scope.status === 'queued' || scope.status === 'running'
+                                          ? 'Semantic investigation is pending.'
+                                          : scope.status === 'unresolved'
+                                            ? 'Some proposed findings could not be established from the pinned source.'
+                                            : 'Source is available in Files. This scope could not be examined.')}
                       </p>
+                      {readCoverage && scope.pathCount !== undefined && scope.pathCount > 0 && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-expanded={group === scope.id}
+                            onClick={() => setGroup(group === scope.id ? undefined : scope.id)}
+                          >
+                            {scope.pathCount}{' '}
+                            {scope.pathCount === 1 ? 'affected path' : 'affected paths'}
+                          </Button>
+                          {group === scope.id && (
+                            <CoverageMembers
+                              key={`${analysis.commit}/${scope.id}`}
+                              revision={analysis.commit}
+                              group={scope.id}
+                              analysis={analysis}
+                              read={readCoverage}
+                            />
+                          )}
+                        </>
+                      )}
                     </dd>
                   </div>
                 ))}

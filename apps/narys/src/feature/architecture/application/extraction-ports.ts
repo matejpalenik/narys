@@ -12,6 +12,43 @@ export interface PinnedProjectAssignment {
   readonly manifest: ArtifactDigest;
 }
 
+/** Accounts for a tracked input that could not be staged in its investigation. */
+export interface InvestigationGap {
+  readonly path: string;
+  readonly reason: 'source-unavailable' | 'source-file-limit' | 'source-bundle-limit';
+}
+
+/** A checked import neighborhood to revisit together without claiming source ownership again. */
+export interface InvestigationFollowUp {
+  readonly key: string;
+  readonly seed: string;
+  readonly paths: readonly string[];
+}
+
+/** Binds a hosted child task to a project, its ordered source cursor, and owned paths. */
+export interface InvestigationAssignment {
+  readonly projectScopeId: string;
+  readonly ordinal: number;
+  readonly sourceOffset: number;
+  readonly nextSourceOffset: number;
+  readonly exhausted: boolean;
+  readonly ownedPaths: readonly string[];
+  readonly gaps: readonly InvestigationGap[];
+  /** Follow-ups discovered while assigning this batch of primary source. */
+  readonly followUps?: readonly InvestigationFollowUp[];
+  /** The binding being checked by this child, when it owns no new files. */
+  readonly followUp?: InvestigationFollowUp;
+}
+
+/** Locates pending project work and remembers the first terminal coverage gap. */
+export interface InvestigationProgress {
+  readonly ordinal: number;
+  readonly sourceOffset: number;
+  readonly firstGap: string | null;
+  /** Saved in the same transaction as the outcome that scheduled these bindings. */
+  readonly followUps?: readonly InvestigationFollowUp[];
+}
+
 /** Identifies one scoped task attempt and the exact prepared request. */
 export interface TaskAttempt {
   readonly run: AnalysisRunReference;
@@ -26,6 +63,7 @@ export interface TaskAttempt {
   /** Marks a request prepared from a manifest with exact compiler membership. */
   readonly compilerAssignmentVersion?: 2;
   readonly assignment?: PinnedProjectAssignment;
+  readonly investigation?: InvestigationAssignment;
   /** References the bounded, pinned source bytes prepared for staging. */
   readonly sourceBundle?: ArtifactDigest;
 }
@@ -88,6 +126,9 @@ export interface ExtractionCoverage {
 export interface ExtractionScope extends ExtractionCoverage {
   readonly root: string;
   readonly index: ArtifactDigest | null;
+  readonly investigationProgress?: InvestigationProgress;
+  /** Transient membership used once when the store seals a new project plan. */
+  readonly pendingPaths?: readonly string[];
   readonly deadline: number;
   /** Indicates that this checkpoint was planned or reconciled against pinned policy. */
   readonly policyChecked?: true;
@@ -123,6 +164,12 @@ export interface ExtractionStore {
   lease(now: number, registry: ArtifactDigest, workspaceId?: string): ExtractionLease | undefined;
   /** Saves a checkpoint and releases the lease. */
   save(lease: ExtractionLease, scopes: readonly ExtractionScope[] | null, due: number): boolean;
+  /** Commits a project's next cursor and the terminal child receipt under the same lease. */
+  saveInvestigation?(input: SaveInvestigationCheckpoint): boolean;
+  /** Reads terminal child outcomes from the leased run for first-map composition. */
+  investigationOutcomes?(lease: ExtractionLease): readonly ExtractionScope[];
+  /** Advances one bounded projection batch and observes an existing seal after restart. */
+  stageProjection(input: PrepareExtractionPublication): 'pending' | 'ready' | 'stale';
   /** Commits checked scope outcomes and an optional immutable graph together. */
   publish(
     lease: ExtractionLease,
@@ -131,6 +178,23 @@ export interface ExtractionStore {
     graph: ArtifactDigest,
     coverage: ArtifactDigest,
   ): boolean;
+}
+
+/** Binds an invisible first-map projection to one complete extraction plan and lease. */
+export interface PrepareExtractionPublication {
+  readonly lease: ExtractionLease;
+  readonly map: StartingMap;
+  readonly graph: ArtifactDigest;
+  readonly coverage: ArtifactDigest;
+}
+
+/** Identifies the expected project cursor and its terminal investigation disposition. */
+export interface SaveInvestigationCheckpoint {
+  readonly lease: ExtractionLease;
+  readonly scopes: readonly ExtractionScope[];
+  readonly project: ExtractionScope;
+  readonly outcome: ExtractionScope;
+  readonly nextDueAt: number;
 }
 
 /** Holds exact worker-local artifacts behind a content digest. */
@@ -158,6 +222,8 @@ export type ExtractionAdmissionResult =
 
 /** Prepares exact task input and validates candidates against it. */
 export interface ExtractionProtocol {
+  /** Indicates that a pending legacy plan requires an operator-controlled restart. */
+  readonly requiresInvestigationPlan?: true;
   plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]>;
   /** Applies pinned-policy compatibility to previously saved work. */
   reconcilePlan?(

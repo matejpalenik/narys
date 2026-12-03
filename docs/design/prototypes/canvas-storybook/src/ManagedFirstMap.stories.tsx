@@ -1,8 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { RepositoryFirstMap } from '../../../../../apps/narys/src/feature/architecture/ui/repository-first-map';
 import type { RepositoryAnalysisView } from '../../../../../apps/narys/src/feature/architecture/view-contract';
-import { firstMapFixture } from '../../../../../apps/narys/tests/fixtures/first-map';
+import {
+  expandableFirstMapFixture,
+  firstMapFixture,
+} from '../../../../../apps/narys/tests/fixtures/first-map';
 
 import '../../../../../apps/narys/src/feature/architecture/ui/architecture-design.css';
 import '../../../../../apps/narys/src/feature/architecture/ui/repository-onboarding.css';
@@ -16,10 +19,15 @@ const publicationId = 'example-publication';
 function FirstMapState({
   available,
   invalidPolicy = false,
+  expandable = false,
 }: {
   readonly available: boolean;
   readonly invalidPolicy?: boolean;
+  readonly expandable?: boolean;
 }) {
+  const selected = expandable
+    ? expandableFirstMapFixture({ workspaceId: 'story', repositoryId, commit })
+    : fixture;
   const analysis: RepositoryAnalysisView = {
     branch: 'main',
     commit,
@@ -40,7 +48,7 @@ function FirstMapState({
               reason: 'configuration-invalid',
             },
           ]
-        : fixture.scopes,
+        : selected.scopes,
     },
   };
   return (
@@ -50,12 +58,28 @@ function FirstMapState({
       analysis={analysis}
       summary={
         available
-          ? { status: 'published', commit, scopes: fixture.map.scopes }
+          ? {
+              status: 'published',
+              commit,
+              scopes: selected.map.scopes,
+              projectionRoot: selected.map.projectionRoot,
+            }
           : { status: 'unavailable' }
       }
-      readComponents={() => Promise.resolve({ status: 'published', ...fixture.map })}
+      readComponents={(_publication, _revision, scopeId) =>
+        Promise.resolve({
+          status: 'published',
+          ...selected.map,
+          elements: expandable
+            ? selected.map.elements.filter((item) => item.scopeId === scopeId)
+            : selected.map.elements,
+          relationships: expandable
+            ? selected.map.relationships.filter((item) => item.scopeId === scopeId)
+            : selected.map.relationships,
+        })
+      }
       readObservation={(_publication, _revision, selection) =>
-        Promise.resolve(fixture.map.observations.find((item) => item.id === selection.claimId))
+        Promise.resolve(selected.map.observations.find((item) => item.id === selection.claimId))
       }
       readFiles={() =>
         Promise.resolve({
@@ -83,6 +107,49 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const PartialCoverage: Story = { args: { available: true } };
 export const Unavailable: Story = { args: { available: false } };
+
+export const ExpandableComponents: Story = {
+  args: { available: true, expandable: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const zoom = canvas.getByRole('button', { name: 'Zoom in' });
+    const viewport = canvasElement.querySelector('.react-flow__viewport');
+    const initial = viewport?.getAttribute('style');
+    await userEvent.click(zoom);
+    await waitFor(() => expect(viewport?.getAttribute('style')).not.toBe(initial));
+    const transform = viewport?.getAttribute('style');
+    await userEvent.click(
+      await canvas.findByRole('button', { name: 'Expand Workspace application' }),
+    );
+    await expect(
+      await canvas.findByRole('button', { name: 'Inspect Dispatch due work' }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole('button', { name: /inspect calls from dispatch due work/i }),
+    ).toBeVisible();
+    await expect(viewport?.getAttribute('style')).toBe(transform);
+    const sidebar = await canvas.findByRole('button', {
+      name: /^Workspace application$/,
+    });
+    await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
+    sidebar.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(
+      await canvas.findByRole('button', { name: 'Expand Workspace application' }),
+    ).toHaveAttribute('aria-expanded', 'false');
+    await expect(
+      canvas.queryByRole('button', { name: /inspect calls from dispatch due work/i }),
+    ).toBeNull();
+    await expect(canvas.queryByRole('button', { name: 'Inspect Dispatch due work' })).toBeNull();
+    await expect(viewport?.getAttribute('style')).toBe(transform);
+    await userEvent.click(
+      await canvas.findByRole('button', { name: /inspect calls from workspace application/i }),
+    );
+    await userEvent.click(await canvas.findByRole('button', { name: /inspect source at/i }));
+    await expect(canvas.getByText('return worker.runDueWork();')).toBeVisible();
+    await expect(canvas.getByText('runDueWork() { return this.jobs.claim(); }')).toBeVisible();
+  },
+};
 
 export const InvalidOnboardingPolicy: Story = {
   args: { available: false, invalidPolicy: true },

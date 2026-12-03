@@ -31,7 +31,20 @@ export async function GET(
       search: params.get('search') ?? undefined,
     };
   } else if (kind === 'components') {
-    input = { kind, publicationId: params.get('publicationId'), scopeId, commit };
+    input = {
+      kind,
+      publicationId: params.get('publicationId'),
+      scopeId,
+      commit,
+      cursor: params.get('cursor') ?? undefined,
+    };
+  } else if (kind === 'coverage-paths') {
+    input = {
+      kind,
+      commit,
+      groupId: params.get('groupId'),
+      cursor: params.get('cursor') ?? undefined,
+    };
   } else if (kind === 'canvas') {
     input = { kind, context: { comparisonId, side, commit: commit ?? undefined }, scopeId };
   } else if (kind === 'observation') {

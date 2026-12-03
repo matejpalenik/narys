@@ -24,6 +24,7 @@ import {
 import {
   AnalysisPhase,
   AnalysisScopeStatus,
+  projectIndexScopeId,
 } from '../../src/feature/architecture/domain/repository-analysis';
 import {
   session,
@@ -36,6 +37,8 @@ import {
   repositoryAnalysisRun,
   repositoryInventoryEntry,
   repositoryMapPublication,
+  repositoryMapPage,
+  repositoryMapClaim,
   repositoryExtraction,
   workspaceGrant,
 } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
@@ -208,6 +211,13 @@ it('pins repository and branch before the browser closes and resumes into exact 
         { path: 'utility.py', mode: '100755' as const, objectId: '5'.repeat(40) },
       ]);
     const store = new SqliteRepositoryAnalysisStore(db);
+    const unsupported = {
+      project: 'utility.py',
+      status: AnalysisScopeStatus.Unsupported,
+      reason: 'unsupported-language',
+      index: null,
+      affectedPaths: ['utility.py'],
+    } as const;
     const worker = new RepositoryAnalysis({
       store,
       source: { inventory, readInventory, readFile: () => Promise.resolve(undefined) },
@@ -222,12 +232,7 @@ it('pins repository and branch before the browser closes and resumes into exact 
                 reason: null,
                 index: '6'.repeat(64),
               },
-              {
-                project: 'utility.py',
-                status: AnalysisScopeStatus.Unsupported,
-                reason: 'unsupported-language',
-                index: null,
-              },
+              unsupported,
             ],
           }),
       },
@@ -358,6 +363,27 @@ it('pins repository and branch before the browser closes and resumes into exact 
       kind: 'denied',
     });
     await expect(queries.read({ ...files, sessionId: null })).resolves.toEqual({ kind: 'denied' });
+    const uncovered = {
+      kind: 'coverage-paths',
+      commit: pinned,
+      groupId: projectIndexScopeId(unsupported),
+    } as const;
+    await expect(queries.read({ ...files, query: uncovered })).resolves.toMatchObject({
+      coveragePaths: {
+        commit: pinned,
+        entries: [{ path: 'utility.py', mode: '100755' }],
+        nextCursor: null,
+      },
+    });
+    await expect(
+      queries.read({ ...files, query: { ...uncovered, commit: head } }),
+    ).resolves.toEqual({ kind: 'denied' });
+    await expect(queries.read({ ...files, query: uncovered, sessionId: null })).resolves.toEqual({
+      kind: 'denied',
+    });
+    await expect(
+      queries.read({ ...files, query: { ...uncovered, cursor: first.files.nextCursor } }),
+    ).resolves.toEqual({ kind: 'denied' });
     verify.mockResolvedValueOnce('denied');
     await expect(queries.read(files)).resolves.toEqual({ kind: 'denied' });
     verify.mockResolvedValueOnce('unavailable');
@@ -490,6 +516,8 @@ it('pins repository and branch before the browser closes and resumes into exact 
       db.select().from(repositoryMapPublication).all(),
       'an interrupted first map leaves no generation or evidence',
     ).toEqual([]);
+    expect(db.select().from(repositoryMapPage).all()).toEqual([]);
+    expect(db.select().from(repositoryMapClaim).all()).toEqual([]);
     expect(db.select().from(architectureWorkspace).get()).toMatchObject({
       currentRevision: null,
       version: lease.workspaceVersion,
@@ -834,6 +862,10 @@ it('applies the pinned root ignore rules before index discovery and keeps the in
           status: AnalysisScopeStatus.Unexamined,
           reason: 'excluded-by-narysignore',
           index: null,
+          affectedPaths: [
+            'docs/design/canvas-storybook/story.ts',
+            'docs/design/canvas-storybook/tsconfig.json',
+          ],
         },
         {
           project: 'other',

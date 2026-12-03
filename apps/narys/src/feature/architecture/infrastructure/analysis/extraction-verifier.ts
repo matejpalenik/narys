@@ -8,6 +8,7 @@ import type { ArtifactDigest } from '../../application/repository-analysis';
 import type {
   ArchitectureElement,
   ArchitectureRelationship,
+  ArchitectureScope,
   Observation,
   StartingMap,
 } from '../../domain/observations';
@@ -19,6 +20,21 @@ import {
   type ExtractionRequest,
 } from './extraction-bundle';
 import { OntologyEvidenceChecker, type CheckedSpan } from './ontology-evidence-checker';
+import { OnboardingEvidenceRules } from './onboarding-evidence-rules';
+import {
+  isNextRoutingFile,
+  type OnboardingEndpoint,
+  type OnboardingLocator,
+} from './onboarding-evidence';
+import { onboardingClaimRules } from './onboarding-claim-rules';
+
+function covers(span: CheckedSpan, locator: OnboardingLocator): boolean {
+  return (
+    span.path === locator.path &&
+    span.startByte <= locator.startByte &&
+    span.endByte >= locator.endByte
+  );
+}
 
 const source = z.object({
   repositoryId: z.string(),
@@ -90,7 +106,9 @@ const fragment = envelope.extend({
       evidenceLinks: z.array(link),
     }),
   ),
-  coverage: z.array(z.object({ scopeId: z.string(), moduleId: z.string(), status: z.string() })),
+  coverage: z.array(
+    z.object({ scopeId: z.string(), seedId: z.string(), moduleId: z.string(), status: z.string() }),
+  ),
   limitations: z.array(z.unknown()),
 });
 const callable = 'urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16';
@@ -214,6 +232,7 @@ export class ExtractionVerifier {
       result.coverage.some(
         (item) =>
           item.scopeId !== request.scope.id ||
+          (request.scope.seedIds !== undefined && !request.scope.seedIds.includes(item.seedId)) ||
           !this.bundle.modules.has(item.moduleId) ||
           (!selected.has(item.moduleId) &&
             !['blocked', 'unexamined', 'not-applicable'].includes(item.status)),
@@ -224,7 +243,9 @@ export class ExtractionVerifier {
     for (const path of request.scope.allowedPaths) {
       if (
         !projectSource.has(path) &&
-        (/\.[cm]?tsx?$/.test(path) || path.endsWith('package.json'))
+        (/\.[cm]?tsx?$/.test(path) ||
+          path.endsWith('package.json') ||
+          isNextRoutingFile(request.scope.root, path))
       ) {
         const bytes = await this.bundle.source(request, input.attempt, path, signal);
         if (bytes)
@@ -235,14 +256,17 @@ export class ExtractionVerifier {
       }
     }
     const imports =
-      input.attempt.compilerAssignmentVersion === 2
+      input.attempt.assignment?.version === 3 || input.attempt.compilerAssignmentVersion === 2
         ? await this.bundle.compilerImports(request)
         : undefined;
     const proof = new OntologyEvidenceChecker(projectSource, imports);
     const elements = new Map<string, ArchitectureElement>();
     const relationships = new Map<string, ArchitectureRelationship>();
     const observations = new Map<string, Observation>();
-    const scopeId = request.scope.id;
+    const scopeId = input.attempt.investigation?.projectScopeId ?? request.scope.id;
+    const graphScopes = new Map<string, ArchitectureScope>([
+      [scopeId, { id: scopeId, label: request.scope.root, parentId: 'root' }],
+    ]);
     const add = (
       name: string,
       where: CheckedSpan,
@@ -265,7 +289,9 @@ export class ExtractionVerifier {
     const supported = new Set<string>();
     const represented = new Set<string>();
     const backendApplies =
-      selected.has('backend') && proof.hasHttpEntry(request.scope.root, projectSource);
+      selected.has('backend') &&
+      (proof.hasHttpEntry(request.scope.root, projectSource) ||
+        OnboardingEvidenceRules.hasFastifyRoute(request.scope.root, projectSource));
     const evidenceOf = (links: readonly z.infer<typeof link>[], roles: readonly string[] = []) => [
       ...new Set(
         links
@@ -274,6 +300,155 @@ export class ExtractionVerifier {
           .filter((item) => item !== undefined),
       ),
     ];
+
+    const proposedHandoffs = result.claims.filter((edge) =>
+      Object.values(onboardingClaimRules).some(
+        ({ module, predicate }) => edge.moduleId === module && edge.predicateIri === predicate,
+      ),
+    );
+    if (proposedHandoffs.length > 0) {
+      const mount = (endpoint: OnboardingEndpoint, evidence: CheckedSpan) => {
+        const group = `component-${extractionDigest(scopeId + ':' + endpoint.role).slice(0, 24)}`;
+        const groupElementId = `group-${group}`;
+        const id = `element-${extractionDigest(JSON.stringify([scopeId, endpoint.role, endpoint.anchor.path, endpoint.anchor.startByte])).slice(0, 24)}`;
+        const evidenceClaimId = `claim-${id}`;
+        graphScopes.set(group, { id: group, label: endpoint.role, parentId: 'root' });
+        if (!elements.has(groupElementId))
+          elements.set(groupElementId, {
+            id: groupElementId,
+            scopeId: 'root',
+            name: endpoint.role,
+            expandableScopeId: group,
+            responsibility: endpoint.role,
+            evidenceClaimId,
+          });
+        elements.set(id, {
+          id,
+          scopeId: group,
+          name: endpoint.label,
+          responsibility: endpoint.label,
+          evidenceClaimId,
+        });
+        observations.set(evidenceClaimId, {
+          id: evidenceClaimId,
+          scopeId: group,
+          title: endpoint.label.slice(0, 120),
+          description: endpoint.label,
+          status: 'supported',
+          evidence: { ...evidence, claimId: evidenceClaimId, scopeId: group },
+        });
+        return { id, groupElementId };
+      };
+      let routingComplete: boolean | undefined;
+      for (const handoff of proof.onboardingHandoffs(request.scope.root, projectSource)) {
+        if (handoff.kind === 'browser-api') {
+          routingComplete ??= await this.bundle.hasCompleteRoutingContext(
+            input.attempt,
+            request,
+            projectSource,
+            signal,
+          );
+          if (!routingComplete) continue;
+        }
+        const rule = onboardingClaimRules[handoff.kind];
+        for (const claim of proposedHandoffs) {
+          if (
+            claim.moduleId !== rule.module ||
+            claim.ruleId !== rule.predicate ||
+            claim.predicateIri !== rule.predicate ||
+            claim.basis !== 'possible-behavior' ||
+            Object.keys(claim.qualifiers).length !== 0 ||
+            result.unresolved.some(
+              (item) =>
+                item.sourceId === claim.sourceId &&
+                item.moduleId === rule.module &&
+                item.predicateIri === rule.predicate,
+            )
+          )
+            continue;
+          const from = nodes.get(claim.sourceId);
+          const to = nodes.get(claim.targetId);
+          if (
+            !from ||
+            !to ||
+            from.moduleId !== rule.from[0] ||
+            to.moduleId !== rule.to[0] ||
+            from.ruleId !== rule.from[1] ||
+            to.ruleId !== rule.to[1] ||
+            from.typeIris.length !== 1 ||
+            from.typeIris[0] !== rule.from[1] ||
+            to.typeIris.length !== 1 ||
+            to.typeIris[0] !== rule.to[1]
+          )
+            continue;
+          const supportsRole = (
+            refs: readonly z.infer<typeof link>[],
+            role: string,
+            range: OnboardingLocator,
+          ) =>
+            refs.flatMap((ref) => {
+              const checked = spans.get(ref.evidenceId);
+              return ref.role === role && checked && covers(checked, range) ? [checked] : [];
+            })[0];
+          const decisive = handoff.evidence.map((range) => ({
+            range,
+            span: supportsRole(claim.evidenceLinks, range.role, range),
+          }));
+          if (decisive.some(({ span }) => !span)) continue;
+          const sourceRole = handoff.evidence.find(({ role }) => role === rule.from[2]);
+          const targetRole = handoff.evidence.find(({ role }) => role === rule.to[2]);
+          if (
+            !sourceRole ||
+            !targetRole ||
+            !supportsRole(from.evidenceLinks, rule.from[2], sourceRole) ||
+            !supportsRole(to.evidenceLinks, rule.to[2], targetRole)
+          )
+            continue;
+          const origin = decisive.find(
+            ({ span }) => span && covers(span, handoff.source.anchor),
+          )?.span;
+          const destination = decisive.find(
+            ({ span }) => span && covers(span, handoff.target.anchor),
+          )?.span;
+          if (!origin || !destination) continue;
+
+          const source = mount(handoff.source, origin);
+          const target = mount(handoff.target, destination);
+          const id = `handoff-${extractionDigest(JSON.stringify([handoff.kind, source.id, target.id, handoff.evidence])).slice(0, 24)}`;
+          const stamped = (item: CheckedSpan, role: string) => ({
+            ...item,
+            claimId: id,
+            scopeId: 'root',
+            role,
+          });
+          relationships.set(id, {
+            id,
+            scopeId: 'root',
+            kind: rule.view,
+            evidenceClaimId: id,
+            sourceElementId: source.id,
+            targetElementId: target.id,
+            sourceGroupElementId: source.groupElementId,
+            targetGroupElementId: target.groupElementId,
+          });
+          observations.set(id, {
+            id,
+            scopeId: 'root',
+            title: `${handoff.source.label} → ${handoff.target.label}`.slice(0, 120),
+            status: 'supported',
+            description: rule.description,
+            evidence: stamped(origin, 'Source'),
+            targetEvidence: stamped(destination, 'Target'),
+            additionalEvidence: decisive.flatMap(({ span, range }) =>
+              span && span !== origin && span !== destination ? [stamped(span, range.role)] : [],
+            ),
+          });
+          supported.add(claim.id);
+          represented.add(from.id);
+          represented.add(to.id);
+        }
+      }
+    }
 
     for (const edge of result.claims) {
       const from = nodes.get(edge.sourceId);
@@ -439,7 +614,7 @@ export class ExtractionVerifier {
         repositoryId: request.source.repositoryId,
         commit: request.source.revision,
         path: '.',
-        scopes: [{ id: scopeId, label: request.scope.root, parentId: 'root' }],
+        scopes: [...graphScopes.values()],
         elements: [...elements.values()],
         relationships: [...relationships.values()],
         observations: [...observations.values()],
@@ -457,6 +632,10 @@ export class ExtractionVerifier {
         result.limitations.length === 0 &&
         result.coverage.length > 0 &&
         result.coverage.every((item) => item.status === 'examined') &&
+        (request.scope.seedIds?.every((seed) =>
+          result.coverage.some((item) => item.seedId === seed && item.status === 'examined'),
+        ) ??
+          true) &&
         supported.size === result.claims.length &&
         represented.size === result.nodes.length &&
         selected.size === new Set(result.coverage.map((item) => item.moduleId)).size,

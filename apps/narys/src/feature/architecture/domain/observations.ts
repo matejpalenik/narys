@@ -16,6 +16,7 @@ export interface SourceEvidence {
   readonly startLine: number;
   readonly endLine: number;
   readonly excerpt: string;
+  readonly role?: string | undefined;
   readonly url: string;
 }
 
@@ -29,6 +30,8 @@ export interface Observation {
   readonly evidence?: SourceEvidence;
   /** The independently checked declaration supporting a call relationship. */
   readonly targetEvidence?: SourceEvidence;
+  /** Checked role-specific source spans beyond the primary and target excerpts. */
+  readonly additionalEvidence?: readonly SourceEvidence[];
   readonly uncertainty?: string;
   /** The source-supported element affected by this unconfirmed observation at this revision. */
   readonly subjectId?: string;
@@ -57,6 +60,8 @@ export interface ArchitectureElement {
   readonly scopeId: string;
   readonly name: string;
   readonly kind?: SourceElementKind | undefined;
+  /** Display group opened by this source-backed component. */
+  readonly expandableScopeId?: string | undefined;
   readonly responsibility: string;
   readonly evidenceClaimId: string;
 }
@@ -69,6 +74,11 @@ export interface ArchitectureRelationship {
   readonly targetElementId: string;
   readonly kind: string;
   readonly evidenceClaimId: string;
+  /** Canonical scope where a projected relationship's evidence can be inspected. */
+  readonly evidenceScopeId?: string | undefined;
+  /** Visible group endpoints used while the checked occurrence is collapsed. */
+  readonly sourceGroupElementId?: string | undefined;
+  readonly targetGroupElementId?: string | undefined;
 }
 
 /** An immutable map with explicit scope ancestry, graph endpoints and revision-backed claims. */
@@ -77,6 +87,10 @@ export interface StartingMap {
   readonly repositoryId: string;
   readonly path: string;
   readonly commit: string;
+  /** Identifies an expandable publication root. Legacy maps use their existing scope navigation. */
+  readonly projectionRoot?: string | undefined;
+  /** Counts admitted findings when the publication stores its graph as indexed scope pages. */
+  readonly findingCount?: number | undefined;
   readonly scopes: readonly ArchitectureScope[];
   readonly elements: readonly ArchitectureElement[];
   readonly relationships: readonly ArchitectureRelationship[];

@@ -196,6 +196,17 @@ export class RepositoryExtraction {
           input.now,
         );
       } else if (
+        this.deps.protocol.requiresInvestigationPlan &&
+        lease.scopes.some((scope) => this.hasLegacyWork(scope))
+      ) {
+        this.deps.store.save(
+          lease,
+          lease.scopes.map((scope) =>
+            this.hasLegacyWork(scope) ? this.failed(scope, 'legacy-plan-requires-restart') : scope,
+          ),
+          Number.MAX_SAFE_INTEGER,
+        );
+      } else if (
         this.deps.protocol.reconcilePlan &&
         lease.scopes.some((scope) => !scope.policyChecked)
       ) {
@@ -214,13 +225,30 @@ export class RepositoryExtraction {
         const runnable = this.runnable(pending);
         const scope = runnable.find((item) => this.dueAt(item, input.now) <= input.now);
         if (scope) {
-          const updated = await this.advance(lease, scope, input.now, signal);
+          const outcome = await this.advance(lease, scope, input.now, signal);
+          const completedChild =
+            outcome.attempt?.investigation &&
+            scope.investigationProgress &&
+            outcome.status !== AnalysisScopeStatus.Running &&
+            outcome.status !== AnalysisScopeStatus.Queued;
+          const updated = completedChild ? this.finishInvestigation(outcome, input.now) : outcome;
           const next = [...lease.scopes.filter((item) => item.id !== scope.id), updated];
           const nextDue = this.runnable(next).reduce(
             (earliest, item) => Math.min(earliest, this.dueAt(item, input.now)),
             Infinity,
           );
-          this.deps.store.save(lease, next, Number.isFinite(nextDue) ? nextDue : input.now);
+          const nextDueAt = Number.isFinite(nextDue) ? nextDue : input.now;
+          if (completedChild) {
+            if (!this.deps.store.saveInvestigation)
+              throw new Error('Investigation checkpoint storage is unavailable.');
+            this.deps.store.saveInvestigation({
+              lease,
+              scopes: next,
+              project: scope,
+              outcome,
+              nextDueAt,
+            });
+          } else this.deps.store.save(lease, next, nextDueAt);
         } else if (pending.length > 0) {
           this.deps.store.save(
             lease,
@@ -231,7 +259,10 @@ export class RepositoryExtraction {
             ),
           );
         } else {
-          const map = await this.deps.protocol.compose(lease.indexed, lease.scopes);
+          const map = await this.deps.protocol.compose(lease.indexed, [
+            ...lease.scopes,
+            ...(this.deps.store.investigationOutcomes?.(lease) ?? []),
+          ]);
           const graph = await this.deps.artifacts.write(
             new TextEncoder().encode(JSON.stringify(map)),
           );
@@ -239,7 +270,12 @@ export class RepositoryExtraction {
             new TextEncoder().encode(JSON.stringify(lease.scopes)),
           );
           signal.throwIfAborted();
-          this.deps.store.publish(lease, lease.scopes, map, graph, coverage);
+          const projection = map?.projectionRoot
+            ? this.deps.store.stageProjection({ lease, map, graph, coverage })
+            : 'ready';
+          if (projection === 'ready')
+            this.deps.store.publish(lease, lease.scopes, map, graph, coverage);
+          else this.deps.store.save(lease, lease.scopes, input.now);
         }
       }
     } catch (error) {
@@ -258,6 +294,20 @@ export class RepositoryExtraction {
       ({ status }) =>
         status === AnalysisScopeStatus.Running ||
         (hasCapacity && status === AnalysisScopeStatus.Queued),
+    );
+  }
+
+  private hasLegacyWork(scope: ExtractionScope): boolean {
+    return (
+      !scope.investigationProgress &&
+      (scope.status === AnalysisScopeStatus.Running ||
+        scope.status === AnalysisScopeStatus.Queued ||
+        (scope.status === AnalysisScopeStatus.Checked && scope.index !== null) ||
+        scope.reason === 'legacy-plan-requires-restart' ||
+        scope.attempt !== null ||
+        scope.sessionId !== null ||
+        scope.turnId !== null ||
+        scope.records !== null)
     );
   }
 
@@ -309,7 +359,19 @@ export class RepositoryExtraction {
   ): Promise<ExtractionScope> {
     const { indexed } = lease;
     const { attempt, sessionId, turnId } = scope;
-    if (scope.deadline !== 0 && now >= scope.deadline) return this.failed(scope, 'scope-deadline');
+    if (scope.deadline !== 0 && now >= scope.deadline) {
+      // Resolve the pending assignment locally so expiry accounts for its exact paths.
+      const expired =
+        !attempt && scope.investigationProgress
+          ? await this.deps.protocol.prepare(
+              indexed,
+              scope,
+              scope.selectionOutcome?.artifact ?? null,
+              signal,
+            )
+          : attempt;
+      return this.failed({ ...scope, attempt: expired }, 'scope-deadline');
+    }
     if (scope.status === AnalysisScopeStatus.Queued) {
       return {
         ...scope,
@@ -318,16 +380,30 @@ export class RepositoryExtraction {
         deadline: now + 900_000,
       };
     }
-    if (!attempt)
+    if (!attempt) {
+      const prepared = await this.deps.protocol.prepare(
+        indexed,
+        scope,
+        scope.selectionOutcome?.artifact ?? null,
+        signal,
+      );
+      if (
+        prepared.investigation &&
+        prepared.investigation.ownedPaths.length === 0 &&
+        (!prepared.investigation.followUp || prepared.investigation.gaps.length > 0)
+      ) {
+        return {
+          ...scope,
+          attempt: prepared,
+          status: AnalysisScopeStatus.Unexamined,
+          reason: prepared.investigation.gaps[0]?.reason ?? 'empty-investigation',
+        };
+      }
       return {
         ...scope,
-        attempt: await this.deps.protocol.prepare(
-          indexed,
-          scope,
-          scope.selectionOutcome?.artifact ?? null,
-          signal,
-        ),
+        attempt: prepared,
       };
+    }
     if (!sessionId) return { ...scope, sessionId: await this.deps.remote.reserve(attempt, signal) };
     if (!turnId) {
       const turn = await this.deps.remote.start({
@@ -397,5 +473,41 @@ export class RepositoryExtraction {
 
   private failed(scope: ExtractionScope, reason: string): ExtractionScope {
     return { ...scope, status: AnalysisScopeStatus.Failed, reason };
+  }
+
+  private finishInvestigation(scope: ExtractionScope, now: number): ExtractionScope {
+    const assignment = scope.attempt?.investigation;
+    const previous = scope.investigationProgress;
+    if (!assignment || !previous) throw new Error('Investigation has no project cursor.');
+    const firstGap = previous.firstGap ?? scope.reason ?? assignment.gaps[0]?.reason ?? null;
+    const followUps = assignment.followUp ? previous.followUps?.slice(1) : assignment.followUps;
+    return {
+      id: scope.id,
+      label: scope.label,
+      root: scope.root,
+      index: scope.index,
+      ...(scope.policyChecked && { policyChecked: scope.policyChecked }),
+      investigationProgress: {
+        ordinal: assignment.ordinal + 1,
+        sourceOffset: assignment.nextSourceOffset,
+        firstGap,
+        ...(followUps?.length && { followUps }),
+      },
+      status: assignment.exhausted
+        ? firstGap && scope.status === AnalysisScopeStatus.Checked
+          ? AnalysisScopeStatus.Unresolved
+          : scope.status
+        : AnalysisScopeStatus.Queued,
+      phase: assignment.exhausted ? AnalysisPhase.Verification : AnalysisPhase.Selection,
+      reason: assignment.exhausted ? firstGap : null,
+      attempt: null,
+      sessionId: null,
+      turnId: null,
+      records: null,
+      staging: null,
+      recoveryAttempts: 0,
+      deadline: 0,
+      retryAt: now,
+    };
   }
 }

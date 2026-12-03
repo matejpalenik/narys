@@ -1,5 +1,5 @@
 import { initialMapStatus } from '../../../domain/extraction-publication';
-import { and, desc, eq, gt, isNotNull, ne, notExists, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNotNull, ne, notExists, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import type {
   ReadAuthorizedWorkspaceView,
@@ -12,7 +12,11 @@ import {
   type WorkspaceQuery,
   type WorkspaceReadResult,
 } from '../../../view-contract';
-import { AnalysisPhase, AnalysisScopeStatus } from '../../../domain/repository-analysis';
+import {
+  AnalysisPhase,
+  AnalysisScopeStatus,
+  projectIndexScopeId,
+} from '../../../domain/repository-analysis';
 import { GitTreePath } from '../../../domain/git-tree-path';
 import { RepositoryPath } from '../../../domain/identity';
 import type { StartingMap } from '../../../domain/observations';
@@ -25,7 +29,11 @@ import {
   workspaceGrant,
   repositoryAnalysisRun,
   repositoryExtraction,
+  repositoryExtractionInvestigation,
+  repositoryCoverageEntry,
   repositoryMapPublication,
+  repositoryMapClaim,
+  repositoryMapPage,
   repositoryInventoryEntry,
 } from './schema-sqlite';
 import type { NarysDatabase } from './database-sqlite';
@@ -43,21 +51,38 @@ function asMapView(map: StartingMap | undefined, path: string) {
     path: map.path,
     commit: map.commit,
     scopes: map.scopes,
-    elements: map.elements.map(({ id, scopeId, name, kind, evidenceClaimId }) => ({
-      id,
-      scopeId,
-      name,
-      kind,
-      evidenceClaimId,
-    })),
+    projectionRoot: map.projectionRoot,
+    elements: map.elements.map(
+      ({ id, scopeId, name, kind, evidenceClaimId, expandableScopeId }) => ({
+        id,
+        scopeId,
+        name,
+        kind,
+        evidenceClaimId,
+        expandableScopeId,
+      }),
+    ),
     relationships: map.relationships.map(
-      ({ id, scopeId, sourceElementId, targetElementId, kind, evidenceClaimId }) => ({
+      ({
         id,
         scopeId,
         sourceElementId,
         targetElementId,
         kind,
         evidenceClaimId,
+        evidenceScopeId,
+        sourceGroupElementId,
+        targetGroupElementId,
+      }) => ({
+        id,
+        scopeId,
+        sourceElementId,
+        targetElementId,
+        kind,
+        evidenceClaimId,
+        evidenceScopeId,
+        sourceGroupElementId,
+        targetGroupElementId,
       }),
     ),
     observations: map.observations.map(({ id, scopeId, status, subjectId }) => ({
@@ -121,7 +146,8 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
       if (workspace.trackedBranch !== null) {
         return this.readRepositoryAnalysis(transaction, workspace, workspace.trackedBranch, query);
       }
-      if (query.kind === 'files' || query.kind === 'components') return undefined;
+      if (query.kind === 'files' || query.kind === 'components' || query.kind === 'coverage-paths')
+        return undefined;
       return this.readProjection(transaction, workspace, query);
     });
   }
@@ -132,7 +158,11 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
     branch: string,
     query: WorkspaceQuery,
   ): WorkspaceReadResult | undefined {
-    if (query.kind === 'files' && query.commit !== workspace.initialRevision) return undefined;
+    if (
+      (query.kind === 'files' || query.kind === 'coverage-paths') &&
+      query.commit !== workspace.initialRevision
+    )
+      return undefined;
     const run = snapshot
       .select()
       .from(repositoryAnalysisRun)
@@ -144,6 +174,7 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
       )
       .get();
     if (run === undefined) return undefined;
+    if (query.kind === 'coverage-paths') return this.readCoveragePaths(snapshot, run.id, query);
     const filesReady = run.phase === AnalysisPhase.Index && run.inventoryDigest !== null;
     const extraction = snapshot
       .select()
@@ -180,10 +211,57 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
       if (
         decoded.workspaceId !== workspace.id ||
         decoded.repositoryId !== workspace.repositoryId ||
-        decoded.commit !== run.commit ||
-        !decoded.scopes.some((scope) => scope.id === query.scopeId)
+        decoded.commit !== run.commit
       )
         return undefined;
+      if (decoded.projectionRoot !== undefined) {
+        if (extraction?.publicationId !== version.id) return undefined;
+        const graph = version.graphDigest;
+        const scopeId = query.scopeId;
+        if (query.kind === 'observation') {
+          const claim = snapshot
+            .select({ observation: repositoryMapClaim.observation })
+            .from(repositoryMapClaim)
+            .where(
+              and(
+                eq(repositoryMapClaim.runId, run.id),
+                eq(repositoryMapClaim.graph, graph),
+                eq(repositoryMapClaim.scopeId, scopeId),
+                eq(repositoryMapClaim.claimId, query.target.id),
+              ),
+            )
+            .get();
+          return claim
+            ? this.withObservation(
+                { ...decoded, observations: [claim.observation] },
+                workspace,
+                query,
+                false,
+              )
+            : undefined;
+        }
+        const page = snapshot
+          .select()
+          .from(repositoryMapPage)
+          .where(
+            and(
+              eq(repositoryMapPage.runId, run.id),
+              eq(repositoryMapPage.graph, graph),
+              eq(repositoryMapPage.scopeId, scopeId),
+              eq(repositoryMapPage.cursor, query.cursor ?? ''),
+            ),
+          )
+          .get();
+        return (
+          page && {
+            map: {
+              ...asMapView(page.payload, workspace.selectedPath),
+              nextCursor: page.nextCursor,
+            },
+          }
+        );
+      }
+      if (!decoded.scopes.some((scope) => scope.id === query.scopeId)) return undefined;
       if (query.kind === 'observation')
         return this.withObservation(decoded, workspace, query, false);
       const relationships = decoded.relationships.filter((item) => item.scopeId === query.scopeId);
@@ -206,9 +284,77 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
     }
     if (query.kind !== 'summary' && query.kind !== 'files') return undefined;
     const coverageStatus = repositoryCoverageStatusSchema(AnalysisScopeStatus);
+    const storedScopes = extraction?.scopes ?? [];
+    const counts = new Map(
+      snapshot
+        .select({
+          groupId: repositoryCoverageEntry.groupId,
+          count: sql<number>`count(*)`,
+        })
+        .from(repositoryCoverageEntry)
+        .where(eq(repositoryCoverageEntry.runId, run.id))
+        .groupBy(repositoryCoverageEntry.groupId)
+        .all()
+        .map(({ groupId, count }) => [groupId, count]),
+    );
+    const usesInvestigations = storedScopes.some(
+      ({ investigationProgress }) => investigationProgress,
+    );
+    const coveredIndexGaps = (run.coverage ?? []).filter(
+      (item) =>
+        counts.has(projectIndexScopeId(item)) ||
+        (usesInvestigations && item.status !== AnalysisScopeStatus.Checked),
+    );
+    const investigationGaps = snapshot
+      .select({
+        id: repositoryExtractionInvestigation.id,
+        outcome: repositoryExtractionInvestigation.outcome,
+      })
+      .from(repositoryExtractionInvestigation)
+      .where(
+        and(
+          eq(repositoryExtractionInvestigation.runId, run.id),
+          or(
+            sql`${repositoryExtractionInvestigation.id} in (select ${repositoryCoverageEntry.groupId} from ${repositoryCoverageEntry} where ${repositoryCoverageEntry.runId} = ${run.id})`,
+            sql`json_array_length(json_extract(${repositoryExtractionInvestigation.outcome}, '$.attempt.investigation.gaps')) > 0`,
+          ),
+        ),
+      )
+      .all();
+    const coverageScopes = [
+      ...storedScopes.filter(
+        ({ id, label, reason, investigationProgress, status }) =>
+          (!investigationProgress || counts.has(id) || status === AnalysisScopeStatus.Checked) &&
+          !coveredIndexGaps.some((item) => item.project === label && item.reason === reason),
+      ),
+      ...coveredIndexGaps.map((item) => ({
+        id: projectIndexScopeId(item),
+        label: item.project,
+        phase: AnalysisPhase.Index,
+        status: item.status,
+        reason: item.reason,
+      })),
+      ...investigationGaps.flatMap(({ id, outcome }) => [
+        ...(counts.has(id) ? [{ ...outcome, id }] : []),
+        ...[...new Set(outcome.attempt?.investigation?.gaps.map(({ reason }) => reason))].map(
+          (reason) => ({
+            id: `${id}:${reason}`,
+            label: outcome.label,
+            phase: AnalysisPhase.Extraction,
+            status: AnalysisScopeStatus.Unexamined,
+            reason,
+          }),
+        ),
+      ]),
+    ];
     const result: WorkspaceReadResult = {
       map: current
-        ? { status: 'published', commit: run.commit, scopes: current.payload.scopes }
+        ? {
+            status: 'published',
+            commit: run.commit,
+            scopes: current.payload.scopes,
+            projectionRoot: current.payload.projectionRoot,
+          }
         : { status: 'unavailable' },
       repositoryAnalysis: {
         branch,
@@ -225,15 +371,16 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
                     : initialMapStatus(
                         filesReady,
                         (extraction.scopes ?? []).map((item) => item.status),
-                        current?.payload.observations.length ?? 0,
+                        current?.payload.findingCount ?? current?.payload.observations.length ?? 0,
                       ),
                 publicationId: current?.id ?? null,
-                scopes: (extraction.scopes ?? []).map(({ id, label, phase, status, reason }) => ({
+                scopes: coverageScopes.map(({ id, label, phase, status, reason }) => ({
                   id,
                   label,
                   phase,
                   status,
                   reason,
+                  ...(counts.has(id) && { pathCount: counts.get(id) }),
                 })),
               },
             }
@@ -295,10 +442,60 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
     };
   }
 
+  private readCoveragePaths(
+    snapshot: Pick<NarysDatabase, 'select'>,
+    runId: string,
+    query: Extract<WorkspaceQuery, { kind: 'coverage-paths' }>,
+  ): WorkspaceReadResult | undefined {
+    const members = and(
+      eq(repositoryCoverageEntry.runId, runId),
+      eq(repositoryCoverageEntry.groupId, query.groupId),
+    );
+    const joined = and(
+      eq(repositoryInventoryEntry.runId, repositoryCoverageEntry.runId),
+      eq(repositoryInventoryEntry.path, repositoryCoverageEntry.path),
+    );
+    const read = () =>
+      snapshot
+        .select({
+          id: repositoryInventoryEntry.id,
+          path: repositoryInventoryEntry.path,
+          mode: repositoryInventoryEntry.mode,
+        })
+        .from(repositoryCoverageEntry)
+        .innerJoin(repositoryInventoryEntry, joined);
+    const after = query.cursor
+      ? read()
+          .where(and(members, eq(repositoryInventoryEntry.id, query.cursor)))
+          .get()
+      : undefined;
+    if (query.cursor && !after) return undefined;
+    const rows = read()
+      .where(and(members, after && gt(repositoryInventoryEntry.path, after.path)))
+      .orderBy(repositoryInventoryEntry.path)
+      .limit(101)
+      .all();
+    if (rows.length === 0 && !after) return undefined;
+    return {
+      map: { status: 'unavailable' },
+      coveragePaths: {
+        commit: query.commit,
+        groupId: query.groupId,
+        entries: rows.slice(0, 100).map(({ id, path, mode }) => ({
+          id,
+          path: GitTreePath.display(path),
+          sourcePath: GitTreePath.forSourceUrl(path),
+          mode,
+        })),
+        nextCursor: rows.length > 100 ? (rows[99]?.id ?? null) : null,
+      },
+    };
+  }
+
   private readProjection(
     snapshot: Pick<NarysDatabase, 'select'>,
     workspace: typeof architectureWorkspace.$inferSelect,
-    query: Exclude<WorkspaceQuery, { kind: 'files' | 'components' }>,
+    query: Exclude<WorkspaceQuery, { kind: 'files' | 'components' | 'coverage-paths' }>,
   ): WorkspaceReadResult {
     const workspaceId = workspace.id;
     const readRevision = (commit: string) => {
@@ -481,9 +678,12 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
     const evidence = observation.evidence;
     if (observation.status === 'unconfirmed' && evidence === undefined) return { map, observation };
     if (!evidence) return unavailable();
-    for (const span of observation.targetEvidence
-      ? [evidence, observation.targetEvidence]
-      : [evidence]) {
+    for (const span of [
+      evidence,
+      observation.targetEvidence,
+      ...(observation.additionalEvidence ?? []),
+    ]) {
+      if (!span) continue;
       const source = RepositoryPath.decode(span.path);
       if (
         span.workspaceId !== workspace.id ||

@@ -8,6 +8,7 @@ import type {
   WorkspaceReadResult,
 } from '../view-contract';
 import type { ReadRepositoryFiles } from './code-map';
+import type { ReadCoveragePaths } from './analysis-coverage';
 import { GitHubSessionAction } from './github-session-action';
 import { RepositoryFirstMap } from './repository-first-map';
 import type { CanvasInspection } from './canvas-inspection';
@@ -69,14 +70,29 @@ export function RepositoryOnboardingWorkspace({
   );
 
   const readComponents = useCallback(
-    async (publicationId: string, commit: string, scopeId: string, signal: AbortSignal) => {
-      const result = await WorkspaceViewClient.read(
-        workspaceId,
-        new URLSearchParams({ kind: 'components', publicationId, commit, scopeId }),
-        signal,
-      );
+    async (
+      publicationId: string,
+      commit: string,
+      scopeId: string,
+      signal: AbortSignal,
+      cursor?: string,
+    ) => {
+      const params = new URLSearchParams({ kind: 'components', publicationId, commit, scopeId });
+      if (cursor) params.set('cursor', cursor);
+      const result = await WorkspaceViewClient.read(workspaceId, params, signal);
       if (result.map.commit !== commit) throw new WorkspaceReadDenied();
       return result.map;
+    },
+    [workspaceId],
+  );
+  const readCoverage = useCallback<ReadCoveragePaths>(
+    async (commit, groupId, signal, cursor) => {
+      const params = new URLSearchParams({ kind: 'coverage-paths', commit, groupId });
+      if (cursor) params.set('cursor', cursor);
+      const { coveragePaths } = await WorkspaceViewClient.read(workspaceId, params, signal);
+      if (coveragePaths?.commit !== commit || coveragePaths.groupId !== groupId)
+        throw new WorkspaceReadDenied();
+      return coveragePaths;
     },
     [workspaceId],
   );
@@ -128,6 +144,7 @@ export function RepositoryOnboardingWorkspace({
       readComponents={readComponents}
       readObservation={readObservation}
       readFiles={readFiles}
+      readCoverage={readCoverage}
       onConfirm={canConfigure ? () => setup.mutate() : undefined}
       confirming={setup.isPending}
       message={message}

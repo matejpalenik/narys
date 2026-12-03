@@ -86,7 +86,7 @@ const symbolKinds = {
 } as const;
 
 /** Represents an inspectable source relationship in React Flow. */
-type SourceEdge = Edge<InspectionData, 'observed'>;
+export type SourceEdge = Edge<InspectionData, 'observed'>;
 
 function SourceNodeFace({ data }: NodeProps<SourceNode>) {
   return (
@@ -119,7 +119,7 @@ function SourceNodeFace({ data }: NodeProps<SourceNode>) {
   );
 }
 
-function ObservedEdge(props: EdgeProps<SourceEdge>) {
+export function ObservedEdge(props: EdgeProps<SourceEdge>) {
   const [path, labelX, labelY] = getSmoothStepPath(props);
   const { data } = props;
   return (
@@ -159,7 +159,7 @@ function ObservedEdge(props: EdgeProps<SourceEdge>) {
   );
 }
 
-function WorkspaceCanvasControls({ onFit }: { readonly onFit: () => void }) {
+export function WorkspaceCanvasControls({ onFit }: { readonly onFit: () => void }) {
   const flow = useReactFlow();
   return (
     <CanvasControls

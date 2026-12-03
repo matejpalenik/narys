@@ -75,6 +75,8 @@ export interface ProjectIndexCoverage {
     | RepositoryPolicyCoverageReason
     | null;
   readonly index: string | null;
+  /** Tracked inventory keys associated with this specific index outcome. */
+  readonly affectedPaths?: readonly string[];
 }
 
 /** Derives the stable identity shared by an index manifest and its durable run. */

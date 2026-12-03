@@ -11,7 +11,7 @@ import type {
   ProjectIndexCoverage,
   TrackedRepositoryEntry,
 } from '../../../domain/repository-analysis';
-import type { StartingMap } from '../../../domain/observations';
+import type { Observation, StartingMap } from '../../../domain/observations';
 
 /** One configured repository area and the current complete map revision. */
 export const architectureWorkspace = sqliteTable('architecture_workspace', {
@@ -261,6 +261,42 @@ export const repositoryExtraction = sqliteTable('repository_extraction', {
   publicationId: text('publication_id'),
 });
 
+/** Durable terminal receipts for the bounded investigations of one scheduled project. */
+export const repositoryExtractionInvestigation = sqliteTable(
+  'repository_extraction_investigation',
+  {
+    id: text('id').primaryKey(),
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryExtraction.runId, { onDelete: 'cascade' }),
+    projectScopeId: text('project_scope_id').notNull(),
+    ordinal: integer('ordinal').notNull(),
+    outcome: text('outcome', { mode: 'json' }).$type<ExtractionScope>().notNull(),
+  },
+  (table) => [
+    uniqueIndex('repository_extraction_investigation_ordinal').on(
+      table.runId,
+      table.projectScopeId,
+      table.ordinal,
+    ),
+  ],
+);
+
+/** Indexes the exact Files members of a protected coverage group. */
+export const repositoryCoverageEntry = sqliteTable(
+  'repository_coverage_entry',
+  {
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryAnalysisRun.id, { onDelete: 'cascade' }),
+    groupId: text('group_id').notNull(),
+    path: text('path').notNull(),
+  },
+  (table) => [
+    uniqueIndex('repository_coverage_entry_group').on(table.runId, table.groupId, table.path),
+  ],
+);
+
 /** A generation and its coverage remain addressable by ID even at an identical source revision. */
 export const repositoryMapPublication = sqliteTable(
   'repository_map_publication',
@@ -278,4 +314,63 @@ export const repositoryMapPublication = sqliteTable(
     createdAt: integer('created_at').notNull(),
   },
   (table) => [index('repository_map_publication_run_idx').on(table.runId)],
+);
+
+/** Child pages are visible only through the publication for this sealed graph. */
+export const repositoryMapStage = sqliteTable('repository_map_stage', {
+  runId: text('run_id')
+    .primaryKey()
+    .references(() => repositoryAnalysisRun.id, { onDelete: 'cascade' }),
+  graph: text('graph_digest').$type<ArtifactDigest>().notNull(),
+  coverage: text('coverage_digest').$type<ArtifactDigest>().notNull(),
+  registry: text('registry_digest').$type<ArtifactDigest>().notNull(),
+  workspaceVersion: integer('workspace_version').notNull(),
+  offset: integer('row_offset').notNull(),
+  sealed: integer('sealed', { mode: 'boolean' }).notNull(),
+  descriptor: text('descriptor', { mode: 'json' }).$type<StartingMap>().notNull(),
+});
+
+/** Child pages are visible only through the publication for this sealed graph. */
+export const repositoryMapPage = sqliteTable(
+  'repository_map_page',
+  {
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryAnalysisRun.id, { onDelete: 'cascade' }),
+    graph: text('graph_digest').$type<ArtifactDigest>().notNull(),
+    scopeId: text('scope_id').notNull(),
+    cursor: text('cursor').notNull(),
+    nextCursor: text('next_cursor'),
+    payload: text('payload', { mode: 'json' }).$type<StartingMap>().notNull(),
+  },
+  (table) => [
+    uniqueIndex('repository_map_page_scope').on(
+      table.runId,
+      table.graph,
+      table.scopeId,
+      table.cursor,
+    ),
+  ],
+);
+
+/** Looks up one canonical claim without scanning all the pages in its scope. */
+export const repositoryMapClaim = sqliteTable(
+  'repository_map_claim',
+  {
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryAnalysisRun.id, { onDelete: 'cascade' }),
+    graph: text('graph_digest').$type<ArtifactDigest>().notNull(),
+    scopeId: text('scope_id').notNull(),
+    claimId: text('claim_id').notNull(),
+    observation: text('observation', { mode: 'json' }).$type<Observation>().notNull(),
+  },
+  (table) => [
+    uniqueIndex('repository_map_claim_identity').on(
+      table.runId,
+      table.graph,
+      table.scopeId,
+      table.claimId,
+    ),
+  ],
 );

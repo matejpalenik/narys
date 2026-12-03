@@ -90,6 +90,9 @@ function fixture(
         return true;
       },
       publish,
+      stageProjection: () => {
+        throw new Error('No projected map in this recorder.');
+      },
     },
     protocol: {
       prepare,

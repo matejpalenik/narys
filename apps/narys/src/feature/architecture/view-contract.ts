@@ -20,6 +20,7 @@ export const SourceEvidenceSchema = z
     startLine: z.number().int().positive().max(100_000),
     endLine: z.number().int().positive().max(100_000),
     excerpt: z.string().min(1).max(8_000),
+    role: z.string().min(1).max(80).optional(),
     url: githubUrl,
   })
   .refine((value) => value.endLine >= value.startLine && value.endLine - value.startLine < 40);
@@ -43,6 +44,7 @@ export const ObservationViewSchema = z
     status: z.enum(WorkspaceObservationStatus),
     evidence: SourceEvidenceSchema.optional(),
     targetEvidence: SourceEvidenceSchema.optional(),
+    additionalEvidence: z.array(SourceEvidenceSchema).readonly().optional(),
     uncertainty: z.string().max(500).optional(),
     subjectId: identifierSchema.optional(),
   })
@@ -78,10 +80,20 @@ export const WorkspaceQuerySchema = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('canvas'), context: canvasContextSchema, scopeId: identifierSchema }),
   z.object({
+    kind: z.literal('coverage-paths'),
+    commit: revisionSchema,
+    groupId: identifierSchema,
+    cursor: z.uuid().optional(),
+  }),
+  z.object({
     kind: z.literal('components'),
     publicationId: identifierSchema,
     scopeId: identifierSchema,
     commit: revisionSchema,
+    cursor: z
+      .string()
+      .regex(/^[\da-f]{64}$/)
+      .optional(),
   }),
   z.object({
     kind: z.literal('observation'),
@@ -112,6 +124,12 @@ export const WorkspaceMapViewSchema = z.object({
   status: z.enum(['building', 'published', 'unavailable']),
   path: z.string().optional(),
   commit: revisionSchema.optional(),
+  projectionRoot: identifierSchema.optional(),
+  nextCursor: z
+    .string()
+    .regex(/^[\da-f]{64}$/)
+    .nullable()
+    .optional(),
   observations: z
     .array(
       z.object({
@@ -137,6 +155,7 @@ export const WorkspaceMapViewSchema = z.object({
         name: z.string(),
         kind: WorkspaceElementKindSchema.optional(),
         evidenceClaimId: identifierSchema,
+        expandableScopeId: identifierSchema.optional(),
       }),
     )
     .readonly()
@@ -150,6 +169,9 @@ export const WorkspaceMapViewSchema = z.object({
         targetElementId: identifierSchema,
         kind: z.string(),
         evidenceClaimId: identifierSchema,
+        evidenceScopeId: identifierSchema.optional(),
+        sourceGroupElementId: identifierSchema.optional(),
+        targetGroupElementId: identifierSchema.optional(),
       }),
     )
     .readonly()
@@ -242,6 +264,7 @@ export const RepositoryAnalysisViewSchema = z.object({
             phase: z.string(),
             status: z.string(),
             reason: z.string().nullable(),
+            pathCount: z.number().int().nonnegative().optional(),
           }),
         )
         .readonly(),
@@ -284,10 +307,18 @@ export const RepositoryFilesPageSchema = z.object({
 });
 export type RepositoryFilesPage = z.infer<typeof RepositoryFilesPageSchema>;
 
+/** An authorized page of exact tracked members for one index or extraction gap. */
+export const RepositoryCoveragePageSchema = RepositoryFilesPageSchema.extend({
+  commit: revisionSchema,
+  groupId: identifierSchema,
+});
+export type RepositoryCoveragePage = z.infer<typeof RepositoryCoveragePageSchema>;
+
 const readResultSchema = z.object({
   map: WorkspaceMapViewSchema,
   repositoryAnalysis: RepositoryAnalysisViewSchema.optional(),
   files: RepositoryFilesPageSchema.optional(),
+  coveragePaths: RepositoryCoveragePageSchema.optional(),
   observation: z
     .union([ObservationViewSchema, z.object({ kind: z.literal('unavailable') })])
     .optional(),

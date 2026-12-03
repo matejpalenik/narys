@@ -345,7 +345,8 @@ it.runIf(Boolean(pinnedCheckout))(
       ),
     ).not.toContain('worker-github');
   },
-  20_000,
+  // This case rebuilds the pinned compiler program for each adverse source variant.
+  45_000,
 );
 
 it.each(['two valid invocations', 'a dot-segment destination', 'an always-empty helper'] as const)(

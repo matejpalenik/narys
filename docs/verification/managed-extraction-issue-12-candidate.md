@@ -154,3 +154,31 @@ The tested implementation is `416fa003d2a44af3c1b3f1878131a482c5a7646d` under ba
   four evidence spans exceeded the verifier's limit of 26 lines. A read-only diagnostic
   replay accepted the selection after shortening those spans. The hosted run ended before
   extraction, and the app showed the unavailable state. Live publication remains unverified.
+
+## Configured project imports and selection evidence
+
+The supervised local repair at `060f58cad2902367237f4792fdf920b0115df94d` started from
+`d851c353152d` under baseline `0ce4779a7d9c` and approved ticket `c355c0addb88`.
+
+- Both regression assertions failed on the original code. The pinned compiler could resolve a
+  same-project import outside the config's initial file list, but staging omitted the file.
+  The staged selection request omitted the evidence limits.
+- At fixture pin `f3bf93db8ee1232ce5c7238fbad3abb454c1c538`, the repair staged both
+  `route.ts` and `worker.ts` with their compiler link. The existing `missing-build-context`
+  index coverage still appeared. Ignored and unrelated source stayed outside staging.
+  Shared compiler context from outside the configured project remained local. The policy
+  fixtures retained the complete Files inventory and the original project assignments after
+  the branch policies changed. [Regression harness](../../apps/narys/tests/integration/managed-extraction-protocol.test.ts)
+- The staged selection request gives the existing 26-line and 4,500-character limits.
+  The verifier accepted the 26-line control and rejected the 27-line control. Offline replay
+  rejected the unchanged hosted selection above and accepted the diagnostic copy with
+  shortened spans. No hosted extraction or publication was exercised during the repair.
+- All 140 unit and integration tests passed with the pinned SCIP toolchain. The 66-project
+  SQLite recovery check drained 132 turns through the local recorder and published once.
+  The production build and three Chromium cases passed, along with type checking, lint,
+  dependency boundaries, and formatting.
+- The six property harness files passed 55 tests. In disposable copies, removing the
+  run-identity check allowed wrong-pin staging, removing the running-scope gate permitted
+  premature publication, and removing the existing-pointer guard permitted replacement of
+  an existing map. Each corresponding test failed. The unchanged snapshot passed.
+  [PROP-001](PROP-001-revision-bound-disclosure.yaml) · [PROP-002](PROP-002-atomic-publication.yaml) · [PROP-003](PROP-003-contiguous-map-advancement.yaml)

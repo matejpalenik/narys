@@ -89,7 +89,8 @@ bounds:
   - >-
     One unfinished legacy first-map checkpoint, one sealed stage reopened before promotion and one
     replay after promotion. The merge model retains three revisions, two intervals and five events.
+  - A terminal source-preparation failure permits one initial partial publication after recovery.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: d419930986524b2a891335206dbd7d2f6492a457
-covered_inputs_digest: d466759cc257b732aa5a893394045ddf9858f7dc705993c9b4834828af6eafb3
+last_synchronized: 93b870174e2b5b8aa7b5300f2255a33a33175f3d
+covered_inputs_digest: 769290801a6948bce64bd1b00cfcfdc583fd4c98bb71992b3cf5d7643fc84c77
 status: synchronized

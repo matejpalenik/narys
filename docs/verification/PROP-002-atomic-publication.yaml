@@ -14,8 +14,8 @@ command: >-
   tests/integration/managed-extraction-protocol.test.ts tests/integration/legacy-extraction-upgrade.test.ts
   tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 93b870174e2b5b8aa7b5300f2255a33a33175f3d
-covered_inputs_digest: 9711fba02f436d3f472faf7f9625389d72ca45f7c989fe8160d74c4e8ae29c34
+last_synchronized: 4bafced815616f1dfde6c40de46f3aeeeb39e6dc
+covered_inputs_digest: b09ff8b010ee017a8808d1fce5d3873fda5730431edbe22ecb0a209e1b20b24b
 status: synchronized
 id: PROP-002
 property: >-
@@ -62,7 +62,9 @@ coverage:
     - RepositoryExtraction.finishInvestigation
     - InvestigationPlan.prepare
     - InvestigationPlan.prepareFollowUp
+    - SqliteExtractionStore.savePreparation
     - SqliteExtractionStore.saveInvestigation
+    - SqliteExtractionStore.reconcileComposedCoverage
     - SqliteExtractionStore.stageProjection
     - SqliteExtractionStore.matchesStage
     - SqliteExtractionStore.workspaceBinding
@@ -75,6 +77,7 @@ coverage:
     - the accepted inventory entries, digest and run phase
     - first-map generation, its evidence, extraction coverage and completion
     - terminal investigation receipt, coverage dispositions and project cursor
+    - exact preparation checkpoint and active binding-gap memberships
     - staged projection page and claim rows, resume offset and seal
   dependencies:
     - .agents/skills/extract-semantic-model/SKILL.md
@@ -108,9 +111,11 @@ coverage:
     - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
     - docs/approvals/managed-extraction-issue-12-design-089176ac1bbc.snapshot
     - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-f6933cff3fca.snapshot
     - docs/approvals/managed-extraction-issue-12-repository-architecture-map.md
     - docs/approvals/managed-extraction-issue-12-ticket-0247ecce5969.snapshot
     - docs/approvals/managed-extraction-issue-12-ticket-c355c0addb88.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-ded511c2dace.snapshot
     - docs/approvals/spec-configured-onboarding-f0c99c884594.snapshot
     - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
     - docs/approvals/spec-repository-architecture-map-df5783e5c175.snapshot
@@ -154,6 +159,15 @@ bounds:
     recorded turn and graph stage. A timeout and a cross-batch binding are exercised separately.
   - One unfinished legacy run retains its saved turn and cannot stage or publish after upgrade.
   - >-
-    An investigation expires after the SQLite database reopens and the pinned source boundary
-    remains unavailable on 25 ticks. The worker records one terminal receipt and one partial map.
+    A source read stays blocked for 25 timed-out ticks. The SQLite restart and deadline produce one
+    exact terminal receipt and no source I/O at expiry. Healthy investigations finish before one
+    partial map is readable. Separate controls exercise an unreadable blob and prepared attempt.
+  - >-
+    One blocked follow-up context read stays at the same primary offset. A fault after inserting its
+    expiry receipt rolls back the receipt and coverage. Replay saves one outcome and rejects the
+    earlier lease.
   - An admitted mixed coverage fragment retains the unexamined path and its reason.
+  - >-
+    One unlocalized limitation and two unresolved bindings on one path. A checked follow-up clears
+    exactly its binding. A separate interrupted cross-project reconciliation leaves both groups
+    and no publication. Recovery removes the matched group and retains the other.

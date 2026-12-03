@@ -9,6 +9,10 @@ requirement_refs:
   - SPEC-022
   - SPEC-023
   - CONF-014
+  - SPEC-027
+  - SPEC-038
+  - SPEC-039
+  - CONF-025
 method: model-check
 tool:
   name: Vitest
@@ -16,8 +20,11 @@ tool:
 model: apps/narys/tests/integration/merge-continuity-model.test.ts
 harness: apps/narys/tests/integration/merge-publication.test.ts
 command: >-
-  pnpm --filter @narys/app exec vitest run tests/integration/merge-continuity-model.test.ts
-  tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
+  pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
+  tests/integration/merge-publication.test.ts tests/integration/merge-continuity-model.test.ts
+  tests/integration/repository-inventory.test.ts tests/integration/migrations.test.ts
+  tests/integration/managed-extraction-protocol.test.ts tests/integration/legacy-extraction-upgrade.test.ts
+  tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
 coverage:
   paths:
     - apps/narys/src/feature/architecture/**
@@ -28,30 +35,44 @@ coverage:
     - MergeAnalysisWorker.runDueWork
     - SqliteMergePublicationWriter.commitPublication
     - SqliteExtractionStore.publish
+    - RepositoryExtraction.runDueWork
+    - RepositoryExtraction.hasLegacyWork
+    - SqliteExtractionStore.stageProjection
+    - SqliteExtractionStore.workspaceBinding
   protected_state:
     - last supported map revision
     - analyzed and unresolved integration intervals
     - independently supported comparisons at the interval's own revisions
+    - initial repository map pointer during recovery and staged promotion
   dependencies:
-    - SPEC.md
+    - .factory/policy.yaml
+    - .node-version
     - REVIEW.md
+    - SPEC.md
+    - apps/narys/package.json
+    - apps/narys/src
+    - apps/narys/tests
+    - apps/narys/tsconfig.json
+    - apps/narys/vitest.config.ts
     - docs/adr/adr-0019-revision-bound-evidence.md
+    - docs/adr/adr-0022-managed-codex-extraction.md
     - docs/approvals/managed-extraction-issue-12-baseline.md
     - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
+    - docs/approvals/managed-extraction-issue-12-design-089176ac1bbc.snapshot
     - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot
+    - docs/approvals/managed-extraction-issue-12-repository-architecture-map.md
+    - docs/approvals/managed-extraction-issue-12-ticket-0247ecce5969.snapshot
     - docs/approvals/managed-extraction-issue-12-ticket-c355c0addb88.snapshot
     - docs/approvals/spec-configured-onboarding-f0c99c884594.snapshot
     - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
+    - docs/approvals/spec-repository-architecture-map-df5783e5c175.snapshot
+    - docs/epics/managed-extraction-tickets/02-publish-initial-map.md
+    - docs/epics/managed-repository-extraction-program-design.md
     - docs/epics/v1-first-slice-program-design.md
     - docs/requirements
     - docs/verification/PROP-003-contiguous-map-advancement.md
     - docs/verification/managed-extraction-issue-12-configured-onboarding.md
-    - apps/narys/src
-    - apps/narys/tests
-    - apps/narys/package.json
-    - apps/narys/vitest.config.ts
     - pnpm-lock.yaml
-    - .agents/skills/verify-workspace-properties/SKILL.md
 assumptions:
   - The model enumerates completed transitions. Its fault events leave committed state unchanged.
   - The SQLite harness separately checks selected application and persistence transitions.
@@ -65,7 +86,10 @@ bounds:
     A recovered rename followed by exact-before recheck and a late partition racing a leased
     coarse interval.
   - One managed first-map lease presented with an existing workspace pointer.
+  - >-
+    One unfinished legacy first-map checkpoint, one sealed stage reopened before promotion and one
+    replay after promotion. The merge model retains three revisions, two intervals and five events.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 060f58cad2902367237f4792fdf920b0115df94d
-covered_inputs_digest: 205dd373d4494986c6d068668371687c236b82f87aa9b3f2617bfa1869b6650a
+last_synchronized: d419930986524b2a891335206dbd7d2f6492a457
+covered_inputs_digest: d466759cc257b732aa5a893394045ddf9858f7dc705993c9b4834828af6eafb3
 status: synchronized

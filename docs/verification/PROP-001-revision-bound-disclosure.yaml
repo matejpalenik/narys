@@ -9,11 +9,13 @@ model: null
 harness: apps/narys/tests/integration/workspace-properties.test.ts
 command: >-
   pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
-  tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
-  tests/integration/managed-extraction-protocol.test.ts
+  tests/integration/merge-publication.test.ts tests/integration/merge-continuity-model.test.ts
+  tests/integration/repository-inventory.test.ts tests/integration/migrations.test.ts
+  tests/integration/managed-extraction-protocol.test.ts tests/integration/legacy-extraction-upgrade.test.ts
+  tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 060f58cad2902367237f4792fdf920b0115df94d
-covered_inputs_digest: 2eb2dddbfa164edca165931eea71d8b5ca363d469b24d4eec116f134d6dc0432
+last_synchronized: d419930986524b2a891335206dbd7d2f6492a457
+covered_inputs_digest: 38581ca8e21439336e0628180e0214a261a7cf9a9239b3521132dd111c2e23c3
 status: synchronized
 id: PROP-001
 property: >-
@@ -33,6 +35,13 @@ requirement_refs:
   - CONF-016
   - CONF-021
   - CONF-022
+  - SPEC-033
+  - SPEC-034
+  - SPEC-036
+  - SPEC-039
+  - CONF-024
+  - CONF-025
+  - CONF-026
 coverage:
   paths:
     - apps/narys/src/feature/architecture/**
@@ -48,47 +57,64 @@ coverage:
     - MergeComparisonViewSchema
     - ExtractionBundle.assigned
     - ExtractionBundle.stage
+    - SqliteWorkspaceReadAdapter.readCoveragePaths
+    - ExtractionAdmission.compose
+    - ExtractionVerifier.verifyFragment
   protected_state:
     - private source excerpts for starting maps and both comparison sides
     - session and current workspace access
     - sealed tracked file paths and their accepted commit
     - managed first-map generations and their pinned evidence
+    - coverage groups and member paths from the pinned inventory
+    - published component pages, relationship occurrences and both pinned excerpts
   dependencies:
     - .agents/skills/extract-semantic-model/SKILL.md
-    - .agents/skills/extract-semantic-model/references/graph-contract.md
+    - .agents/skills/extract-semantic-model/assets/approved-ontology-catalog.json
+    - .agents/skills/extract-semantic-model/assets/schemas
+    - .agents/skills/extract-semantic-model/references
+    - .factory/policy.yaml
+    - .github/workflows/verify.yml
     - .narysignore
-    - SPEC.md
+    - .node-version
+    - Dockerfile
     - REVIEW.md
+    - SPEC.md
+    - apps/narys/next.config.ts
+    - apps/narys/package.json
+    - apps/narys/playwright.config.ts
+    - apps/narys/scripts
+    - apps/narys/src
+    - apps/narys/tests
+    - apps/narys/tsconfig.json
+    - apps/narys/vitest.config.ts
+    - compose.yaml
     - docs/adr/adr-0013-workspace-access.md
     - docs/adr/adr-0019-revision-bound-evidence.md
+    - docs/adr/adr-0022-managed-codex-extraction.md
     - docs/adr/adr-0023-repository-index-and-semantic-extraction.md
     - docs/approvals/managed-extraction-issue-11-baseline.md
-    - docs/approvals/managed-extraction-issue-11-first-party-acceptance.md
     - docs/approvals/managed-extraction-issue-11-first-party-aaa422be9977.snapshot.patch
+    - docs/approvals/managed-extraction-issue-11-first-party-acceptance.md
     - docs/approvals/managed-extraction-issue-12-baseline.md
     - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
+    - docs/approvals/managed-extraction-issue-12-design-089176ac1bbc.snapshot
     - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot
+    - docs/approvals/managed-extraction-issue-12-repository-architecture-map.md
+    - docs/approvals/managed-extraction-issue-12-ticket-0247ecce5969.snapshot
     - docs/approvals/managed-extraction-issue-12-ticket-c355c0addb88.snapshot
     - docs/approvals/spec-configured-onboarding-f0c99c884594.snapshot
     - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
+    - docs/approvals/spec-repository-architecture-map-df5783e5c175.snapshot
+    - docs/epics/managed-extraction-tickets/02-publish-initial-map.md
+    - docs/epics/managed-repository-extraction-program-design.md
     - docs/epics/v1-first-slice-program-design.md
+    - docs/ontology
     - docs/requirements
     - docs/verification/PROP-001-revision-bound-disclosure.md
     - docs/verification/PROP-002-atomic-publication.md
     - docs/verification/managed-extraction-issue-12-configured-onboarding.md
-    - apps/narys/src
-    - apps/narys/scripts
-    - apps/narys/next.config.ts
-    - compose.yaml
-    - Dockerfile
-    - apps/narys/tests
-    - apps/narys/playwright.config.ts
-    - apps/narys/package.json
-    - apps/narys/vitest.config.ts
     - pnpm-lock.yaml
     - turbo.json
-    - .github/workflows/verify.yml
-    - .agents/skills/verify-workspace-properties/SKILL.md
 assumptions:
   - Uses a fresh database with the repository migrations.
   - >-
@@ -115,3 +141,9 @@ bounds:
     a target node shared across scopes. A stale target pin and a read through the wrong scope
     cannot disclose the excerpt.
   - Two configured projects and one otherwise valid project assignment bound to the wrong pin.
+  - >-
+    One authorized coverage group and an exact-pin member read. The inventory harness rejects a
+    wrong commit, a Files cursor and an anonymous coverage read. The workspace role checks also run.
+  - >-
+    One local recorder replay of the pinned Narys workflow with three application handoffs,
+    plus two independently evidenced occurrences of one request from a separate fixture.

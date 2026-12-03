@@ -103,6 +103,95 @@ it.each([
 });
 
 const pinnedCheckout = process.env.NARYS_TEST_ONBOARDING_CHECKOUT;
+
+it('checks all four workflows and rejects mismatched pinned bindings', () => {
+  const revision = 'd97c1c0e46634dc8ca5f211747c62a37edd71da2';
+  const git = (...args: string[]) =>
+    execFileSync('git', args, {
+      encoding: 'utf8',
+      cwd: fileURLToPath(new URL('../../../..', import.meta.url)),
+    });
+  const entries = git('ls-tree', '-r', '--name-only', revision, 'apps/narys')
+    .trimEnd()
+    .split('\n')
+    .filter((path) => /(?:\.tsx?$|\/package\.json$)/.test(path) && !path.includes('/tests/'));
+  const source = new Map(entries.map((path) => [path, git('show', revision + ':' + path)]));
+  const links = entries.flatMap((from) =>
+    [
+      ...(source.get(from) ?? '').matchAll(/(?:from\s+|import\s+)['"]((?:@\/|\.)[^'"]+)['"]/g),
+    ].flatMap(([, specifier]) => {
+      if (!specifier) return [];
+      const base = specifier.startsWith('@/')
+        ? 'apps/narys/src/' + specifier.slice(2)
+        : posix.join(posix.dirname(from), specifier);
+      const to = [base + '.ts', base + '.tsx', base + '/index.ts'].find((name) => source.has(name));
+      return to ? [{ from, to, specifier }] : [];
+    }),
+  );
+  const replay = (content: ReadonlyMap<string, string>) =>
+    new OntologyEvidenceChecker(content, links)
+      .onboardingHandoffs('apps/narys', content)
+      .map(({ kind }) => kind);
+  expect(replay(source)).toEqual(
+    expect.arrayContaining([
+      'pinned-inventory',
+      'sign-in-provider',
+      'workspace-session',
+      'protected-workspace-read',
+      'managed-provider',
+      'sealed-publication',
+    ]),
+  );
+  for (const [file, before, after, kind] of [
+    [
+      '/pinned-git-source.ts',
+      "'--full-tree', '-z', run.source.commit",
+      "'--full-tree', '-z', 'HEAD'",
+      'pinned-inventory',
+    ],
+    [
+      '/pinned-git-source.ts',
+      '          entries,\n',
+      '          entries: [],\n',
+      'pinned-inventory',
+    ],
+    ['/workspace-entry.tsx', '{action}', '<span />', 'sign-in-provider'],
+    [
+      '/api/workspaces/[workspaceId]/view/route.ts',
+      'createWorkspaceRequestServices(request.headers)',
+      'createWorkspaceRequestServices(new Headers())',
+      'workspace-session',
+    ],
+    [
+      '/workspace-queries.ts',
+      "permission: 'read'",
+      "permission: 'maintain'",
+      'protected-workspace-read',
+    ],
+    [
+      '/managed-codex-adapter.ts',
+      'entry.turn_id === turn.turnId && entry.path === turn.artifactPath',
+      'entry.turn_id !== turn.turnId && entry.path === turn.artifactPath',
+      'sealed-publication',
+    ],
+    [
+      '/extraction-store-sqlite.ts',
+      '      isNull(architectureWorkspace.currentRevision),\n    );',
+      '    );',
+      'sealed-publication',
+    ],
+  ] as const) {
+    const path = entries.find((name) => name.endsWith(file));
+    if (!path) throw new Error('Missing pinned source: ' + file);
+    const changed = new Map(source);
+    const original = changed.get(path) ?? '';
+    expect(original).toContain(before);
+    changed.set(path, original.replace(before, after));
+    const proofs = replay(changed);
+    expect(proofs, file + ' · ' + before).not.toContain(kind);
+    expect(proofs).toContain('browser-api');
+  }
+}, 35_000);
 const pin = '47b43af34620cc2165036e130fea7a762e7ba190';
 it.runIf(Boolean(pinnedCheckout))(
   'checks the four ontology handoffs in the pinned Narys tree',

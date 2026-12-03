@@ -905,7 +905,12 @@ it.runIf(
       ['shared/omit.generated.ts', 'export const omit = true;'],
       ['shared/keep.generated.ts', 'export const keep = true;'],
       ['web/tsconfig.json', config],
-      ['web/main.ts', 'import { shared } from "../shared/model"; export const result = shared();'],
+      [
+        'web/main.ts',
+        'import { shared } from "../shared/model"; export const result = shared();\n' +
+          '/* É 🙂 */ ' +
+          'shared(); '.repeat(140),
+      ],
       ['missing/tsconfig.json', config],
       ['missing/main.ts', 'import missing from "missing-package"; export const result = missing;'],
       ['side-effect/tsconfig.json', config],
@@ -1081,6 +1086,7 @@ it.runIf(
               index: z.string().nullable(),
               config: z.string().optional(),
               sourcePaths: z.array(z.string()).optional(),
+              postingPages: z.array(z.object({ path: z.string(), digest: z.string() })).optional(),
               imports: z
                 .array(z.object({ from: z.string(), to: z.string(), specifier: z.string() }))
                 .optional(),
@@ -1102,7 +1108,8 @@ it.runIf(
           index: null,
         },
       ]);
-      expect(manifest.scopes.find(({ id }) => id === 'typescript:web')).toEqual({
+      const web = manifest.scopes.find(({ id }) => id === 'typescript:web');
+      expect(web).toMatchObject({
         id: 'typescript:web',
         project: 'web',
         status: AnalysisScopeStatus.Checked,
@@ -1112,6 +1119,45 @@ it.runIf(
         sourcePaths: ['web/main.ts'],
         imports: [{ from: 'web/main.ts', to: 'shared/model.ts', specifier: '../shared/model' }],
       });
+      const webPostings = web?.postingPages?.filter(({ path }) => path === 'web/main.ts') ?? [];
+      expect(webPostings).toHaveLength(2);
+      const postings = [];
+      for (const { digest } of webPostings) {
+        const page = z
+          .object({
+            commit: z.string(),
+            index: z.string(),
+            path: z.string(),
+            postings: z
+              .array(
+                z.object({
+                  kind: z.string(),
+                  symbol: z.string(),
+                  startByte: z.number(),
+                  endByte: z.number(),
+                }),
+              )
+              .max(128),
+          })
+          .parse(JSON.parse(await readFile(join(directory, digest), 'utf8')));
+        expect(page).toMatchObject({
+          commit: scipRun.source.commit,
+          index: web?.index,
+          path: 'web/main.ts',
+        });
+        postings.push(...page.postings);
+      }
+      const references = postings.filter(
+        ({ kind, symbol }) => kind === 'reference' && symbol.includes('shared'),
+      );
+      expect(references.length).toBeGreaterThan(128);
+      expect(new Set(references.map(({ startByte }) => startByte)).size).toBe(references.length);
+      const last = references.at(-1);
+      const original = files.get('web/main.ts');
+      if (!last || !original) throw new Error('Expected paged pinned references.');
+      expect(Buffer.from(original).subarray(last.startByte, last.endByte).toString()).toBe(
+        'shared',
+      );
       expect(
         manifest.scopes.find(({ project }) => project === 'custom-solution/app/build.json'),
       ).toMatchObject({

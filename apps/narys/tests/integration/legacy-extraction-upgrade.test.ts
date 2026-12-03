@@ -23,9 +23,9 @@ import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/
 import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
 import { firstMapFixture } from '../fixtures/first-map';
 
-it.each([false, true])(
-  'holds unfinished first-map work without the repaired plan (has prior cursor: %s)',
-  async (hasPriorCursor) => {
+it.each(['without cursor', 'without seal', 'with pre-amendment seal'])(
+  'holds unfinished first-map work %s',
+  async (checkpoint) => {
     const temp = await mkdtemp(join(tmpdir(), 'narys-legacy-completion-witness-'));
     const path = join(temp, 'workspace.sqlite');
     const migrations = join(temp, 'migrations');
@@ -107,8 +107,13 @@ it.each([false, true])(
               sessionId: 'old-session',
               turnId: 'old-turn',
               records: index === 0 ? records : null,
-              ...(hasPriorCursor && {
-                investigationProgress: { ordinal: 1, sourceOffset: 4, firstGap: null },
+              ...(checkpoint !== 'without cursor' && {
+                investigationProgress: {
+                  ordinal: 1,
+                  sourceOffset: 4,
+                  firstGap: null,
+                  ...(checkpoint === 'with pre-amendment seal' && { plan: registry }),
+                },
               }),
             })),
           })
@@ -123,7 +128,12 @@ it.each([false, true])(
           throw new Error('Legacy run must not use new assignment or hosted work');
         };
         const protocol = new ExtractionAdmission({
-          inputs: { plan: unexpected, prepare: unexpected, expirePreparation: unexpected },
+          inputs: {
+            plan: unexpected,
+            prepare: unexpected,
+            expirePreparation: unexpected,
+            ...(checkpoint === 'with pre-amendment seal' && { continueInvestigation: unexpected }),
+          },
           artifacts,
           verifySelection: unexpected,
           verifyFragment: unexpected,

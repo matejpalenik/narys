@@ -10,13 +10,23 @@ export interface OnboardingLocator {
 /** Connects a verified source anchor to its display component. */
 export interface OnboardingEndpoint {
   readonly label: string;
-  readonly role: 'Browser' | 'Web server' | 'SQLite' | 'Worker' | 'GitHub';
+  readonly role: 'Browser' | 'Web server' | 'SQLite' | 'Worker' | 'GitHub' | 'Model providers';
   readonly anchor: OnboardingLocator;
 }
 
 /** A supported handoff and every source locator needed to establish the relationship. */
 export interface OnboardingHandoff {
-  readonly kind: 'browser-api' | 'api-sqlite' | 'sqlite-worker' | 'worker-github';
+  readonly kind:
+    | 'browser-api'
+    | 'api-sqlite'
+    | 'sqlite-worker'
+    | 'worker-github'
+    | 'pinned-inventory'
+    | 'sign-in-provider'
+    | 'workspace-session'
+    | 'protected-workspace-read'
+    | 'managed-provider'
+    | 'sealed-publication';
   readonly source: OnboardingEndpoint;
   readonly target: OnboardingEndpoint;
   readonly evidence: readonly (OnboardingLocator & { readonly role: string })[];

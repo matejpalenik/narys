@@ -250,9 +250,21 @@ it.each([
         },
       },
     );
-    const result = adapter.start({ attempt, sessionId: 'session-a', signal });
+    let staging: ManagedStagingCheckpoint | undefined;
+    const result = adapter.start({
+      attempt,
+      sessionId: 'session-a',
+      signal,
+      rememberStaging: (value) => {
+        staging = value;
+      },
+    });
     if (allowsUpload) {
-      await expect(result).resolves.toMatchObject({ turnId: 'turn-a' });
+      await expect(result).resolves.toBeUndefined();
+      expect(submissions).toBe(0);
+      await expect(
+        adapter.start({ attempt, sessionId: 'session-a', signal, staging: staging ?? null }),
+      ).resolves.toMatchObject({ turnId: 'turn-a' });
       expect(uploaded[0]).toBe(trusted);
       expect(uploaded.slice(1).sort()).toEqual([metadata, source]);
       expect(submissions).toBe(1);
@@ -380,6 +392,7 @@ it('resumes 143 staged inputs across worker calls and starts one turn after ever
       },
     );
     const before = uploaded.size;
+    const submissionsBefore = submissions;
     await adapter.start({
       attempt,
       sessionId: 'session-a',
@@ -390,6 +403,7 @@ it('resumes 143 staged inputs across worker calls and starts one turn after ever
       },
     });
     expect(uploaded.size - before).toBeLessThanOrEqual(24);
+    if (before < files.size) expect(submissions).toBe(submissionsBefore);
   }
   expect(uploaded.size).toBe(143);
   expect(submissions).toBe(1);

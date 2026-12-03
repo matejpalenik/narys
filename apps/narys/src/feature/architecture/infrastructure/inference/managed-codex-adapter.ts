@@ -92,6 +92,8 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
       path.startsWith('/workspace/capabilities/skills/') ||
       path.startsWith('/workspace/inputs/registry/');
     const uploaded = new Set(staging?.environmentId === environmentId ? staging.uploadedPaths : []);
+    const stagedBeforeCall =
+      uploaded.size === bundle.size && [...bundle.keys()].every((path) => uploaded.has(path));
     let remaining = stagingBatchLimit;
     for (const trustedGroup of [true, false]) {
       const files = [...bundle].filter(
@@ -111,7 +113,8 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
           return undefined;
       }
     }
-    if (performance.now() - started >= stagingBudgetMs) return undefined;
+    // Let the worker save the final file acknowledgments before the turn can start.
+    if (!stagedBeforeCall || performance.now() - started >= stagingBudgetMs) return undefined;
     await this.artifacts.authorizeSource(attempt, signal);
     await sessions.events.create(
       sessionId,

@@ -174,8 +174,11 @@ export class OntologyEvidenceChecker {
     );
   }
 
-  /** Finds up to three cross-file calls in the supplied search order using the existing proof rule. */
-  callCandidates(paths: readonly string[]): readonly CallCandidate[] {
+  /** Pages concrete cross-file call occurrences in file and declaration order. */
+  callCandidates(
+    paths: readonly string[],
+    page: { readonly offset: number; readonly limit: number } = { offset: 0, limit: 3 },
+  ): readonly CallCandidate[] {
     const candidates: CallCandidate[] = [];
     const hashes = new Map<string, string>();
     const range = (node: ts.Node, end: number): CandidateRange => {
@@ -219,13 +222,21 @@ export class OntologyEvidenceChecker {
             };
         }
       }
-      return ts.forEachChild(node, visit);
+      return undefined;
+    };
+    let skipped = 0;
+    const scan = (node: ts.Node): boolean | undefined => {
+      const candidate = visit(node);
+      if (candidate) {
+        if (skipped < page.offset) skipped++;
+        else candidates.push(candidate);
+      }
+      if (candidates.length === page.limit) return true;
+      return ts.forEachChild(node, scan);
     };
     for (const path of paths) {
       const source = this.program.getSourceFile(resolve(virtualRoot, path));
-      const candidate = source && visit(source);
-      if (candidate) candidates.push(candidate);
-      if (candidates.length === 3) break;
+      if (source && scan(source)) break;
     }
     return candidates;
   }

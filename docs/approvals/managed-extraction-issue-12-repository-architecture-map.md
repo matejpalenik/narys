@@ -31,3 +31,21 @@ This approval binds local head `4f775b2151b693c53a67b2ebdb893acc25ddb760`, produ
 On December 3, 2026, the product owner replied “I approve amended ticket `ded511c2dace` and authorize one additional supervised local repair for #12 on PR #16.” The [approved ticket snapshot](managed-extraction-issue-12-ticket-ded511c2dace.snapshot) has SHA-256 `ded511c2daceb829be443ddd4ec2afeb5bdeecafd7d860bdc763afaf7f6618ad`. It binds local head `4f775b2151b6`, baseline `0ce4779a7d9c`, and repair design `f6933cff3fca`.
 
 The previous supervised attempt was consumed. Reserve the one newly authorized attempt for this local repair before editing. The outstanding allocation is zero after reservation. Use only an isolated SQLite database. Local commits, recorder checks, and property witnesses are authorized. Hosted onboarding, revocation, push, merge, and #13 remain deferred.
+
+## Full-app live acceptance approval
+
+On December 3, 2026, the product owner replied “I approve `fc4a25a30617` for #12 / PR #16, including the CONF-026 wording, four-workflow checklist, and config-only fixture recipe.” The [approved snapshot](managed-extraction-issue-12-conf-026-fc4a25a30617.snapshot) has SHA-256 `fc4a25a30617e3cd8737b53f5f9c9720d9354eaac8dde8eb9c0d238fe900dfc9`. The [canonical CONF-026](../../SPEC.md#conf-026--live-map-of-the-eligible-narys-app) records the approved wording. The snapshot also records the corresponding AC-11 wording for the next local #12 ticket update.
+
+The product owner authorized local program design from `d97c1c0e46634dc8ca5f211747c62a37edd71da2` under this acceptance case. The design must reuse the approved source authorization, partial publication, and canvas behavior. The proposed source fixture has tree `2fd2931a8a343180802117bf32039d26e932fa3f`; the source commit SHA is recorded during separately authorized fixture preparation. The design and affected ticket require approval before dispatch. This approval leaves the repair allocation at zero. Fixture provisioning, hosted execution, and GitHub writes are deferred. The owner's separate manual revocation gate remains open.
+
+## Full-app program design approval
+
+On December 3, 2026, the product owner replied “I approve program design `93586e0dd485` for #12 / PR #16.” The [approved design snapshot](managed-extraction-issue-12-design-93586e0dd485.snapshot) has SHA-256 `93586e0dd485ff0d01ff890cc68f7454558ba70f40d4fd86e915c6d37cec77a6`. It binds candidate `d97c1c0e46634dc8ca5f211747c62a37edd71da2`, baseline `0ce4779a7d9c`, and approved CONF-026 amendment `fc4a25a30617`. [Readable program design](../epics/managed-extraction-issue-12-full-app-program-design-draft.md)
+
+The product owner authorized a local draft amendment to existing issue #12. Ticket approval and implementation dispatch remain separate. The remaining supervised repair allocation is zero. Fixture provisioning, hosted execution, and GitHub writes are deferred. The owner's manual GitHub App revocation gate remains open.
+
+## Full-app ticket approval and supervised authorization
+
+On December 3, 2026, the product owner replied “I approve amended ticket `d7bfdae36f68` for #12 / PR #16. I authorize one additional supervised local implementation attempt for this amendment.” The [approved ticket snapshot](managed-extraction-issue-12-ticket-d7bfdae36f68.snapshot) has SHA-256 `d7bfdae36f683500ec27632eae13c8c01d7df5ba0493baab7cd108dcd9d6ab99`. It binds candidate `d97c1c0e46634dc8ca5f211747c62a37edd71da2`, baseline `0ce4779a7d9c`, CONF-026 amendment `fc4a25a30617`, and design `93586e0dd485`.
+
+Reserve the one additional authorized attempt before editing source. The remaining allocation after reservation is zero. Use isolated SQLite and hold unfinished incompatible runs at the accepted revision. Local implementation, recorder and browser verification, and local commits are authorized. Fixture provisioning, hosted execution, revocation, push, merge, and #13 remain deferred.

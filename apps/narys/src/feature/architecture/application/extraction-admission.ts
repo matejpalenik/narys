@@ -34,6 +34,7 @@ export interface ExtractionAdmissionInputs {
   }>;
   prepare(...input: Parameters<ExtractionProtocol['prepare']>): Promise<TaskAttempt>;
   expirePreparation?: NonNullable<ExtractionProtocol['expirePreparation']>;
+  continueInvestigation?: NonNullable<ExtractionProtocol['continueInvestigation']>;
 }
 
 /** A checked fragment uses the existing map and evidence vocabulary. */
@@ -55,6 +56,10 @@ export class ExtractionAdmission implements ExtractionProtocol {
     return this.deps.inputs.expirePreparation ? true : undefined;
   }
 
+  get requiresPagedPlan(): true | undefined {
+    return this.deps.inputs.continueInvestigation ? true : undefined;
+  }
+
   constructor(
     private readonly deps: {
       readonly inputs: ExtractionAdmissionInputs;
@@ -74,6 +79,8 @@ export class ExtractionAdmission implements ExtractionProtocol {
             readonly pathCoverage?: readonly ExtractionPathCoverage[];
             readonly crossProjectEvidence?: readonly CrossProjectEvidence[];
             readonly resolvedBindings?: readonly ResolvedBinding[];
+            readonly continuationPaths?: readonly string[];
+            readonly dispositions?: NonNullable<ExtractionScope['dispositions']>;
           }
         | undefined
       >;
@@ -116,6 +123,13 @@ export class ExtractionAdmission implements ExtractionProtocol {
     return this.deps.inputs.expirePreparation?.(...input) ?? Promise.resolve(undefined);
   }
 
+  /** Derives the next assignments from caller-owned source and work identities. */
+  continueInvestigation(
+    ...input: Parameters<NonNullable<ExtractionProtocol['continueInvestigation']>>
+  ) {
+    return this.deps.inputs.continueInvestigation?.(...input) ?? Promise.resolve([]);
+  }
+
   /** Checks the selection against the same source, scope and catalog as the task. */
   acceptSelection(input: CheckExtractionCandidate, signal: AbortSignal): Promise<boolean> {
     return this.deps.verifySelection(input, signal);
@@ -155,6 +169,8 @@ export class ExtractionAdmission implements ExtractionProtocol {
       coverage,
       ...(result.pathCoverage && { pathCoverage: result.pathCoverage }),
       ...(result.resolvedBindings && { resolvedBindings: result.resolvedBindings }),
+      ...(result.continuationPaths && { continuationPaths: result.continuationPaths }),
+      ...(result.dispositions && { dispositions: result.dispositions }),
     };
   }
 

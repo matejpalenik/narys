@@ -46,6 +46,76 @@ export const onboardingClaimRules = {
     description:
       'The worker can request a GitHub App installation token and pass it to the pinned Git fetch.',
   },
+  'pinned-inventory': {
+    module: 'background_work_and_events',
+    predicate: 'urn:uuid:13d959c2-c7a2-449b-8907-d6ac7d04a313',
+    from: [
+      'background_work_and_events',
+      'urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda',
+      'inventory-invocation',
+    ],
+    to: [
+      'background_work_and_events',
+      'urn:uuid:64c7f9a2-7c64-48dc-89df-53a40ca2246e',
+      'tree-read',
+    ],
+    view: 'Inventories',
+    description:
+      'The worker can read the complete tree at the accepted revision and carry its path and blob identities into indexing.',
+  },
+  'sign-in-provider': {
+    module: 'auth',
+    predicate: 'urn:uuid:a263d85b-1d45-4914-87a8-f970abef24ee',
+    from: ['auth', 'urn:uuid:131d6634-3e23-4352-828c-1bd715845439', 'sign-in'],
+    to: ['auth', 'urn:uuid:791b8d84-aee2-4278-b69e-348ab42b9a7b', 'provider'],
+    view: 'Signs in with',
+    description:
+      'The mounted sign-in action selects the provider configured by the application auth handler.',
+  },
+  'workspace-session': {
+    module: 'auth',
+    predicate: 'urn:uuid:8919f31f-acc7-4cdc-bc54-a298001dea68',
+    from: ['auth', 'urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2', 'session-lookup'],
+    to: ['auth', 'urn:uuid:40284f7a-9c3a-41bd-af58-8c085a52530f', 'session-storage'],
+    view: 'Reads session',
+    description:
+      'The request reaches a session lookup on the wired auth instance with its SQLite-backed session configuration.',
+  },
+  'protected-workspace-read': {
+    module: 'auth',
+    predicate: 'urn:uuid:cb730c4d-a38b-4c64-ae25-ae3c3a76ce71',
+    from: ['auth', 'urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11', 'permission-gate'],
+    to: ['auth', 'urn:uuid:45209650-ad36-4733-ae59-92d6d8cffb41', 'protected-read'],
+    view: 'Guards read',
+    description:
+      'The configured workspace read is reachable only after the access decision permits it.',
+  },
+  'managed-provider': {
+    module: 'auth',
+    predicate: 'urn:uuid:1b6694cf-7877-4d5e-bb38-37022151f553',
+    from: ['auth', 'urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b', 'managed-invocation'],
+    to: ['auth', 'urn:uuid:1b61ca07-23ab-4a25-90fb-06ee33ec4ab5', 'provider-credential'],
+    view: 'Connects to',
+    description:
+      'The extraction worker invokes the managed session client configured with its provider credential and model.',
+  },
+  'sealed-publication': {
+    module: 'background_work_and_events',
+    predicate: 'urn:uuid:b4e6c377-1410-47c3-8143-c3911531ee9d',
+    from: [
+      'background_work_and_events',
+      'urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda',
+      'admitted-output',
+    ],
+    to: [
+      'background_work_and_events',
+      'urn:uuid:3895cbc9-3e10-4031-b57e-caab34c26353',
+      'promotion',
+    ],
+    view: 'Publishes',
+    description:
+      'The worker can expose the checked projection after sealing it and passing the publication fences.',
+  },
 } as const satisfies Record<
   OnboardingHandoff['kind'],
   {

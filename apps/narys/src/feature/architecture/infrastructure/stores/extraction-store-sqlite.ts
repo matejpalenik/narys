@@ -255,13 +255,17 @@ export class SqliteExtractionStore implements ExtractionStore {
     )
       return false;
     const gaps = assignment?.gaps ?? [];
-    const analyzedPaths = assignment?.followUp
-      ? gaps.length > 0
-        ? []
-        : [assignment.followUp.seed]
-      : (assignment?.ownedPaths ?? []);
+    const analyzedPaths = assignment?.seeds
+      ? [...new Set(assignment.seeds.map(({ path }) => path))]
+      : assignment?.followUp
+        ? gaps.length > 0
+          ? []
+          : [assignment.followUp.seed]
+        : (assignment?.ownedPaths ?? []);
     const { pathCoverage } = outcome;
     if (pathCoverage?.some(({ path }) => !analyzedPaths.includes(path))) return false;
+    const pending = new Set(outcome.continuedInvestigations?.map(({ seed }) => seed));
+    if ([...pending].some((path) => !analyzedPaths.includes(path))) return false;
     const id =
       attempt?.scopeId ??
       `expired-${createHash('sha256')
@@ -319,7 +323,11 @@ export class SqliteExtractionStore implements ExtractionStore {
         }
         const affected = new Set(gaps.map(({ path }) => path));
         if (expired?.read.kind === 'primary') affected.add(expired.read.path);
-        const disposedPaths = [...new Set([...(assignment?.ownedPaths ?? []), ...affected])];
+        const continued = assignment?.followUp ?? (expired ? expected.followUps?.[0] : undefined);
+        if (continued?.kind === 'continuation') affected.add(continued.seed);
+        const disposedPaths = [...new Set([...(assignment?.ownedPaths ?? []), ...affected])].filter(
+          (path) => !pending.has(path),
+        );
         if (disposedPaths.length > 0)
           tx.delete(repositoryCoverageEntry)
             .where(
@@ -344,7 +352,10 @@ export class SqliteExtractionStore implements ExtractionStore {
             )
             .run();
         }
-        for (const group of extractionPathCoverageGroups(id, pathCoverage ?? []))
+        for (const group of extractionPathCoverageGroups(
+          id,
+          (pathCoverage ?? []).filter(({ path, binding }) => binding || !pending.has(path)),
+        ))
           tx.insert(repositoryCoverageEntry)
             .values(
               group.paths.map((path) => ({
@@ -355,14 +366,15 @@ export class SqliteExtractionStore implements ExtractionStore {
             )
             .onConflictDoNothing()
             .run();
+        const terminalPaths = analyzedPaths.filter((path) => !pending.has(path));
         if (
           !pathCoverage?.length &&
-          analyzedPaths.length > 0 &&
+          terminalPaths.length > 0 &&
           outcome.status !== AnalysisScopeStatus.Checked
         )
           tx.insert(repositoryCoverageEntry)
             .values(
-              analyzedPaths.map((path) => ({
+              terminalPaths.map((path) => ({
                 runId: run.runId,
                 groupId: id,
                 path: GitTreePath.fromText(path),

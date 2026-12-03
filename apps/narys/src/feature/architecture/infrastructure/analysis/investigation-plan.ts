@@ -17,6 +17,8 @@ interface InvestigationInput {
   /** Pinned project metadata required by an investigation dedicated to one binding. */
   readonly bindingContext?: readonly string[];
   readonly dependencies: ReadonlyMap<string, readonly string[]>;
+  /** One-hop symbol leads guide reading without becoming verified dependency closure. */
+  readonly nearby?: Readonly<Record<string, readonly string[]>>;
   readonly read: (path: string, context: PreparationRead) => Promise<Uint8Array | undefined>;
 }
 
@@ -83,6 +85,7 @@ export class InvestigationPlan {
         if (ownedPaths.length === 0) await addContext(this.input.context, path);
         ownedPaths.push(path);
         await addContext(this.input.dependencies.get(path) ?? [], path);
+        await addContext(this.input.nearby?.[path] ?? [], path);
       }
       nextSourceOffset++;
     }
@@ -136,7 +139,7 @@ export class InvestigationPlan {
     hasMoreBindings: boolean,
     signal: AbortSignal,
   ): Promise<PreparedInvestigation> {
-    const binding = this.binding(followUp.seed);
+    const binding = followUp.kind ? followUp : this.binding(followUp.seed);
     if (!binding || binding.key !== followUp.key)
       throw new Error('Saved investigation binding does not match the pinned project.');
     const files = new Map<string, Uint8Array>();

@@ -7,6 +7,7 @@ import type {
   ExtractionStore,
   ManagedExtractionPort,
   PreparationCheckpoint,
+  TaskAttempt,
 } from './extraction-ports';
 import {
   AnalysisPhase,
@@ -310,6 +311,8 @@ export class RepositoryExtraction {
     if (scope.reason === 'legacy-plan-requires-restart') return true;
     return (
       (!scope.investigationProgress ||
+        (this.deps.protocol.requiresPagedPlan === true &&
+          scope.investigationProgress.version !== 2) ||
         (this.deps.protocol.requiresSealedPreparation === true &&
           !scope.investigationProgress.plan)) &&
       (scope.status === AnalysisScopeStatus.Running ||
@@ -360,7 +363,7 @@ export class RepositoryExtraction {
             preparation: result.attempt || result.expiredPreparation ? undefined : checkpoint,
           },
         }),
-        staging: result.sessionId === scope.sessionId && !result.turnId ? staging : null,
+        staging: result.sessionId === scope.sessionId ? staging : null,
         retryAt: waiting ? now + 2_500 : (result.retryAt ?? now),
         transportFailures: 0,
       };
@@ -397,10 +400,21 @@ export class RepositoryExtraction {
     if (scope.deadline !== 0 && now >= scope.deadline) {
       if (attempt) {
         const assignment = attempt.investigation;
-        const paths = assignment?.followUp ? [assignment.followUp.seed] : assignment?.ownedPaths;
+        const paths = assignment?.seeds
+          ? [...new Set(assignment.seeds.map(({ path }) => path))]
+          : assignment?.followUp
+            ? [assignment.followUp.seed]
+            : assignment?.ownedPaths;
         return {
           ...this.failed(scope, 'scope-deadline'),
           phase: AnalysisPhase.Extraction,
+          ...(assignment?.seeds && {
+            dispositions: assignment.seeds.map(({ id }) => ({
+              seedId: id,
+              kind: 'gap',
+              reason: 'scope-deadline',
+            })),
+          }),
           ...(paths && {
             pathCoverage: paths.map((path) => ({
               path,
@@ -465,6 +479,11 @@ export class RepositoryExtraction {
     const outcome = await this.deps.remote.observe(turn, signal);
     if (outcome.kind === 'waiting') return scope;
     if (outcome.kind === 'failed') {
+      if (outcome.reasonCode === 'artifact-too-large') {
+        const remaining = await this.continueAssignedWork(attempt);
+        if (remaining.length > 0)
+          return this.turnLimited(scope, attempt, 'output-budget', remaining);
+      }
       if (outcome.retryable && (scope.recoveryAttempts ?? 0) === 0) {
         return {
           ...scope,
@@ -482,6 +501,26 @@ export class RepositoryExtraction {
     if (attempt.mode === 'select') {
       if (!(await this.deps.protocol.acceptSelection(candidate, signal)))
         return this.failed(scope, 'selection-rejected');
+      const selection = {
+        attempt,
+        artifact: outcome.artifact,
+        turn,
+        ...(scope.staging && { staging: scope.staging }),
+      };
+      // acceptSelection has checked the exact immutable artifact and its gap fields.
+      const selectionArtifact = JSON.parse(
+        new TextDecoder().decode(await this.deps.artifacts.read(outcome.artifact)),
+      ) as { gaps?: readonly { detail: string }[] };
+      const budget = selectionArtifact.gaps?.find(
+        ({ detail }) => detail === 'tool-budget' || detail === 'output-budget',
+      );
+      if (budget) {
+        const remaining = await this.continueAssignedWork(attempt);
+        return {
+          ...this.turnLimited(scope, attempt, budget.detail, remaining),
+          selectionOutcome: selection,
+        };
+      }
       const next = await this.deps.protocol.prepare(
         indexed,
         scope,
@@ -495,7 +534,7 @@ export class RepositoryExtraction {
         attempt: next,
         sessionId: null,
         turnId: null,
-        selectionOutcome: { attempt, artifact: outcome.artifact, turn },
+        selectionOutcome: selection,
       };
     }
     const result = await this.deps.protocol.check(candidate, signal);
@@ -504,6 +543,9 @@ export class RepositoryExtraction {
     const coverage: unknown = JSON.parse(
       new TextDecoder().decode(await this.deps.artifacts.read(result.coverage)),
     );
+    const remaining = result.continuationPaths?.length
+      ? await this.continueAssignedWork(attempt, result.continuationPaths)
+      : [];
     const reason = !attempt.sourceComplete
       ? 'source-bundle-limit'
       : (scope.reason ?? (coverage === 'checked' ? null : 'incomplete-source-proof'));
@@ -520,6 +562,8 @@ export class RepositoryExtraction {
       records: result.records,
       ...(result.pathCoverage && { pathCoverage: result.pathCoverage }),
       ...(result.resolvedBindings && { resolvedBindings: result.resolvedBindings }),
+      ...(result.dispositions && { dispositions: result.dispositions }),
+      ...(remaining.length > 0 && { continuedInvestigations: remaining }),
       outcome: { artifact: outcome.artifact, turn },
     };
   }
@@ -528,16 +572,65 @@ export class RepositoryExtraction {
     return { ...scope, status: AnalysisScopeStatus.Failed, reason };
   }
 
+  /** Accounts for a turn that returned no usable result for its assigned seeds. */
+  private turnLimited(
+    scope: ExtractionScope,
+    attempt: TaskAttempt,
+    reason: string,
+    remaining: NonNullable<ExtractionScope['continuedInvestigations']>,
+  ): ExtractionScope {
+    const pending = new Set(remaining.map(({ seed }) => seed));
+    const seeds = attempt.investigation?.seeds;
+    return {
+      ...this.failed(scope, reason),
+      continuedInvestigations: remaining,
+      ...(seeds && {
+        dispositions: seeds.map(({ id, path }) => ({
+          seedId: id,
+          kind: pending.has(path) ? 'pending' : 'gap',
+          reason,
+        })),
+      }),
+    };
+  }
+
+  private continueAssignedWork(attempt: TaskAttempt, paths?: readonly string[]) {
+    const assignment = attempt.investigation;
+    const affected =
+      paths ??
+      assignment?.seeds?.map(({ path }) => path) ??
+      (assignment?.followUp ? [assignment.followUp.seed] : assignment?.ownedPaths);
+    return affected?.length
+      ? (this.deps.protocol.continueInvestigation?.(attempt, affected) ?? Promise.resolve([]))
+      : Promise.resolve([]);
+  }
+
   private finishInvestigation(scope: ExtractionScope, now: number): ExtractionScope {
     const assignment = scope.attempt?.investigation;
     const previous = scope.investigationProgress;
     if (!previous) throw new Error('Investigation has no project cursor.');
-    const firstGap = previous.firstGap ?? scope.reason ?? assignment?.gaps[0]?.reason ?? null;
+    const continued = new Set(scope.continuedInvestigations?.map(({ seed }) => seed));
+    const remainingGap = scope.pathCoverage?.find(
+      ({ path, binding }) => binding || !continued.has(path),
+    );
+    const firstGap =
+      previous.firstGap ??
+      assignment?.gaps[0]?.reason ??
+      remainingGap?.reason ??
+      (continued.size === 0 ? scope.reason : null);
     const expired = scope.expiredPreparation;
-    const followUps =
+    const alreadyPlanned =
       assignment?.followUp || expired?.followUpKey
-        ? previous.followUps?.slice(1)
+        ? [...(previous.followUps?.slice(1) ?? []), ...(assignment?.followUps ?? [])]
         : (assignment?.followUps ?? previous.followUps);
+    const followUps = [
+      ...new Map(
+        [...(alreadyPlanned ?? []), ...(scope.continuedInvestigations ?? [])].map((item) => [
+          item.key,
+          item,
+        ]),
+      ).values(),
+    ];
     const nextOffset =
       assignment?.nextSourceOffset ??
       (expired?.readOffset === previous.sourceOffset
@@ -547,8 +640,8 @@ export class RepositoryExtraction {
     const skippedReads = expired && !expired.followUpKey ? [...skipped, expired] : skipped;
     const retained = skippedReads.filter(({ windowEnd }) => nextOffset < windowEnd);
     const exhausted =
-      assignment?.exhausted ??
-      (expired !== undefined && nextOffset >= expired.sourceCount && !followUps?.length);
+      followUps.length === 0 &&
+      (assignment?.exhausted ?? (expired !== undefined && nextOffset >= expired.sourceCount));
     return {
       id: scope.id,
       label: scope.label,
@@ -556,6 +649,7 @@ export class RepositoryExtraction {
       index: scope.index,
       ...(scope.policyChecked && { policyChecked: scope.policyChecked }),
       investigationProgress: {
+        ...(previous.version && { version: previous.version }),
         ordinal: previous.ordinal + 1,
         sourceOffset: nextOffset,
         ...(previous.plan && { plan: previous.plan }),

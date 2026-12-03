@@ -1,8 +1,10 @@
 import { execFile } from 'node:child_process';
+import { createReadStream } from 'node:fs';
 import { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
+import { createInterface } from 'node:readline';
 import { z } from 'zod';
 import { LocalExtractionArtifacts } from './local-extraction-artifacts';
 import { OnboardingDiscovery } from './onboarding-discovery';
@@ -34,6 +36,19 @@ const projectConfig = /(?:^|\/)tsconfig(?:\.[\w.-]+)?\.json$/;
 const unsupported = /\.(?:py|go|rs|rb|java|cs|php|kt|kts|scala|swift|exs?|[ch]|cpp|hpp)$/;
 const sandboxProfile = '(version 1) (allow default) (deny network*)';
 const compilerImport = z.object({ from: z.string(), to: z.string(), specifier: z.string() });
+const postingPage = z.object({
+  path: z.string(),
+  postings: z
+    .array(
+      z.object({
+        symbol: z.string().min(1),
+        kind: z.enum(['definition', 'reference']),
+        startByte: z.number().int().nonnegative(),
+        endByte: z.number().int().positive(),
+      }),
+    )
+    .max(128),
+});
 const childResult = z.object({
   documents: z.array(z.string()),
   emptyPaths: z.array(z.string()),
@@ -59,6 +74,7 @@ interface ProjectResult {
   readonly selectedPaths: readonly string[] | null;
   readonly rootPaths: readonly string[] | null;
   readonly onboardingPaths?: readonly string[];
+  readonly postingPages?: readonly { readonly path: string; readonly digest: ArtifactDigest }[];
   readonly imports: readonly z.infer<typeof compilerImport>[];
 }
 
@@ -68,6 +84,7 @@ interface IndexTool {
   readonly source: string;
   readonly outputDirectory: string;
   readonly signal: AbortSignal;
+  readonly commit: string;
 }
 
 interface SourceEntry {
@@ -261,6 +278,43 @@ if (!config || config.errors.some(d => d.category === ts.DiagnosticCategory.Erro
     require(entry).indexCommand([configFile], options);
     const { scip } = require(path.join(path.dirname(entry), 'scip.js'));
     const index = scip.Index.deserializeBinary(new Uint8Array(fs.readFileSync(output)));
+    const sourceByPath = new Map(sources.map(file => [toRelative(file), file]));
+    const postingStream = fs.openSync(output + '.postings', 'w');
+    try {
+      for (const document of index.documents) {
+        const file = sourceByPath.get(document.relative_path);
+        if (!file) continue;
+        const offsets = file.getLineStarts();
+        const lineBytes = [];
+        let nextLine = 0;
+        const byteOffset = (line, character) => {
+          const end = offsets[line + 1] ?? file.text.length;
+          const start = offsets[line];
+          if (start === undefined || character < 0 || start + character > end) return undefined;
+          while (nextLine <= line) {
+            lineBytes[nextLine] = nextLine === 0 ? 0 : lineBytes[nextLine - 1] +
+              Buffer.byteLength(file.text.slice(offsets[nextLine - 1], offsets[nextLine]));
+            nextLine += 1;
+          }
+          return lineBytes[line] + Buffer.byteLength(file.text.slice(start, start + character));
+        };
+        let postings = [];
+        const flush = () => {
+          if (postings.length) fs.writeSync(postingStream, JSON.stringify({ path: document.relative_path, postings }) + '\n');
+          postings = [];
+        };
+        for (const occurrence of document.occurrences) {
+          if (!occurrence.symbol || occurrence.symbol.startsWith('local ')) continue;
+          const [line, start, endOrLine, endCharacter] = occurrence.range;
+          const startByte = byteOffset(line, start);
+          const endByte = endCharacter === undefined ? byteOffset(line, endOrLine) : byteOffset(endOrLine, endCharacter);
+          if (startByte === undefined || endByte === undefined || endByte <= startByte) continue;
+          postings.push({ symbol: occurrence.symbol, kind: (occurrence.symbol_roles & scip.SymbolRole.Definition) ? 'definition' : 'reference', startByte, endByte });
+          if (postings.length === 128) flush();
+        }
+        flush();
+      }
+    } finally { fs.closeSync(postingStream); }
     const documents = index.documents
       .filter(document => document.occurrences.length > 0)
       .map(document => document.relative_path);
@@ -570,6 +624,7 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
             config: project.project.config,
             sourcePaths,
             imports: project.imports,
+            ...(project.postingPages?.length && { postingPages: project.postingPages }),
             ...(project.onboardingPaths?.length && { onboardingPaths: project.onboardingPaths }),
           }),
       };
@@ -666,7 +721,14 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
           }
         }
       };
-      const indexTool = { node, directory: toolPath, source, outputDirectory, signal };
+      const indexTool = {
+        node,
+        directory: toolPath,
+        source,
+        outputDirectory,
+        signal,
+        commit: run.source.commit,
+      };
       const candidates = join(outputDirectory, 'projects.json');
       const configs = projects.map(({ config }) => config);
       if (directories === null) {
@@ -749,10 +811,8 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         return { project, coverage: null, examinedPaths: [], selectedPaths, rootPaths, imports };
       }
       if (status === 'failed') return unavailableProject(project);
-      const index =
-        documents.length > 0
-          ? await new LocalExtractionArtifacts(this.options.artifacts).write(await readFile(output))
-          : null;
+      const artifacts = new LocalExtractionArtifacts(this.options.artifacts);
+      const index = documents.length > 0 ? await artifacts.write(await readFile(output)) : null;
       const coverage =
         status === 'unresolved'
           ? { ...missing(project.label), index }
@@ -769,6 +829,7 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         project,
         coverage,
         onboardingPaths,
+        ...(index && { postingPages: await this.postingPages(output, index, tool, artifacts) }),
         examinedPaths: [...documents, ...emptyPaths],
         selectedPaths,
         rootPaths,
@@ -777,6 +838,31 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
     } catch (error) {
       if (tool.signal.aborted) throw error;
       return unavailableProject(project);
+    }
+  }
+
+  private async postingPages(
+    output: string,
+    index: ArtifactDigest,
+    tool: IndexTool,
+    artifacts: LocalExtractionArtifacts,
+  ): Promise<NonNullable<ProjectResult['postingPages']>> {
+    const stream = createReadStream(output + '.postings');
+    const lines = createInterface({ input: stream, crlfDelay: Infinity });
+    const pages = [];
+    try {
+      for await (const line of lines) {
+        tool.signal.throwIfAborted();
+        const page = postingPage.parse(JSON.parse(line));
+        const digest = await artifacts.write(
+          Buffer.from(JSON.stringify({ ...page, index, commit: tool.commit })),
+        );
+        pages.push({ path: page.path, digest });
+      }
+      return pages;
+    } finally {
+      lines.close();
+      stream.destroy();
     }
   }
 

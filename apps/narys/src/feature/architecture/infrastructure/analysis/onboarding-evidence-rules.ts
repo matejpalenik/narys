@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { OnboardingWorkflowEvidence } from './onboarding-workflow-evidence';
 import { z } from 'zod';
 import type { OnboardingProgram, SourceCall, SourceFrame } from './onboarding-program';
 import { OnboardingStorageEvidence } from './onboarding-storage-evidence';
@@ -77,7 +78,142 @@ export class OnboardingEvidenceRules {
     const browser = this.browserRequests(root, routes, source);
     const storage = new OnboardingStorageEvidence(this.program, this.locator.bind(this));
     const entries = this.workerEntries(root, source);
-    return [...browser.map(({ handoff }) => handoff), ...storage.handoffs(routes, entries)];
+    const workflows = new OnboardingWorkflowEvidence(this.program, this.locator.bind(this));
+    return [
+      ...browser.map(({ handoff }) => handoff),
+      ...storage.handoffs(routes, entries),
+      ...workflows.inventory(entries),
+      ...workflows.sessionReads(routes),
+      ...workflows.managed(entries),
+      ...workflows.signIn(
+        root,
+        [...source].some(
+          ([path, text]) => isNextRoutingFile(root, path) && !this.hasDefaultRouting(path, text),
+        )
+          ? []
+          : this.mountedClientInvocations(root),
+        source,
+      ),
+    ];
+  }
+
+  private mountedClientInvocations(root: string) {
+    return this.projectFiles(root).flatMap(({ file, relative }) => {
+      if (!/^(src\/)?app\/(?:.*\/)?page\.tsx$/.test(relative)) return [];
+      return file.statements.flatMap((page) => {
+        if (
+          !ts.isFunctionDeclaration(page) ||
+          !page.body ||
+          !hasModifier(page, ts.SyntaxKind.DefaultKeyword) ||
+          !hasModifier(page, ts.SyntaxKind.ExportKeyword)
+        )
+          return [];
+        return this.renderedTags(page.body)
+          .flatMap((mounted) => {
+            const nested = mounted.attributes.properties.flatMap((attribute) => {
+              if (
+                !ts.isJsxAttribute(attribute) ||
+                !ts.isIdentifier(attribute.name) ||
+                this.attribute(mounted, attribute.name.text) !== attribute ||
+                !attribute.initializer ||
+                !ts.isJsxExpression(attribute.initializer) ||
+                !attribute.initializer.expression ||
+                !ts.isJsxSelfClosingElement(attribute.initializer.expression)
+              )
+                return [];
+              const slot = this.renderedProperty(mounted, attribute.name.text);
+              return slot ? [{ mount: attribute.initializer.expression, slot }] : [];
+            });
+            return [{ mount: mounted, slot: [] }, ...nested];
+          })
+          .flatMap(({ mount, slot }) => {
+            if (
+              mount.attributes.properties.some(
+                (prop) =>
+                  ts.isJsxSpreadAttribute(prop) ||
+                  (ts.isJsxAttribute(prop) && prop.name.getText() === 'signedIn'),
+              )
+            )
+              return [];
+            const client = this.program.declaration(mount.tagName);
+            if (!client || !ts.isFunctionDeclaration(client) || !client.body) return [];
+            const directive = client.getSourceFile().statements[0];
+            if (
+              !directive ||
+              !ts.isExpressionStatement(directive) ||
+              !ts.isStringLiteral(directive.expression) ||
+              directive.expression.text !== 'use client'
+            )
+              return [];
+            return this.browserInvocations(client.body).map(({ path, wiring }) => ({
+              path,
+              wiring: [mount.tagName, ...slot, directive, ...wiring],
+            }));
+          });
+      });
+    });
+  }
+
+  /** Traces an explicit JSX slot through components that render their children. */
+  private renderedProperty(
+    tag: RenderedTag,
+    name: string,
+    depth = 0,
+  ): readonly ts.Node[] | undefined {
+    if (depth >= 8) return undefined;
+    const component = this.program.declaration(tag.tagName);
+    if (!component || !ts.isFunctionDeclaration(component) || !component.body) return undefined;
+    const [props] = component.parameters;
+    if (!props || !ts.isObjectBindingPattern(props.name)) return undefined;
+    const binding = props.name.elements.find(
+      (item) => (item.propertyName ?? item.name).getText() === name && !item.dotDotDotToken,
+    );
+    if (!binding) {
+      const rest = props.name.elements.find((item) => item.dotDotDotToken);
+      if (!rest) return undefined;
+      const forwarded = this.renderedTags(component.body).find(
+        (element) =>
+          ts.isJsxSelfClosingElement(element) &&
+          this.intrinsic(element) &&
+          element.attributes.properties.every((attribute) =>
+            ts.isJsxAttribute(attribute)
+              ? attribute.name.getText() !== name
+              : this.program.declaration(attribute.expression) === rest,
+          ) &&
+          element.attributes.properties.some(ts.isJsxSpreadAttribute),
+      );
+      return forwarded ? [tag.tagName, forwarded.tagName, rest.name] : undefined;
+    }
+    for (const { expression } of this.program.reachableNodes(
+      component.body,
+      ts.isReturnStatement,
+    )) {
+      if (!expression) continue;
+      const output = ts.isParenthesizedExpression(expression) ? expression.expression : expression;
+      const visit = (node: ts.Node): readonly ts.Node[] | undefined => {
+        if (
+          ts.isJsxExpression(node) &&
+          node.expression &&
+          this.program.declaration(node.expression) === binding
+        )
+          return [node.expression];
+        if (!ts.isJsxElement(node) && !ts.isJsxFragment(node)) return undefined;
+        const owner = ts.isJsxElement(node) ? node.openingElement : undefined;
+        const via =
+          owner && !this.intrinsic(owner)
+            ? this.renderedProperty(owner, 'children', depth + 1)
+            : [];
+        if (!via) return undefined;
+        for (const child of node.children) {
+          const childPath = visit(child);
+          if (childPath) return [...childPath, ...via];
+        }
+        return undefined;
+      };
+      const wired = visit(output);
+      if (wired) return [tag.tagName, ...wired];
+    }
+    return undefined;
   }
 
   private workerEntries(root: string, source: ReadonlyMap<string, string>): readonly SourceCall[] {

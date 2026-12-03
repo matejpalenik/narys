@@ -24,6 +24,8 @@ Measure accuracy on pinned, human-reviewed source fixtures. The ontology's compe
 | E18 | New extraction lacks previously analyzed scope | Report coverage loss, not deletion |
 | E19 | Malformed artifact, mismatched digest, dangling reference | Import rejected; no current graph pointer advance |
 | E20 | Retry or out-of-order job completes | Idempotent attempt handling, no duplicate publication or overwrite of newer revision |
+| E21 | A later discovery page or a budget-limited turn leaves assigned work | Checked facts survive reconstruction, the next turn receives the pending work, and publication waits for its disposition |
+| E22 | A mounted sign-in, pinned inventory, or managed result uses a different context | The mismatched binding stays unresolved and the existing verified relationships survive |
 
 Track entity and relationship precision/recall against a reviewed reference set, exact evidence validity, correctness of resolved identities, unsupported-claim rate, unresolved rate, qualifier accuracy, CQ answer accuracy, scope coverage, latency and cost. Distinguish unexamined from examined-but-unresolved; report precision/recall denominators and fixture limitations. For incremental work measure invalidation recall and reanalysis cost. Benchmark actual repository sizes before promising million-LOC support. Use synthetic fixtures for structural regressions, real pinned repositories for semantic evaluation and users for comprehension/task-success experiments.
 

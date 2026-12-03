@@ -148,6 +148,9 @@ it.each([
   'cross-batch binding',
   'follow-up clears only its checked binding',
   'mixed examined and unexamined coverage',
+  'partial turn with tool-budget continuation',
+  'selection budget with continuation',
+  'oversized extraction with continuation',
   'unlocalized fragment limitation',
 ] as const)(
   'recovers bounded investigations after interruption during %s',
@@ -192,6 +195,9 @@ it.each([
       tickTimeout ||
       interruption === 'expired prepared cursor';
     const mixedCoverage = interruption === 'mixed examined and unexamined coverage';
+    const budgetContinuation = interruption === 'partial turn with tool-budget continuation';
+    const selectionBudget = interruption === 'selection budget with continuation';
+    const oversizedExtraction = interruption === 'oversized extraction with continuation';
     const limitationOnly = interruption === 'unlocalized fragment limitation';
     const unexamined = root + '/src/aaa.ts';
     const limitReason = 'The extraction tool-call budget expired before examining this file.';
@@ -319,9 +325,15 @@ it.each([
         if (attempt.investigation?.followUp) {
           expect(attempt.investigation.ownedPaths).toEqual([]);
           expect(attempt.investigation.nextSourceOffset).toBe(attempt.investigation.sourceOffset);
-          expect(request.scope.allowedPaths).toEqual(
-            expect.arrayContaining([orders, storage, extra]),
-          );
+          if (selectionBudget || oversizedExtraction) {
+            expect(request.scope.allowedPaths).toContain(attempt.investigation.followUp.seed);
+            expect(request.scope.allowedPaths).not.toContain(refunds);
+          } else
+            expect(request.scope.allowedPaths).toEqual(
+              expect.arrayContaining(
+                budgetContinuation ? [orders, storage] : [orders, storage, extra],
+              ),
+            );
           expect(request.scope.seedIds).toHaveLength(1);
         }
         if (!interruptedStage) {
@@ -350,7 +362,8 @@ it.each([
           resumedTurns.add(prior.turn.turnId);
           return prior.turn;
         }
-        const mixedBatch = mixedCoverage && attempt.investigation?.ordinal === 0;
+        const mixedBatch =
+          (mixedCoverage || budgetContinuation) && attempt.investigation?.ordinal === 0;
         let output: unknown;
         if (attempt.mode === 'select') {
           output = {
@@ -375,7 +388,10 @@ it.each([
                 fileSha256: extractionDigest(routeText),
               },
             ],
-            gaps: [],
+            gaps:
+              selectionBudget && attempt.investigation?.ordinal === 0
+                ? [{ scopeId, detail: 'tool-budget' }]
+                : [],
           };
         } else {
           const scopedIndex = stage.get('/workspace/inputs/project-imports.json');
@@ -496,20 +512,24 @@ it.each([
             unresolved: [],
             dependencies: [],
             limitations: mixedBatch
-              ? [limitReason]
+              ? [budgetContinuation ? 'tool-budget' : limitReason]
               : limitationOnly && attempt.investigation?.ordinal === 0
                 ? ['A source limitation was not localized.']
                 : [],
             coverage: request.scope.seedIds?.map((seedId) => {
               const omitted =
-                mixedBatch && seedId === `seed-${extractionDigest(unexamined).slice(0, 24)}`;
+                mixedBatch &&
+                seedId ===
+                  `seed-${extractionDigest(budgetContinuation ? orders : unexamined).slice(0, 24)}`;
               return {
                 scopeId,
                 seedId,
                 moduleId: 'backend',
                 status: omitted ? 'unexamined' : 'examined',
                 reason: omitted
-                  ? limitReason
+                  ? budgetContinuation
+                    ? 'tool-budget'
+                    : limitReason
                   : 'Checked this input as part of the call and project context.',
               };
             }),
@@ -529,11 +549,15 @@ it.each([
       },
       observe: (turn) => {
         polls.set(turn.turnId, (polls.get(turn.turnId) ?? 0) + 1);
-        const artifact = [...recorded.values()].find(
-          (item) => item.turn.turnId === turn.turnId,
-        )?.artifact;
-        if (!artifact) throw new Error('Unexpected root turn.');
-        return Promise.resolve({ kind: 'completed', artifact });
+        const saved = [...recorded.values()].find((item) => item.turn.turnId === turn.turnId);
+        if (!saved) throw new Error('Unexpected root turn.');
+        return Promise.resolve(
+          oversizedExtraction &&
+            saved.attempt.mode === 'extract' &&
+            saved.attempt.investigation?.ordinal === 0
+            ? { kind: 'failed', reasonCode: 'artifact-too-large', retryable: false }
+            : { kind: 'completed', artifact: saved.artifact },
+        );
       },
     };
     try {
@@ -581,6 +605,36 @@ it.each([
           )),
           signal: new AbortController().signal,
         });
+      if (selectionBudget || oversizedExtraction) {
+        let held = false;
+        const expectedReason = selectionBudget ? 'tool-budget' : 'output-budget';
+        for (let tick = 0; tick < 100; tick++) {
+          await advance();
+          const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
+          if (!held && receipts.length === 1) {
+            const first = receipts[0]?.outcome;
+            expect(first).toMatchObject({ reason: expectedReason });
+            expect(first?.dispositions?.length).toBeGreaterThan(0);
+            expect(first?.dispositions?.every(({ kind }) => kind === 'pending')).toBe(true);
+            expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+            database.close();
+            database = SqliteDatabase.open(path);
+            held = true;
+          }
+          if (database.db.select().from(repositoryMapPublication).all().length === 1) break;
+        }
+        expect(held).toBe(true);
+        const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
+        const continuations = receipts.filter(
+          ({ outcome }) => outcome.attempt?.investigation?.followUp?.kind === 'continuation',
+        );
+        expect(continuations.length).toBe(receipts[0]?.outcome.dispositions?.length);
+        expect(continuations.every(({ outcome }) => outcome.dispositions?.length === 1)).toBe(true);
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+        await advance();
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+        return;
+      }
       if (deadlineCase) {
         for (let tick = 0; tick < 60; tick++) {
           if (database.db.select().from(repositoryExtractionInvestigation).all().length === 1)
@@ -725,7 +779,7 @@ it.each([
       let restartedAfterProjection = false;
       let stageRollback = false;
       let publicationRollback = false;
-      const investigationCount = followUpCase ? 3 : 2;
+      const investigationCount = followUpCase || budgetContinuation ? 3 : 2;
       const restart = () => {
         database.close();
         database = SqliteDatabase.open(path);
@@ -814,7 +868,7 @@ it.each([
         if (!restarted && receipts.length === 1) {
           expect(database.db.select().from(repositoryMapPage).all()).toHaveLength(0);
           expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
-          if (followUpCase) {
+          if (followUpCase || budgetContinuation) {
             const checkpoint = database.db.select().from(repositoryExtraction).get()?.scopes?.[0];
             expect(checkpoint?.investigationProgress?.followUps).toMatchObject([{ seed: orders }]);
           }
@@ -832,6 +886,13 @@ it.each([
         2,
       ]);
       const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
+      if (budgetContinuation) {
+        expect(receipts[1]?.outcome.attempt?.investigation?.followUp?.seed).toBe(orders);
+        expect(receipts[1]?.outcome.status).toBe('checked');
+        expect(database.db.select().from(repositoryCoverageEntry).all()).toHaveLength(0);
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+        return;
+      }
       if (mixedCoverage) {
         expect(
           database.db.select().from(repositoryMapPublication).get()?.payload.findingCount,

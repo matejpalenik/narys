@@ -62,6 +62,23 @@ function check(
 }
 
 describe('checked TypeScript call bindings', () => {
+  it('pages distinct invocation sites from the same file', () => {
+    const source = `import { store } from './worker';
+export function dispatch() {
+  store();
+  return store();
+}`;
+    const checker = new OntologyEvidenceChecker(
+      new Map([
+        [callerPath, source],
+        [workerPath, 'export function store() { return 1; }'],
+      ]),
+    );
+    const results = checker.callCandidates([callerPath], { offset: 1, limit: 1 });
+    expect(results).toHaveLength(1);
+    expect(results[0]?.invocation.startByte).toBe(source.lastIndexOf('store()'));
+  });
+
   it('resolves a concrete cross-file value binding with nested calls and UTF-8 byte offsets', () => {
     expect(check()).toMatchObject({ caller: 'dispatch', callee: 'AnalysisWorker.runDueWork' });
   });

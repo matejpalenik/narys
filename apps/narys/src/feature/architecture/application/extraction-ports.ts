@@ -23,6 +23,30 @@ export interface InvestigationFollowUp {
   readonly key: string;
   readonly seed: string;
   readonly paths: readonly string[];
+  /** Narrows managed work to the one seed that was left unfinished by its turn. */
+  readonly kind?: 'continuation' | 'candidates';
+  /** Page of scoped candidate occurrences to include in the next request. */
+  readonly candidatePage?: number;
+  /** Original seed identities retained by a narrowed continuation. */
+  readonly seeds?: readonly InvestigationSeed[];
+}
+
+/** Identifies owned work in a pinned project, with an anchor for a written binding. */
+export interface InvestigationSeed {
+  readonly id: string;
+  readonly path: string;
+  readonly anchor?: {
+    readonly kind: 'entry-point' | 'binding';
+    readonly startByte: number;
+    readonly endByte: number;
+  };
+}
+
+/** Retains the disposition of each assigned seed in the verified task receipt. */
+export interface InvestigationDisposition {
+  readonly seedId: string;
+  readonly kind: 'checked' | 'pending' | 'gap';
+  readonly reason?: string;
 }
 
 /** Binds a hosted child task to a project, its ordered source cursor, and owned paths. */
@@ -33,6 +57,7 @@ export interface InvestigationAssignment {
   readonly nextSourceOffset: number;
   readonly exhausted: boolean;
   readonly ownedPaths: readonly string[];
+  readonly seeds?: readonly InvestigationSeed[];
   readonly gaps: readonly InvestigationGap[];
   /** Follow-ups discovered while assigning this batch of primary source. */
   readonly followUps?: readonly InvestigationFollowUp[];
@@ -42,6 +67,8 @@ export interface InvestigationAssignment {
 
 /** Locates pending project work and remembers the first terminal coverage gap. */
 export interface InvestigationProgress {
+  /** Identifies plans that retain paged work and turn continuations. */
+  readonly version?: 2;
   readonly ordinal: number;
   readonly sourceOffset: number;
   readonly firstGap: string | null;
@@ -222,6 +249,9 @@ export interface ExtractionScope extends ExtractionCoverage {
   readonly pendingPaths?: readonly string[];
   readonly pathCoverage?: readonly ExtractionPathCoverage[];
   readonly resolvedBindings?: readonly ResolvedBinding[];
+  /** Pending work recorded atomically with this investigation's outcome. */
+  readonly continuedInvestigations?: readonly InvestigationFollowUp[];
+  readonly dispositions?: readonly InvestigationDisposition[];
   /** Holds the exact pre-attempt read on an immutable expired receipt. */
   readonly expiredPreparation?: PreparationCheckpoint | undefined;
   readonly deadline: number;
@@ -242,6 +272,8 @@ export interface ExtractionScope extends ExtractionCoverage {
     readonly attempt: TaskAttempt;
     readonly artifact: ArtifactDigest;
     readonly turn: ManagedTurn;
+    /** Acknowledged paths saved before the selection turn was submitted. */
+    readonly staging?: ManagedStagingCheckpoint;
   };
 }
 
@@ -331,6 +363,9 @@ export type ExtractionAdmissionResult =
       readonly coverage: ArtifactDigest;
       readonly pathCoverage?: readonly ExtractionPathCoverage[];
       readonly resolvedBindings?: readonly ResolvedBinding[];
+      /** Assigned paths whose turn did not complete their examination. */
+      readonly continuationPaths?: readonly string[];
+      readonly dispositions?: readonly InvestigationDisposition[];
     }
   | { readonly kind: 'rejected'; readonly reasonCode: string };
 
@@ -340,6 +375,8 @@ export interface ExtractionProtocol {
   readonly requiresInvestigationPlan?: true;
   /** Indicates that a pre-repair unfinished investigation requires a same-pin restart. */
   readonly requiresSealedPreparation?: true | undefined;
+  /** Holds earlier in-flight plans that cannot retain paged continuation work. */
+  readonly requiresPagedPlan?: true | undefined;
   plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]>;
   /** Applies pinned-policy compatibility to previously saved work. */
   reconcilePlan?(
@@ -359,6 +396,11 @@ export interface ExtractionProtocol {
     indexed: IndexedRevision,
     scope: ExtractionScope,
   ): Promise<PreparationCheckpoint | undefined>;
+  /** Seals a narrower assignment using only source authorized for the unfinished attempt. */
+  continueInvestigation?(
+    attempt: TaskAttempt,
+    paths: readonly string[],
+  ): Promise<readonly InvestigationFollowUp[]>;
   acceptSelection(input: CheckExtractionCandidate, signal: AbortSignal): Promise<boolean>;
   check(input: CheckExtractionCandidate, signal: AbortSignal): Promise<ExtractionAdmissionResult>;
   compose(

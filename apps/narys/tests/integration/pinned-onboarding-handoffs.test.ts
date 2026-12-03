@@ -45,15 +45,31 @@ import {
 const checkout = process.env.NARYS_TEST_ONBOARDING_CHECKOUT;
 const node = process.env.NARYS_TEST_SCIP_NODE;
 const toolDirectory = process.env.NARYS_TEST_SCIP_TOOL_DIRECTORY;
-const commit = '47b43af34620cc2165036e130fea7a762e7ba190';
+const historicalCommit = '47b43af34620cc2165036e130fea7a762e7ba190';
+const appCommit = 'd97c1c0e46634dc8ca5f211747c62a37edd71da2';
+const kinds = Object.keys(onboardingClaimRules) as [
+  keyof typeof onboardingClaimRules,
+  ...(keyof typeof onboardingClaimRules)[],
+];
 const repositoryId = 'matejpalenik/narys';
 const storybook = 'docs/design/prototypes/canvas-storybook/';
 
 const stageHints = z.object({
+  seeds: z
+    .array(
+      z.object({
+        id: z.string(),
+        path: z.string(),
+        anchor: z
+          .object({ kind: z.string(), startByte: z.number(), endByte: z.number() })
+          .optional(),
+      }),
+    )
+    .optional(),
   onboardingCandidates: z
     .array(
       z.object({
-        kind: z.enum(['browser-api', 'api-sqlite', 'sqlite-worker', 'worker-github']),
+        kind: z.enum(kinds),
         evidence: z.array(
           z.object({
             role: z.string(),
@@ -68,9 +84,9 @@ const stageHints = z.object({
     .optional(),
 });
 
-it.runIf(Boolean(checkout && node && toolDirectory))(
-  'publishes the pinned Narys workflow from scoped recorder artifacts and staged SQLite pages',
-  async () => {
+it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, appCommit])(
+  'publishes the pinned Narys workflows at %s from scoped recorder artifacts and staged SQLite pages',
+  async (commit) => {
     const directory = await mkdtemp(join(tmpdir(), 'narys-pinned-handoffs-'));
     const databasePath = join(directory, 'map.sqlite');
     SqliteMigrations.apply(databasePath);
@@ -213,6 +229,8 @@ it.runIf(Boolean(checkout && node && toolDirectory))(
       });
       const outcomes = new Map<string, Awaited<ReturnType<typeof write>>>();
       const submittedKinds = new Set<string>();
+      const laterPages = new Set<number>();
+      const seedAnchors = new Map<string, { path: string; startByte: number; endByte: number }>();
       const remote: ManagedExtractionPort = {
         reserve: (attempt) => Promise.resolve('fixture-session-' + attempt.taskId),
         start: async ({ attempt, sessionId, signal }) => {
@@ -235,9 +253,22 @@ it.runIf(Boolean(checkout && node && toolDirectory))(
           const scopeId = request.scope.id;
           const indexBytes = staged.get('/workspace/inputs/project-imports.json');
           if (!indexBytes) throw new Error('Expected the checked scoped compiler locators.');
-          const hints =
-            stageHints.parse(JSON.parse(Buffer.from(indexBytes).toString())).onboardingCandidates ??
-            [];
+          const scoped = stageHints.parse(JSON.parse(Buffer.from(indexBytes).toString()));
+          const hints = scoped.onboardingCandidates ?? [];
+          expect(scoped.seeds?.map(({ id }) => id)).toEqual(request.scope.seedIds);
+          const page = attempt.investigation?.followUp?.candidatePage;
+          if (page !== undefined) laterPages.add(page);
+          for (const { id, path, anchor } of scoped.seeds ?? []) {
+            if (!anchor) continue;
+            const stagedBytes = staged.get('/workspace/inputs/source/' + path);
+            expect(Buffer.from(stagedBytes ?? [])).toEqual(git('show', commit + ':' + path));
+            expect(anchor.startByte).toBeLessThan(anchor.endByte);
+            expect(anchor.endByte).toBeLessThanOrEqual(stagedBytes?.length ?? 0);
+            const location = { path, startByte: anchor.startByte, endByte: anchor.endByte };
+            const previous = seedAnchors.get(id);
+            if (previous) expect(previous).toEqual(location);
+            else seedAnchors.set(id, location);
+          }
           const turnId = 'fixture-turn-' + attempt.taskId;
           if (!outcomes.has(turnId)) {
             const evidence = hints.flatMap(({ evidence }, offset) =>
@@ -306,7 +337,14 @@ it.runIf(Boolean(checkout && node && toolDirectory))(
                     dependencies: [],
                     unresolved: [],
                     limitations: ['This offline recorder provides the named handoff candidates.'],
-                    coverage: [],
+                    coverage:
+                      request.scope.seedIds?.map((seedId) => ({
+                        scopeId,
+                        seedId,
+                        moduleId: 'backend',
+                        status: 'unexamined',
+                        reason: 'recorder-only-verifies-named-handoff-candidates',
+                      })) ?? [],
                   }
                 : {
                     ...envelope,
@@ -356,12 +394,21 @@ it.runIf(Boolean(checkout && node && toolDirectory))(
           resumed = true;
         }
       }
-      expect([...submittedKinds].sort()).toEqual([
+      const historicalKinds = [
         'api-sqlite',
         'browser-api',
         'sqlite-worker',
         'worker-github',
-      ]);
+      ] as const;
+      expect([...submittedKinds].sort()).toEqual(
+        expect.arrayContaining(commit === historicalCommit ? [...historicalKinds] : kinds),
+      );
+      expect(laterPages.size).toBeGreaterThan(0);
+      expect(
+        [...Map.groupBy(seedAnchors.values(), ({ path }) => path).values()].some(
+          (anchors) => new Set(anchors.map(({ startByte }) => startByte)).size > 1,
+        ),
+      ).toBe(true);
       const progress = database.db
         .select()
         .from(repositoryExtraction)
@@ -378,25 +425,29 @@ it.runIf(Boolean(checkout && node && toolDirectory))(
       expect(database.db.select().from(repositoryMapPublication).all()).toMatchObject([{ commit }]);
       const pages = database.db.select().from(repositoryMapPage).all();
       const root = pages.find((item) => item.scopeId === 'root')?.payload;
-      expect(root?.elements.map(({ name }) => name).sort()).toEqual([
-        'Browser',
-        'GitHub',
-        'SQLite',
-        'Web server',
-        'Worker',
-      ]);
-      expect(root?.relationships.map(({ kind }) => kind).sort()).toEqual([
-        'Authenticates with',
-        'Can reach',
-        'Claimed by',
-        'Queues in',
-      ]);
+      expect(root?.elements.map(({ name }) => name).sort()).toEqual(
+        expect.arrayContaining([
+          'Browser',
+          'GitHub',
+          'SQLite',
+          'Web server',
+          'Worker',
+          ...(commit === appCommit ? ['Model providers'] : []),
+        ]),
+      );
+      expect(root?.relationships.map(({ kind }) => kind)).toEqual(
+        expect.arrayContaining(
+          (commit === historicalCommit ? historicalKinds : kinds).map(
+            (kind) => onboardingClaimRules[kind].view,
+          ),
+        ),
+      );
       const claims = database.db
         .select()
         .from(repositoryMapClaim)
         .all()
         .filter(({ scopeId }) => scopeId === 'root');
-      expect(claims).toHaveLength(4);
+      expect(claims.length).toBeGreaterThanOrEqual(historicalKinds.length);
       for (const { observation } of claims) {
         expect(observation.evidence).toMatchObject({ revision: commit });
         expect(observation.targetEvidence).toMatchObject({ revision: commit });

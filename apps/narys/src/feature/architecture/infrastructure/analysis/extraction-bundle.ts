@@ -16,6 +16,8 @@ import type {
   ExtractionArtifacts,
   ExtractionProtocol,
   ExtractionScope,
+  InvestigationFollowUp,
+  InvestigationSeed,
   PreparationCheckpoint,
   PreparationRead,
   TaskAttempt,
@@ -86,6 +88,7 @@ const manifestSchema = z.object({
       config: z.string().optional(),
       imports: z.array(compilerImport).optional(),
       onboardingPaths: z.array(z.string()).max(65).optional(),
+      postingPages: z.array(z.object({ path: z.string(), digest: digestSchema })).optional(),
     }),
   ),
 });
@@ -96,8 +99,23 @@ const candidateRange = z.strictObject({
   startByte: z.number().int().nonnegative(),
   endByte: z.number().int().positive(),
 });
+const postingPageSchema = z.strictObject({
+  commit: z.string(),
+  index: digestSchema,
+  path: z.string(),
+  postings: z
+    .array(
+      z.object({
+        symbol: z.string(),
+        kind: z.enum(['definition', 'reference']),
+        startByte: z.number().int().nonnegative(),
+        endByte: z.number().int().positive(),
+      }),
+    )
+    .max(128),
+});
 const architectureCandidate = z.strictObject({
-  kind: z.enum(['browser-api', 'api-sqlite', 'sqlite-worker', 'worker-github']),
+  kind: z.enum(Object.keys(onboardingClaimRules) as (keyof typeof onboardingClaimRules)[]),
   module: z.string(),
   predicate: z.string(),
   source: z.string(),
@@ -110,8 +128,20 @@ const scopedIndexSchema = z.strictObject({
   links: z.array(compilerImport),
   onboardingCandidates: z.array(architectureCandidate).max(16).optional(),
   seeds: z
-    .array(z.strictObject({ id: z.string(), path: z.string() }))
-    .max(72)
+    .array(
+      z.strictObject({
+        id: z.string(),
+        path: z.string(),
+        anchor: z
+          .strictObject({
+            kind: z.enum(['entry-point', 'binding']),
+            startByte: z.number().int().nonnegative(),
+            endByte: z.number().int().positive(),
+          })
+          .optional(),
+      }),
+    )
+    .max(investigationFileLimit + 19)
     .optional(),
   callCandidates: z
     .array(
@@ -321,7 +351,7 @@ export class ExtractionBundle {
         ? this.candidatePaths(entries, policy.ignores)
         : undefined;
     const scopes = await Promise.all(
-      data.scopes.map(async (item) => {
+      data.scopes.map(async (item): Promise<ExtractionScope> => {
         const root = item.config ? dirname(item.config) : this.projectRoot(item.project);
         if (!item.id.startsWith('typescript:') || (root !== '.' && !safePath(root))) {
           return this.scope(this.scopeId(item.id), item.project, root, item.status, item.reason);
@@ -354,6 +384,7 @@ export class ExtractionBundle {
           item.onboardingPaths ?? [],
           candidates,
         );
+        const related = await this.postingTargets(indexed, item, new Set(paths), signal);
         const plan = await this.deps.artifacts.write(
           Buffer.from(
             canonicalExtractionJson({
@@ -361,6 +392,7 @@ export class ExtractionBundle {
               index: indexed.index,
               scope: scope.id,
               paths,
+              related,
             }),
           ),
         );
@@ -373,6 +405,7 @@ export class ExtractionBundle {
             firstGap: reason,
             initialGap: reason,
             plan,
+            version: 2,
           },
         };
       }),
@@ -408,7 +441,50 @@ export class ExtractionBundle {
       );
   }
 
-  private async sealedPaths(indexed: IndexedRevision, scope: ExtractionScope) {
+  private async postingTargets(
+    indexed: IndexedRevision,
+    project: z.infer<typeof manifestSchema>['scopes'][number],
+    eligible: ReadonlySet<string>,
+    signal: AbortSignal,
+  ): Promise<Readonly<Record<string, readonly string[]>>> {
+    const definitions = new Map<string, Set<string>>();
+    const references = new Map<string, Set<string>>();
+    for (const { path, digest } of project.postingPages ?? []) {
+      signal.throwIfAborted();
+      if (!eligible.has(path)) continue;
+      const bytes = await this.deps.artifacts.read(digest as ArtifactDigest);
+      const page = postingPageSchema.parse(JSON.parse(bytes.toString()));
+      if (
+        extractionDigest(bytes) !== digest ||
+        page.commit !== indexed.run.source.commit ||
+        page.index !== project.index ||
+        page.path !== path
+      )
+        throw new Error('SCIP posting page belongs to another pinned index.');
+      for (const { symbol, kind } of page.postings) {
+        const locations = kind === 'definition' ? definitions : references;
+        const paths = locations.get(symbol) ?? new Set<string>();
+        paths.add(path);
+        locations.set(symbol, paths);
+      }
+    }
+    const related = new Map<string, Set<string>>();
+    for (const [symbol, callers] of references) {
+      const targets = definitions.get(symbol);
+      if (targets?.size !== 1) continue;
+      const [target] = targets;
+      if (!target) continue;
+      for (const caller of callers) {
+        if (caller === target) continue;
+        const paths = related.get(caller) ?? new Set<string>();
+        paths.add(target);
+        related.set(caller, paths);
+      }
+    }
+    return Object.fromEntries([...related].map(([path, targets]) => [path, [...targets].sort()]));
+  }
+
+  private async sealedProject(indexed: IndexedRevision, scope: ExtractionScope) {
     const digest = scope.investigationProgress?.plan;
     if (!digest) return undefined;
     const bytes = await this.deps.artifacts.read(digest);
@@ -420,6 +496,7 @@ export class ExtractionBundle {
         index: digestSchema,
         scope: z.string(),
         paths: z.array(z.string()),
+        related: z.record(z.string(), z.array(z.string())).optional(),
       })
       .parse(JSON.parse(bytes.toString()));
     if (
@@ -429,7 +506,7 @@ export class ExtractionBundle {
       plan.paths.some((path) => !safePath(path))
     )
       throw new Error('Project preparation plan belongs to another assignment.');
-    return plan.paths;
+    return plan;
   }
 
   private preparation(
@@ -456,6 +533,68 @@ export class ExtractionBundle {
     };
   }
 
+  /** Narrows the next turn to unfinished seeds of the original authorized request. */
+  async continueInvestigation(
+    attempt: TaskAttempt,
+    paths: readonly string[],
+  ): Promise<readonly InvestigationFollowUp[]> {
+    const assignment = attempt.investigation;
+    if (!assignment || assignment.followUp?.kind === 'continuation') return [];
+    const request = await this.request(attempt);
+    const owned = Map.groupBy(this.coverageSeeds(assignment) ?? [], ({ path }) => path);
+    const locator = request.indexes.find(({ path }) => path === scopedIndexPath);
+    const scoped = locator
+      ? scopedIndexSchema.parse(
+          JSON.parse(
+            Buffer.from(
+              await this.deps.artifacts.read(locator.digest as ArtifactDigest),
+            ).toString(),
+          ),
+        )
+      : undefined;
+    const allowed = new Set(request.scope.allowedPaths);
+    const nearby = Map.groupBy(scoped?.links ?? [], ({ from }) => from);
+    const common = [...allowed].filter(
+      (path) =>
+        /(?:^|\/)(?:package|tsconfig)\.json$/.test(path) ||
+        /(?:^|\/)routes?\.ts$/.test(path) ||
+        isNextRoutingFile(request.scope.root, path),
+    );
+    return [...new Set(paths)]
+      .filter((seed) => owned.has(seed) && allowed.has(seed))
+      .map((seed) => {
+        const context = new Set([seed, ...common]);
+        const page = assignment.followUp?.candidatePage;
+        if (page !== undefined) {
+          for (const path of allowed) context.add(path);
+        } else {
+          for (const file of context) {
+            for (const { to } of nearby.get(file) ?? []) if (allowed.has(to)) context.add(to);
+          }
+          for (const hint of scoped?.onboardingCandidates ?? []) {
+            if (!hint.evidence.some(({ path }) => path === seed)) continue;
+            for (const { path } of hint.evidence) if (allowed.has(path)) context.add(path);
+          }
+        }
+        const files = [...allowed].filter((path) => context.has(path));
+        return {
+          kind: 'continuation',
+          key: extractionDigest(
+            canonicalExtractionJson([
+              assignment.projectScopeId,
+              assignment.followUp?.key,
+              seed,
+              files,
+            ]),
+          ),
+          seed,
+          paths: files,
+          seeds: owned.get(seed) ?? [],
+          ...(page !== undefined && { candidatePage: page }),
+        };
+      });
+  }
+
   /** Locates an expired preparation using its saved read or next sealed seed. */
   async expirePreparation(
     indexed: IndexedRevision,
@@ -463,7 +602,7 @@ export class ExtractionBundle {
   ): Promise<PreparationCheckpoint | undefined> {
     const progress = scope.investigationProgress;
     if (!progress) return undefined;
-    const paths = await this.sealedPaths(indexed, scope);
+    const paths = (await this.sealedProject(indexed, scope))?.paths;
     if (!paths) return undefined;
     if (progress.preparation) return progress.preparation;
     const followUp = progress.followUps?.[0];
@@ -662,7 +801,8 @@ export class ExtractionBundle {
     const pendingBindings = progress?.followUps ?? [];
     const [followUp] = pendingBindings;
     const ordered = local.filter((path) => path !== project.config && path !== packagePath);
-    const sealed = await this.sealedPaths(indexed, scope);
+    const sealedProject = await this.sealedProject(indexed, scope);
+    const sealed = sealedProject?.paths;
     if (sealed && canonicalExtractionJson(sealed) !== canonicalExtractionJson(ordered))
       throw new Error('Source order changed after sealing the project preparation plan.');
     const prepareRead = (read: PreparationRead) => {
@@ -684,14 +824,17 @@ export class ExtractionBundle {
             paths: ordered,
             context: [...bindingContext, ...(progress.ordinal === 0 ? preferred : [])],
             bindingContext,
+            ...(sealedProject?.related && { nearby: sealedProject.related }),
             dependencies: new Map(
-              [...importsByPath].map(([path, imports]) => [
+              ordered.map((path) => [
                 path,
-                imports.filter(({ to }) => candidates.has(to)).map(({ to }) => to),
+                (importsByPath.get(path)?.map(({ to }) => to) ?? []).filter((target) =>
+                  candidates.has(target),
+                ),
               ]),
             ),
             read: (path, read) =>
-              read && !prepareRead(read)
+              !candidates.has(path) || (read && !prepareRead(read))
                 ? Promise.resolve(undefined)
                 : this.deps.source.readFile({
                     run: indexed.run,
@@ -725,7 +868,7 @@ export class ExtractionBundle {
                 read.kind === 'primary' ? [read.path] : [],
               ),
             );
-    const investigation =
+    let investigation =
       prepared && progress
         ? {
             projectScopeId: scope.id,
@@ -790,10 +933,6 @@ export class ExtractionBundle {
       }
     }
     const allowedPaths = [...allowed];
-    const seeds = this.investigationSeeds(investigation)?.map((path) => ({
-      id: `seed-${extractionDigest(path).slice(0, 24)}`,
-      path,
-    }));
     const scopedLinks = links.filter(({ to }) => allowed.has(to));
     const selected =
       selection &&
@@ -817,39 +956,102 @@ export class ExtractionBundle {
       ]),
     );
     const checker =
-      backendSelected || preferred.length > 0 || followUp
+      project.postingPages?.length || backendSelected || preferred.length > 0 || followUp
         ? new OntologyEvidenceChecker(sourceContents, scopedLinks)
         : undefined;
-    const callCandidates = backendSelected ? checker?.callCandidates(callSources) : undefined;
-    const onboardingCandidates =
-      preferred.length > 0 || followUp
-        ? checker
-            ?.onboardingHandoffs(scope.root, sourceContents)
-            .flatMap((proof) => {
-              const { module, predicate } = onboardingClaimRules[proof.kind];
-              if (
-                selected &&
-                !selected.decisions.some(
-                  (entry) => entry.module.id === module && entry.status === 'selected',
-                )
-              )
-                return [];
-              return [
-                {
-                  kind: proof.kind,
-                  module,
-                  predicate,
-                  source: proof.source.label,
-                  target: proof.target.label,
-                  evidence: proof.evidence.map((span) => ({
-                    ...span,
-                    fileSha256: extractionDigest(sourceContents.get(span.path) ?? ''),
-                  })),
-                },
-              ];
-            })
-            .slice(0, 16)
-        : undefined;
+    const page = followUp?.candidatePage ?? 0;
+    const callPage = project.postingPages?.length
+      ? checker?.callCandidates(callSources, { offset: page * 3, limit: 4 })
+      : undefined;
+    const callCandidates = backendSelected
+      ? (callPage?.slice(0, 3) ?? checker?.callCandidates(callSources))
+      : undefined;
+    const handoffPage = checker
+      ?.onboardingHandoffs(scope.root, sourceContents)
+      .slice(page * 16, (page + 1) * 16 + 1);
+    const onboardingCandidates = handoffPage?.slice(0, 16).flatMap((proof) => {
+      const { module, predicate } = onboardingClaimRules[proof.kind];
+      if (
+        selected &&
+        !selected.decisions.some(
+          (entry) => entry.module.id === module && entry.status === 'selected',
+        )
+      )
+        return [];
+      return [
+        {
+          kind: proof.kind,
+          module,
+          predicate,
+          source: proof.source.label,
+          target: proof.target.label,
+          evidence: proof.evidence.map((span) => ({
+            ...span,
+            fileSha256: extractionDigest(sourceContents.get(span.path) ?? ''),
+          })),
+        },
+      ];
+    });
+    if (
+      investigation &&
+      !prior &&
+      followUp?.kind !== 'continuation' &&
+      project.postingPages?.length &&
+      ((callPage?.length ?? 0) > 3 || (handoffPage?.length ?? 0) > 16)
+    ) {
+      const seed = followUp?.seed ?? investigation.ownedPaths[0];
+      if (seed) {
+        investigation = {
+          ...investigation,
+          exhausted: false,
+          followUps: [
+            ...(investigation.followUps ?? []),
+            {
+              kind: 'candidates',
+              key: extractionDigest(
+                canonicalExtractionJson([scope.id, seed, allowedPaths, page + 1]),
+              ),
+              seed,
+              paths: allowedPaths,
+              candidatePage: page + 1,
+            },
+          ],
+        };
+      }
+    }
+    if (investigation && !prior) {
+      const seeds: InvestigationSeed[] = followUp?.seeds
+        ? [...followUp.seeds]
+        : (this.coverageSeeds(investigation) ?? []);
+      if (project.postingPages?.length && followUp?.kind !== 'continuation') {
+        const append = (
+          { path, startByte, endByte }: { path: string; startByte: number; endByte: number },
+          kind: 'entry-point' | 'binding',
+        ) => {
+          if (!allowed.has(path) || !scoped.has(path)) return;
+          const id =
+            kind +
+            '-' +
+            extractionDigest(
+              canonicalExtractionJson([
+                indexed.run.source.commit,
+                scope.id,
+                path,
+                kind,
+                startByte,
+                endByte,
+              ]),
+            ).slice(0, 24);
+          if (!seeds.some((seed) => seed.id === id))
+            seeds.push({ id, path, anchor: { kind, startByte, endByte } });
+        };
+        for (const { invocation } of callPage?.slice(0, 3) ?? []) append(invocation, 'binding');
+        for (const proof of handoffPage?.slice(0, 16) ?? [])
+          append(proof.source.anchor, 'entry-point');
+      }
+      investigation = { ...investigation, seeds };
+    }
+    const seeds = this.coverageSeeds(investigation);
     const paths = new Set(allowedPaths.map(GitTreePath.fromText.bind(GitTreePath)));
     const scopedInventory = await this.deps.artifacts.write(
       Buffer.from(
@@ -1002,6 +1204,17 @@ export class ExtractionBundle {
   private investigationSeeds(investigation: TaskAttempt['investigation']) {
     if (!investigation?.followUp) return investigation?.ownedPaths;
     return investigation.gaps.length === 0 ? [investigation.followUp.seed] : [];
+  }
+
+  private coverageSeeds(
+    investigation: TaskAttempt['investigation'],
+  ): InvestigationSeed[] | undefined {
+    return investigation?.seeds
+      ? [...investigation.seeds]
+      : this.investigationSeeds(investigation)?.map((path) => ({
+          id: `seed-${extractionDigest(path).slice(0, 24)}`,
+          path,
+        }));
   }
 
   private investigationId(
@@ -1183,8 +1396,8 @@ export class ExtractionBundle {
         attempt.investigation.ordinal,
         attempt.investigation.followUp?.key,
       ) !== attempt.scopeId ||
-        this.investigationSeeds(attempt.investigation)?.some(
-          (path) => !request.scope.allowedPaths.includes(path),
+        this.coverageSeeds(attempt.investigation)?.some(
+          ({ path }) => !request.scope.allowedPaths.includes(path),
         ) ||
         (attempt.investigation.followUp !== undefined &&
           (attempt.investigation.ownedPaths.length !== 0 ||
@@ -1192,11 +1405,7 @@ export class ExtractionBundle {
             canonicalExtractionJson(attempt.investigation.followUp.paths.toSorted()) !==
               canonicalExtractionJson(request.scope.allowedPaths.toSorted()))) ||
         canonicalExtractionJson(request.scope.seedIds) !==
-          canonicalExtractionJson(
-            this.investigationSeeds(attempt.investigation)?.map(
-              (path) => `seed-${extractionDigest(path).slice(0, 24)}`,
-            ),
-          ))
+          canonicalExtractionJson(this.coverageSeeds(attempt.investigation)?.map(({ id }) => id)))
     )
       return false;
     if (attempt.investigation) {
@@ -1281,8 +1490,13 @@ export class ExtractionBundle {
         canonicalExtractionJson(scoped.seeds?.map(({ id }) => id)) !==
           canonicalExtractionJson(request.scope.seedIds)) ||
       scoped.seeds?.some(
-        ({ id, path }) =>
-          !allowed.has(path) || id !== `seed-${extractionDigest(path).slice(0, 24)}`,
+        ({ id, path, anchor }) =>
+          !allowed.has(path) ||
+          (anchor
+            ? !id.startsWith(anchor.kind + '-') ||
+              !/^[a-f0-9]{24}$/.test(id.slice(anchor.kind.length + 1)) ||
+              anchor.startByte >= anchor.endByte
+            : id !== `seed-${extractionDigest(path).slice(0, 24)}`),
       ) ||
       scoped.callCandidates?.some(({ invocation, reference, declaration }) =>
         [invocation, reference, declaration].some(({ path }) => !allowed.has(path)),

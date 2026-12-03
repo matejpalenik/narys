@@ -5,6 +5,7 @@ import type {
   CrossProjectEvidence,
   ExtractionArtifacts,
   ExtractionPathCoverage,
+  InvestigationDisposition,
 } from '../../application/extraction-ports';
 import { AnalysisPhase, AnalysisScopeStatus } from '../../domain/repository-analysis';
 import type { ArtifactDigest } from '../../application/repository-analysis';
@@ -74,6 +75,7 @@ const selection = envelope.extend({
     }),
   ),
   evidence: z.array(span),
+  gaps: z.array(z.object({ scopeId: z.string(), detail: z.string() })),
 });
 const fragment = envelope.extend({
   scopeId: z.string(),
@@ -153,7 +155,8 @@ export class ExtractionVerifier {
       !this.matches(result, request, input) ||
       result.scopes.length !== 1 ||
       result.scopes[0]?.id !== request.scope.id ||
-      result.scopes[0]?.root !== request.scope.root
+      result.scopes[0]?.root !== request.scope.root ||
+      result.gaps.some(({ scopeId }) => scopeId !== request.scope.id)
     )
       return false;
     const evidence = await this.spans(input, request, result.evidence, signal);
@@ -202,6 +205,8 @@ export class ExtractionVerifier {
         readonly pathCoverage?: readonly ExtractionPathCoverage[];
         readonly crossProjectEvidence?: readonly CrossProjectEvidence[];
         readonly resolvedBindings?: readonly ResolvedBinding[];
+        readonly continuationPaths?: readonly string[];
+        readonly dispositions?: readonly InvestigationDisposition[];
       }
     | undefined
   > {
@@ -357,7 +362,7 @@ export class ExtractionVerifier {
       };
       let routingComplete: boolean | undefined;
       for (const handoff of proof.onboardingHandoffs(request.scope.root, projectSource)) {
-        if (handoff.kind === 'browser-api') {
+        if (handoff.kind === 'browser-api' || handoff.kind === 'sign-in-provider') {
           routingComplete ??= await this.bundle.hasCompleteRoutingContext(
             input.attempt,
             request,
@@ -726,6 +731,8 @@ export class ExtractionVerifier {
       }
     }
     const pathCoverage: ExtractionPathCoverage[] = [...pendingBindings];
+    const continuationPaths = new Set<string>();
+    const dispositions: InvestigationDisposition[] = [];
     if (paths) {
       const gapByPath = new Map<string, Set<string>>();
       const recordGap = (links: readonly z.infer<typeof link>[], reason: string) => {
@@ -741,9 +748,23 @@ export class ExtractionVerifier {
         recordGap(issue.evidenceLinks, issue.detail ?? issue.reason ?? 'incomplete-source-proof');
       for (const claim of result.claims)
         if (!supported.has(claim.id)) recordGap(claim.evidenceLinks, 'incomplete-source-proof');
-      for (const path of paths) {
-        const seedId = `seed-${extractionDigest(path).slice(0, 24)}`;
+      const seeds =
+        assignment?.seeds ??
+        paths.map((path) => ({
+          path,
+          id: `seed-${extractionDigest(path).slice(0, 24)}`,
+        }));
+      for (const { path, id: seedId } of seeds) {
         const rows = result.coverage.filter((row) => row.seedId === seedId);
+        const unfinished = rows.find(
+          ({ status, reason }) =>
+            (status === 'partial' || status === 'unexamined') &&
+            (reason === 'tool-budget' || reason === 'output-budget'),
+        );
+        const pending =
+          assignment?.followUp?.kind !== 'continuation' &&
+          (rows.length === 0 || unfinished !== undefined);
+        if (pending) continuationPaths.add(path);
         const omitted = new Set(
           rows
             .filter((row) => row.status === 'unexamined' || row.status === 'blocked')
@@ -761,6 +782,16 @@ export class ExtractionVerifier {
           ...(gapByPath.get(path) ?? []),
           ...rows.filter((row) => row.status === 'partial').map(({ reason }) => reason),
         ]);
+        if (pending)
+          dispositions.push({
+            seedId,
+            kind: 'pending',
+            reason: unfinished?.reason ?? 'scope-unexamined',
+          });
+        else {
+          const reason = [...omitted, ...unresolved][0];
+          dispositions.push(reason ? { seedId, kind: 'gap', reason } : { seedId, kind: 'checked' });
+        }
         for (const reason of unresolved)
           pathCoverage.push({
             path,
@@ -814,6 +845,8 @@ export class ExtractionVerifier {
       ...(paths && { pathCoverage }),
       ...(crossProjectEvidence.length && { crossProjectEvidence }),
       ...(resolvedBindings.size && { resolvedBindings: [...resolvedBindings.values()] }),
+      ...(continuationPaths.size > 0 && { continuationPaths: [...continuationPaths] }),
+      ...(paths && { dispositions }),
     };
   }
 

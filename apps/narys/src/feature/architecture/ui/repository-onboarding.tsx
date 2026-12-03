@@ -262,7 +262,7 @@ export function RepositoryOnboarding({
                     <summary>Index coverage</summary>
                     <ul>
                       {analysis.coverage.map(({ project, status, reason }) => (
-                        <li key={`${project}:${status}`}>
+                        <li key={`${project}:${status}:${reason ?? ''}`}>
                           <strong>{project === '.' ? 'Repository root' : project}</strong>
                           <span>{coverageLabel(status, reason)}</span>
                         </li>
@@ -309,6 +309,8 @@ function coverageLabel(status: string, reason: string | null): string {
       return 'Unsupported language';
     case 'outside-typescript-project':
       return 'Outside TypeScript project';
+    case 'excluded-by-narysignore':
+      return 'Excluded by .narysignore';
     case 'index-unavailable':
       return status === 'unexamined' ? 'Not examined · indexer unavailable' : 'Index unavailable';
     default:

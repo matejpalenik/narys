@@ -5,6 +5,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { LocalExtractionArtifacts } from './local-extraction-artifacts';
+import { readRepositoryIgnore } from './repository-ignore';
 import type {
   AnalysisRunReference,
   ArtifactDigest,
@@ -211,7 +212,12 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
     signal: AbortSignal,
     inventoryDigest: ArtifactDigest,
   ): Promise<RepositoryIndexResult> {
-    const sourceEntries: SourceEntry[] = inventory
+    const ignores = await readRepositoryIgnore(inventory, this.options.readFile, {
+      run,
+      inventory: inventoryDigest,
+      signal,
+    });
+    const trackedSources: SourceEntry[] = inventory
       .filter((entry) => regular.has(entry.mode))
       .map((tracked) => {
         const path = GitTreePath.toText(tracked.path);
@@ -225,6 +231,17 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         ({ path }) =>
           !path.split('/').some((part) => ['.git', 'node_modules'].includes(part.toLowerCase())),
       );
+    const declaredRoots = new Set(
+      trackedSources.flatMap(({ path }) =>
+        projectConfig.test(path) || basename(path) === 'package.json' ? [dirname(path)] : [],
+      ),
+    );
+    const excludedScopes = new Set<string>();
+    const sourceEntries = trackedSources.filter(({ path }) => {
+      if (!ignores(path)) return true;
+      excludedScopes.add(owningScope(path, declaredRoots));
+      return false;
+    });
     const packageRoots = new Set(
       sourceEntries
         .filter(({ path }) => basename(path) === 'package.json')
@@ -245,6 +262,13 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
       reason: 'unsupported-language',
       index: null,
     }));
+    for (const project of excludedScopes)
+      coverage.push({
+        project,
+        status: AnalysisScopeStatus.Unexamined,
+        reason: 'excluded-by-narysignore',
+        index: null,
+      });
     const results = await this.indexProjects(
       run,
       inventoryDigest,
@@ -303,34 +327,35 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
       });
     }
     coverage.sort((left, right) => left.project.localeCompare(right.project));
-    const index = coverage.some((outcome) => outcome.index !== null)
-      ? await new LocalExtractionArtifacts(this.options.artifacts).write(
-          Buffer.from(
-            JSON.stringify({
-              version: 2,
-              run,
-              inventory: inventoryDigest,
-              scopes: coverage.map((outcome) => {
-                const project = results.find(
-                  (result) =>
-                    outcome.index !== null &&
-                    result.project.label === outcome.project &&
-                    result.coverage?.index === outcome.index,
-                );
-                return {
-                  id: projectIndexScopeId(outcome),
-                  ...outcome,
-                  ...(project?.rootPaths && {
-                    config: project.project.config,
-                    sourcePaths: project.rootPaths,
-                    imports: project.imports,
-                  }),
-                };
+    const index =
+      excludedScopes.size > 0 || coverage.some((outcome) => outcome.index !== null)
+        ? await new LocalExtractionArtifacts(this.options.artifacts).write(
+            Buffer.from(
+              JSON.stringify({
+                version: 2,
+                run,
+                inventory: inventoryDigest,
+                scopes: coverage.map((outcome) => {
+                  const project = results.find(
+                    (result) =>
+                      outcome.index !== null &&
+                      result.project.label === outcome.project &&
+                      result.coverage?.index === outcome.index,
+                  );
+                  return {
+                    id: projectIndexScopeId(outcome),
+                    ...outcome,
+                    ...(project?.rootPaths && {
+                      config: project.project.config,
+                      sourcePaths: project.rootPaths,
+                      imports: project.imports,
+                    }),
+                  };
+                }),
               }),
-            }),
-          ),
-        )
-      : null;
+            ),
+          )
+        : null;
     return { coverage, index };
   }
 

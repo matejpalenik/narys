@@ -114,7 +114,7 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await expect(
     page.getByRole('status').filter({
       hasText: new RegExp(
-        `TypeScript indexing complete at ${FLASK_JSON_REVISION.slice(0, 7)}. 2 coverage gaps.`,
+        `TypeScript indexing complete at ${FLASK_JSON_REVISION.slice(0, 7)}. 3 coverage gaps.`,
       ),
     }),
   ).toHaveCount(1);
@@ -128,7 +128,13 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await page.getByText('Index coverage').click();
   await expect(page.getByText('Missing build context')).toBeVisible();
   await expect(page.getByText('Outside TypeScript project')).toBeVisible();
+  await expect(page.getByText('Excluded by .narysignore')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('pinned-files.png') });
+  await search.fill('preview.ts');
+  await expect(page.getByRole('link', { name: 'preview.ts' })).toHaveAttribute(
+    'href',
+    `https://github.com/pallets/flask/blob/${FLASK_JSON_REVISION}/storybook/preview.ts`,
+  );
   await search.fill('legacy-\\xFF.txt');
   await expect(page.getByRole('link', { name: 'legacy-\\xFF.txt', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'legacy-%FF.txt', exact: true })).toHaveCount(0);

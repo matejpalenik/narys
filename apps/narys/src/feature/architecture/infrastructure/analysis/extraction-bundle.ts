@@ -15,6 +15,7 @@ import type {
   IndexedRevision,
   PinnedSourceCodeRepositorySource,
 } from '../../application/repository-analysis';
+import { readRepositoryIgnore } from './repository-ignore';
 
 const digestSchema = z.string().regex(/^[a-f0-9]{64}$/);
 const moduleSchema = z.object({
@@ -58,6 +59,10 @@ export type ScopedCompilerImport = z.infer<typeof compilerImport>;
 const scopeLimit = 64;
 const fileLimit = 72;
 const bytesLimit = 400_000;
+const stagedSourceSchema = z.object({
+  request: digestSchema,
+  files: z.record(z.string(), z.string()),
+});
 
 /** SHA-256 for exact transport bytes. */
 export function extractionDigest(bytes: Uint8Array | string): ArtifactDigest {
@@ -291,6 +296,15 @@ export class ExtractionBundle {
     signal: AbortSignal,
   ): Promise<TaskAttempt> {
     const entries = await this.deps.source.readInventory(indexed.run, indexed.inventory, signal);
+    const ignores = await readRepositoryIgnore(
+      entries,
+      this.deps.source.readFile.bind(this.deps.source),
+      {
+        run: indexed.run,
+        inventory: indexed.inventory,
+        signal,
+      },
+    );
     const data = indexed.index ? await this.manifest(indexed, indexed.index) : undefined;
     const projects =
       data?.version === 2
@@ -305,6 +319,7 @@ export class ExtractionBundle {
       !project?.sourcePaths ||
       !project.config ||
       !project.imports ||
+      ignores(project.config) ||
       dirname(project.config) !== scope.root
     )
       throw new Error('Assigned compiler project membership is unavailable.');
@@ -314,6 +329,7 @@ export class ExtractionBundle {
         return path &&
           (entry.mode === '100644' || entry.mode === '100755') &&
           safePath(path) &&
+          !ignores(path) &&
           (this.isSource(path) || path === project.config || /(?:^|\/)package\.json$/.test(path)) &&
           !/(?:^|\/)(?:node_modules|vendor|dist|\.git|\.agents|\.github|__tests__|fixtures)(?:\/|$)|(?:\.test|\.spec)\./i.test(
             path,
@@ -334,6 +350,7 @@ export class ExtractionBundle {
     const dependencies: string[] = [];
     const links: z.infer<typeof scopedIndexSchema>['links'] = [];
     const allowed = new Set<string>();
+    const sourceFiles = new Map<string, string>();
     let total = 0;
     let position = 0;
     const importsByPath = new Map<string, ScopedCompilerImport[]>();
@@ -354,6 +371,7 @@ export class ExtractionBundle {
       });
       if (!file || file.length + total > bytesLimit || file.includes(0)) continue;
       allowed.add(path);
+      sourceFiles.set(path, Buffer.from(file).toString('base64'));
       total += file.length;
       for (const link of importsByPath.get(path) ?? []) {
         if (!candidates.has(link.to)) continue;
@@ -423,16 +441,28 @@ export class ExtractionBundle {
     const request = { ...input, requestDigest: extractionDigest(canonicalExtractionJson(input)) };
     if (!this.valid('task-request', request))
       throw new Error('Invalid managed extraction request.');
+    const requestArtifact = await this.deps.artifacts.write(
+      Buffer.from(canonicalExtractionJson(request)),
+    );
+    const sourceBundle = await this.deps.artifacts.write(
+      Buffer.from(
+        canonicalExtractionJson({
+          request: requestArtifact,
+          files: Object.fromEntries(sourceFiles),
+        }),
+      ),
+    );
     return {
       run: indexed.run,
       scopeId: scope.id,
       taskId,
       attemptId,
       mode,
-      request: await this.deps.artifacts.write(Buffer.from(canonicalExtractionJson(request))),
+      request: requestArtifact,
       submissionKey: randomUUID(),
       selection,
       compilerAssignmentVersion: 2,
+      sourceBundle,
       sourceComplete:
         allowed.size === scoped.size && links.length === scopedLinks.length && indexes.length > 0,
     };
@@ -479,10 +509,33 @@ export class ExtractionBundle {
     if (attempt.compilerAssignmentVersion !== 2)
       throw new Error('Stored attempt does not have a checked compiler assignment.');
     const request = await this.request(attempt);
-    const inventory = request.source.snapshotDigest as ArtifactDigest;
-    await this.deps.source.readInventory(attempt.run, inventory, signal);
-    const result = new Map(this.trusted);
     await this.compilerImports(request);
+    const staged =
+      attempt.sourceBundle === undefined
+        ? undefined
+        : stagedSourceSchema.parse(
+            JSON.parse(
+              new TextDecoder().decode(await this.deps.artifacts.read(attempt.sourceBundle)),
+            ),
+          );
+    if (staged && staged.request !== attempt.request)
+      throw new Error('Pinned source bundle does not describe the requested attempt.');
+    if (!staged) {
+      const inventory = request.source.snapshotDigest as ArtifactDigest;
+      const entries = await this.deps.source.readInventory(attempt.run, inventory, signal);
+      const ignores = await readRepositoryIgnore(
+        entries,
+        this.deps.source.readFile.bind(this.deps.source),
+        {
+          run: attempt.run,
+          inventory,
+          signal,
+        },
+      );
+      if (request.scope.allowedPaths.some(ignores))
+        throw new Error('Stored request includes excluded source.');
+    }
+    const result = new Map(this.trusted);
     for (const index of request.indexes)
       result.set(
         `/workspace/${index.path}`,
@@ -511,7 +564,12 @@ export class ExtractionBundle {
     let total = 0;
     for (const path of request.scope.allowedPaths) {
       if (!safePath(path)) throw new Error('Unsafe extraction source path.');
-      const bytes = await this.source(request, attempt, path, signal);
+      const encoded = staged && Object.hasOwn(staged.files, path) ? staged.files[path] : undefined;
+      const bytes = staged
+        ? encoded === undefined
+          ? undefined
+          : Buffer.from(encoded, 'base64')
+        : await this.source(request, attempt, path, signal);
       if (bytes === undefined || bytes.includes(0)) throw new Error('Pinned source unavailable.');
       total += bytes.length;
       if (total > bytesLimit) throw new Error('Scoped bundle exceeds the byte limit.');

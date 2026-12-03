@@ -19,6 +19,8 @@ export interface TaskAttempt {
   readonly sourceComplete: boolean;
   /** Marks a request prepared from a manifest with exact compiler membership. */
   readonly compilerAssignmentVersion?: 2;
+  /** References the bounded, pinned source bytes prepared for staging. */
+  readonly sourceBundle?: ArtifactDigest;
 }
 
 /** Locates the one managed turn allowed to satisfy an attempt. */
@@ -26,6 +28,12 @@ export interface ManagedTurn {
   readonly sessionId: string;
   readonly turnId: string;
   readonly artifactPath: string;
+}
+
+/** Records successful uploads to the environment assigned to the current attempt. */
+export interface ManagedStagingCheckpoint {
+  readonly environmentId: string;
+  readonly uploadedPaths: readonly string[];
 }
 
 /** Separates waiting, completed artifacts and terminal service outcomes. */
@@ -48,11 +56,13 @@ export class ManagedServiceUnavailable extends Error {
 export interface ManagedExtractionPort {
   /** Finds or creates an input-free session for this attempt's opaque metadata key. */
   reserve(attempt: TaskAttempt, signal: AbortSignal): Promise<string>;
-  /** Resumes or submits a single root turn with the persisted submission key. */
+  /** Advances bounded staging or submits a single root turn with the persisted submission key. */
   start(input: {
     readonly attempt: TaskAttempt;
     readonly sessionId: string;
     readonly signal: AbortSignal;
+    readonly staging?: ManagedStagingCheckpoint | null;
+    readonly rememberStaging?: (checkpoint: ManagedStagingCheckpoint) => void;
   }): Promise<ManagedTurn | undefined>;
   /** Observes the exact recorded root turn and retrieves its expected artifact. */
   observe(turn: ManagedTurn, signal: AbortSignal): Promise<ManagedOutcome>;
@@ -79,6 +89,7 @@ export interface ExtractionScope extends ExtractionCoverage {
   readonly recoveryAttempts?: number;
   readonly attempt: TaskAttempt | null;
   readonly sessionId: string | null;
+  readonly staging?: ManagedStagingCheckpoint | null;
   readonly turnId: string | null;
   readonly records: ArtifactDigest | null;
   readonly outcome?: { readonly artifact: ArtifactDigest; readonly turn: ManagedTurn };

@@ -50,7 +50,11 @@ const attempt: TaskAttempt = {
   sourceComplete: true,
 };
 
-function fixture(remote: ManagedExtractionPort, start: Partial<ExtractionScope> = {}) {
+function fixture(
+  remote: ManagedExtractionPort,
+  start: Partial<ExtractionScope> = {},
+  includePeer = false,
+) {
   let scopes: readonly ExtractionScope[] | null = [
     {
       id: 'scope',
@@ -68,6 +72,9 @@ function fixture(remote: ManagedExtractionPort, start: Partial<ExtractionScope> 
       ...start,
     },
   ];
+  const primary = scopes[0];
+  if (includePeer && primary)
+    scopes = [...scopes, { ...primary, id: 'peer', sessionId: 'peer-session' }];
   let due = 0;
   const publish = vi.fn<ExtractionStore['publish']>(() => true);
   const prepare = vi.fn<ExtractionProtocol['prepare']>(() =>
@@ -109,13 +116,46 @@ function fixture(remote: ManagedExtractionPort, start: Partial<ExtractionScope> 
   const signal = new AbortController().signal;
   return {
     tick: (now: number) => worker.runDueWork({ now, signal }),
-    scope: () => scopes?.[0],
+    scope: () => scopes?.find(({ id }) => id === 'scope'),
     publish,
     prepare,
   };
 }
 
 describe('hosted first-map recovery', () => {
+  it('saves confirmed staging progress when a scope stalls and advances another scope first', async () => {
+    const receipt = {
+      environmentId: 'env-primary',
+      uploadedPaths: ['/workspace/inputs/source/entry.ts'],
+    };
+    const start = vi
+      .fn<ManagedExtractionPort['start']>()
+      .mockImplementationOnce((input) => {
+        input.rememberStaging?.(receipt);
+        throw new Error('upload interrupted');
+      })
+      .mockResolvedValue(undefined);
+    const local = fixture(
+      {
+        reserve: () => Promise.resolve('session'),
+        start,
+        observe: () => Promise.resolve({ kind: 'waiting' }),
+      },
+      { turnId: null },
+      true,
+    );
+    await local.tick(10);
+    expect(local.scope()).toMatchObject({ staging: receipt, deadline: 900_000 });
+    await local.tick(11);
+    await local.tick(5_011);
+    expect(start.mock.calls.map(([input]) => input.sessionId)).toEqual([
+      'session',
+      'peer-session',
+      'session',
+    ]);
+    expect(start.mock.calls[2]?.[0]).toMatchObject({ staging: receipt });
+  });
+
   it('resumes the same attempt after a transient outage outlasts the active-turn deadline', async () => {
     const reserve = vi
       .fn<ManagedExtractionPort['reserve']>()

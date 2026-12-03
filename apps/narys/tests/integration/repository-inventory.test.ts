@@ -378,8 +378,8 @@ it('pins repository and branch before the browser closes and resumes into exact 
     db.insert(workspaceGrant).values(grant).run();
 
     const extraction = new SqliteExtractionStore(db);
-    const lease = extraction.lease(Date.now(), registryDigest, workspaceId);
-    if (!lease) throw new Error('Expected to lease the sealed initial revision.');
+    const initialLease = extraction.lease(Date.now(), registryDigest, workspaceId);
+    if (!initialLease) throw new Error('Expected to lease the sealed initial revision.');
     const scope = {
       id: 'checked-scope',
       label: 'Application',
@@ -394,6 +394,20 @@ it('pins repository and branch before the browser closes and resumes into exact 
       turnId: null,
       records: null,
     } satisfies ExtractionScope;
+    const staging = {
+      ...scope,
+      phase: AnalysisPhase.Selection,
+      status: AnalysisScopeStatus.Running,
+      sessionId: 'managed-session',
+      staging: {
+        environmentId: 'managed-environment',
+        uploadedPaths: ['/workspace/inputs/request.json'],
+      },
+    };
+    expect(extraction.save(initialLease, [staging], Date.now())).toBe(true);
+    const lease = new SqliteExtractionStore(db).lease(Date.now(), registryDigest, workspaceId);
+    if (!lease) throw new Error('Expected to resume the initial revision.');
+    expect(lease.scopes).toEqual([staging]);
     const gaps = [
       scope,
       {
@@ -720,6 +734,71 @@ const scipRun = {
   },
 };
 
+it('applies the pinned root ignore rules before index discovery and keeps the inventory complete', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'narys-ignore-'));
+  const paths = [
+    '.narysignore',
+    'docs/design/canvas-storybook/tsconfig.json',
+    'docs/design/canvas-storybook/story.ts',
+    'apps/web/main.ts',
+    'apps/web/generated.drop.ts',
+    'apps/web/keep.drop.ts',
+    'apps/web/CASE.DROP.ts',
+    'other/docs/design/canvas-storybook/item.py',
+    'other/tmp/nested/example.py',
+    '#literal.py',
+  ];
+  const inventory = Object.freeze(
+    paths.map((path) => ({ path, mode: '100644' as const, objectId: pinned })),
+  );
+  const readPinned = vi.fn(() =>
+    Promise.resolve(
+      Buffer.from(
+        '# root rule\n/docs/design/canvas-storybook/\n*.drop.ts\n!keep.drop.ts\n**/tmp/**\n\\#literal.py\n',
+      ),
+    ),
+  );
+  try {
+    const signal = new AbortController().signal;
+    const result = await new ScipRepositoryIndex({
+      artifacts: directory,
+      readFile: readPinned,
+    }).index(scipRun, inventory, signal, inventoryDigest);
+    expect(readPinned).toHaveBeenCalledExactlyOnceWith({
+      run: scipRun,
+      inventory: inventoryDigest,
+      path: { kind: 'text', value: '.narysignore' },
+      signal,
+    });
+    expect(result.coverage).toEqual(
+      expect.arrayContaining([
+        {
+          project: 'docs/design/canvas-storybook',
+          status: AnalysisScopeStatus.Unexamined,
+          reason: 'excluded-by-narysignore',
+          index: null,
+        },
+        {
+          project: 'other',
+          status: AnalysisScopeStatus.Unsupported,
+          reason: 'unsupported-language',
+          index: null,
+        },
+      ]),
+    );
+    expect(
+      result.coverage.filter(({ project }) => project === 'docs/design/canvas-storybook'),
+    ).toHaveLength(1);
+    expect(result.coverage.filter(({ reason }) => reason === 'unsupported-language')).toHaveLength(
+      1,
+    );
+    expect(result.index).toBeTruthy();
+    expect(inventory.map(({ path }) => path)).toEqual(paths);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 it.runIf(
   process.platform === 'darwin' &&
     Boolean(process.env.NARYS_TEST_SCIP_NODE && process.env.NARYS_TEST_SCIP_TOOL_DIRECTORY),
@@ -729,8 +808,13 @@ it.runIf(
     const directory = mkdtempSync(join(tmpdir(), 'narys-index-artifact-'));
     const config = JSON.stringify({ compilerOptions: { noEmit: true }, include: ['*.ts'] });
     const files = new Map([
+      ['.narysignore', '/storybook/\n*.generated.ts\n!keep.generated.ts\n'],
+      ['storybook/tsconfig.json', config],
+      ['storybook/main.ts', 'export const story = true;'],
       ['shared/tsconfig.json', config],
       ['shared/model.ts', 'export function shared(): string { return "pinned"; }'],
+      ['shared/omit.generated.ts', 'export const omit = true;'],
+      ['shared/keep.generated.ts', 'export const keep = true;'],
       ['web/tsconfig.json', config],
       ['web/main.ts', 'import { shared } from "../shared/model"; export const result = shared();'],
       ['missing/tsconfig.json', config],
@@ -857,6 +941,8 @@ it.runIf(
           ['missing', AnalysisScopeStatus.Unresolved, 'missing-build-context'],
           ['side-effect', AnalysisScopeStatus.Unresolved, 'missing-build-context'],
           ['shared', AnalysisScopeStatus.Checked, null],
+          ['shared', AnalysisScopeStatus.Unexamined, 'excluded-by-narysignore'],
+          ['storybook', AnalysisScopeStatus.Unexamined, 'excluded-by-narysignore'],
           ['web', AnalysisScopeStatus.Checked, null],
           ['.', AnalysisScopeStatus.Checked, null],
           ['.', AnalysisScopeStatus.Unexamined, 'outside-typescript-project'],
@@ -915,6 +1001,18 @@ it.runIf(
         .parse(JSON.parse(await readFile(join(directory, index), 'utf8')));
       expect(manifest.run).toEqual(scipRun);
       expect(manifest.inventory).toBe(inventoryDigest);
+      expect(
+        manifest.scopes.find(({ id }) => id === 'typescript:shared')?.sourcePaths?.sort(),
+      ).toEqual(['shared/keep.generated.ts', 'shared/model.ts']);
+      expect(manifest.scopes.filter(({ project }) => project === 'storybook')).toEqual([
+        {
+          id: 'excluded:storybook',
+          project: 'storybook',
+          status: AnalysisScopeStatus.Unexamined,
+          reason: 'excluded-by-narysignore',
+          index: null,
+        },
+      ]);
       expect(manifest.scopes.find(({ id }) => id === 'typescript:web')).toEqual({
         id: 'typescript:web',
         project: 'web',
@@ -935,7 +1033,7 @@ it.runIf(
       const tool = process.env.NARYS_TEST_SCIP_TOOL_DIRECTORY;
       if (!node || !tool) throw new Error('SCIP toolchain is unavailable.');
       const readOccurrence = (project: string, document: string, definition: boolean) => {
-        const digest = output.find((result) => result.project === project)?.index;
+        const digest = output.find((result) => result.project === project && result.index)?.index;
         if (!digest) throw new Error('Missing SCIP artifact.');
         return z
           .string()

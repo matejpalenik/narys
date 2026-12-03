@@ -60,6 +60,7 @@ export interface ProjectIndexCoverage {
     | 'missing-build-context'
     | 'unsupported-language'
     | 'outside-typescript-project'
+    | 'excluded-by-narysignore'
     | 'index-unavailable'
     | null;
   readonly index: string | null;
@@ -69,5 +70,6 @@ export interface ProjectIndexCoverage {
 export function projectIndexScopeId({ project, status, reason }: ProjectIndexCoverage): string {
   if (status === AnalysisScopeStatus.Unsupported) return `unsupported:${project}`;
   if (reason === 'outside-typescript-project') return `unindexed-source:${project}`;
+  if (reason === 'excluded-by-narysignore') return `excluded:${project}`;
   return `typescript:${project}`;
 }

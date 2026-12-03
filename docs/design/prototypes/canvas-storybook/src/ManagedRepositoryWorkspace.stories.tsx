@@ -53,6 +53,7 @@ const ready: RepositoryAnalysisView = {
   ...analysis, filesReady: true, status: "checked",
   coverage: [
     { project: "apps/narys", status: "checked", reason: null },
+    { project: "docs/design/prototypes/canvas-storybook", status: "unexamined", reason: "excluded-by-narysignore" },
     { project: "tools", status: "unresolved", reason: "missing-build-context" },
     { project: "packages/legacy", status: "unexamined", reason: "outside-typescript-project" },
   ],

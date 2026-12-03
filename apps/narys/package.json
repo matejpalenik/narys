@@ -18,7 +18,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "workspace:role": "tsx scripts/workspace-role.ts",
     "worker:once": "tsx scripts/worker-once.ts",
-    "worker": "tsx scripts/worker-once.ts --watch"
+    "worker": "node --env-file-if-exists=.env.local --import tsx scripts/worker-once.ts --watch"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.29",

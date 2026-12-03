@@ -50,7 +50,7 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     | undefined;
 
   constructor(
-    private readonly token: () => Promise<string>,
+    private readonly token: (run: AnalysisRunReference, signal: AbortSignal) => Promise<string>,
     private readonly artifacts: LocalExtractionArtifacts,
   ) {}
 
@@ -171,7 +171,7 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     const directory = await mkdtemp(join(tmpdir(), 'narys-git-'));
     try {
       await this.git(directory, ['init', '--bare', '--template='], signal);
-      const token = await this.token();
+      const token = await this.token(run, signal);
       await this.git(
         directory,
         [

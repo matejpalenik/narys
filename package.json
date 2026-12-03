@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "turbo run dev",
+    "worker": "pnpm --filter @narys/app worker",
     "build": "turbo run build",
     "test": "turbo run test",
     "test:integration": "turbo run test:integration",

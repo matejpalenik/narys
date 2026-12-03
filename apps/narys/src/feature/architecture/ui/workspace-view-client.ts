@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import {
+  RepositoryChoiceSchema,
+  type RepositorySetupSelection,
+} from '../repository-selection-contract';
+import {
   WorkspaceReadResultSchema,
   type ObservationView,
   type WorkspaceReadResult,
@@ -96,9 +100,41 @@ export class WorkspaceViewClient {
     return WorkspaceViewClient.submitSetup(workspaceId, { branch });
   }
 
+  /** Loads choices scoped to the signed-in user and the GitHub App installation. */
+  static async repositories(workspaceId: string, signal: AbortSignal) {
+    const raw = await WorkspaceViewClient.choices(workspaceId, undefined, signal);
+    return z.object({ repositories: z.array(RepositoryChoiceSchema) }).parse(raw).repositories;
+  }
+
+  /** Loads branches for the selected repository only. */
+  static async branches(workspaceId: string, repositoryId: string, signal: AbortSignal) {
+    const raw = await WorkspaceViewClient.choices(workspaceId, repositoryId, signal);
+    return z.object({ branches: z.array(z.string()) }).parse(raw).branches;
+  }
+
+  /** Saves a chosen repository and branch and requests the first map. */
+  static async setUpSelection(workspaceId: string, selection: RepositorySetupSelection) {
+    return WorkspaceViewClient.submitSetup(workspaceId, selection);
+  }
+
+  private static async choices(
+    workspaceId: string,
+    repositoryId: string | undefined,
+    signal: AbortSignal,
+  ): Promise<unknown> {
+    const query =
+      repositoryId === undefined ? '' : '?' + new URLSearchParams({ repositoryId }).toString();
+    const response = await fetch(
+      '/api/workspaces/' + encodeURIComponent(workspaceId) + '/setup/choices' + query,
+      { cache: 'no-store', signal },
+    );
+    if (!response.ok) throw new WorkspaceReadDenied();
+    return response.json();
+  }
+
   private static async submitSetup(
     workspaceId: string,
-    input: { path: string } | { branch: string },
+    input: { path: string } | { branch: string } | RepositorySetupSelection,
   ) {
     const response = await fetch('/api/workspaces/' + encodeURIComponent(workspaceId) + '/setup', {
       method: 'POST',

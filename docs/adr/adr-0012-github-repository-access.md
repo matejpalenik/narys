@@ -14,6 +14,8 @@ superseded_by: ""
 
 **Accepted** on November 27, 2026. The product owner chose a team-owned GitHub App for the pilot connection to the Narys repository.
 
+[ADR-0024](adr-0024-select-repository-and-tracked-branch.md) supersedes the pilot's single-repository restriction and configured target for managed workspace onboarding.
+
 ## Context
 
 The pilot reads one selected GitHub repository and receives signed pull request and branch-update events on one HTTPS endpoint. The worker needs GitHub access when nobody is signed into Narys. Compare repository scope, credential ownership and expiry, setup effort, and operation after a person leaves the team. [Pilot operating model](adr-0001-pilot-operating-model.md) · [Merge trigger](adr-0005-merge-detection.md) · [Branch evidence](adr-0009-merged-revision-attribution.md)

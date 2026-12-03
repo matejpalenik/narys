@@ -3,6 +3,7 @@ import { WorkspaceEntry } from '@/feature/architecture/ui/workspace-entry';
 import { GitHubSessionAction } from '@/feature/architecture/ui/github-session-action';
 import { ArchitectureWorkspace } from '@/feature/architecture/ui';
 import { RepositoryOnboardingWorkspace } from '@/feature/architecture/ui/repository-onboarding-workspace';
+import { RepositoryPickerWorkspace } from '@/feature/architecture/ui/repository-picker-workspace';
 import type { WorkspaceMapView } from '@/feature/architecture/view-contract';
 import { createWorkspaceRequestServices } from '@/feature/architecture/infrastructure/runtime/workspace-runtime';
 
@@ -36,6 +37,21 @@ export default async function HomePage() {
   }
 
   const workspaceId = services.workspaceId;
+  if (
+    workspaceId !== undefined &&
+    services.usesRepositoryPicker &&
+    !services.targetSaved &&
+    services.installationId !== undefined
+  ) {
+    return services.access.canSelectRepository(workspaceId, services.session.sessionId) ? (
+      <RepositoryPickerWorkspace workspaceId={workspaceId} />
+    ) : (
+      <WorkspaceEntry
+        message="Workspace access is unavailable."
+        action={<GitHubSessionAction signedIn />}
+      />
+    );
+  }
   if (workspaceId === undefined || services.repositoryId === undefined) {
     return (
       <WorkspaceEntry
@@ -59,7 +75,7 @@ export default async function HomePage() {
     signal: new AbortController().signal,
   });
   const canConfigure = permission.kind === 'allow' && permission.grant.role === 'maintainer';
-  const branch = services.environment.NARYS_REPOSITORY_BRANCH;
+  const branch = services.branch;
   if (branch !== undefined) {
     if (result.kind !== 'workspace')
       return (

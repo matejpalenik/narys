@@ -4,7 +4,10 @@ const workerEnvironmentSchema = z
   .object({
     DATABASE_PATH: z.string().trim().min(1),
     NARYS_WORKSPACE_ID: z.string().trim().min(1),
-    NARYS_REPOSITORY_ID: z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/),
+    NARYS_REPOSITORY_ID: z
+      .string()
+      .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)
+      .optional(),
     NARYS_REPOSITORY_BRANCH: z.string().min(1).max(255).optional(),
     NARYS_MANAGED_EXTRACTION_LIMIT_CENTS: z.coerce.number().int().positive().optional(),
     NARYS_MANAGED_EXTRACTION_ROOT: z.string().startsWith('/').optional(),
@@ -20,7 +23,11 @@ const workerEnvironmentSchema = z
     OLLAMA_BASE_URL: z.url().optional(),
   })
   .superRefine((environment, context) => {
-    if (environment.NARYS_REPOSITORY_BRANCH !== undefined) {
+    if (
+      environment.NARYS_REPOSITORY_ID === undefined ||
+      environment.NARYS_REPOSITORY_BRANCH !== undefined ||
+      environment.NARYS_MANAGED_EXTRACTION_LIMIT_CENTS !== undefined
+    ) {
       if (environment.NARYS_MANAGED_EXTRACTION_LIMIT_CENTS !== undefined) {
         for (const key of [
           'OPENAI_API_KEY',
@@ -98,6 +105,7 @@ function optionalBlankValues(input: unknown): unknown {
     'OPENAI_API_KEY',
     'ANTHROPIC_API_KEY',
     'OLLAMA_BASE_URL',
+    'NARYS_REPOSITORY_ID',
     'NARYS_REPOSITORY_BRANCH',
     'NARYS_MANAGED_EXTRACTION_ROOT',
     'NARYS_MANAGED_EXTRACTION_LIMIT_CENTS',

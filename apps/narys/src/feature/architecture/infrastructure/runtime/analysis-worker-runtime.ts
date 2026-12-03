@@ -11,7 +11,11 @@ import {
   WorkerRunKind,
   type WorkerRunResult,
 } from '../../application/analysis-worker';
-import { RepositoryAnalysis, RepositoryExtraction } from '../../application/repository-analysis';
+import {
+  RepositoryAnalysis,
+  RepositoryExtraction,
+  type AnalysisRunReference,
+} from '../../application/repository-analysis';
 import { LocalExtractionArtifacts } from '../analysis/local-extraction-artifacts';
 import { PinnedGitSource } from '../analysis/pinned-git-source';
 import { ScipRepositoryIndex } from '../analysis/scip-repository-index';
@@ -41,9 +45,7 @@ export async function runWorkspaceWorkerOnce(
   } = {},
 ): Promise<WorkerRunResult> {
   const environment = input.environment ?? WorkerEnvironmentParser.parse(process.env);
-  const repositoryId = environment.NARYS_REPOSITORY_ID?.toLowerCase();
   if (
-    repositoryId === undefined ||
     environment.GITHUB_APP_ID === undefined ||
     environment.GITHUB_INSTALLATION_ID === undefined ||
     environment.GITHUB_APP_PRIVATE_KEY === undefined
@@ -54,6 +56,9 @@ export async function runWorkspaceWorkerOnce(
   const signal = input.signal ?? new AbortController().signal;
   try {
     const workspaces = new SqliteWorkspaceRepository(database.db);
+    const target = workspaces.target(environment.NARYS_WORKSPACE_ID);
+    if (target === undefined) return { kind: WorkerRunKind.idle };
+    const repositoryId = target.repositoryId;
     const writer = new SqliteWorkspacePublicationWriter(database.db);
     const jobs = new SqliteAnalysisJobs(database.db);
     const installationToken = new GitHubAppInstallationToken({
@@ -62,13 +67,24 @@ export async function runWorkspaceWorkerOnce(
       repositoryId,
       privateKey: environment.GITHUB_APP_PRIVATE_KEY,
     });
-    if (environment.NARYS_REPOSITORY_BRANCH !== undefined) {
+    if (target.branch !== null) {
       const artifacts = join(
         dirname(resolve(process.cwd(), environment.DATABASE_PATH)),
         'repository-artifacts',
       );
       const artifactStore = new LocalExtractionArtifacts(artifacts);
-      const source = new PinnedGitSource(() => installationToken.get(signal), artifactStore);
+      const authorizeRun = (run: AnalysisRunReference) => {
+        if (
+          run.workspaceId !== environment.NARYS_WORKSPACE_ID ||
+          run.source.sourceCodeRepository.id !== repositoryId ||
+          run.source.branch !== target.branch
+        )
+          throw new Error('Assigned repository does not match the saved workspace target.');
+      };
+      const source = new PinnedGitSource((run, requestSignal) => {
+        authorizeRun(run);
+        return installationToken.get(requestSignal);
+      }, artifactStore);
       const worker = new RepositoryAnalysis({
         source,
         store: new SqliteRepositoryAnalysisStore(database.db),
@@ -108,8 +124,7 @@ export async function runWorkspaceWorkerOnce(
             bundle: bundle.stage.bind(bundle),
             write: artifactStore.write.bind(artifactStore),
             authorizeSource: async (attempt, signal) => {
-              if (attempt.run.source.sourceCodeRepository.id !== repositoryId)
-                throw new Error('Assigned repository does not match the installation token scope.');
+              authorizeRun(attempt.run);
               await installationToken.refresh(signal);
             },
           },

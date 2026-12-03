@@ -385,7 +385,7 @@ The [verify workflow](.github/workflows/verify.yml) runs on pull requests target
 
 ### Try pinned repository onboarding
 
-Use a fresh local workspace database and set `NARYS_REPOSITORY_ID` and `NARYS_REPOSITORY_BRANCH` in `apps/narys/.env.local`. Install the GitHub App on that repository with read access to Contents. Start the app and, in another shell, run `pnpm --filter @narys/app exec tsx --env-file=.env.local scripts/worker-once.ts --watch`. Sign in as an authorized maintainer and confirm the repository and branch. Files becomes available at the accepted commit after the worker verifies the tracked tree.
+Use an unconfigured workspace. Leave `NARYS_REPOSITORY_ID` and `NARYS_REPOSITORY_BRANCH` blank or omit them from `apps/narys/.env.local`. Keep the GitHub App, installation, and bootstrap maintainer settings. Grant the installation read access to Contents on the repositories you want to onboard. Start the app and run `pnpm worker` from the repository root in another shell. The worker loads `apps/narys/.env.local` when present. Sign in as an authorized maintainer, choose a repository and branch, and select **Build architecture map**. Narys saves the branch and its exact starting commit. **Files** becomes available at that commit after the worker verifies the tracked tree. A workspace already configured with a repository opens its saved target.
 
 To enable TypeScript indexing on macOS, install the trusted tooling in a dedicated directory outside any target checkout. Set `NARYS_SCIP_TOOL_DIRECTORY` to that directory and `NARYS_SCIP_NODE` to the absolute path of a Node.js 22 or 24 binary.
 

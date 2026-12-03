@@ -14,6 +14,20 @@ import { WorkspacePersistenceMapperSqlite } from '../mappers/workspace-persisten
 export class SqliteWorkspaceRepository implements WorkspaceRepository {
   constructor(private readonly db: NarysDatabase) {}
 
+  /** Reads the saved GitHub target without loading an architecture publication. */
+  target(
+    workspaceId: string,
+  ): { readonly repositoryId: string; readonly branch: string | null } | undefined {
+    return this.db
+      .select({
+        repositoryId: architectureWorkspace.repositoryId,
+        branch: architectureWorkspace.trackedBranch,
+      })
+      .from(architectureWorkspace)
+      .where(eq(architectureWorkspace.id, workspaceId))
+      .get();
+  }
+
   /** Returns undefined only when no configured workspace row exists; malformed stored state throws. */
   load(workspaceId: string): LoadedArchitecture | undefined {
     const row = this.db

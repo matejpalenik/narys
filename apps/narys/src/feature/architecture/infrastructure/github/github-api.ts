@@ -1,5 +1,7 @@
 import { posix } from 'node:path';
 import { z } from 'zod';
+import type { RepositoryChoice } from '../../repository-selection-contract';
+import { repositorySelectionId } from '../../repository-selection-contract';
 import type { ReadIntegrationAt } from '../../application/merge-ports';
 import { RepositoryPath } from '../../domain/identity';
 import type { GitHubUserAccess, RepositoryAccessResult } from '../../application/workspace-access';
@@ -23,6 +25,11 @@ const repositoryMetadataSchema = z.object({
   html_url: z.url(),
   default_branch: z.string().min(1),
 });
+const pickerRepositorySchema = z.object({
+  full_name: z.string().refine((value) => repositorySelectionId.safeParse(value).success),
+  default_branch: z.string().min(1).max(255),
+});
+const branchChoiceSchema = z.object({ name: z.string().min(1).max(255) });
 const commitSchema = z.object({
   sha: z.string().regex(/^[a-f0-9]{40}$/i),
   commit: z.object({ tree: z.object({ sha: z.string() }) }),
@@ -79,6 +86,59 @@ export class GitHubRepositoryReader implements RepositoryReader, RepositoryBranc
 
   constructor(private readonly options: GitHubRepositoryReaderOptions) {
     this.fetcher = options.fetcher ?? fetch;
+  }
+
+  /** Lists the repositories GitHub grants to both the user and the installation. */
+  async listRepositoryChoices(
+    installationId: string,
+    signal: AbortSignal,
+  ): Promise<readonly RepositoryChoice[]> {
+    const repositories = await this.listPages(
+      `${apiRoot}/user/installations/${encodeURIComponent(installationId)}/repositories`,
+      signal,
+      (raw) => z.object({ repositories: z.array(pickerRepositorySchema) }).parse(raw).repositories,
+    );
+    const choices = new Map(
+      repositories.map(({ full_name, default_branch }) => [
+        full_name.toLowerCase(),
+        {
+          repositoryId: full_name.toLowerCase(),
+          fullName: full_name,
+          defaultBranch: default_branch,
+        },
+      ]),
+    );
+    return [...choices.values()].sort((left, right) => left.fullName.localeCompare(right.fullName));
+  }
+
+  /** Lists branches after the caller has checked access to this installation repository. */
+  async listBranchChoices(repositoryId: string, signal: AbortSignal): Promise<readonly string[]> {
+    const branches = await this.listPages(
+      `${repositoryUrl(repositoryId)}/branches`,
+      signal,
+      (raw) => z.array(branchChoiceSchema).parse(raw),
+    );
+    return [...new Set(branches.map(({ name }) => name))];
+  }
+
+  private async listPages<T>(
+    url: string,
+    signal: AbortSignal,
+    decode: (raw: unknown) => readonly T[],
+  ): Promise<T[]> {
+    const token = await this.requireToken();
+    const items: T[] = [];
+    for (let page = 1; ; page += 1) {
+      const response = await this.fetcher(`${url}?per_page=100&page=${page}`, {
+        headers: githubHeaders(token),
+        signal,
+        redirect: 'error',
+        cache: 'no-store',
+      });
+      if (!response.ok) throw new Error('GitHub choices are unavailable.');
+      items.push(...decode(await response.json()));
+      if (!/(?:^|,)\s*<[^>]+>;\s*rel="next"/.test(response.headers.get('link') ?? '')) return items;
+    }
   }
 
   /** Pins a branch under the caller's access without interpreting it as a commit or tag. */
@@ -318,6 +378,7 @@ export class GitHubRepositoryReader implements RepositoryReader, RepositoryBranc
       headers: githubHeaders(token),
       signal,
       redirect: 'error',
+      cache: 'no-store',
     });
     if (!response.ok) throw new Error(`GitHub source request returned ${response.status}.`);
     const raw: unknown = await response.json();

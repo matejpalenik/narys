@@ -184,5 +184,6 @@ The previous first-slice approval binds the existing scope, specification, visua
 | [ADR-0021](docs/adr/adr-0021-direct-model-inference.md) | Use TanStack AI for direct model inference. | Superseded by ADR-0022 | Model routing and worker configuration |
 | [ADR-0022](docs/adr/adr-0022-managed-codex-extraction.md) | Use the OpenAI TypeScript SDK with managed Codex as the sole extraction runtime. | Accepted | Extraction runtime, eligibility, and recovery |
 | [ADR-0023](docs/adr/adr-0023-repository-index-and-semantic-extraction.md) | Index the pinned repository and compose validated ontology-guided fragments. | Accepted | Onboarding scope, semantic graph and incremental analysis |
+| [ADR-0024](docs/adr/adr-0024-select-repository-and-tracked-branch.md) | Select the GitHub App repository and branch during setup and route managed work through the saved workspace target. | Accepted | Onboarding and repository authority |
 
 The current V1 specification defines the existing observable contracts. Reconcile SPEC-001, SPEC-016/CONF-011, SPEC-020 and the linked area-based requirements and setup experience before starting the managed extraction implementation. Preserve the revision, authorization, reconciliation, and publication guarantees. [V1 specification](SPEC.md) · [First-slice approval](docs/approvals/v1-first-slice-baseline.md)

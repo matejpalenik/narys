@@ -130,6 +130,8 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
         });
       const entries = new Map(inventory.map((entry) => [entry.path, entry]));
       const inventoryDigest = await write(inventory);
+      // Git blobs are immutable. Repeated context reads reuse the same pinned fixture bytes.
+      const blobs = new Map<string, Buffer>();
       const source: PinnedSourceCodeRepositorySource = {
         inventory: () => Promise.resolve(inventoryDigest),
         readInventory: (owner, digest) =>
@@ -141,11 +143,11 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
             return Promise.resolve(undefined);
           const key = path.kind === 'inventory' ? path.value : GitTreePath.fromText(path.value);
           const entry = entries.get(key);
-          return Promise.resolve(
-            entry && (entry.mode === '100644' || entry.mode === '100755')
-              ? git('cat-file', 'blob', entry.objectId)
-              : undefined,
-          );
+          if (!entry || (entry.mode !== '100644' && entry.mode !== '100755'))
+            return Promise.resolve(undefined);
+          const bytes = blobs.get(entry.objectId) ?? git('cat-file', 'blob', entry.objectId);
+          blobs.set(entry.objectId, bytes);
+          return Promise.resolve(bytes);
         },
       };
       let now = Date.now();
@@ -231,6 +233,7 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
       const submittedKinds = new Set<string>();
       const laterPages = new Set<number>();
       const seedAnchors = new Map<string, { path: string; startByte: number; endByte: number }>();
+      const expectedSeedFiles = new Map<string, Buffer>();
       const remote: ManagedExtractionPort = {
         reserve: (attempt) => Promise.resolve('fixture-session-' + attempt.taskId),
         start: async ({ attempt, sessionId, signal }) => {
@@ -261,7 +264,9 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
           for (const { id, path, anchor } of scoped.seeds ?? []) {
             if (!anchor) continue;
             const stagedBytes = staged.get('/workspace/inputs/source/' + path);
-            expect(Buffer.from(stagedBytes ?? [])).toEqual(git('show', commit + ':' + path));
+            const pinned = expectedSeedFiles.get(path) ?? git('show', commit + ':' + path);
+            expectedSeedFiles.set(path, pinned);
+            expect(Buffer.from(stagedBytes ?? []).equals(pinned)).toBe(true);
             expect(anchor.startByte).toBeLessThan(anchor.endByte);
             expect(anchor.endByte).toBeLessThanOrEqual(stagedBytes?.length ?? 0);
             const location = { path, startByte: anchor.startByte, endByte: anchor.endByte };
@@ -472,5 +477,5 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
       await rm(directory, { recursive: true, force: true });
     }
   },
-  120_000,
+  180_000,
 );

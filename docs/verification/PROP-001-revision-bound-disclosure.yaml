@@ -12,8 +12,8 @@ command: >-
   tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
   tests/integration/managed-extraction-protocol.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: a4a3d04a3141a93194e446ee5837bad88091d771
-covered_inputs_digest: aa8fec7b678c04f9c71397c0801465e0d52277df8ba739b53f5fa2d10d995f79
+last_synchronized: 060f58cad2902367237f4792fdf920b0115df94d
+covered_inputs_digest: 2eb2dddbfa164edca165931eea71d8b5ca363d469b24d4eec116f134d6dc0432
 status: synchronized
 id: PROP-001
 property: >-

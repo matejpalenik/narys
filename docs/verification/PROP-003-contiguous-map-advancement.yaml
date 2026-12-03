@@ -37,10 +37,15 @@ coverage:
     - REVIEW.md
     - docs/adr/adr-0019-revision-bound-evidence.md
     - docs/approvals/managed-extraction-issue-12-baseline.md
+    - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
+    - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-c355c0addb88.snapshot
+    - docs/approvals/spec-configured-onboarding-f0c99c884594.snapshot
     - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
     - docs/epics/v1-first-slice-program-design.md
     - docs/requirements
     - docs/verification/PROP-003-contiguous-map-advancement.md
+    - docs/verification/managed-extraction-issue-12-configured-onboarding.md
     - apps/narys/src
     - apps/narys/tests
     - apps/narys/package.json
@@ -61,6 +66,6 @@ bounds:
     coarse interval.
   - One managed first-map lease presented with an existing workspace pointer.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 416fa003d2a44af3c1b3f1878131a482c5a7646d
-covered_inputs_digest: ad47cb5d55ab6e9047ef1a2e253b4ccec40a3c22bf805934db1272526144b20f
+last_synchronized: a4a3d04a3141a93194e446ee5837bad88091d771
+covered_inputs_digest: a990496f6459fa43099c497b935cf60f3caf648e542295c3356c8f59a5cc7125
 status: synchronized

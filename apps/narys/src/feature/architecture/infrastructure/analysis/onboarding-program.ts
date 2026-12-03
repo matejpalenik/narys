@@ -7,6 +7,7 @@ type Callable =
 export interface SourceFrame {
   readonly body: Callable | ts.SourceFile;
   readonly receiver?: SourceValue;
+  readonly caller?: SourceCall;
 }
 
 /** A source expression and the frame needed to resolve its value. */
@@ -295,7 +296,8 @@ export class OnboardingProgram {
     const callee = call.node.expression;
     if (ts.isIdentifier(callee)) {
       const declaration = this.declaration(callee);
-      if (declaration && isCallable(declaration) && declaration.body) return { body: declaration };
+      if (declaration && isCallable(declaration) && declaration.body)
+        return { body: declaration, caller: call };
       return undefined;
     }
     if (!ts.isPropertyAccessExpression(callee)) return undefined;
@@ -308,7 +310,7 @@ export class OnboardingProgram {
       callback &&
       (ts.isArrowFunction(callback.expression) || ts.isFunctionExpression(callback.expression))
     )
-      return { body: callback.expression };
+      return { body: callback.expression, caller: call };
     const raw = this.access({ expression: callee.expression, frame: call.frame }, depth + 1);
     const receiver = raw.expression.kind === ts.SyntaxKind.ThisKeyword ? call.frame.receiver : raw;
     if (!receiver) return undefined;
@@ -333,7 +335,24 @@ export class OnboardingProgram {
     );
     const method = matches.length === 1 ? matches[0] : undefined;
     if (!method || !ts.isMethodDeclaration(method)) return undefined;
-    return isInstance ? { body: method, receiver } : { body: method };
+    return { body: method, caller: call, ...(isInstance && { receiver }) };
+  }
+
+  /** Traces a value through explicit positional arguments and constant aliases. */
+  argument(value: SourceValue): SourceValue {
+    let resolved = this.access(value, 0, false);
+    for (let depth = 0; depth < 16; depth++) {
+      const { expression, frame } = resolved;
+      if (!frame?.caller || ts.isSourceFile(frame.body) || !ts.isIdentifier(expression)) break;
+      const declaration = this.declaration(expression);
+      if (!declaration || !ts.isParameter(declaration) || declaration.dotDotDotToken) break;
+      const index = frame.body.parameters.findIndex((parameter) => parameter === declaration);
+      if (index < 0 || frame.caller.node.arguments.some(ts.isSpreadElement)) break;
+      const argument = frame.caller.node.arguments[index];
+      if (!argument) break;
+      resolved = this.access({ expression: argument, frame: frame.caller.frame }, 0, false);
+    }
+    return resolved;
   }
 
   calls(frame: SourceFrame): SourceCall[] {

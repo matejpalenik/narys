@@ -248,6 +248,7 @@ export function AnalysisCoverage({
                       </Badge>
                       <p>
                         {onboardingCoverageReason(scope.reason)?.detail ??
+                          (scope.reportedReason ? scope.reason : null) ??
                           (scope.reason === 'excluded-by-narysignore'
                             ? 'Source is available in Files.'
                             : scope.status === 'checked'

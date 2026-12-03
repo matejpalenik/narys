@@ -227,8 +227,9 @@ export class RepositoryExtraction {
         if (scope) {
           const outcome = await this.advance(lease, scope, input.now, signal);
           const completedChild =
-            outcome.attempt?.investigation &&
             scope.investigationProgress &&
+            (outcome.attempt?.investigation ||
+              (!outcome.attempt && outcome.reason === 'scope-deadline')) &&
             outcome.status !== AnalysisScopeStatus.Running &&
             outcome.status !== AnalysisScopeStatus.Queued;
           const updated = completedChild ? this.finishInvestigation(outcome, input.now) : outcome;
@@ -361,15 +362,20 @@ export class RepositoryExtraction {
     const { attempt, sessionId, turnId } = scope;
     if (scope.deadline !== 0 && now >= scope.deadline) {
       // Resolve the pending assignment locally so expiry accounts for its exact paths.
-      const expired =
-        !attempt && scope.investigationProgress
-          ? await this.deps.protocol.prepare(
-              indexed,
-              scope,
-              scope.selectionOutcome?.artifact ?? null,
-              signal,
-            )
-          : attempt;
+      let expired = attempt;
+      if (!attempt && scope.investigationProgress) {
+        try {
+          expired = await this.deps.protocol.prepare(
+            indexed,
+            scope,
+            scope.selectionOutcome?.artifact ?? null,
+            signal,
+          );
+        } catch {
+          signal.throwIfAborted();
+          // The sealed project checkpoint can account for its remaining paths without source reads.
+        }
+      }
       return this.failed({ ...scope, attempt: expired }, 'scope-deadline');
     }
     if (scope.status === AnalysisScopeStatus.Queued) {
@@ -467,6 +473,7 @@ export class RepositoryExtraction {
             : AnalysisScopeStatus.Unresolved,
       reason: coverage === AnalysisScopeStatus.Unexamined ? 'scope-unexamined' : reason,
       records: result.records,
+      ...(result.pathCoverage && { pathCoverage: result.pathCoverage }),
       outcome: { artifact: outcome.artifact, turn },
     };
   }
@@ -478,9 +485,10 @@ export class RepositoryExtraction {
   private finishInvestigation(scope: ExtractionScope, now: number): ExtractionScope {
     const assignment = scope.attempt?.investigation;
     const previous = scope.investigationProgress;
-    if (!assignment || !previous) throw new Error('Investigation has no project cursor.');
-    const firstGap = previous.firstGap ?? scope.reason ?? assignment.gaps[0]?.reason ?? null;
-    const followUps = assignment.followUp ? previous.followUps?.slice(1) : assignment.followUps;
+    if (!previous) throw new Error('Investigation has no project cursor.');
+    const firstGap = previous.firstGap ?? scope.reason ?? assignment?.gaps[0]?.reason ?? null;
+    const followUps = assignment?.followUp ? previous.followUps?.slice(1) : assignment?.followUps;
+    const exhausted = assignment?.exhausted ?? true;
     return {
       id: scope.id,
       label: scope.label,
@@ -488,18 +496,18 @@ export class RepositoryExtraction {
       index: scope.index,
       ...(scope.policyChecked && { policyChecked: scope.policyChecked }),
       investigationProgress: {
-        ordinal: assignment.ordinal + 1,
-        sourceOffset: assignment.nextSourceOffset,
+        ordinal: previous.ordinal + 1,
+        sourceOffset: assignment?.nextSourceOffset ?? previous.sourceOffset,
         firstGap,
         ...(followUps?.length && { followUps }),
       },
-      status: assignment.exhausted
+      status: exhausted
         ? firstGap && scope.status === AnalysisScopeStatus.Checked
           ? AnalysisScopeStatus.Unresolved
           : scope.status
         : AnalysisScopeStatus.Queued,
-      phase: assignment.exhausted ? AnalysisPhase.Verification : AnalysisPhase.Selection,
-      reason: assignment.exhausted ? firstGap : null,
+      phase: exhausted ? AnalysisPhase.Verification : AnalysisPhase.Selection,
+      reason: exhausted ? firstGap : null,
       attempt: null,
       sessionId: null,
       turnId: null,

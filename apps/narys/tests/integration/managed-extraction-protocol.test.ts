@@ -13,6 +13,7 @@ import {
   extractionOutputPath,
   type TaskAttempt,
   type ExtractionProtocol,
+  type ExtractionScope,
   type ManagedExtractionPort,
   type ManagedTurn,
 } from '../../src/feature/architecture/application/extraction-ports';
@@ -137,7 +138,13 @@ it('plans a later investigation for a fitting binding split across source batche
   expect(followUp.exhausted).toBe(false);
 });
 
-it.each(['upload and promotion', 'expired prepared cursor', 'cross-batch binding'] as const)(
+it.each([
+  'upload and promotion',
+  'expired prepared cursor',
+  'expired unavailable source',
+  'cross-batch binding',
+  'mixed examined and unexamined coverage',
+] as const)(
   'recovers bounded investigations after interruption during %s',
   async (interruption) => {
     const directory = await mkdtemp(join(tmpdir(), 'narys-two-workflows-'));
@@ -166,8 +173,14 @@ it.each(['upload and promotion', 'expired prepared cursor', 'cross-batch binding
     const orders = root + '/src/orders.ts';
     const extra = root + '/src/z-extra.ts';
     const followUpCase = interruption === 'cross-batch binding';
-    const deadlineCase = interruption === 'expired prepared cursor';
+    const unavailableSource = interruption === 'expired unavailable source';
+    const deadlineCase = unavailableSource || interruption === 'expired prepared cursor';
+    const mixedCoverage = interruption === 'mixed examined and unexamined coverage';
+    const unexamined = root + '/src/aaa.ts';
+    const limitReason = 'The extraction tool-call budget expired before examining this file.';
+    let sourceAvailable = true;
     const sources = new Map(repositoryWorkflowSource);
+    if (mixedCoverage) sources.set(unexamined, 'export const unrelated = 1;');
     const imports = ['orders', 'refunds'].map((name) => ({
       from: root + `/src/${name}.ts`,
       to: storage,
@@ -224,7 +237,10 @@ it.each(['upload and promotion', 'expired prepared cursor', 'cross-batch binding
         artifacts,
         source: {
           inventory: () => Promise.resolve(inventory),
-          readInventory: () => Promise.resolve(paths),
+          readInventory: () =>
+            sourceAvailable
+              ? Promise.resolve(paths)
+              : Promise.reject(new Error('Pinned source unavailable after restart.')),
           readFile: ({ path }) => {
             const contents = sources.get(path.value);
             return Promise.resolve(contents === undefined ? undefined : Buffer.from(contents));
@@ -292,6 +308,7 @@ it.each(['upload and promotion', 'expired prepared cursor', 'cross-batch binding
           resumedTurns.add(prior.turn.turnId);
           return prior.turn;
         }
+        const mixedBatch = mixedCoverage && attempt.investigation?.ordinal === 0;
         let output: unknown;
         if (attempt.mode === 'select') {
           output = {
@@ -363,7 +380,7 @@ it.each(['upload and promotion', 'expired prepared cursor', 'cross-batch binding
             ...envelope,
             scopeId,
             selectionDigest: attempt.selection,
-            status: 'complete-for-scope',
+            status: mixedBatch ? 'partial' : 'complete-for-scope',
             nodes: [
               node('binding', vocab.binding, 'call', { [vocab.bindingLevel]: 'implementation' }),
               node('target', vocab.callable, 'declaration'),
@@ -382,14 +399,20 @@ it.each(['upload and promotion', 'expired prepared cursor', 'cross-batch binding
             ],
             unresolved: [],
             dependencies: [],
-            limitations: [],
-            coverage: request.scope.seedIds?.map((seedId) => ({
-              scopeId,
-              seedId,
-              moduleId: 'backend',
-              status: 'examined',
-              reason: 'Checked this input as part of the call and project context.',
-            })),
+            limitations: mixedBatch ? [limitReason] : [],
+            coverage: request.scope.seedIds?.map((seedId) => {
+              const omitted =
+                mixedBatch && seedId === `seed-${extractionDigest(unexamined).slice(0, 24)}`;
+              return {
+                scopeId,
+                seedId,
+                moduleId: 'backend',
+                status: omitted ? 'unexamined' : 'examined',
+                reason: omitted
+                  ? limitReason
+                  : 'Checked this input as part of the call and project context.',
+              };
+            }),
           };
         }
         const turn = {
@@ -475,6 +498,20 @@ it.each(['upload and promotion', 'expired prepared cursor', 'cross-batch binding
         database.close();
         database = SqliteDatabase.open(path);
         now = active.deadline + 1;
+        if (unavailableSource) {
+          sourceAvailable = false;
+          for (let tick = 0; tick < 25; tick++) await advance();
+          expect(database.db.select().from(repositoryExtractionInvestigation).all()).toMatchObject([
+            { ordinal: 0, outcome: { status: 'checked' } },
+            { ordinal: 1, outcome: { status: 'failed', reason: 'scope-deadline' } },
+          ]);
+          expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+          expect(database.db.select().from(repositoryCoverageEntry).all()).toEqual(
+            expect.arrayContaining([expect.objectContaining({ path: extra })]),
+          );
+          expect(recorded.size).toBe(2);
+          return;
+        }
         await advance();
         const checkpoint = database.db.select().from(repositoryExtraction).get();
         expect(checkpoint?.scopes?.[0]?.investigationProgress?.firstGap).toBe('scope-deadline');
@@ -607,6 +644,19 @@ it.each(['upload and promotion', 'expired prepared cursor', 'cross-batch binding
         2,
       ]);
       const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
+      if (mixedCoverage) {
+        expect(
+          database.db.select().from(repositoryMapPublication).get()?.payload.findingCount,
+        ).toBe(5);
+        const rows = database.db.select().from(repositoryCoverageEntry).all();
+        expect(rows.map(({ path }) => path)).toEqual([unexamined]);
+        expect(receipts[0]?.outcome).toMatchObject({
+          pathCoverage: [
+            { path: unexamined, phase: 'extraction', status: 'unexamined', reason: limitReason },
+          ],
+        });
+        return;
+      }
       expect(
         receipts.map(({ ordinal, outcome }) => [ordinal, outcome.status, outcome.reason]),
       ).toEqual(Array.from({ length: investigationCount }, (_, index) => [index, 'checked', null]));
@@ -1101,7 +1151,15 @@ it.runIf(
   30_000,
 );
 
-it('admits only a concrete cross-project binding of the selected ontology at the accepted revision', async () => {
+it('admits only a concrete cross-project binding of the selected ontology at the accepted revision', () =>
+  checkCrossProjectFixture('shared compiler context'));
+
+it('joins checked call evidence across separate project assignments', () =>
+  checkCrossProjectFixture('separate project assignments'));
+
+async function checkCrossProjectFixture(
+  mode: 'shared compiler context' | 'separate project assignments',
+) {
   const temp = await mkdtemp(join(tmpdir(), 'narys-extraction-protocol-'));
   const signal = new AbortController().signal;
   const root = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -1242,10 +1300,187 @@ it('admits only a concrete cross-project binding of the selected ontology at the
     const indexed: IndexedRevision = {
       run,
       inventory,
-      index: await write({ version: 2, run, inventory, scopes }),
+      index: await write(
+        mode === 'separate project assignments'
+          ? {
+              version: 3,
+              run,
+              inventory,
+              scopes,
+              policy: { kind: 'repository', configurationBlob: null, ignoreBlob: 'b'.repeat(40) },
+            }
+          : { version: 2, run, inventory, scopes },
+      ),
       registry: bundle.registry,
       projectScopeIds: scopes.map((scope) => scope.id),
     };
+    if (mode === 'separate project assignments') {
+      const admission = new ExtractionAdmission({
+        inputs: bundle,
+        artifacts,
+        verifySelection: verify.verifySelection.bind(verify),
+        verifyFragment: verify.verifyFragment.bind(verify),
+      });
+      const backend = bundle.modules.get('backend');
+      if (!backend) throw new Error('Missing backend module.');
+      const envelope = (request: ExtractionRequest) => ({
+        schemaVersion: 1,
+        runId: request.runId,
+        taskId: request.taskId,
+        attemptId: request.attemptId,
+        source: request.source,
+        registryDigest: request.registryDigest,
+        requestDigest: request.requestDigest,
+      });
+      const checkLocalSide = async (side: ExtractionScope) => {
+        const from = side.root === 'packages/web';
+        const entry = from ? route : declaration;
+        const evidence = sourceEvidence(
+          'entry',
+          entry,
+          from ? 'export function GET(){' : 'export function claimJob(){',
+        );
+        const prepared = await admission.prepare(indexed, side, null, signal);
+        const request = await bundle.request(prepared);
+        expect(request.scope.allowedPaths).toContain(entry);
+        expect(await bundle.assigned(prepared, request, signal, indexed)).toBe(true);
+        const staged = await bundle.stage(prepared, signal);
+        expect(staged.has(`/workspace/inputs/source/${from ? declaration : caller}`)).toBe(false);
+        const selected = {
+          ...envelope(request),
+          scopes: [{ id: request.scope.id, root: request.scope.root, kind: 'typescript-project' }],
+          decisions: [
+            {
+              scopeId: request.scope.id,
+              module: { id: backend.id, version: backend.version, digest: backend.digest },
+              basis: 'direct-evidence',
+              status: 'selected',
+              reason: 'Source shows a backend callable.',
+              evidenceIds: ['entry'],
+            },
+          ],
+          evidence: [evidence],
+          gaps: [],
+        };
+        expect(bundle.valid('selection', selected)).toBe(true);
+        const selection = await write(selected);
+        expect(
+          await admission.acceptSelection(
+            {
+              indexed,
+              attempt: prepared,
+              artifact: selection,
+              turn: {
+                sessionId: 'session',
+                turnId: 'selection',
+                artifactPath: extractionOutputPath(prepared),
+              },
+            },
+            signal,
+          ),
+        ).toBe(true);
+        const attempt = await admission.prepare(indexed, side, selection, signal);
+        const extraction = await bundle.request(attempt);
+        const proof = (evidenceId: string) => [{ evidenceId, role: vocab.source }];
+        const node = (id: string, type: string, evidenceId: string, attributes = {}) => ({
+          id,
+          moduleId: 'backend',
+          ruleId: type,
+          typeIris: [type],
+          label: id,
+          identity: { scheme: 'source-occurrence-v1', key: { evidenceId } },
+          attributes,
+          evidenceLinks: proof(evidenceId),
+        });
+        const reference = 'urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226';
+        const artifact = await write({
+          ...envelope(extraction),
+          scopeId: extraction.scope.id,
+          selectionDigest: selection,
+          status: 'complete-for-scope',
+          evidence: from
+            ? [
+                sourceEvidence('invocation', caller, 'claimJob()'),
+                sourceEvidence('name', caller, 'claimJob()'),
+              ]
+            : [evidence, sourceEvidence('other', alternative, 'export function claimJob(){')],
+          nodes: from
+            ? [
+                node('call', 'urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd', 'invocation'),
+                node('written', vocab.written, 'name', { [vocab.writtenText]: 'claimJob' }),
+              ]
+            : [node('native', vocab.callable, 'entry'), node('other', vocab.callable, 'other')],
+          claims: from
+            ? [
+                {
+                  id: 'target-reference',
+                  moduleId: 'backend',
+                  ruleId: reference,
+                  predicateIri: reference,
+                  sourceId: 'call',
+                  targetId: 'written',
+                  occurrenceKey: { id: 'target-reference' },
+                  basis: 'possible-behavior',
+                  qualifiers: {},
+                  evidenceLinks: proof('name'),
+                },
+              ]
+            : [],
+          dependencies: [],
+          unresolved: [],
+          limitations: [],
+          coverage: extraction.scope.seedIds?.map((seedId) => ({
+            scopeId: extraction.scope.id,
+            seedId,
+            moduleId: 'backend',
+            status: 'examined',
+            reason: 'Checked project-local evidence.',
+          })),
+        });
+        const turn = {
+          sessionId: 'session',
+          turnId: 'extract',
+          artifactPath: extractionOutputPath(attempt),
+        };
+        const result = await admission.check({ indexed, attempt, turn, artifact }, signal);
+        if (result.kind !== 'admitted') throw new Error(`Local side was rejected: ${side.root}`);
+        return { ...side, attempt, records: result.records, status: AnalysisScopeStatus.Checked };
+      };
+      const projectPlan = await admission.plan(indexed, signal);
+      const [web, jobs] = ['packages/web', 'packages/jobs'].map((project) =>
+        projectPlan.find(({ label }) => label === project),
+      );
+      if (!web || !jobs) throw new Error('Missing project assignment.');
+      const left = await checkLocalSide(web);
+      const right = await checkLocalSide(jobs);
+      expect((await admission.compose(indexed, [left]))?.relationships ?? []).toEqual([]);
+      const composed = await admission.compose(indexed, [left, right]);
+      expect(composed?.relationships).toMatchObject([{ kind: 'Calls' }]);
+      const joined = composed?.observations.find(
+        ({ title }) => title === 'dispatch calls claimJob',
+      );
+      expect(joined?.evidence).toMatchObject({ path: caller, revision: commit });
+      expect(joined?.targetEvidence).toMatchObject({ path: declaration, revision: commit });
+      expect(await admission.compose(indexed, [left, right, right])).toEqual(composed);
+      expect(
+        (
+          await admission.compose(indexed, [
+            left,
+            {
+              ...right,
+              attempt: {
+                ...right.attempt,
+                run: {
+                  ...right.attempt.run,
+                  source: { ...right.attempt.run.source, commit: 'd'.repeat(40) },
+                },
+              },
+            },
+          ])
+        )?.relationships ?? [],
+      ).toEqual([]);
+      return;
+    }
     const plan = await bundle.plan(indexed, signal);
     expect(plan.filter(({ status }) => status === AnalysisScopeStatus.Queued)).toHaveLength(3);
     expect(plan.find(({ label }) => label === 'storybook')).toMatchObject({
@@ -1590,4 +1825,4 @@ it('admits only a concrete cross-project binding of the selected ontology at the
   } finally {
     await rm(temp, { recursive: true, force: true });
   }
-});
+}

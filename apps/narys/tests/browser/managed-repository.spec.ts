@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { FLASK_JSON_REVISION } from '../fixtures/flask-json-area';
+import { firstMapReportedGap } from '../fixtures/first-map';
 
 const origin = 'http://127.0.0.1:4320';
 const control = 'http://127.0.0.1:4321';
@@ -175,6 +176,13 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await coverage.click();
   await expect(page.getByRole('region', { name: 'Coverage details' })).toContainText(
     'Analysis worker',
+  );
+  const details = page.getByRole('region', { name: 'Coverage details' });
+  await expect(details.getByText(firstMapReportedGap.reason)).toBeVisible();
+  await details.getByRole('button', { name: '1 affected path' }).click();
+  await expect(details.getByRole('link', { name: firstMapReportedGap.path })).toHaveAttribute(
+    'href',
+    `https://github.com/pallets/flask/blob/${FLASK_JSON_REVISION}/${firstMapReportedGap.path}`,
   );
   await page.screenshot({ path: testInfo.outputPath('first-map-partial.png') });
   await coverage.press('Escape');

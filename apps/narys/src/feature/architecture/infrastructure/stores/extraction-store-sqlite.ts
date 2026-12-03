@@ -8,6 +8,7 @@ import type {
   SaveInvestigationCheckpoint,
 } from '../../application/extraction-ports';
 import type { ArtifactDigest } from '../../application/repository-analysis';
+import { extractionPathCoverageGroups } from '../../application/extraction-ports';
 import { AnalysisPhase, AnalysisScopeStatus } from '../../domain/repository-analysis';
 import { initialMapStatus } from '../../domain/extraction-publication';
 import { GitTreePath } from '../../domain/git-tree-path';
@@ -186,18 +187,37 @@ export class SqliteExtractionStore implements ExtractionStore {
     const assignment = attempt?.investigation;
     const expected = project.investigationProgress;
     const { run } = lease.indexed;
+    if (!expected) return false;
+    const expiredBeforePreparation =
+      !attempt &&
+      outcome.status === AnalysisScopeStatus.Failed &&
+      outcome.reason === 'scope-deadline';
     if (
-      !attempt ||
-      !assignment ||
-      !expected ||
-      assignment.projectScopeId !== project.id ||
-      assignment.ordinal !== expected.ordinal ||
-      assignment.sourceOffset !== expected.sourceOffset ||
-      assignment.followUp?.key !== expected.followUps?.[0]?.key ||
-      attempt.run.runId !== run.runId ||
-      attempt.run.source.commit !== run.source.commit
+      !expiredBeforePreparation &&
+      (!attempt ||
+        !assignment ||
+        assignment.projectScopeId !== project.id ||
+        assignment.ordinal !== expected.ordinal ||
+        assignment.sourceOffset !== expected.sourceOffset ||
+        assignment.followUp?.key !== expected.followUps?.[0]?.key ||
+        attempt.run.runId !== run.runId ||
+        attempt.run.source.commit !== run.source.commit)
     )
       return false;
+    const gaps = assignment?.gaps ?? [];
+    const analyzedPaths = assignment?.followUp
+      ? gaps.length > 0
+        ? []
+        : [assignment.followUp.seed]
+      : (assignment?.ownedPaths ?? []);
+    const { pathCoverage } = outcome;
+    if (pathCoverage?.some(({ path }) => !analyzedPaths.includes(path))) return false;
+    const id =
+      attempt?.scopeId ??
+      `expired-${createHash('sha256')
+        .update(JSON.stringify([run.runId, project.id, expected.ordinal]))
+        .digest('hex')
+        .slice(0, 24)}`;
     return this.db.transaction(
       (tx) => {
         const active = tx
@@ -224,15 +244,38 @@ export class SqliteExtractionStore implements ExtractionStore {
           return false;
         tx.insert(repositoryExtractionInvestigation)
           .values({
-            id: attempt.scopeId,
+            id,
             runId: run.runId,
             projectScopeId: project.id,
-            ordinal: assignment.ordinal,
+            ordinal: expected.ordinal,
             outcome,
           })
           .run();
-        const affected = new Set(assignment.gaps.map(({ path }) => path));
-        const disposedPaths = [...new Set([...assignment.ownedPaths, ...affected])];
+        if (!assignment) {
+          tx.update(repositoryCoverageEntry)
+            .set({ groupId: `${id}:deadline` })
+            .where(
+              and(
+                eq(repositoryCoverageEntry.runId, run.runId),
+                eq(repositoryCoverageEntry.groupId, project.id),
+              ),
+            )
+            .run();
+          const pendingBindings = [...new Set(expected.followUps?.map(({ seed }) => seed))];
+          if (pendingBindings.length > 0)
+            tx.insert(repositoryCoverageEntry)
+              .values(
+                pendingBindings.map((path) => ({
+                  runId: run.runId,
+                  groupId: `${id}:deadline`,
+                  path: GitTreePath.fromText(path),
+                })),
+              )
+              .onConflictDoNothing()
+              .run();
+        }
+        const affected = new Set(gaps.map(({ path }) => path));
+        const disposedPaths = [...new Set([...(assignment?.ownedPaths ?? []), ...affected])];
         if (disposedPaths.length > 0)
           tx.delete(repositoryCoverageEntry)
             .where(
@@ -246,28 +289,37 @@ export class SqliteExtractionStore implements ExtractionStore {
               ),
             )
             .run();
-        for (const [reason, gaps] of Map.groupBy(assignment.gaps, ({ reason }) => reason)) {
+        for (const [reason, entries] of Map.groupBy(gaps, ({ reason }) => reason)) {
           tx.insert(repositoryCoverageEntry)
             .values(
-              gaps.map(({ path }) => ({
+              entries.map(({ path }) => ({
                 runId: run.runId,
-                groupId: `${attempt.scopeId}:${reason}`,
+                groupId: `${id}:${reason}`,
                 path: GitTreePath.fromText(path),
               })),
             )
             .run();
         }
-        const analyzedPaths = assignment.followUp
-          ? assignment.gaps.length > 0
-            ? []
-            : [assignment.followUp.seed]
-          : assignment.ownedPaths;
-        if (analyzedPaths.length > 0 && outcome.status !== AnalysisScopeStatus.Checked)
+        for (const group of extractionPathCoverageGroups(id, pathCoverage ?? []))
+          tx.insert(repositoryCoverageEntry)
+            .values(
+              group.paths.map((path) => ({
+                runId: run.runId,
+                groupId: group.id,
+                path: GitTreePath.fromText(path),
+              })),
+            )
+            .run();
+        if (
+          !pathCoverage &&
+          analyzedPaths.length > 0 &&
+          outcome.status !== AnalysisScopeStatus.Checked
+        )
           tx.insert(repositoryCoverageEntry)
             .values(
               analyzedPaths.map((path) => ({
                 runId: run.runId,
-                groupId: attempt.scopeId,
+                groupId: id,
                 path: GitTreePath.fromText(path),
               })),
             )

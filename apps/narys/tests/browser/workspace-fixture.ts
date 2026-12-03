@@ -1,5 +1,10 @@
 import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
-import { expandableFirstMapFixture, firstMapFixture } from '../fixtures/first-map';
+import {
+  expandableFirstMapFixture,
+  firstMapFixture,
+  firstMapReportedGap,
+} from '../fixtures/first-map';
+import { GitTreePath } from '../../src/feature/architecture/domain/git-tree-path';
 import { SqliteWorkspaceRoles } from '../../src/feature/architecture/infrastructure/stores/workspace-role-store-sqlite';
 import { spawn } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
@@ -28,7 +33,9 @@ import {
 import {
   architectureWorkspace,
   repositoryAccessVerification,
+  repositoryCoverageEntry,
   repositoryExtraction,
+  repositoryExtractionInvestigation,
 } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 
 const workspaceId = 'flask-pilot';
@@ -188,6 +195,24 @@ export class WorkspaceFixture {
       }
       if (!store.publish(lease, scopes, map, graph, coverage))
         throw new Error('Failed to publish the first-map fixture.');
+      if (available && !expandable && failed) {
+        const { id, label, phase, status, reason, path } = firstMapReportedGap;
+        const runId = lease.indexed.run.runId;
+        database.db
+          .insert(repositoryExtractionInvestigation)
+          .values({
+            id,
+            runId,
+            projectScopeId: 'checked-scope',
+            ordinal: 0,
+            outcome: { ...failed, label, pathCoverage: [{ phase, status, reason, path }] },
+          })
+          .run();
+        database.db
+          .insert(repositoryCoverageEntry)
+          .values({ runId, groupId: `${id}:coverage:0`, path: GitTreePath.fromText(path) })
+          .run();
+      }
     } finally {
       database.close();
     }

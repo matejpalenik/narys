@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import type {
   CheckExtractionCandidate,
+  CrossProjectEvidence,
+  CrossProjectRecord,
   ExtractionAdmissionResult,
   ExtractionArtifacts,
   ExtractionCoverage,
+  ExtractionPathCoverage,
   ExtractionProtocol,
   ExtractionScope,
   TaskAttempt,
@@ -20,6 +23,10 @@ export interface ExtractionAdmissionInputs {
     investigations?: boolean,
   ): Promise<readonly ExtractionScope[]>;
   reconcilePlan?: NonNullable<ExtractionProtocol['reconcilePlan']>;
+  joinCrossProjectCalls?(
+    indexed: IndexedRevision,
+    records: readonly CrossProjectRecord[],
+  ): Promise<StartingMap | null>;
   prepare(
     indexed: IndexedRevision,
     scope: ExtractionScope,
@@ -29,7 +36,9 @@ export interface ExtractionAdmissionInputs {
 }
 
 /** A checked fragment uses the existing map and evidence vocabulary. */
-export const admittedFragmentSchema = z.custom<StartingMap>(
+const admittedFragmentSchema = z.custom<
+  StartingMap & { readonly crossProjectEvidence?: readonly CrossProjectEvidence[] }
+>(
   (value) =>
     typeof value === 'object' &&
     value !== null &&
@@ -57,6 +66,8 @@ export class ExtractionAdmission implements ExtractionProtocol {
             readonly map: StartingMap;
             readonly complete: boolean;
             readonly unexamined: boolean;
+            readonly pathCoverage?: readonly ExtractionPathCoverage[];
+            readonly crossProjectEvidence?: readonly CrossProjectEvidence[];
           }
         | undefined
       >;
@@ -103,7 +114,14 @@ export class ExtractionAdmission implements ExtractionProtocol {
     const result = await this.deps.verifyFragment(input, signal);
     if (!result) return { kind: 'rejected', reasonCode: 'fragment-rejected' };
     const records = await this.deps.artifacts.write(
-      new TextEncoder().encode(JSON.stringify(result.map)),
+      new TextEncoder().encode(
+        JSON.stringify({
+          ...result.map,
+          ...(result.crossProjectEvidence?.length && {
+            crossProjectEvidence: result.crossProjectEvidence,
+          }),
+        }),
+      ),
     );
     const coverage = await this.deps.artifacts.write(
       new TextEncoder().encode(
@@ -116,7 +134,12 @@ export class ExtractionAdmission implements ExtractionProtocol {
         ),
       ),
     );
-    return { kind: 'admitted', records, coverage };
+    return {
+      kind: 'admitted',
+      records,
+      coverage,
+      ...(result.pathCoverage && { pathCoverage: result.pathCoverage }),
+    };
   }
 
   /** Reuses checked records only at their original workspace and source revision. */
@@ -126,6 +149,7 @@ export class ExtractionAdmission implements ExtractionProtocol {
   ): Promise<StartingMap | null> {
     const { run } = indexed;
     const maps: StartingMap[] = [];
+    const records: CrossProjectRecord[] = [];
     for (const scope of scopes) {
       if (!scope.records) continue;
       const map = admittedFragmentSchema.parse(
@@ -138,7 +162,11 @@ export class ExtractionAdmission implements ExtractionProtocol {
       )
         throw new Error('Checked fragment belongs to another workspace or revision.');
       if (map.observations.length > 0) maps.push(map);
+      if (scope.attempt && map.crossProjectEvidence?.length)
+        records.push({ attempt: scope.attempt, evidence: map.crossProjectEvidence });
     }
+    const joined = await this.deps.inputs.joinCrossProjectCalls?.(indexed, records);
+    if (joined) maps.push(joined);
     if (maps.length === 0) return null;
     const unique = <T extends { readonly id: string }>(items: readonly T[]) => [
       ...new Map(items.map((item) => [item.id, item])).values(),

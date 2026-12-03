@@ -2,8 +2,11 @@ import { extractionOutputPath } from '../../application/extraction-ports';
 import { z } from 'zod';
 import type {
   CheckExtractionCandidate,
+  CrossProjectEvidence,
   ExtractionArtifacts,
+  ExtractionPathCoverage,
 } from '../../application/extraction-ports';
+import { AnalysisPhase, AnalysisScopeStatus } from '../../domain/repository-analysis';
 import type { ArtifactDigest } from '../../application/repository-analysis';
 import type {
   ArchitectureElement,
@@ -104,10 +107,18 @@ const fragment = envelope.extend({
       predicateIri: z.string(),
       sourceId: z.string(),
       evidenceLinks: z.array(link),
+      reason: z.string().optional(),
+      detail: z.string().optional(),
     }),
   ),
   coverage: z.array(
-    z.object({ scopeId: z.string(), seedId: z.string(), moduleId: z.string(), status: z.string() }),
+    z.object({
+      scopeId: z.string(),
+      seedId: z.string(),
+      moduleId: z.string(),
+      status: z.string(),
+      reason: z.string(),
+    }),
   ),
   limitations: z.array(z.unknown()),
 });
@@ -186,6 +197,8 @@ export class ExtractionVerifier {
         readonly map: StartingMap;
         readonly complete: boolean;
         readonly unexamined: boolean;
+        readonly pathCoverage?: readonly ExtractionPathCoverage[];
+        readonly crossProjectEvidence?: readonly CrossProjectEvidence[];
       }
     | undefined
   > {
@@ -608,6 +621,121 @@ export class ExtractionVerifier {
       represented.add(to.id);
       represented.add(reference.id);
     }
+    const assignment = input.attempt.investigation;
+    const paths = assignment?.followUp ? [assignment.followUp.seed] : assignment?.ownedPaths;
+    const crossProjectEvidence: CrossProjectEvidence[] = [];
+    if (paths && selected.has('backend')) {
+      const owned = new Set(paths);
+      for (const endpoint of result.nodes) {
+        if (
+          endpoint.moduleId !== 'backend' ||
+          endpoint.ruleId !== callable ||
+          !endpoint.typeIris.includes(callable)
+        )
+          continue;
+        for (const declaration of evidenceOf(endpoint.evidenceLinks, [
+          'declaration',
+          'implementation-declaration',
+        ])) {
+          if (!owned.has(declaration.path) || !proof.declarationAt(declaration)) continue;
+          crossProjectEvidence.push({ kind: 'declaration', declaration });
+          represented.add(endpoint.id);
+        }
+      }
+      for (const edge of result.claims) {
+        if (
+          !backendApplies ||
+          edge.moduleId !== 'backend' ||
+          edge.ruleId !== callTargetReference ||
+          edge.predicateIri !== callTargetReference ||
+          edge.basis !== 'possible-behavior' ||
+          Object.keys(edge.qualifiers).length
+        )
+          continue;
+        const from = nodes.get(edge.sourceId);
+        const to = nodes.get(edge.targetId);
+        const written = to?.attributes[writtenText];
+        if (
+          from?.moduleId !== 'backend' ||
+          from.ruleId !== callSite ||
+          !from.typeIris.includes(callSite) ||
+          to?.moduleId !== 'backend' ||
+          to.ruleId !== writtenCall ||
+          !to.typeIris.includes(writtenCall) ||
+          typeof written !== 'string'
+        )
+          continue;
+        if (
+          result.unresolved.some(
+            (issue) =>
+              issue.reason === 'conflicting-evidence' &&
+              (issue.sourceId === from.id || issue.sourceId === to.id),
+          )
+        )
+          continue;
+        const roles = ['written-reference', 'written-call-target'];
+        const references = evidenceOf(to.evidenceLinks, roles).filter((reference) =>
+          evidenceOf(edge.evidenceLinks, roles).includes(reference),
+        );
+        for (const call of evidenceOf(from.evidenceLinks, ['invocation'])) {
+          if (!owned.has(call.path)) continue;
+          const matches = references.filter(
+            (reference) => reference.path === call.path && proof.callAt(call, reference, written),
+          );
+          const [reference] = matches;
+          if (matches.length !== 1 || !reference) continue;
+          crossProjectEvidence.push({ kind: 'invocation', call, reference, written });
+          supported.add(edge.id);
+          represented.add(from.id);
+          represented.add(to.id);
+        }
+      }
+    }
+    const pathCoverage: ExtractionPathCoverage[] = [];
+    if (paths) {
+      const gapByPath = new Map<string, Set<string>>();
+      const recordGap = (links: readonly z.infer<typeof link>[], reason: string) => {
+        for (const { evidenceId } of links) {
+          const entry = spans.get(evidenceId);
+          if (!entry) continue;
+          const reasons = gapByPath.get(entry.path) ?? new Set<string>();
+          reasons.add(reason);
+          gapByPath.set(entry.path, reasons);
+        }
+      };
+      for (const issue of result.unresolved)
+        recordGap(issue.evidenceLinks, issue.detail ?? issue.reason ?? 'incomplete-source-proof');
+      for (const claim of result.claims)
+        if (!supported.has(claim.id)) recordGap(claim.evidenceLinks, 'incomplete-source-proof');
+      for (const path of paths) {
+        const seedId = `seed-${extractionDigest(path).slice(0, 24)}`;
+        const rows = result.coverage.filter((row) => row.seedId === seedId);
+        const omitted = new Set(
+          rows
+            .filter((row) => row.status === 'unexamined' || row.status === 'blocked')
+            .map(({ reason }) => reason),
+        );
+        if (rows.length === 0) omitted.add('scope-unexamined');
+        for (const reason of omitted)
+          pathCoverage.push({
+            path,
+            phase: AnalysisPhase.Extraction,
+            status: AnalysisScopeStatus.Unexamined,
+            reason,
+          });
+        const unresolved = new Set([
+          ...(gapByPath.get(path) ?? []),
+          ...rows.filter((row) => row.status === 'partial').map(({ reason }) => reason),
+        ]);
+        for (const reason of unresolved)
+          pathCoverage.push({
+            path,
+            phase: AnalysisPhase.Verification,
+            status: AnalysisScopeStatus.Unresolved,
+            reason,
+          });
+      }
+    }
     return {
       map: {
         workspaceId: input.indexed.run.workspaceId,
@@ -639,6 +767,8 @@ export class ExtractionVerifier {
         supported.size === result.claims.length &&
         represented.size === result.nodes.length &&
         selected.size === new Set(result.coverage.map((item) => item.moduleId)).size,
+      ...(paths && { pathCoverage }),
+      ...(crossProjectEvidence.length && { crossProjectEvidence }),
     };
   }
 

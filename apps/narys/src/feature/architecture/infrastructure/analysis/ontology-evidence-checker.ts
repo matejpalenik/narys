@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import ts from 'typescript';
 import { z } from 'zod';
-import type { SourceEvidence } from '../../domain/observations';
+import type { AssignedSourceSpan } from '../../application/extraction-ports';
 import { OnboardingEvidenceRules } from './onboarding-evidence-rules';
 import type { OnboardingHandoff } from './onboarding-evidence';
 import { OnboardingProgram } from './onboarding-program';
@@ -15,10 +15,7 @@ const appManifest = z.object({
 });
 
 /** An admitted span whose bytes and commit were checked before semantic inspection. */
-export type CheckedSpan = Omit<SourceEvidence, 'claimId' | 'scopeId'> & {
-  readonly startByte: number;
-  readonly endByte: number;
-};
+export type CheckedSpan = AssignedSourceSpan;
 
 /** An import resolved by the compiler within the task's pinned source. */
 export interface ScopedCompilerImport {
@@ -129,25 +126,15 @@ export class OntologyEvidenceChecker {
         readonly declarationStart: number;
       }
     | undefined {
-    const target = this.uniqueAt(
-      targetSpan,
-      (node): node is ts.FunctionDeclaration | ts.MethodDeclaration =>
-        (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)) &&
-        node.body !== undefined &&
-        this.coversThrough(targetSpan, node, node.body.getStart()),
-    );
+    const target = this.declarationAt(targetSpan);
     if (!target || !target.body || !target.name) return undefined;
-    const call = this.uniqueAt(
-      callSpan,
-      (node): node is ts.CallExpression =>
-        ts.isCallExpression(node) &&
-        this.coversThrough(referenceSpan, node.expression, node.expression.end) &&
-        node.expression.getText() === writtenReference &&
-        this.coversInvocation(callSpan, node) &&
-        this.valueReceiver(node, target) &&
-        this.checker.getResolvedSignature(node)?.declaration === target,
-    );
-    if (!call) return undefined;
+    const call = this.callAt(callSpan, referenceSpan, writtenReference);
+    if (
+      !call ||
+      !this.valueReceiver(call, target) ||
+      this.checker.getResolvedSignature(call)?.declaration !== target
+    )
+      return undefined;
     let owner: ts.Node | undefined = call.parent;
     while (owner && !ts.isFunctionLike(owner)) owner = owner.parent;
     if (
@@ -162,6 +149,29 @@ export class OntologyEvidenceChecker {
       invocationStart: this.byteStart(call),
       declarationStart: this.byteStart(target),
     };
+  }
+
+  /** Checks a local callable declaration without requiring another project's source. */
+  declarationAt(targetSpan: SourceRange) {
+    return this.uniqueAt(
+      targetSpan,
+      (node): node is ts.FunctionDeclaration | ts.MethodDeclaration =>
+        (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)) &&
+        node.body !== undefined &&
+        this.coversThrough(targetSpan, node, node.body.getStart()),
+    );
+  }
+
+  /** Checks a local invocation and its written target without claiming a resolved binding. */
+  callAt(callSpan: SourceRange, referenceSpan: SourceRange, writtenReference: string) {
+    return this.uniqueAt(
+      callSpan,
+      (node): node is ts.CallExpression =>
+        ts.isCallExpression(node) &&
+        this.coversThrough(referenceSpan, node.expression, node.expression.end) &&
+        node.expression.getText() === writtenReference &&
+        this.coversInvocation(callSpan, node),
+    );
   }
 
   /** Finds up to three cross-file calls in the supplied search order using the existing proof rule. */

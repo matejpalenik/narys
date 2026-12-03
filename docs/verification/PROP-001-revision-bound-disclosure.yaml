@@ -11,8 +11,8 @@ command: >-
   pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
   tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: d5d0c4337d1037ef7cccd0af6514c4d1d8eb2ab1
-covered_inputs_digest: 0d97b68f280d6b7d8d1d19b06949d9221ccd1122ae40bb38def8422d90d35a93
+last_synchronized: c73287c67166c6f224af026900fc286b692c92c6
+covered_inputs_digest: 004be0c903836212cd805346302c3b25231ac913c6417a736325e988ada6582e
 status: synchronized
 id: PROP-001
 property: >-
@@ -49,6 +49,7 @@ coverage:
     - sealed tracked file paths and their accepted commit
     - managed first-map generations and their pinned evidence
   dependencies:
+    - .narysignore
     - SPEC.md
     - REVIEW.md
     - docs/adr/adr-0013-workspace-access.md

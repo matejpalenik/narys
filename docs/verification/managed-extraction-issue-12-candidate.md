@@ -110,3 +110,23 @@ control. The scoped property command passed 43 tests with isolated SCIP. All nin
 recorded failure checks detected the intended violations. The property guarantees
 are unchanged. The local build, 42 unit tests, 85 integration tests, and three Chromium
 scenarios passed. The transport fixture makes no live GitHub or hosted requests.
+
+## Repository exclusions and resumable source staging
+
+The checked source is `c73287c67166c6f224af026900fc286b692c92c6` under baseline `0ce4779a7d9c`.
+The isolated SCIP fixture excluded the Storybook project and a matching generated file,
+kept a file restored by a negated pattern, and resolved the existing first-party symbol.
+Chromium displayed the exclusion and opened the excluded file at the accepted commit.
+
+The managed transport fixture staged 143 inputs over multiple worker calls. Each confirmed
+file uploaded once, and one root turn was submitted after staging completed. A concurrent
+batch preserved its successful upload and honored the longest provider retry delay.
+The worker advanced a second scope while the first waited, and SQLite retained the
+staging checkpoint across leases. The 110-second worker tick and 15-minute scope deadline apply.
+
+The integration suite passed 86 tests with isolated SCIP, including all 44 scoped property
+cases. The unit suite passed 44 tests, and Chromium passed three cases. One isolated guard removal per
+property detected a wrong revision (PROP-001), stale publication fence (PROP-002), and
+replacement of an existing first-map pointer (PROP-003). The restored candidate passed.
+The hosted transport fixture made no live provider calls. Live onboarding of a pin containing
+`.narysignore` remains unverified.

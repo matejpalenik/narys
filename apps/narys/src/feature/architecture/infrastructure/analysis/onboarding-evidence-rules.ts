@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import { z } from 'zod';
-import type { OnboardingProgram, SourceCall } from './onboarding-program';
+import type { OnboardingProgram, SourceCall, SourceFrame } from './onboarding-program';
 import { OnboardingStorageEvidence } from './onboarding-storage-evidence';
 import {
   isNextRoutingFile,
@@ -28,23 +28,20 @@ function callProperty(
     : undefined;
 }
 
-function requestPath(node: ts.Expression): string | undefined {
+function requestPath(
+  node: ts.Expression,
+  encodedSegment: (call: ts.CallExpression) => string | undefined,
+): string | undefined {
   if (ts.isStringLiteralLike(node)) return node.text;
-  if (
-    ts.isCallExpression(node) &&
-    ts.isIdentifier(node.expression) &&
-    node.expression.text === 'encodeURIComponent' &&
-    node.arguments.length === 1
-  )
-    return '[segment]';
+  if (ts.isCallExpression(node)) return encodedSegment(node);
   if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-    const left = requestPath(node.left);
-    const right = requestPath(node.right);
+    const left = requestPath(node.left, encodedSegment);
+    const right = requestPath(node.right, encodedSegment);
     return left !== undefined && right !== undefined ? left + right : undefined;
   }
   if (ts.isTemplateExpression(node)) {
     const parts = node.templateSpans.map(({ expression, literal }) => {
-      const part = requestPath(expression);
+      const part = requestPath(expression, encodedSegment);
       return part === undefined ? undefined : part + literal.text;
     });
     if (parts.every((part) => part !== undefined)) return node.head.text + parts.join('');
@@ -187,7 +184,9 @@ export class OnboardingEvidenceRules {
             )
               continue;
             const [destination, options] = last.node.arguments;
-            const written = destination && requestPath(destination);
+            const written =
+              destination &&
+              requestPath(destination, (call) => this.encodedSegment(call, last.frame));
             const method =
               options &&
               ts.isObjectLiteralExpression(options) &&
@@ -225,6 +224,27 @@ export class OnboardingEvidenceRules {
       }
     }
     return results;
+  }
+
+  private encodedSegment(call: ts.CallExpression, frame: SourceFrame): string | undefined {
+    const [input] = call.arguments;
+    if (
+      !input ||
+      call.arguments.length !== 1 ||
+      !ts.isIdentifier(call.expression) ||
+      call.expression.text !== 'encodeURIComponent' ||
+      this.program.checker.getSymbolAtLocation(call.expression)
+    )
+      return undefined;
+    const { expression } = this.program.argument({ expression: input, frame });
+    if (ts.isStringLiteralLike(expression)) {
+      // Only a known safe segment can take part in literal route comparison.
+      return /^[\w~-]+$/.test(expression.text) ? expression.text : undefined;
+    }
+    // Dynamic string inputs can match a parameterized route, never a fixed route segment.
+    return this.program.checker.getTypeAtLocation(expression).flags & ts.TypeFlags.String
+      ? '[segment]'
+      : undefined;
   }
 
   private hasDefaultRouting(path: string, text: string): boolean {

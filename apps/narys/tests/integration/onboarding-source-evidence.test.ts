@@ -75,6 +75,16 @@ it.each([
     root + '/next.config.mjs',
     "export default { basePath: '/console' };",
   ],
+  [
+    'a local encoder that inserts a path separator',
+    form,
+    `${browserSource.get(form)} function encodeURIComponent() { return 'a/b'; }`,
+  ],
+  [
+    'an empty required route segment',
+    form,
+    browserSource.get(form)?.replace("submit('example')", "submit('')") ?? '',
+  ],
 ])('does not prove a browser handoff from %s', (_label, path, source) => {
   const files = new Map(browserSource).set(path, source);
   expect(new OntologyEvidenceChecker(files).onboardingHandoffs(root, files)).toEqual([]);
@@ -163,6 +173,27 @@ it.runIf(Boolean(pinnedCheckout))(
     ).not.toContain('sqlite-worker');
     expect(
       change(
+        '/database-sqlite.ts',
+        'new Database(path, { fileMustExist, timeout: 1000 })',
+        "new Database(process.argv[1]?.includes('worker-once') ? path + '.worker' : path, { fileMustExist, timeout: 1000 })",
+      ),
+    ).not.toContain('sqlite-worker');
+    expect(
+      change(
+        '/repository-analysis-store-sqlite.ts',
+        'lte(repositoryAnalysisRun.nextAttemptAt, now)',
+        'lte(repositoryAnalysisRun.nextAttemptAt, -1)',
+      ),
+    ).not.toContain('sqlite-worker');
+    expect(
+      change(
+        '/repository-analysis-store-sqlite.ts',
+        'leaseExpiresAt: now + analysisAttemptTimeoutMs + 10_000,',
+        'leaseExpiresAt: null,',
+      ),
+    ).not.toContain('sqlite-worker');
+    expect(
+      change(
         '/github-app-token.ts',
         'https://api.github.com/app/installations/',
         'https://example.com/app/installations/',
@@ -170,6 +201,16 @@ it.runIf(Boolean(pinnedCheckout))(
     ).not.toContain('worker-github');
     expect(
       change('/pinned-git-source.ts', 'x-access-token:${token}', 'x-access-token:unrelated'),
+    ).not.toContain('worker-github');
+    expect(
+      change('/pinned-git-source.ts', "GIT_CONFIG_COUNT: '1'", "GIT_CONFIG_COUNT: '0'"),
+    ).not.toContain('worker-github');
+    expect(
+      change(
+        '/pinned-git-source.ts',
+        'http.https://github.com/.extraHeader',
+        'http.https://example.com/.extraHeader',
+      ),
     ).not.toContain('worker-github');
   },
   20_000,

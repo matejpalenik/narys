@@ -11,6 +11,8 @@ import {
   type TrackedRepositoryEntry,
 } from '../../domain/repository-analysis';
 import type {
+  AssignedSourceSpan,
+  CrossProjectRecord,
   ExtractionArtifacts,
   ExtractionScope,
   TaskAttempt,
@@ -27,6 +29,7 @@ import {
 import { OntologyEvidenceChecker, type ScopedCompilerImport } from './ontology-evidence-checker';
 import { onboardingClaimRules } from './onboarding-claim-rules';
 import { isNextRoutingFile } from './onboarding-evidence';
+import { crossProjectCallMap, type LocalProjectEvidence } from './cross-project-calls';
 import {
   InvestigationPlan,
   investigationByteLimit,
@@ -763,6 +766,7 @@ export class ExtractionBundle {
                 ? [
                     'Investigate the assigned source and seed IDs. Extract all source-supported workflow facts in this scope using the accepted modules and their evidence rules. Cite each endpoint and its binding when proposing a relationship. Record unexamined source and unresolved bindings explicitly.',
                     'If project-imports.json lists onboardingCandidates, validate their pinned excerpts and use the ontology handoff recipe with the exact roles in each proof.',
+                    'For a call with no assigned declaration, cite the local CallSite and WrittenCallTarget with the backend reference relation. Report local callable declarations with their declaration spans. A compiler check can join separately assigned endpoints.',
                   ]
                 : []),
               'Using only the accepted module selection, check the call candidates in inputs/project-imports.json in order. When backend is selected, use the backend call recipe in references/graph-contract.md for each supported cross-file invocation. Record the gap for a candidate that cannot be established.',
@@ -1126,6 +1130,88 @@ export class ExtractionBundle {
     )
       throw new Error('Import index contains evidence outside this task.');
     return scoped.links;
+  }
+
+  /** Joins local evidence under the checked compiler link without expanding either hosted assignment. */
+  async joinCrossProjectCalls(indexed: IndexedRevision, records: readonly CrossProjectRecord[]) {
+    if (
+      !indexed.index ||
+      new Set(records.map(({ attempt }) => attempt.investigation?.projectScopeId)).size < 2
+    )
+      return null;
+    const manifest = await this.manifest(indexed, indexed.index);
+    if (manifest.version !== 3 || manifest.policy?.kind === RepositoryAnalysisPolicyKind.Failed)
+      return null;
+    const projects = new Map(manifest.scopes.map((item) => [this.scopeId(item.id), item]));
+    const sides: LocalProjectEvidence[] = [];
+    const seen = new Set<string>();
+    for (const { attempt, evidence } of records) {
+      const owner = attempt.investigation?.projectScopeId;
+      const project = owner && projects.get(owner);
+      if (
+        !owner ||
+        !project ||
+        !project.config ||
+        !project.index ||
+        !attempt.sourceBundle ||
+        attempt.mode !== 'extract' ||
+        attempt.assignment?.manifest !== indexed.index ||
+        canonicalExtractionJson(attempt.run) !== canonicalExtractionJson(indexed.run) ||
+        seen.has(attempt.request)
+      )
+        continue;
+      seen.add(attempt.request);
+      const request = await this.request(attempt);
+      if (
+        request.source.snapshotDigest !== indexed.inventory ||
+        request.registryDigest !== indexed.registry ||
+        dirname(project.config) !== request.scope.root
+      )
+        continue;
+      const stored = stagedSourceSchema.parse(
+        JSON.parse(Buffer.from(await this.deps.artifacts.read(attempt.sourceBundle)).toString()),
+      );
+      if (stored.request !== attempt.request) continue;
+      const sources = new Map<string, string>();
+      const owns = new Set(this.investigationSeeds(attempt.investigation));
+      const check = (span: AssignedSourceSpan): boolean => {
+        const { path } = span;
+        const encoded = stored.files[path];
+        if (
+          !encoded ||
+          !owns.has(path) ||
+          !request.scope.allowedPaths.includes(path) ||
+          !project.sourcePaths?.includes(path) ||
+          span.revision !== indexed.run.source.commit ||
+          span.workspaceId !== indexed.run.workspaceId
+        )
+          return false;
+        const bytes = Buffer.from(encoded, 'base64');
+        if (
+          span.startByte < 0 ||
+          span.endByte > bytes.length ||
+          span.endByte <= span.startByte ||
+          bytes.subarray(span.startByte, span.endByte).toString('utf8') !== span.excerpt
+        )
+          return false;
+        sources.set(path, bytes.toString('utf8'));
+        return true;
+      };
+      const verified = evidence.filter((entry) =>
+        entry.kind === 'declaration'
+          ? check(entry.declaration)
+          : entry.call.path === entry.reference.path && check(entry.call) && check(entry.reference),
+      );
+      if (verified.length)
+        sides.push({
+          scope: owner,
+          label: request.scope.root,
+          imports: project.imports ?? [],
+          sources,
+          evidence: verified,
+        });
+    }
+    return crossProjectCallMap(indexed.run, sides);
   }
 
   /** Reads a trusted pinned blob only when the request allows its exact path. */

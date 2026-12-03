@@ -264,6 +264,7 @@ export const RepositoryAnalysisViewSchema = z.object({
             phase: z.string(),
             status: z.string(),
             reason: z.string().nullable(),
+            reportedReason: z.boolean().optional(),
             pathCount: z.number().int().nonnegative().optional(),
           }),
         )

@@ -163,12 +163,22 @@ export class OnboardingStorageEvidence {
     )
       return undefined;
     const allocated = origin.expression.arguments?.[0];
-    const native =
-      allocated && this.program.access({ expression: allocated, frame: origin.frame }).expression;
+    const driverValue =
+      allocated && this.program.access({ expression: allocated, frame: origin.frame });
+    const native = driverValue?.expression;
     if (
       !native ||
       !ts.isNewExpression(native) ||
       !this.program.imported(native.expression, 'better-sqlite3', 'default')
+    )
+      return undefined;
+    const nativePath = native.arguments?.[0];
+    const input = connection.arguments[0];
+    if (
+      !nativePath ||
+      !input ||
+      this.program.argument({ expression: nativePath, frame: driverValue?.frame }).expression !==
+        this.program.argument({ expression: input, frame: value.frame }).expression
     )
       return undefined;
     const constructor = database.members.find(ts.isConstructorDeclaration);
@@ -194,8 +204,7 @@ export class OnboardingStorageEvidence {
       this.program.declaration(driverParameter) !== parameter
     )
       return undefined;
-    const input = connection.arguments[0];
-    const pathKey = input && this.storagePath(input, value.frame);
+    const pathKey = this.storagePath(input, value.frame);
     return pathKey ? { database, pathKey, connection, driver } : undefined;
   }
 
@@ -428,6 +437,9 @@ export class OnboardingStorageEvidence {
   }
 
   private claims(site: TransactionSite, storage: StorageBinding) {
+    const owner = site.call.frame.body;
+    const clock = !ts.isSourceFile(owner) && owner.parameters[0];
+    if (!clock) return undefined;
     const input = this.program.reachableNodes(site.callback.body, ts.isCallExpression);
     for (const query of input) {
       const [select, from, join, where] =
@@ -455,7 +467,7 @@ export class OnboardingStorageEvidence {
         !ts.isIdentifier(row.name) ||
         !workspaceTable ||
         !this.joinsWorkspace(joinCondition, storage.table, workspaceTable) ||
-        !this.eligible(condition, storage.table)
+        !this.eligible(condition, storage.table, clock)
       )
         continue;
       const selected = select.arguments[0];
@@ -479,8 +491,7 @@ export class OnboardingStorageEvidence {
           !changes ||
           !ts.isObjectLiteralExpression(changes) ||
           this.literal(this.program.property(changes, 'status')) !== 'running' ||
-          !this.program.property(changes, 'leaseToken') ||
-          !this.program.property(changes, 'leaseExpiresAt') ||
+          !this.createsLease(changes, clock) ||
           !predicate ||
           !ts.isCallExpression(predicate) ||
           !this.program.imported(predicate.expression, 'drizzle-orm', 'eq')
@@ -498,6 +509,34 @@ export class OnboardingStorageEvidence {
       }
     }
     return undefined;
+  }
+
+  private createsLease(
+    changes: ts.ObjectLiteralExpression,
+    clock: ts.ParameterDeclaration,
+  ): boolean {
+    const token = this.program.property(changes, 'leaseToken');
+    const expiry = this.program.property(changes, 'leaseExpiresAt');
+    const generator = token && this.program.access({ expression: token }, 0, false).expression;
+    if (
+      !generator ||
+      !ts.isCallExpression(generator) ||
+      !this.program.imported(generator.expression, 'node:crypto', 'randomUUID')
+    )
+      return false;
+    let value = expiry;
+    let hasPositiveOffset = false;
+    while (
+      value &&
+      ts.isBinaryExpression(value) &&
+      value.operatorToken.kind === ts.SyntaxKind.PlusToken
+    ) {
+      const offset = this.program.access({ expression: value.right }, 0, false).expression;
+      if (!ts.isNumericLiteral(offset) || Number(offset.text) <= 0) return false;
+      hasPositiveOffset = true;
+      value = value.left;
+    }
+    return hasPositiveOffset && value !== undefined && this.program.declaration(value) === clock;
   }
 
   private column(value: ts.Expression | undefined, table: ts.Declaration): string | undefined {
@@ -534,7 +573,11 @@ export class OnboardingStorageEvidence {
     );
   }
 
-  private eligible(condition: ts.Expression, table: ts.Declaration): boolean {
+  private eligible(
+    condition: ts.Expression,
+    table: ts.Declaration,
+    clock: ts.ParameterDeclaration,
+  ): boolean {
     const clauses =
       ts.isCallExpression(condition) &&
       this.program.imported(condition.expression, 'drizzle-orm', 'and')
@@ -556,10 +599,10 @@ export class OnboardingStorageEvidence {
       return false;
     return (
       eligibility.arguments.some((branch) =>
-        this.eligibilityBranch(branch, table, 'queued', 'nextAttemptAt'),
+        this.eligibilityBranch(branch, table, 'queued', 'nextAttemptAt', clock),
       ) &&
       eligibility.arguments.some((branch) =>
-        this.eligibilityBranch(branch, table, 'running', 'leaseExpiresAt'),
+        this.eligibilityBranch(branch, table, 'running', 'leaseExpiresAt', clock),
       )
     );
   }
@@ -595,6 +638,7 @@ export class OnboardingStorageEvidence {
     table: ts.Declaration,
     status: string,
     timing: string,
+    clock: ts.ParameterDeclaration,
   ): boolean {
     if (
       !ts.isCallExpression(branch) ||
@@ -607,7 +651,8 @@ export class OnboardingStorageEvidence {
         ts.isCallExpression(node) &&
         this.program.imported(node.expression, 'drizzle-orm', 'lte') &&
         this.column(node.arguments[0], table) === timing &&
-        node.arguments[1] !== undefined,
+        node.arguments[1] !== undefined &&
+        this.program.declaration(node.arguments[1]) === clock,
     );
     const allowed = branch.arguments.find((node) => node !== due);
     if (!due || !allowed || !ts.isCallExpression(allowed)) return false;
@@ -667,7 +712,7 @@ export class OnboardingStorageEvidence {
         !directory ||
         !args ||
         !ts.isArrayLiteralExpression(args) ||
-        !args.elements.some((arg) => ts.isStringLiteral(arg) && arg.text === 'fetch') ||
+        this.literal(args.elements[0]) !== 'fetch' ||
         !args.elements.some(
           (arg) => ts.isTemplateExpression(arg) && arg.head.text.startsWith('https://github.com/'),
         ) ||
@@ -679,32 +724,118 @@ export class OnboardingStorageEvidence {
       )
         continue;
       const parameter = target.body.parameters[3];
-      if (!parameter) continue;
+      const command = target.body.parameters[1];
+      if (!parameter || !command) continue;
       for (const { node: invocation } of this.program.calls(target)) {
-        const [binary, , settings] = invocation.arguments;
+        const [binary, forwarded, settings] = invocation.arguments;
+        const runner = this.program.access(
+          { expression: invocation.expression, frame: target },
+          0,
+          false,
+        ).expression;
+        const executable = ts.isCallExpression(runner) ? runner.arguments[0] : undefined;
         if (
+          !ts.isCallExpression(runner) ||
+          !this.program.imported(runner.expression, 'node:util', 'promisify') ||
+          !executable ||
+          !this.program.imported(executable, 'node:child_process', 'execFile') ||
           !binary ||
           !ts.isStringLiteral(binary) ||
           binary.text !== 'git' ||
+          !forwarded ||
+          !ts.isArrayLiteralExpression(forwarded) ||
+          !forwarded.elements.some(
+            (item) =>
+              ts.isSpreadElement(item) && this.program.declaration(item.expression) === command,
+          ) ||
           !settings ||
           !ts.isObjectLiteralExpression(settings)
         )
           continue;
         const environment = this.program.property(settings, 'env');
         if (!environment) continue;
-        const header = this.program
-          .nodes(environment, ts.isTemplateExpression)
-          .find(
-            (item) =>
-              item.head.text.startsWith('Authorization: Basic ') &&
-              this.program
-                .nodes(item, ts.isIdentifier)
-                .some((id) => this.program.declaration(id) === parameter),
-          );
+        const header = this.githubHeader(environment, parameter);
         if (header) return { use: node, header };
       }
     }
     return undefined;
+  }
+
+  private githubHeader(
+    environment: ts.Expression,
+    credential: ts.ParameterDeclaration,
+  ): ts.TemplateExpression | undefined {
+    if (!ts.isObjectLiteralExpression(environment)) return undefined;
+    const [spread] = environment.properties.filter(ts.isSpreadAssignment);
+    // Unknown spreads or alternate values could replace the credential settings.
+    if (
+      !spread ||
+      environment.properties.some(
+        (entry) =>
+          entry !== spread &&
+          (!ts.isPropertyAssignment(entry) ||
+            !ts.isIdentifier(entry.name) ||
+            /^GIT_CONFIG_(?:COUNT|KEY_|VALUE_)/.test(entry.name.text)),
+      )
+    )
+      return undefined;
+    const config = ts.isParenthesizedExpression(spread.expression)
+      ? spread.expression.expression
+      : spread.expression;
+    if (
+      !ts.isConditionalExpression(config) ||
+      !ts.isBinaryExpression(config.condition) ||
+      config.condition.operatorToken.kind !== ts.SyntaxKind.EqualsEqualsEqualsToken ||
+      this.program.declaration(config.condition.left) !== credential ||
+      config.condition.right.getText() !== 'undefined' ||
+      this.program.checker.getSymbolAtLocation(config.condition.right)?.declarations?.length ||
+      !ts.isObjectLiteralExpression(config.whenTrue) ||
+      config.whenTrue.properties.length !== 0 ||
+      !ts.isObjectLiteralExpression(config.whenFalse)
+    )
+      return undefined;
+    const { whenFalse } = config;
+    if (
+      whenFalse.properties.length !== 3 ||
+      this.literal(this.program.property(whenFalse, 'GIT_CONFIG_COUNT')) !== '1' ||
+      this.literal(this.program.property(whenFalse, 'GIT_CONFIG_KEY_0')) !==
+        'http.https://github.com/.extraHeader'
+    )
+      return undefined;
+    const value = this.program.property(whenFalse, 'GIT_CONFIG_VALUE_0');
+    if (
+      !value ||
+      !ts.isTemplateExpression(value) ||
+      value.head.text !== 'Authorization: Basic ' ||
+      value.templateSpans.length !== 1 ||
+      value.templateSpans[0]?.literal.text !== ''
+    )
+      return undefined;
+    const encoded = value.templateSpans[0]?.expression;
+    if (
+      !encoded ||
+      !ts.isCallExpression(encoded) ||
+      encoded.arguments.length !== 1 ||
+      this.literal(encoded.arguments[0]) !== 'base64'
+    )
+      return undefined;
+    const conversion = propertyCall(encoded, 'toString')?.expression;
+    if (!conversion || !ts.isCallExpression(conversion) || conversion.arguments.length !== 1)
+      return undefined;
+    const buffer = propertyCall(conversion, 'from')?.expression;
+    const token = conversion.arguments[0];
+    return buffer &&
+      ts.isIdentifier(buffer) &&
+      buffer.text === 'Buffer' &&
+      !this.program.checker.getSymbolAtLocation(buffer) &&
+      token &&
+      ts.isTemplateExpression(token) &&
+      token.head.text === 'x-access-token:' &&
+      token.templateSpans.length === 1 &&
+      token.templateSpans[0]?.literal.text === '' &&
+      this.program.declaration(token.templateSpans[0].expression) === credential
+      ? value
+      : undefined;
   }
 
   private installationToken(

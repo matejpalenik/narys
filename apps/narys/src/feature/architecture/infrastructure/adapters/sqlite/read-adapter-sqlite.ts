@@ -1,4 +1,5 @@
 import { initialMapStatus } from '../../../domain/extraction-publication';
+import { extractionPathCoverageGroups } from '../../../application/extraction-ports';
 import { and, desc, eq, gt, isNotNull, ne, notExists, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import type {
@@ -317,6 +318,8 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
           or(
             sql`${repositoryExtractionInvestigation.id} in (select ${repositoryCoverageEntry.groupId} from ${repositoryCoverageEntry} where ${repositoryCoverageEntry.runId} = ${run.id})`,
             sql`json_array_length(json_extract(${repositoryExtractionInvestigation.outcome}, '$.attempt.investigation.gaps')) > 0`,
+            sql`json_array_length(json_extract(${repositoryExtractionInvestigation.outcome}, '$.pathCoverage')) > 0`,
+            sql`json_extract(${repositoryExtractionInvestigation.outcome}, '$.reason') = 'scope-deadline'`,
           ),
         ),
       )
@@ -336,6 +339,27 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
       })),
       ...investigationGaps.flatMap(({ id, outcome }) => [
         ...(counts.has(id) ? [{ ...outcome, id }] : []),
+        ...(outcome.reason === 'scope-deadline' && !outcome.attempt
+          ? [
+              {
+                id: `${id}:deadline`,
+                label: outcome.label,
+                phase: AnalysisPhase.Extraction,
+                status: AnalysisScopeStatus.Unexamined,
+                reason: 'scope-deadline',
+              },
+            ]
+          : []),
+        ...extractionPathCoverageGroups(id, outcome.pathCoverage ?? [])
+          .filter((group) => counts.has(group.id))
+          .map(({ id, phase, status, reason }) => ({
+            id,
+            phase,
+            status,
+            reason,
+            label: outcome.label,
+            reportedReason: true,
+          })),
         ...[...new Set(outcome.attempt?.investigation?.gaps.map(({ reason }) => reason))].map(
           (reason) => ({
             id: `${id}:${reason}`,
@@ -374,13 +398,15 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
                         current?.payload.findingCount ?? current?.payload.observations.length ?? 0,
                       ),
                 publicationId: current?.id ?? null,
-                scopes: coverageScopes.map(({ id, label, phase, status, reason }) => ({
-                  id,
-                  label,
-                  phase,
-                  status,
-                  reason,
-                  ...(counts.has(id) && { pathCount: counts.get(id) }),
+                scopes: coverageScopes.map((scope) => ({
+                  id: scope.id,
+                  label: scope.label,
+                  phase: scope.phase,
+                  status: scope.status,
+                  reason: scope.reason,
+                  ...('reportedReason' in scope &&
+                    scope.reportedReason === true && { reportedReason: true }),
+                  ...(counts.has(scope.id) && { pathCount: counts.get(scope.id) }),
                 })),
               },
             }

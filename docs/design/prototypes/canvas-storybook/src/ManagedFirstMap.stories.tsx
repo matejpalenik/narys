@@ -5,6 +5,7 @@ import type { RepositoryAnalysisView } from '../../../../../apps/narys/src/featu
 import {
   expandableFirstMapFixture,
   firstMapFixture,
+  firstMapReportedGap,
 } from '../../../../../apps/narys/tests/fixtures/first-map';
 
 import '../../../../../apps/narys/src/feature/architecture/ui/architecture-design.css';
@@ -48,7 +49,15 @@ function FirstMapState({
               reason: 'configuration-invalid',
             },
           ]
-        : selected.scopes,
+        : available && !expandable
+          ? [
+              ...selected.scopes,
+              {
+                ...firstMapReportedGap,
+                reportedReason: true,
+              },
+            ]
+          : selected.scopes,
     },
   };
   return (
@@ -105,7 +114,14 @@ const meta = {
 } satisfies Meta<typeof FirstMapState>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const PartialCoverage: Story = { args: { available: true } };
+export const PartialCoverage: Story = {
+  args: { available: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Partial coverage' }));
+    await expect(canvas.getByText(firstMapReportedGap.reason)).toBeVisible();
+  },
+};
 export const Unavailable: Story = { args: { available: false } };
 
 export const ExpandableComponents: Story = {

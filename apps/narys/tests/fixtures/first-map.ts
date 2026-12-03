@@ -4,6 +4,15 @@ import {
   AnalysisScopeStatus,
 } from '../../src/feature/architecture/domain/repository-analysis';
 
+export const firstMapReportedGap = {
+  id: 'tool-call-budget',
+  label: 'Workspace application',
+  path: 'apps/narys/package.json',
+  phase: AnalysisPhase.Extraction,
+  status: AnalysisScopeStatus.Unexamined,
+  reason: 'The extraction tool-call budget expired before examining this file.',
+} as const;
+
 export function firstMapFixture(input: {
   workspaceId: string;
   repositoryId: string;

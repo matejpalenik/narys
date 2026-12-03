@@ -4,7 +4,7 @@ import type {
   IndexedRevision,
 } from './repository-analysis-contract';
 import type { AnalysisPhase, AnalysisScopeStatus } from '../domain/repository-analysis';
-import type { StartingMap } from '../domain/observations';
+import type { SourceEvidence, StartingMap } from '../domain/observations';
 
 /** Identifies the immutable project assignment in a new local task attempt. */
 export interface PinnedProjectAssignment {
@@ -122,6 +122,53 @@ export interface ExtractionCoverage {
   readonly reason: string | null;
 }
 
+/** A terminal semantic gap on a checked assignment member. */
+export interface ExtractionPathCoverage {
+  readonly path: string;
+  readonly phase: typeof AnalysisPhase.Extraction | typeof AnalysisPhase.Verification;
+  readonly status: typeof AnalysisScopeStatus.Unexamined | typeof AnalysisScopeStatus.Unresolved;
+  readonly reason: string;
+}
+
+/** Pinned bytes and coordinates admitted in one investigation before project composition. */
+export type AssignedSourceSpan = Omit<SourceEvidence, 'claimId' | 'scopeId'> & {
+  readonly startByte: number;
+  readonly endByte: number;
+};
+
+/** Checked local endpoint of a possible cross-project call. */
+export type CrossProjectEvidence =
+  | {
+      readonly kind: 'invocation';
+      readonly call: AssignedSourceSpan;
+      readonly reference: AssignedSourceSpan;
+      readonly written: string;
+    }
+  | { readonly kind: 'declaration'; readonly declaration: AssignedSourceSpan };
+
+/** Pairs checked endpoint records with their original project and release fences. */
+export interface CrossProjectRecord {
+  readonly attempt: TaskAttempt;
+  readonly evidence: readonly CrossProjectEvidence[];
+}
+
+/** Gives matching terminal path dispositions one stable group within a receipt. */
+export function extractionPathCoverageGroups(
+  id: string,
+  coverage: readonly ExtractionPathCoverage[],
+) {
+  return [
+    ...Map.groupBy(coverage, ({ phase, status, reason }) =>
+      JSON.stringify([phase, status, reason]),
+    ).values(),
+  ].flatMap((paths, ordinal) => {
+    const first = paths[0];
+    return first
+      ? [{ id: `${id}:coverage:${ordinal}`, ...first, paths: paths.map(({ path }) => path) }]
+      : [];
+  });
+}
+
 /** Holds one scope's resumable task and admitted output. */
 export interface ExtractionScope extends ExtractionCoverage {
   readonly root: string;
@@ -129,6 +176,7 @@ export interface ExtractionScope extends ExtractionCoverage {
   readonly investigationProgress?: InvestigationProgress;
   /** Transient membership used once when the store seals a new project plan. */
   readonly pendingPaths?: readonly string[];
+  readonly pathCoverage?: readonly ExtractionPathCoverage[];
   readonly deadline: number;
   /** Indicates that this checkpoint was planned or reconciled against pinned policy. */
   readonly policyChecked?: true;
@@ -217,6 +265,7 @@ export type ExtractionAdmissionResult =
       readonly kind: 'admitted';
       readonly records: ArtifactDigest;
       readonly coverage: ArtifactDigest;
+      readonly pathCoverage?: readonly ExtractionPathCoverage[];
     }
   | { readonly kind: 'rejected'; readonly reasonCode: string };
 

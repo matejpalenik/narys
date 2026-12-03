@@ -397,13 +397,21 @@ The worker stages tracked source and configuration without installing target dep
 
 #### Configure analysis scope
 
-Commit a `.narysignore` file at the repository root to exclude paths from analysis. Use `.gitignore` pattern syntax. For example, Narys excludes its Storybook design catalog with this rule:
+Commit `narys.toml` at the repository root to select project folders. Each folder is searched recursively. For example, this configuration searches for supported projects under `apps/`.
+
+```toml
+projects = ["apps/"]
+```
+
+Omit `projects` to discover projects across the repository. An empty list selects no projects. Required first-party dependencies outside the selected folders can provide local compiler context. Hosted extraction receives only source assigned to an eligible project.
+
+Commit a `.narysignore` file at the repository root to exclude paths from analysis using `.gitignore` patterns. Its exclusions apply to configured projects and compiler context. Narys excludes its Storybook design catalog with this rule.
 
 ```gitignore
 /docs/design/prototypes/canvas-storybook/
 ```
 
-The worker reads `.narysignore` from the exact revision it analyzes. Matching paths are excluded from TypeScript indexing and semantic extraction. Index coverage shows **Excluded by .narysignore**. **Files** still lists the complete tracked tree at that revision, and workspace permissions still govern access to it. [Pinned Files and coverage contract](SPEC.md#6-managed-extraction-amendment)
+The worker reads both policy files from the exact revision it analyzes. Coverage reports excluded scopes and invalid or unavailable configuration. **Files** still lists the complete tracked tree at that revision, and workspace permissions govern access to it. [Pinned Files and coverage contract](SPEC.md#7-configured-onboarding-scope-amendment)
 
 ### Explore the design prototype
 

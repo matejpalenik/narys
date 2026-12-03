@@ -12,7 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from '../../../ui/primitives/card';
-import { AnalysisCoverage } from './analysis-coverage';
+import { AnalysisCoverage, onboardingCoverageReason } from './analysis-coverage';
 import type { RepositoryAnalysisView } from '../view-contract';
 import { CodeMap, type ReadRepositoryFiles } from './code-map';
 import { WorkspaceProjectBar } from './workspace-project-bar';
@@ -302,6 +302,8 @@ export function RepositoryOnboarding({
 }
 
 function coverageLabel(status: string, reason: string | null): string {
+  const configured = onboardingCoverageReason(reason);
+  if (configured) return configured.label;
   switch (reason ?? '') {
     case 'missing-build-context':
       return 'Missing build context';

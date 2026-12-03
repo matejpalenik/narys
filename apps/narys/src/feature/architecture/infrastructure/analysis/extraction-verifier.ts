@@ -113,6 +113,7 @@ export class ExtractionVerifier {
   /** Checks the selected closure and evidence at this exact source and request. */
   async verifySelection(input: CheckExtractionCandidate, signal: AbortSignal): Promise<boolean> {
     const request = await this.bundle.request(input.attempt);
+    if (!(await this.bundle.assigned(input.attempt, request, signal, input.indexed))) return false;
     const raw = await this.decode(input.artifact);
     if (!this.bundle.valid('selection', raw)) return false;
     const result = selection.parse(raw);
@@ -170,6 +171,8 @@ export class ExtractionVerifier {
     | undefined
   > {
     const request = await this.bundle.request(input.attempt);
+    if (!(await this.bundle.assigned(input.attempt, request, signal, input.indexed)))
+      return undefined;
     const raw = await this.decode(input.artifact);
     if (!this.bundle.valid('semantic-fragment', raw) || !input.attempt.selection) return undefined;
     const result = fragment.parse(raw);

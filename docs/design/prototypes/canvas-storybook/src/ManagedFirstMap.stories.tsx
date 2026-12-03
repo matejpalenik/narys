@@ -13,7 +13,13 @@ const sourceUrl = `https://github.com/${repositoryId}`;
 const fixture = firstMapFixture({ workspaceId: 'story', repositoryId, commit });
 const publicationId = 'example-publication';
 
-function FirstMapState({ available }: { readonly available: boolean }) {
+function FirstMapState({
+  available,
+  invalidPolicy = false,
+}: {
+  readonly available: boolean;
+  readonly invalidPolicy?: boolean;
+}) {
   const analysis: RepositoryAnalysisView = {
     branch: 'main',
     commit,
@@ -24,7 +30,17 @@ function FirstMapState({ available }: { readonly available: boolean }) {
     firstMap: {
       status: available ? 'partial' : 'unavailable',
       publicationId: available ? publicationId : null,
-      scopes: fixture.scopes,
+      scopes: invalidPolicy
+        ? [
+            {
+              id: 'policy-narys',
+              label: 'narys.toml',
+              phase: 'index',
+              status: 'failed',
+              reason: 'configuration-invalid',
+            },
+          ]
+        : fixture.scopes,
     },
   };
   return (
@@ -67,6 +83,20 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const PartialCoverage: Story = { args: { available: true } };
 export const Unavailable: Story = { args: { available: false } };
+
+export const InvalidOnboardingPolicy: Story = {
+  args: { available: false, invalidPolicy: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByRole('button', { name: 'View failure details' });
+    await userEvent.click(trigger);
+    await expect(canvas.getByText('narys.toml', { exact: true })).toBeVisible();
+    await expect(canvas.getByText('Invalid configuration', { exact: true })).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect(trigger).toHaveFocus();
+    await expect(await canvas.findByText('README.md')).toBeVisible();
+  },
+};
 
 export const InspectVerifiedRelationship: Story = {
   args: { available: true },

@@ -5,7 +5,10 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { LocalExtractionArtifacts } from './local-extraction-artifacts';
-import { readRepositoryIgnore } from './repository-ignore';
+import {
+  RepositoryAnalysisPolicy,
+  RepositoryAnalysisPolicyKind,
+} from './repository-analysis-policy';
 import type {
   AnalysisRunReference,
   ArtifactDigest,
@@ -16,6 +19,7 @@ import type {
 import { GitTreePath } from '../../domain/git-tree-path';
 import {
   AnalysisScopeStatus,
+  RepositoryPolicyCoverageReason,
   projectIndexScopeId,
   type ProjectIndexCoverage,
   type TrackedRepositoryEntry,
@@ -37,6 +41,7 @@ const childResult = z.object({
   imports: z.array(compilerImport),
   status: z.enum(['checked', 'unresolved', 'failed', 'solution']),
 });
+const compilerProbe = z.object({ projects: z.array(z.string()), requested: z.array(z.string()) });
 
 interface Project {
   readonly label: string;
@@ -69,6 +74,13 @@ interface SourceEntry {
   readonly canStage: boolean;
 }
 
+/** Identifies the source policy recorded alongside the sealed project assignments. */
+interface ManifestPolicy {
+  readonly kind: RepositoryAnalysisPolicyKind;
+  readonly configurationBlob: string | null;
+  readonly ignoreBlob: string | null;
+}
+
 // Evaluates trusted compiler and indexer APIs. Target modules and configuration are only read as data.
 const childScript = String.raw`
 const fs = require('node:fs');
@@ -94,13 +106,56 @@ const readConfig = (file, configHost, cache) => withinFixture(file)
 const referencePaths = config => (config?.projectReferences ?? [])
   .map(reference => ts.resolveProjectReferencePath(reference));
 
-if (operation === 'discover') {
-  const queue = JSON.parse(fs.readFileSync(input, 'utf8'));
+if (operation === 'discover' || operation === 'probe') {
+  const specification = JSON.parse(fs.readFileSync(input, 'utf8'));
+  const probe = operation === 'probe';
+  const queue = probe ? specification.projects : specification;
+  const requested = new Set();
+  const files = new Set(probe ? specification.files : []);
+  const directories = new Map();
+  const children = directory => {
+    if (!directories.has(directory)) directories.set(directory, { files: [], directories: [] });
+    return directories.get(directory);
+  };
+  for (const file of files) {
+    let parent = path.posix.dirname(file);
+    children(parent).files.push(path.posix.basename(file));
+    while (parent !== '.') {
+      const higher = path.posix.dirname(parent);
+      const entry = children(higher);
+      const name = path.posix.basename(parent);
+      if (entry.directories.includes(name)) break;
+      entry.directories.push(name);
+      parent = higher;
+    }
+  }
+  const relativeKey = file => relativePath(file) || '.';
+  const compilerDirectory = path.dirname(ts.getDefaultLibFilePath({}));
+  const trusted = file => file === compilerDirectory || file.startsWith(compilerDirectory + path.sep);
+  const compilerHost = probe ? {
+    ...host,
+    realpath: file => file,
+    fileExists: file => withinFixture(file) ? files.has(relativeKey(file)) : trusted(file) && host.fileExists(file),
+    directoryExists: file => withinFixture(file) ? directories.has(relativeKey(file)) : trusted(file) && host.directoryExists(file),
+    getDirectories: directory => withinFixture(directory) ? (directories.get(relativeKey(directory))?.directories ?? []) : [],
+    readDirectory: (directory, extensions, excludes, includes, depth) => withinFixture(directory)
+      ? ts.matchFiles(directory, extensions, excludes, includes, true, fixture, depth,
+          entry => directories.get(relativeKey(entry)) ?? { files: [], directories: [] }, file => file)
+      : [],
+    readFile: file => {
+      if (!withinFixture(file)) return trusted(file) ? host.readFile(file) : undefined;
+      const name = relativeKey(file);
+      if (!files.has(name)) return undefined;
+      const content = host.readFile(file);
+      if (content === undefined) requested.add(name);
+      return content;
+    },
+  } : host;
   const queued = new Set(queue);
   const inherited = new Set();
   const referenced = new Set();
   // Resolve configuration relationships without enumerating each project's sources.
-  const discoveryHost = { ...host, readDirectory: () => [] };
+  const discoveryHost = { ...compilerHost, readDirectory: () => [] };
   const cache = new Map();
   for (const candidate of queue) {
     const config = readConfig(path.resolve(fixture, candidate), discoveryHost, cache);
@@ -110,20 +165,43 @@ if (operation === 'discover') {
     for (const file of referencePaths(config).filter(withinFixture)) {
       const target = relativePath(file);
       referenced.add(target);
+      if (probe && (!files.has(target) || !specification.directories.some(root => target.startsWith(root + '/')))) continue;
       if (queued.has(target)) continue;
       queued.add(target);
       queue.push(target);
     }
   }
   const projects = queue.filter(candidate => {
-    if (!inherited.has(candidate) || referenced.has(candidate) || path.basename(candidate) === 'tsconfig.json') {
+    if (!inherited.has(candidate) || referenced.has(candidate) || (!probe && path.basename(candidate) === 'tsconfig.json')) {
       return true;
     }
     // Inspect declared selectors. The parsed options may contain inherited selectors.
-    const { config, error } = ts.readConfigFile(path.resolve(fixture, candidate), host.readFile);
+    const { config, error } = ts.readConfigFile(path.resolve(fixture, candidate), compilerHost.readFile);
     return error !== undefined || ['files', 'include', 'references'].some(key => Object.hasOwn(config ?? {}, key));
   });
-  fs.writeFileSync(1, JSON.stringify(projects) + '\n');
+  if (probe && requested.size === 0) {
+    for (const project of projects) {
+      const file = path.resolve(fixture, project);
+      const config = readConfig(file, compilerHost);
+      if (!config) continue;
+      const options = { ...config.options, noEmit: true };
+      const programHost = {
+        ...ts.createCompilerHost(options), ...compilerHost,
+        getCurrentDirectory: () => fixture,
+        useCaseSensitiveFileNames: () => true,
+        getCanonicalFileName: name => name,
+        useSourceOfProjectReferenceRedirect: () => true,
+        getSourceFile: (name, language) => {
+          const text = compilerHost.readFile(name);
+          return text === undefined ? undefined : ts.createSourceFile(name, text, language);
+        },
+      };
+      const root = path.dirname(file) + path.sep;
+      ts.createProgram({ rootNames: config.fileNames.filter(name => name.startsWith(root)),
+        options, projectReferences: config.projectReferences, host: programHost });
+    }
+  }
+  fs.writeFileSync(1, JSON.stringify(probe ? { projects, requested: [...requested] } : projects) + '\n');
   process.exit(0);
 }
 
@@ -212,11 +290,70 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
     signal: AbortSignal,
     inventoryDigest: ArtifactDigest,
   ): Promise<RepositoryIndexResult> {
-    const ignores = await readRepositoryIgnore(inventory, this.options.readFile, {
+    const policy = await RepositoryAnalysisPolicy.read({
       run,
+      entries: inventory,
       inventory: inventoryDigest,
+      readFile: this.options.readFile,
       signal,
     });
+    if (policy.kind === RepositoryAnalysisPolicyKind.Failed) {
+      const coverage = [
+        {
+          project: policy.file,
+          status: AnalysisScopeStatus.Failed,
+          reason: policy.reason,
+          index: null,
+        },
+      ];
+      return this.seal(
+        run,
+        inventoryDigest,
+        {
+          kind: policy.kind,
+          configurationBlob: inventory.find(({ path }) => path === 'narys.toml')?.objectId ?? null,
+          ignoreBlob: inventory.find(({ path }) => path === '.narysignore')?.objectId ?? null,
+        },
+        coverage,
+        [],
+      );
+    }
+    const { ignores } = policy;
+    const coverage: ProjectIndexCoverage[] = [];
+    const trackedDirectories = new Set(
+      policy.kind === RepositoryAnalysisPolicyKind.Configured
+        ? inventory
+            .filter(({ mode }) => mode === '040000')
+            .map(({ path }) => GitTreePath.toText(path))
+        : [],
+    );
+    const directories =
+      policy.kind === RepositoryAnalysisPolicyKind.Configured
+        ? policy.directories.filter((path) => {
+            if (ignores(`${path}/`)) {
+              coverage.push({
+                project: path,
+                status: AnalysisScopeStatus.Unexamined,
+                reason: 'excluded-by-narysignore',
+                index: null,
+              });
+              return false;
+            }
+            if (!trackedDirectories.has(path)) {
+              coverage.push({
+                project: path,
+                status: AnalysisScopeStatus.Unexamined,
+                reason: RepositoryPolicyCoverageReason.DirectoryUnavailable,
+                index: null,
+              });
+              return false;
+            }
+            return true;
+          })
+        : null;
+    const selectedDirectories = new Set(directories);
+    const inScope = (path: string) =>
+      directories === null || selectedDirectories.has(owningScope(path, selectedDirectories));
     const trackedSources: SourceEntry[] = inventory
       .filter((entry) => regular.has(entry.mode))
       .map((tracked) => {
@@ -236,12 +373,17 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         projectConfig.test(path) || basename(path) === 'package.json' ? [dirname(path)] : [],
       ),
     );
-    const excludedScopes = new Set<string>();
-    const sourceEntries = trackedSources.filter(({ path }) => {
+    const excludedScopes = new Set(
+      coverage
+        .filter(({ reason }) => reason === 'excluded-by-narysignore')
+        .map(({ project }) => project),
+    );
+    const compilerEntries = trackedSources.filter(({ path }) => {
       if (!ignores(path)) return true;
-      excludedScopes.add(owningScope(path, declaredRoots));
+      if (inScope(path)) excludedScopes.add(owningScope(path, declaredRoots));
       return false;
     });
+    const sourceEntries = compilerEntries.filter(({ path }) => inScope(path));
     const packageRoots = new Set(
       sourceEntries
         .filter(({ path }) => basename(path) === 'package.json')
@@ -256,26 +398,35 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         .filter(({ path }) => unsupported.test(path))
         .map(({ path }) => owningScope(path, packageRoots)),
     );
-    const coverage: ProjectIndexCoverage[] = [...unsupportedScopes].sort().map((project) => ({
-      project,
-      status: AnalysisScopeStatus.Unsupported,
-      reason: 'unsupported-language',
-      index: null,
-    }));
-    for (const project of excludedScopes)
+    for (const project of unsupportedScopes)
+      coverage.push({
+        project,
+        status: AnalysisScopeStatus.Unsupported,
+        reason: 'unsupported-language',
+        index: null,
+      });
+    for (const project of excludedScopes) {
+      if (
+        coverage.some(
+          (outcome) => outcome.project === project && outcome.reason === 'excluded-by-narysignore',
+        )
+      )
+        continue;
       coverage.push({
         project,
         status: AnalysisScopeStatus.Unexamined,
         reason: 'excluded-by-narysignore',
         index: null,
       });
+    }
     const results = await this.indexProjects(
       run,
       inventoryDigest,
-      sourceEntries,
+      compilerEntries,
       projects,
       packageRoots,
       signal,
+      directories,
     );
     const compilerRoots = new Set(results.map(({ project }) => project.root));
     const owners = new Set([...packageRoots, ...compilerRoots]);
@@ -326,36 +477,90 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
         index: null,
       });
     }
-    coverage.sort((left, right) => left.project.localeCompare(right.project));
-    const index =
-      excludedScopes.size > 0 || coverage.some((outcome) => outcome.index !== null)
-        ? await new LocalExtractionArtifacts(this.options.artifacts).write(
-            Buffer.from(
-              JSON.stringify({
-                version: 2,
-                run,
-                inventory: inventoryDigest,
-                scopes: coverage.map((outcome) => {
-                  const project = results.find(
-                    (result) =>
-                      outcome.index !== null &&
-                      result.project.label === outcome.project &&
-                      result.coverage?.index === outcome.index,
-                  );
-                  return {
-                    id: projectIndexScopeId(outcome),
-                    ...outcome,
-                    ...(project?.rootPaths && {
-                      config: project.project.config,
-                      sourcePaths: project.rootPaths,
-                      imports: project.imports,
-                    }),
-                  };
-                }),
-              }),
-            ),
+    if (directories !== null) {
+      for (const project of directories) {
+        const explains = (root: string) => root === project || root.startsWith(`${project}/`);
+        if (
+          results.some(
+            ({ project: entry, coverage: outcome }) => outcome && explains(entry.root),
+          ) ||
+          coverage.some(
+            (outcome) =>
+              explains(outcome.project) &&
+              (outcome.status === AnalysisScopeStatus.Unsupported ||
+                outcome.reason === 'excluded-by-narysignore'),
           )
-        : null;
+        )
+          continue;
+        coverage.push({
+          project,
+          status: AnalysisScopeStatus.Unexamined,
+          reason: RepositoryPolicyCoverageReason.NoSupportedProject,
+          index: null,
+        });
+      }
+      if (
+        !results.some(
+          ({ coverage: outcome, rootPaths, project }) =>
+            outcome?.index && rootPaths?.some((path) => path.startsWith(`${project.root}/`)),
+        )
+      ) {
+        coverage.push({
+          project: '.',
+          status: AnalysisScopeStatus.Unexamined,
+          reason: RepositoryPolicyCoverageReason.NoEligibleProjects,
+          index: null,
+        });
+      }
+    }
+    coverage.sort((left, right) => left.project.localeCompare(right.project));
+    if (
+      directories === null &&
+      policy.configurationBlob === null &&
+      excludedScopes.size === 0 &&
+      coverage.every((outcome) => outcome.index === null)
+    )
+      return { coverage, index: null };
+    return this.seal(run, inventoryDigest, policy, coverage, results);
+  }
+
+  private async seal(
+    run: AnalysisRunReference,
+    inventory: ArtifactDigest,
+    { kind, configurationBlob, ignoreBlob }: ManifestPolicy,
+    coverage: readonly ProjectIndexCoverage[],
+    results: readonly ProjectResult[],
+  ): Promise<RepositoryIndexResult> {
+    const configured = kind === RepositoryAnalysisPolicyKind.Configured;
+    const projects = new Map(
+      results.filter((entry) => entry.coverage?.index).map((entry) => [entry.project.label, entry]),
+    );
+    const roots = new Set([...projects.values()].map(({ project }) => project.root));
+    const scopes = coverage.map((outcome) => {
+      const project = outcome.index ? projects.get(outcome.project) : undefined;
+      return {
+        id: projectIndexScopeId(outcome),
+        ...outcome,
+        ...(project?.rootPaths && {
+          config: project.project.config,
+          sourcePaths: configured
+            ? project.rootPaths.filter((path) => owningScope(path, roots) === project.project.root)
+            : project.rootPaths,
+          imports: project.imports,
+        }),
+      };
+    });
+    const index = await new LocalExtractionArtifacts(this.options.artifacts).write(
+      Buffer.from(
+        JSON.stringify({
+          version: 3,
+          run,
+          inventory,
+          policy: { kind, configurationBlob, ignoreBlob },
+          scopes,
+        }),
+      ),
+    );
     return { coverage, index };
   }
 
@@ -366,6 +571,7 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
     projects: readonly Project[],
     packageRoots: ReadonlySet<string>,
     signal: AbortSignal,
+    directories: readonly string[] | null,
   ): Promise<readonly ProjectResult[]> {
     if (projects.length === 0) return [];
     const node = this.options.node;
@@ -396,50 +602,85 @@ export class ScipRepositoryIndex implements RepositoryProjectIndexer {
       );
       const blockedPaths = collidingPaths(sources);
       const failedPaths = new Set<string>();
-      for (let start = 0; start < sources.length; start += 12) {
-        signal.throwIfAborted();
-        const batch = sources.slice(start, start + 12);
-        // Drain all started work before cleanup, even when an individual write fails.
-        const outcomes = await Promise.allSettled(
-          batch.map(async ({ path, tracked, canStage }) => {
-            const destination = resolve(source, path);
-            const location = relative(source, destination);
-            if (
-              !canStage ||
-              blockedPaths.has(path) ||
-              !location ||
-              location === '..' ||
-              location.startsWith('..' + sep) ||
-              isAbsolute(location)
-            ) {
-              throw new Error('This tracked path cannot be staged safely.');
-            }
-            const bytes = await this.options.readFile({
-              run,
-              path: { kind: 'inventory', value: tracked.path },
-              inventory: digest,
-              signal,
-            });
-            if (bytes === undefined) throw new Error('Pinned source file is unavailable.');
-            await mkdir(dirname(destination), { recursive: true });
-            await writeFile(destination, bytes, { flag: 'wx' });
-          }),
-        );
-        signal.throwIfAborted();
-        for (const [position, outcome] of outcomes.entries()) {
-          const entry = batch[position];
-          if (outcome.status === 'rejected' && entry !== undefined) {
-            failedPaths.add(entry.path);
+      const seen = new Set<string>();
+      const stageSources = async (needed: readonly SourceEntry[]) => {
+        for (let start = 0; start < needed.length; start += 12) {
+          signal.throwIfAborted();
+          const batch = needed.slice(start, start + 12);
+          // Drain all started work before cleanup, even when an individual write fails.
+          const outcomes = await Promise.allSettled(
+            batch.map(async ({ path, tracked, canStage }) => {
+              const destination = resolve(source, path);
+              const location = relative(source, destination);
+              if (
+                !canStage ||
+                blockedPaths.has(path) ||
+                !location ||
+                location === '..' ||
+                location.startsWith('..' + sep) ||
+                isAbsolute(location)
+              ) {
+                throw new Error('This tracked path cannot be staged safely.');
+              }
+              const bytes = await this.options.readFile({
+                run,
+                path: { kind: 'inventory', value: tracked.path },
+                inventory: digest,
+                signal,
+              });
+              if (bytes === undefined) throw new Error('Pinned source file is unavailable.');
+              await mkdir(dirname(destination), { recursive: true });
+              await writeFile(destination, bytes, { flag: 'wx' });
+            }),
+          );
+          signal.throwIfAborted();
+          for (const [position, outcome] of outcomes.entries()) {
+            const entry = batch[position];
+            if (!entry) continue;
+            seen.add(entry.path);
+            if (outcome.status === 'rejected') failedPaths.add(entry.path);
           }
         }
-      }
+      };
       const indexTool = { node, directory: toolPath, source, outputDirectory, signal };
       const candidates = join(outputDirectory, 'projects.json');
-      await writeFile(candidates, JSON.stringify(projects.map(({ config }) => config)));
-      queue = z
-        .array(z.string())
-        .parse(await this.runIndexTool(indexTool, ['discover', candidates]))
-        .map(compilerProject);
+      const configs = projects.map(({ config }) => config);
+      if (directories === null) {
+        await stageSources(sources);
+        await writeFile(candidates, JSON.stringify(configs));
+        queue = z
+          .array(z.string())
+          .parse(await this.runIndexTool(indexTool, ['discover', candidates]))
+          .map(compilerProject);
+      } else {
+        const allowed = new Map(
+          sources
+            .filter((entry) => entry.canStage && !blockedPaths.has(entry.path))
+            .map((entry) => [entry.path, entry]),
+        );
+        for (const config of configs) if (!allowed.has(config)) failedPaths.add(config);
+        await writeFile(
+          candidates,
+          JSON.stringify({ projects: configs, files: [...allowed.keys()], directories }),
+        );
+        for (;;) {
+          signal.throwIfAborted();
+          const probe = compilerProbe.parse(
+            await this.runIndexTool(indexTool, ['probe', candidates]),
+          );
+          const needs = [...new Set(probe.requested)].flatMap((path) => {
+            const entry = allowed.get(path);
+            return entry && !seen.has(path) ? [entry] : [];
+          });
+          if (needs.length === 0) {
+            queue = probe.projects
+              .filter((path) => directories.some((directory) => path.startsWith(`${directory}/`)))
+              .map(compilerProject);
+            break;
+          }
+          await stageSources(needs);
+        }
+      }
       for (const project of queue) {
         signal.throwIfAborted();
         const output = join(outputDirectory, completed + '.scip');

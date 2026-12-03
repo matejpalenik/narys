@@ -4,7 +4,11 @@ import { dirname, join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import { z } from 'zod';
 import { GitTreePath } from '../../domain/git-tree-path';
-import { AnalysisPhase, AnalysisScopeStatus } from '../../domain/repository-analysis';
+import {
+  AnalysisPhase,
+  AnalysisScopeStatus,
+  RepositoryPolicyCoverageReason,
+} from '../../domain/repository-analysis';
 import type {
   ExtractionArtifacts,
   ExtractionScope,
@@ -15,7 +19,10 @@ import type {
   IndexedRevision,
   PinnedSourceCodeRepositorySource,
 } from '../../application/repository-analysis';
-import { readRepositoryIgnore } from './repository-ignore';
+import {
+  RepositoryAnalysisPolicy,
+  RepositoryAnalysisPolicyKind,
+} from './repository-analysis-policy';
 import { OntologyEvidenceChecker, type ScopedCompilerImport } from './ontology-evidence-checker';
 
 const digestSchema = z.string().regex(/^[a-f0-9]{64}$/);
@@ -34,9 +41,22 @@ const artifactPointer = z.object({ path: z.string(), digest: digestSchema });
 const compilerImport = z.strictObject({ from: z.string(), to: z.string(), specifier: z.string() });
 
 const manifestSchema = z.object({
-  version: z.union([z.literal(1), z.literal(2)]),
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   run: z.unknown(),
   inventory: digestSchema,
+  policy: z
+    .object({
+      kind: z.enum(RepositoryAnalysisPolicyKind),
+      configurationBlob: z
+        .string()
+        .regex(/^[a-f0-9]{40}$/)
+        .nullable(),
+      ignoreBlob: z
+        .string()
+        .regex(/^[a-f0-9]{40}$/)
+        .nullable(),
+    })
+    .optional(),
   scopes: z.array(
     z.object({
       id: z.string(),
@@ -75,12 +95,16 @@ const scopedIndexSchema = z.strictObject({
     .max(3)
     .optional(),
 });
-const scopeLimit = 64;
 const fileLimit = 72;
 const bytesLimit = 400_000;
 const stagedSourceSchema = z.object({
   request: digestSchema,
   files: z.record(z.string(), z.string()),
+});
+const scopedInventorySchema = z.object({
+  commit: z.string(),
+  sourceInventory: digestSchema,
+  entries: z.array(z.object({ path: z.string(), mode: z.string(), objectId: z.string() })),
 });
 
 /** SHA-256 for exact transport bytes. */
@@ -205,8 +229,27 @@ export class ExtractionBundle {
 
   /** Uses the sealed project index manifest's run, inventory and coverage identities. */
   async plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]> {
-    await this.deps.source.readInventory(indexed.run, indexed.inventory, signal);
-    if (!indexed.index)
+    const entries = await this.deps.source.readInventory(indexed.run, indexed.inventory, signal);
+    const data = indexed.index ? await this.manifest(indexed, indexed.index) : undefined;
+    if (
+      data?.version !== 3 &&
+      entries.some(({ path }) => path === 'narys.toml' || path === '.narysignore')
+    ) {
+      const policy = await this.policy(indexed.run, indexed.inventory, signal);
+      if (policy.kind !== RepositoryAnalysisPolicyKind.Repository)
+        return [
+          this.scope(
+            'policy-reindex',
+            policy.kind === RepositoryAnalysisPolicyKind.Failed ? policy.file : 'narys.toml',
+            '.',
+            AnalysisScopeStatus.Failed,
+            policy.kind === RepositoryAnalysisPolicyKind.Failed
+              ? policy.reason
+              : RepositoryPolicyCoverageReason.ReindexRequired,
+          ),
+        ];
+    }
+    if (!data)
       return [
         this.scope(
           'repository',
@@ -216,8 +259,6 @@ export class ExtractionBundle {
           'index-unavailable',
         ),
       ];
-    const data = await this.manifest(indexed, indexed.index);
-    let queued = 0;
     const scopes = data.scopes.map((item) => {
       const root = item.config ? dirname(item.config) : this.projectRoot(item.project);
       if (!item.id.startsWith('typescript:') || (root !== '.' && !safePath(root))) {
@@ -225,20 +266,18 @@ export class ExtractionBundle {
       }
       const assigned = Boolean(
         item.index &&
-        data.version === 2 &&
+        data.version !== 1 &&
         item.sourcePaths?.length &&
         item.imports &&
         item.config &&
         safePath(item.config),
       );
-      const eligible = assigned && queued < scopeLimit;
-      if (eligible) queued++;
-      const status = eligible ? AnalysisScopeStatus.Queued : AnalysisScopeStatus.Unexamined;
-      const reason = eligible
-        ? item.reason
-        : assigned
-          ? 'scope-limit'
-          : (item.reason ?? 'index-membership-unavailable');
+      const status = assigned
+        ? AnalysisScopeStatus.Queued
+        : item.status === AnalysisScopeStatus.Failed
+          ? item.status
+          : AnalysisScopeStatus.Unexamined;
+      const reason = assigned ? item.reason : (item.reason ?? 'index-membership-unavailable');
       return this.scope(
         this.scopeId(item.id),
         item.project,
@@ -261,6 +300,20 @@ export class ExtractionBundle {
         ];
   }
 
+  /** Reopens legacy capacity gaps or stops an incompatible pending assignment. */
+  async reconcilePlan(
+    indexed: IndexedRevision,
+    saved: readonly ExtractionScope[],
+    signal: AbortSignal,
+  ): Promise<readonly ExtractionScope[]> {
+    const plan = await this.plan(indexed, signal);
+    if (plan.some(({ id }) => id === 'policy-reindex')) return plan;
+    const assignments = new Map(plan.map((scope) => [scope.id, scope]));
+    return saved.map((scope) =>
+      scope.reason === 'scope-limit' ? (assignments.get(scope.id) ?? scope) : scope,
+    );
+  }
+
   private async manifest(indexed: IndexedRevision, digest: ArtifactDigest) {
     const data = manifestSchema.parse(
       JSON.parse(new TextDecoder().decode(await this.deps.artifacts.read(digest))),
@@ -268,11 +321,24 @@ export class ExtractionBundle {
     if (
       canonicalExtractionJson(data.run) !== canonicalExtractionJson(indexed.run) ||
       data.inventory !== indexed.inventory ||
+      (data.version === 3 && !data.policy) ||
+      new Set(data.scopes.map(({ id }) => id)).size !== data.scopes.length ||
       canonicalExtractionJson(data.scopes.map((item) => item.id)) !==
         canonicalExtractionJson(indexed.projectScopeIds)
     )
       throw new Error('Index manifest does not describe the pinned run.');
     return data;
+  }
+
+  private async policy(run: TaskAttempt['run'], inventory: ArtifactDigest, signal: AbortSignal) {
+    const entries = await this.deps.source.readInventory(run, inventory, signal);
+    return RepositoryAnalysisPolicy.read({
+      run,
+      inventory,
+      entries,
+      signal,
+      readFile: this.deps.source.readFile.bind(this.deps.source),
+    });
   }
 
   private scopeId(id: string): string {
@@ -315,18 +381,28 @@ export class ExtractionBundle {
     signal: AbortSignal,
   ): Promise<TaskAttempt> {
     const entries = await this.deps.source.readInventory(indexed.run, indexed.inventory, signal);
-    const ignores = await readRepositoryIgnore(
+    const policy = await RepositoryAnalysisPolicy.read({
       entries,
-      this.deps.source.readFile.bind(this.deps.source),
-      {
-        run: indexed.run,
-        inventory: indexed.inventory,
-        signal,
-      },
-    );
-    const data = indexed.index ? await this.manifest(indexed, indexed.index) : undefined;
+      run: indexed.run,
+      inventory: indexed.inventory,
+      signal,
+      readFile: this.deps.source.readFile.bind(this.deps.source),
+    });
+    if (policy.kind === RepositoryAnalysisPolicyKind.Failed || !indexed.index)
+      throw new Error('Pinned source policy or project manifest is unavailable.');
+    const { ignores } = policy;
+    const data = await this.manifest(indexed, indexed.index);
+    const configured = policy.kind === RepositoryAnalysisPolicyKind.Configured;
+    if (
+      data.version === 3
+        ? data.policy?.kind !== policy.kind ||
+          data.policy.configurationBlob !== policy.configurationBlob ||
+          data.policy.ignoreBlob !== policy.ignoreBlob
+        : configured
+    )
+      throw new Error('Pinned source policy does not match the project manifest.');
     const projects =
-      data?.version === 2
+      data.version !== 1
         ? data.scopes.filter(
             (item) => item.index && item.sourcePaths && item.config && item.imports,
           )
@@ -342,6 +418,16 @@ export class ExtractionBundle {
       dirname(project.config) !== scope.root
     )
       throw new Error('Assigned compiler project membership is unavailable.');
+    const packagePath = scope.root === '.' ? 'package.json' : `${scope.root}/package.json`;
+    const assignment = configured
+      ? new Set([project.config, packagePath, ...project.sourcePaths])
+      : null;
+    if (
+      configured &&
+      (!policy.directories.some((directory) => project.config?.startsWith(`${directory}/`)) ||
+        project.sourcePaths.some((path) => !path.startsWith(`${scope.root}/`)))
+    )
+      throw new Error('Project assignment crosses the configured source scope.');
     const candidates = new Set(
       entries.flatMap((entry) => {
         const path = GitTreePath.toText(entry.path);
@@ -349,6 +435,7 @@ export class ExtractionBundle {
           (entry.mode === '100644' || entry.mode === '100755') &&
           safePath(path) &&
           !ignores(path) &&
+          (assignment === null || assignment.has(path)) &&
           (this.isSource(path) || path === project.config || /(?:^|\/)package\.json$/.test(path)) &&
           !/(?:^|\/)(?:node_modules|vendor|dist|\.git|\.agents|\.github|__tests__|fixtures)(?:\/|$)|(?:\.test|\.spec)\./i.test(
             path,
@@ -358,7 +445,6 @@ export class ExtractionBundle {
       }),
     );
     const supported = new Set(projects.flatMap((item) => item.sourcePaths ?? []));
-    const packagePath = scope.root === '.' ? 'package.json' : `${scope.root}/package.json`;
     const local = [...new Set([project.config, packagePath, ...project.sourcePaths])]
       .filter((path) => candidates.has(path))
       .sort(
@@ -512,7 +598,9 @@ export class ExtractionBundle {
       request: requestArtifact,
       submissionKey: randomUUID(),
       selection,
-      compilerAssignmentVersion: 2,
+      ...(data.version === 3
+        ? { assignment: { version: 3, manifest: indexed.index } as const }
+        : { compilerAssignmentVersion: 2 as const }),
       sourceBundle,
       sourceComplete:
         allowed.size === scoped.size && links.length === scopedLinks.length && indexes.length > 0,
@@ -557,9 +645,9 @@ export class ExtractionBundle {
 
   /** Builds a hosted file set from the trusted catalog and just the assigned pinned source. */
   async stage(attempt: TaskAttempt, signal: AbortSignal): Promise<ReadonlyMap<string, Uint8Array>> {
-    if (attempt.compilerAssignmentVersion !== 2)
-      throw new Error('Stored attempt does not have a checked compiler assignment.');
     const request = await this.request(attempt);
+    if (!(await this.assigned(attempt, request, signal)))
+      throw new Error('Stored attempt does not have a checked compiler assignment.');
     await this.compilerImports(request);
     const staged =
       attempt.sourceBundle === undefined
@@ -571,21 +659,6 @@ export class ExtractionBundle {
           );
     if (staged && staged.request !== attempt.request)
       throw new Error('Pinned source bundle does not describe the requested attempt.');
-    if (!staged) {
-      const inventory = request.source.snapshotDigest as ArtifactDigest;
-      const entries = await this.deps.source.readInventory(attempt.run, inventory, signal);
-      const ignores = await readRepositoryIgnore(
-        entries,
-        this.deps.source.readFile.bind(this.deps.source),
-        {
-          run: attempt.run,
-          inventory,
-          signal,
-        },
-      );
-      if (request.scope.allowedPaths.some(ignores))
-        throw new Error('Stored request includes excluded source.');
-    }
     const result = new Map(this.trusted);
     for (const index of request.indexes)
       result.set(
@@ -627,6 +700,109 @@ export class ExtractionBundle {
       result.set(`/workspace/inputs/source/${path}`, bytes);
     }
     return result;
+  }
+
+  /** Checks the saved source assignment before disclosure or independent admission. */
+  async assigned(
+    attempt: TaskAttempt,
+    request: ExtractionRequest,
+    signal: AbortSignal,
+    indexed?: IndexedRevision,
+  ): Promise<boolean> {
+    const inventory = request.source.snapshotDigest as ArtifactDigest;
+    if (indexed && indexed.inventory !== inventory) return false;
+    if (!attempt.assignment) {
+      if (attempt.compilerAssignmentVersion !== 2) return false;
+      const entries = await this.deps.source.readInventory(attempt.run, inventory, signal);
+      // Old cached bundles already applied .narysignore during preparation. A pinned config
+      // requires a policy check because the original planner did not read it.
+      if (attempt.sourceBundle && !entries.some(({ path }) => path === 'narys.toml')) return true;
+      const policy = await this.policy(attempt.run, inventory, signal);
+      return (
+        policy.kind === RepositoryAnalysisPolicyKind.Repository &&
+        !request.scope.allowedPaths.some(policy.ignores)
+      );
+    }
+    if (
+      attempt.assignment.version !== 3 ||
+      (indexed && indexed.index !== attempt.assignment.manifest)
+    )
+      return false;
+    const bytes = await this.deps.artifacts.read(attempt.assignment.manifest);
+    const decoded = manifestSchema.safeParse(JSON.parse(new TextDecoder().decode(bytes)));
+    if (
+      !decoded.success ||
+      decoded.data.version !== 3 ||
+      !decoded.data.policy ||
+      decoded.data.policy.kind === RepositoryAnalysisPolicyKind.Failed ||
+      canonicalExtractionJson(decoded.data.run) !== canonicalExtractionJson(attempt.run) ||
+      decoded.data.inventory !== inventory
+    )
+      return false;
+    const { policy, scopes } = decoded.data;
+    const entries = await this.deps.source.readInventory(attempt.run, inventory, signal);
+    if (
+      (entries.find(({ path }) => path === 'narys.toml')?.objectId ?? null) !==
+        policy.configurationBlob ||
+      (entries.find(({ path }) => path === '.narysignore')?.objectId ?? null) !== policy.ignoreBlob
+    )
+      return false;
+    const project = scopes.find(
+      (item) => item.id.startsWith('typescript:') && this.scopeId(item.id) === attempt.scopeId,
+    );
+    if (
+      !project?.config ||
+      !project.index ||
+      !project.sourcePaths?.length ||
+      dirname(project.config) !== request.scope.root
+    )
+      return false;
+    const packagePath =
+      request.scope.root === '.' ? 'package.json' : `${request.scope.root}/package.json`;
+    const configured = policy.kind === RepositoryAnalysisPolicyKind.Configured;
+    const paths = new Set([
+      project.config,
+      packagePath,
+      ...(configured ? project.sourcePaths : scopes.flatMap((item) => item.sourcePaths ?? [])),
+    ]);
+    const tracked = new Map(
+      entries
+        .filter((entry) => entry.mode === '100644' || entry.mode === '100755')
+        .map((entry) => [GitTreePath.toText(entry.path), entry]),
+    );
+    const scoped = scopedInventorySchema.safeParse(
+      JSON.parse(
+        new TextDecoder().decode(
+          await this.deps.artifacts.read(request.inventory.digest as ArtifactDigest),
+        ),
+      ),
+    );
+    const allowed = new Set(request.scope.allowedPaths);
+    if (
+      !scoped.success ||
+      scoped.data.commit !== request.source.revision ||
+      scoped.data.sourceInventory !== inventory ||
+      scoped.data.entries.length !== allowed.size ||
+      new Set(scoped.data.entries.map(({ path }) => path)).size !== allowed.size ||
+      scoped.data.entries.some((entry) => {
+        const path = GitTreePath.toText(entry.path);
+        const original = tracked.get(path);
+        return (
+          path === undefined ||
+          !allowed.has(path) ||
+          original?.objectId !== entry.objectId ||
+          original.mode !== entry.mode
+        );
+      })
+    )
+      return false;
+    return request.scope.allowedPaths.every(
+      (path) =>
+        safePath(path) &&
+        paths.has(path) &&
+        tracked.has(path) &&
+        (!configured || path.startsWith(`${request.scope.root}/`)),
+    );
   }
 
   /** Exposes only compiler-resolved imports whose endpoints are in the bounded request. */

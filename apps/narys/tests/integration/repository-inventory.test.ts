@@ -734,6 +734,63 @@ const scipRun = {
   },
 };
 
+it.each([
+  [undefined, 'policy-unreadable', 'narys.toml'],
+  ['projects = [', 'configuration-invalid', 'narys.toml'],
+  ['projects = ["../escape"]', 'configuration-invalid', 'narys.toml'],
+  ['project = ["apps"]', 'configuration-invalid', 'narys.toml'],
+  ['projects = []', 'no-eligible-projects', '.'],
+  ['projects = ["missing"]', 'configured-directory-unavailable', 'missing'],
+])('seals configured coverage for %s without staging source', async (toml, reason, project) => {
+  const directory = mkdtempSync(join(tmpdir(), 'narys-policy-'));
+  try {
+    const readPinned = vi.fn(() =>
+      Promise.resolve(toml === undefined ? undefined : Buffer.from(toml)),
+    );
+    const result = await new ScipRepositoryIndex({
+      artifacts: directory,
+      readFile: readPinned,
+    }).index(
+      scipRun,
+      ['narys.toml', 'outside/tsconfig.json', 'outside/main.ts'].map((path) => ({
+        path,
+        mode: '100644',
+        objectId: pinned,
+      })),
+      new AbortController().signal,
+      inventoryDigest,
+    );
+    expect(result.coverage).toContainEqual(expect.objectContaining({ reason, project }));
+    expect(result.index).toBeTruthy();
+    expect(readPinned).toHaveBeenCalledTimes(1);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+it.each([null, '# valid config with projects omitted\n'])(
+  'discovers repository-wide projects when projects is absent (%s)',
+  async (toml) => {
+    const directory = mkdtempSync(join(tmpdir(), 'narys-default-policy-'));
+    try {
+      const entries = [
+        'tools/standalone/tsconfig.json',
+        'tools/standalone/main.ts',
+        ...(toml === null ? [] : ['narys.toml']),
+      ].map((path) => ({ path, mode: '100644' as const, objectId: pinned }));
+      const result = await new ScipRepositoryIndex({
+        artifacts: directory,
+        readFile: () => Promise.resolve(toml === null ? undefined : Buffer.from(toml)),
+      }).index(scipRun, entries, new AbortController().signal, inventoryDigest);
+      expect(result.coverage).toContainEqual(
+        expect.objectContaining({ project: 'tools/standalone', reason: 'index-unavailable' }),
+      );
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  },
+);
+
 it('applies the pinned root ignore rules before index discovery and keeps the inventory complete', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'narys-ignore-'));
   const paths = [
@@ -980,7 +1037,7 @@ it.runIf(
       expect(artifacts).toContain(index);
       const manifest = z
         .object({
-          version: z.literal(2),
+          version: z.literal(3),
           run: z.unknown(),
           inventory: z.string(),
           scopes: z.array(

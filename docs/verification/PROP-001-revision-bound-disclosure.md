@@ -45,4 +45,6 @@ Denial was observed after the last successful GitHub access check had expired. T
 
 ## Limits and maintenance
 
+Configured onboarding checks the sealed project assignment before staged source disclosure and independent admission. The local harness rejects a manifest whose source commit differs from the accepted run, even when its project membership and source paths match. Removing that revision check in a disposable copy made the same request pass. [Configured onboarding evidence](managed-extraction-issue-12-configured-onboarding.md#failing-witnesses)
+
 These are bounded empirical checks of private starting maps, comparisons, managed first-map generations, and pinned Files in SQLite. The automated checks substitute the GitHub network boundary. The live rehearsal above covers an earlier map and excerpt route. Live GitHub App access revocation before hosted submission is a separate #12 acceptance case. [#11 local results and failing cases](managed-extraction-issue-11-property-verification.md)

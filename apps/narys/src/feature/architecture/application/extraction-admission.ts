@@ -15,6 +15,7 @@ import { AnalysisScopeStatus } from '../domain/repository-analysis';
 /** The trusted bundle can validate published transport schemas without attaching provider types. */
 export interface ExtractionAdmissionInputs {
   plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]>;
+  reconcilePlan?: NonNullable<ExtractionProtocol['reconcilePlan']>;
   prepare(
     indexed: IndexedRevision,
     scope: ExtractionScope,
@@ -59,6 +60,13 @@ export class ExtractionAdmission implements ExtractionProtocol {
   /** Plans work from the sealed index and makes missing project scopes explicit. */
   plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]> {
     return this.deps.inputs.plan(indexed, signal);
+  }
+
+  /** Rechecks work saved before the worker recorded pinned scope policy. */
+  reconcilePlan(
+    ...input: Parameters<NonNullable<ExtractionProtocol['reconcilePlan']>>
+  ): Promise<readonly ExtractionScope[]> {
+    return this.deps.inputs.reconcilePlan?.(...input) ?? Promise.resolve(input[1]);
   }
 
   /** Retains the exact prepared task for independent comparison with the result. */

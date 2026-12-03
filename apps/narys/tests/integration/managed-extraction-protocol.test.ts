@@ -3,9 +3,22 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it, vi } from 'vitest';
-import type { IndexedRevision } from '../../src/feature/architecture/application/repository-analysis';
+import { z } from 'zod';
+import {
+  RepositoryExtraction,
+  type IndexedRevision,
+  type PinnedSourceCodeRepositorySource,
+} from '../../src/feature/architecture/application/repository-analysis';
+import type {
+  ExtractionProtocol,
+  ManagedExtractionPort,
+  ManagedTurn,
+} from '../../src/feature/architecture/application/extraction-ports';
 import { GitTreePath } from '../../src/feature/architecture/domain/git-tree-path';
-import { AnalysisScopeStatus } from '../../src/feature/architecture/domain/repository-analysis';
+import {
+  AnalysisPhase,
+  AnalysisScopeStatus,
+} from '../../src/feature/architecture/domain/repository-analysis';
 import {
   canonicalExtractionJson,
   ExtractionBundle,
@@ -14,6 +27,22 @@ import {
 } from '../../src/feature/architecture/infrastructure/analysis/extraction-bundle';
 import { ExtractionVerifier } from '../../src/feature/architecture/infrastructure/analysis/extraction-verifier';
 import { LocalExtractionArtifacts } from '../../src/feature/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { ScipRepositoryIndex } from '../../src/feature/architecture/infrastructure/analysis/scip-repository-index';
+import {
+  projectIndexScopeId,
+  type TrackedRepositoryEntry,
+} from '../../src/feature/architecture/domain/repository-analysis';
+import { SqliteDatabase } from '../../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import {
+  architectureWorkspace,
+  repositoryAnalysisRun,
+  repositoryExtraction,
+  repositoryMapPublication,
+} from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
+import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/migrations/migrate-sqlite';
+import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
+import { firstMapFixture } from '../fixtures/first-map';
+import { sql } from 'drizzle-orm';
 
 const vocab = {
   source: 'urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4',
@@ -25,6 +54,443 @@ const vocab = {
   hasCallable: 'urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000',
   hasWritten: 'urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080',
 } as const;
+
+it('drains all 66 eligible projects with a running limit of 64 across SQLite restarts', async () => {
+  const temp = await mkdtemp(join(tmpdir(), 'narys-66-projects-'));
+  const path = join(temp, 'workspace.sqlite');
+  SqliteMigrations.apply(path);
+  let database = SqliteDatabase.open(path);
+  const artifacts = new LocalExtractionArtifacts(temp);
+  const now = Date.now();
+  const signal = new AbortController().signal;
+  const commit = 'a'.repeat(40);
+  const run = {
+    runId: 'run',
+    workspaceId: 'workspace',
+    source: {
+      branch: 'main',
+      commit,
+      sourceCodeRepository: {
+        id: 'example/projects',
+        owner: 'example',
+        name: 'projects',
+        url: 'https://github.com/example/projects',
+      },
+    },
+  };
+  const write = (value: unknown) => artifacts.write(Buffer.from(JSON.stringify(value)));
+  try {
+    const inventory = await write([]);
+    const bundle = await ExtractionBundle.load(
+      fileURLToPath(new URL('../../../..', import.meta.url)),
+      {
+        artifacts,
+        source: {
+          inventory: () => Promise.resolve(inventory),
+          readInventory: () => Promise.resolve([]),
+          readFile: () => Promise.resolve(undefined),
+        },
+      },
+    );
+    const indexDigest = await write('fixture SCIP index');
+    const coverage = Array.from({ length: 66 }, (_, offset) => ({
+      project: `apps/project-${String(offset + 1).padStart(2, '0')}`,
+      status: AnalysisScopeStatus.Checked,
+      reason: null,
+      index: indexDigest,
+    }));
+    const index = await write({
+      version: 3,
+      run,
+      inventory,
+      policy: { kind: 'configured', configurationBlob: null, ignoreBlob: null },
+      scopes: coverage.map((entry) => ({
+        ...entry,
+        id: projectIndexScopeId(entry),
+        config: `${entry.project}/tsconfig.json`,
+        sourcePaths: [`${entry.project}/main.ts`],
+        imports: [],
+      })),
+    });
+    database.db
+      .insert(architectureWorkspace)
+      .values({
+        id: run.workspaceId,
+        repositoryId: run.source.sourceCodeRepository.id,
+        repositoryOwner: 'example',
+        repositoryName: 'projects',
+        repositoryUrl: run.source.sourceCodeRepository.url,
+        selectedPath: '.',
+        initialRevision: commit,
+        trackedBranch: 'main',
+        configuredBy: 'fixture',
+        createdAt: now,
+      })
+      .run();
+    database.db
+      .insert(repositoryAnalysisRun)
+      .values({
+        id: run.runId,
+        workspaceId: run.workspaceId,
+        commit,
+        status: AnalysisScopeStatus.Checked,
+        phase: AnalysisPhase.Index,
+        nextAttemptAt: now,
+        inventoryDigest: inventory,
+        indexDigest: index,
+        coverage,
+      })
+      .run();
+    const admitted = await write('checked');
+    const accepted = new Map<string, ManagedTurn>();
+    let stagingInterrupted = false;
+    let acceptedInterrupted = false;
+    let recoveredTurn = false;
+    let allowCompletion = false;
+    let interruptedKey: string | undefined;
+    const remote: ManagedExtractionPort = {
+      reserve: (attempt) => Promise.resolve(`session-${attempt.attemptId}`),
+      start: ({ attempt, sessionId, rememberStaging, staging }) => {
+        if (!stagingInterrupted) {
+          stagingInterrupted = true;
+          interruptedKey = attempt.submissionKey;
+          rememberStaging?.({ environmentId: 'fixture', uploadedPaths: ['/workspace/source'] });
+          return Promise.reject(new Error('Interrupted after checkpoint'));
+        }
+        const existing = accepted.get(attempt.submissionKey);
+        if (existing) {
+          if (attempt.submissionKey === interruptedKey) recoveredTurn = true;
+          return Promise.resolve(existing);
+        }
+        const turn = { sessionId, turnId: `turn-${attempt.attemptId}`, artifactPath: 'fixture' };
+        accepted.set(attempt.submissionKey, turn);
+        if (attempt.submissionKey === interruptedKey) {
+          expect(staging?.uploadedPaths).toEqual(['/workspace/source']);
+          acceptedInterrupted = true;
+          return Promise.reject(new Error('Response lost after recorder accepted the turn'));
+        }
+        return Promise.resolve(turn);
+      },
+      observe: () =>
+        Promise.resolve(
+          allowCompletion ? { kind: 'completed', artifact: admitted } : { kind: 'waiting' },
+        ),
+    };
+    const protocol: ExtractionProtocol = {
+      plan: bundle.plan.bind(bundle),
+      prepare: (indexed, scope, selection) => {
+        const mode = selection ? ('extract' as const) : ('select' as const);
+        const attemptId = `${scope.id}-${mode}`;
+        return Promise.resolve({
+          run: indexed.run,
+          scopeId: scope.id,
+          taskId: attemptId,
+          attemptId,
+          mode,
+          request: admitted,
+          submissionKey: attemptId,
+          selection,
+          sourceComplete: true,
+        });
+      },
+      acceptSelection: () => Promise.resolve(true),
+      check: () => Promise.resolve({ kind: 'admitted', records: admitted, coverage: admitted }),
+      compose: () =>
+        Promise.resolve(
+          firstMapFixture({
+            workspaceId: run.workspaceId,
+            repositoryId: run.source.sourceCodeRepository.id,
+            commit,
+          }).map,
+        ),
+    };
+    const newWorker = () =>
+      new RepositoryExtraction({
+        store: new SqliteExtractionStore(database.db),
+        remote,
+        protocol,
+        artifacts,
+        registry: bundle.registry,
+      });
+    let worker = newWorker();
+    const restart = () => {
+      database.close();
+      database = SqliteDatabase.open(path);
+      worker = newWorker();
+    };
+    const row = () => database.db.select().from(repositoryExtraction).get();
+    database.db
+      .run(sql`CREATE TRIGGER interrupt_plan BEFORE UPDATE OF scopes ON repository_extraction
+      WHEN OLD.scopes IS NULL AND NEW.scopes IS NOT NULL BEGIN SELECT RAISE(FAIL, 'interrupted plan'); END`);
+    await expect(worker.runDueWork({ now, signal })).rejects.toThrow('interrupted plan');
+    expect(row()?.scopes).toBeNull();
+    expect(accepted.size).toBe(0);
+    database.db.run(sql`DROP TRIGGER interrupt_plan`);
+    let time = now + 5_000;
+    await worker.runDueWork({ now: time, signal });
+    expect(row()?.scopes).toHaveLength(66);
+    restart();
+    let restartedAfterStage = false;
+    let restartedAfterTurn = false;
+    let reachedCapacity = false;
+    for (let tick = 0; tick < 1_200 && row()?.completedAt === null; tick++) {
+      time = Math.max(time + 1, row()?.nextAttemptAt ?? time);
+      await worker.runDueWork({ now: time, signal });
+      const current = row();
+      const running = current?.scopes?.filter(
+        ({ status }) => status === AnalysisScopeStatus.Running,
+      ).length;
+      expect(running).toBeLessThanOrEqual(64);
+      if (current?.completedAt === null)
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+      if (running === 64 && !reachedCapacity) {
+        reachedCapacity = true;
+        expect(
+          current?.scopes?.filter(({ status }) => status === AnalysisScopeStatus.Queued),
+        ).toHaveLength(2);
+        restart();
+      }
+      if (stagingInterrupted && !restartedAfterStage) {
+        restart();
+        restartedAfterStage = true;
+      }
+      if (acceptedInterrupted && !restartedAfterTurn) {
+        restart();
+        restartedAfterTurn = true;
+      }
+      if (reachedCapacity && restartedAfterTurn && recoveredTurn) allowCompletion = true;
+    }
+    expect(reachedCapacity && restartedAfterStage && restartedAfterTurn && recoveredTurn).toBe(
+      true,
+    );
+    expect(row()?.completedAt).toEqual(expect.any(Number));
+    expect(new Set(row()?.scopes?.map(({ id }) => id)).size).toBe(66);
+    expect(row()?.scopes?.every(({ status }) => status === AnalysisScopeStatus.Checked)).toBe(true);
+    expect(accepted.size).toBe(132);
+    expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+  } finally {
+    database.close();
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
+it.runIf(
+  process.platform === 'darwin' &&
+    Boolean(process.env.NARYS_TEST_SCIP_NODE && process.env.NARYS_TEST_SCIP_TOOL_DIRECTORY),
+)(
+  'adopts pinned folders and compiler inputs while keeping hosted assignments and Files independent',
+  async () => {
+    const temp = await mkdtemp(join(tmpdir(), 'narys-configured-protocol-'));
+    const signal = new AbortController().signal;
+    const root = fileURLToPath(new URL('../../../..', import.meta.url));
+    const commit = 'a'.repeat(40);
+    const run = {
+      workspaceId: 'configured',
+      runId: 'configured-run',
+      source: {
+        commit,
+        branch: 'main',
+        sourceCodeRepository: {
+          id: 'example/configured',
+          name: 'configured',
+          owner: 'example',
+          url: 'https://github.com/example/configured',
+        },
+      },
+    };
+    const files = new Map([
+      ['narys.toml', 'projects = ["apps/", "apps/website/", "missing", "narys.toml", "python"]'],
+      ['.narysignore', '# everything inside the configured folders is eligible'],
+      ['tsconfig.base.json', '{"compilerOptions":{"strict":true}}'],
+      [
+        'apps/narys/tsconfig.json',
+        '{"extends":"../../tsconfig.base.json","include":["*.ts"],"references":[{"path":"../../packages/shared"}]}',
+      ],
+      [
+        'apps/narys/main.ts',
+        'import { shared } from "../../packages/shared/model"; export const result = shared();',
+      ],
+      ['apps/website/tsconfig.build.json', '{"include":["*.ts"]}'],
+      ['apps/website/main.ts', 'export const page = true;'],
+      [
+        'packages/shared/tsconfig.json',
+        '{"compilerOptions":{"composite":true},"include":["*.ts"]}',
+      ],
+      ['packages/shared/model.ts', 'export function shared(): string { return "pinned"; }'],
+      ['tools/standalone/tsconfig.json', '{"include":["*.ts"]}'],
+      ['tools/standalone/main.ts', 'export const unrelated = true;'],
+      ['python/worker.py', 'print("outside supported languages")'],
+    ]);
+    const artifacts = new LocalExtractionArtifacts(temp);
+    const entries = new Map<string, TrackedRepositoryEntry>();
+    for (const [path, content] of files) {
+      entries.set(path, { path, mode: '100644', objectId: extractionDigest(content).slice(0, 40) });
+      const segments = path.split('/');
+      for (let count = 1; count < segments.length; count++) {
+        const directory = segments.slice(0, count).join('/');
+        entries.set(directory, { path: directory, mode: '040000', objectId: 'b'.repeat(40) });
+      }
+    }
+    const tracked = [...entries.values()];
+    const inventory = await artifacts.write(Buffer.from(JSON.stringify(tracked)));
+    const advanced = new Map(files).set('narys.toml', 'projects=[]').set('.narysignore', '/apps/');
+    const ignoredPin = 'b'.repeat(40);
+    const ignoredFiles = new Map(files).set(
+      '.narysignore',
+      '/apps/website/\n/packages/shared/model.ts\n',
+    );
+    const readFile = vi.fn<PinnedSourceCodeRepositorySource['readFile']>(
+      ({ run: supplied, path }) => {
+        const pinnedFiles =
+          supplied.source.commit === commit
+            ? files
+            : supplied.source.commit === ignoredPin
+              ? ignoredFiles
+              : advanced;
+        const raw = pinnedFiles.get(GitTreePath.toText(path.value) ?? path.value);
+        return Promise.resolve(raw === undefined ? undefined : Buffer.from(raw));
+      },
+    );
+    const indexer = new ScipRepositoryIndex({
+      artifacts: temp,
+      node: process.env.NARYS_TEST_SCIP_NODE,
+      toolDirectory: process.env.NARYS_TEST_SCIP_TOOL_DIRECTORY,
+      readFile,
+    });
+    try {
+      const result = await indexer.index(run, tracked, signal, inventory);
+      expect(result.coverage).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            project: 'missing',
+            reason: 'configured-directory-unavailable',
+          }),
+          expect.objectContaining({
+            project: 'narys.toml',
+            reason: 'configured-directory-unavailable',
+          }),
+          expect.objectContaining({ project: 'python', status: AnalysisScopeStatus.Unsupported }),
+        ]),
+      );
+      const local = readFile.mock.calls.map(([{ path }]) => path.value);
+      expect(local).toContain('tsconfig.base.json');
+      expect(local, local.join(', ')).toContain('packages/shared/model.ts');
+      expect(local).toContain('packages/shared/tsconfig.json');
+      expect(local).not.toContain('tools/standalone/main.ts');
+      expect(local).not.toContain('tools/standalone/tsconfig.json');
+      expect(result.index).not.toBeNull();
+      if (!result.index) throw new Error('Missing configured manifest.');
+      const bundle = await ExtractionBundle.load(root, {
+        artifacts,
+        source: {
+          inventory: () => Promise.resolve(inventory),
+          readInventory: () => Promise.resolve(tracked),
+          readFile,
+        },
+      });
+      const indexed: IndexedRevision = {
+        run,
+        inventory,
+        index: result.index,
+        registry: bundle.registry,
+        projectScopeIds: result.coverage.map(projectIndexScopeId),
+      };
+      const plan = await bundle.plan(indexed, signal);
+      const queued = plan.filter(({ status }) => status === AnalysisScopeStatus.Queued);
+      expect(queued.map(({ root }) => root)).toEqual(['apps/narys', 'apps/website']);
+      const manifest: unknown = JSON.parse(
+        new TextDecoder().decode(await artifacts.read(result.index)),
+      );
+      const { scopes } = z
+        .object({
+          scopes: z.array(
+            z.object({ project: z.string(), imports: z.array(z.unknown()).optional() }),
+          ),
+        })
+        .parse(manifest);
+      expect(scopes.find(({ project }) => project === 'apps/narys')?.imports).toContainEqual({
+        from: 'apps/narys/main.ts',
+        to: 'packages/shared/model.ts',
+        specifier: '../../packages/shared/model',
+      });
+      const foreignManifest = await artifacts.write(
+        Buffer.from(
+          JSON.stringify({
+            ...z.record(z.string(), z.unknown()).parse(manifest),
+            run: { ...run, source: { ...run.source, commit: 'c'.repeat(40) } },
+          }),
+        ),
+      );
+      const legacyManifest = await artifacts.write(
+        Buffer.from(
+          JSON.stringify({ ...z.record(z.string(), z.unknown()).parse(manifest), version: 2 }),
+        ),
+      );
+      const legacyIndex = { ...indexed, index: legacyManifest };
+      const legacyPlan = await bundle.reconcilePlan(legacyIndex, queued, signal);
+      expect(legacyPlan).toEqual([
+        expect.objectContaining({
+          label: 'narys.toml',
+          status: AnalysisScopeStatus.Failed,
+          reason: 'policy-reindex-required',
+        }),
+      ]);
+      for (const scope of queued) {
+        const attempt = await bundle.prepare(indexed, scope, null, signal);
+        const payload = await bundle.stage(attempt, signal);
+        expect(
+          [...payload.keys()].filter((path) => path.startsWith('/workspace/inputs/source/')),
+        ).toEqual(expect.arrayContaining([`/workspace/inputs/source/${scope.root}/main.ts`]));
+        expect(
+          [...payload.keys()]
+            .filter((path) => path.startsWith('/workspace/inputs/source/'))
+            .every((path) => path.startsWith(`/workspace/inputs/source/${scope.root}/`)),
+        ).toBe(true);
+        expect(await bundle.compilerImports(await bundle.request(attempt))).toEqual([]);
+        const foreign = {
+          ...attempt,
+          assignment: { version: 3 as const, manifest: foreignManifest },
+        };
+        await expect(bundle.stage(foreign, signal)).rejects.toThrow('checked compiler assignment');
+      }
+      expect(JSON.parse(new TextDecoder().decode(await artifacts.read(inventory)))).toEqual(
+        tracked,
+      );
+      expect(await bundle.plan(indexed, signal)).toEqual(plan);
+      const ignoredTracked = tracked.map((entry) =>
+        entry.path === '.narysignore'
+          ? {
+              ...entry,
+              objectId: extractionDigest(ignoredFiles.get(entry.path) ?? '').slice(0, 40),
+            }
+          : entry,
+      );
+      const ignoredInventory = await artifacts.write(Buffer.from(JSON.stringify(ignoredTracked)));
+      readFile.mockClear();
+      const ignored = await indexer.index(
+        { ...run, source: { ...run.source, commit: ignoredPin } },
+        ignoredTracked,
+        signal,
+        ignoredInventory,
+      );
+      expect(ignored.coverage).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ project: 'apps/website', reason: 'excluded-by-narysignore' }),
+          expect.objectContaining({ project: 'apps/narys', reason: 'missing-build-context' }),
+        ]),
+      );
+      expect(readFile.mock.calls.map(([{ path }]) => path.value)).not.toContain(
+        'packages/shared/model.ts',
+      );
+      expect(readFile.mock.calls.map(([{ path }]) => path.value)).not.toContain(
+        'apps/website/main.ts',
+      );
+    } finally {
+      await rm(temp, { recursive: true, force: true });
+    }
+  },
+  30_000,
+);
 
 it('admits only a concrete cross-project binding of the selected ontology at the accepted revision', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'narys-extraction-protocol-'));

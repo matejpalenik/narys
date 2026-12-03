@@ -143,6 +143,7 @@ it.each([
   'expired prepared cursor',
   'expired unavailable source',
   'expired blocked source read',
+  'expired blocked follow-up context read',
   'expired source read after tick timeout',
   'cross-batch binding',
   'follow-up clears only its checked binding',
@@ -178,12 +179,18 @@ it.each([
     const extra = root + '/src/z-extra.ts';
     const refunds = root + '/src/refunds.ts';
     const resolveBinding = interruption === 'follow-up clears only its checked binding';
-    const followUpCase = interruption === 'cross-batch binding' || resolveBinding;
+    const blockedFollowUp = interruption === 'expired blocked follow-up context read';
+    const followUpCase =
+      interruption === 'cross-batch binding' || resolveBinding || blockedFollowUp;
     const unavailableSource = interruption === 'expired unavailable source';
     const blockedRead = interruption === 'expired blocked source read';
     const tickTimeout = interruption === 'expired source read after tick timeout';
     const deadlineCase =
-      unavailableSource || blockedRead || tickTimeout || interruption === 'expired prepared cursor';
+      unavailableSource ||
+      blockedRead ||
+      blockedFollowUp ||
+      tickTimeout ||
+      interruption === 'expired prepared cursor';
     const mixedCoverage = interruption === 'mixed examined and unexamined coverage';
     const limitationOnly = interruption === 'unlocalized fragment limitation';
     const unexamined = root + '/src/aaa.ts';
@@ -272,10 +279,10 @@ it.each([
               : Promise.reject(new Error('Pinned source unavailable after restart.')),
           readFile: ({ path, signal }) => {
             blobReads.push(path.value);
-            if (blocked && path.value === refunds) {
+            if (blocked && path.value === (blockedFollowUp ? extra : refunds)) {
               tickSignal?.abort(new DOMException('Worker tick timeout', 'TimeoutError'));
               signal.throwIfAborted();
-              return Promise.reject(new Error('The one refunds blob could not be read.'));
+              return Promise.reject(new Error('The pinned blob could not be read.'));
             }
             const contents = sources.get(path.value);
             return Promise.resolve(contents === undefined ? undefined : Buffer.from(contents));
@@ -588,9 +595,9 @@ it.each([
         expect(active?.status).toBe('running');
         expect(active?.attempt).toBeNull();
         if (!active?.deadline) throw new Error('Second investigation was not activated');
-        let expiredPaths = [refunds];
+        let expiredPaths = blockedFollowUp ? [orders, extra] : [refunds];
         if (!unavailableSource) {
-          blocked = blockedRead || tickTimeout;
+          blocked = blockedRead || blockedFollowUp || tickTimeout;
           const timeout = tickTimeout
             ? vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
                 tickSignal = new AbortController();
@@ -603,8 +610,16 @@ it.each([
             timeout?.mockRestore();
           }
           const current = database.db.select().from(repositoryExtraction).get()?.scopes?.[0];
-          if (blocked) expect(current?.investigationProgress?.preparation?.read.path).toBe(refunds);
-          else {
+          if (blockedFollowUp) {
+            const progress = current?.investigationProgress;
+            expect(progress?.preparation).toMatchObject({
+              followUpKey: progress?.followUps?.[0]?.key,
+              read: { kind: 'follow-up', path: extra, seed: orders },
+            });
+            expect(progress?.preparation?.followUpKey).toBeDefined();
+          } else if (blocked) {
+            expect(current?.investigationProgress?.preparation?.read.path).toBe(refunds);
+          } else {
             expiredPaths = [...(current?.attempt?.investigation?.ownedPaths ?? [])];
             expect(expiredPaths).toContain(refunds);
           }
@@ -626,14 +641,58 @@ it.each([
           sourceAvailable = true;
         }
         const beforeExpiry = blobReads.length;
-        await advance();
+        const remoteBeforeExpiry = recorded.size;
+        if (blockedFollowUp) {
+          const beforeFailure = database.db.select().from(repositoryExtraction).get();
+          const coverageBeforeFailure = database.db.select().from(repositoryCoverageEntry).all();
+          database.db.run(sql`CREATE TRIGGER interrupt_expiry_coverage
+            BEFORE INSERT ON repository_coverage_entry WHEN NEW.group_id LIKE '%:deadline'
+            BEGIN SELECT RAISE(ABORT, 'interrupted expiry coverage'); END`);
+          const writes = vi.spyOn(SqliteExtractionStore.prototype, 'saveInvestigation');
+          try {
+            await advance();
+            const staleWrite = writes.mock.calls[0]?.[0];
+            if (!staleWrite) throw new Error('Missing interrupted expiry write.');
+            expect(database.db.select().from(repositoryExtractionInvestigation).all()).toHaveLength(
+              1,
+            );
+            expect(database.db.select().from(repositoryCoverageEntry).all()).toEqual(
+              coverageBeforeFailure,
+            );
+            expect(database.db.select().from(repositoryExtraction).get()?.scopes).toEqual(
+              beforeFailure?.scopes,
+            );
+            database.db.run(sql`DROP TRIGGER interrupt_expiry_coverage`);
+            database.close();
+            database = SqliteDatabase.open(path);
+            await advance();
+            expect(new SqliteExtractionStore(database.db).saveInvestigation(staleWrite)).toBe(
+              false,
+            );
+            expect(database.db.select().from(repositoryExtractionInvestigation).all()).toHaveLength(
+              2,
+            );
+          } finally {
+            writes.mockRestore();
+          }
+        } else {
+          await advance();
+        }
         expect(blobReads).toHaveLength(beforeExpiry);
+        expect(recorded.size).toBe(remoteBeforeExpiry);
         const checkpoint = database.db.select().from(repositoryExtraction).get();
         expect(checkpoint?.scopes?.[0]?.investigationProgress?.firstGap).toBe('scope-deadline');
         expect(checkpoint?.scopes?.[0]?.status).toBe(
           unavailableSource ? AnalysisScopeStatus.Running : AnalysisScopeStatus.Queued,
         );
         expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+        if (blockedFollowUp) {
+          expect(checkpoint?.scopes?.[0]?.investigationProgress?.sourceOffset).toBe(
+            active.investigationProgress?.sourceOffset,
+          );
+          expect(checkpoint?.scopes?.[0]?.investigationProgress?.followUps ?? []).toEqual([]);
+          blocked = false;
+        }
         for (let tick = 0; tick < 15; tick++) await advance();
         expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
         const receipts = database.db.select().from(repositoryExtractionInvestigation).all();

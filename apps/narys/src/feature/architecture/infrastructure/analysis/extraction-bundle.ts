@@ -16,6 +16,7 @@ import type {
   PinnedSourceCodeRepositorySource,
 } from '../../application/repository-analysis';
 import { readRepositoryIgnore } from './repository-ignore';
+import { OntologyEvidenceChecker, type ScopedCompilerImport } from './ontology-evidence-checker';
 
 const digestSchema = z.string().regex(/^[a-f0-9]{64}$/);
 const moduleSchema = z.object({
@@ -50,12 +51,30 @@ const manifestSchema = z.object({
   ),
 });
 const scopedIndexPath = 'inputs/project-imports.json';
+const candidateRange = z.strictObject({
+  path: z.string(),
+  fileSha256: digestSchema,
+  startByte: z.number().int().nonnegative(),
+  endByte: z.number().int().positive(),
+});
 const scopedIndexSchema = z.strictObject({
   version: z.literal(2),
   commit: z.string(),
   links: z.array(compilerImport),
+  callCandidates: z
+    .array(
+      z.strictObject({
+        caller: z.string(),
+        callee: z.string(),
+        writtenTarget: z.string(),
+        invocation: candidateRange,
+        reference: candidateRange,
+        declaration: candidateRange,
+      }),
+    )
+    .max(3)
+    .optional(),
 });
-export type ScopedCompilerImport = z.infer<typeof compilerImport>;
 const scopeLimit = 64;
 const fileLimit = 72;
 const bytesLimit = 400_000;
@@ -384,6 +403,32 @@ export class ExtractionBundle {
     }
     const allowedPaths = [...allowed];
     const scopedLinks = links.filter(({ to }) => allowed.has(to));
+    const selected =
+      selection &&
+      selectedModulesSchema.parse(
+        JSON.parse(new TextDecoder().decode(await this.deps.artifacts.read(selection))),
+      );
+    const backendSelected =
+      selected &&
+      selected.decisions.some(
+        ({ status, module }) => status === 'selected' && module.id === 'backend',
+      );
+    const callSources = [...new Set(scopedLinks.map(({ from }) => from))].sort(
+      (left, right) =>
+        Number(/\b(?:workers?|jobs?)\b/i.test(right)) -
+        Number(/\b(?:workers?|jobs?)\b/i.test(left)),
+    );
+    const callCandidates = backendSelected
+      ? new OntologyEvidenceChecker(
+          new Map(
+            [...sourceFiles].map(([path, encoded]) => [
+              path,
+              Buffer.from(encoded, 'base64').toString('utf8'),
+            ]),
+          ),
+          scopedLinks,
+        ).callCandidates(callSources)
+      : undefined;
     const paths = new Set(allowedPaths.map(GitTreePath.fromText.bind(GitTreePath)));
     const scopedInventory = await this.deps.artifacts.write(
       Buffer.from(
@@ -405,6 +450,7 @@ export class ExtractionBundle {
                   version: 2,
                   commit: indexed.run.source.commit,
                   links: scopedLinks,
+                  ...(callCandidates && { callCandidates }),
                 }),
               ),
             ),
@@ -431,9 +477,14 @@ export class ExtractionBundle {
       registryDigest: indexed.registry,
       indexes,
       scope: { id: scope.id, root: scope.root, kind: 'typescript-project', allowedPaths },
-      competencyQuestions: [
-        'Which approved ontology modules apply to this scope? Can the pinned source establish a concrete cross-file invocation and its declaration? Where the backend module applies, propose a target binding with implementation level, a written call target, and the callable, with the exact source evidence for each.',
-      ],
+      competencyQuestions:
+        mode === 'select'
+          ? [
+              'Which approved ontology modules apply to this scope based on pinned source and wired entry points?',
+            ]
+          : [
+              'Using only the accepted module selection, check the call candidates in inputs/project-imports.json in order. When backend is selected, propose at least one source-supported cross-file invocation and its implementation using the exact backend call recipe in references/graph-contract.md. If no candidate is supported, report the gap.',
+            ],
       budgets: { maxOutputBytes: 256000, maxToolCalls: 40, maxRepairAttempts: 1, maxSubagents: 0 },
       outputDirectory: 'outputs',
       ...(selection ? { selection: { path: 'inputs/selection.json', digest: selection } } : {}),
@@ -587,7 +638,10 @@ export class ExtractionBundle {
     const scoped = scopedIndexSchema.parse(JSON.parse(new TextDecoder().decode(bytes)));
     if (
       scoped.commit !== request.source.revision ||
-      scoped.links.some(({ from, to }) => !allowed.has(from) || !allowed.has(to))
+      scoped.links.some(({ from, to }) => !allowed.has(from) || !allowed.has(to)) ||
+      scoped.callCandidates?.some(({ invocation, reference, declaration }) =>
+        [invocation, reference, declaration].some(({ path }) => !allowed.has(path)),
+      )
     )
       throw new Error('Import index contains evidence outside this task.');
     return scoped.links;

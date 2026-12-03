@@ -33,6 +33,10 @@ Write `selection.json` under the requested output directory using the [selection
 
 Verify the caller-pinned selection digest, source, registry, and scope. Load only selected module artifacts. If new evidence requires another module, report a gap for the caller to schedule a new selection. Read the [graph contract](references/graph-contract.md) and [source investigation](references/source-investigation.md).
 
+Build fragment coverage from `selection.decisions` whose status is `selected` for this scope. Omit coverage rows for every other module. Preserve gaps in the accepted selection and describe new gaps in `limitations`.
+
+When `backend` is selected, check the candidates in `inputs/project-imports.json` in order. Read the three cited source spans and use the [backend call recipe](references/graph-contract.md#backend-call-recipe) for the first supported cross-file call before investigating related behavior.
+
 Use the required competency questions and module discovery rules to enumerate candidate entities and relationships. Prefer a deterministic inventory of entry points, declarations, source symbols and bindings to ad hoc file reading. Partition by deployable application, package, domain boundary or entry-point workflow when the supplied scope requires it. Do not partition solely by token count. Record candidate seeds and coverage; do not promise exhaustive whole-repository understanding.
 
 Use SCIP, compiler indexes and other supplied analysis outputs for navigation and resolution. Verify index provenance, coverage, root mapping and range encodings against pinned source. Query relevant definitions, references and implementations; inspect source to determine what an occurrence actually means. Do not treat a reference as a call or an index relationship as a domain relationship without checking the module's extraction rule. Where the index is absent or partial, use approved local syntax/search tools, reduce coverage claims and record the limitation.

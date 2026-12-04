@@ -152,8 +152,8 @@ export function patternCanvas(graph: PatternFragment, repository: string, revisi
       return path;
     },
   };
-  const canvasLayout = (flow: ExpandableFlow, expanded: ReadonlySet<string>, title: string): ExpandableLayout => {
-    const layout = layoutSystemMap(flow, expanded, title);
+  const canvasLayout = (flow: ExpandableFlow, expanded: ReadonlySet<string>, title: string, stableGroupWidths = false): ExpandableLayout => {
+    const layout = layoutSystemMap(flow, expanded, title, stableGroupWidths);
     const visible = new Set(layout.diagram.states.map(state => state.id));
     const projected = new Map<string, WorkflowRelationship>();
     for (const reference of references) {

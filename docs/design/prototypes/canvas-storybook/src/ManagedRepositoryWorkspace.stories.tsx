@@ -53,6 +53,7 @@ const ready: RepositoryAnalysisView = {
   ...analysis, filesReady: true, status: "checked",
   coverage: [
     { project: "apps/narys", status: "checked", reason: null },
+    { project: "docs/design/prototypes/canvas-storybook", status: "unexamined", reason: "excluded-by-narysignore" },
     { project: "tools", status: "unresolved", reason: "missing-build-context" },
     { project: "packages/legacy", status: "unexamined", reason: "outside-typescript-project" },
   ],
@@ -69,7 +70,8 @@ function Walkthrough() {
 }
 
 const meta = {
-  title: "Narys/Architecture canvas/Managed repository workspace",
+  title: "Narys/Archive (deprecated)/Architecture canvas/Managed repository workspace",
+  id: "narys-architecture-canvas-managed-repository-workspace",
   component: RepositoryOnboarding,
   parameters: { layout: "fullscreen" },
   args: { repository: snapshot.repository, branch: analysis.branch, readFiles },

@@ -1,29 +1,44 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
+import { useRepositoryIntl } from "../repository-intl";
+import { useCallback, useContext, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
 import type { Viewport } from "@xyflow/react";
-import { EvidenceDisclosure } from "../../../../../apps/narys/src/feature/architecture/ui/evidence-panel";
-import { WorkspaceProjectBar } from "../../../../../apps/narys/src/feature/architecture/ui/workspace-project-bar";
-import { Button } from "./components/ui/button";
+import { Button } from "../Primitives/Button";
 import { ExpandableCodeMap } from "./ExpandableCodeMap";
-import { layoutExpandableFlow, type ExpandableFlow, type ExpandableLayout, type ExpandableState } from "./expandable-flow";
-import { Inspector } from "./Inspector";
-import { AlgorithmGraph, type FlowChildPreview, type FlowViewportTarget } from "./PostHogPurgeReview";
-import type { DrillDownReview } from "./PostHogWorkflowTree";
-import type { FlowTransition } from "./posthog-purge-review";
+import { layoutExpandableFlow, type ExpandableFlow, type ExpandableLayout, type ExpandableState } from "../../expandable-flow";
+import { AlgorithmGraph } from "./AlgorithmGraph";
+import { CanvasNavigationActions, type CanvasActionButton } from "./CanvasNavigationActions";
+import { CanvasProjectBar, type CanvasSnapshot } from "./CanvasProjectBar";
+import { CanvasSourceInspector, type CanvasInspectorProps } from "./CanvasSourceInspector";
+import type { FlowChildPreview, FlowGraphPresentation, FlowViewportTarget } from "./flow-types";
+import { RepositoryDesignContext } from "../../repository-design-direction";
+import { RepositoryDependencies } from "../../RepositoryDependencies";
+import type { DrillDownReview } from "../../PostHogWorkflowTree";
+import type { FlowTransition } from "../../posthog-purge-review";
 import type { RepositoryIndex } from "./RepositoryFileIndex";
-import type { RevisionSide } from "./RevisionSwitch";
-import type { InlineSourceNavigation } from "./source-navigation";
-import { WalkthroughNavigation } from "./WalkthroughNavigation";
-import { drawRelationships, type WorkflowRelationship, type WorkflowRelationships } from "./workflow-relationships";
-import "./expandable-workflow.css";
+import type { RevisionSide } from "../../RevisionSwitch";
+import type { InlineSourceNavigation } from "../../source-navigation";
+import { WalkthroughNavigation } from "../../WalkthroughNavigation";
+import { drawRelationships, type WorkflowRelationship, type WorkflowRelationships } from "../../workflow-relationships";
+import "../../expandable-workflow.css";
+
+export interface WorkflowCanvasPresentation {
+  readonly className: string;
+  readonly graph: FlowGraphPresentation;
+  readonly projectBar: ReactNode;
+  readonly Inspector: ComponentType<CanvasInspectorProps>;
+  readonly ActionButton: CanvasActionButton;
+  readonly codeMapInitiallyOpen?: boolean;
+}
 
 interface ExpandableWorkflowCanvasProps {
   readonly merge?: DrillDownReview["merge"];
-  readonly snapshot?: { readonly repository: string; readonly revision: string; readonly url: string };
+  readonly snapshot?: CanvasSnapshot;
   readonly title: string;
   readonly section: string;
   readonly summary?: Record<RevisionSide, string>;
   readonly hideHeading?: boolean;
+  readonly projectActions?: ReactNode;
+  readonly emptyState?: ReactNode;
   readonly workflow: (side: RevisionSide) => ExpandableFlow;
   readonly initiallyExpanded?: readonly string[];
   readonly codeMap?: boolean;
@@ -35,8 +50,10 @@ interface ExpandableWorkflowCanvasProps {
   readonly preserveViewportOnToggle?: boolean;
   readonly fitOverview?: boolean;
   readonly movableNodes?: boolean;
+  readonly dragFromCard?: boolean;
   readonly sourceNavigation?: InlineSourceNavigation;
   readonly relationships?: WorkflowRelationships;
+  readonly presentation?: WorkflowCanvasPresentation;
 }
 
 interface HandoffReturn {
@@ -67,10 +84,13 @@ function collectHandoffs(flow: ExpandableFlow): readonly FlowTransition[] {
   return handoffs;
 }
 
-export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summary, hideHeading = false, workflow, initiallyExpanded,
+export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summary, hideHeading = false, projectActions, emptyState, workflow, initiallyExpanded,
   codeMap = false, nodeFocus = false, repositoryIndex,
   handoffNavigation = false, canvasLayout = layoutExpandableFlow, keepOverviewOnComponentToggle = false,
-  preserveViewportOnToggle = false, fitOverview = false, movableNodes = false, sourceNavigation, relationships }: ExpandableWorkflowCanvasProps) {
+  preserveViewportOnToggle = false, fitOverview = false, movableNodes = false, dragFromCard, sourceNavigation, relationships, presentation }: ExpandableWorkflowCanvasProps) {
+  const { t } = useRepositoryIntl();
+  const graphAnchor = useId();
+  const direction = useContext(RepositoryDesignContext);
   const [side, setSide] = useState<RevisionSide>("after");
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set(initiallyExpanded));
   const [selection, setSelection] = useState<string | null>(null);
@@ -81,6 +101,8 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
   const workspace = useRef<HTMLElement>(null);
   const viewportReader = useRef<(() => Viewport) | null>(null);
   const focusOnInspect = useRef(false);
+  const inspectTrigger = useRef<HTMLElement | null>(null);
+  const inspectFocusReturn = useRef<HTMLElement | null>(null);
   const handoffFocus = useRef<string | null>(null);
   const flow = useMemo(() => workflow(side), [side, workflow]);
   const movableParents = useMemo(() => {
@@ -150,9 +172,14 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
   }])), [canvasLayout, controls, expanded, sourceNavigation, toggle]);
 
   useLayoutEffect(() => {
-    if (!focusOnInspect.current) return;
-    workspace.current?.querySelector<HTMLElement>("[data-workflow-inspector]")?.focus({ preventScroll: true });
-    focusOnInspect.current = false;
+    if (focusOnInspect.current) {
+      workspace.current?.querySelector<HTMLElement>("[data-workflow-inspector]")?.focus();
+      focusOnInspect.current = false;
+    }
+    if (!evidence && inspectFocusReturn.current) {
+      inspectFocusReturn.current.focus({ preventScroll: true });
+      inspectFocusReturn.current = null;
+    }
   }, [evidence]);
 
   useLayoutEffect(() => {
@@ -190,7 +217,7 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
     setViewportTarget(undefined);
   }
 
-  function focusNode(id: string) {
+  function focusNode(id: string, target?: FlowViewportTarget) {
     if (focused === id) {
       clearFocus();
       return;
@@ -198,7 +225,7 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
     setFocus(id);
     setLocation(id);
     setSelection(null);
-    setViewportTarget({ id, neighborhood: true });
+    setViewportTarget(target);
   }
 
   function returnToOverview() {
@@ -280,30 +307,46 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
   }
 
   function closeSource() {
-    if (selection) workspace.current?.querySelector<HTMLElement>(`[data-flow-step="${selection}"]`)?.focus({ preventScroll: true });
+    if (selection) {
+      const root = workspace.current;
+      const origin = inspectTrigger.current;
+      const nodeControl = root?.querySelector<HTMLElement>(`[data-flow-step="${CSS.escape(selection)}"]`);
+      inspectFocusReturn.current = origin?.isConnected ? origin : nodeControl ?? null;
+    }
+    inspectTrigger.current = null;
     setSelection(null);
   }
 
-  const backButton = previous && <Button type="button" variant="outline" size="sm" className="workflow-back"
-    aria-label={`Back to ${previous.label}`} onClick={goBack}>
-    <ArrowLeft size={15} aria-hidden="true" />Back
-  </Button>;
-  const followButton = nextHandoff && <Button type="button" variant="outline" size="sm" className="workflow-follow"
-    data-handoff-control={`path-${nextHandoff.id}`} onClick={() => followHandoff(nextHandoff.id, "path")}>
-    {nextHandoff.action}<ArrowRight size={14} aria-hidden="true" />
-  </Button>;
-  const clearFocusButton = focused && <Button type="button" variant="outline" size="sm" onClick={clearFocus}>Clear focus</Button>;
+  function inspectNode(id: string) {
+    if (codeMap) markLocation(id, false);
+    if (id === selection) {
+      workspace.current?.querySelector<HTMLElement>("[data-workflow-inspector]")?.focus();
+    } else {
+      const active = workspace.current?.ownerDocument.activeElement;
+      inspectTrigger.current = active instanceof HTMLElement &&
+        (active.dataset.flowStep === id || active.dataset.canvasInspect === id) ? active : null;
+      focusOnInspect.current = true;
+      setSelection(id);
+    }
+  }
+
+  const ActionButton = presentation?.ActionButton;
+  const PresentedInspector = presentation?.Inspector;
+  const back = previous && { label: previous.label, onClick: goBack };
+  const follow = nextHandoff && { id: nextHandoff.id, label: nextHandoff.action, onClick: () => followHandoff(nextHandoff.id, "path") };
+  const onClear = focused ? clearFocus : undefined;
   const stage = <div className="stage posthog-stage expandable-workflow-stage" data-inspector={Boolean(evidence) || undefined}
     data-hide-heading={hideHeading || undefined}
     data-source-navigation={Boolean(sourceNavigation) || undefined}
     data-handoff-navigation={handoffNavigation || undefined}>
+      {hideHeading && <h1 className="sr-only">{title}</h1>}
       {!hideHeading && <header className="posthog-heading">
         <h1>{title}</h1>
         {summary && <p>{summary[side]}</p>}
-        {clearFocusButton}
-        {(handoffNavigation || sourceNavigation) && <nav className="workflow-location" aria-label="Current canvas location"
+        <CanvasNavigationActions onClear={onClear} ActionButton={ActionButton} />
+        {(handoffNavigation || sourceNavigation) && <nav className="workflow-location" aria-label={t("canvasLocation")}
           title={sourceNavigation ? path.map(step => step.title).join(" › ") : undefined}>
-          {backButton}
+          <CanvasNavigationActions back={back} ActionButton={ActionButton} />
           <ol>
             {owner && <li className="workflow-location-owner">{owner}</li>}
             {displayedPath.length ? displayedPath.map((step, index) => <li key={step.id}>
@@ -311,15 +354,18 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
               {index === 1 && displayedPath !== path && <span aria-hidden="true">…</span>}
               {index === displayedPath.length - 1 ? <span aria-current="location">{step.title}</span>
                 : <Button type="button" variant="ghost" size="sm" onClick={() => locate(step.id)}>{step.title}</Button>}
-            </li>) : <li aria-current="location">Overview</li>}
+            </li>) : <li aria-current="location">{t("canvasOverview")}</li>}
           </ol>
-          {followButton}
+          <CanvasNavigationActions follow={follow} ActionButton={ActionButton} />
         </nav>}
       </header>}
-      <AlgorithmGraph diagram={graphDiagram} selected={evidence?.id} regions={regions} drilldowns={drilldowns} preserveViewport movableParents={movableParents}
-        actions={hideHeading && (clearFocusButton || backButton || followButton) ? <>{clearFocusButton}{backButton}{followButton}</> : undefined}
+      {emptyState ?? <AlgorithmGraph anchor={graphAnchor} diagram={graphDiagram} selected={evidence?.id} regions={regions} drilldowns={drilldowns} preserveViewport movableParents={movableParents}
+        presentation={presentation?.graph} dragFromCard={dragFromCard}
+        actions={hideHeading && (onClear || back || follow)
+          ? <CanvasNavigationActions onClear={onClear} back={back} follow={follow} ActionButton={ActionButton} /> : undefined}
         inlineReferences={inlineReferences.size ? inlineReferences : undefined}
         located={focused ?? location ?? undefined} focused={focused ?? undefined} viewportTarget={viewportTarget}
+        focusRestoreTarget={inspectFocusReturn}
         onFocusNode={nodeFocus ? focusNode : undefined} onPaneClick={focused ? clearFocus : undefined}
         viewportReader={handoffNavigation || sourceNavigation ? viewportReader : undefined}
         readableOverview={Boolean(sourceNavigation) && !fitOverview}
@@ -328,41 +374,31 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
           if (relation) followRelationship(relation, "edge");
           else if (handoffNavigation) followHandoff(id, "edge");
         } : undefined}
-        onSelect={state => {
-          if (codeMap) markLocation(state.id, true);
-          if (state.id === selection) {
-            workspace.current?.querySelector<HTMLElement>("[data-workflow-inspector]")?.focus({ preventScroll: true });
-          } else {
-            focusOnInspect.current = true;
-            setSelection(state.id);
-          }
-        }} />
-      {evidence && <Inspector title={evidence.title} onDismiss={closeSource} titleRef={element => {
-        if (element) element.dataset.workflowInspector = "";
-      }} leading={<span className="inspector-category">{revision ? "Pinned source" : "Illustrative source"}</span>}>
-        <div className="detail-section"><p>{evidence.detail}</p></div>
-        {inspectedLinks.length > 0 && <section className="detail-section source-navigation-links">
-          <h3>On this canvas</h3>
-          {[...new Map(inspectedLinks.map(link => [link.target, link])).values()].map(link =>
-            <Button type="button" variant="outline" size="sm" key={link.target} data-handoff-control={`source-${link.target}`}
-              onClick={() => openSource(link.target, true)}>{link.label}<ArrowRight size={14} aria-hidden="true" /></Button>)}
-        </section>}
-        {revision ? <EvidenceDisclosure key={`${revision}-${evidence.id}`} revision={revision}
-          evidence={{ kind: "available", excerpts: evidence.sources, expanded: true }} />
-          : <div className="detail-section source-excerpts"><code>{evidence.sources[0].path}</code><pre>{evidence.sources[0].code}</pre></div>}
-      </Inspector>}
+        onSelect={state => inspectNode(state.id)} />}
+      {evidence && (PresentedInspector
+        ? <PresentedInspector evidence={evidence} links={inspectedLinks} onNavigate={id => openSource(id, true)} onDismiss={closeSource} />
+        : <CanvasSourceInspector evidence={evidence} links={inspectedLinks} revision={revision}
+          onNavigate={id => openSource(id, true)} onDismiss={closeSource}
+          dependencies={direction === "dependency-review" ? <RepositoryDependencies diagram={graphDiagram} selected={evidence.id} onInspect={id => {
+            inspectNode(id);
+            setFocus(id);
+            setViewportTarget({ id, neighborhood: true });
+          }} /> : undefined} />)}
     </div>;
 
-  return <main className="narys posthog-review" data-direction="light" data-look="carbon" data-schematic
+  return <main className={presentation?.className ?? "narys posthog-review"} data-direction={direction === "matte-graphite" || direction === "evidence-dock" ? "dark" : "light"}
+    data-look={direction ? undefined : "carbon"} data-repository-design={direction} data-schematic
     data-source-navigation={Boolean(sourceNavigation) || undefined}
-    ref={workspace} aria-label={`${title} expandable canvas`} onKeyDown={event => {
-      if (event.key !== "Escape") return;
+    ref={workspace} aria-label={t("canvasTitle", { title })} onKeyDown={event => {
+      if (event.defaultPrevented || event.key !== "Escape") return;
       if (evidence) closeSource();
       else if (focused) clearFocus();
     }}>
-    <WorkspaceProjectBar repository={merge?.repository ?? snapshot?.repository ?? "Illustrative system"} branch={merge?.branch}
-      actions={merge ? <Button asChild variant="outline" size="sm"><a href={merge.url} target="_blank" rel="noreferrer">Open PR on GitHub</a></Button>
-        : snapshot && <Button asChild variant="outline" size="sm"><a href={snapshot.url} target="_blank" rel="noreferrer">Source at {snapshot.revision.slice(0, 7)}</a></Button>} />
+    {!emptyState && <a className="canvas-skip-link" href={`#${graphAnchor}`} onClick={event => {
+      event.preventDefault();
+      event.currentTarget.ownerDocument.getElementById(graphAnchor)?.focus();
+    }}>{t("canvasSkipToGraph")}</a>}
+    {presentation?.projectBar ?? <CanvasProjectBar merge={merge} snapshot={snapshot} actions={projectActions} />}
     {merge && <WalkthroughNavigation levels={[{ id: "overview", label: section, title: section, kind: "overview" }]}
       mergeId={merge.id} side={side} revisions={merge.commits} onBack={() => {}} onLevel={() => {}} onSide={next => {
         if (next === side) return;
@@ -370,9 +406,11 @@ export function ExpandableWorkflowCanvas({ merge, snapshot, title, section, summ
         setViewportTarget(location ? { id: location } : undefined);
       }} />}
     {codeMap ? <div className="expandable-with-code-map">
-      <ExpandableCodeMap states={flow.states} repository={repositoryIndex} expanded={expanded} active={location ?? undefined} onToggle={id => toggle(id, true)}
+      <ExpandableCodeMap states={flow.states} repository={repositoryIndex} inventoryOnly={Boolean(emptyState)} expanded={expanded} active={location ?? undefined} onToggle={id => toggle(id, true)}
+        defaultOpen={presentation?.codeMapInitiallyOpen}
         focused={nodeFocus ? focused : undefined}
-        onLocate={nodeFocus ? focusNode : locate} onOverview={repositoryIndex ? returnToOverview : undefined}
+        onLocate={nodeFocus ? id => focusNode(id, { id, neighborhood: true }) : locate}
+        onOverview={repositoryIndex && !emptyState ? returnToOverview : undefined}
         sourceNavigation={sourceNavigation} onOpenSource={sourceNavigation ? openSource : undefined} />
       {stage}
     </div> : stage}

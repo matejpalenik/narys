@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
+import { ExpandableWorkflowCanvas } from "./narys-repository/Components/ExpandableWorkflowCanvas";
 import { flaskCanvasArgs, flaskExpandableFlow, postHogCanvasArgs, postHogExpandableFlow } from "./expandable-workflow-fixtures";
 
 const meta = {

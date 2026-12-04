@@ -44,6 +44,9 @@ jobs:
       - name: Install pinned Storybook dependencies
         run: npm ci
         working-directory: docs/design/prototypes/canvas-storybook
+      - name: Install Chromium for Storybook tests
+        run: npm exec -- playwright install --with-deps chromium
+        working-directory: docs/design/prototypes/canvas-storybook
       - name: Verify the shared design components in Storybook
-        run: npm run typecheck && npm run build-storybook
+        run: npm run typecheck && npm run test:storybook && npm run build-storybook
         working-directory: docs/design/prototypes/canvas-storybook

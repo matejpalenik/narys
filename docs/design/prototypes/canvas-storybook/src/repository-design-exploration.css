@@ -1,0 +1,225 @@
+.narys[data-repository-design] {
+  font-family: "Geist Variable", system-ui, sans-serif;
+  --scheme-action: var(--accent);
+  --scheme-ink: var(--text);
+  --scheme-light-ink: var(--node-stroke);
+  --scheme-paper: var(--node);
+  --scheme-rule: var(--border);
+  --scheme-quiet: var(--muted);
+  --scheme-tint: var(--accent-surface);
+  --inspector-width: 390px;
+}
+
+.narys[data-repository-design="compact-neutral"] {
+  color-scheme: light;
+  --canvas: #f0f1f3;
+  --chrome: #fcfcfd;
+  --panel: #f8f9fb;
+  --node: #fdfdfe;
+  --surface: #ebedf0;
+  --text: #22252d;
+  --muted: #555e6f;
+  --subtle: #586174;
+  --border: #d3d8e0;
+  --node-stroke: #b2bbc9;
+  --control-stroke: #818998;
+  --edge: #626e81;
+  --grid: #d1d6de;
+  --accent: #47469a;
+  --accent-surface: #ecebfa;
+  --outline: #504ab5;
+  --control-radius: 6px;
+  --card-radius: 7px;
+  --card-shadow: 0 1px 2px #2027360e;
+  --row-height: 28px;
+}
+
+.narys[data-repository-design="matte-graphite"] {
+  color-scheme: dark;
+  --canvas: #121311;
+  --chrome: #191a18;
+  --panel: #1c1d1a;
+  --node: #242522;
+  --surface: #2d2e2a;
+  --text: #f1efe8;
+  --muted: #b6b5aa;
+  --subtle: #a4a599;
+  --border: #41423c;
+  --node-stroke: #505149;
+  --control-stroke: #747469;
+  --edge: #8a8b7e;
+  --grid: #252621;
+  --accent: #e9b579;
+  --accent-surface: #372b20;
+  --outline: #f1b878;
+  --control-radius: 8px;
+  --card-radius: 13px;
+  --card-shadow: 0 4px 12px #08090745, inset 0 1px #ffffff08;
+  --row-height: 34px;
+}
+
+.narys[data-repository-design] .project-bar {
+  min-height: 52px;
+  padding-inline: 16px;
+}
+
+.narys[data-repository-design] .brand-mark {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--node-stroke);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.narys[data-repository-design] .project-actions a {
+  border-color: var(--node-stroke);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--text);
+  font: 11px var(--mono);
+}
+
+.narys[data-repository-design] .expandable-code-map {
+  background: var(--panel);
+}
+
+.narys[data-repository-design] .code-map-heading {
+  border-block-end-color: transparent;
+  color: var(--text);
+}
+
+.narys[data-repository-design] .repository-code-map-modes {
+  margin: 4px 10px 0;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--control-radius);
+  background: var(--surface);
+}
+
+.narys[data-repository-design] .repository-code-map-modes [data-slot="segmented-control-item"] {
+  height: 28px;
+  border-radius: calc(var(--control-radius) - 2px);
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.narys[data-repository-design] .repository-code-map-modes [data-checked] {
+  background: var(--node);
+  box-shadow: inset 0 -2px var(--accent);
+  color: var(--accent);
+}
+
+.narys[data-repository-design] .repository-overview {
+  margin-inline: 10px;
+  color: var(--muted);
+}
+
+.narys[data-repository-design] :is(.code-source-search, .repository-file-controls) input {
+  border-color: var(--control-stroke);
+  border-radius: var(--control-radius);
+  background: var(--chrome);
+  color: var(--text);
+}
+
+.narys[data-repository-design] input::placeholder { color: var(--muted); }
+
+.narys[data-repository-design] .code-map-row :is(.code-map-label, .code-map-chevron) {
+  min-height: var(--row-height);
+  border-radius: var(--control-radius);
+}
+
+.narys[data-repository-design] .code-map-row .code-map-label[aria-current] {
+  border-color: transparent;
+  background: var(--accent-surface);
+  color: var(--accent);
+}
+
+.narys[data-repository-design] .posthog-stage {
+  background: radial-gradient(circle, var(--grid) .85px, transparent 1px) center / 20px 20px var(--canvas);
+}
+
+.narys[data-repository-design="matte-graphite"] .posthog-stage {
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) center / 32px 32px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) center / 32px 32px,
+    var(--canvas);
+}
+
+.narys[data-repository-design] :is(.posthog-flow-target-card, .posthog-flow-reference-card,
+  .posthog-flow-state[data-has-children], .posthog-flow-state > .posthog-flow-inspect-card) {
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+}
+
+.narys[data-repository-design] .posthog-flow-state[data-located] {
+  border-radius: var(--card-radius);
+}
+
+.narys[data-repository-design] .posthog-flow-target-card > .posthog-flow-source {
+  border-inline-start-color: transparent;
+  border-start-end-radius: var(--card-radius);
+  border-end-end-radius: var(--card-radius);
+  color: var(--muted);
+}
+
+.narys[data-repository-design] .posthog-flow-target-card > .posthog-flow-source[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.narys[data-repository-design] .posthog-flow-state strong { font-weight: 620; }
+
+.narys[data-repository-design] .posthog-flow-state small {
+  margin-block-end: 4px;
+  font: 11px/1.1 "Geist Variable", system-ui, sans-serif;
+}
+
+.narys[data-repository-design] :is(.react-flow__edges, .react-flow__edgelabel-renderer) {
+  --scheme-action: var(--edge);
+}
+
+.narys[data-repository-design] .posthog-flow:has(.posthog-flow-actions)
+  :is(.react-flow__edges, .react-flow__edgelabel-renderer) {
+  --scheme-action: var(--accent);
+  --edge: var(--accent);
+}
+
+.narys[data-repository-design] .posthog-flow-label {
+  border-color: var(--border);
+  border-radius: 4px;
+  font: 12px/1.15 "Geist Variable", system-ui, sans-serif;
+}
+
+.narys[data-repository-design] .react-flow .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--node-stroke);
+  border-radius: var(--control-radius);
+  background: var(--node);
+  box-shadow: var(--card-shadow);
+}
+
+.narys[data-repository-design] .react-flow__controls .react-flow__controls-button {
+  border-color: var(--border);
+  background: var(--node);
+  color: var(--text);
+  fill: currentColor;
+}
+
+.narys[data-repository-design] .react-flow__controls .react-flow__controls-button:hover {
+  background: var(--surface);
+}
+
+.narys[data-repository-design] .posthog-stage > .inspector {
+  border-color: var(--node-stroke);
+  border-radius: var(--card-radius);
+  background: var(--panel);
+  box-shadow: var(--card-shadow);
+}
+
+.narys[data-repository-design] .inspector :is(.inspector-heading, .inspector-body) {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .narys[data-repository-design] [data-slot] { transition: none; }
+}

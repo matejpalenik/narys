@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
+import { ExpandableWorkflowCanvas } from "./narys-repository/Components/ExpandableWorkflowCanvas";
 import { nextCanvasArgs } from "./expandable-workflow-fixtures";
 import { nextRuntimeLanes, nextSystemMap, uploadSystemMap } from "./runtime-boundary-fixtures";
 import { layoutRuntimeLanes, layoutSystemMap } from "./runtime-boundary-layout";

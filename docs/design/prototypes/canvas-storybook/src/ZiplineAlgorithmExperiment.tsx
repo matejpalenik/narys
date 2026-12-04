@@ -5,10 +5,10 @@ import { WorkspaceProjectBar } from "../../../../../apps/narys/src/feature/archi
 import { Input } from "../../../../../apps/narys/src/ui/primitives/input";
 import { Button } from "./components/ui/button";
 import { layoutExpandableFlow, type ExpandableState } from "./expandable-flow";
-import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
+import { ExpandableWorkflowCanvas } from "./narys-repository/Components/ExpandableWorkflowCanvas";
 import { Inspector } from "./Inspector";
-import { AlgorithmGraph } from "./PostHogPurgeReview";
-import { RepositoryFileIndex } from "./RepositoryFileIndex";
+import { AlgorithmGraph } from "./narys-repository/Components/AlgorithmGraph";
+import { RepositoryFileIndex } from "./narys-repository/Components/RepositoryFileIndex";
 import { layoutSystemMap } from "./runtime-boundary-layout";
 import { ziplineAlgorithmIndex, ziplineAlgorithms, ziplineRepositoryWithAlgorithms, type ZiplineAlgorithm } from "./zipline-algorithms";
 import { ziplineSnapshot } from "./zipline-runtime-fixture";

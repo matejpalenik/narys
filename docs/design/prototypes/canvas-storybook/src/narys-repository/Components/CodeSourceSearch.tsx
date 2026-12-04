@@ -1,15 +1,19 @@
+import { useRepositoryIntl } from "../repository-intl";
 import { useMemo, useState } from "react";
-import { Input } from "../../../../../apps/narys/src/ui/primitives/input";
-import { Button } from "./components/ui/button";
-import type { SourceSearchItem } from "./source-navigation";
+import { Button } from "../Primitives/Button";
+import { SearchInput } from "./SearchInput";
+import type { SourceSearchItem } from "../../source-navigation";
 
 const resultLimit = 16;
 
-export function CodeSourceSearch({ entries, onOpen, label = "Find code by symbol or path" }: {
+export function CodeSourceSearch({ entries, onOpen, label }: {
   readonly entries: readonly SourceSearchItem[];
   readonly onOpen: (id: string) => void;
   readonly label?: string;
 }) {
+  const { t } = useRepositoryIntl();
+  const name = label === "Find a node on this canvas" ? t("searchNode")
+    : !label || label === "Find code by symbol or path" ? t("searchSymbol") : label;
   const [query, setQuery] = useState("");
   const results = useMemo(() => {
     const value = query.trim().toLowerCase();
@@ -26,14 +30,16 @@ export function CodeSourceSearch({ entries, onOpen, label = "Find code by symbol
       .map(item => item.entry);
   }, [entries, query]);
 
-  return <section className="code-source-search" aria-label="Find on canvas">
-    <Input aria-label={label} type="search" placeholder={label}
-      value={query} onChange={event => setQuery(event.target.value)} />
-    {query.trim() && (results.length ? <ul className="code-source-results">
+  return <section className="code-source-search" aria-label={t("searchHere")}>
+    <SearchInput aria-label={name} name="canvas-query" placeholder={t("searchExample")} value={query} onValueChange={setQuery} />
+    {query.trim() && results.length > 0 && <ul className="code-source-results">
       {results.map(entry => <li key={entry.id}><Button variant="ghost" type="button"
         onClick={() => { setQuery(""); onOpen(entry.id); }}>
-        <strong>{entry.title}</strong><small>{entry.detail}</small>
+        <strong translate="no">{entry.title}</strong><small translate="no">{entry.detail}</small>
       </Button></li>)}
-    </ul> : <p role="status">No matches</p>)}
+    </ul>}
+    <p role="status" className={!query.trim() || results.length ? "sr-only" : undefined}>
+      {query.trim() && (results.length ? t("searchCount", { count: results.length }) : t("searchNone"))}
+    </p>
   </section>;
 }

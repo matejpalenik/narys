@@ -1,4 +1,5 @@
-import type { FlowRegion } from "./PostHogPurgeReview";
+import { expandedRegionPadding } from "./expandable-flow";
+import type { FlowRegion } from "./narys-repository/Components/flow-types";
 import type { FlowTransition } from "./posthog-purge-review";
 
 export interface FlowPoint { readonly x: number; readonly y: number }
@@ -7,17 +8,18 @@ export interface FlowCardPosition extends FlowRect { readonly id: string }
 
 const origin = { x: 0, y: 0 };
 
-function include(bounds: FlowRect, rect: FlowRect, padding = 0): FlowRect {
-  const x = Math.min(bounds.x, rect.x - padding);
-  const y = Math.min(bounds.y, rect.y - padding);
-  return { x, y, width: Math.max(bounds.x + bounds.width, rect.x + rect.width + padding) - x,
-    height: Math.max(bounds.y + bounds.height, rect.y + rect.height + padding) - y };
+function include(bounds: FlowRect, rect: FlowRect, regionDepth = 0, headerHeight = 0): FlowRect {
+  const inlinePadding = regionDepth * expandedRegionPadding.inline;
+  const x = Math.min(bounds.x, rect.x - inlinePadding);
+  const y = Math.min(bounds.y, rect.y - regionDepth * (expandedRegionPadding.top + headerHeight));
+  return { x, y, width: Math.max(bounds.x + bounds.width, rect.x + rect.width + inlinePadding) - x,
+    height: Math.max(bounds.y + bounds.height, rect.y + rect.height + regionDepth * expandedRegionPadding.bottom) - y };
 }
 
 /** Apply drag offsets after layout so manual moves participate in reflow. */
 export function placeWorkflowCards(cards: ReadonlyMap<string, FlowCardPosition>, regions: readonly FlowRegion[], bounds: FlowRect,
-  parents: ReadonlyMap<string, string>, offsets: ReadonlyMap<string, FlowPoint>) {
-  if (!offsets.size) return { cards, regions, bounds };
+  parents: ReadonlyMap<string, string>, offsets: ReadonlyMap<string, FlowPoint>, attachGroupHeaders = false) {
+  if (!offsets.size && !attachGroupHeaders) return { cards, regions, bounds };
   const placed = new Map<string, FlowCardPosition>();
   function place(base: FlowCardPosition): FlowCardPosition {
     const prior = placed.get(base.id);
@@ -32,31 +34,41 @@ export function placeWorkflowCards(cards: ReadonlyMap<string, FlowCardPosition>,
   }
 
   for (const base of cards.values()) place(base);
-  const frames = new Map(regions.map(region => {
+  const frames = new Map<string, FlowRegion>(regions.map(region => {
     const owner = region.id.slice("expanded-".length);
     const before = cards.get(owner);
     const after = placed.get(owner);
     const x = before && after ? after.x - before.x : 0;
     const y = before && after ? after.y - before.y : 0;
-    return [region.id, { ...region, x: region.x + x, y: region.y + y }];
+    const frame = { ...region, x: region.x + x, y: region.y + y };
+    if (!attachGroupHeaders || !after || !region.id.startsWith("expanded-")) return [region.id, frame];
+    const bottom = Math.max(frame.y + frame.height, after.y + after.height);
+    return [region.id, { ...frame, y: after.y, height: bottom - after.y, headerAttached: true }];
   }));
 
   for (const card of placed.values()) {
     const base = cards.get(card.id)!;
-    let padding = 18;
-    for (let parent = parents.get(card.id); parent; parent = parents.get(parent), padding += 18) {
+    let depth = 1;
+    for (let parent = parents.get(card.id); parent; parent = parents.get(parent), depth++) {
       const region = frames.get(`expanded-${parent}`);
       const owner = placed.get(parent);
       const originalOwner = cards.get(parent);
       if (!region || !owner || !originalOwner) continue;
       const dx = (card.x - base.x) - (owner.x - originalOwner.x);
       const dy = (card.y - base.y) - (owner.y - originalOwner.y);
-      if (Math.abs(dx) > .01 || Math.abs(dy) > .01) frames.set(region.id, { ...region, ...include(region, card, padding) });
+      if (Math.abs(dx) > .01 || Math.abs(dy) > .01) {
+        frames.set(region.id, { ...region, ...include(region, card, depth, region.headerAttached ? owner.height : 0) });
+      }
     }
+  }
+  for (const frame of frames.values()) {
+    if (!frame.headerAttached) continue;
+    const owner = placed.get(frame.id.slice("expanded-".length))!;
+    placed.set(owner.id, { ...owner, x: frame.x, y: frame.y, width: frame.width });
   }
   const contents = [...placed.values(), ...frames.values()];
   const fitted = contents.reduce<FlowRect>((content, item) => include(content, item), contents[0] ?? bounds);
-  return { cards: placed, regions: [...frames.values()], bounds: fitted };
+  return { cards: placed, regions: [...frames.values()], bounds: offsets.size ? fitted : bounds };
 }
 
 export function routeMovedEdge(edge: FlowTransition, base: ReadonlyMap<string, FlowCardPosition>, placed: ReadonlyMap<string, FlowCardPosition>): FlowTransition {

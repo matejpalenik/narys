@@ -1,4 +1,4 @@
-import type { FlowRegion } from "./PostHogPurgeReview";
+import type { FlowRegion } from "./narys-repository/Components/flow-types";
 import type { FlowState, FlowTransition, PostHogFlowDiagram } from "./posthog-purge-review";
 
 export interface ExpandableState extends Omit<FlowState, "x" | "y"> {
@@ -30,6 +30,7 @@ const cardWidth = 300;
 const cardHeight = 56;
 const columnGap = 382;
 const padding = 18;
+export const expandedRegionPadding = { top: 32, inline: 24, bottom: 24 } as const;
 
 function layoutFlow(flow: ExpandableFlow, expanded: ReadonlySet<string>, x: number, top: number, rowGap: number): FlowLayout {
   const states: FlowState[] = [];
@@ -59,12 +60,13 @@ function layoutFlow(flow: ExpandableFlow, expanded: ReadonlySet<string>, x: numb
       if (body) {
         controls.push(state);
         if (expanded.has(state.id)) {
-          const inner = layoutFlow(body, expanded, nodeX, y + cardHeight + rowGap - 8, rowGap);
+          const innerGap = Math.max(rowGap - 8, expandedRegionPadding.top + 4);
+          const inner = layoutFlow(body, expanded, nodeX, y + cardHeight + innerGap, rowGap);
           const first = inner.states[0];
-          const groupX = Math.min(nodeX, inner.left) - padding;
-          const groupY = y - padding;
-          const groupRight = Math.max(nodeX + cardWidth, inner.right) + padding;
-          const groupBottom = inner.bottom + padding;
+          const groupX = Math.min(nodeX, inner.left) - expandedRegionPadding.inline;
+          const groupY = y - expandedRegionPadding.top;
+          const groupRight = Math.max(nodeX + cardWidth, inner.right) + expandedRegionPadding.inline;
+          const groupBottom = inner.bottom + expandedRegionPadding.bottom;
           regions.push({
             id: `expanded-${state.id}`, label: region?.label ?? (state.kind === "loop" ? "Loop body" : "Expanded flow"),
             kind: region?.kind ?? (state.kind === "loop" ? "loop" : "subflow"),

@@ -4,7 +4,7 @@ import { EvidenceDisclosure } from "../../../../../apps/narys/src/feature/archit
 import { WorkspaceProjectBar } from "../../../../../apps/narys/src/feature/architecture/ui/workspace-project-bar";
 import { Button } from "./components/ui/button";
 import { Inspector } from "./Inspector";
-import { AlgorithmGraph } from "./PostHogPurgeReview";
+import { AlgorithmGraph } from "./narys-repository/Components/AlgorithmGraph";
 import type { RevisionSide } from "./RevisionSwitch";
 import { WalkthroughNavigation } from "./WalkthroughNavigation";
 import { postHogCodeFlows, postHogHandoffs, postHogHandoffTargets, postHogMerge, postHogPartGroups, postHogParts,

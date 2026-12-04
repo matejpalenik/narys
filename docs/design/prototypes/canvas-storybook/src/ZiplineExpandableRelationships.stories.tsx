@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
+import { ExpandableWorkflowCanvas } from "./narys-repository/Components/ExpandableWorkflowCanvas";
 import {
   layoutZiplineInlineRelationshipGraph,
   ziplineInlineRelationshipFiles,
@@ -14,7 +14,7 @@ import "./zipline-workflow-relationships.css";
 const summary = "Expand a workflow to see its steps. Follow named references to related workflows or database tables.";
 
 const meta = {
-  title: "Narys/Architecture canvas/Relationship graph",
+  title: "Narys/Archive (deprecated)/Architecture canvas/Relationship graph",
   component: ExpandableWorkflowCanvas,
   parameters: { controls: { disable: true } },
 } satisfies Meta<typeof ExpandableWorkflowCanvas>;

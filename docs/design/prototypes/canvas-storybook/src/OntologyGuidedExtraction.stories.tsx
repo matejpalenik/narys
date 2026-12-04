@@ -4,7 +4,7 @@ import { ArrowRight, Check, CircleHelp } from "lucide-react";
 import { EvidenceDisclosure } from "../../../../../apps/narys/src/feature/architecture/ui/evidence-panel";
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
-import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
+import { ExpandableWorkflowCanvas } from "./narys-repository/Components/ExpandableWorkflowCanvas";
 import { patternCanvas } from "./pattern-graph";
 import { sessionExtractionGraph, sessionOntology, type SessionPredicate } from "./zipline-ontology";
 import { ziplineSnapshot } from "./zipline-runtime-fixture";
@@ -98,7 +98,8 @@ function OntologyGuidedExtraction() {
 }
 
 const meta = {
-  title: "Narys/Architecture canvas/Ontology-guided extraction",
+  title: "Narys/Archive (deprecated)/Architecture canvas/Ontology-guided extraction",
+  id: "narys-architecture-canvas-ontology-guided-extraction",
   component: OntologyGuidedExtraction,
   parameters: { controls: { disable: true } },
 } satisfies Meta<typeof OntologyGuidedExtraction>;

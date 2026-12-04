@@ -20,6 +20,8 @@
     "format:check": "prettier --check apps/narys package.json pnpm-workspace.yaml turbo.json commitlint.config.mjs .github/workflows",
     "db:generate": "pnpm --filter @narys/app db:generate",
     "db:migrate": "pnpm --filter @narys/app db:migrate",
+    "db:drop": "pnpm --filter @narys/app db:drop",
+    "db:reset": "pnpm --filter @narys/app db:reset",
     "prepare": "husky"
   },
   "devDependencies": {

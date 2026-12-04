@@ -14,6 +14,7 @@ const fixture = new WorkspaceFixture({
   directory,
   databasePath,
   repositoryOnboarding: process.argv.includes('--repository-onboarding'),
+  ...(process.argv.includes('--full-repository') && { repository: 'matejpalenik/narys' }),
 });
 
 try {

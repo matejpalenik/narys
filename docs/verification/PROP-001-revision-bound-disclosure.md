@@ -19,8 +19,13 @@ The Vitest harness exercises real application authorization and persistence agai
 | Report an unconfirmed observation without source                    | `SqliteWorkspaceReadAdapter.read` and the browser evidence inspector                      |
 | Restrict pinned Files to the authorized workspace and accepted commit | `WorkspaceQueries.read` and `SqliteWorkspaceReadAdapter.readRepositoryAnalysis` |
 | Recheck the local role before opening the Files read snapshot | `SqliteWorkspaceReadAdapter.read` |
+| Restrict managed Components and observations to the requested publication, run, scope, and commit | `SqliteWorkspaceReadAdapter.readRepositoryAnalysis` and `withObservation` |
 
 For #11, a Files request uses current workspace access and the exact commit accepted at setup. A later branch head cannot select or substitute another inventory. With local role revocation after query authorization, the SQLite read must still deny the request. This is the Files portion of the approved onboarding contract. [SPEC-004, SPEC-024 and SPEC-025](../../SPEC.md#3-observable-behavior) · [#11 baseline](../approvals/managed-extraction-issue-11-baseline.md)
+
+For #12, `WorkspaceQueries.read` applies the same authorization before reading a managed publication. Inside the SQLite snapshot, the adapter rechecks the local grant, selects the requested generation for the initial run and its commit, then checks the observation against the pinned source context. The harness covers the correct excerpt, a wrong commit, an unknown publication ID, repository access denial, and a grant removed before the read snapshot. [#12 baseline](../approvals/managed-extraction-issue-12-baseline.md) · [#12 verification and failing cases](managed-extraction-issue-12-candidate.md#workspace-property-verification)
+
+The managed inspector checks both the invocation and target declaration before returning the observation. The harness changes the target's revision while leaving the invocation intact and expects the observation to be unavailable.
 
 ## Results
 
@@ -40,4 +45,6 @@ Denial was observed after the last successful GitHub access check had expired. T
 
 ## Limits and maintenance
 
-These are bounded empirical checks of private starting maps, comparisons and pinned Files in SQLite. The automated checks substitute the GitHub network boundary. The live rehearsal above covers an earlier map and excerpt route. Live private-repository onboarding for #11 remains a separate check. [#11 local results and failing cases](managed-extraction-issue-11-property-verification.md)
+Configured onboarding checks the sealed project assignment before staged source disclosure and independent admission. The local harness rejects a manifest whose source commit differs from the accepted run, even when its project membership and source paths match. Removing that revision check in a disposable copy made the same request pass. [Configured onboarding evidence](managed-extraction-issue-12-configured-onboarding.md#failing-witnesses)
+
+These are bounded empirical checks of private starting maps, comparisons, managed first-map generations, and pinned Files in SQLite. The automated checks substitute the GitHub network boundary. The live rehearsal above covers an earlier map and excerpt route. Live GitHub App access revocation before hosted submission is a separate #12 acceptance case. [#11 local results and failing cases](managed-extraction-issue-11-property-verification.md)

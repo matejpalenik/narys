@@ -81,6 +81,17 @@ export class WorkspaceAccess implements WorkspaceAccessPort {
     },
   ) {}
 
+  /** Checks the current maintainer or bootstrap role before repository selection. */
+  canSelectRepository(workspaceId: string, sessionId: string): boolean {
+    return (
+      this.localAccess(
+        { workspaceId, permission: WorkspacePermission.configure },
+        sessionId,
+        this.deps.now(),
+      ).kind === 'allow'
+    );
+  }
+
   /** Uses a successful repository check for at most sixty seconds and denies a failed due check. */
   async authorize(input: AuthorizeWorkspaceOperation): Promise<AccessDecision> {
     const sessionId = input.sessionId;
@@ -135,7 +146,7 @@ export class WorkspaceAccess implements WorkspaceAccessPort {
   }
 
   private localAccess(
-    input: AuthorizeWorkspaceOperation,
+    input: Pick<AuthorizeWorkspaceOperation, 'workspaceId' | 'permission'>,
     sessionId: string,
     now: number,
   ):

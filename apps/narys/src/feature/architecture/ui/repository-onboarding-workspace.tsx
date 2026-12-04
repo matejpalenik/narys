@@ -2,10 +2,17 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import type { RepositoryAnalysisView } from '../view-contract';
+import type {
+  ReadComponentSearch,
+  RepositoryAnalysisView,
+  WorkspaceMapView,
+  WorkspaceReadResult,
+} from '../view-contract';
 import type { ReadRepositoryFiles } from './code-map';
+import type { ReadCoveragePaths } from './analysis-coverage';
 import { GitHubSessionAction } from './github-session-action';
-import { RepositoryOnboarding } from './repository-onboarding';
+import { RepositoryFirstMap } from './repository-first-map';
+import type { CanvasInspection } from './canvas-inspection';
 import { WorkspaceEntry } from './workspace-entry';
 import { WorkspaceReadDenied, WorkspaceViewClient } from './workspace-view-client';
 
@@ -16,26 +23,25 @@ export function RepositoryOnboardingWorkspace({
   branch,
   canConfigure,
   initialView,
+  initialMap,
 }: {
   readonly workspaceId: string;
   readonly repository: string;
   readonly branch: string;
   readonly canConfigure: boolean;
   readonly initialView?: RepositoryAnalysisView | undefined;
+  readonly initialMap?: WorkspaceMapView;
 }) {
   const client = useQueryClient();
   const key = ['repository-onboarding', workspaceId, repository] as const;
-  const summary = useQuery({
+  const summary = useQuery<WorkspaceReadResult>({
     queryKey: key,
-    queryFn: async ({ signal }) =>
-      (
-        await WorkspaceViewClient.read(
-          workspaceId,
-          new URLSearchParams({ kind: 'summary' }),
-          signal,
-        )
-      ).repositoryAnalysis ?? null,
-    initialData: initialView ?? null,
+    queryFn: ({ signal }) =>
+      WorkspaceViewClient.read(workspaceId, new URLSearchParams({ kind: 'summary' }), signal),
+    initialData: {
+      map: initialMap ?? { status: 'unavailable' },
+      ...(initialView ? { repositoryAnalysis: initialView } : {}),
+    },
     refetchInterval: 3000,
     retry: false,
   });
@@ -64,6 +70,73 @@ export function RepositoryOnboardingWorkspace({
     [repository, workspaceId],
   );
 
+  const readComponents = useCallback(
+    async (
+      publicationId: string,
+      commit: string,
+      scopeId: string,
+      signal: AbortSignal,
+      cursor?: string,
+    ) => {
+      const params = new URLSearchParams({ kind: 'components', publicationId, commit, scopeId });
+      if (cursor) params.set('cursor', cursor);
+      const result = await WorkspaceViewClient.read(workspaceId, params, signal);
+      if (result.map.commit !== commit) throw new WorkspaceReadDenied();
+      return result.map;
+    },
+    [workspaceId],
+  );
+  const readCoverage = useCallback<ReadCoveragePaths>(
+    async (commit, groupId, signal, cursor) => {
+      const params = new URLSearchParams({ kind: 'coverage-paths', commit, groupId });
+      if (cursor) params.set('cursor', cursor);
+      const { coveragePaths } = await WorkspaceViewClient.read(workspaceId, params, signal);
+      if (coveragePaths?.commit !== commit || coveragePaths.groupId !== groupId)
+        throw new WorkspaceReadDenied();
+      return coveragePaths;
+    },
+    [workspaceId],
+  );
+  const readComponentSearch = useCallback<ReadComponentSearch>(
+    async (publicationId, commit, search, signal, cursor) => {
+      const params = new URLSearchParams({
+        kind: 'component-search',
+        publicationId,
+        commit,
+        search,
+      });
+      if (cursor) params.set('cursor', cursor);
+      const { componentSearch } = await WorkspaceViewClient.read(workspaceId, params, signal);
+      if (componentSearch?.publicationId !== publicationId || componentSearch.commit !== commit)
+        throw new WorkspaceReadDenied();
+      return componentSearch;
+    },
+    [workspaceId],
+  );
+  const readObservation = useCallback(
+    async (
+      publicationId: string,
+      commit: string,
+      selection: CanvasInspection,
+      signal: AbortSignal,
+    ) => {
+      const result = await WorkspaceViewClient.read(
+        workspaceId,
+        new URLSearchParams({
+          kind: 'observation',
+          publicationId,
+          commit,
+          scopeId: selection.scopeId,
+          claimId: selection.claimId,
+        }),
+        signal,
+      );
+      if (result.map.commit !== commit) throw new WorkspaceReadDenied();
+      return result.observation;
+    },
+    [workspaceId],
+  );
+
   if (summary.isError)
     return (
       <WorkspaceEntry
@@ -80,11 +153,16 @@ export function RepositoryOnboardingWorkspace({
           ? 'Workspace access is unavailable.'
           : undefined;
   return (
-    <RepositoryOnboarding
+    <RepositoryFirstMap
       repository={repository}
       branch={branch}
-      analysis={summary.data ?? undefined}
+      analysis={summary.data?.repositoryAnalysis}
+      summary={summary.data?.map}
+      readComponents={readComponents}
+      readComponentSearch={readComponentSearch}
+      readObservation={readObservation}
       readFiles={readFiles}
+      readCoverage={readCoverage}
       onConfirm={canConfigure ? () => setup.mutate() : undefined}
       confirming={setup.isPending}
       message={message}

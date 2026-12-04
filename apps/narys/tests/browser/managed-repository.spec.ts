@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { FLASK_JSON_REVISION } from '../fixtures/flask-json-area';
+import { firstMapReportedGap, firstMapVerificationGap } from '../fixtures/first-map';
+import { WorkspaceReadResultSchema } from '../../src/feature/architecture/view-contract';
 
 const origin = 'http://127.0.0.1:4320';
 const control = 'http://127.0.0.1:4321';
@@ -114,7 +116,7 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await expect(
     page.getByRole('status').filter({
       hasText: new RegExp(
-        `TypeScript indexing complete at ${FLASK_JSON_REVISION.slice(0, 7)}. 2 coverage gaps.`,
+        `TypeScript indexing complete at ${FLASK_JSON_REVISION.slice(0, 7)}. 3 coverage gaps.`,
       ),
     }),
   ).toHaveCount(1);
@@ -128,7 +130,13 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await page.getByText('Index coverage').click();
   await expect(page.getByText('Missing build context')).toBeVisible();
   await expect(page.getByText('Outside TypeScript project')).toBeVisible();
+  await expect(page.getByText('Excluded by .narysignore')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('pinned-files.png') });
+  await search.fill('preview.ts');
+  await expect(page.getByRole('link', { name: 'preview.ts' })).toHaveAttribute(
+    'href',
+    `https://github.com/pallets/flask/blob/${FLASK_JSON_REVISION}/storybook/preview.ts`,
+  );
   await search.fill('legacy-\\xFF.txt');
   await expect(page.getByRole('link', { name: 'legacy-\\xFF.txt', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'legacy-%FF.txt', exact: true })).toHaveCount(0);
@@ -157,4 +165,196 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   expect((await page.request.get(`${api}/view?kind=files&commit=${'d'.repeat(40)}`)).status()).toBe(
     404,
   );
+  await action('/extract/partial');
+  await expect(page.getByRole('radio', { name: 'Files', exact: true })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(search).toHaveValue('README');
+  await page.getByRole('radio', { name: 'Components' }).click();
+  await expect(page.getByRole('button', { name: 'Inspect Dispatch due work' })).toBeVisible();
+  const coverage = page.getByRole('button', { name: 'Partial coverage' });
+  await coverage.click();
+  await expect(page.getByRole('region', { name: 'Coverage details' })).toContainText(
+    'Analysis worker',
+  );
+  const details = page.getByRole('region', { name: 'Coverage details' });
+  await expect(details.getByText(firstMapReportedGap.reason)).toBeVisible();
+  await expect(
+    details.locator('dd').filter({ hasText: firstMapVerificationGap.reason }),
+  ).toContainText('Evidence verification');
+  await details
+    .locator('dd')
+    .filter({ hasText: firstMapReportedGap.reason })
+    .getByRole('button', { name: '1 affected path' })
+    .click();
+  await expect(details.getByRole('link', { name: firstMapReportedGap.path })).toHaveAttribute(
+    'href',
+    `https://github.com/pallets/flask/blob/${FLASK_JSON_REVISION}/${firstMapReportedGap.path}`,
+  );
+  await page.screenshot({ path: testInfo.outputPath('first-map-partial.png') });
+  await coverage.press('Escape');
+  await expect(coverage).toBeFocused();
+  await page.getByRole('button', { name: 'Inspect Dispatch due work' }).click();
+  await expect(page.getByText('return worker.runDueWork();', { exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('first-map-source.png') });
+  await page.getByRole('button', { name: 'Close inspector' }).click();
+  await page.getByRole('button', { name: /inspect calls from/i }).click();
+  await expect(page.getByText('return worker.runDueWork();', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('runDueWork() { return this.jobs.claim(); }', { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('first-map-relationship-evidence.png') });
+  await page.getByRole('button', { name: 'Close inspector' }).click();
+  await page.getByRole('button', { name: 'Inspect Claim the next job' }).click();
+  await expect(
+    page.getByText('runDueWork() { return this.jobs.claim(); }', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Close inspector' }).click();
+
+  await page.getByRole('button', { name: 'Workspaces' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Workspaces' })).toBeFocused();
+  await page.getByRole('button', { name: /Open workspace for/ }).press('Enter');
+  await expect(page.getByRole('main', { name: 'Repository architecture' })).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await coverage.press('Enter');
+  const narrowCoverage = page.getByRole('region', { name: 'Coverage details' });
+  await expect(narrowCoverage).toBeVisible();
+  const bounds = await narrowCoverage.boundingBox();
+  expect(bounds?.width).toBeLessThanOrEqual(366);
+  expect(bounds?.x).toBeGreaterThanOrEqual(0);
+  expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: testInfo.outputPath('first-map-partial-mobile.png') });
+  await coverage.press('Escape');
+  await expect(coverage).toBeFocused();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await action('/extract/expandable');
+  const expand = page
+    .getByRole('region', { name: 'Algorithm control flow' })
+    .getByTestId('rf__node-group-checked-scope')
+    .locator('[data-flow-open]');
+  await expect(expand).toBeVisible();
+  const summary = WorkspaceReadResultSchema.parse(
+    await (await page.request.get(api + '/view?kind=summary')).json(),
+  );
+  const publicationId = summary.repositoryAnalysis?.firstMap?.publicationId;
+  if (!publicationId) throw new Error('Expected the sealed Components publication.');
+  const searchView = new URLSearchParams({
+    kind: 'component-search',
+    publicationId,
+    commit: FLASK_JSON_REVISION,
+    search: 'Claim the next',
+  });
+  const searchURL = `${api}/view?${searchView}`;
+  const authorized = await page.request.get(searchURL);
+  expect(authorized.headers()['cache-control']).toBe('private, no-store');
+  expect(
+    WorkspaceReadResultSchema.parse(await authorized.json()).componentSearch?.items,
+  ).toMatchObject([
+    { elementId: 'claim-work', path: [{ scopeId: 'root' }, { scopeId: 'shared-scope' }] },
+  ]);
+  const anonymous = await browser.newContext();
+  expect((await anonymous.request.get(searchURL)).status()).toBe(404);
+  await anonymous.close();
+  for (const [field, value] of [
+    ['publicationId', 'foreign-generation'],
+    ['commit', 'f'.repeat(40)],
+  ]) {
+    if (!field || !value) throw new Error('Invalid search test controls.');
+    const invalid = new URLSearchParams(searchView);
+    invalid.set(field, value);
+    expect((await page.request.get(`${api}/view?${invalid}`)).status()).toBe(404);
+  }
+  const viewport = page.locator('.react-flow__viewport');
+  const initialViewport = await viewport.getAttribute('style');
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(viewport).not.toHaveAttribute('style', initialViewport ?? '');
+  const zoomedViewport = await viewport.getAttribute('style');
+  await expand.click();
+  await expect(page.getByRole('button', { name: 'Inspect Dispatch due work' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /inspect calls from dispatch due work/i }),
+  ).toBeVisible();
+  await expect(viewport).toHaveAttribute('style', zoomedViewport ?? '');
+  const sidebar = page
+    .getByRole('navigation', { name: 'Code map' })
+    .getByRole('button', { name: 'Collapse Workspace application' });
+  await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
+  await sidebar.press('Enter');
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Inspect Dispatch due work' })).toHaveCount(0);
+  await expect(viewport).toHaveAttribute('style', zoomedViewport ?? '');
+  const focus = page
+    .getByRole('region', { name: 'Algorithm control flow' })
+    .getByRole('button', { name: /^Focus .*Workspace application on canvas$/ });
+  const locate = page.getByRole('button', { name: 'Focus Workspace application on canvas' });
+  await focus.click();
+  await expect(locate).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page
+      .getByRole('button', { name: /^Focus .*GitHub on canvas$/ })
+      .locator('xpath=ancestor::div[contains(@class,"react-flow__node")][1]'),
+  ).toHaveClass(/posthog-flow-dimmed/);
+  await page.screenshot({ path: testInfo.outputPath('expandable-map-focus.png') });
+  await page.locator('.react-flow__pane').click({ position: { x: 30, y: 30 } });
+  await expect(focus).toHaveAttribute('aria-pressed', 'false');
+  const componentSearch = page.getByRole('searchbox', { name: 'Find a node on this canvas' });
+  await componentSearch.fill('Claim the next');
+  await page.getByRole('button', { name: 'Claim the next job', exact: true }).click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Algorithm control flow' })
+      .getByRole('button', { name: /^Focus .*Claim the next job on canvas$/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Return to overview' }).click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Algorithm control flow' })
+      .getByRole('button', { name: /^Focus .*Claim the next job on canvas$/ }),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: /inspect calls from workspace application/i }).click();
+  await expect(page.getByText('return worker.runDueWork();', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('runDueWork() { return this.jobs.claim(); }', { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('expandable-map-evidence.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('button', { name: 'Close inspector' })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('expandable-map-evidence-mobile.png') });
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  await action('/extract/unavailable');
+  await expect(page.getByRole('heading', { name: 'Architecture map unavailable' })).toBeVisible();
+  const failureDetails = page.getByRole('button', { name: 'View failure details' });
+  await failureDetails.press('Enter');
+  await expect(page.getByRole('region', { name: 'Analysis details' })).toContainText(
+    'Analysis worker',
+  );
+  await expect(page.getByRole('region', { name: 'Analysis details' })).toContainText(
+    'Workspace application',
+  );
+  await expect(page.getByRole('region', { name: 'Analysis details' })).toContainText(
+    'No findings verified',
+  );
+  await expect(page.getByText('Managed provider limit reached')).toBeVisible();
+  await expect(page.getByText('Check project usage or billing in OpenAI.')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('first-map-unavailable.png') });
+  await failureDetails.press('Escape');
+  await expect(failureDetails).toBeFocused();
+  await page.getByRole('button', { name: 'Files', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'README.md' })).toBeVisible();
+  await action('/extract/invalid-policy');
+  await expect(page.getByRole('button', { name: 'Files', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await failureDetails.press('Enter');
+  const invalid = page.getByRole('region', { name: 'Analysis details' });
+  await expect(invalid.getByText('narys.toml', { exact: true })).toBeVisible();
+  await expect(invalid.getByText('Invalid configuration', { exact: true })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('invalid-onboarding-policy-390.png') });
+  await failureDetails.press('Escape');
+  await expect(failureDetails).toBeFocused();
+  await expect(page.getByRole('link', { name: 'README.md' })).toBeVisible();
 });

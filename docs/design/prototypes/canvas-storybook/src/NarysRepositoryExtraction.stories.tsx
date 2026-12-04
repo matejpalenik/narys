@@ -1,94 +1,106 @@
-import { createAgent } from "@ui-sdk/react/agent";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { NarysRepositoryExtraction } from "./NarysRepositoryExtraction";
-import { repository, serverPath } from "./narys-repository/component-fixtures";
-import { canvasControlOverflows } from "./narys-repository/component-geometry";
+import type { ComponentProps } from "react";
+import { RepositoryFirstMap } from "../../../../../apps/narys/src/feature/architecture/ui/repository-first-map";
+import { GitHubSessionControl } from "../../../../../apps/narys/src/feature/architecture/ui/workspace-entry";
+import "../../../../../apps/narys/src/feature/architecture/ui/repository-onboarding.css";
+import { fullRepositoryFixture as fixture } from "./full-repository-publication-fixture";
+
+const args: ComponentProps<typeof RepositoryFirstMap> = {
+  repository: fixture.repository,
+  branch: fixture.analysis.branch,
+  analysis: fixture.analysis,
+  summary: fixture.map,
+  sessionAction: <GitHubSessionControl signedIn onAction={() => undefined} />,
+  readFiles: async ({ commit, parent, search, cursor }) => fixture.read(new URLSearchParams({
+    kind: "files", commit,
+    ...(parent ? { parent } : {}), ...(search ? { search } : {}), ...(cursor ? { cursor } : {}),
+  })).files!,
+  readComponents: async (publicationId, commit, scopeId) => fixture.read(
+    new URLSearchParams({ kind: "components", publicationId, commit, scopeId }),
+  ).map,
+  readComponentSearch: async (publicationId, commit, search) => fixture.read(
+    new URLSearchParams({ kind: "component-search", publicationId, commit, search }),
+  ).componentSearch!,
+  readObservation: async (publicationId, commit, selection) => fixture.read(new URLSearchParams({
+    kind: "observation", publicationId, commit, scopeId: selection.scopeId, claimId: selection.claimId,
+  })).observation,
+};
 
 const meta = {
   tags: ["narys-catalog"],
   title: "Narys/Architecture Canvas",
-  component: NarysRepositoryExtraction,
+  component: RepositoryFirstMap,
   parameters: { layout: "fullscreen", controls: { disable: true } },
-} satisfies Meta<typeof NarysRepositoryExtraction>;
+  args,
+} satisfies Meta<typeof RepositoryFirstMap>;
 
 export default meta;
 export const FullRepository: StoryObj<typeof meta> = {
   name: "Narys full repository",
-  args: { dragFromCard: true },
   parameters: { __id: "narys-architecture-canvas-ontology-guided-extraction-narys--full-repository" },
-  play: async ({ canvasElement, globals }) => {
-    if (globals.locale !== "en") return;
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const skip = canvas.getByRole("link", { name: "Skip to graph" });
-    skip.focus();
-    await userEvent.keyboard("{Enter}");
-    await expect(canvas.getByRole("region", { name: "Algorithm control flow" })).toHaveFocus();
     const codeMap = within(canvas.getByRole("navigation", { name: "Code map" }));
-    const graphElement = canvas.getByRole("region", { name: "Algorithm control flow" });
-    const graph = within(graphElement);
-    const agent = createAgent();
-    const result = await agent.act({ steps: [{ ref: "Find a node on this canvas", action: "setValue", args: ["Narys web server"] }] });
-    await expect(result.error).toBeUndefined();
-    const search = codeMap.getByRole("searchbox", { name: "Find a node on this canvas" });
-    await waitFor(() => expect(search).toHaveValue("Narys web server"));
-    await userEvent.clear(search);
+    const graph = within(await canvas.findByRole("region", { name: "Algorithm control flow" }));
+    const worker = await graph.findByRole("button", { name: /^Focus .*Analysis worker on canvas$/ });
+    const viewport = canvasElement.querySelector<HTMLElement>(".react-flow__viewport")!;
+    await waitFor(() => expect(viewport.style.transform).not.toBe("translate(0px, 0px) scale(1)"));
+    const before = viewport.style.transform;
+    await userEvent.click(graph.getByRole("button", { name: "Zoom In" }));
+    await waitFor(() => expect(viewport.style.transform).not.toBe(before));
+    const zoomed = viewport.style.transform;
     await userEvent.click(codeMap.getByRole("button", { name: "Expand Narys web server" }));
     await expect(await graph.findByRole("button", { name: "Inspect Render workspace entry" })).toBeVisible();
-    await expect(canvasControlOverflows(graphElement)).toEqual([]);
-    const relationship = graph.getByRole("button", { name: "Renders Workspace in the browser" });
-    await userEvent.click(relationship);
-    await expect(relationship).toHaveAttribute("aria-expanded", "true");
-    await expect(canvasControlOverflows(graphElement)).toEqual([]);
-    await userEvent.click(relationship);
-    await expect(relationship).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(codeMap.getByRole("button", { name: "Collapse Narys web server" }));
+    const renders = graph.getByRole("button", { name: "Renders Workspace in the browser" });
+    await userEvent.click(renders);
+    await expect(renders).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(renders);
+    await expect(renders).toHaveAttribute("aria-expanded", "false");
+    await expect(graph.getByRole("button", { name: "Calls GitHub sign-in and repository access" })).toBeInTheDocument();
+    await userEvent.click(codeMap.getByRole("button", { name: /^Expand POST .*setup$/ }));
+    const rejection = graph.getByRole("button", { name: "Inspect Return a validation error" });
+    await expect(rejection.closest(".posthog-flow-state")).toHaveAttribute("data-kind", "return");
+    await expect(graph.getByRole("img", { name: /From POST .*setup to Validate the setup request/ })).toBeInTheDocument();
+    await expect(graph.getByRole("img", { name: /Validate the setup request → Return a validation error: Rejected/ })).toBeInTheDocument();
+    await expect(graph.queryByRole("button", { name: /^Rejected.*Inspect/ })).not.toBeInTheDocument();
+    await expect(await graph.findByRole("img", { name: /^Authorize and pin the area → GitHub: .*Reads/ })).toBeInTheDocument();
+    await userEvent.click(codeMap.getByRole("button", { name: /^Collapse POST .*setup$/ }));
+    await expect(viewport.style.transform).toBe(zoomed);
+    await userEvent.click(worker);
+    await expect(codeMap.getByRole("button", { name: "Focus Analysis worker on canvas" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(graph.getByRole("button", { name: "Clear focus" }));
+    await expect(worker).toHaveAttribute("aria-pressed", "false");
+    await expect(viewport.style.transform).toBe(zoomed);
 
-    const inspect = graph.getByRole("button", { name: "Inspect Narys web server" });
+    const inspect = graph.getByRole("button", { name: /^Inspect Narys web server$/ });
     await userEvent.click(inspect);
     const inspector = within(canvas.getByRole("complementary", { name: "Narys web server" }));
     await expect(inspector.getByRole("heading", { name: "Narys web server" })).toHaveFocus();
-    await expect(inspector.getByRole("link", { name: /workspace-runtime.ts/ }))
-      .toHaveAttribute("href", repository.sourceRoot + serverPath + "#L76-L94");
+    const serverPath = "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts";
+    const pinned = "https://github.com/" + fixture.repository + "/blob/" + fixture.analysis.commit;
+    await expect(inspector.getByRole("link", { name: /workspace-runtime.ts/ })).toHaveAttribute("href", pinned + "/" + serverPath + "#L76-L94");
     await userEvent.keyboard("{Escape}");
     await expect(inspect).toHaveFocus();
-    await expect(canvas.queryByRole("complementary", { name: "Narys web server" })).not.toBeInTheDocument();
 
     await userEvent.click(codeMap.getByRole("radio", { name: "Files" }));
-    await userEvent.type(codeMap.getByRole("searchbox", { name: "Search tracked files" }), "workspace-runtime.ts");
-    await expect(codeMap.getByRole("link", { name: `Open ${serverPath} on GitHub` }))
-      .toHaveAttribute("href", repository.sourceRoot + serverPath);
-    const overview = codeMap.getByRole("button", { name: "Return to overview" });
-    await userEvent.click(overview);
-    const focus = codeMap.getByRole("button", { name: "Focus Narys web server on canvas" });
-    await userEvent.click(focus);
-    const card = inspect.closest<HTMLElement>(".react-flow__node");
-    if (canvas.getByRole("region", { name: "Algorithm control flow" }).clientWidth <= 730) {
-      await waitFor(() => expect(card?.getBoundingClientRect().width).toBeGreaterThanOrEqual(240));
-    }
-    const tools = within(graph.getByRole("group", { name: "Actions for Narys web server" }));
-    const inspectFocused = tools.getByRole("button", { name: "Inspect focused component: Narys web server" });
-    const moveFocused = tools.getByRole("button", { name: "Move focused component: Narys web server" });
-    for (const control of [inspectFocused, moveFocused]) {
-      const size = control.getBoundingClientRect();
-      await expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(32);
-    }
-    await userEvent.click(inspectFocused);
-    await expect(canvas.getByRole("heading", { name: "Narys web server" })).toHaveFocus();
-    await userEvent.keyboard("{Escape}");
-    await expect(inspectFocused).toHaveFocus();
-
-    await userEvent.click(moveFocused);
-    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Move focused component: Narys web server" }));
-    const before = card?.style.transform;
-    await expect(dialog.getByRole("button", { name: "Move right" })).toBeVisible();
-    const move = await agent.act({ steps: [{ ref: "Move right", action: "press" }] });
-    await expect(move.ok, move.error?.message).toBe(true);
-    await waitFor(() => expect(card?.style.transform).not.toBe(before));
-    await expect(dialog.getByRole("status")).toHaveTextContent("Narys web server moved");
-    await userEvent.keyboard("{Escape}");
-    await expect(moveFocused).toHaveFocus();
-    await userEvent.click(graph.getByRole("button", { name: "Clear focus" }));
-    await expect(overview).toBeVisible();
+    await userEvent.type(codeMap.getByRole("searchbox", { name: "Filter by file path" }), "workspace-runtime.ts");
+    await expect(await codeMap.findByRole("link", { name: serverPath })).toHaveAttribute("href", pinned + "/" + serverPath);
+    await userEvent.click(codeMap.getByRole("radio", { name: "Components" }));
+    await userEvent.click(codeMap.getByRole("button", { name: "Return to overview" }));
   },
+};
+
+export const PartialCoverage: StoryObj<typeof meta> = {
+  args: { analysis: { ...fixture.analysis, firstMap: {
+    status: "partial", publicationId: fixture.publicationId,
+    scopes: [{ id: "worker", label: "Analysis worker", phase: "verification", status: "unresolved", reason: "A worker handoff could not be verified.", reportedReason: true }],
+  } } },
+};
+
+export const MapUnavailable: StoryObj<typeof meta> = {
+  args: { summary: { status: "unavailable" }, analysis: { ...fixture.analysis, firstMap: {
+    status: "unavailable", publicationId: null,
+    scopes: [{ id: "worker", label: "Analysis worker", phase: "extraction", status: "failed", reason: "managed-turn-failed" }],
+  } } },
 };

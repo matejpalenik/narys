@@ -13,6 +13,7 @@ import { analysisAttemptTimeoutMs } from '../../application/analysis-worker';
 import {
   AnalysisPhase,
   AnalysisScopeStatus,
+  OnboardingMode,
   projectIndexScopeId,
   type TrackedRepositoryEntry,
 } from '../../domain/repository-analysis';
@@ -20,6 +21,7 @@ import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
 import {
   architectureWorkspace,
   repositoryAnalysisRun,
+  repositoryCoverageEntry,
   repositoryInventoryEntry,
 } from '../adapters/sqlite/schema-sqlite';
 
@@ -130,18 +132,44 @@ export class SqliteRepositoryAnalysisStore implements RepositoryAnalysisStore {
 
   /** Completes indexing while retaining each project's distinct coverage outcome. */
   saveIndex(lease: RepositoryAnalysisLease, result: RepositoryIndexResult): boolean {
-    return (
-      this.db
-        .update(repositoryAnalysisRun)
-        .set({
-          status: AnalysisScopeStatus.Checked,
-          coverage: result.coverage,
-          indexDigest: result.index,
-          leaseToken: null,
-          leaseExpiresAt: null,
-        })
-        .where(and(this.fence(lease), eq(repositoryAnalysisRun.phase, AnalysisPhase.Index)))
-        .run().changes === 1
+    return this.db.transaction(
+      (tx) => {
+        const saved = tx
+          .update(repositoryAnalysisRun)
+          .set({
+            status: AnalysisScopeStatus.Checked,
+            coverage: result.coverage.map(({ project, status, reason, index }) => ({
+              project,
+              status,
+              reason,
+              index,
+            })),
+            indexDigest: result.index,
+            leaseToken: null,
+            leaseExpiresAt: null,
+          })
+          .where(and(this.fence(lease), eq(repositoryAnalysisRun.phase, AnalysisPhase.Index)))
+          .run();
+        if (saved.changes !== 1) return false;
+        for (const outcome of result.coverage) {
+          const groupId = projectIndexScopeId(outcome);
+          const paths = [...new Set(outcome.affectedPaths ?? [])];
+          for (let offset = 0; offset < paths.length; offset += 250) {
+            tx.insert(repositoryCoverageEntry)
+              .values(
+                paths.slice(offset, offset + 250).map((path) => ({
+                  runId: lease.run.runId,
+                  groupId,
+                  path,
+                })),
+              )
+              .onConflictDoNothing()
+              .run();
+          }
+        }
+        return true;
+      },
+      { behavior: 'immediate' },
     );
   }
 
@@ -196,6 +224,9 @@ export class SqliteRepositoryAnalysisStore implements RepositoryAnalysisStore {
     return {
       workspaceId: workspace.id,
       runId: run.id,
+      ...(run.onboardingMode === OnboardingMode.SingleSession && {
+        onboardingMode: run.onboardingMode,
+      }),
       source: {
         branch,
         commit: run.commit,

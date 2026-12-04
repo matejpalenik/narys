@@ -11,6 +11,7 @@ const chromium = (options?: Parameters<typeof playwright>[0]) => ({
 });
 
 export default defineConfig({
+  resolve: { dedupe: ["react", "react-dom", "react-intl", "@ui-sdk/react"] },
   optimizeDeps: { include: ["@ui-sdk/react/popover"] },
   test: {
     projects: [

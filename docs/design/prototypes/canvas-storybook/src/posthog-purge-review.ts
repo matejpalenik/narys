@@ -59,7 +59,7 @@ const advance = pin("after", purge, 41, 42, "Advance the cursor and wait before 
 export type Explanation = {
   readonly title: string;
   readonly detail: string;
-  readonly sources: readonly [SourceExcerpt, ...SourceExcerpt[]];
+  readonly sources: readonly SourceExcerpt[];
 };
 
 export const postHogPartGroups = [

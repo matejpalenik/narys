@@ -12,6 +12,9 @@ import {
   type GitHubUserAccess,
 } from '../../src/feature/architecture/application/workspace-access';
 import { WorkspaceCommands } from '../../src/feature/architecture/application/workspace-commands';
+import type { ExtractionScope } from '../../src/feature/architecture/application/extraction-ports';
+import type { StartingMap } from '../../src/feature/architecture/domain/observations';
+import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
 import { WorkspaceQueries } from '../../src/feature/architecture/application/workspace-queries';
 import {
   RepositoryAnalysis,
@@ -21,6 +24,7 @@ import {
 import {
   AnalysisPhase,
   AnalysisScopeStatus,
+  projectIndexScopeId,
 } from '../../src/feature/architecture/domain/repository-analysis';
 import {
   session,
@@ -32,6 +36,10 @@ import {
   architectureWorkspace,
   repositoryAnalysisRun,
   repositoryInventoryEntry,
+  repositoryMapPublication,
+  repositoryMapPage,
+  repositoryMapClaim,
+  repositoryExtraction,
   workspaceGrant,
 } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/migrations/migrate-sqlite';
@@ -203,6 +211,13 @@ it('pins repository and branch before the browser closes and resumes into exact 
         { path: 'utility.py', mode: '100755' as const, objectId: '5'.repeat(40) },
       ]);
     const store = new SqliteRepositoryAnalysisStore(db);
+    const unsupported = {
+      project: 'utility.py',
+      status: AnalysisScopeStatus.Unsupported,
+      reason: 'unsupported-language',
+      index: null,
+      affectedPaths: ['utility.py'],
+    } as const;
     const worker = new RepositoryAnalysis({
       store,
       source: { inventory, readInventory, readFile: () => Promise.resolve(undefined) },
@@ -217,12 +232,7 @@ it('pins repository and branch before the browser closes and resumes into exact 
                 reason: null,
                 index: '6'.repeat(64),
               },
-              {
-                project: 'utility.py',
-                status: AnalysisScopeStatus.Unsupported,
-                reason: 'unsupported-language',
-                index: null,
-              },
+              unsupported,
             ],
           }),
       },
@@ -353,6 +363,27 @@ it('pins repository and branch before the browser closes and resumes into exact 
       kind: 'denied',
     });
     await expect(queries.read({ ...files, sessionId: null })).resolves.toEqual({ kind: 'denied' });
+    const uncovered = {
+      kind: 'coverage-paths',
+      commit: pinned,
+      groupId: projectIndexScopeId(unsupported),
+    } as const;
+    await expect(queries.read({ ...files, query: uncovered })).resolves.toMatchObject({
+      coveragePaths: {
+        commit: pinned,
+        entries: [{ path: 'utility.py', mode: '100755' }],
+        nextCursor: null,
+      },
+    });
+    await expect(
+      queries.read({ ...files, query: { ...uncovered, commit: head } }),
+    ).resolves.toEqual({ kind: 'denied' });
+    await expect(queries.read({ ...files, query: uncovered, sessionId: null })).resolves.toEqual({
+      kind: 'denied',
+    });
+    await expect(
+      queries.read({ ...files, query: { ...uncovered, cursor: first.files.nextCursor } }),
+    ).resolves.toEqual({ kind: 'denied' });
     verify.mockResolvedValueOnce('denied');
     await expect(queries.read(files)).resolves.toEqual({ kind: 'denied' });
     verify.mockResolvedValueOnce('unavailable');
@@ -371,6 +402,295 @@ it('pins repository and branch before the browser closes and resumes into exact 
     expect(guardedRead).toHaveBeenCalledOnce();
     guardedRead.mockRestore();
     db.insert(workspaceGrant).values(grant).run();
+
+    const extraction = new SqliteExtractionStore(db);
+    const initialLease = extraction.lease(Date.now(), registryDigest, workspaceId);
+    if (!initialLease) throw new Error('Expected to lease the sealed initial revision.');
+    const scope = {
+      id: 'checked-scope',
+      label: 'Application',
+      root: 'app',
+      phase: AnalysisPhase.Verification,
+      status: AnalysisScopeStatus.Checked,
+      reason: null,
+      index: null,
+      deadline: 0,
+      attempt: null,
+      sessionId: null,
+      turnId: null,
+      records: null,
+    } satisfies ExtractionScope;
+    const staging = {
+      ...scope,
+      phase: AnalysisPhase.Selection,
+      status: AnalysisScopeStatus.Running,
+      sessionId: 'managed-session',
+      staging: {
+        environmentId: 'managed-environment',
+        uploadedPaths: ['/workspace/inputs/request.json'],
+      },
+    };
+    expect(extraction.save(initialLease, [staging], Date.now())).toBe(true);
+    const lease = new SqliteExtractionStore(db).lease(Date.now(), registryDigest, workspaceId);
+    if (!lease) throw new Error('Expected to resume the initial revision.');
+    expect(lease.scopes).toEqual([staging]);
+    const gaps = [
+      scope,
+      {
+        ...scope,
+        id: 'failed-scope',
+        label: 'Worker',
+        status: AnalysisScopeStatus.Failed,
+        reason: 'managed-turn-failed',
+      },
+    ];
+    const evidence = {
+      workspaceId,
+      scopeId: scope.id,
+      claimId: 'claim-checked',
+      revision: pinned,
+      path: 'app/index.ts',
+      startLine: 1,
+      endLine: 1,
+      excerpt: 'dispatch()',
+      url: `https://github.com/example/private/blob/${pinned}/app/index.ts#L1-L1`,
+    };
+    const targetEvidence = {
+      ...evidence,
+      path: 'app/worker.ts',
+      excerpt: 'function worker() {}',
+      url: `https://github.com/example/private/blob/${pinned}/app/worker.ts#L1-L1`,
+    };
+    const map: StartingMap = {
+      workspaceId,
+      repositoryId,
+      commit: pinned,
+      path: '.',
+      scopes: [
+        { id: 'root', label: 'Repository', parentId: null },
+        { id: scope.id, label: scope.label, parentId: 'root' },
+      ],
+      elements: [
+        {
+          id: 'dispatch',
+          scopeId: scope.id,
+          name: 'dispatch',
+          responsibility: 'Dispatch work',
+          evidenceClaimId: evidence.claimId,
+        },
+      ],
+      relationships: [],
+      observations: [
+        {
+          id: evidence.claimId,
+          scopeId: scope.id,
+          title: 'Dispatch work',
+          description: 'Checked source invocation',
+          status: 'supported',
+          evidence,
+          targetEvidence,
+        },
+      ],
+    };
+    const activeExtraction = db.select().from(repositoryExtraction).get();
+    expect(activeExtraction?.leaseToken).toBe(lease.fence);
+
+    expect(
+      extraction.publish(
+        lease,
+        [...gaps, { ...scope, id: 'pending', status: AnalysisScopeStatus.Running }],
+        map,
+        indexDigest,
+        registryDigest,
+      ),
+    ).toBe(false);
+    expect(
+      extraction.publish(lease, gaps, { ...map, commit: head }, indexDigest, registryDigest),
+    ).toBe(false);
+    db.run(sql`CREATE TRIGGER interrupt_first_map BEFORE UPDATE OF publication_id ON repository_extraction
+      BEGIN SELECT RAISE(ABORT, 'interrupted first map'); END`);
+    expect(() => extraction.publish(lease, gaps, map, indexDigest, registryDigest)).toThrow(
+      'interrupted first map',
+    );
+    expect(
+      db.select().from(repositoryMapPublication).all(),
+      'an interrupted first map leaves no generation or evidence',
+    ).toEqual([]);
+    expect(db.select().from(repositoryMapPage).all()).toEqual([]);
+    expect(db.select().from(repositoryMapClaim).all()).toEqual([]);
+    expect(db.select().from(architectureWorkspace).get()).toMatchObject({
+      currentRevision: null,
+      version: lease.workspaceVersion,
+    });
+    expect(db.select().from(repositoryExtraction).get()).toEqual(activeExtraction);
+    await expect(queries.read(files)).resolves.toMatchObject({
+      map: { status: 'unavailable' },
+      repositoryAnalysis: {
+        filesReady: true,
+        firstMap: { status: 'pending', publicationId: null },
+      },
+    });
+    db.run(sql`DROP TRIGGER interrupt_first_map`);
+    expect(
+      extraction.publish({ ...lease, fence: 'stale' }, gaps, map, indexDigest, registryDigest),
+      'a stale managed extraction fence cannot publish',
+    ).toBe(false);
+    expect(
+      extraction.publish(
+        { ...lease, workspaceVersion: lease.workspaceVersion - 1 },
+        gaps,
+        map,
+        indexDigest,
+        registryDigest,
+      ),
+      'a stale workspace version cannot publish the first map',
+    ).toBe(false);
+    // Keep the lease and version valid to isolate the current map pointer guard.
+    db.update(architectureWorkspace)
+      .set({ currentRevision: head })
+      .where(eq(architectureWorkspace.id, workspaceId))
+      .run();
+    expect(
+      extraction.publish(lease, gaps, map, indexDigest, registryDigest),
+      'an initial extraction cannot replace an existing map pointer',
+    ).toBe(false);
+    expect(db.select().from(architectureWorkspace).get()).toMatchObject({
+      currentRevision: head,
+      version: lease.workspaceVersion,
+    });
+    expect(db.select().from(repositoryMapPublication).all()).toEqual([]);
+    expect(db.select().from(repositoryExtraction).get()).toEqual(activeExtraction);
+    db.update(architectureWorkspace)
+      .set({ currentRevision: null })
+      .where(eq(architectureWorkspace.id, workspaceId))
+      .run();
+
+    expect(extraction.publish(lease, gaps, map, indexDigest, registryDigest)).toBe(true);
+    expect(extraction.publish(lease, gaps, map, indexDigest, registryDigest)).toBe(false);
+    await expect(commands.configure(setup)).resolves.toEqual({
+      kind: 'already-configured',
+      revision: pinned,
+    });
+    const publication = db.select().from(repositoryMapPublication).get();
+    if (!publication) throw new Error('Expected one published map.');
+    expect(db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+    expect(db.select().from(architectureWorkspace).get()).toMatchObject({
+      currentRevision: pinned,
+      version: lease.workspaceVersion + 1,
+    });
+    const completed = db.select().from(repositoryExtraction).get();
+    expect(typeof completed?.completedAt).toBe('number');
+    expect(completed).toMatchObject({
+      publicationId: publication.id,
+      scopes: gaps,
+      leaseToken: null,
+      leaseExpiresAt: null,
+    });
+    await expect(queries.read(files)).resolves.toMatchObject({
+      repositoryAnalysis: {
+        filesReady: true,
+        firstMap: { status: 'partial', publicationId: publication.id },
+      },
+    });
+    const components = {
+      kind: 'components',
+      publicationId: publication.id,
+      commit: pinned,
+      scopeId: scope.id,
+    } as const;
+    await expect(queries.read({ ...files, query: components })).resolves.toMatchObject({
+      kind: 'workspace',
+      map: { status: 'published', elements: [{ id: 'dispatch' }] },
+    });
+    const inspection = {
+      kind: 'observation',
+      context: { kind: 'map', commit: pinned, publicationId: publication.id },
+      scopeId: scope.id,
+      target: { kind: 'change', id: evidence.claimId },
+    } as const;
+    await expect(queries.read({ ...files, query: inspection })).resolves.toMatchObject({
+      observation: {
+        evidence: { path: evidence.path, revision: pinned },
+        targetEvidence: { path: targetEvidence.path, revision: pinned },
+      },
+    });
+    db.update(repositoryMapPublication)
+      .set({
+        payload: {
+          ...map,
+          observations: map.observations.map((observation) => ({
+            ...observation,
+            targetEvidence: { ...targetEvidence, revision: head },
+          })),
+        },
+      })
+      .where(eq(repositoryMapPublication.id, publication.id))
+      .run();
+    await expect(queries.read({ ...files, query: inspection })).resolves.toMatchObject({
+      observation: { kind: 'unavailable' },
+    });
+    db.update(repositoryMapPublication)
+      .set({ payload: map })
+      .where(eq(repositoryMapPublication.id, publication.id))
+      .run();
+    expect(
+      await queries.read({
+        ...files,
+        query: { ...inspection, context: { ...inspection.context, commit: head } },
+      }),
+      'a first-map observation request must match the publication revision',
+    ).toEqual({ kind: 'denied' });
+    await expect(
+      queries.read({ ...files, query: { ...components, commit: head } }),
+    ).resolves.toEqual({ kind: 'denied' });
+    await expect(
+      queries.read({
+        ...files,
+        query: {
+          ...inspection,
+          context: { ...inspection.context, publicationId: 'unrelated-publication' },
+        },
+      }),
+    ).resolves.toEqual({ kind: 'denied' });
+    verify.mockResolvedValueOnce('denied');
+    await expect(queries.read({ ...files, query: inspection })).resolves.toEqual({
+      kind: 'denied',
+    });
+    const guardObservation = vi.spyOn(readPort, 'read').mockImplementationOnce((input) => {
+      db.delete(workspaceGrant).run();
+      return readAuthorized(input);
+    });
+    expect(
+      await queries.read({ ...files, query: inspection }),
+      'a first-map observation remains private after the authorized role is revoked',
+    ).toEqual({ kind: 'denied' });
+    expect(guardObservation).toHaveBeenCalledOnce();
+    guardObservation.mockRestore();
+    db.insert(workspaceGrant).values(grant).run();
+
+    // Reuse the sealed inventory and reset only publication state to exercise zero admitted claims.
+    db.update(architectureWorkspace).set({ currentRevision: null }).run();
+    db.delete(repositoryExtraction).run();
+    db.delete(repositoryMapPublication).run();
+    const empty = extraction.lease(Date.now(), registryDigest, workspaceId);
+    if (!empty) throw new Error('Expected a new fixture lease.');
+    expect(extraction.publish(empty, gaps, null, indexDigest, registryDigest)).toBe(true);
+    await expect(queries.read(files)).resolves.toMatchObject({
+      map: { status: 'unavailable' },
+      repositoryAnalysis: {
+        filesReady: true,
+        firstMap: { status: 'unavailable', publicationId: null },
+      },
+      files: {
+        entries: [
+          { path: 'app' },
+          { path: 'link' },
+          { path: 'submodule' },
+          { path: 'utility.py' },
+          { path: longSegments[0] },
+        ],
+      },
+    });
 
     verify.mockImplementationOnce(() => {
       db.delete(workspaceGrant).run();
@@ -442,6 +762,132 @@ const scipRun = {
   },
 };
 
+it.each([
+  [undefined, 'policy-unreadable', 'narys.toml'],
+  ['projects = [', 'configuration-invalid', 'narys.toml'],
+  ['projects = ["../escape"]', 'configuration-invalid', 'narys.toml'],
+  ['project = ["apps"]', 'configuration-invalid', 'narys.toml'],
+  ['projects = []', 'no-eligible-projects', '.'],
+  ['projects = ["missing"]', 'configured-directory-unavailable', 'missing'],
+])('seals configured coverage for %s without staging source', async (toml, reason, project) => {
+  const directory = mkdtempSync(join(tmpdir(), 'narys-policy-'));
+  try {
+    const readPinned = vi.fn(() =>
+      Promise.resolve(toml === undefined ? undefined : Buffer.from(toml)),
+    );
+    const result = await new ScipRepositoryIndex({
+      artifacts: directory,
+      readFile: readPinned,
+    }).index(
+      scipRun,
+      ['narys.toml', 'outside/tsconfig.json', 'outside/main.ts'].map((path) => ({
+        path,
+        mode: '100644',
+        objectId: pinned,
+      })),
+      new AbortController().signal,
+      inventoryDigest,
+    );
+    expect(result.coverage).toContainEqual(expect.objectContaining({ reason, project }));
+    expect(result.index).toBeTruthy();
+    expect(readPinned).toHaveBeenCalledTimes(1);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+it.each([null, '# valid config with projects omitted\n'])(
+  'discovers repository-wide projects when projects is absent (%s)',
+  async (toml) => {
+    const directory = mkdtempSync(join(tmpdir(), 'narys-default-policy-'));
+    try {
+      const entries = [
+        'tools/standalone/tsconfig.json',
+        'tools/standalone/main.ts',
+        ...(toml === null ? [] : ['narys.toml']),
+      ].map((path) => ({ path, mode: '100644' as const, objectId: pinned }));
+      const result = await new ScipRepositoryIndex({
+        artifacts: directory,
+        readFile: () => Promise.resolve(toml === null ? undefined : Buffer.from(toml)),
+      }).index(scipRun, entries, new AbortController().signal, inventoryDigest);
+      expect(result.coverage).toContainEqual(
+        expect.objectContaining({ project: 'tools/standalone', reason: 'index-unavailable' }),
+      );
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  },
+);
+
+it('applies the pinned root ignore rules before index discovery and keeps the inventory complete', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'narys-ignore-'));
+  const paths = [
+    '.narysignore',
+    'docs/design/canvas-storybook/tsconfig.json',
+    'docs/design/canvas-storybook/story.ts',
+    'apps/web/main.ts',
+    'apps/web/generated.drop.ts',
+    'apps/web/keep.drop.ts',
+    'apps/web/CASE.DROP.ts',
+    'other/docs/design/canvas-storybook/item.py',
+    'other/tmp/nested/example.py',
+    '#literal.py',
+  ];
+  const inventory = Object.freeze(
+    paths.map((path) => ({ path, mode: '100644' as const, objectId: pinned })),
+  );
+  const readPinned = vi.fn(() =>
+    Promise.resolve(
+      Buffer.from(
+        '# root rule\n/docs/design/canvas-storybook/\n*.drop.ts\n!keep.drop.ts\n**/tmp/**\n\\#literal.py\n',
+      ),
+    ),
+  );
+  try {
+    const signal = new AbortController().signal;
+    const result = await new ScipRepositoryIndex({
+      artifacts: directory,
+      readFile: readPinned,
+    }).index(scipRun, inventory, signal, inventoryDigest);
+    expect(readPinned).toHaveBeenCalledExactlyOnceWith({
+      run: scipRun,
+      inventory: inventoryDigest,
+      path: { kind: 'text', value: '.narysignore' },
+      signal,
+    });
+    expect(result.coverage).toEqual(
+      expect.arrayContaining([
+        {
+          project: 'docs/design/canvas-storybook',
+          status: AnalysisScopeStatus.Unexamined,
+          reason: 'excluded-by-narysignore',
+          index: null,
+          affectedPaths: [
+            'docs/design/canvas-storybook/story.ts',
+            'docs/design/canvas-storybook/tsconfig.json',
+          ],
+        },
+        {
+          project: 'other',
+          status: AnalysisScopeStatus.Unsupported,
+          reason: 'unsupported-language',
+          index: null,
+        },
+      ]),
+    );
+    expect(
+      result.coverage.filter(({ project }) => project === 'docs/design/canvas-storybook'),
+    ).toHaveLength(1);
+    expect(result.coverage.filter(({ reason }) => reason === 'unsupported-language')).toHaveLength(
+      1,
+    );
+    expect(result.index).toBeTruthy();
+    expect(inventory.map(({ path }) => path)).toEqual(paths);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 it.runIf(
   process.platform === 'darwin' &&
     Boolean(process.env.NARYS_TEST_SCIP_NODE && process.env.NARYS_TEST_SCIP_TOOL_DIRECTORY),
@@ -451,10 +897,20 @@ it.runIf(
     const directory = mkdtempSync(join(tmpdir(), 'narys-index-artifact-'));
     const config = JSON.stringify({ compilerOptions: { noEmit: true }, include: ['*.ts'] });
     const files = new Map([
+      ['.narysignore', '/storybook/\n*.generated.ts\n!keep.generated.ts\n'],
+      ['storybook/tsconfig.json', config],
+      ['storybook/main.ts', 'export const story = true;'],
       ['shared/tsconfig.json', config],
       ['shared/model.ts', 'export function shared(): string { return "pinned"; }'],
+      ['shared/omit.generated.ts', 'export const omit = true;'],
+      ['shared/keep.generated.ts', 'export const keep = true;'],
       ['web/tsconfig.json', config],
-      ['web/main.ts', 'import { shared } from "../shared/model"; export const result = shared();'],
+      [
+        'web/main.ts',
+        'import { shared } from "../shared/model"; export const result = shared();\n' +
+          '/* É 🙂 */ ' +
+          'shared(); '.repeat(140),
+      ],
       ['missing/tsconfig.json', config],
       ['missing/main.ts', 'import missing from "missing-package"; export const result = missing;'],
       ['side-effect/tsconfig.json', config],
@@ -579,6 +1035,8 @@ it.runIf(
           ['missing', AnalysisScopeStatus.Unresolved, 'missing-build-context'],
           ['side-effect', AnalysisScopeStatus.Unresolved, 'missing-build-context'],
           ['shared', AnalysisScopeStatus.Checked, null],
+          ['shared', AnalysisScopeStatus.Unexamined, 'excluded-by-narysignore'],
+          ['storybook', AnalysisScopeStatus.Unexamined, 'excluded-by-narysignore'],
           ['web', AnalysisScopeStatus.Checked, null],
           ['.', AnalysisScopeStatus.Checked, null],
           ['.', AnalysisScopeStatus.Unexamined, 'outside-typescript-project'],
@@ -616,6 +1074,7 @@ it.runIf(
       expect(artifacts).toContain(index);
       const manifest = z
         .object({
+          version: z.literal(3),
           run: z.unknown(),
           inventory: z.string(),
           scopes: z.array(
@@ -625,24 +1084,91 @@ it.runIf(
               status: z.string(),
               reason: z.string().nullable(),
               index: z.string().nullable(),
+              config: z.string().optional(),
+              sourcePaths: z.array(z.string()).optional(),
+              postingPages: z.array(z.object({ path: z.string(), digest: z.string() })).optional(),
+              imports: z
+                .array(z.object({ from: z.string(), to: z.string(), specifier: z.string() }))
+                .optional(),
             }),
           ),
         })
         .parse(JSON.parse(await readFile(join(directory, index), 'utf8')));
       expect(manifest.run).toEqual(scipRun);
       expect(manifest.inventory).toBe(inventoryDigest);
-      expect(manifest.scopes.find(({ id }) => id === 'typescript:web')).toEqual({
+      expect(
+        manifest.scopes.find(({ id }) => id === 'typescript:shared')?.sourcePaths?.sort(),
+      ).toEqual(['shared/keep.generated.ts', 'shared/model.ts']);
+      expect(manifest.scopes.filter(({ project }) => project === 'storybook')).toEqual([
+        {
+          id: 'excluded:storybook',
+          project: 'storybook',
+          status: AnalysisScopeStatus.Unexamined,
+          reason: 'excluded-by-narysignore',
+          index: null,
+        },
+      ]);
+      const web = manifest.scopes.find(({ id }) => id === 'typescript:web');
+      expect(web).toMatchObject({
         id: 'typescript:web',
         project: 'web',
         status: AnalysisScopeStatus.Checked,
         reason: null,
         index: output.find(({ project }) => project === 'web')?.index,
+        config: 'web/tsconfig.json',
+        sourcePaths: ['web/main.ts'],
+        imports: [{ from: 'web/main.ts', to: 'shared/model.ts', specifier: '../shared/model' }],
+      });
+      const webPostings = web?.postingPages?.filter(({ path }) => path === 'web/main.ts') ?? [];
+      expect(webPostings).toHaveLength(2);
+      const postings = [];
+      for (const { digest } of webPostings) {
+        const page = z
+          .object({
+            commit: z.string(),
+            index: z.string(),
+            path: z.string(),
+            postings: z
+              .array(
+                z.object({
+                  kind: z.string(),
+                  symbol: z.string(),
+                  startByte: z.number(),
+                  endByte: z.number(),
+                }),
+              )
+              .max(128),
+          })
+          .parse(JSON.parse(await readFile(join(directory, digest), 'utf8')));
+        expect(page).toMatchObject({
+          commit: scipRun.source.commit,
+          index: web?.index,
+          path: 'web/main.ts',
+        });
+        postings.push(...page.postings);
+      }
+      const references = postings.filter(
+        ({ kind, symbol }) => kind === 'reference' && symbol.includes('shared'),
+      );
+      expect(references.length).toBeGreaterThan(128);
+      expect(new Set(references.map(({ startByte }) => startByte)).size).toBe(references.length);
+      const last = references.at(-1);
+      const original = files.get('web/main.ts');
+      if (!last || !original) throw new Error('Expected paged pinned references.');
+      expect(Buffer.from(original).subarray(last.startByte, last.endByte).toString()).toBe(
+        'shared',
+      );
+      expect(
+        manifest.scopes.find(({ project }) => project === 'custom-solution/app/build.json'),
+      ).toMatchObject({
+        config: 'custom-solution/app/build.json',
+        sourcePaths: ['custom-solution/app/main.ts'],
       });
       const node = process.env.NARYS_TEST_SCIP_NODE;
       const tool = process.env.NARYS_TEST_SCIP_TOOL_DIRECTORY;
       if (!node || !tool) throw new Error('SCIP toolchain is unavailable.');
       const readOccurrence = (project: string, document: string, definition: boolean) => {
-        const digest = output.find((result) => result.project === project)?.index;
+        const digest = output.find((result) => result.project === project && result.index)?.index;
         if (!digest) throw new Error('Missing SCIP artifact.');
         return z
           .string()

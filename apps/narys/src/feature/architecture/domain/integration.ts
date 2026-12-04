@@ -11,6 +11,7 @@ export interface GitHubIntakeTarget {
   readonly installationId: string;
   readonly repositoryId: string;
   readonly workspaceId: string;
+  readonly trackedBranch?: string;
 }
 
 /** Accepted GitHub event types after signature and target validation. */

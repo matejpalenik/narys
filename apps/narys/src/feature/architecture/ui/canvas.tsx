@@ -67,6 +67,8 @@ interface InspectionData extends Record<string, unknown> {
   readonly active: boolean;
   readonly change?: MergeComparisonView['changes'][number]['kind'] | undefined;
   readonly label?: string;
+  readonly dimmed?: boolean;
+  readonly routeOffset?: number;
 }
 
 /** Represents a source-level node in React Flow. */
@@ -86,7 +88,7 @@ const symbolKinds = {
 } as const;
 
 /** Represents an inspectable source relationship in React Flow. */
-type SourceEdge = Edge<InspectionData, 'observed'>;
+export type SourceEdge = Edge<InspectionData, 'observed'>;
 
 function SourceNodeFace({ data }: NodeProps<SourceNode>) {
   return (
@@ -119,9 +121,12 @@ function SourceNodeFace({ data }: NodeProps<SourceNode>) {
   );
 }
 
-function ObservedEdge(props: EdgeProps<SourceEdge>) {
-  const [path, labelX, labelY] = getSmoothStepPath(props);
+export function ObservedEdge(props: EdgeProps<SourceEdge>) {
   const { data } = props;
+  const [path, labelX, labelY] = getSmoothStepPath({
+    ...props,
+    ...(data?.routeOffset !== undefined && { offset: 20 + data.routeOffset }),
+  });
   return (
     <>
       <BaseEdge
@@ -138,11 +143,17 @@ function ObservedEdge(props: EdgeProps<SourceEdge>) {
             type="button"
             className="narys-edge-label nodrag nopan"
             data-map-control={data.inspection.id}
+            data-dimmed={data.dimmed}
             aria-label={data.inspection.label}
             aria-description={data.change}
             aria-pressed={data.active}
             style={{
-              transform: 'translate(-50%, -50%) translate(' + labelX + 'px, ' + labelY + 'px)',
+              transform:
+                'translate(-50%, -50%) translate(' +
+                labelX +
+                'px, ' +
+                (labelY + (data.routeOffset ?? 0)) +
+                'px)',
             }}
             onClick={(event) => data.onInspect(data.inspection, event.currentTarget)}
           >
@@ -159,7 +170,7 @@ function ObservedEdge(props: EdgeProps<SourceEdge>) {
   );
 }
 
-function WorkspaceCanvasControls({ onFit }: { readonly onFit: () => void }) {
+export function WorkspaceCanvasControls({ onFit }: { readonly onFit: () => void }) {
   const flow = useReactFlow();
   return (
     <CanvasControls
@@ -234,10 +245,16 @@ export function ArchitectureCanvas({
   const previousViewportKey = useRef<string>(undefined);
   const layoutKey = (comparisonId ?? 'current') + '/' + scopeId;
   const viewportKey = layoutKey + (inspecting ? '/overlay' : '/full');
-  const elements = useMemo(
-    () => (map.elements ?? []).filter((element) => element.scopeId === scopeId),
-    [map.elements, scopeId],
-  );
+  const elements = useMemo(() => {
+    const endpoints = new Set(
+      (map.relationships ?? [])
+        .filter((relationship) => relationship.scopeId === scopeId)
+        .flatMap(({ sourceElementId, targetElementId }) => [sourceElementId, targetElementId]),
+    );
+    return (map.elements ?? []).filter(
+      (element) => element.scopeId === scopeId || endpoints.has(element.id),
+    );
+  }, [map.elements, map.relationships, scopeId]);
   const previous = layouts.get(layoutKey);
   const positions = CanvasLayout.positions(previous, elements, map.relationships, primaryNodes);
   const hasElements = elements.length > 0;
@@ -311,7 +328,7 @@ export function ArchitectureCanvas({
           inspection: {
             id: element.id,
             claimId: element.evidenceClaimId,
-            scopeId,
+            scopeId: element.scopeId,
             label: element.name,
           },
           onInspect,

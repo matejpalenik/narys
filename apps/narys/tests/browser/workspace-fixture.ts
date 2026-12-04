@@ -1,6 +1,16 @@
+import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
+import { fullRepositoryFixture } from '../../../../docs/design/prototypes/canvas-storybook/src/full-repository-publication-fixture';
+import {
+  expandableFirstMapFixture,
+  firstMapFixture,
+  firstMapReportedGap,
+  firstMapVerificationGap,
+} from '../fixtures/first-map';
+import { GitTreePath } from '../../src/feature/architecture/domain/git-tree-path';
 import { SqliteWorkspaceRoles } from '../../src/feature/architecture/infrastructure/stores/workspace-role-store-sqlite';
 import { spawn } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
+import { extractionDigest } from '../../src/feature/architecture/infrastructure/analysis/extraction-bundle';
 import { writeFileSync, rmSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
@@ -9,7 +19,10 @@ import {
   RepositoryAnalysis,
   type ArtifactDigest,
 } from '../../src/feature/architecture/application/repository-analysis';
-import { AnalysisScopeStatus } from '../../src/feature/architecture/domain/repository-analysis';
+import {
+  AnalysisPhase,
+  AnalysisScopeStatus,
+} from '../../src/feature/architecture/domain/repository-analysis';
 import { SqliteRepositoryAnalysisStore } from '../../src/feature/architecture/infrastructure/stores/repository-analysis-store-sqlite';
 import { FLASK_JSON_REVISION } from '../fixtures/flask-json-area';
 import { WorkspaceMergeFixture } from './workspace-merge-fixture';
@@ -19,7 +32,16 @@ import {
   account,
   session,
 } from '../../src/feature/architecture/infrastructure/access/schema-auth-sqlite';
-import { repositoryAccessVerification } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
+import {
+  architectureWorkspace,
+  repositoryAccessVerification,
+  repositoryAnalysisRun,
+  repositoryCoverageEntry,
+  repositoryExtraction,
+  repositoryExtractionInvestigation,
+  repositoryInventoryEntry,
+  workspaceGrant,
+} from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 
 const workspaceId = 'flask-pilot';
 
@@ -28,6 +50,7 @@ interface WorkspaceFixtureOptions {
   readonly directory: string;
   readonly databasePath: string;
   readonly repositoryOnboarding?: boolean;
+  readonly repository?: string;
 }
 
 /** Exercises real Better Auth callbacks and the standalone worker against isolated test data. */
@@ -50,7 +73,7 @@ export class WorkspaceFixture {
       ...process.env,
       ...StarterSettings.create(options.databasePath, options.origin.origin),
       NARYS_WORKSPACE_ID: workspaceId,
-      NARYS_REPOSITORY_ID: 'pallets/flask',
+      NARYS_REPOSITORY_ID: options.repository ?? 'pallets/flask',
       NARYS_REPOSITORY_BRANCH: options.repositoryOnboarding === true ? 'main' : '',
       NARYS_BOOTSTRAP_GITHUB_IDS: '401,404',
       NARYS_TEST_FIXTURE_DIRECTORY: options.directory,
@@ -91,6 +114,11 @@ export class WorkspaceFixture {
       writeFileSync(join(this.options.directory, 'advanced-branch'), '');
     else if (this.options.repositoryOnboarding && path === '/stage-inventory')
       await this.stageInventory();
+    else if (
+      path === '/extract/full-repository' &&
+      this.options.repository === fullRepositoryFixture.repository
+    )
+      this.publishFullRepository();
     else if (this.options.repositoryOnboarding && path === '/process' && this.pausedIndex) {
       this.pausedIndex.release();
       await this.pausedIndex.finished;
@@ -99,6 +127,18 @@ export class WorkspaceFixture {
       (path === '/process' || path === '/fail-inventory')
     )
       await this.processInventory(path === '/fail-inventory');
+    else if (
+      this.options.repositoryOnboarding &&
+      (path === '/extract/partial' ||
+        path === '/extract/expandable' ||
+        path === '/extract/unavailable' ||
+        path === '/extract/invalid-policy')
+    )
+      this.publishFirstMap(
+        path === '/extract/partial' || path === '/extract/expandable',
+        path === '/extract/invalid-policy',
+        path === '/extract/expandable',
+      );
     else if (path === '/process') await this.processJob();
     else if (path === '/merges/queue') merges.queue();
     else if (path === '/merges/queue-unattributed') merges.queue('branch');
@@ -120,6 +160,174 @@ export class WorkspaceFixture {
     response
       .writeHead(303, { Location: path === '/process' ? this.options.origin.origin : '/' })
       .end();
+  }
+
+  private publishFullRepository(): void {
+    const database = SqliteDatabase.open(this.options.databasePath);
+    try {
+      const { startingMap: map, trackedEntries, analysis } = fullRepositoryFixture;
+      if (
+        database.db
+          .select()
+          .from(architectureWorkspace)
+          .where(eq(architectureWorkspace.id, workspaceId))
+          .get()
+      )
+        return;
+      const maintainer = database.db
+        .select()
+        .from(account)
+        .where(eq(account.accountId, '401'))
+        .get();
+      if (!maintainer) throw new Error('Sign in before publishing the local fixture.');
+      const now = Date.now();
+      const runId = 'full-repository-browser-fixture';
+      const registry = '5'.repeat(64) as ArtifactDigest;
+      const scope = {
+        id: 'checked-full-repository',
+        label: 'apps/narys',
+        root: 'apps/narys',
+        phase: AnalysisPhase.Extraction,
+        status: AnalysisScopeStatus.Checked,
+        index: null,
+        reason: null,
+        deadline: now + 60_000,
+        attempt: null,
+        sessionId: null,
+        turnId: null,
+        records: null,
+      };
+      database.db.transaction((tx) => {
+        tx.insert(architectureWorkspace)
+          .values({
+            id: workspaceId,
+            repositoryId: map.repositoryId,
+            repositoryOwner: 'matejpalenik',
+            repositoryName: 'narys',
+            repositoryUrl: analysis.sourceUrl,
+            selectedPath: 'apps/narys',
+            trackedBranch: analysis.branch,
+            initialRevision: map.commit,
+            configuredBy: maintainer.userId,
+            createdAt: now,
+          })
+          .run();
+        tx.insert(workspaceGrant)
+          .values({ workspaceId, userId: maintainer.userId, role: 'maintainer', createdAt: now })
+          .run();
+        tx.insert(repositoryAnalysisRun)
+          .values({
+            id: runId,
+            workspaceId,
+            commit: map.commit,
+            phase: AnalysisPhase.Index,
+            status: AnalysisScopeStatus.Checked,
+            nextAttemptAt: now,
+            inventoryDigest: registry,
+            coverage: [],
+          })
+          .run();
+        for (const { path, mode } of trackedEntries)
+          tx.insert(repositoryInventoryEntry)
+            .values({
+              runId,
+              path,
+              mode,
+              parent: path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '',
+              objectId: '4'.repeat(40),
+            })
+            .run();
+      });
+      const store = new SqliteExtractionStore(database.db);
+      const lease = store.lease(now, registry, workspaceId);
+      if (!lease || !store.save(lease, [scope], now))
+        throw new Error('Expected the checked fixture plan.');
+      const projection = store.lease(now, registry, workspaceId);
+      if (!projection) throw new Error('Expected the fixture publication lease.');
+      const graph = extractionDigest(JSON.stringify(map));
+      const coverage = extractionDigest(JSON.stringify([scope]));
+      let staged: ReturnType<SqliteExtractionStore['stageProjection']>;
+      do staged = store.stageProjection({ lease: projection, map, graph, coverage });
+      while (staged === 'pending');
+      if (staged !== 'ready' || !store.publish(projection, [scope], map, graph, coverage))
+        throw new Error('Could not seal the local Full Repository fixture.');
+    } finally {
+      database.close();
+    }
+  }
+
+  private publishFirstMap(available: boolean, invalidPolicy: boolean, expandable = false): void {
+    const database = SqliteDatabase.open(this.options.databasePath);
+    try {
+      if (!available || expandable) {
+        database.db.update(architectureWorkspace).set({ currentRevision: null }).run();
+        database.db.delete(repositoryExtraction).run();
+      }
+      const store = new SqliteExtractionStore(database.db);
+      const digest = '5'.repeat(64) as ArtifactDigest;
+      let lease = store.lease(Date.now(), digest, workspaceId);
+      if (!lease) throw new Error('Expected the sealed Files fixture.');
+      const fixture = (expandable ? expandableFirstMapFixture : firstMapFixture)({
+        workspaceId,
+        repositoryId: 'pallets/flask',
+        commit: FLASK_JSON_REVISION,
+      });
+      const failed = fixture.scopes.find(({ reason }) => reason === 'managed-turn-failed');
+      const scopes =
+        invalidPolicy && failed
+          ? [
+              {
+                ...failed,
+                id: 'policy-narys',
+                label: 'narys.toml',
+                phase: AnalysisPhase.Index,
+                reason: 'configuration-invalid',
+              },
+            ]
+          : fixture.scopes.map((scope) =>
+              !available && scope.reason === 'managed-turn-failed'
+                ? { ...scope, reason: 'managed-usage-blocked' }
+                : scope,
+            );
+      const map = available ? fixture.map : null;
+      const graph = extractionDigest(JSON.stringify(map));
+      const coverage = extractionDigest(JSON.stringify(scopes));
+      if (map?.projectionRoot) {
+        if (!store.save(lease, scopes, Date.now())) throw new Error('Expected to save the plan.');
+        lease = store.lease(Date.now(), digest, workspaceId);
+        if (!lease) throw new Error('Expected a lease for the fixture projection.');
+        if (
+          store.stageProjection({ lease, map, graph, coverage }) !== 'pending' ||
+          store.stageProjection({ lease, map, graph, coverage }) !== 'ready'
+        )
+          throw new Error('Expected the graph fixture to fit in one staged batch.');
+      }
+      if (!store.publish(lease, scopes, map, graph, coverage))
+        throw new Error('Failed to publish the first-map fixture.');
+      if (available && !expandable && failed) {
+        const runId = lease.indexed.run.runId;
+        [firstMapReportedGap, firstMapVerificationGap].forEach(
+          ({ id, label, phase, status, reason, path }, ordinal) => {
+            database.db
+              .insert(repositoryExtractionInvestigation)
+              .values({
+                id,
+                runId,
+                projectScopeId: 'checked-scope',
+                ordinal,
+                outcome: { ...failed, label, pathCoverage: [{ phase, status, reason, path }] },
+              })
+              .run();
+            database.db
+              .insert(repositoryCoverageEntry)
+              .values({ runId, groupId: `${id}:coverage:0`, path: GitTreePath.fromText(path) })
+              .run();
+          },
+        );
+      }
+    } finally {
+      database.close();
+    }
   }
 
   private async signIn(identity: string, response: ServerResponse): Promise<void> {
@@ -247,6 +455,8 @@ export class WorkspaceFixture {
               { path: 'apps', mode: '040000', objectId: '1'.repeat(40) },
               { path: 'apps/narys', mode: '040000', objectId: '2'.repeat(40) },
               { path: 'apps/narys/package.json', mode: '100644', objectId: '3'.repeat(40) },
+              { path: 'storybook', mode: '040000', objectId: 'e'.repeat(40) },
+              { path: 'storybook/preview.ts', mode: '100644', objectId: 'f'.repeat(40) },
               { path: 'README.md', mode: '100644', objectId: '4'.repeat(40) },
               { path: 'legacy-%FF.txt', mode: '100644', objectId: '5'.repeat(40) },
               { path: 'legacy-%25FF.txt', mode: '100644', objectId: '6'.repeat(40) },
@@ -282,6 +492,12 @@ export class WorkspaceFixture {
                   project: 'packages/legacy',
                   status: AnalysisScopeStatus.Unexamined,
                   reason: 'outside-typescript-project',
+                  index: null,
+                },
+                {
+                  project: 'storybook',
+                  status: AnalysisScopeStatus.Unexamined,
+                  reason: 'excluded-by-narysignore',
                   index: null,
                 },
               ],

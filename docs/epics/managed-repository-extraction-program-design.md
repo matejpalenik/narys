@@ -1,5 +1,7 @@
 # Program design for managed repository extraction
 
+The [approved repository-wide mapping design](managed-extraction-issue-12-repository-mapping-redesign.md) governs #12 batching, evidence ranges, reusable selection, and attempt recovery. Use the [approved issue amendment](../approvals/managed-extraction-issue-12-ticket-cd3450be4d5d.snapshot) for the corresponding first-map acceptance checks.
+
 This draft implements the [approved cutover epic](../approvals/managed-extraction-epic.md), the [reviewed SPEC and UX amendments](../approvals/managed-extraction-planning.md), and ADR-0022 and ADR-0023. Apply the [adopted TypeScript and engineering profiles](../../AGENTS.md#engineering-standards). The working profile manifest matches `2e02e07dae2a17600eb8fa6c934b905d23a16e95429a6ae876b09f2a0e6f0e29`. Reuse the web and worker processes, SQLite, signed GitHub intake, and existing access and comparison rules. The production hard cut connects both onboarding and integration analysis to the same managed extraction path.
 
 The first-party index acceptance amendment is proposed for review. The [approved program snapshot](../approvals/managed-extraction-program-design-b3e578e0b546.snapshot) retains the prior gate.

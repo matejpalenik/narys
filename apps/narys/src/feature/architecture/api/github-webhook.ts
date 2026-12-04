@@ -35,7 +35,7 @@ const pullRequest = z.object({
 /** Checks the raw signature and validates the configured GitHub target before accepting a signal. */
 export class GitHubDeliveryReceiver {
   constructor(
-    private readonly target: GitHubIntakeTarget,
+    private readonly target: GitHubIntakeTarget | (() => GitHubIntakeTarget | undefined),
     private readonly secret: string,
     private readonly write: (signal: GitHubSignal) => void,
   ) {}
@@ -62,16 +62,19 @@ export class GitHubDeliveryReceiver {
     const payload = envelope.safeParse(rawPayload);
     if (!payload.success) return 400;
     const { installation, repository } = payload.data;
+    const target = typeof this.target === 'function' ? this.target() : this.target;
     if (
+      target === undefined ||
       installation === undefined ||
-      String(installation.id) !== this.target.installationId ||
+      String(installation.id) !== target.installationId ||
       repository === undefined ||
-      repository.full_name.toLowerCase() !== this.target.repositoryId
+      repository.full_name.toLowerCase() !== target.repositoryId
     )
       return 204;
 
-    const branch = repository.default_branch;
-    const identity = { ...this.target, branch, deliveryId };
+    const { trackedBranch, ...scope } = target;
+    const branch = trackedBranch ?? repository.default_branch;
+    const identity = { ...scope, branch, deliveryId };
     let signal: GitHubSignal;
     if (event === 'push') {
       const parsed = push.safeParse(rawPayload);

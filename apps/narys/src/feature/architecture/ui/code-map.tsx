@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   ChevronRight,
   ExternalLink,
@@ -33,11 +33,20 @@ interface FileTreeProps {
 export function CodeMap({
   analysis,
   readFiles,
+  components,
+  fileNavigation,
 }: {
   readonly analysis?: RepositoryAnalysisView | undefined;
   readonly readFiles: ReadRepositoryFiles;
+  readonly components?: ReactNode;
+  readonly fileNavigation?: FileNavigation | undefined;
 }) {
   const [visible, setVisible] = useState(true);
+  const [view, setView] = useState<'files' | 'components'>(
+    components === undefined ? 'files' : 'components',
+  );
+  const reachable = components !== undefined;
+  const selected = reachable ? view : 'files';
   const [search, setSearch] = useState('');
   return (
     <nav className="repository-code-map" aria-label="Code map" data-open={visible || undefined}>
@@ -58,7 +67,17 @@ export function CodeMap({
       </Button>
       <div hidden={!visible} className="repository-code-map-content">
         <div className="repository-code-map-views" role="group" aria-label="Code map view">
-          <Button type="button" variant="ghost" size="sm" disabled>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={!reachable}
+            aria-pressed={selected === 'components'}
+            onClick={() => {
+              setView('components');
+              fileNavigation?.onViewChange(false);
+            }}
+          >
             Components
           </Button>
           <Button
@@ -66,34 +85,66 @@ export function CodeMap({
             variant="ghost"
             size="sm"
             disabled={!analysis?.filesReady}
-            aria-pressed={Boolean(analysis?.filesReady)}
+            aria-pressed={selected === 'files' && Boolean(analysis?.filesReady)}
+            onClick={() => {
+              setView('files');
+              fileNavigation?.onViewChange(true);
+            }}
           >
             Files
           </Button>
         </div>
-        {analysis?.filesReady && (
-          <>
-            <label className="sr-only" htmlFor="repository-file-search">
-              Filter by file path
-            </label>
-            <Input
-              id="repository-file-search"
-              type="search"
-              className="repository-file-search"
-              placeholder="Filter by file path"
-              value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-            />
-            <DirectoryContents
-              key={`${analysis.commit}:${search.trim()}`}
-              analysis={analysis}
-              readFiles={readFiles}
-              search={search.trim()}
-            />
-          </>
+        {selected === 'components' && components}
+        {selected === 'files' && analysis?.filesReady && (
+          <PinnedFiles
+            analysis={analysis}
+            readFiles={readFiles}
+            search={fileNavigation?.search ?? search}
+            setSearch={fileNavigation?.setSearch ?? setSearch}
+          />
         )}
       </div>
     </nav>
+  );
+}
+
+/** Retains the Files query when the pending workspace becomes an architecture canvas. */
+export interface FileNavigation {
+  readonly search: string;
+  readonly setSearch: (search: string) => void;
+  readonly onViewChange: (files: boolean) => void;
+}
+
+/** Renders authorized, paged Files in either workspace state. */
+export function PinnedFiles({
+  analysis,
+  readFiles,
+  search,
+  setSearch,
+}: FileTreeProps & {
+  readonly search: string;
+  readonly setSearch: (search: string) => void;
+}) {
+  return (
+    <>
+      <label className="sr-only" htmlFor="repository-file-search">
+        Filter by file path
+      </label>
+      <Input
+        id="repository-file-search"
+        type="search"
+        className="repository-file-search"
+        placeholder="Filter by file path"
+        value={search}
+        onChange={(event) => setSearch(event.currentTarget.value)}
+      />
+      <DirectoryContents
+        key={`${analysis.commit}:${search.trim()}`}
+        analysis={analysis}
+        readFiles={readFiles}
+        search={search.trim()}
+      />
+    </>
   );
 }
 

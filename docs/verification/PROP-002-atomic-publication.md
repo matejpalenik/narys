@@ -19,6 +19,7 @@ The Vitest harness executes the actual SQLite transaction and lease code. A temp
 | Comparison, evidence, completion and contiguous map update commit together | The immediate SQLite transaction in `SqliteMergePublicationWriter.commitPublication`   |
 | Managed setup commits the workspace, initial grant and pinned run together | `WorkspaceCommands.configure` and `SqliteWorkspacePublicationWriter.saveConfiguration` |
 | Pinned inventory entries, digest and run phase commit together | `RepositoryAnalysis.runDueWork` and `SqliteRepositoryAnalysisStore.saveInventory` |
+| Managed generation, pinned evidence, coverage, workspace pointer and extraction completion commit together | `SqliteExtractionStore.publish` and `SqliteExtractionStore.active` |
 
 The #11 setup trigger aborts the initial run insert after the workspace and grant writes. The inventory trigger aborts the second batch after SQLite stages 250 entries and updates the run phase and digest. The check inspects SQLite state and the Files response after the failure, then retries at the accepted commit. [SPEC-001 and SPEC-025](../../SPEC.md#3-observable-behavior) · [#11 local results and failing cases](managed-extraction-issue-11-property-verification.md)
 
@@ -28,6 +29,12 @@ Setup refused to queue work when the authorized session ended during source load
 
 The merge harness aborts at the map pointer write, after staging a comparison and its evidence. The previous map stays visible, the comparison is absent, and work remains retryable. Recovery adds the comparison once. In an isolated variant with the publication transaction removed, the comparison became visible despite the aborted pointer write. The harness detected the partial publication.
 
+The #12 harness aborts the extraction completion update after staging the first generation, its evidence, and the workspace pointer. SQLite retains the previous pointer, version and extraction checkpoint. Files stay ready at the accepted revision and the first map stays pending. Retry commits one generation and its completion. Replay leaves the same generation intact. A stale extraction fence and a stale workspace version each prevent publication. [#12 baseline](../approvals/managed-extraction-issue-12-baseline.md) · [#12 verification and failing cases](managed-extraction-issue-12-candidate.md#workspace-property-verification)
+
+After managed publication, the harness replays the original authorized setup command and verifies that it returns the same pin. The workspace loader reads the generation selected by the managed extraction record.
+
 ## Limits and maintenance
+
+The configured onboarding harness interrupts the initial work-list write and restarts the extraction worker during source staging and turn reconciliation. The worker recovers all 66 logical scopes, retains two pending when 64 are running, and publishes one generation after the final outcome. The separate publication harness detects a variant that permits a map write while a scope is pending. [Configured onboarding evidence](managed-extraction-issue-12-configured-onboarding.md#failing-witnesses)
 
 The cases cover controlled write order and recovery after a transaction abort. They give no general proof of crash behavior or arbitrary scheduling. See [PROP-003](PROP-003-contiguous-map-advancement.md) for order and coverage during catch-up.

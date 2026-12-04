@@ -4,7 +4,12 @@ import { z } from 'zod';
 const installationTokenSchema = z.object({
   token: z.string().min(1),
   expires_at: z.iso.datetime(),
+  permissions: z.object({ contents: z.enum(['read', 'write']) }),
+  repositories: z.tuple([z.object({ full_name: z.string().min(1) })]),
 });
+
+/** GitHub refused or returned a different repository scope for a fresh token. */
+export class GitHubRepositoryAccessDenied extends Error {}
 
 /** Mints and briefly caches a repository-scoped GitHub App installation token. */
 export class GitHubAppInstallationToken {
@@ -25,6 +30,13 @@ export class GitHubAppInstallationToken {
   async get(signal: AbortSignal): Promise<string> {
     const now = (this.options.now ?? Date.now)();
     if (this.#token !== undefined && this.#expiresAt > now + 60_000) return this.#token;
+    return this.refresh(signal);
+  }
+
+  /** Gets fresh Contents access to the exact repository and validates the token's returned scope. */
+  async refresh(signal: AbortSignal): Promise<string> {
+    this.#token = undefined;
+    const now = (this.options.now ?? Date.now)();
     const issuedAt = Math.floor(now / 1000) - 60;
     const header = encodeJson({ alg: 'RS256', typ: 'JWT' });
     const payload = encodeJson({ iat: issuedAt, exp: issuedAt + 540, iss: this.options.appId });
@@ -48,11 +60,28 @@ export class GitHubAppInstallationToken {
         signal,
       },
     );
-    if (!response.ok) throw new Error(`GitHub App token request returned ${response.status}.`);
-    const token = installationTokenSchema.parse(await response.json());
-    this.#token = token.token;
-    this.#expiresAt = Date.parse(token.expires_at);
-    return token.token;
+    if (!response.ok) {
+      const message = `GitHub App token request returned ${response.status}.`;
+      const throttled =
+        response.headers.get('x-ratelimit-remaining') === '0' ||
+        response.headers.has('retry-after');
+      if (!throttled && [401, 403, 404, 422].includes(response.status))
+        throw new GitHubRepositoryAccessDenied(message);
+      throw new Error(message);
+    }
+    const token = installationTokenSchema.safeParse(await response.json().catch(() => undefined));
+    if (
+      !token.success ||
+      token.data.repositories[0].full_name.toLowerCase() !==
+        this.options.repositoryId.toLowerCase() ||
+      Date.parse(token.data.expires_at) <= now
+    )
+      throw new GitHubRepositoryAccessDenied(
+        'GitHub App token did not confirm current Contents access to the assigned repository.',
+      );
+    this.#token = token.data.token;
+    this.#expiresAt = Date.parse(token.data.expires_at);
+    return token.data.token;
   }
 }
 

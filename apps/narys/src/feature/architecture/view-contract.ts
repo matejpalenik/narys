@@ -2,7 +2,28 @@ import { z } from 'zod';
 
 const revisionSchema = z.string().regex(/^[a-f0-9]{40}$/);
 const githubUrl = z.url({ protocol: /^https$/, hostname: /^github\.com$/ });
+
 const identifierSchema = z.string().min(1).max(120);
+
+const componentPathStep = z.object({ elementId: identifierSchema, scopeId: identifierSchema });
+const endpointPaths = z.object({
+  sourcePath: z.array(componentPathStep).min(1).readonly(),
+  targetPath: z.array(componentPathStep).min(1).readonly(),
+  targetName: z.string().optional(),
+});
+const relationshipPresentation = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('dependency') }),
+  z.object({ kind: z.literal('flow-entry') }),
+  z.object({
+    kind: z.literal('flow-step'),
+    condition: z.string().optional(),
+    route: z.literal('side').optional(),
+  }),
+]);
+
+export type ComponentPathStep = z.infer<typeof componentPathStep>;
+export type RelationshipEndpointPaths = z.infer<typeof endpointPaths>;
+export type RelationshipPresentation = z.infer<typeof relationshipPresentation>;
 
 /** Named pane of an immutable before-and-after comparison. */
 export const RevisionSide = Object.freeze({ before: 'before', after: 'after' } as const);
@@ -17,12 +38,14 @@ export const SourceEvidenceSchema = z
     claimId: z.string().min(1),
     revision: revisionSchema,
     path: z.string().min(1).max(240),
-    startLine: z.number().int().positive().max(100_000),
-    endLine: z.number().int().positive().max(100_000),
+    startLine: z.number().int().positive(),
+    endLine: z.number().int().positive(),
     excerpt: z.string().min(1).max(8_000),
+    role: z.string().min(1).max(80).optional(),
     url: githubUrl,
   })
-  .refine((value) => value.endLine >= value.startLine && value.endLine - value.startLine < 40);
+  .refine((value) => value.endLine >= value.startLine);
+export type SourceEvidenceView = z.infer<typeof SourceEvidenceSchema>;
 
 export const WorkspaceObservationStatus = Object.freeze({
   supported: 'supported',
@@ -41,12 +64,15 @@ export const ObservationViewSchema = z
     description: z.string().min(1).max(500),
     status: z.enum(WorkspaceObservationStatus),
     evidence: SourceEvidenceSchema.optional(),
+    targetEvidence: SourceEvidenceSchema.optional(),
+    additionalEvidence: z.array(SourceEvidenceSchema).readonly().optional(),
     uncertainty: z.string().max(500).optional(),
     subjectId: identifierSchema.optional(),
   })
   .refine(
     (value) =>
-      value.status === WorkspaceObservationStatus.unconfirmed || value.evidence !== undefined,
+      (value.status === WorkspaceObservationStatus.unconfirmed || value.evidence !== undefined) &&
+      (value.targetEvidence === undefined || value.evidence !== undefined),
   );
 
 export type ObservationView =
@@ -75,9 +101,36 @@ export const WorkspaceQuerySchema = z.discriminatedUnion('kind', [
   }),
   z.object({ kind: z.literal('canvas'), context: canvasContextSchema, scopeId: identifierSchema }),
   z.object({
+    kind: z.literal('coverage-paths'),
+    commit: revisionSchema,
+    groupId: identifierSchema,
+    cursor: z.uuid().optional(),
+  }),
+  z.object({
+    kind: z.literal('components'),
+    publicationId: identifierSchema,
+    scopeId: identifierSchema,
+    commit: revisionSchema,
+    cursor: z
+      .string()
+      .regex(/^[\da-f]{64}$/)
+      .optional(),
+  }),
+  z.object({
+    kind: z.literal('component-search'),
+    publicationId: identifierSchema,
+    commit: revisionSchema,
+    search: z.string().trim().min(1).max(120),
+    cursor: identifierSchema.optional(),
+  }),
+  z.object({
     kind: z.literal('observation'),
     context: z.discriminatedUnion('kind', [
-      z.object({ kind: z.literal('map'), commit: revisionSchema }),
+      z.object({
+        kind: z.literal('map'),
+        commit: revisionSchema,
+        publicationId: identifierSchema.optional(),
+      }),
       z.object({ kind: z.literal('comparison'), ...comparisonContext, commit: revisionSchema }),
     ]),
     scopeId: identifierSchema,
@@ -99,6 +152,12 @@ export const WorkspaceMapViewSchema = z.object({
   status: z.enum(['building', 'published', 'unavailable']),
   path: z.string().optional(),
   commit: revisionSchema.optional(),
+  projectionRoot: identifierSchema.optional(),
+  nextCursor: z
+    .string()
+    .regex(/^[\da-f]{64}$/)
+    .nullable()
+    .optional(),
   observations: z
     .array(
       z.object({
@@ -123,7 +182,38 @@ export const WorkspaceMapViewSchema = z.object({
         scopeId: identifierSchema,
         name: z.string(),
         kind: WorkspaceElementKindSchema.optional(),
+        presentation: z
+          .object({
+            kind: z.enum([
+              'client-app',
+              'http-server',
+              'worker',
+              'database',
+              'external-system',
+              'shared-module',
+              'http-operation',
+              'http-response',
+              'work-item',
+              'workflow',
+              'server-entry',
+              'authorization-gate',
+              'workflow-step',
+              'worker-invocation',
+              'transaction',
+              'table-group',
+              'table',
+              'column',
+              'constraint',
+              'index',
+              'migration-runner',
+              'migration',
+              'integration-operation',
+            ]),
+            technology: z.string().min(1).max(120).optional(),
+          })
+          .optional(),
         evidenceClaimId: identifierSchema,
+        expandableScopeId: identifierSchema.optional(),
       }),
     )
     .readonly()
@@ -137,6 +227,12 @@ export const WorkspaceMapViewSchema = z.object({
         targetElementId: identifierSchema,
         kind: z.string(),
         evidenceClaimId: identifierSchema,
+        evidenceScopeId: identifierSchema.optional(),
+        sourceGroupElementId: identifierSchema.optional(),
+        targetGroupElementId: identifierSchema.optional(),
+        endpointPaths: endpointPaths.optional(),
+        presentation: relationshipPresentation.optional(),
+        predicateIri: z.string().optional(),
       }),
     )
     .readonly()
@@ -217,6 +313,25 @@ export const RepositoryAnalysisViewSchema = z.object({
   commit: revisionSchema,
   sourceUrl: githubUrl,
   filesReady: z.boolean(),
+  firstMap: z
+    .object({
+      status: z.enum(['pending', 'partial', 'available', 'unavailable']),
+      publicationId: identifierSchema.nullable(),
+      scopes: z
+        .array(
+          z.object({
+            id: identifierSchema,
+            label: z.string(),
+            phase: z.string(),
+            status: z.string(),
+            reason: z.string().nullable(),
+            reportedReason: z.boolean().optional(),
+            pathCount: z.number().int().nonnegative().optional(),
+          }),
+        )
+        .readonly(),
+    })
+    .optional(),
   status: z.enum(['queued', 'running', 'checked', 'failed']),
   coverage: z
     .array(
@@ -254,10 +369,54 @@ export const RepositoryFilesPageSchema = z.object({
 });
 export type RepositoryFilesPage = z.infer<typeof RepositoryFilesPageSchema>;
 
+/** An authorized page of exact tracked members for one index or extraction gap. */
+export const RepositoryCoveragePageSchema = RepositoryFilesPageSchema.extend({
+  commit: revisionSchema,
+  groupId: identifierSchema,
+});
+export type RepositoryCoveragePage = z.infer<typeof RepositoryCoveragePageSchema>;
+
+/** Locates matching checked elements in one authorized publication. */
+export const ComponentSearchPageSchema = z.object({
+  publicationId: identifierSchema,
+  commit: revisionSchema,
+  items: z
+    .array(
+      z.object({
+        elementId: identifierSchema,
+        label: z.string(),
+        path: z
+          .array(
+            z.object({
+              scopeId: identifierSchema,
+              cursor: z
+                .string()
+                .regex(/^[\da-f]{64}$/)
+                .optional(),
+            }),
+          )
+          .min(1)
+          .readonly(),
+      }),
+    )
+    .readonly(),
+  nextCursor: identifierSchema.optional(),
+});
+export type ComponentSearchPage = z.infer<typeof ComponentSearchPageSchema>;
+export type ReadComponentSearch = (
+  publicationId: string,
+  commit: string,
+  search: string,
+  signal: AbortSignal,
+  cursor?: string,
+) => Promise<ComponentSearchPage>;
+
 const readResultSchema = z.object({
   map: WorkspaceMapViewSchema,
   repositoryAnalysis: RepositoryAnalysisViewSchema.optional(),
   files: RepositoryFilesPageSchema.optional(),
+  coveragePaths: RepositoryCoveragePageSchema.optional(),
+  componentSearch: ComponentSearchPageSchema.optional(),
   observation: z
     .union([ObservationViewSchema, z.object({ kind: z.literal('unavailable') })])
     .optional(),

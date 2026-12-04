@@ -53,6 +53,12 @@ Do not treat the suggested instruction as a security boundary or the session res
 
 ## Task boundaries and reuse
 
-Partition work by project and source-defined workflow. Each extraction task returns a bounded fragment with explicit coverage. Queue bounded follow-up tasks for cross-boundary gaps. The caller persists checkpoints and reconciles accepted fragments.
+Partition work by project and source-defined workflow. Each extraction task returns a bounded fragment with explicit coverage. Queue bounded follow-up tasks for cross-boundary gaps. The caller persists checkpoints and reconciles accepted fragments. Treat the caller-owned seed IDs and staged source as the assignment. During selection, use `gaps[].detail` with `tool-budget` or `output-budget` when the turn ends before the assigned work can be examined. During extraction, report each unfinished seed for the applicable selected module as `unexamined`, or as `partial` if you have checked facts for it, with the same corresponding reason. Only the caller schedules a continuation.
 
 Use index queries with pagination, per-task output budgets and conservative dependency recording. Store immutable outputs and advance a current-snapshot pointer transactionally only after validation. If a newer revision arrived, retain old analysis as historical or cancel according to policy; do not replace the newer published graph. Incremental reanalysis should reuse unchanged accepted partitions only after checking all relevant source, configuration, lookup-scope, index, ontology and extraction-rule dependencies. If uncertain, reanalyze the entire affected partition. A result from a parent revision must not be relabeled as evidence for a new revision without validating source and binding dependencies and recording the derivation.
+
+## Same-session managed extraction
+
+An extraction request may bind workContext by path and digest. The context identifies the project snapshot, checked ontology selection, proof profile and current work. Use it with the original project snapshot and checked claim pages. A continuation reports coverage for its assigned seeds and adds source-supported findings that address pending work. Previously accepted facts remain available through their checked IDs.
+
+For structured-coverage-1, read pending seeds and any byte ranges from workContext. A continuation uses the same authorized snapshot and accepted-claim pages. Report newly checked work and its dispositions. The caller retains unfinished seeds for another turn and independently decides when a gap is terminal.

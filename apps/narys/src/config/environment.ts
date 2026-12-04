@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
+import { OnboardingMode } from '../feature/architecture/domain/repository-analysis';
 
 const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -21,6 +22,7 @@ const environmentSchema = z.object({
   GITHUB_CLIENT_SECRET: z.string().trim().min(1),
   DATABASE_PATH: z.string().trim().min(1),
   NARYS_WORKSPACE_ID: z.string().trim().min(1).optional(),
+  NARYS_ONBOARDING_MODE: z.enum(OnboardingMode).optional(),
   NARYS_REPOSITORY_ID: z
     .string()
     .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)
@@ -40,6 +42,7 @@ const environmentSchema = z.object({
 
 const optionalSettings = [
   'NARYS_WORKSPACE_ID',
+  'NARYS_ONBOARDING_MODE',
   'NARYS_REPOSITORY_ID',
   'NARYS_REPOSITORY_BRANCH',
   'GITHUB_APP_ID',

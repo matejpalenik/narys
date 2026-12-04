@@ -16,7 +16,7 @@ interface ConfigureWorkspaceContext {
 
 /** Selects repository-wide onboarding or an existing area configuration. */
 export type ConfigureWorkspace = ConfigureWorkspaceContext &
-  ({ readonly branch: string } | { readonly path: string });
+  ({ readonly branch: string; readonly selected?: true } | { readonly path: string });
 
 export const ConfigureResultKind = Object.freeze({
   queued: 'queued',
@@ -47,6 +47,7 @@ export class WorkspaceCommands {
       readonly repository: RepositoryReader;
       readonly branchSource?: RepositoryBranchSource;
       readonly configuredBranch?: string | undefined;
+      readonly verifySelection?: (repositoryId: string, signal: AbortSignal) => Promise<boolean>;
     },
   ) {}
 
@@ -62,7 +63,7 @@ export class WorkspaceCommands {
     if (permission.kind !== 'allow' || permission.grant.role !== 'maintainer') {
       return { kind: 'denied' };
     }
-    if ('branch' in input) return this.configureBranch(input, input.branch, permission.grant);
+    if ('branch' in input) return this.configureBranch(input, permission.grant);
     const path = RepositoryPath.decode(input.path);
     if (path === undefined) return { kind: 'invalid-path' };
 
@@ -116,18 +117,27 @@ export class WorkspaceCommands {
   }
 
   private async configureBranch(
-    input: ConfigureWorkspaceContext,
-    branchName: string,
+    input: ConfigureWorkspaceContext & { readonly branch: string; readonly selected?: true },
     actor: AccessGrant,
   ): Promise<ConfigureResult> {
-    const branch = TrackedBranch.decode(branchName);
+    const branch = TrackedBranch.decode(input.branch);
     if (branch === undefined) return { kind: 'invalid-branch' };
-    if (this.deps.configuredBranch !== undefined && this.deps.configuredBranch !== branch.value)
+    if (
+      input.selected !== true &&
+      this.deps.configuredBranch !== undefined &&
+      this.deps.configuredBranch !== branch.value
+    )
       return { kind: 'configuration-conflict' };
-    const prior = this.deps.workspaces.load(input.workspaceId);
-    if (prior !== undefined) return this.configuredBranch(prior.aggregate, actor, branch.value);
 
     try {
+      if (
+        input.selected === true &&
+        !(await this.deps.verifySelection?.(input.repositoryId, input.signal))
+      )
+        return { kind: 'denied' };
+      if (input.signal.aborted) return { kind: 'temporarily-unavailable' };
+      const prior = this.deps.workspaces.load(input.workspaceId);
+      if (prior !== undefined) return this.configuredBranch(prior.aggregate, actor, branch.value);
       const pin = await this.deps.branchSource?.resolveBranch({
         repositoryId: input.repositoryId,
         branch: branch.value,

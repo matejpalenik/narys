@@ -94,7 +94,7 @@ export interface SourceExcerpt {
 export type EvidencePresentation =
   | {
       readonly kind: 'available';
-      readonly excerpts: readonly [SourceExcerpt, ...SourceExcerpt[]];
+      readonly excerpts: readonly SourceExcerpt[];
       readonly expanded?: boolean;
     }
   | { readonly kind: 'unavailable'; readonly reason: string };
@@ -116,6 +116,7 @@ export function EvidenceDisclosure({ evidence, revision }: EvidenceDisclosurePro
         <code>{revision}</code>
       </div>
     );
+  if (!evidence.excerpts.length) return null;
   return (
     <Collapsible className="evidence-disclosure" defaultOpen={evidence.expanded ?? false}>
       <CollapsibleTrigger asChild>
@@ -132,7 +133,7 @@ export function EvidenceDisclosure({ evidence, revision }: EvidenceDisclosurePro
           {evidence.excerpts.map(({ label, path, range, href, code }) => {
             const reference = range ? `${path} · ${range}` : path;
             return (
-              <div key={reference}>
+              <div key={`${label ?? ''}/${reference}`}>
                 {label && <p>{label}</p>}
                 {href ? (
                   <Button asChild variant="link" className="inspector-reference">

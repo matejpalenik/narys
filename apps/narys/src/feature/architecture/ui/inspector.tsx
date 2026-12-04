@@ -1,8 +1,27 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { WorkspaceObservationStatus, type ObservationView } from '../view-contract';
-import { EvidenceDisclosure, EvidencePanel, EvidenceStatus } from './evidence-panel';
+import {
+  WorkspaceObservationStatus,
+  type ObservationView,
+  type SourceEvidenceView,
+} from '../view-contract';
+import {
+  EvidenceDisclosure,
+  EvidencePanel,
+  EvidenceStatus,
+  type SourceExcerpt,
+} from './evidence-panel';
+
+function sourceExcerpt(evidence: SourceEvidenceView, label?: string): SourceExcerpt {
+  return {
+    path: evidence.path,
+    code: evidence.excerpt,
+    href: evidence.url,
+    range: `${evidence.startLine}–${evidence.endLine}`,
+    label,
+  };
+}
 
 /** Describes one observation inspection in the current revision. */
 export interface ArchitectureInspectorProps {
@@ -77,14 +96,23 @@ export function ArchitectureInspector({
                 revision={revision}
                 evidence={{
                   kind: 'available',
-                  excerpts: [
-                    {
-                      path: evidence.path,
-                      code: evidence.excerpt,
-                      href: evidence.url,
-                      range: `${evidence.startLine}–${evidence.endLine}`,
-                    },
-                  ],
+                  excerpts: claim.targetEvidence
+                    ? [
+                        sourceExcerpt(evidence, evidence.role ?? 'Invocation'),
+                        sourceExcerpt(
+                          claim.targetEvidence,
+                          claim.targetEvidence.role ?? 'Target declaration',
+                        ),
+                        ...(claim.additionalEvidence ?? []).map((span) =>
+                          sourceExcerpt(span, span.role?.replaceAll('-', ' ')),
+                        ),
+                      ]
+                    : [
+                        sourceExcerpt(evidence),
+                        ...(claim.additionalEvidence ?? []).map((span) =>
+                          sourceExcerpt(span, span.role?.replaceAll('-', ' ')),
+                        ),
+                      ],
                 }}
               />
             )}

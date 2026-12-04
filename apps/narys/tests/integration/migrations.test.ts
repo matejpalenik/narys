@@ -42,7 +42,7 @@ it('accepts only a database at the checked-in migration version', () => {
   }
 });
 
-it.each([5, 6, 7, 8, 9])(
+it.each([5, 6, 7, 8, 9, 11])(
   'retains the pin and distinct percent paths when upgrading from migration %i',
   (previousMigration) => {
     const directory = mkdtempSync(join(tmpdir(), 'narys-inventory-upgrade-'));
@@ -117,6 +117,29 @@ it.each([5, 6, 7, 8, 9])(
               ${'d'.repeat(64)}, ${savedCoverage}, ${'f'.repeat(64)})
           `);
         }
+        if (previousMigration === 11) {
+          previous.db.run(sql`
+            UPDATE repository_analysis_run
+            SET coverage = ${JSON.stringify([{ project: '.', status: 'checked', reason: null, index: 'f'.repeat(64) }])}
+            WHERE id IN ('run', 'unaffected')
+          `);
+          previous.db.run(sql`
+            INSERT INTO repository_extraction (run_id, registry_digest, next_attempt_at, completed_at)
+            VALUES ('run', ${'c'.repeat(64)}, 1, NULL), ('unaffected', ${'c'.repeat(64)}, 1, 2)
+          `);
+          previous.db.run(sql`
+            INSERT INTO repository_extraction (run_id, registry_digest, next_attempt_at, scopes)
+            VALUES ('outside', ${'c'.repeat(64)}, 1, ${JSON.stringify([
+              {
+                id: 'legacy-scope',
+                status: 'running',
+                attempt: { attemptId: 'legacy-attempt' },
+                sessionId: 'legacy-provider-session',
+                turnId: 'legacy-provider-turn',
+              },
+            ])})
+          `);
+        }
         const percent = previousMigration === 5 ? '%' : '%25';
         const literalPercent = previousMigration === 5 ? '%25' : '%2525';
         previous.db.run(sql`
@@ -156,18 +179,48 @@ it.each([5, 6, 7, 8, 9])(
             current.db.get(
               sql`SELECT status, coverage FROM repository_analysis_run WHERE id = 'unaffected'`,
             ),
-          ).toEqual({ status: 'checked', coverage: '[]' });
+          ).toMatchObject({ status: 'checked' });
           expect(
             current.db
               .get(sql`SELECT "commit", status, coverage, inventory_digest, index_digest FROM repository_analysis_run
               WHERE id = 'outside'`),
           ).toEqual({
             commit: 'e'.repeat(40),
-            status: 'queued',
-            coverage: null,
+            status: previousMigration === 11 ? 'checked' : 'queued',
+            coverage:
+              previousMigration === 11
+                ? '[{"project":"apps/demo/tsconfig.shared.json","status":"checked","reason":null,"index":null}]'
+                : null,
             inventory_digest: 'd'.repeat(64),
-            index_digest: null,
+            index_digest: previousMigration === 11 ? 'f'.repeat(64) : null,
           });
+        }
+        if (previousMigration === 11) {
+          expect(
+            current.db.all(sql`
+            SELECT run_id FROM repository_extraction WHERE completed_at IS NOT NULL ORDER BY run_id
+          `),
+          ).toEqual([{ run_id: 'outside' }, { run_id: 'unaffected' }]);
+          expect(
+            current.db.all(sql`
+            SELECT completed_at FROM repository_extraction WHERE run_id = 'unaffected'
+          `),
+          ).toEqual([{ completed_at: 2 }]);
+          expect(
+            current.db.all(sql`
+            SELECT run_id, json_extract(scopes, '$[0].status') AS status,
+              json_extract(scopes, '$[0].sessionId') AS session_id,
+              json_extract(scopes, '$[0].turnId') AS turn_id
+            FROM repository_extraction WHERE run_id != 'unaffected'
+          `),
+          ).toEqual([
+            {
+              run_id: 'outside',
+              status: 'unexamined',
+              session_id: 'legacy-provider-session',
+              turn_id: 'legacy-provider-turn',
+            },
+          ]);
         }
       } finally {
         current.close();

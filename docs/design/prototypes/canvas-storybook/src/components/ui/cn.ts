@@ -1,6 +1,1 @@
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-export function cn(...classes: ClassValue[]): string {
-  return twMerge(clsx(classes));
-}
+export * from "../../../../../../../apps/narys/src/feature/architecture/ui/repository-canvas/components/ui/cn";

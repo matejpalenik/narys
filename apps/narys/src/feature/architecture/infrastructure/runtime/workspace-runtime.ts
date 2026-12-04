@@ -11,6 +11,7 @@ import { SqliteWorkspaceReadAdapter } from '../adapters/sqlite/read-adapter-sqli
 import { SqliteWorkspaceRepository } from '../repositories/workspace-repository-sqlite';
 import { SqliteWorkspacePublicationWriter } from '../writers/workspace-publication-writer-sqlite';
 import { GitHubRepositoryReader, GitHubUserRepositoryAccess } from '../github/github-api';
+import { GitHubAppInstallationToken } from '../github/github-app-token';
 
 export type NarysAuth = ReturnType<typeof GitHubAuth.create>;
 export interface AuthenticatedWorkspaceUser {
@@ -29,6 +30,10 @@ export interface WorkspaceRequestServices {
   readonly repository: GitHubRepositoryReader;
   readonly workspaceId: string | undefined;
   readonly repositoryId: string | undefined;
+  readonly branch: string | undefined;
+  readonly targetSaved: boolean;
+  readonly usesRepositoryPicker: boolean;
+  readonly installationId: string | undefined;
 }
 
 let cached:
@@ -74,19 +79,37 @@ export async function createWorkspaceRequestServices(
     now: Date.now,
   });
   const workspaces = new SqliteWorkspaceRepository(database.db);
-  const writer = new SqliteWorkspacePublicationWriter(database.db);
+  const writer = new SqliteWorkspacePublicationWriter(
+    database.db,
+    environment.NARYS_ONBOARDING_MODE,
+  );
   const repository = new GitHubRepositoryReader({
     accessToken: async () =>
       session === undefined ? undefined : accessStore.accessToken(session.userId),
   });
+  const workspaceId = environment.NARYS_WORKSPACE_ID;
+  const target = workspaceId === undefined ? undefined : workspaces.target(workspaceId);
+  const configuredRepository = environment.NARYS_REPOSITORY_ID?.toLowerCase();
+  const {
+    GITHUB_APP_ID: appId,
+    GITHUB_INSTALLATION_ID: installationId,
+    GITHUB_APP_PRIVATE_KEY: privateKey,
+  } = environment;
+  const pickerInstallationId =
+    appId !== undefined && privateKey !== undefined ? installationId : undefined;
   return {
     environment,
     auth,
     session,
     access,
     repository,
-    workspaceId: environment.NARYS_WORKSPACE_ID,
-    repositoryId: environment.NARYS_REPOSITORY_ID?.toLowerCase(),
+    workspaceId,
+    repositoryId: target?.repositoryId ?? configuredRepository,
+    branch:
+      target === undefined ? environment.NARYS_REPOSITORY_BRANCH : (target.branch ?? undefined),
+    targetSaved: target !== undefined,
+    usesRepositoryPicker: configuredRepository === undefined,
+    installationId: pickerInstallationId,
     commands: new WorkspaceCommands({
       access,
       workspaces,
@@ -94,6 +117,19 @@ export async function createWorkspaceRequestServices(
       repository,
       branchSource: repository,
       configuredBranch: environment.NARYS_REPOSITORY_BRANCH,
+      verifySelection: async (repositoryId, signal) => {
+        if (appId === undefined || installationId === undefined || privateKey === undefined)
+          return false;
+        const choices = await repository.listRepositoryChoices(installationId, signal);
+        if (!choices.some((choice) => choice.repositoryId === repositoryId)) return false;
+        await new GitHubAppInstallationToken({
+          appId,
+          installationId,
+          privateKey,
+          repositoryId,
+        }).refresh(signal);
+        return true;
+      },
     }),
     queries: new WorkspaceQueries({
       access,
@@ -119,19 +155,4 @@ export async function getAuthenticatedWorkspaceSession(
   } catch {
     return undefined;
   }
-}
-
-/** Exposes the configured, server-only workspace identity for a page or route. */
-export function workspaceConfiguration(environment: AppEnvironment): {
-  readonly workspaceId?: string;
-  readonly repositoryId?: string;
-} {
-  return {
-    ...(environment.NARYS_WORKSPACE_ID === undefined
-      ? {}
-      : { workspaceId: environment.NARYS_WORKSPACE_ID }),
-    ...(environment.NARYS_REPOSITORY_ID === undefined
-      ? {}
-      : { repositoryId: environment.NARYS_REPOSITORY_ID.toLowerCase() }),
-  };
 }

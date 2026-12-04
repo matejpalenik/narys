@@ -370,6 +370,10 @@ pnpm dev
 
 Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and validates required values with Zod before serving requests. In deployment, inject those same settings as environment variables. Apply the checked-in Drizzle migrations as an operator step before starting the server. `pnpm db:generate` generates SQL under `apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/` when schema definitions change. Review and check in that SQL and its metadata.
 
+To try onboarding from scratch, stop the app and worker, then run `pnpm db:reset` from the repository root. This backs up the default database at `apps/narys/.data/narys.sqlite` and replaces it with an empty, migrated database. Use `pnpm db:drop` to back up the database and leave it absent until you run `pnpm db:migrate`. Both commands print the backup location and require the default local database path. After a reset, start `pnpm dev` and `pnpm worker` in separate terminals and sign in again.
+
+For the local single-session experiment, set `NARYS_ONBOARDING_MODE=single-session` in `apps/narys/.env.local`, apply `pnpm db:migrate`, and restart the app and worker. Begin onboarding in a fresh workspace and select the repository and branch in the picker. Narys saves the mode with the accepted revision. Each eligible project uses one hosted source snapshot selected by the pinned `narys.toml` and `.narysignore`, with selection, mapping, and continuations in the same session while its environment is available. Open **Analysis coverage** to see unexamined files, unresolved bindings, and their recorded reasons at the accepted revision. An interrupted upload whose bytes cannot be confirmed appears as a staging gap. Omit the setting to use batched mode on future runs.
+
 | Root command | What it runs |
 | --- | --- |
 | `pnpm test` | Vitest unit tests |
@@ -385,7 +389,7 @@ The [verify workflow](.github/workflows/verify.yml) runs on pull requests target
 
 ### Try pinned repository onboarding
 
-Use a fresh local workspace database and set `NARYS_REPOSITORY_ID` and `NARYS_REPOSITORY_BRANCH` in `apps/narys/.env.local`. Install the GitHub App on that repository with read access to Contents. Start the app and, in another shell, run `pnpm --filter @narys/app exec tsx --env-file=.env.local scripts/worker-once.ts --watch`. Sign in as an authorized maintainer and confirm the repository and branch. Files becomes available at the accepted commit after the worker verifies the tracked tree.
+Use an unconfigured workspace. Leave `NARYS_REPOSITORY_ID` and `NARYS_REPOSITORY_BRANCH` blank or omit them from `apps/narys/.env.local`. Keep the GitHub App, installation, and bootstrap maintainer settings. Grant the installation read access to Contents on the repositories you want to onboard. Start the app and run `pnpm worker` from the repository root in another shell. The worker loads `apps/narys/.env.local` when present. Sign in as an authorized maintainer, choose a repository and branch, and select **Build architecture map**. Narys saves the branch and its exact starting commit. **Files** becomes available at that commit after the worker verifies the tracked tree. A workspace already configured with a repository opens its saved target.
 
 To enable TypeScript indexing on macOS, install the trusted tooling in a dedicated directory outside any target checkout. Set `NARYS_SCIP_TOOL_DIRECTORY` to that directory and `NARYS_SCIP_NODE` to the absolute path of a Node.js 22 or 24 binary.
 
@@ -394,6 +398,28 @@ npm install --ignore-scripts --save-exact @sourcegraph/scip-typescript@0.4.0 typ
 ```
 
 The worker stages tracked source and configuration without installing target dependencies or executing repository scripts. Index coverage distinguishes unresolved build context, unsupported languages, unexamined scopes, and failed attempts. **Files** stays available at the accepted revision if TypeScript indexing needs to retry. The worker stores source inventories, project indexes, and the index manifest in a private `repository-artifacts` directory alongside the SQLite file.
+
+With managed extraction enabled, the worker records eligible projects, source ranges, and follow-up work in SQLite. Large source files can span multiple batches. The worker recovers submitted turns and upload progress after a restart, then builds private graph pages from verified results. Components becomes available after the worker seals the graph. Coverage reports pending source, terminal gaps, and unresolved bindings. If OpenAI reports a usage block, check usage or billing for the worker's project.
+
+For a manual test of a new mapping version, use a fresh workspace with a separate SQLite database and run the app and worker against that database. The worker holds unfinished investigations from the earlier mapping version at their original revision and retains their records. [Repository map and coverage contract](SPEC.md#8-repository-architecture-map-amendment)
+
+#### Configure analysis scope
+
+Commit `narys.toml` at the repository root to select project folders. Each folder is searched recursively. For example, this configuration searches for supported projects under `apps/`.
+
+```toml
+projects = ["apps/"]
+```
+
+Omit `projects` to discover projects across the repository. An empty list selects no projects. Required first-party dependencies outside the selected folders can provide local compiler context. Hosted extraction receives only source assigned to an eligible project.
+
+Commit a `.narysignore` file at the repository root to exclude paths from analysis using `.gitignore` patterns. Its exclusions apply to configured projects and compiler context. Narys excludes its Storybook design catalog with this rule.
+
+```gitignore
+/docs/design/prototypes/canvas-storybook/
+```
+
+The worker reads both policy files from the exact revision it analyzes. Coverage reports excluded scopes and invalid or unavailable configuration. **Files** still lists the complete tracked tree at that revision, and workspace permissions govern access to it. [Pinned Files and coverage contract](SPEC.md#7-configured-onboarding-scope-amendment)
 
 ### Explore the design prototype
 

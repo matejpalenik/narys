@@ -309,6 +309,16 @@
           "reason": {
             "type": "string",
             "minLength": 1
+          },
+          "reasonCode": {
+            "enum": [
+              "unfinished-analysis",
+              "tool-budget",
+              "output-budget",
+              "binding-unproved",
+              "unsupported-construct",
+              "input-unavailable"
+            ]
           }
         },
         "required": [
@@ -318,7 +328,27 @@
           "status",
           "reason"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "reasonCode"
+              ]
+            },
+            "then": {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "partial",
+                    "unexamined",
+                    "blocked"
+                  ]
+                }
+              }
+            }
+          }
+        ]
       },
       "minItems": 0
     },

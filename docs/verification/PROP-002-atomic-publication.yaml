@@ -8,11 +8,15 @@ tool:
 model: null
 harness: apps/narys/tests/integration/workspace-properties.test.ts
 command: >-
-  pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
-  tests/integration/merge-publication.test.ts tests/integration/repository-inventory.test.ts
+  pnpm --filter @narys/app exec vitest run --maxWorkers=1 tests/integration/workspace-properties.test.ts
+  tests/integration/merge-publication.test.ts tests/integration/merge-continuity-model.test.ts
+  tests/integration/repository-inventory.test.ts tests/integration/migrations.test.ts
+  tests/integration/managed-extraction-protocol.test.ts tests/integration/legacy-extraction-upgrade.test.ts
+  tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
+  tests/integration/mapping-range-coverage.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: a6fabde1974e54e9755f57f48a200d655d91ab43
-covered_inputs_digest: a44b13a9da826a05e92ad00ebf8c74fc1ff520c2e27d18e41959678217cc2eed
+last_synchronized: 17326550ffe38f23b8f0b5bd97c97f2474d7ac6d
+covered_inputs_digest: 470bbf1eec9dfedf51a2bd7adac31332c73f286a464ed02dc782fb5c905e8ad9
 status: synchronized
 id: PROP-002
 property: >-
@@ -26,10 +30,18 @@ requirement_refs:
   - SPEC-020
   - SPEC-021
   - SPEC-025
+  - SPEC-027
   - REQ-001
   - REQ-004
   - CONF-001
   - CONF-016
+  - CONF-018
+  - CONF-021
+  - SPEC-037
+  - SPEC-038
+  - SPEC-039
+  - CONF-025
+  - CONF-026
 coverage:
   paths:
     - apps/narys/src/feature/architecture/**
@@ -41,8 +53,31 @@ coverage:
     - SqliteWorkspacePublicationWriter.saveConfiguration
     - SqliteMergePublicationWriter.commitPublication
     - RepositoryAnalysis.runDueWork
+    - RepositoryExtraction.runDueWork
     - SqliteRepositoryAnalysisStore.saveInventory
+    - SqliteExtractionStore.publish
+    - SqliteExtractionStore.active
+    - SqliteExtractionStore.save
     - SqliteWorkspaceReadAdapter.read
+    - RepositoryExtraction.advanceAttempt
+    - RepositoryExtraction.finishInvestigation
+    - InvestigationPlan.prepare
+    - InvestigationPlan.prepareFollowUp
+    - SqliteExtractionStore.savePreparation
+    - SqliteExtractionStore.saveInvestigation
+    - SqliteExtractionStore.reconcileComposedCoverage
+    - SqliteExtractionStore.stageProjection
+    - SqliteExtractionStore.matchesStage
+    - SqliteExtractionStore.workspaceBinding
+    - ManagedCodexAdapter.startTurn
+    - RepositoryExtraction.turnLimited
+    - SqliteExtractionStore.saveDiscovery
+    - SqliteMappingComposition.advance
+    - SqliteExtractionStore.saveDispatchCheckpoint
+    - ExtractionAdmission.check
+    - ExtractionVerifier.verifyFragment
+    - SqliteMappingComposition.importMap
+    - SqliteMappingComposition.mergeOwner
   protected_state:
     - starting map and retained evidence
     - retained comparison and its before and after evidence
@@ -50,31 +85,72 @@ coverage:
     - leased analysis job and completion
     - managed workspace configuration, initial maintainer grant and pinned analysis run
     - the accepted inventory entries, digest and run phase
+    - first-map generation, its evidence, extraction coverage and completion
+    - terminal investigation receipt, coverage dispositions and project cursor
+    - exact preparation checkpoint and active binding-gap memberships
+    - staged projection page and claim rows, resume offset and seal
   dependencies:
-    - SPEC.md
+    - .agents/skills/extract-semantic-model/SKILL.md
+    - .agents/skills/extract-semantic-model/assets/approved-ontology-catalog.json
+    - .agents/skills/extract-semantic-model/assets/schemas
+    - .agents/skills/extract-semantic-model/references
+    - .factory/policy.yaml
+    - .github/workflows/verify.yml
+    - .narysignore
+    - .node-version
+    - Dockerfile
     - REVIEW.md
+    - SPEC.md
+    - apps/narys/next.config.ts
+    - apps/narys/package.json
+    - apps/narys/playwright.config.ts
+    - apps/narys/scripts
+    - apps/narys/src
+    - apps/narys/tests
+    - apps/narys/tsconfig.json
+    - apps/narys/vitest.config.ts
+    - compose.yaml
     - docs/adr/adr-0013-workspace-access.md
     - docs/adr/adr-0019-revision-bound-evidence.md
+    - docs/adr/adr-0022-managed-codex-extraction.md
     - docs/adr/adr-0023-repository-index-and-semantic-extraction.md
     - docs/approvals/managed-extraction-issue-11-baseline.md
-    - docs/approvals/managed-extraction-issue-11-first-party-acceptance.md
     - docs/approvals/managed-extraction-issue-11-first-party-aaa422be9977.snapshot.patch
+    - docs/approvals/managed-extraction-issue-11-first-party-acceptance.md
+    - docs/approvals/managed-extraction-issue-12-baseline.md
+    - docs/approvals/managed-extraction-issue-12-ticket-cd3450be4d5d.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-f47e2cea0385.snapshot
+    - docs/approvals/managed-extraction-issue-12-conf-026-fc4a25a30617.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-93586e0dd485.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-d7bfdae36f68.snapshot
+    - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
+    - docs/approvals/managed-extraction-issue-12-design-089176ac1bbc.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-f6933cff3fca.snapshot
+    - docs/approvals/managed-extraction-issue-12-repository-architecture-map.md
+    - docs/approvals/managed-extraction-issue-12-ticket-0247ecce5969.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-c355c0addb88.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-ded511c2dace.snapshot
+    - docs/approvals/spec-configured-onboarding-f0c99c884594.snapshot
+    - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
+    - docs/approvals/spec-repository-architecture-map-df5783e5c175.snapshot
+    - docs/epics/managed-extraction-tickets/02-publish-initial-map.md
+    - docs/epics/managed-repository-extraction-program-design.md
     - docs/epics/v1-first-slice-program-design.md
+    - docs/ontology
     - docs/requirements
     - docs/verification/PROP-001-revision-bound-disclosure.md
     - docs/verification/PROP-002-atomic-publication.md
-    - apps/narys/src
-    - apps/narys/scripts
-    - apps/narys/next.config.ts
-    - compose.yaml
-    - Dockerfile
-    - apps/narys/tests
-    - apps/narys/playwright.config.ts
-    - apps/narys/package.json
+    - docs/verification/managed-extraction-issue-12-configured-onboarding.md
     - pnpm-lock.yaml
     - turbo.json
-    - .github/workflows/verify.yml
-    - .agents/skills/verify-workspace-properties/SKILL.md
+    - docs/approvals/managed-extraction-issue-12-design-33c448628fe9.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-14f13f3141cf.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-fe5b4f5a769e.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-246f7557c2e0.snapshot
+    - docs/design/prototypes/canvas-storybook/src/NarysRepositoryExtraction.stories.tsx
+    - docs/design/prototypes/canvas-storybook/src/full-repository-publication-fixture.ts
+    - docs/design/prototypes/canvas-storybook/src/narys-repository-canvas.json
 assumptions:
   - Uses actual SQLite transactions and constraints with a temporary fault trigger.
   - >-
@@ -90,3 +166,43 @@ bounds:
     sequential leases.
   - One interrupted completion followed by reopen, recovery, and replay.
   - Comparison transaction aborted at the map pointer write and committed after recovery.
+  - >-
+    One managed first-map write with an interruption at extraction completion,
+    successful retry and replay, a stale extraction fence and a stale workspace version.
+  - >-
+    Setup replay after a managed first map has published. One migration from schema 0011
+    retains saved session and turn receipts and requeues only the affected unstarted work.
+  - >-
+    One 66-scope work list, at most 64 running at once, an aborted plan write, and SQLite
+    restarts during staging and turn reconciliation with a local service recorder.
+  - >-
+    Two workflows across bounded investigations. Faults at child receipt insertion, projection
+    seal and exposure roll back at their corresponding boundary. Restart resumes upload,
+    recorded turn and graph stage. A timeout and a cross-batch binding are exercised separately.
+  - One unfinished legacy run retains its saved turn and cannot stage or publish after upgrade.
+  - >-
+    A source read stays blocked for 25 timed-out ticks. The SQLite restart and deadline produce one
+    exact terminal receipt and no source I/O at expiry. Healthy investigations finish before one
+    partial map is readable. Separate controls exercise an unreadable blob and prepared attempt.
+  - >-
+    One blocked follow-up context read stays at the same primary offset. A fault after inserting its
+    expiry receipt rolls back the receipt and coverage. Replay saves one outcome and rejects the
+    earlier lease.
+  - An admitted mixed coverage fragment retains the unexamined path and its reason.
+  - >-
+    One unlocalized limitation and two unresolved bindings on one path. A checked follow-up clears
+    exactly its binding. A separate interrupted cross-project reconciliation leaves both groups
+    and no publication. Recovery removes the matched group and retains the other.
+  - >-
+    The indexed 66-project recovery retains three exact range or phase counterexamples. A failed
+    graph page rolls back its writes and cursor. A pending region blocks seal promotion. All 66
+    admitted fragments load once and 69 claims are published.
+  - >-
+    A single-session continuation preserves source, accepted claim pages and receipts across restart.
+    An interrupted source upload is reconciled against its recorded intent. One corrective turn followed
+    by a terminal gap preserves one sealed result. Losing the continuation is detected.
+  - >-
+    The saved fragment preserves 18 accepted relationships and 202 unfinished regions. A recorder
+    retains work across the receipt transaction, reuses accepted claims and loads a typed column
+    during a continuation without a repeated storage handoff. One sealed publication follows the
+    terminal disposition.

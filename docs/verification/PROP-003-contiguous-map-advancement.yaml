@@ -9,6 +9,10 @@ requirement_refs:
   - SPEC-022
   - SPEC-023
   - CONF-014
+  - SPEC-027
+  - SPEC-038
+  - SPEC-039
+  - CONF-025
 method: model-check
 tool:
   name: Vitest
@@ -16,8 +20,12 @@ tool:
 model: apps/narys/tests/integration/merge-continuity-model.test.ts
 harness: apps/narys/tests/integration/merge-publication.test.ts
 command: >-
-  pnpm --filter @narys/app exec vitest run tests/integration/merge-continuity-model.test.ts
-  tests/integration/merge-publication.test.ts
+  pnpm --filter @narys/app exec vitest run --maxWorkers=1 tests/integration/workspace-properties.test.ts
+  tests/integration/merge-publication.test.ts tests/integration/merge-continuity-model.test.ts
+  tests/integration/repository-inventory.test.ts tests/integration/migrations.test.ts
+  tests/integration/managed-extraction-protocol.test.ts tests/integration/legacy-extraction-upgrade.test.ts
+  tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
+  tests/integration/mapping-range-coverage.test.ts
 coverage:
   paths:
     - apps/narys/src/feature/architecture/**
@@ -27,25 +35,65 @@ coverage:
     - ArchitectureWorkspace.advanceIntegration
     - MergeAnalysisWorker.runDueWork
     - SqliteMergePublicationWriter.commitPublication
+    - SqliteExtractionStore.publish
+    - RepositoryExtraction.runDueWork
+    - RepositoryExtraction.hasLegacyWork
+    - SqliteExtractionStore.stageProjection
+    - SqliteExtractionStore.reconcileComposedCoverage
+    - SqliteExtractionStore.workspaceBinding
+    - RepositoryExtraction.finishInvestigation
+    - SqliteExtractionStore.composePage
+    - SqliteMappingComposition.advance
+    - SqliteMappingComposition.importMap
   protected_state:
     - last supported map revision
     - analyzed and unresolved integration intervals
     - independently supported comparisons at the interval's own revisions
+    - initial repository map pointer during recovery and staged promotion
   dependencies:
-    - SPEC.md
+    - .factory/policy.yaml
+    - .node-version
     - REVIEW.md
+    - SPEC.md
+    - apps/narys/package.json
+    - apps/narys/src
+    - apps/narys/tests
+    - apps/narys/tsconfig.json
+    - apps/narys/vitest.config.ts
     - docs/adr/adr-0019-revision-bound-evidence.md
+    - docs/adr/adr-0022-managed-codex-extraction.md
+    - docs/approvals/managed-extraction-issue-12-baseline.md
+    - docs/approvals/managed-extraction-issue-12-ticket-cd3450be4d5d.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-f47e2cea0385.snapshot
+    - docs/approvals/managed-extraction-issue-12-conf-026-fc4a25a30617.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-93586e0dd485.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-d7bfdae36f68.snapshot
+    - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
+    - docs/approvals/managed-extraction-issue-12-design-089176ac1bbc.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-f6933cff3fca.snapshot
+    - docs/approvals/managed-extraction-issue-12-repository-architecture-map.md
+    - docs/approvals/managed-extraction-issue-12-ticket-0247ecce5969.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-c355c0addb88.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-ded511c2dace.snapshot
+    - docs/approvals/spec-configured-onboarding-f0c99c884594.snapshot
+    - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
+    - docs/approvals/spec-repository-architecture-map-df5783e5c175.snapshot
+    - docs/epics/managed-extraction-tickets/02-publish-initial-map.md
+    - docs/epics/managed-repository-extraction-program-design.md
     - docs/epics/v1-first-slice-program-design.md
     - docs/requirements
     - docs/verification/PROP-003-contiguous-map-advancement.md
-    - apps/narys/src
-    - apps/narys/tests
-    - apps/narys/package.json
+    - docs/verification/managed-extraction-issue-12-configured-onboarding.md
     - pnpm-lock.yaml
-    - .agents/skills/verify-workspace-properties/SKILL.md
+    - docs/approvals/managed-extraction-issue-12-design-33c448628fe9.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-14f13f3141cf.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-fe5b4f5a769e.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-246f7557c2e0.snapshot
 assumptions:
   - The model enumerates completed transitions. Its fault events leave committed state unchanged.
   - The SQLite harness separately checks selected application and persistence transitions.
+  - The managed writer sets the first map pointer. The merge model covers subsequent intervals.
 bounds:
   - Three revisions and two intervals, with 19,607 nonempty sequences of one to five events.
   - >-
@@ -54,7 +102,23 @@ bounds:
   - >-
     A recovered rename followed by exact-before recheck and a late partition racing a leased
     coarse interval.
+  - One managed first-map lease presented with an existing workspace pointer.
+  - >-
+    One unfinished legacy first-map checkpoint, one sealed stage reopened before promotion and one
+    replay after promotion. The merge model retains three revisions, two intervals and five events.
+  - A terminal source-preparation failure permits one initial partial publication after recovery.
+  - Reconciliation and staged promotion retain the unpublished workspace fence and the newer-pointer control.
+  - >-
+    A resumed sealed generation retains the newer pointer when a stale initial worker attempts
+    promotion. Recovery with a current fence promotes one graph. The pointer-fence witness
+    shows that removing the guard permits the stale write.
+  - >-
+    Same-session recovery and one sealed publication retain the existing stale lease and newer pointer
+    controls. An earlier managed result cannot replace the map pointer.
+  - >-
+    Composition keeps checked scope ownership and its original evidence through successive receipts.
+    Replay after the final disposition yields one sealed map. The model keeps its original bounds.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 9ee2cd6b59cabc58530095a161dd0af42fbff770
-covered_inputs_digest: bcd1ec7d3b2c11efa3bc40bd2cbc23cd53a9d94d9d8416e897a70fdb65759574
+last_synchronized: 17326550ffe38f23b8f0b5bd97c97f2474d7ac6d
+covered_inputs_digest: 015a80dd58fbd5585f19260d9d02c7897f16c294510a424e86e3f0d88136f090
 status: synchronized

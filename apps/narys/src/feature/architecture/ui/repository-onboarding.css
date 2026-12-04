@@ -267,11 +267,46 @@
     flex-wrap: wrap;
     padding: 8px 10px;
   }
+  .repository-onboarding .project-actions {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
   .repository-onboarding .project-identity .branch {
     display: flex;
   }
   .repository-onboarding-card
     :is([data-slot='card-header'], [data-slot='card-content'], [data-slot='card-footer']) {
     padding-inline: 16px;
+  }
+}
+
+.repository-first-map-coverage-panel {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 24px;
+  width: min(390px, calc(100% - 24px));
+  max-height: 65dvh;
+  overflow: auto;
+}
+.repository-first-map-coverage-panel [data-slot='card'] {
+  border-color: var(--border);
+  background: var(--panel);
+  border-radius: 0;
+}
+.repository-first-map-coverage-panel dl > div {
+  padding: 8px 0;
+  border-block-start: 1px solid var(--border);
+}
+.repository-first-map-coverage-panel dt {
+  font-weight: 600;
+}
+.repository-first-map-coverage-panel dd {
+  margin: 4px 0 0;
+}
+@media (max-width: 730px) {
+  .repository-first-map-coverage-panel {
+    inset-inline-end: 12px;
+    width: min(390px, calc(100dvw - 24px));
   }
 }

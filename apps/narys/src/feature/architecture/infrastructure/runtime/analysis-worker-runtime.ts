@@ -1,3 +1,9 @@
+import OpenAI from 'openai';
+import { ExtractionAdmission } from '../../application/extraction-admission';
+import { ExtractionBundle } from '../analysis/extraction-bundle';
+import { ExtractionVerifier } from '../analysis/extraction-verifier';
+import { ManagedCodexAdapter } from '../inference/managed-codex-adapter';
+import { SqliteExtractionStore } from '../stores/extraction-store-sqlite';
 import { dirname, join, resolve } from 'node:path';
 import { WorkerEnvironmentParser, type WorkerEnvironment } from '@/config/worker-environment';
 import {
@@ -5,7 +11,11 @@ import {
   WorkerRunKind,
   type WorkerRunResult,
 } from '../../application/analysis-worker';
-import { RepositoryAnalysis } from '../../application/repository-analysis';
+import {
+  RepositoryAnalysis,
+  RepositoryExtraction,
+  type AnalysisRunReference,
+} from '../../application/repository-analysis';
 import { LocalExtractionArtifacts } from '../analysis/local-extraction-artifacts';
 import { PinnedGitSource } from '../analysis/pinned-git-source';
 import { ScipRepositoryIndex } from '../analysis/scip-repository-index';
@@ -18,7 +28,11 @@ import { SqliteMergePublicationWriter } from '../writers/merge-publication-write
 import type { TanStackAiRoute } from '../inference/tanstack-ai-adapter';
 import { TanStackAiAdapter } from '../inference/tanstack-ai-adapter';
 import { AstSourceChecker } from '../analysis/ast-checker';
-import { GitHubAppInstallationToken } from '../github/github-app-token';
+import {
+  GitHubAppInstallationToken,
+  GitHubRepositoryAccessDenied,
+} from '../github/github-app-token';
+import { ManagedAttemptFailed } from '../../application/extraction-ports';
 import { GitHubRepositoryReader } from '../github/github-api';
 import { SqliteAnalysisReadAdapter } from '../adapters/sqlite/analysis-read-adapter-sqlite';
 import { SqliteDatabase } from '../adapters/sqlite/database-sqlite';
@@ -35,9 +49,7 @@ export async function runWorkspaceWorkerOnce(
   } = {},
 ): Promise<WorkerRunResult> {
   const environment = input.environment ?? WorkerEnvironmentParser.parse(process.env);
-  const repositoryId = environment.NARYS_REPOSITORY_ID?.toLowerCase();
   if (
-    repositoryId === undefined ||
     environment.GITHUB_APP_ID === undefined ||
     environment.GITHUB_INSTALLATION_ID === undefined ||
     environment.GITHUB_APP_PRIVATE_KEY === undefined
@@ -48,6 +60,9 @@ export async function runWorkspaceWorkerOnce(
   const signal = input.signal ?? new AbortController().signal;
   try {
     const workspaces = new SqliteWorkspaceRepository(database.db);
+    const target = workspaces.target(environment.NARYS_WORKSPACE_ID);
+    if (target === undefined) return { kind: WorkerRunKind.idle };
+    const repositoryId = target.repositoryId;
     const writer = new SqliteWorkspacePublicationWriter(database.db);
     const jobs = new SqliteAnalysisJobs(database.db);
     const installationToken = new GitHubAppInstallationToken({
@@ -56,15 +71,26 @@ export async function runWorkspaceWorkerOnce(
       repositoryId,
       privateKey: environment.GITHUB_APP_PRIVATE_KEY,
     });
-    if (environment.NARYS_REPOSITORY_BRANCH !== undefined) {
+    if (target.branch !== null) {
       const artifacts = join(
         dirname(resolve(process.cwd(), environment.DATABASE_PATH)),
         'repository-artifacts',
       );
-      const source = new PinnedGitSource(
-        () => installationToken.get(signal),
-        new LocalExtractionArtifacts(artifacts),
-      );
+      const artifactStore = new LocalExtractionArtifacts(artifacts);
+      const authorizeRun = (run: AnalysisRunReference) => {
+        if (
+          run.workspaceId !== environment.NARYS_WORKSPACE_ID ||
+          run.source.sourceCodeRepository.id !== repositoryId ||
+          run.source.branch !== target.branch
+        )
+          throw new GitHubRepositoryAccessDenied(
+            'Assigned repository does not match the saved workspace target.',
+          );
+      };
+      const source = new PinnedGitSource((run, requestSignal) => {
+        authorizeRun(run);
+        return installationToken.get(requestSignal);
+      }, artifactStore);
       const worker = new RepositoryAnalysis({
         source,
         store: new SqliteRepositoryAnalysisStore(database.db),
@@ -76,11 +102,57 @@ export async function runWorkspaceWorkerOnce(
         }),
       });
       try {
-        return await worker.runDueWork({
+        const run = {
           now: input.now ?? Date.now(),
           signal,
           workspaceId: environment.NARYS_WORKSPACE_ID,
-        });
+        };
+        const index = await worker.runDueWork(run);
+        const limit = environment.NARYS_MANAGED_EXTRACTION_LIMIT_CENTS;
+        if (index.kind === WorkerRunKind.processed || limit === undefined) return index;
+        const {
+          OPENAI_API_KEY: apiKey,
+          NARYS_MODEL_NAME: model,
+          NARYS_MANAGED_EXTRACTION_ROOT: root,
+        } = environment;
+        if (!apiKey || !model || !root) throw new Error('Managed extraction is not configured.');
+        const bundle = await ExtractionBundle.load(root, { source, artifacts: artifactStore });
+        const verifier = new ExtractionVerifier(bundle, artifactStore);
+        const managed = new ManagedCodexAdapter(
+          new OpenAI({
+            apiKey,
+            baseURL: 'https://api.openai.com/v1',
+            maxRetries: 0,
+            timeout: 20_000,
+          }),
+          { model, spendLimitCents: limit },
+          {
+            bundle: bundle.stage.bind(bundle),
+            write: artifactStore.write.bind(artifactStore),
+            authorizeSource: async (attempt, signal) => {
+              try {
+                authorizeRun(attempt.run);
+                await installationToken.refresh(signal);
+              } catch (error) {
+                if (attempt.projectSessionKey && error instanceof GitHubRepositoryAccessDenied)
+                  throw new ManagedAttemptFailed('source-access-denied', false);
+                throw error;
+              }
+            },
+          },
+        );
+        return await new RepositoryExtraction({
+          registry: bundle.registry,
+          artifacts: artifactStore,
+          remote: managed,
+          store: new SqliteExtractionStore(database.db),
+          protocol: new ExtractionAdmission({
+            inputs: bundle,
+            artifacts: artifactStore,
+            verifySelection: verifier.verifySelection.bind(verifier),
+            verifyFragment: verifier.verifyFragment.bind(verifier),
+          }),
+        }).runDueWork(run);
       } finally {
         await source.close();
       }

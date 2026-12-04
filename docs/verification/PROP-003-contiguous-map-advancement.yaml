@@ -44,6 +44,7 @@ coverage:
     - RepositoryExtraction.finishInvestigation
     - SqliteExtractionStore.composePage
     - SqliteMappingComposition.advance
+    - SqliteMappingComposition.importMap
   protected_state:
     - last supported map revision
     - analyzed and unresolved integration intervals
@@ -87,6 +88,8 @@ coverage:
     - pnpm-lock.yaml
     - docs/approvals/managed-extraction-issue-12-design-33c448628fe9.snapshot
     - docs/approvals/managed-extraction-issue-12-ticket-14f13f3141cf.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-fe5b4f5a769e.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-246f7557c2e0.snapshot
 assumptions:
   - The model enumerates completed transitions. Its fault events leave committed state unchanged.
   - The SQLite harness separately checks selected application and persistence transitions.
@@ -112,7 +115,10 @@ bounds:
   - >-
     Same-session recovery and one sealed publication retain the existing stale lease and newer pointer
     controls. An earlier managed result cannot replace the map pointer.
+  - >-
+    Composition keeps checked scope ownership and its original evidence through successive receipts.
+    Replay after the final disposition yields one sealed map. The model keeps its original bounds.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: d81d5aa9cc8cd2be3004487d7072149283ddf697
-covered_inputs_digest: 07fe0a2392ca98ca1cb78672b3c1001dcb9114da4b2fb2e6a7e0a5c0b84593ea
+last_synchronized: 17326550ffe38f23b8f0b5bd97c97f2474d7ac6d
+covered_inputs_digest: 015a80dd58fbd5585f19260d9d02c7897f16c294510a424e86e3f0d88136f090
 status: synchronized

@@ -182,3 +182,33 @@ The supervised local repair at `060f58cad2902367237f4792fdf920b0115df94d` starte
   premature publication, and removing the existing-pointer guard permitted replacement of
   an existing map. Each corresponding test failed. The unchanged snapshot passed.
   [PROP-001](PROP-001-revision-bound-disclosure.yaml) · [PROP-002](PROP-002-atomic-publication.yaml) · [PROP-003](PROP-003-contiguous-map-advancement.yaml)
+
+## Single-session coverage and canvas drill-down
+
+The checked source is `17326550ffe38f23b8f0b5bd97c97f2474d7ac6d`, based on `b4001f5a13cc486a67914ffd8833f75b2eb69ed8`. The repair follows [design `fe5b4f5a769e`](../approvals/managed-extraction-issue-12-design-fe5b4f5a769e.snapshot) and [ticket `246f7557c2e0`](../approvals/managed-extraction-issue-12-ticket-246f7557c2e0.snapshot) under baseline `0ce4779a7d9c`.
+
+### Saved run and recorder evidence
+
+Read the artifacts from run `5bfa090e-b384-4882-b57d-144650a4482e` at `b4001f5a13cc`. The original fragment `a67a54ccfb627aa062ff66fd850df9f4cb30da75cac48bdd10ab688499d19d4f` reported 32 examined, 46 not applicable and 202 partial regions. Its checked record digest remains `62353db7e317a3f81f066984c078c94c832fecad742c3124839303627c03d687`. The repaired admission replays the same 18 accepted claim IDs, keeps those exact 202 regions pending, and prepares one continuation for the recorded session. The sorted pending path digest is `429e274276503b44baf9cccb888148d11f1e8ae669e6bfde02eb71ee01c55ba1`. The replay reads the original database and receipts in read-only mode.
+
+The local worker recorders use disposable SQLite databases. They check exact pending seeds and accepted claim pages, one healthy session, source upload acknowledgment recovery, duplicate and foreign results, no publication while work remains pending, and one sealed map after the terminal outcome. The pinned Narys recorder publishes a typed column from a continuation that reuses the already checked storage handoff. It also checks the registered migration and pinned excerpts. The 66-project recovery retains the existing scheduling bound and exact region ownership. The separate Fastify source control verifies the registered route and bound SQLite transaction, with wrong listener, wrong handle and wrong job-phase counterexamples. A single non-Narys recorder covering the entire browser, auth, worker and registered DDL chain remains open.
+
+The previous pinned replay at `0c4ec008b730` reproduces the four saved graph digests and nine supported relationships. Its saved pending counts were 132, 123, 120 and 120. The repaired verifier also keeps the previously flattened partial regions actionable and reports 162, 129, 123 and 120 continuation paths. The endpoint-role diagnostic admits **Inventories**, **Publishes** and **Connects to** from the unchanged cited spans when the endpoint links name the checked roles.
+
+### Shared canvas and authorized read
+
+Built the app with `pnpm --filter @narys/app exec next build --webpack` and rendered Full Repository in Storybook. The browser checks compare the same rich paged fixture in Storybook and through the signed-in app's authorized SQLite reads at 1440 × 900 and 390 × 844. They exercise expanded backend, worker and SQLite paths, delayed child loading, deepest visible endpoints, both pinned excerpts, inline navigation and return focus, viewport preservation, and a denied foreign publication. The fixture is test input. The CONF-026 live map and the owner's GitHub App revocation check remain deferred.
+
+### Property witnesses
+
+Run the registered Vitest commands on the intact source first. Apply each mutation separately to an archive of that same commit, then run the focused case in its own SQLite database. Each mutated case exits with status 1 at the assertion shown below.
+
+| Property | Mutation and observed failure | Focused case |
+| --- | --- | --- |
+| PROP-001 | Remove the exact `context.pending` comparison from `ExtractionBundle.readWorkContext`. A request with recomputed digests and a foreign seed path reaches the downstream source-bundle fence. The recorder fails its assertion that the earlier assignment check rejects it. | `managed-extraction-protocol.test.ts`, `same-session project continuation` |
+| PROP-002 | Omit `continuedInvestigations` from `RepositoryExtraction.advanceAttempt`. After saving the receipt, the expected `services/api/src/orders.ts` continuation is absent and the restart assertion fails. | `managed-extraction-protocol.test.ts`, `same-session project continuation` |
+| PROP-003 | Remove the empty-current-revision predicate from `SqliteExtractionStore.workspaceBinding`. An initial extraction can advance the existing map pointer, and the expected rejection fails. | `repository-inventory.test.ts`, `pins repository and branch` |
+
+Use the manifest commands and the trusted local SCIP runner for the intact cases. The property guarantees and the continuity model bounds carry forward. [PROP-001](PROP-001-revision-bound-disclosure.yaml) · [PROP-002](PROP-002-atomic-publication.yaml) · [PROP-003](PROP-003-contiguous-map-advancement.yaml)
+
+The committed source passes 158 integration tests with the opt-in pinned SCIP cases, two Full Repository Storybook cases, and five app browser cases. The app ran on Node.js 26.10.0 and used Node.js 22.19.0 for the isolated SCIP tool. The source commit also passes lint, formatting, TypeScript, dependency boundaries, and the webpack build. The source-based property checks apply to the pinned fixtures and the exercised recovery transitions.

@@ -15,8 +15,8 @@ command: >-
   tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
   tests/integration/mapping-range-coverage.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: d81d5aa9cc8cd2be3004487d7072149283ddf697
-covered_inputs_digest: 4e56ea7cc5e0841dcf5e0aaaef642e84f42a183134dd311b276369e2a17984e3
+last_synchronized: 17326550ffe38f23b8f0b5bd97c97f2474d7ac6d
+covered_inputs_digest: 470bbf1eec9dfedf51a2bd7adac31332c73f286a464ed02dc782fb5c905e8ad9
 status: synchronized
 id: PROP-001
 property: >-
@@ -73,6 +73,8 @@ coverage:
     - SqliteMappingComposition.advance
     - SqliteWorkspaceReadAdapter.searchComponents
     - ExtractionBundle.readWorkContext
+    - ExtractionBundle.acceptedClaims
+    - PublishedMap.loadRelationshipDestination
     - SqliteExtractionStore.singleSessionWork
   protected_state:
     - private source excerpts for starting maps and both comparison sides
@@ -138,6 +140,11 @@ coverage:
     - turbo.json
     - docs/approvals/managed-extraction-issue-12-design-33c448628fe9.snapshot
     - docs/approvals/managed-extraction-issue-12-ticket-14f13f3141cf.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-fe5b4f5a769e.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-246f7557c2e0.snapshot
+    - docs/design/prototypes/canvas-storybook/src/NarysRepositoryExtraction.stories.tsx
+    - docs/design/prototypes/canvas-storybook/src/full-repository-publication-fixture.ts
+    - docs/design/prototypes/canvas-storybook/src/narys-repository-canvas.json
 assumptions:
   - Uses a fresh database with the repository migrations.
   - >-
@@ -187,3 +194,7 @@ bounds:
     One authorized Code map search from a sealed generation, with anonymous, wrong pin and foreign
     publication controls. A different proof profile cannot disclose the checked work context or its
     accepted claim pages. A swapped queue or scan receipt cannot establish the other handoff.
+  - >-
+    A foreign continuation path with freshly computed artifact digests cannot pass the exact seed
+    check. A delayed component page refines the visible endpoint at the authorized publication,
+    and a foreign publication cannot return that page.

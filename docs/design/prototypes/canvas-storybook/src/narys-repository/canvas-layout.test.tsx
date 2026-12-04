@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 import preview from "../../.storybook/preview";
 import type { ExpandableState } from "../expandable-flow";
-import { FullRepository, default as repositoryMeta } from "../NarysRepositoryExtraction.stories";
+import { FullRepository, default as repositoryMeta } from "../NarysRepositoryPrototype.stories";
 import { workflow } from "./component-fixtures";
 import { canvasControlOverflows } from "./component-geometry";
 

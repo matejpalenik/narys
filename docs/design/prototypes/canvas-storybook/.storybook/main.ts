@@ -11,7 +11,10 @@ const config: StorybookConfig = {
   viteFinal: (vite) => ({
     ...vite,
     plugins: [...(vite.plugins ?? []), tailwindcss()],
-    resolve: { ...vite.resolve, dedupe: [...(vite.resolve?.dedupe ?? []), "react", "react-dom"] },
+    resolve: {
+      ...vite.resolve,
+      dedupe: [...(vite.resolve?.dedupe ?? []), "react", "react-dom", "react-intl", "@ui-sdk/react"],
+    },
   }),
 };
 

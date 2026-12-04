@@ -70,7 +70,7 @@ function Walkthrough() {
 }
 
 const meta = {
-  title: "Narys/Archive (deprecated)/Architecture canvas/Managed repository workspace",
+  title: "Narys/Architecture Canvas/Repository onboarding",
   id: "narys-architecture-canvas-managed-repository-workspace",
   component: RepositoryOnboarding,
   parameters: { layout: "fullscreen" },

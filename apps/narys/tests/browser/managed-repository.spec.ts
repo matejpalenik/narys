@@ -166,13 +166,13 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
     404,
   );
   await action('/extract/partial');
-  await expect(page.getByRole('button', { name: 'Files', exact: true })).toHaveAttribute(
-    'aria-pressed',
+  await expect(page.getByRole('radio', { name: 'Files', exact: true })).toHaveAttribute(
+    'aria-checked',
     'true',
   );
   await expect(search).toHaveValue('README');
-  await page.getByRole('button', { name: 'Components' }).click();
-  await expect(page.getByText('Dispatch due work', { exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Components' }).click();
+  await expect(page.getByRole('button', { name: 'Inspect Dispatch due work' })).toBeVisible();
   const coverage = page.getByRole('button', { name: 'Partial coverage' });
   await coverage.click();
   await expect(page.getByRole('region', { name: 'Coverage details' })).toContainText(
@@ -196,12 +196,10 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await coverage.press('Escape');
   await expect(coverage).toBeFocused();
   await page.getByRole('button', { name: 'Inspect Dispatch due work' }).click();
-  await page.getByRole('button', { name: /Inspect source at/ }).click();
   await expect(page.getByText('return worker.runDueWork();', { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('first-map-source.png') });
   await page.getByRole('button', { name: 'Close inspector' }).click();
   await page.getByRole('button', { name: /inspect calls from/i }).click();
-  await page.getByRole('button', { name: /inspect source at/i }).click();
   await expect(page.getByText('return worker.runDueWork();', { exact: true })).toBeVisible();
   await expect(
     page.getByText('runDueWork() { return this.jobs.claim(); }', { exact: true }),
@@ -209,7 +207,6 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await page.screenshot({ path: testInfo.outputPath('first-map-relationship-evidence.png') });
   await page.getByRole('button', { name: 'Close inspector' }).click();
   await page.getByRole('button', { name: 'Inspect Claim the next job' }).click();
-  await page.getByRole('button', { name: /inspect source at/i }).click();
   await expect(
     page.getByText('runDueWork() { return this.jobs.claim(); }', { exact: true }),
   ).toBeVisible();
@@ -233,7 +230,10 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await action('/extract/expandable');
-  const expand = page.getByRole('button', { name: 'Expand Workspace application' });
+  const expand = page
+    .getByRole('region', { name: 'Algorithm control flow' })
+    .getByTestId('rf__node-group-checked-scope')
+    .locator('[data-flow-open]');
   await expect(expand).toBeVisible();
   const summary = WorkspaceReadResultSchema.parse(
     await (await page.request.get(api + '/view?kind=summary')).json(),
@@ -277,35 +277,43 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
     page.getByRole('button', { name: /inspect calls from dispatch due work/i }),
   ).toBeVisible();
   await expect(viewport).toHaveAttribute('style', zoomedViewport ?? '');
-  const sidebar = page.getByRole('button', { name: 'Toggle Workspace application in Code map' });
+  const sidebar = page
+    .getByRole('navigation', { name: 'Code map' })
+    .getByRole('button', { name: 'Collapse Workspace application' });
   await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
   await sidebar.press('Enter');
   await expect(expand).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: 'Inspect Dispatch due work' })).toHaveCount(0);
   await expect(viewport).toHaveAttribute('style', zoomedViewport ?? '');
-  const focus = page.getByRole('button', { name: 'Focus Workspace application' });
-  const locate = page.getByRole('button', { name: 'Locate Workspace application on canvas' });
+  const focus = page
+    .getByRole('region', { name: 'Algorithm control flow' })
+    .getByRole('button', { name: /^Focus .*Workspace application on canvas$/ });
+  const locate = page.getByRole('button', { name: 'Focus Workspace application on canvas' });
   await focus.click();
   await expect(locate).toHaveAttribute('aria-pressed', 'true');
   await expect(
     page
-      .getByRole('button', { name: 'Focus GitHub' })
+      .getByRole('button', { name: /^Focus .*GitHub on canvas$/ })
       .locator('xpath=ancestor::div[contains(@class,"react-flow__node")][1]'),
-  ).toHaveClass(/repository-component-dimmed/);
+  ).toHaveClass(/posthog-flow-dimmed/);
   await page.screenshot({ path: testInfo.outputPath('expandable-map-focus.png') });
   await page.locator('.react-flow__pane').click({ position: { x: 30, y: 30 } });
   await expect(focus).toHaveAttribute('aria-pressed', 'false');
-  const componentSearch = page.getByRole('searchbox', { name: 'Find a component' });
+  const componentSearch = page.getByRole('searchbox', { name: 'Find a node on this canvas' });
   await componentSearch.fill('Claim the next');
   await page.getByRole('button', { name: 'Claim the next job', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Focus Claim the next job' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(
+    page
+      .getByRole('region', { name: 'Algorithm control flow' })
+      .getByRole('button', { name: /^Focus .*Claim the next job on canvas$/ }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Return to overview' }).click();
-  await expect(page.getByRole('button', { name: 'Focus Claim the next job' })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('region', { name: 'Algorithm control flow' })
+      .getByRole('button', { name: /^Focus .*Claim the next job on canvas$/ }),
+  ).toHaveCount(0);
   await page.getByRole('button', { name: /inspect calls from workspace application/i }).click();
-  await page.getByRole('button', { name: /inspect source at/i }).click();
   await expect(page.getByText('return worker.runDueWork();', { exact: true })).toBeVisible();
   await expect(
     page.getByText('runDueWork() { return this.jobs.claim(); }', { exact: true }),

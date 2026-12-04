@@ -46,6 +46,7 @@ interface WorkspaceFixtureOptions {
   readonly directory: string;
   readonly databasePath: string;
   readonly repositoryOnboarding?: boolean;
+  readonly repository?: string;
 }
 
 /** Exercises real Better Auth callbacks and the standalone worker against isolated test data. */
@@ -68,7 +69,7 @@ export class WorkspaceFixture {
       ...process.env,
       ...StarterSettings.create(options.databasePath, options.origin.origin),
       NARYS_WORKSPACE_ID: workspaceId,
-      NARYS_REPOSITORY_ID: 'pallets/flask',
+      NARYS_REPOSITORY_ID: options.repository ?? 'pallets/flask',
       NARYS_REPOSITORY_BRANCH: options.repositoryOnboarding === true ? 'main' : '',
       NARYS_BOOTSTRAP_GITHUB_IDS: '401,404',
       NARYS_TEST_FIXTURE_DIRECTORY: options.directory,

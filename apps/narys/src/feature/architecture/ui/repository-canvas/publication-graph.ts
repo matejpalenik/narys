@@ -1,0 +1,135 @@
+import type { WorkspaceMapView } from '../../view-contract';
+import type { CanvasInspection } from '../canvas-inspection';
+import type { ExpandableFlow, ExpandableState } from './expandable-flow';
+import type { InlineSourceNavigation } from './source-navigation';
+import type { WorkflowRelationship } from './workflow-relationships';
+
+type Element = NonNullable<WorkspaceMapView['elements']>[number];
+type Relationship = NonNullable<WorkspaceMapView['relationships']>[number];
+type DisplayKind = NonNullable<Element['presentation']>['kind'];
+
+const presentation = {
+  'client-app': { column: 0, kind: 'subflow', label: 'Browser' },
+  'http-server': { column: 1, kind: 'subflow', label: 'Web server' },
+  worker: { column: 1, kind: 'subflow', label: 'Background process' },
+  database: { column: 2, kind: 'database', label: 'Relational database' },
+  'external-system': { column: 2, kind: 'subflow', label: 'External integration' },
+  'shared-module': { column: 1, kind: 'action', label: 'Shared module' },
+  'http-operation': { column: 1, kind: 'action', label: 'HTTP operation' },
+  'work-item': { column: 1, kind: 'call', label: 'Background operation' },
+} as const satisfies Record<
+  DisplayKind,
+  { column: number; kind: ExpandableState['kind']; label: string }
+>;
+
+/** Projects authorized, paged publication data onto the Full Repository presentation model. */
+export function publicationGraph(root: string, pages: Iterable<WorkspaceMapView>, flat: boolean) {
+  const elements = new Map<string, Element>();
+  const edges = new Map<string, Relationship>();
+  for (const page of pages) {
+    for (const element of page.elements ?? []) elements.set(element.id, element);
+    for (const edge of page.relationships ?? []) edges.set(edge.id, edge);
+  }
+  const scopes = new Map<string, Element[]>();
+  const paths = new Map<string, readonly ExpandableState[]>();
+  const inspections = new Map<string, CanvasInspection>();
+  for (const element of elements.values()) {
+    const scope = flat ? root : element.scopeId;
+    const siblings = scopes.get(scope);
+    if (siblings) siblings.push(element);
+    else scopes.set(scope, [element]);
+    inspections.set(element.id, {
+      id: element.id,
+      claimId: element.evidenceClaimId,
+      scopeId: element.expandableScopeId ?? element.scopeId,
+      label: element.name,
+    });
+  }
+  const visited = new Set<string>();
+  function build(scope: string, topLevel = false): ExpandableFlow {
+    const states: ExpandableState[] = [];
+    for (const element of scopes.get(scope) ?? []) {
+      if (visited.has(element.id)) continue;
+      visited.add(element.id);
+      const item = element.presentation && presentation[element.presentation.kind];
+      const childScope = flat ? undefined : element.expandableScopeId;
+      const kind = item?.kind ?? (element.kind === 'call' ? 'call' : 'action');
+      const kindLabel =
+        element.presentation?.technology ?? item?.label ?? element.kind ?? 'Component';
+      states.push({
+        id: element.id,
+        title: element.name,
+        detail: '',
+        sources: [],
+        kind,
+        kindLabel,
+        ...(topLevel && { column: item?.column ?? 1 }),
+        ...(childScope && {
+          body: build(childScope),
+          region: {
+            kind: kind === 'database' ? 'runtime' : 'subflow',
+            label: kindLabel,
+          },
+        }),
+      });
+    }
+    return { states, transitions: [], exit: states.at(-1)?.id ?? scope, entryEdge: false };
+  }
+  const flow = build(root, true);
+  function index(
+    states: readonly ExpandableState[],
+    ancestors: readonly ExpandableState[] = [],
+  ): void {
+    for (const state of states) {
+      const path = [...ancestors, state];
+      paths.set(state.id, path);
+      if (state.body) index(state.body.states, path);
+    }
+  }
+  index(flow.states);
+
+  const references: WorkflowRelationship[] = [];
+  const links = new Map<string, { target: string; label: string }[]>();
+  for (const edge of edges.values()) {
+    const from = elements.get(edge.sourceElementId)?.id ?? edge.sourceGroupElementId;
+    const to = elements.get(edge.targetElementId)?.id ?? edge.targetGroupElementId;
+    const target = to && elements.get(to);
+    if (!from || !target || from === to) continue;
+    const label = `${edge.kind} ${target.name}`;
+    references.push({
+      id: edge.id,
+      from,
+      to: target.id,
+      open: target.id,
+      label: edge.kind,
+      destination: target.name,
+      fromGroup: edge.sourceGroupElementId,
+      toGroup: edge.targetGroupElementId,
+      action: `Inspect ${edge.kind.toLowerCase()} from ${elements.get(from)?.name} to ${target.name}`,
+    });
+    inspections.set(edge.id, {
+      id: edge.id,
+      claimId: edge.evidenceClaimId,
+      scopeId: edge.evidenceScopeId ?? edge.scopeId,
+      label,
+    });
+    if (paths.has(target.id)) {
+      const related = links.get(from);
+      const link = { target: target.id, label };
+      if (related) related.push(link);
+      else links.set(from, [link]);
+    }
+  }
+  const navigation: InlineSourceNavigation = {
+    fileIds: new Map(),
+    fileTarget: 'component',
+    links,
+    search: [...paths.values()].flatMap((path) => {
+      const state = path.at(-1);
+      return state ? [{ id: state.id, title: state.title, detail: state.kindLabel ?? '' }] : [];
+    }),
+    searchLabel: 'Find a node on this canvas',
+    pathTo: (id) => paths.get(id) ?? [],
+  };
+  return { flow, navigation, references, inspections, elements };
+}

@@ -20,8 +20,8 @@ class WorkspaceBoundary {
   );
   private static readonly oversizedSha = 'b'.repeat(40);
   private static readonly treeSha = 'a'.repeat(40);
-  private static readonly repository = 'pallets/flask';
-  private static readonly repositoryPath = '/repos/pallets/flask';
+  private static readonly repository = process.env.NARYS_REPOSITORY_ID ?? 'pallets/flask';
+  private static readonly repositoryPath = '/repos/' + WorkspaceBoundary.repository;
   private static readonly identities = new Map([
     ['maintainer', '401'],
     ['viewer', '402'],
@@ -114,7 +114,7 @@ class WorkspaceBoundary {
     if (path === base) {
       return Response.json({
         full_name: this.repository,
-        html_url: 'https://github.com/pallets/flask',
+        html_url: 'https://github.com/' + this.repository,
         default_branch: 'main',
       });
     }

@@ -1,24 +1,26 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { IntlProvider } from 'react-intl';
+import { Button } from '../../../ui/primitives/button';
+import { Input } from '../../../ui/primitives/input';
 import type {
   ComponentSearchPage,
   ObservationView,
   ReadComponentSearch,
   RepositoryAnalysisView,
+  SourceEvidenceView,
   WorkspaceMapView,
 } from '../view-contract';
-import { Button } from '../../../ui/primitives/button';
-import { Input } from '../../../ui/primitives/input';
-import { ChevronDown, ChevronRight } from 'lucide-react';
-import { ArchitectureCanvas } from './canvas';
 import type { CanvasInspection } from './canvas-inspection';
-import { ArchitectureInspector } from './inspector';
+import { PinnedFiles } from './code-map';
 import { RepositoryOnboarding, type RepositoryOnboardingProps } from './repository-onboarding';
-import {
-  groupRepositoryElements,
-  RepositoryArchitectureCanvas,
-} from './repository-architecture-canvas';
+import { ExpandableWorkflowCanvas } from './repository-canvas/narys-repository/Components/ExpandableWorkflowCanvas';
+import { messages } from './repository-canvas/narys-repository/messages';
+import { layoutSystemMap } from './repository-canvas/runtime-boundary-layout';
+import { publicationGraph } from './repository-canvas/publication-graph';
+import type { ExpandableFlow } from './repository-canvas/expandable-flow';
+import type { SourceExcerpt } from './evidence-panel';
 import './workspace.css';
 
 type ReadComponentPage = (
@@ -29,368 +31,7 @@ type ReadComponentPage = (
   cursor?: string,
 ) => Promise<WorkspaceMapView>;
 
-function LoadComponentPage({
-  scopeId,
-  cursor,
-  publicationId,
-  commit,
-  read,
-  onLoad,
-}: {
-  readonly scopeId: string;
-  readonly cursor: string | undefined;
-  readonly publicationId: string;
-  readonly commit: string;
-  readonly read: ReadComponentPage;
-  readonly onLoad: (scopeId: string, cursor: string | undefined, value: WorkspaceMapView) => void;
-}) {
-  useEffect(() => {
-    const request = new AbortController();
-    void read(publicationId, commit, scopeId, request.signal, cursor)
-      .then((value) => {
-        if (!request.signal.aborted) onLoad(scopeId, cursor, value);
-      })
-      .catch(() => {
-        if (!request.signal.aborted) onLoad(scopeId, cursor, { status: 'unavailable' });
-      });
-    return () => request.abort();
-  }, [scopeId, cursor, publicationId, commit, read, onLoad]);
-  return null;
-}
-
-function ExpandableFirstMap({
-  root,
-  publicationId,
-  revision,
-  readComponents,
-  readComponentSearch,
-  readObservation,
-  onboarding,
-}: {
-  readonly root: string;
-  readonly publicationId: string;
-  readonly revision: string;
-  readonly readComponents: ReadComponentPage;
-  readonly readComponentSearch?: ReadComponentSearch | undefined;
-  readonly readObservation: FirstMapProps['readObservation'];
-  readonly onboarding: Omit<RepositoryOnboardingProps, 'components' | 'map'>;
-}) {
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
-  const [pages, setPages] = useState<ReadonlyMap<string, WorkspaceMapView>>(() => new Map());
-  const [more, setMore] = useState<ReadonlyMap<string, string>>(() => new Map());
-  const [selection, setSelection] = useState<CanvasInspection>();
-  const [focusedId, setFocusedId] = useState<string | null>(null);
-  const [locate, setLocate] = useState<{ readonly elementId: string } | null>(null);
-  const [overview, setOverview] = useState(0);
-  const [search, setSearch] = useState('');
-  const [results, setResults] = useState<{ search: string; page: ComponentSearchPage }>();
-  const [searchError, setSearchError] = useState<string>();
-  const [searchCursor, setSearchCursor] = useState<string>();
-  const locating = useRef<AbortController>(null);
-  const [evidence, setEvidence] = useState<{
-    claimId: string;
-    value: ObservationView | undefined;
-  }>();
-  const opener = useRef<HTMLElement>(null);
-  const toggle = useCallback((scope: string) => {
-    setExpanded((previous) => {
-      const next = new Set(previous);
-      if (next.has(scope)) next.delete(scope);
-      else next.add(scope);
-      return next;
-    });
-  }, []);
-  const inspect = useCallback((next: CanvasInspection, origin: HTMLElement) => {
-    opener.current = origin;
-    setSelection(next);
-  }, []);
-  const save = useCallback((scope: string, cursor: string | undefined, value: WorkspaceMapView) => {
-    setPages((previous) => new Map(previous).set(`${scope}/${cursor ?? ''}`, value));
-    if (cursor)
-      setMore((previous) => {
-        const next = new Map(previous);
-        next.delete(scope);
-        return next;
-      });
-  }, []);
-  useEffect(() => {
-    if (!selection) return;
-    const request = new AbortController();
-    const receive = (value: ObservationView | undefined) => {
-      if (!request.signal.aborted) setEvidence({ claimId: selection.claimId, value });
-    };
-    void readObservation(publicationId, revision, selection, request.signal).then(receive, () =>
-      receive(undefined),
-    );
-    return () => request.abort();
-  }, [selection, publicationId, revision, readObservation]);
-  const searchTerm = search.trim();
-  useEffect(() => {
-    if (!searchTerm || !readComponentSearch) return;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => {
-      void readComponentSearch(
-        publicationId,
-        revision,
-        searchTerm,
-        controller.signal,
-        searchCursor,
-      ).then(
-        (page) => {
-          if (!controller.signal.aborted) {
-            setSearchError(undefined);
-            setResults({ search: searchTerm, page });
-          }
-        },
-        () => {
-          if (!controller.signal.aborted) setSearchError(searchTerm);
-        },
-      );
-    }, 140);
-    return () => {
-      clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [publicationId, revision, readComponentSearch, searchTerm, searchCursor]);
-  useEffect(() => () => locating.current?.abort(), []);
-
-  const visibleScopes = [root, ...expanded];
-  const groupElements = groupRepositoryElements(
-    [...pages.values()].flatMap((page) => page.elements ?? []),
-  );
-  const locateElement = (elementId: string) => {
-    setFocusedId(elementId);
-    setLocate({ elementId });
-  };
-  const returnToOverview = () => {
-    locating.current?.abort();
-    setExpanded(new Set());
-    setSearch('');
-    setFocusedId(null);
-    setLocate(null);
-    setOverview((count) => count + 1);
-  };
-  const openSearchHit = async (hit: ComponentSearchPage['items'][number]) => {
-    locating.current?.abort();
-    const controller = new AbortController();
-    locating.current = controller;
-    try {
-      const loaded = await Promise.all(
-        hit.path.map(
-          async ({ scopeId, cursor }) =>
-            [
-              `${scopeId}/${cursor ?? ''}`,
-              await readComponents(publicationId, revision, scopeId, controller.signal, cursor),
-            ] as const,
-        ),
-      );
-      if (controller.signal.aborted) return;
-      if (!loaded.at(-1)?.[1].elements?.some(({ id }) => id === hit.elementId))
-        throw new Error('The checked component location is unavailable.');
-      setPages((previous) => new Map([...previous, ...loaded]));
-      setExpanded(
-        (previous) =>
-          new Set([
-            ...previous,
-            ...hit.path.map(({ scopeId }) => scopeId).filter((scopeId) => scopeId !== root),
-          ]),
-      );
-      locateElement(hit.elementId);
-      setSearch('');
-      setSearchCursor(undefined);
-    } catch {
-      if (!controller.signal.aborted) setSearchError(searchTerm);
-    }
-  };
-  const directory = (scope: string) => (
-    <ul className="repository-component-directory">
-      {(groupElements.get(scope) ?? []).map((element) => (
-        <li key={element.id}>
-          <div className="repository-component-directory-row">
-            {element.expandableScopeId ? (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                type="button"
-                aria-label={`Toggle ${element.name} in Code map`}
-                aria-expanded={expanded.has(element.expandableScopeId)}
-                onClick={() => {
-                  if (element.expandableScopeId) toggle(element.expandableScopeId);
-                }}
-              >
-                {expanded.has(element.expandableScopeId) ? (
-                  <ChevronDown aria-hidden="true" />
-                ) : (
-                  <ChevronRight aria-hidden="true" />
-                )}
-              </Button>
-            ) : (
-              <span aria-hidden="true" className="repository-component-directory-leaf">
-                ·
-              </span>
-            )}
-            <Button
-              variant="ghost"
-              type="button"
-              className="repository-component-directory-locate"
-              aria-label={`Locate ${element.name} on canvas`}
-              aria-pressed={focusedId === element.id}
-              onClick={() => locateElement(element.id)}
-            >
-              {element.name}
-            </Button>
-          </div>
-          {element.expandableScopeId &&
-            expanded.has(element.expandableScopeId) &&
-            directory(element.expandableScopeId)}
-        </li>
-      ))}
-    </ul>
-  );
-  return (
-    <RepositoryOnboarding
-      {...onboarding}
-      components={
-        <div className="repository-component-nav">
-          <Button type="button" variant="link" onClick={returnToOverview}>
-            Return to overview
-          </Button>
-          <Input
-            type="search"
-            aria-label="Find a component"
-            placeholder="Find a component"
-            maxLength={120}
-            value={search}
-            onChange={(event) => {
-              locating.current?.abort();
-              setSearchCursor(undefined);
-              setSearch(event.currentTarget.value);
-            }}
-          />
-          {searchTerm && readComponentSearch ? (
-            <div className="repository-component-search">
-              {searchError === searchTerm ? (
-                <p role="status">Component search is unavailable.</p>
-              ) : results?.search !== searchTerm ? (
-                <p role="status">Searching components…</p>
-              ) : results.page.items.length === 0 ? (
-                <p role="status">No components found.</p>
-              ) : (
-                <>
-                  <ul className="repository-component-directory">
-                    {results.page.items.map((hit) => (
-                      <li key={hit.elementId}>
-                        <Button
-                          variant="ghost"
-                          type="button"
-                          onClick={() => void openSearchHit(hit)}
-                        >
-                          {hit.label}
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                  {results.page.nextCursor && (
-                    <Button
-                      variant="ghost"
-                      type="button"
-                      onClick={() => setSearchCursor(results.page.nextCursor)}
-                    >
-                      More results
-                    </Button>
-                  )}
-                </>
-              )}
-            </div>
-          ) : searchTerm ? (
-            <ul className="repository-component-directory">
-              {visibleScopes
-                .flatMap((id) => groupElements.get(id) ?? [])
-                .filter(({ name }) => name.toLowerCase().includes(searchTerm.toLowerCase()))
-                .map(({ id, name }) => (
-                  <li key={id}>
-                    <Button variant="ghost" type="button" onClick={() => locateElement(id)}>
-                      {name}
-                    </Button>
-                  </li>
-                ))}
-            </ul>
-          ) : (
-            directory(root)
-          )}
-        </div>
-      }
-      map={
-        <div className="repository-first-map-stage">
-          {visibleScopes.map((scopeId) => {
-            const cursor = more.get(scopeId);
-            const previous = [...pages.entries()]
-              .filter(([key]) => key.startsWith(`${scopeId}/`))
-              .at(-1)?.[1];
-            const nextCursor = previous?.nextCursor;
-            return (
-              <div
-                className="repository-component-paging"
-                key={scopeId}
-                style={{ bottom: 16 + visibleScopes.indexOf(scopeId) * 32 }}
-              >
-                {(!pages.has(`${scopeId}/`) || cursor) && (
-                  <LoadComponentPage
-                    {...{ scopeId, cursor, publicationId, onLoad: save }}
-                    commit={revision}
-                    read={readComponents}
-                  />
-                )}
-                {nextCursor && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={cursor !== undefined}
-                    onClick={() => {
-                      setMore((next) => new Map(next).set(scopeId, nextCursor));
-                    }}
-                  >
-                    Load more {previous?.scopes?.[0]?.label ?? 'components'}
-                  </Button>
-                )}
-                {previous?.status === 'unavailable' && (
-                  <p role="status">Components are unavailable for this scope.</p>
-                )}
-              </div>
-            );
-          })}
-          <RepositoryArchitectureCanvas
-            root={root}
-            pages={[...pages.values()]}
-            expandedIds={expanded}
-            selectedId={selection?.id ?? null}
-            focusedId={focusedId}
-            locate={locate}
-            overview={overview}
-            onFocus={setFocusedId}
-            onToggle={toggle}
-            onInspect={inspect}
-          />
-          {selection && (
-            <ArchitectureInspector
-              title={selection.label}
-              revision={revision}
-              observation={evidence?.claimId === selection.claimId ? evidence.value : undefined}
-              loading={evidence?.claimId !== selection.claimId}
-              onClose={() => {
-                setSelection(undefined);
-                opener.current?.focus({ preventScroll: true });
-              }}
-            />
-          )}
-        </div>
-      }
-    />
-  );
-}
-
-type FirstMapProps = Omit<RepositoryOnboardingProps, 'components' | 'map'> & {
+type FirstMapProps = Omit<RepositoryOnboardingProps, 'renderMap' | 'fileNavigation'> & {
   readonly summary: WorkspaceMapView | undefined;
   readonly readComponents: ReadComponentPage;
   readonly readComponentSearch?: ReadComponentSearch | undefined;
@@ -402,136 +43,421 @@ type FirstMapProps = Omit<RepositoryOnboardingProps, 'components' | 'map'> & {
   ) => Promise<ObservationView | undefined>;
 };
 
-/** Retains repository navigation and published source inspection in the first-map journey. */
-export function RepositoryFirstMap({ summary, ...props }: FirstMapProps) {
-  const publicationId = props.analysis?.firstMap?.publicationId;
-  if (summary?.projectionRoot && publicationId && props.analysis) {
-    const { readComponents, readComponentSearch, readObservation, ...onboarding } = props;
-    return (
-      <ExpandableFirstMap
-        key={publicationId}
-        root={summary.projectionRoot}
-        publicationId={publicationId}
-        revision={props.analysis.commit}
-        {...{ readComponents, readComponentSearch, readObservation, onboarding }}
-      />
-    );
-  }
-  return <LegacyFirstMap summary={summary} {...props} />;
+function excerpt(span: SourceEvidenceView): SourceExcerpt {
+  return {
+    path: span.path,
+    code: span.excerpt,
+    href: span.url,
+    range: `${span.startLine}–${span.endLine}`,
+    label: span.role,
+  };
 }
 
-function LegacyFirstMap({
+function layout(flow: ExpandableFlow, expanded: ReadonlySet<string>, title: string) {
+  return layoutSystemMap(flow, expanded, title, true);
+}
+
+function LoadPage({
+  scope,
+  cursor,
+  revision,
+  publication,
+  read,
+  received,
+}: {
+  readonly scope: string;
+  readonly cursor: string | undefined;
+  readonly revision: string;
+  readonly publication: string;
+  readonly read: ReadComponentPage;
+  readonly received: (scope: string, cursor: string | undefined, page: WorkspaceMapView) => void;
+}) {
+  useEffect(() => {
+    const request = new AbortController();
+    const receive = (page: WorkspaceMapView) => {
+      if (!request.signal.aborted) received(scope, cursor, page);
+    };
+    void read(publication, revision, scope, request.signal, cursor).then(receive, () =>
+      receive({ status: 'unavailable' }),
+    );
+    return () => request.abort();
+  }, [scope, cursor, revision, publication, read, received]);
+  return null;
+}
+
+function ComponentSearch({
+  read,
+  revision,
+  publication,
+  locate,
+}: {
+  readonly read: ReadComponentSearch;
+  readonly revision: string;
+  readonly publication: string;
+  readonly locate: (
+    hit: ComponentSearchPage['items'][number],
+    signal: AbortSignal,
+  ) => Promise<void>;
+}) {
+  const [query, setQuery] = useState('');
+  const [cursor, setCursor] = useState<string>();
+  const [result, setResult] = useState<{ query: string; page?: ComponentSearchPage }>();
+  const locating = useRef<AbortController>(null);
+  const search = query.trim();
+  useEffect(() => {
+    if (!search) return;
+    const request = new AbortController();
+    const timeout = setTimeout(() => {
+      void read(publication, revision, search, request.signal, cursor).then(
+        (page) => {
+          if (!request.signal.aborted) setResult({ query: search, page });
+        },
+        () => {
+          if (!request.signal.aborted) setResult({ query: search });
+        },
+      );
+    }, 140);
+    return () => {
+      clearTimeout(timeout);
+      request.abort();
+    };
+  }, [search, cursor, read, revision, publication]);
+  useEffect(() => () => locating.current?.abort(), []);
+  const page = result?.query === search ? result.page : undefined;
+  return (
+    <div className="repository-publication-search">
+      <Input
+        type="search"
+        aria-label="Find a node on this canvas"
+        placeholder="Find a node on this canvas"
+        value={query}
+        maxLength={120}
+        onChange={(event) => {
+          locating.current?.abort();
+          setCursor(undefined);
+          setQuery(event.currentTarget.value);
+        }}
+      />
+      {search &&
+        (page ? (
+          <>
+            {page.items.length === 0 && <p role="status">No components found.</p>}
+            <ul className="code-map-root">
+              {page.items.map((hit) => (
+                <li key={hit.elementId}>
+                  <Button
+                    variant="ghost"
+                    className="code-map-label"
+                    type="button"
+                    onClick={() => {
+                      locating.current?.abort();
+                      const request = new AbortController();
+                      locating.current = request;
+                      void locate(hit, request.signal).then(
+                        () => {
+                          if (!request.signal.aborted) {
+                            setCursor(undefined);
+                            setQuery('');
+                          }
+                        },
+                        () => {
+                          if (!request.signal.aborted) setResult({ query: search });
+                        },
+                      );
+                    }}
+                  >
+                    {hit.label}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            {page.nextCursor && (
+              <Button variant="ghost" type="button" onClick={() => setCursor(page.nextCursor)}>
+                More results
+              </Button>
+            )}
+          </>
+        ) : (
+          <p role="status">
+            {result?.query === search
+              ? 'Component search is unavailable.'
+              : 'Searching components…'}
+          </p>
+        ))}
+    </div>
+  );
+}
+
+function PublishedMap({
+  repository,
+  analysis,
   summary,
   readComponents,
+  readComponentSearch,
   readObservation,
-  ...onboarding
-}: FirstMapProps) {
+  readFiles,
+  fileSearch,
+  setFileSearch,
+  initiallyFiles,
+  onFilesView,
+  projectBar,
+  workspaceAnchor,
+}: FirstMapProps & {
+  readonly analysis: RepositoryAnalysisView;
+  readonly summary: WorkspaceMapView;
+  readonly projectBar: ReactNode;
+  readonly workspaceAnchor: string;
+  readonly fileSearch: string;
+  readonly setFileSearch: (search: string) => void;
+  readonly initiallyFiles: boolean;
+  readonly onFilesView: (files: boolean) => void;
+}) {
+  const publication = analysis.firstMap?.publicationId ?? '';
+  const revision = analysis.commit;
+  const legacyScopes = summary.projectionRoot
+    ? []
+    : (summary.scopes?.filter((item) => item.parentId !== null) ?? []);
   const [scope, setScope] = useState<string>();
-  const [page, setPage] = useState<
-    { readonly key: string; readonly value: WorkspaceMapView } | undefined
-  >();
-  const [selection, setSelection] = useState<CanvasInspection>();
-  const [evidence, setEvidence] = useState<{
-    readonly key: string;
-    readonly value: ObservationView | undefined;
-  }>();
-  const opener = useRef<HTMLElement>(null);
-  const analysis: RepositoryAnalysisView | undefined = onboarding.analysis;
-  const publicationId = analysis?.firstMap?.publicationId;
-  const revision = analysis?.commit;
-  const scopes = (summary?.scopes ?? []).filter((item) => item.parentId !== null);
-  const scopeId = scopes.some((item) => item.id === scope) ? scope : scopes[0]?.id;
-  const pageKey = publicationId && scopeId ? `${publicationId}/${scopeId}` : undefined;
-  const evidenceKey =
-    publicationId && selection
-      ? `${publicationId}/${selection.scopeId}/${selection.claimId}`
-      : undefined;
-
+  const root = summary.projectionRoot ?? scope ?? legacyScopes[0]?.id ?? '';
+  const [pages, setPages] = useState<ReadonlyMap<string, WorkspaceMapView>>(() => new Map());
+  const [requests, setRequests] = useState<ReadonlyMap<string, { scope: string; cursor?: string }>>(
+    () => new Map(),
+  );
+  const [location, setLocation] = useState<{ id: string }>();
+  const flat = !summary.projectionRoot;
+  // The graph is rebuilt only when the immutable page map changes.
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
+  const graph = useMemo(() => {
+    const currentPages = flat
+      ? [...pages].filter(([key]) => key.startsWith(`${root}/`)).map(([, page]) => page)
+      : pages.values();
+    return publicationGraph(root, currentPages, flat);
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization
+  }, [root, pages, flat]);
+  const workflow = useCallback(() => graph.flow, [graph.flow]);
+  const received = useCallback(
+    (scope: string, cursor: string | undefined, page: WorkspaceMapView) => {
+      setPages((previous) => new Map(previous).set(`${scope}/${cursor ?? ''}`, page));
+    },
+    [],
+  );
+  const attempt = (scope: string, cursor?: string) => {
+    if (!scope) return;
+    const key = `${scope}/${cursor ?? ''}`;
+    setRequests((previous) =>
+      previous.has(key)
+        ? previous
+        : new Map(previous).set(key, {
+            scope,
+            ...(cursor && { cursor }),
+          }),
+    );
+  };
+  const requestScope = (id: string) => {
+    const scope = graph.elements.get(id)?.expandableScopeId;
+    if (scope && !pages.has(`${scope}/`)) attempt(scope);
+  };
+  const loadLocation = async (hit: ComponentSearchPage['items'][number], signal: AbortSignal) => {
+    const loaded = await Promise.all(
+      hit.path.map(
+        async ({ scopeId, cursor }) =>
+          [
+            `${scopeId}/${cursor ?? ''}`,
+            await readComponents(publication, revision, scopeId, signal, cursor),
+          ] as const,
+      ),
+    );
+    if (signal.aborted) return;
+    if (!loaded.at(-1)?.[1].elements?.some(({ id }) => id === hit.elementId))
+      throw new Error('The checked component location is unavailable.');
+    setPages((previous) => new Map([...previous, ...loaded]));
+    setLocation({ id: hit.elementId });
+  };
+  const inspections = useRef(graph.inspections);
   useEffect(() => {
-    if (!publicationId || !revision || !scopeId || !pageKey) return;
-    const request = new AbortController();
-    void readComponents(publicationId, revision, scopeId, request.signal)
-      .then((value) => {
-        if (!request.signal.aborted) setPage({ key: pageKey, value });
-      })
-      .catch(() => {
-        if (!request.signal.aborted) setPage({ key: pageKey, value: { status: 'unavailable' } });
-      });
-    return () => request.abort();
-  }, [publicationId, revision, scopeId, pageKey, readComponents]);
+    inspections.current = graph.inspections;
+  }, [graph.inspections]);
+  const readEvidence = useCallback(
+    async (id: string, signal: AbortSignal) => {
+      const inspection = inspections.current.get(id);
+      if (!inspection) return;
+      const observation = await readObservation(publication, revision, inspection, signal);
+      if (!observation || 'kind' in observation) return;
+      const sources = [
+        ...(observation.evidence ? [excerpt(observation.evidence)] : []),
+        ...(observation.targetEvidence ? [excerpt(observation.targetEvidence)] : []),
+        ...(observation.additionalEvidence ?? []).map(excerpt),
+      ];
+      return { detail: observation.description, sources };
+    },
+    [publication, revision, readObservation],
+  );
 
-  useEffect(() => {
-    if (!publicationId || !revision || !selection || !evidenceKey) return;
-    const request = new AbortController();
-    void readObservation(publicationId, revision, selection, request.signal)
-      .then((value) => {
-        if (!request.signal.aborted) setEvidence({ key: evidenceKey, value });
-      })
-      .catch(() => {
-        if (!request.signal.aborted) setEvidence({ key: evidenceKey, value: undefined });
-      });
-    return () => request.abort();
-  }, [publicationId, revision, selection, evidenceKey, readObservation]);
+  const rootPage = pages.get(`${root}/`);
+  const latest = new Map<string, WorkspaceMapView>();
+  for (const [key, page] of pages) latest.set(key.slice(0, key.lastIndexOf('/')), page);
+  const footer = (
+    <>
+      {legacyScopes.length > 1 && (
+        <div className="repository-publication-scopes">
+          {legacyScopes.map((item) => (
+            <Button
+              key={item.id}
+              variant="ghost"
+              type="button"
+              aria-pressed={root === item.id}
+              onClick={() => {
+                setScope(item.id);
+                setLocation(undefined);
+              }}
+            >
+              {item.label}
+            </Button>
+          ))}
+        </div>
+      )}
+      {[...latest].map(([scopeId, page]) => (
+        <div key={scopeId} className="repository-publication-page">
+          {page.status === 'unavailable' && scopeId !== root && (
+            <p role="status">Components are unavailable for this scope.</p>
+          )}
+          {page.nextCursor && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={requests.has(`${scopeId}/${page.nextCursor}`)}
+              onClick={() => attempt(scopeId, page.nextCursor ?? undefined)}
+            >
+              Load more {page.scopes?.find((item) => item.id === scopeId)?.label ?? 'components'}
+            </Button>
+          )}
+        </div>
+      ))}
+    </>
+  );
 
-  const canvasPage = page?.key === pageKey ? page?.value : undefined;
   return (
-    <RepositoryOnboarding
-      {...onboarding}
-      components={
-        publicationId ? (
-          <div className="repository-first-map-components">
-            {scopes.map((item) => (
-              <Button
-                key={item.id}
-                variant="ghost"
-                aria-pressed={scopeId === item.id}
-                onClick={() => {
-                  setScope(item.id);
-                  setSelection(undefined);
-                }}
-              >
-                {item.label}
-              </Button>
-            ))}
-          </div>
-        ) : undefined
-      }
-      map={
-        publicationId && revision && scopeId ? (
-          <div className="repository-first-map-stage">
-            {canvasPage?.status === 'published' ? (
-              <ArchitectureCanvas
-                map={canvasPage}
-                scopeId={scopeId}
-                selectedId={selection?.id ?? null}
-                inspecting={Boolean(selection)}
-                onInspect={(next, origin) => {
-                  opener.current = origin;
-                  setSelection(next);
-                }}
-              />
-            ) : (
-              <p role="status">
-                {canvasPage
-                  ? 'Components are unavailable for this publication.'
-                  : 'Loading components…'}
-              </p>
-            )}
-            {selection && (
-              <ArchitectureInspector
-                title={selection.label}
+    <>
+      {root && !rootPage && (
+        <LoadPage
+          key={root}
+          scope={root}
+          cursor={undefined}
+          revision={revision}
+          publication={publication}
+          read={readComponents}
+          received={received}
+        />
+      )}
+      {[...requests].map(
+        ([key, request]) =>
+          !pages.has(key) && (
+            <LoadPage
+              key={key}
+              scope={request.scope}
+              cursor={request.cursor}
+              revision={revision}
+              publication={publication}
+              read={readComponents}
+              received={received}
+            />
+          ),
+      )}
+      <ExpandableWorkflowCanvas
+        key={root}
+        title={repository}
+        section="Repository overview"
+        snapshot={{ repository, revision, url: `${analysis.sourceUrl}/tree/${revision}` }}
+        workflow={workflow}
+        canvasLayout={layout}
+        sourceNavigation={graph.navigation}
+        relationships={{ mode: 'arrows', items: graph.references }}
+        hideHeading
+        codeMap
+        nodeFocus
+        fitOverview
+        preserveViewportOnToggle
+        movableNodes
+        dragFromCard
+        emptyState={
+          !graph.flow.states.length && !legacyScopes.length ? (
+            <div className="repository-publication-status" role="status">
+              {rootPage
+                ? 'Components are unavailable for this publication.'
+                : 'Loading components…'}
+            </div>
+          ) : undefined
+        }
+        publication={{
+          projectBar,
+          workspaceAnchor,
+          initiallyFiles,
+          onFilesView,
+          location,
+          requestScope,
+          readEvidence,
+          footer,
+          files: (
+            <PinnedFiles
+              analysis={analysis}
+              readFiles={readFiles}
+              search={fileSearch}
+              setSearch={setFileSearch}
+            />
+          ),
+          search:
+            summary.projectionRoot && readComponentSearch ? (
+              <ComponentSearch
+                read={readComponentSearch}
                 revision={revision}
-                observation={evidence?.key === evidenceKey ? evidence?.value : undefined}
-                loading={evidence?.key !== evidenceKey}
-                onClose={() => {
-                  setSelection(undefined);
-                  opener.current?.focus({ preventScroll: true });
-                }}
+                publication={publication}
+                locate={loadLocation}
               />
-            )}
-          </div>
-        ) : undefined
-      }
-    />
+            ) : undefined,
+        }}
+      />
+    </>
+  );
+}
+
+/** Mounts the Full Repository canvas against the current pinned publication. */
+export function RepositoryFirstMap({ summary, ...props }: FirstMapProps) {
+  const [fileSearch, setFileSearch] = useState('');
+  const [files, setFiles] = useState(false);
+  const analysis = props.analysis;
+  const publication = analysis?.firstMap?.publicationId;
+  return (
+    <IntlProvider locale="en" defaultLocale="en" messages={messages.en}>
+      <RepositoryOnboarding
+        {...props}
+        fileNavigation={{
+          search: fileSearch,
+          setSearch: (search) => {
+            setFiles(true);
+            setFileSearch(search);
+          },
+          onViewChange: setFiles,
+        }}
+        renderMap={
+          summary && analysis && publication
+            ? ({ projectBar, workspaceAnchor }) => (
+                <PublishedMap
+                  key={publication}
+                  {...props}
+                  analysis={analysis}
+                  summary={summary}
+                  projectBar={projectBar}
+                  workspaceAnchor={workspaceAnchor}
+                  fileSearch={fileSearch}
+                  setFileSearch={setFileSearch}
+                  initiallyFiles={files}
+                  onFilesView={setFiles}
+                />
+              )
+            : undefined
+        }
+      />
+    </IntlProvider>
   );
 }

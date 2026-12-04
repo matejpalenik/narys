@@ -34,10 +34,12 @@ export function CodeMap({
   analysis,
   readFiles,
   components,
+  fileNavigation,
 }: {
   readonly analysis?: RepositoryAnalysisView | undefined;
   readonly readFiles: ReadRepositoryFiles;
   readonly components?: ReactNode;
+  readonly fileNavigation?: FileNavigation | undefined;
 }) {
   const [visible, setVisible] = useState(true);
   const [view, setView] = useState<'files' | 'components'>(
@@ -71,7 +73,10 @@ export function CodeMap({
             size="sm"
             disabled={!reachable}
             aria-pressed={selected === 'components'}
-            onClick={() => setView('components')}
+            onClick={() => {
+              setView('components');
+              fileNavigation?.onViewChange(false);
+            }}
           >
             Components
           </Button>
@@ -81,35 +86,65 @@ export function CodeMap({
             size="sm"
             disabled={!analysis?.filesReady}
             aria-pressed={selected === 'files' && Boolean(analysis?.filesReady)}
-            onClick={() => setView('files')}
+            onClick={() => {
+              setView('files');
+              fileNavigation?.onViewChange(true);
+            }}
           >
             Files
           </Button>
         </div>
         {selected === 'components' && components}
         {selected === 'files' && analysis?.filesReady && (
-          <>
-            <label className="sr-only" htmlFor="repository-file-search">
-              Filter by file path
-            </label>
-            <Input
-              id="repository-file-search"
-              type="search"
-              className="repository-file-search"
-              placeholder="Filter by file path"
-              value={search}
-              onChange={(event) => setSearch(event.currentTarget.value)}
-            />
-            <DirectoryContents
-              key={`${analysis.commit}:${search.trim()}`}
-              analysis={analysis}
-              readFiles={readFiles}
-              search={search.trim()}
-            />
-          </>
+          <PinnedFiles
+            analysis={analysis}
+            readFiles={readFiles}
+            search={fileNavigation?.search ?? search}
+            setSearch={fileNavigation?.setSearch ?? setSearch}
+          />
         )}
       </div>
     </nav>
+  );
+}
+
+/** Retains the Files query when the pending workspace becomes an architecture canvas. */
+export interface FileNavigation {
+  readonly search: string;
+  readonly setSearch: (search: string) => void;
+  readonly onViewChange: (files: boolean) => void;
+}
+
+/** Renders authorized, paged Files in either workspace state. */
+export function PinnedFiles({
+  analysis,
+  readFiles,
+  search,
+  setSearch,
+}: FileTreeProps & {
+  readonly search: string;
+  readonly setSearch: (search: string) => void;
+}) {
+  return (
+    <>
+      <label className="sr-only" htmlFor="repository-file-search">
+        Filter by file path
+      </label>
+      <Input
+        id="repository-file-search"
+        type="search"
+        className="repository-file-search"
+        placeholder="Filter by file path"
+        value={search}
+        onChange={(event) => setSearch(event.currentTarget.value)}
+      />
+      <DirectoryContents
+        key={`${analysis.commit}:${search.trim()}`}
+        analysis={analysis}
+        readFiles={readFiles}
+        search={search.trim()}
+      />
+    </>
   );
 }
 

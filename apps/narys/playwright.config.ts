@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const origin = 'http://127.0.0.1:4318';
 const repositoryOrigin = 'http://127.0.0.1:4320';
+const fullRepositoryOrigin = 'http://127.0.0.1:4322';
 
 export default defineConfig({
   testDir: './tests/browser',
@@ -17,6 +18,12 @@ export default defineConfig({
     {
       command: `pnpm exec tsx tests/browser/server.ts ${repositoryOrigin} --repository-onboarding`,
       url: `${repositoryOrigin}/api/auth/ok`,
+      timeout: 60_000,
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
+    },
+    {
+      command: `pnpm exec tsx tests/browser/server.ts ${fullRepositoryOrigin} --repository-onboarding --full-repository`,
+      url: `${fullRepositoryOrigin}/api/auth/ok`,
       timeout: 60_000,
       gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },
     },

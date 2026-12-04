@@ -110,6 +110,12 @@
 :where(.narys[data-look="carbon"], .narys-ui-popover) .narys-ui-button[data-size]:active:where(:not(:disabled, [aria-disabled="true"])) {
   background-color: var(--carbon-control-active);
 }
+:where(.narys[data-look="carbon"], .narys-ui-popover) .narys-ui-button[data-variant="ghost"]:hover:where(:not(:disabled, [aria-disabled="true"])) {
+  color: var(--carbon-link-hover);
+}
+:where(.narys[data-look="carbon"], .narys-ui-popover) .narys-ui-button[data-variant="ghost"]:active:where(:not(:disabled, [aria-disabled="true"])) {
+  color: var(--carbon-primary-active);
+}
 :where(.narys[data-look="carbon"], .narys-ui-popover) .narys-ui-button[data-variant="outline"]:is(:hover, :active):where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--carbon-text-on-color);
 }

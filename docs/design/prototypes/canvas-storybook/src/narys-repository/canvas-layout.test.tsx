@@ -298,7 +298,8 @@ test.each([
     }
 
     async function tap(element: HTMLElement) {
-      await chrome.send("Input.synthesizeTapGesture", { ...touchPoint(element), gestureSourceType: "touch" });
+      await chrome.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [touchPoint(element)] });
+      await chrome.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     }
 
     async function drag(start: { x: number; y: number }) {
@@ -332,8 +333,8 @@ test.each([
     const root = workflow.states.find(state => state.id === rootId)!;
     const children = root.body!.states;
     const nestedGroup = children.find(state => state.id === nestedId)!;
-    await tap(map.getByRole("button", { name: `Expand ${root.title}` }));
-    await tap(map.getByRole("button", { name: `Focus ${root.title} on canvas` }));
+    await userEvent.click(map.getByRole("button", { name: `Expand ${root.title}` }));
+    await userEvent.click(map.getByRole("button", { name: `Focus ${root.title} on canvas` }));
     graph.scrollIntoView({ block: "end" });
     const header = within(card(rootId)).getByRole("button", { name: /^Focus .* on canvas$/ });
     const groupFrame = frame(rootId);

@@ -8,14 +8,15 @@ tool:
 model: null
 harness: apps/narys/tests/integration/workspace-properties.test.ts
 command: >-
-  pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
+  pnpm --filter @narys/app exec vitest run --maxWorkers=1 tests/integration/workspace-properties.test.ts
   tests/integration/merge-publication.test.ts tests/integration/merge-continuity-model.test.ts
   tests/integration/repository-inventory.test.ts tests/integration/migrations.test.ts
   tests/integration/managed-extraction-protocol.test.ts tests/integration/legacy-extraction-upgrade.test.ts
   tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
+  tests/integration/mapping-range-coverage.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 48a28207f6231feb30b4355932bb93cb02e93134
-covered_inputs_digest: 67ae424482bf20dbe4320ee1575bbea04468fe7caeae51ffe6c9345596873246
+last_synchronized: a5dccbd9cb6959f76cfc0ff823fa674f5a3b41ad
+covered_inputs_digest: acb881b7862688306421fa378447ba0e5b8a582ca1f7750144383d64811f2b8b
 status: synchronized
 id: PROP-001
 property: >-
@@ -66,6 +67,10 @@ coverage:
     - ExtractionBundle.postingTargets
     - ExtractionBundle.continueInvestigation
     - OnboardingWorkflowEvidence
+    - ExtractionVerifier.spans
+    - ExtractionBundle.sourceWindow
+    - OntologyEvidenceChecker.binding
+    - SqliteMappingComposition.advance
   protected_state:
     - private source excerpts for starting maps and both comparison sides
     - session and current workspace access
@@ -102,6 +107,8 @@ coverage:
     - docs/approvals/managed-extraction-issue-11-first-party-aaa422be9977.snapshot.patch
     - docs/approvals/managed-extraction-issue-11-first-party-acceptance.md
     - docs/approvals/managed-extraction-issue-12-baseline.md
+    - docs/approvals/managed-extraction-issue-12-ticket-cd3450be4d5d.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-f47e2cea0385.snapshot
     - docs/approvals/managed-extraction-issue-12-conf-026-fc4a25a30617.snapshot
     - docs/approvals/managed-extraction-issue-12-design-93586e0dd485.snapshot
     - docs/approvals/managed-extraction-issue-12-ticket-d7bfdae36f68.snapshot
@@ -167,3 +174,7 @@ bounds:
     Browser requests with two independently cited invocations, a dot segment, and an empty return
     from a helper. Cross-project controls include a rebound method, a no-op initializer, and two
     overlapping compiler configurations. An unpaired call retains a pinned coverage gap.
+  - >-
+    Two scoped projects with a declaration at a nonzero byte offset. The pinned evidence retains
+    its original line, and the staged map contains valid endpoints. Altered range coordinates and
+    out-of-scope evidence each fail a separate witness.

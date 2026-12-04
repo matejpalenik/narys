@@ -20,11 +20,12 @@ tool:
 model: apps/narys/tests/integration/merge-continuity-model.test.ts
 harness: apps/narys/tests/integration/merge-publication.test.ts
 command: >-
-  pnpm --filter @narys/app exec vitest run tests/integration/workspace-properties.test.ts
+  pnpm --filter @narys/app exec vitest run --maxWorkers=1 tests/integration/workspace-properties.test.ts
   tests/integration/merge-publication.test.ts tests/integration/merge-continuity-model.test.ts
   tests/integration/repository-inventory.test.ts tests/integration/migrations.test.ts
   tests/integration/managed-extraction-protocol.test.ts tests/integration/legacy-extraction-upgrade.test.ts
   tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
+  tests/integration/mapping-range-coverage.test.ts
 coverage:
   paths:
     - apps/narys/src/feature/architecture/**
@@ -41,6 +42,8 @@ coverage:
     - SqliteExtractionStore.reconcileComposedCoverage
     - SqliteExtractionStore.workspaceBinding
     - RepositoryExtraction.finishInvestigation
+    - SqliteExtractionStore.composePage
+    - SqliteMappingComposition.advance
   protected_state:
     - last supported map revision
     - analyzed and unresolved integration intervals
@@ -59,6 +62,8 @@ coverage:
     - docs/adr/adr-0019-revision-bound-evidence.md
     - docs/adr/adr-0022-managed-codex-extraction.md
     - docs/approvals/managed-extraction-issue-12-baseline.md
+    - docs/approvals/managed-extraction-issue-12-ticket-cd3450be4d5d.snapshot
+    - docs/approvals/managed-extraction-issue-12-design-f47e2cea0385.snapshot
     - docs/approvals/managed-extraction-issue-12-conf-026-fc4a25a30617.snapshot
     - docs/approvals/managed-extraction-issue-12-design-93586e0dd485.snapshot
     - docs/approvals/managed-extraction-issue-12-ticket-d7bfdae36f68.snapshot
@@ -98,7 +103,11 @@ bounds:
     replay after promotion. The merge model retains three revisions, two intervals and five events.
   - A terminal source-preparation failure permits one initial partial publication after recovery.
   - Reconciliation and staged promotion retain the unpublished workspace fence and the newer-pointer control.
+  - >-
+    A resumed sealed generation retains the newer pointer when a stale initial worker attempts
+    promotion. Recovery with a current fence promotes one graph. The pointer-fence witness
+    shows that removing the guard permits the stale write.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 48a28207f6231feb30b4355932bb93cb02e93134
-covered_inputs_digest: b6585664dd0f5c056dacb1ea17e029c72afdaf659f4d65382a2dd2763e585da1
+last_synchronized: a5dccbd9cb6959f76cfc0ff823fa674f5a3b41ad
+covered_inputs_digest: bc41aa55479da28da3c8c84db04d346fd0371068e9542210309138d867ab7665
 status: synchronized

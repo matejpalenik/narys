@@ -74,7 +74,11 @@ function InspectorExample({ change, documented = true, long = false }: {
   </main>;
 }
 
-const meta = { title: "Narys/Canvas specimen/Inspector", component: InspectorExample } satisfies Meta<typeof InspectorExample>;
+const meta = {
+  title: "Narys/Archive (deprecated)/Canvas specimen/Inspector",
+  id: "narys-canvas-specimen-inspector",
+  component: InspectorExample,
+} satisfies Meta<typeof InspectorExample>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;

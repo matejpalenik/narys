@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { Button } from "./components/ui/button";
-import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
+import { ExpandableWorkflowCanvas } from "./narys-repository/Components/ExpandableWorkflowCanvas";
 import { layoutSystemMap } from "./runtime-boundary-layout";
 import { createZiplineFullInline, loadZiplineSnapshot } from "./zipline-full-inline";
 import { ziplineSnapshot } from "./zipline-runtime-fixture";

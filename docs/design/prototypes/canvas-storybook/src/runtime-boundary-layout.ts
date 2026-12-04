@@ -1,6 +1,6 @@
 import { layoutExpandableFlow, type ExpandableFlow, type ExpandableLayout, type ExpandableState } from "./expandable-flow";
 import type { FlowState, FlowTransition } from "./posthog-purge-review";
-import type { FlowRegion } from "./PostHogPurgeReview";
+import type { FlowRegion } from "./narys-repository/Components/flow-types";
 
 const cardX = 240; // The anchor used by the existing expandable flow layout.
 const cardHeight = 56;
@@ -9,6 +9,26 @@ const regionPadding = 20;
 
 function piece(state: ExpandableState, expanded: ReadonlySet<string>, title: string): ExpandableLayout {
   return layoutExpandableFlow({ states: [{ ...state, column: undefined }], transitions: [], exit: state.id }, expanded, title, 36);
+}
+
+function reserveNestedWidths(state: ExpandableState, layout: ExpandableLayout, title: string): ExpandableLayout {
+  const expanded = new Set<string>();
+  function collectGroups(node: ExpandableState) {
+    if (!node.body) return;
+    expanded.add(node.id);
+    for (const child of node.body.states) collectGroups(child);
+  }
+  collectGroups(state);
+  if (expanded.size === layout.regions.length) return layout;
+
+  const full = piece(state, expanded, title);
+  const widths = new Map(full.regions.map(({ id, x, width }) => [id, { x, width }]));
+  const { x, width } = full.diagram.bounds;
+  return {
+    ...layout,
+    diagram: { ...layout.diagram, bounds: { ...layout.diagram.bounds, x, width } },
+    regions: layout.regions.map(region => ({ ...region, ...widths.get(region.id) })),
+  };
 }
 
 function bottom(layout: ExpandableLayout): number {
@@ -113,14 +133,16 @@ export function layoutRuntimeLanes(flow: ExpandableFlow, expanded: ReadonlySet<s
 }
 
 /** Keeps connections on component cards and expands each column independently. */
-export function layoutSystemMap(flow: ExpandableFlow, expanded: ReadonlySet<string>, title: string): ExpandableLayout {
+export function layoutSystemMap(flow: ExpandableFlow, expanded: ReadonlySet<string>, title: string, stableGroupWidths = false): ExpandableLayout {
   const groups = new Map<number, ExpandableState[]>();
   for (const [index, state] of flow.states.entries()) {
     const column = state.column ?? index;
     groups.set(column, [...(groups.get(column) ?? []), state]);
   }
-  const parts = [...groups.entries()].sort(([a], [b]) => a - b).map(([, states]) =>
-    states.map(state => ({ state, layout: piece(state, expanded, title) })));
+  const parts = [...groups.entries()].sort(([a], [b]) => a - b).map(([, states]) => states.map(state => {
+    const layout = piece(state, expanded, title);
+    return { state, layout: stableGroupWidths && layout.regions.length ? reserveNestedWidths(state, layout, title) : layout };
+  }));
   const columns = arrangeColumns(parts.map(column => column.map(part => part.layout)));
   const locations = new Map<string, Column>();
   const result = compose(title, flow);

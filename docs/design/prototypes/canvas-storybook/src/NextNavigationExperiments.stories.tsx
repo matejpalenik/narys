@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
+import { ExpandableWorkflowCanvas } from "./narys-repository/Components/ExpandableWorkflowCanvas";
 import { WorkflowTreeReview } from "./PostHogWorkflowTree";
 import { nextCanvasArgs } from "./expandable-workflow-fixtures";
 import { nextFocusedReview, nextHybridReview } from "./next-navigation-experiments";

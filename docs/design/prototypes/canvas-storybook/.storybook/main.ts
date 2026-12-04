@@ -2,11 +2,11 @@ import type { StorybookConfig } from "@storybook/react-vite";
 import tailwindcss from "@tailwindcss/vite";
 
 const config: StorybookConfig = {
-  stories: ["../src/*.stories.tsx"],
+  stories: ["../src/*.stories.tsx", "../src/narys-repository/{Components,Primitives}/*.stories.tsx"],
+  addons: ["@storybook/addon-a11y", "@storybook/addon-vitest"],
   framework: "@storybook/react-vite",
   core: {
     disableTelemetry: true,
-    allowedHosts: ["cytoplasm-erratic-cache.ngrok-free.dev"],
   },
   viteFinal: (vite) => ({
     ...vite,

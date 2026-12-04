@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { flaskDelegationPattern, postHogActivityPattern } from "./delegation-patterns";
-import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
+import { ExpandableWorkflowCanvas } from "./narys-repository/Components/ExpandableWorkflowCanvas";
 import { flaskRevisions } from "./flask-reference";
 import { patternCanvas, type PatternFragment } from "./pattern-graph";
 import { postHogMerge } from "./posthog-purge-review";
@@ -9,7 +9,8 @@ import { ziplineSnapshot } from "./zipline-runtime-fixture";
 import "./zipline-workflow-relationships.css";
 
 const meta = {
-  title: "Narys/Architecture canvas/Design patterns",
+  title: "Narys/Archive (deprecated)/Architecture canvas/Design patterns",
+  id: "narys-architecture-canvas-design-patterns",
   component: ExpandableWorkflowCanvas,
   args: { codeMap: true, preserveViewportOnToggle: true, movableNodes: true },
   parameters: { controls: { disable: true } },

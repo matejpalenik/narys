@@ -197,6 +197,13 @@
       "skillPath": "better-auth/twoFactor/SKILL.md",
       "computedHash": "89ca7fde92a69aec2cf7407d29058c5428e17d228e2578c79e0129d128524f38"
     },
+    "ui-sdk": {
+      "source": "vercel-labs/ui",
+      "commit": "0bb3e628d3175bd6a6b41bdadb85ea48f01486dc",
+      "sourceType": "github",
+      "skillPath": "packages/core/skills/ui-sdk/SKILL.md",
+      "computedHash": "1528778f4a86bf0550a44ccb18d69b2ecbbaef0f6ca528e5a23bbd77f2a7c87e"
+    },
     "vercel-composition-patterns": {
       "source": "vercel-labs/agent-skills",
       "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",

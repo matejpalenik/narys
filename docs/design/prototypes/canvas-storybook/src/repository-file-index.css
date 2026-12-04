@@ -1,19 +1,23 @@
 .repository-code-map-modes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
   margin: 8px 8px 0;
+}
+
+.narys[data-look="carbon"] .repository-code-map-modes {
+  grid-auto-columns: minmax(max-content, 1fr);
+}
+
+.narys[data-look="carbon"] .repository-code-map-modes .narys-ui-button {
+  padding-inline: .25rem;
+}
+
+.narys:not([data-look="carbon"]) .repository-code-map-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   border: 1px solid var(--scheme-rule);
   background: var(--canvas);
 }
 
-.repository-code-map-modes button {
-  height: 30px;
-  border-radius: 0;
-  font-size: 12px;
-}
-
-.repository-code-map-modes button[aria-pressed="true"] {
+.narys:not([data-look="carbon"]) .repository-code-map-modes button:is([aria-pressed="true"], [aria-checked="true"]) {
   background: var(--scheme-tint);
   box-shadow: inset 0 -2px var(--scheme-action);
   color: var(--scheme-action);
@@ -31,7 +35,7 @@
 .repository-file-index { padding: 8px; }
 
 .repository-file-controls { display: grid; gap: 7px; margin-bottom: 4px; }
-.repository-file-controls input {
+.narys:not([data-look="carbon"]) .repository-file-controls input {
   height: 33px;
   border-color: var(--scheme-rule);
   border-radius: 2px;
@@ -54,14 +58,14 @@
   border-radius: 2px;
   font-size: 11px;
   white-space: normal;
-  text-align: left;
+  text-align: start;
 }
 
 .repository-files { margin: 0; padding: 0; list-style: none; }
 .repository-files .repository-files {
-  margin-left: 7px;
-  padding-left: 6px;
-  border-left: 1px solid var(--scheme-rule);
+  margin-inline-start: 7px;
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--scheme-rule);
 }
 
 .repository-directory, .repository-file-link {
@@ -77,14 +81,19 @@
   text-decoration: none;
 }
 
-.repository-directory::-webkit-details-marker { display: none; }
+.repository-directory {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
 .repository-directory > svg, .repository-file-link > svg { flex: none; color: var(--scheme-quiet); }
 .repository-directory > span, .repository-file-link > span { min-width: 0; overflow-wrap: anywhere; }
 .repository-file-link { padding-left: 12px; }
 .search-results .repository-file-link { align-items: flex-start; padding-left: 3px; font-family: var(--mono); font-size: 11px; }
 .repository-directory:hover, .repository-file-link:hover { background: var(--scheme-tint); color: var(--scheme-action); }
 .repository-directory:focus-visible, .repository-file-link:focus-visible { outline: 1px solid var(--scheme-action); }
-.repository-files details[open] > summary > svg:first-child { transform: rotate(90deg); }
+.repository-directory[data-open] > svg:first-child { transform: rotate(90deg); }
 .repository-more { width: 100%; margin-top: 8px; }
 
 .repository-file-location {
@@ -98,7 +107,7 @@
   min-width: 0;
   height: auto;
   border-radius: 0;
-  text-align: left;
+  text-align: start;
   white-space: normal;
 }
 
@@ -110,7 +119,7 @@
 }
 
 .code-source-search { margin: 5px 8px 4px; }
-.code-source-search input {
+.narys:not([data-look="carbon"]) .code-source-search input {
   height: 33px;
   border-color: var(--scheme-rule);
   border-radius: 2px;
@@ -135,7 +144,7 @@
   gap: 3px;
   padding: 5px 8px;
   border-radius: 0;
-  text-align: left;
+  text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
   font-size: 12px;
@@ -169,7 +178,12 @@
   height: auto;
   min-height: 30px;
   max-width: 100%;
-  text-align: left;
+  text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.search-results > li {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 30px;
 }

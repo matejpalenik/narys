@@ -1,6 +1,6 @@
 import { layoutExpandableFlow, type ExpandableFlow, type ExpandableLayout, type ExpandableState } from "./expandable-flow";
 import type { FlowState, FlowTransition } from "./posthog-purge-review";
-import type { FlowRegion } from "./PostHogPurgeReview";
+import type { FlowRegion } from "./narys-repository/Components/flow-types";
 import type { InlineSourceNavigation } from "./source-navigation";
 import { ziplineSemanticBoard } from "./zipline-semantic-map";
 import { ziplineMigrationCards, ziplineSchemaEffects, ziplineTablesCard } from "./zipline-schema-graph";

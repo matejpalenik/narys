@@ -4,8 +4,8 @@ import { WorkspaceProjectBar } from "../../../../../apps/narys/src/feature/archi
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../../../../../apps/narys/src/ui/primitives/card";
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
-import { ExpandableCodeMap } from "./ExpandableCodeMap";
-import type { RepositoryIndex } from "./RepositoryFileIndex";
+import { ExpandableCodeMap } from "./narys-repository/Components/ExpandableCodeMap";
+import type { RepositoryIndex } from "./narys-repository/Components/RepositoryFileIndex";
 import "./repository-onboarding-preview.css";
 
 type OnboardingPhase = "confirm" | "indexing" | "files";

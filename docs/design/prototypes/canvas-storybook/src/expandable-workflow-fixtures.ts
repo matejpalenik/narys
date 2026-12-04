@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import type { ExpandableFlow, ExpandableState } from "./expandable-flow";
-import type { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
+import type { ExpandableWorkflowCanvas } from "./narys-repository/Components/ExpandableWorkflowCanvas";
 import { flaskDirectReview } from "./flask-direct-drill-down";
 import { nextDirectReview } from "./next-direct-drill-down";
 import { nextExpandableFlow } from "./next-expandable-flow";

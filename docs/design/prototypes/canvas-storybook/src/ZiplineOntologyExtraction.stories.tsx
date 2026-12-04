@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Badge } from "./components/ui/badge";
 import { Button } from "./components/ui/button";
-import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
+import { ExpandableWorkflowCanvas } from "./narys-repository/Components/ExpandableWorkflowCanvas";
 import { extraction, projectLoginExtraction, type ExtractionMode } from "./zipline-login-extraction-canvas";
 import { ziplineSnapshot } from "./zipline-runtime-fixture";
 import "./zipline-workflow-relationships.css";
@@ -66,7 +66,9 @@ function ZiplineOntologyExtraction() {
 }
 
 const meta = {
-  title: "Narys/Architecture canvas/Ontology-guided extraction/Zipline", component: ZiplineOntologyExtraction,
+  title: "Narys/Archive (deprecated)/Architecture canvas/Ontology-guided extraction/Zipline",
+  id: "narys-architecture-canvas-ontology-guided-extraction-zipline",
+  component: ZiplineOntologyExtraction,
   parameters: { layout: "fullscreen", controls: { disable: true } },
 } satisfies Meta<typeof ZiplineOntologyExtraction>;
 

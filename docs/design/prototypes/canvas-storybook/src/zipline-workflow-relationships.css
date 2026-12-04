@@ -4,47 +4,55 @@
 
 .posthog-flow-reference-card {
   display: grid;
-  grid-template-columns: 43px minmax(0, 1fr);
-  align-items: stretch;
+  grid-template: minmax(0, 1fr) / 43px minmax(0, 1fr);
   width: 100%;
   height: 100%;
   border: 1px solid var(--scheme-rule);
   background: var(--scheme-paper);
 }
-
-.posthog-flow-reference-card > div {
-  display: grid;
-  grid-template-rows: 22px 1fr;
-  min-width: 0;
-  padding: 2px 5px 2px 7px;
-}
-
 .posthog-flow-state:is([data-movable], [data-canvas-focus]) .posthog-flow-reference-card {
-  grid-template-columns: minmax(0, 1fr) var(--flow-icon-column, 34px);
-  padding-inline-start: var(--flow-grip-space, 0px);
+  grid-template-columns: var(--flow-grip-space, 0px) minmax(0, 1fr) var(--flow-icon-column, 34px);
 }
-.posthog-flow-inline-label { align-self: center; padding-inline: 3px; cursor: default; }
-
-.posthog-flow-reference-card > div > button {
-  justify-content: flex-start;
-  height: 100%;
-  width: 100%;
+.posthog-flow-reference-card > .posthog-flow-icon {
+  grid-area: 1 / 1;
+}
+.posthog-flow-reference-body {
+  display: grid;
+  grid-area: 1 / 2;
+  grid-template-rows: 22px minmax(0, 1fr);
   min-width: 0;
-  padding: 0 3px;
-  border-radius: 2px;
+  min-height: 0;
+  padding: 2px 4px;
+}
+.posthog-flow-reference-body > button {
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  color: var(--scheme-ink);
   text-align: start;
 }
-
-.posthog-flow-reference-card .posthog-flow-inline-reference {
+.posthog-flow-reference-card :is(.posthog-flow-focus, .posthog-flow-inline-evidence) { color: var(--scheme-ink); }
+.posthog-flow-reference-body > button:hover { background: var(--scheme-tint); }
+.posthog-flow-reference-body .posthog-flow-inline-reference {
   gap: 4px;
   color: var(--scheme-action);
   font-size: 11px;
-  font-weight: 500;
+  line-height: 1.2;
 }
-
-.posthog-flow-inline-reference > span { overflow: hidden; text-overflow: ellipsis; }
-.posthog-flow-reference-card .posthog-flow-inline-evidence { white-space: normal; }
-.posthog-flow-reference-card > div > button:hover { background: var(--scheme-tint); }
+.posthog-flow-inline-reference > span,
+.posthog-flow-inline-title {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.posthog-flow-reference-body > .posthog-flow-inline-title { align-self: center; padding-inline: 4px; }
 .posthog-flow-reference-card[data-inspected] { outline: 2px solid var(--scheme-action); outline-offset: 2px; }
 
 .relationship-overview-stage { position: relative; }

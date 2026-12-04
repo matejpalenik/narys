@@ -1,5 +1,5 @@
 import type { ExpandableFlow, ExpandableState } from "./expandable-flow";
-import type { RepositoryIndex } from "./RepositoryFileIndex";
+import type { RepositoryIndex } from "./narys-repository/Components/RepositoryFileIndex";
 import { ziplineRepositoryIndex, ziplineRepositoryMap } from "./zipline-repository-map";
 import { ziplinePin } from "./zipline-runtime-fixture";
 

@@ -5,7 +5,8 @@ import { WorkspaceProjectBar } from "../../../../../apps/narys/src/feature/archi
 import { Button } from "./components/ui/button";
 import { layoutExpandableFlow, type ExpandableFlow } from "./expandable-flow";
 import { Inspector } from "./Inspector";
-import { AlgorithmGraph, type FlowChildPreview } from "./PostHogPurgeReview";
+import { AlgorithmGraph } from "./narys-repository/Components/AlgorithmGraph";
+import type { FlowChildPreview } from "./narys-repository/Components/flow-types";
 import type { RevisionSide } from "./RevisionSwitch";
 import { WalkthroughNavigation } from "./WalkthroughNavigation";
 import { postHogMerge, type FlowState, type PostHogFlowDiagram } from "./posthog-purge-review";

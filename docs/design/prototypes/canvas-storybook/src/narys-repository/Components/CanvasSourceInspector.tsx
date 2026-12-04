@@ -1,0 +1,46 @@
+import { useRepositoryIntl } from "../repository-intl";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "../Primitives/Tabs";
+import { X } from "lucide-react";
+import type { ReactNode } from "react";
+import { EvidencePanel } from "../../../../../../../apps/narys/src/feature/architecture/ui/evidence-panel";
+import type { FlowState } from "../../posthog-purge-review";
+import { Button } from "../Primitives/Button";
+import { CanvasRelatedSources, type CanvasSourceLink } from "./CanvasRelatedSources";
+import { CanvasSourceEvidence } from "./CanvasSourceEvidence";
+
+export interface CanvasInspectorProps {
+  readonly evidence: FlowState;
+  readonly links: readonly CanvasSourceLink[];
+  readonly onNavigate: (id: string) => void;
+  readonly onDismiss: () => void;
+}
+
+export function CanvasSourceInspector({ evidence, links, revision, dependencies, onNavigate, onDismiss }: CanvasInspectorProps & {
+  readonly revision?: string;
+  readonly dependencies?: ReactNode;
+}) {
+  const { t } = useRepositoryIntl();
+  const relatedSources = <CanvasRelatedSources links={links} onNavigate={onNavigate} />;
+  const source = <CanvasSourceEvidence key={`${revision}-${evidence.id}`} revision={revision}
+    evidence={{ kind: "available", excerpts: evidence.sources, expanded: true }} />;
+
+  return <EvidencePanel title={evidence.title} titleRef={element => {
+    if (element) element.dataset.workflowInspector = "";
+  }} leading={<>
+    <span className="inspector-category">{t(revision ? "sourcePinned" : "sourceIllustrative")}</span>
+    <Button variant="outline" size="icon-sm" className="dismiss" type="button" aria-label={t("sourceClose")} onClick={onDismiss}>
+      <X size={17} aria-hidden="true" />
+    </Button>
+  </>}>
+    <div className="detail-section"><p>{evidence.detail}</p></div>
+    {dependencies ? <Tabs key={evidence.id} defaultValue="dependencies" activation="automatic"
+      className="repository-inspection-tabs">
+      <TabsList aria-label={t("sourceDetails")}>
+        <TabsTab value="dependencies">{t("sourceDependencies")}</TabsTab>
+        <TabsTab value="source">{t("sourceTab")}</TabsTab>
+      </TabsList>
+      <TabsPanel value="dependencies">{dependencies}{relatedSources}</TabsPanel>
+      <TabsPanel value="source">{source}</TabsPanel>
+    </Tabs> : <>{relatedSources}{source}</>}
+  </EvidencePanel>;
+}

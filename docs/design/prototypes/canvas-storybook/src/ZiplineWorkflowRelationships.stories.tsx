@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ExpandableWorkflowCanvas } from "./ExpandableWorkflowCanvas";
+import { ExpandableWorkflowCanvas } from "./narys-repository/Components/ExpandableWorkflowCanvas";
 import { layoutSystemMap } from "./runtime-boundary-layout";
 import type { WorkflowRelationships } from "./workflow-relationships";
 import { ZiplineRelationshipOverview } from "./ZiplineRelationshipOverview";

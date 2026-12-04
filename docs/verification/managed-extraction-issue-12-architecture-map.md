@@ -201,3 +201,75 @@ The CONF-026 config-only child, hosted proposals, live coverage reconciliation, 
 GitHub App revocation are outstanding. The application still verifies evidence inside each
 authorized assignment. The local four-workflow checks did not require a wider source grant or a
 different evidence rule.
+
+## Opt-in single-session onboarding
+
+The [approved experiment](../approvals/managed-extraction-issue-12-single-session-121aaea3180d.snapshot)
+started from `56c24d1fa0f256e3e12cb16d2977544f2a4b5584`. The local app and test files, the
+environment example, `turbo.json`, and `SPEC.md` have a path-sorted SHA-256 manifest digest of
+`b051cf437b78b6b96a564a0adaabb0705a42c9489b7f064cfe613582a7599c05`.
+
+- The snapshot test staged more than 72 paths and 400 KB. It included eligible files outside
+  the compiler index, kept other projects and ignored paths out of the hosted assignment,
+  and retained ignored tracked paths in the inventory.
+- The worker recorder reused the project session across selection, extraction, and a
+  continuation. After simulated environment loss, it reused the checked ontology selection
+  in a replacement session and exposed one sealed graph. The adapter recovered the exact
+  submitted turn from a session with multiple turns.
+- Migration retained unfinished runs in batched mode. The default local database was left in place.
+  All 202 tests passed with the pinned SCIP cases enabled. Lint, typecheck, dependency boundaries,
+  formatting, the isolated Webpack build, and all three Chromium cases passed.
+
+| Property | Mutation in a disposable copy | Detected failure |
+| --- | --- | --- |
+| PROP-001 | Bypass source authorization before staging continuation input. | The adapter accepted an upload the test expected it to deny. |
+| PROP-002 | Omit pending paths from the saved continuation. | The worker recorder could no longer find the continuation after restart. |
+| PROP-003 | Remove the empty current map pointer check. | Initial publication advanced an existing pointer that the test expected it to reject. |
+
+This evidence is bound to the local changes. Independent review, immutable property manifest
+synchronization, and real hosted acceptance remain pending. The operator runs hosted onboarding.
+
+## Single-session extraction, evidence and canvas repair
+
+The supervised local repair applies the [approved ticket `14f13f3141cf`](../approvals/managed-extraction-issue-12-ticket-14f13f3141cf.snapshot)
+and [design `33c448628fe9`](../approvals/managed-extraction-issue-12-design-33c448628fe9.snapshot).
+The checked source commit is `d81d5aa9cc8cd2be3004487d7072149283ddf697`, with tree
+`c758279e64b9f23db88040195a53b894ebf89831`. The local recorder and browser harness use disposable
+SQLite databases. Hosted CONF-026 acceptance and the owner-run revocation check remain open.
+
+| Acceptance | Local evidence |
+| --- | --- |
+| AC-10 · Saved replay | The four untouched artifacts from `47f1415b-969e-4b30-9282-0163e6572b34` at source `0c4ec008b730e607aa58bcb43212d422bc569111` reproduced the stored verified artifact digest at each ordinal. Every result retained nine relationships. The outstanding path counts were 132, 123, 120 and 120. A separate diagnostic copy reattached already checked endpoint roles and independently admitted Inventories, Publishes and Connects to. The copied database reported Partial coverage. Its semantic ledger spans 159 distinct paths, including the final 120-path unexamined group. |
+| AC-10 · Scoped recorder | The single-session recorder uses the full pinned project snapshot, including source outside TypeScript compiler membership. Storybook is absent from hosted work. A continuation binds the assigned seed IDs and checked reference pages. The pinned control intentionally omits the same three endpoint roles before a focused correction. It verifies one correction, evidence admission, a terminal gap for work that still made no progress, and one sealed graph. The recorder admits the event, receipt, trigger, eligibility and scan relationships. Swapping the initial-analysis and scan evidence leaves both claims unadmitted and preserves the browser handoff. |
+| AC-10 · Recovery | Recorder cases retain accepted selection and prior work across replacement environments and confirm one upload per file per generation. Tests cover a lost acknowledgment with matching file metadata after an exclusive pre-turn intent. Missing metadata, a size mismatch or a used environment leaves an explicit staging outcome. The 66-project recovery preserves the 64-running limit and one initial publication. |
+| AC-11 · Local interaction | Storybook and the normal signed-in Chromium app load the same checked graph fixture and source pin. Compared 1440 × 900 and 390 × 844. The shared canvas shows six card types, synchronized Code map expansion, focus and dimming, pinned component search and both relationship excerpts. Expansion preserves the viewport. The production shell includes its Sign out control and authenticated navigation. The source inspector remains a scrollable panel at narrow widths. |
+
+The default local database and the saved provider artifacts were used as read inputs. The copied
+database separates the historical run from the new recorder runs. The local comparison establishes
+the fixture interactions and pin behavior. Live acceptance uses the approved config-only
+CONF-026 source and the actual managed result.
+
+The detached source checkout ran the ten registered property files with Node 26.10.0, Vitest
+5.1.2 and the isolated SCIP toolchain. All 107 tests passed, including three pinned onboarding
+recorder cases. The remaining integration files and unit tests passed 96 cases in the same
+checkout. An earlier concurrent integration run exceeded the test timeout. The serial exact
+source runs completed without skips. The normal Turbopack build encountered a local port
+restriction. The Webpack production build of the exact source succeeded and all three Chromium
+cases passed against it. Storybook type checking, its production story build, and the rendered
+expandable fixture passed. The canvas layout and pinned inspection matched the exercised
+interactions. The app shell includes signed-in controls, and the screenshots retain modest
+differences in inspector text spacing between the two environments.
+
+### Failing property witnesses
+
+Apply each single change to a disposable copy of `d81d5aa9cc8cd2be3004487d7072149283ddf697`.
+Run the named integration case with the registered Vitest harness. Each mutation exited 1.
+
+| Property | Deliberate mutation | Observed detector |
+| --- | --- | --- |
+| PROP-001 | In `ExtractionBundle.readWorkContext`, remove the comparison of the checked context's proof profile with the attempt's profile. | The same-session continuation case submits a foreign profile. Removing the guard violates the required rejection, so the recorder cannot reach the expected successful recovery. |
+| PROP-002 | Omit `continuedInvestigations` from the outcome returned after a checked managed result. | The same-session continuation case finds that the outstanding source did not receive its expected investigation receipt. |
+| PROP-003 | In `SqliteExtractionStore.workspaceBinding`, remove the empty current revision predicate. | The pinned Files and publication case detects that an initial worker can replace an existing map pointer. |
+
+See the [formal property commands](../../.agents/skills/verify-workspace-properties/SKILL.md) and
+the linked ticket for the remaining live and review gates.

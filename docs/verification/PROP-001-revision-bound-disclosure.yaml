@@ -15,8 +15,8 @@ command: >-
   tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
   tests/integration/mapping-range-coverage.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: a5dccbd9cb6959f76cfc0ff823fa674f5a3b41ad
-covered_inputs_digest: acb881b7862688306421fa378447ba0e5b8a582ca1f7750144383d64811f2b8b
+last_synchronized: d81d5aa9cc8cd2be3004487d7072149283ddf697
+covered_inputs_digest: 4e56ea7cc5e0841dcf5e0aaaef642e84f42a183134dd311b276369e2a17984e3
 status: synchronized
 id: PROP-001
 property: >-
@@ -71,6 +71,9 @@ coverage:
     - ExtractionBundle.sourceWindow
     - OntologyEvidenceChecker.binding
     - SqliteMappingComposition.advance
+    - SqliteWorkspaceReadAdapter.searchComponents
+    - ExtractionBundle.readWorkContext
+    - SqliteExtractionStore.singleSessionWork
   protected_state:
     - private source excerpts for starting maps and both comparison sides
     - session and current workspace access
@@ -133,6 +136,8 @@ coverage:
     - docs/verification/managed-extraction-issue-12-configured-onboarding.md
     - pnpm-lock.yaml
     - turbo.json
+    - docs/approvals/managed-extraction-issue-12-design-33c448628fe9.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-14f13f3141cf.snapshot
 assumptions:
   - Uses a fresh database with the repository migrations.
   - >-
@@ -178,3 +183,7 @@ bounds:
     Two scoped projects with a declaration at a nonzero byte offset. The pinned evidence retains
     its original line, and the staged map contains valid endpoints. Altered range coordinates and
     out-of-scope evidence each fail a separate witness.
+  - >-
+    One authorized Code map search from a sealed generation, with anonymous, wrong pin and foreign
+    publication controls. A different proof profile cannot disclose the checked work context or its
+    accepted claim pages. A swapped queue or scan receipt cannot establish the other handoff.

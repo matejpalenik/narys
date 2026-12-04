@@ -15,8 +15,8 @@ command: >-
   tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
   tests/integration/mapping-range-coverage.test.ts
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: a5dccbd9cb6959f76cfc0ff823fa674f5a3b41ad
-covered_inputs_digest: acb881b7862688306421fa378447ba0e5b8a582ca1f7750144383d64811f2b8b
+last_synchronized: d81d5aa9cc8cd2be3004487d7072149283ddf697
+covered_inputs_digest: 4e56ea7cc5e0841dcf5e0aaaef642e84f42a183134dd311b276369e2a17984e3
 status: synchronized
 id: PROP-002
 property: >-
@@ -73,6 +73,8 @@ coverage:
     - RepositoryExtraction.turnLimited
     - SqliteExtractionStore.saveDiscovery
     - SqliteMappingComposition.advance
+    - SqliteExtractionStore.saveDispatchCheckpoint
+    - ExtractionAdmission.check
   protected_state:
     - starting map and retained evidence
     - retained comparison and its before and after evidence
@@ -139,6 +141,8 @@ coverage:
     - docs/verification/managed-extraction-issue-12-configured-onboarding.md
     - pnpm-lock.yaml
     - turbo.json
+    - docs/approvals/managed-extraction-issue-12-design-33c448628fe9.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-14f13f3141cf.snapshot
 assumptions:
   - Uses actual SQLite transactions and constraints with a temporary fault trigger.
   - >-
@@ -185,3 +189,7 @@ bounds:
     The indexed 66-project recovery retains three exact range or phase counterexamples. A failed
     graph page rolls back its writes and cursor. A pending region blocks seal promotion. All 66
     admitted fragments load once and 69 claims are published.
+  - >-
+    A single-session continuation preserves source, accepted claim pages and receipts across restart.
+    An interrupted source upload is reconciled against its recorded intent. One corrective turn followed
+    by a terminal gap preserves one sealed result. Losing the continuation is detected.

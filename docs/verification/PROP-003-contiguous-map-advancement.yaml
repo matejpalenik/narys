@@ -85,6 +85,8 @@ coverage:
     - docs/verification/PROP-003-contiguous-map-advancement.md
     - docs/verification/managed-extraction-issue-12-configured-onboarding.md
     - pnpm-lock.yaml
+    - docs/approvals/managed-extraction-issue-12-design-33c448628fe9.snapshot
+    - docs/approvals/managed-extraction-issue-12-ticket-14f13f3141cf.snapshot
 assumptions:
   - The model enumerates completed transitions. Its fault events leave committed state unchanged.
   - The SQLite harness separately checks selected application and persistence transitions.
@@ -107,7 +109,10 @@ bounds:
     A resumed sealed generation retains the newer pointer when a stale initial worker attempts
     promotion. Recovery with a current fence promotes one graph. The pointer-fence witness
     shows that removing the guard permits the stale write.
+  - >-
+    Same-session recovery and one sealed publication retain the existing stale lease and newer pointer
+    controls. An earlier managed result cannot replace the map pointer.
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: a5dccbd9cb6959f76cfc0ff823fa674f5a3b41ad
-covered_inputs_digest: bc41aa55479da28da3c8c84db04d346fd0371068e9542210309138d867ab7665
+last_synchronized: d81d5aa9cc8cd2be3004487d7072149283ddf697
+covered_inputs_digest: 07fe0a2392ca98ca1cb78672b3c1001dcb9114da4b2fb2e6a7e0a5c0b84593ea
 status: synchronized

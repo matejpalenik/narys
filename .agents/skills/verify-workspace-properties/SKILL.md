@@ -10,7 +10,7 @@ Read the scoped [disclosure](../../../docs/verification/PROP-001-revision-bound-
 Run the property harnesses from the repository root.
 
 ```bash
-pnpm --filter @narys/app exec vitest run \
+pnpm --filter @narys/app exec vitest run --maxWorkers=1 \
   tests/integration/workspace-properties.test.ts \
   tests/integration/merge-publication.test.ts \
   tests/integration/merge-continuity-model.test.ts \
@@ -19,10 +19,11 @@ pnpm --filter @narys/app exec vitest run \
   tests/integration/managed-extraction-protocol.test.ts \
   tests/integration/legacy-extraction-upgrade.test.ts \
   tests/integration/onboarding-source-evidence.test.ts \
-  tests/integration/pinned-onboarding-handoffs.test.ts
+  tests/integration/pinned-onboarding-handoffs.test.ts \
+  tests/integration/mapping-range-coverage.test.ts
 ```
 
-Expect all applicable cases to pass. The SQLite harnesses use temporary migrated databases. They check exact evidence contexts and current access for Files, coverage member paths and graph queries. The recorder checks recovery of uploads and accepted turns, atomic investigation and coverage checkpoints, sealed graph pages, atomic promotion and replay. The upgrade harness checks that an unfinished legacy checkpoint is held at the accepted revision. The continuity model checks bounded merge event sequences. The SQLite harness also rejects an initial map write when an existing revision owns the pointer.
+Expect all applicable cases to pass. The SQLite harnesses use temporary migrated databases. They check exact evidence contexts and current access for Files, coverage member paths and graph queries. The recorders check recovery of uploads and accepted turns, atomic investigation and coverage checkpoints, sealed graph pages, atomic promotion and replay. The single-session cases cover wrong proof profiles, missing endpoint roles, one corrective turn, and distinct queue and scan evidence. The browser fixture checks publication-bound Component search. The upgrade harness checks that an unfinished legacy checkpoint is held at the accepted revision. The continuity model checks bounded merge event sequences. The SQLite harness also rejects an initial map write when an existing revision owns the pointer.
 
 For the opt-in cases, set `NARYS_TEST_ONBOARDING_CHECKOUT` to a local checkout at the pinned Narys revision recorded in the evidence. Set `NARYS_TEST_SCIP_NODE` and `NARYS_TEST_SCIP_TOOL_DIRECTORY` to the approved isolated TypeScript SCIP toolchain. Verify the source checkout SHA and record every skipped case. For HTTP and browser changes also run `pnpm test:browser`.
 

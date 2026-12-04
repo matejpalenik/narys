@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import { createHash } from 'node:crypto';
+import { posix } from 'node:path';
 import {
   extractionOutputPath,
   extractionRequestPath,
@@ -153,6 +154,13 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
         uploadedPaths: [...uploaded],
         ...(sourceIntents.size > 0 && { sourceIntents: [...sourceIntents.values()] }),
       });
+    const rememberUploaded = (paths: readonly string[]) => {
+      for (const path of paths) {
+        uploaded.add(path);
+        sourceIntents.delete(path);
+      }
+      remember();
+    };
     const identify = ([path, bytes]: readonly [string, Uint8Array]): SourceUploadIntent => ({
       path,
       sha256: createHash('sha256').update(bytes).digest('hex') as SourceUploadIntent['sha256'],
@@ -167,10 +175,11 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
       }
     };
     if (sourceIntents.size > 0) {
-      if (!attempt.projectSessionKey)
+      if (!attempt.projectSessionKey || !rememberStaging)
         throw new ManagedAttemptFailed('source-stage-unconfirmed', false);
       await this.artifacts.authorizeSource(attempt, signal);
       await requireUnusedSession();
+      const missing = new Map<string, Uint8Array>();
       for (const [path, intent] of sourceIntents) {
         const bytes = bundle.get(path);
         if (
@@ -180,25 +189,40 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
           intent.sha256 !== identify([path, bytes]).sha256
         )
           throw new ManagedAttemptFailed('source-stage-unconfirmed', false);
+        missing.set(path, bytes);
       }
-      const fileList = this.client.beta.agents.environments.files.list(
-        environmentId,
-        { path: '/workspace/inputs/source', limit: 100 },
-        { signal },
-      );
-      for await (const file of fileList) {
-        const intent = sourceIntents.get(file.path);
-        if (!intent) continue;
-        if (file.environment_id !== environmentId || file.size_bytes !== intent.byteLength)
-          throw new ManagedAttemptFailed('source-stage-unconfirmed', false);
-        uploaded.add(file.path);
-        sourceIntents.delete(file.path);
-        if (sourceIntents.size === 0) break;
+      const directories = new Set([...missing.keys()].map((path) => posix.dirname(path)));
+      for (const path of directories) {
+        const files = this.client.beta.agents.environments.files.list(
+          environmentId,
+          { path, limit: 100 },
+          { signal },
+        );
+        for await (const file of files) {
+          const intent = sourceIntents.get(file.path);
+          if (!intent) continue;
+          if (file.environment_id !== environmentId || file.size_bytes !== intent.byteLength)
+            throw new ManagedAttemptFailed('source-stage-unconfirmed', false);
+          uploaded.add(file.path);
+          sourceIntents.delete(file.path);
+          missing.delete(file.path);
+        }
       }
-      // The listing cannot establish that an interrupted request will not land later.
       remember();
-      if (sourceIntents.size > 0) throw new ManagedAttemptFailed('source-stage-unconfirmed', false);
-      // Let the recovered acknowledgments cross the durable boundary before submitting.
+      if (missing.size === 0 || performance.now() - started >= stagingBudgetMs) return undefined;
+      if ([...sourceIntents.values()].some((intent) => intent.replayStarted))
+        throw new ManagedAttemptFailed('source-stage-unconfirmed', false);
+      await this.artifacts.authorizeSource(attempt, signal);
+      await requireUnusedSession();
+      if (performance.now() - started >= stagingBudgetMs) return undefined;
+      // Same-path replacement is safe even if the original write lands late because
+      // both writes have the same sealed bytes. Persist the replay before sending.
+      for (const [path, intent] of sourceIntents)
+        sourceIntents.set(path, { ...intent, replayStarted: true });
+      signal.throwIfAborted();
+      remember();
+      await this.stageBatch(environmentId, [...missing], signal, rememberUploaded);
+      // Submit only after the acknowledgments have crossed the durable boundary.
       return undefined;
     }
     const stagedBeforeCall = [...bundle.keys()].every((path) => uploaded.has(path));
@@ -228,15 +252,7 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
           if (sourceIntents.size > 0) remember();
         }
         remaining--;
-        if (
-          !(await this.stageBatch(environmentId, batch, signal, (paths) => {
-            for (const path of paths) {
-              uploaded.add(path);
-              sourceIntents.delete(path);
-            }
-            remember();
-          }))
-        )
+        if (!(await this.stageBatch(environmentId, batch, signal, rememberUploaded)))
           return undefined;
       }
     }
@@ -313,7 +329,11 @@ export class ManagedCodexAdapter implements ManagedExtractionPort {
           { type: 'inline', path, data: Buffer.from(bytes).toString('base64') },
           { signal },
         );
-        if (staged.path !== path || staged.size_bytes !== bytes.length)
+        if (
+          staged.environment_id !== environmentId ||
+          staged.path !== path ||
+          staged.size_bytes !== bytes.length
+        )
           throw new Error('Managed file staging did not match the request.');
         return path;
       }),

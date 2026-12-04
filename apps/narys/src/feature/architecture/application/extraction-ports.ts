@@ -237,6 +237,8 @@ export interface SourceUploadIntent {
   readonly path: string;
   readonly sha256: ArtifactDigest;
   readonly byteLength: number;
+  /** Reserves the bounded replay before sending it to the same environment. */
+  readonly replayStarted?: true;
 }
 
 /** Retains the exact externally visible actions begun under a fenced SQLite lease. */

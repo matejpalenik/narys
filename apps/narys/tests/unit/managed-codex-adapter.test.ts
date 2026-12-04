@@ -18,14 +18,26 @@ const attempt = {
 } as TaskAttempt;
 const signal = new AbortController().signal;
 
-it.each(['confirmed', 'uncertain', 'wrong-size', 'used-environment'] as const)(
+it.each([
+  'confirmed',
+  'missing',
+  'wrong-size',
+  'wrong-environment',
+  'used-environment',
+  'changed-source',
+  'access-revoked',
+  'lease-lost',
+  'replay-failed',
+  'late-receipt',
+] as const)(
   'reconciles an interrupted source upload with %s staging evidence',
   async (scenario) => {
     const path = '/workspace/inputs/source/src/index.ts';
+    const stagedPath = '/workspace/inputs/source/src/already-staged.ts';
     const bytes = Buffer.from('export const index = 1;');
     let staging: ManagedStagingCheckpoint = {
       environmentId: 'environment-a',
-      uploadedPaths: [],
+      uploadedPaths: [stagedPath],
       sourceIntents: [
         {
           path,
@@ -33,6 +45,7 @@ it.each(['confirmed', 'uncertain', 'wrong-size', 'used-environment'] as const)(
             ManagedStagingCheckpoint['sourceIntents']
           >[number]['sha256'],
           byteLength: bytes.length,
+          ...(scenario === 'late-receipt' && { replayStarted: true }),
         },
       ],
     };
@@ -40,11 +53,26 @@ it.each(['confirmed', 'uncertain', 'wrong-size', 'used-environment'] as const)(
     const sdk = new OpenAI({
       apiKey: 'fixture',
       maxRetries: 0,
-      fetch: (target, options) => {
+      fetch: async (target, options) => {
         const request = new Request(target, options);
         const url = new URL(request.url);
-        if (request.method !== 'GET')
-          throw new Error('An interrupted source write must not be sent again.');
+        if (
+          request.method === 'POST' &&
+          url.pathname.endsWith('/environments/environment-a/files')
+        ) {
+          expect(['missing', 'replay-failed']).toContain(scenario);
+          expect(staging.sourceIntents).toMatchObject([{ path, replayStarted: true }]);
+          expect(await request.json()).toEqual({
+            type: 'inline',
+            path,
+            data: bytes.toString('base64'),
+          });
+          visited.push('upload');
+          if (scenario === 'replay-failed')
+            return Response.json({ error: { code: 'server_error' } }, { status: 503 });
+          return Response.json({ environment_id: 'environment-a', path, size_bytes: bytes.length });
+        }
+        if (request.method !== 'GET') throw new Error('Unexpected turn submission.');
         if (url.pathname.endsWith('/sessions/session-a'))
           return Promise.resolve(
             Response.json({
@@ -66,19 +94,22 @@ it.each(['confirmed', 'uncertain', 'wrong-size', 'used-environment'] as const)(
             }),
           );
         if (url.pathname.endsWith('/files')) {
+          expect(url.searchParams.get('path')).toBe('/workspace/inputs/source/src');
           visited.push('list');
           return Promise.resolve(
             Response.json({
-              data:
-                scenario === 'uncertain'
-                  ? []
-                  : [
-                      {
-                        environment_id: 'environment-a',
-                        path,
-                        size_bytes: bytes.length + Number(scenario === 'wrong-size'),
-                      },
-                    ],
+              data: ['confirmed', 'late-receipt', 'wrong-size', 'wrong-environment'].includes(
+                scenario,
+              )
+                ? [
+                    {
+                      environment_id:
+                        scenario === 'wrong-environment' ? 'environment-b' : 'environment-a',
+                      path,
+                      size_bytes: bytes.length + Number(scenario === 'wrong-size'),
+                    },
+                  ]
+                : [],
               has_more: false,
             }),
           );
@@ -91,32 +122,70 @@ it.each(['confirmed', 'uncertain', 'wrong-size', 'used-environment'] as const)(
       { model: 'gpt-6-luna', spendLimitCents: 25 },
       {
         authorizeSource: () => {
+          if (scenario === 'access-revoked' && visited.includes('list'))
+            return Promise.reject(new ManagedAttemptFailed('source-access-denied', false));
           visited.push('authorize');
           return Promise.resolve();
         },
-        bundle: () => Promise.resolve(new Map([[path, bytes]])),
+        bundle: () =>
+          Promise.resolve(
+            new Map([
+              [stagedPath, Buffer.from('export const staged = 1;')],
+              [
+                path,
+                scenario === 'changed-source' ? Buffer.from('export const index = 2;') : bytes,
+              ],
+            ]),
+          ),
         write: () => Promise.reject(new Error('No result is expected yet.')),
       },
     );
-    const advance = adapter.start({
-      attempt: { ...attempt, projectSessionKey: 'generation-a' },
-      sessionId: 'session-a',
-      signal,
-      staging,
-      rememberStaging: (value) => {
-        staging = value;
-      },
-    });
-    if (scenario === 'confirmed') {
-      await expect(advance).resolves.toBeUndefined();
-      expect(staging).toEqual({ environmentId: 'environment-a', uploadedPaths: [path] });
+    const advance = () =>
+      adapter.start({
+        attempt: { ...attempt, projectSessionKey: 'generation-a' },
+        sessionId: 'session-a',
+        signal,
+        staging,
+        rememberStaging: (value) => {
+          if (
+            scenario === 'lease-lost' &&
+            value.sourceIntents?.some((intent) => intent.replayStarted)
+          )
+            throw new Error('Managed dispatch lease changed.');
+          staging = value;
+        },
+      });
+    if (scenario === 'confirmed' || scenario === 'missing' || scenario === 'late-receipt') {
+      await expect(advance()).resolves.toBeUndefined();
+      expect(staging).toEqual({
+        environmentId: 'environment-a',
+        uploadedPaths: [stagedPath, path],
+      });
+    } else if (scenario === 'access-revoked') {
+      await expect(advance()).rejects.toMatchObject({ reasonCode: 'source-access-denied' });
+    } else if (scenario === 'lease-lost') {
+      await expect(advance()).rejects.toThrow('Managed dispatch lease changed.');
     } else {
-      await expect(advance).rejects.toMatchObject({ reasonCode: 'source-stage-unconfirmed' });
+      if (scenario === 'replay-failed') {
+        await expect(advance()).rejects.toBeInstanceOf(ManagedServiceUnavailable);
+        expect(staging.sourceIntents).toMatchObject([{ path, replayStarted: true }]);
+      }
+      await expect(advance()).rejects.toMatchObject({ reasonCode: 'source-stage-unconfirmed' });
       expect(staging.sourceIntents).toHaveLength(1);
     }
-    expect(visited).toEqual(
-      scenario === 'used-environment' ? ['authorize'] : ['authorize', 'list'],
-    );
+    if (scenario === 'missing') {
+      expect(visited).toEqual(['authorize', 'list', 'authorize', 'upload']);
+    } else if (scenario === 'replay-failed') {
+      expect(visited).toEqual(['authorize', 'list', 'authorize', 'upload', 'authorize', 'list']);
+    } else if (scenario === 'lease-lost') {
+      expect(visited).toEqual(['authorize', 'list', 'authorize']);
+    } else {
+      expect(visited).toEqual(
+        scenario === 'used-environment' || scenario === 'changed-source'
+          ? ['authorize']
+          : ['authorize', 'list'],
+      );
+    }
   },
 );
 
@@ -243,6 +312,7 @@ it.each([true, false])(
           const upload = (await request.json()) as { path: string; data: string };
           uploads.push(upload.path);
           return Response.json({
+            environment_id: 'environment-a',
             path: upload.path,
             size_bytes: Buffer.from(upload.data, 'base64').length,
           });
@@ -517,6 +587,7 @@ it.each([
           const file = (await request.json()) as { readonly path: string; readonly data: string };
           uploaded.push(file.path);
           return Response.json({
+            environment_id: 'env-a',
             path: file.path,
             size_bytes: Buffer.from(file.data, 'base64').length,
           });
@@ -594,7 +665,8 @@ it('honors the longest retry delay in a concurrent upload batch', async () => {
       if (path.endsWith('/turns')) return Response.json({ data: [], has_more: false });
       if (path.endsWith('/files')) {
         const file = (await request.json()) as { readonly path: string };
-        if (file.path === confirmed) return Response.json({ path: confirmed, size_bytes: 1 });
+        if (file.path === confirmed)
+          return Response.json({ environment_id: 'env-a', path: confirmed, size_bytes: 1 });
         return file.path.endsWith('/first')
           ? Response.json({ error: { code: 'transient' } }, { status: 503 })
           : Response.json(
@@ -792,7 +864,7 @@ it('resumes 143 staged inputs across worker calls and starts one turn after ever
         const file = (await request.json()) as { readonly path: string };
         expect(uploaded.has(file.path)).toBe(false);
         uploaded.add(file.path);
-        return Response.json({ path: file.path, size_bytes: 1 });
+        return Response.json({ environment_id: 'env-a', path: file.path, size_bytes: 1 });
       }
       if (path.endsWith('/events')) {
         expect(uploaded.size).toBe(143);

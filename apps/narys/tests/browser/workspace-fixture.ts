@@ -1,4 +1,5 @@
 import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
+import { fullRepositoryFixture } from '../../../../docs/design/prototypes/canvas-storybook/src/full-repository-publication-fixture';
 import {
   expandableFirstMapFixture,
   firstMapFixture,
@@ -34,9 +35,12 @@ import {
 import {
   architectureWorkspace,
   repositoryAccessVerification,
+  repositoryAnalysisRun,
   repositoryCoverageEntry,
   repositoryExtraction,
   repositoryExtractionInvestigation,
+  repositoryInventoryEntry,
+  workspaceGrant,
 } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 
 const workspaceId = 'flask-pilot';
@@ -110,6 +114,11 @@ export class WorkspaceFixture {
       writeFileSync(join(this.options.directory, 'advanced-branch'), '');
     else if (this.options.repositoryOnboarding && path === '/stage-inventory')
       await this.stageInventory();
+    else if (
+      path === '/extract/full-repository' &&
+      this.options.repository === fullRepositoryFixture.repository
+    )
+      this.publishFullRepository();
     else if (this.options.repositoryOnboarding && path === '/process' && this.pausedIndex) {
       this.pausedIndex.release();
       await this.pausedIndex.finished;
@@ -151,6 +160,100 @@ export class WorkspaceFixture {
     response
       .writeHead(303, { Location: path === '/process' ? this.options.origin.origin : '/' })
       .end();
+  }
+
+  private publishFullRepository(): void {
+    const database = SqliteDatabase.open(this.options.databasePath);
+    try {
+      const { startingMap: map, trackedEntries, analysis } = fullRepositoryFixture;
+      if (
+        database.db
+          .select()
+          .from(architectureWorkspace)
+          .where(eq(architectureWorkspace.id, workspaceId))
+          .get()
+      )
+        return;
+      const maintainer = database.db
+        .select()
+        .from(account)
+        .where(eq(account.accountId, '401'))
+        .get();
+      if (!maintainer) throw new Error('Sign in before publishing the local fixture.');
+      const now = Date.now();
+      const runId = 'full-repository-browser-fixture';
+      const registry = '5'.repeat(64) as ArtifactDigest;
+      const scope = {
+        id: 'checked-full-repository',
+        label: 'apps/narys',
+        root: 'apps/narys',
+        phase: AnalysisPhase.Extraction,
+        status: AnalysisScopeStatus.Checked,
+        index: null,
+        reason: null,
+        deadline: now + 60_000,
+        attempt: null,
+        sessionId: null,
+        turnId: null,
+        records: null,
+      };
+      database.db.transaction((tx) => {
+        tx.insert(architectureWorkspace)
+          .values({
+            id: workspaceId,
+            repositoryId: map.repositoryId,
+            repositoryOwner: 'matejpalenik',
+            repositoryName: 'narys',
+            repositoryUrl: analysis.sourceUrl,
+            selectedPath: 'apps/narys',
+            trackedBranch: analysis.branch,
+            initialRevision: map.commit,
+            configuredBy: maintainer.userId,
+            createdAt: now,
+          })
+          .run();
+        tx.insert(workspaceGrant)
+          .values({ workspaceId, userId: maintainer.userId, role: 'maintainer', createdAt: now })
+          .run();
+        tx.insert(repositoryAnalysisRun)
+          .values({
+            id: runId,
+            workspaceId,
+            commit: map.commit,
+            phase: AnalysisPhase.Index,
+            status: AnalysisScopeStatus.Checked,
+            nextAttemptAt: now,
+            inventoryDigest: registry,
+            coverage: [],
+          })
+          .run();
+        for (const { path, mode } of trackedEntries)
+          tx.insert(repositoryInventoryEntry)
+            .values({
+              runId,
+              path,
+              mode,
+              parent: path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '',
+              objectId: '4'.repeat(40),
+            })
+            .run();
+      });
+      const store = new SqliteExtractionStore(database.db);
+      const lease = store.lease(now, registry, workspaceId);
+      if (!lease || !store.save(lease, [scope], now))
+        throw new Error('Expected the checked fixture plan.');
+      const projection = store.lease(now, registry, workspaceId);
+      if (!projection) throw new Error('Expected the fixture publication lease.');
+      const graph = extractionDigest(JSON.stringify(map));
+      const coverage = extractionDigest(JSON.stringify([scope]));
+      let staged: ReturnType<SqliteExtractionStore['stageProjection']>;
+      do staged = store.stageProjection({ lease: projection, map, graph, coverage });
+      while (staged === 'pending');
+      if (staged !== 'ready' || !store.publish(projection, [scope], map, graph, coverage))
+        throw new Error('Could not seal the local Full Repository fixture.');
+    } finally {
+      database.close();
+    }
   }
 
   private publishFirstMap(available: boolean, invalidPolicy: boolean, expandable = false): void {

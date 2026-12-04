@@ -65,6 +65,19 @@ export const ArchitectureDisplayKind = {
   SharedModule: 'shared-module',
   HttpOperation: 'http-operation',
   WorkItem: 'work-item',
+  ServerEntry: 'server-entry',
+  AuthorizationGate: 'authorization-gate',
+  WorkflowStep: 'workflow-step',
+  WorkerInvocation: 'worker-invocation',
+  Transaction: 'transaction',
+  TableGroup: 'table-group',
+  Table: 'table',
+  Column: 'column',
+  Constraint: 'constraint',
+  Index: 'index',
+  MigrationRunner: 'migration-runner',
+  Migration: 'migration',
+  IntegrationOperation: 'integration-operation',
 } as const;
 export type ArchitectureDisplayKind =
   (typeof ArchitectureDisplayKind)[keyof typeof ArchitectureDisplayKind];
@@ -86,6 +99,26 @@ export interface ArchitectureElement {
   readonly evidenceClaimId: string;
 }
 
+/** Locates a checked component in its authorized publication scope. */
+export interface ComponentPathStep {
+  readonly elementId: string;
+  readonly scopeId: string;
+}
+
+/** Preserves checked endpoints independently of their current visual representatives. */
+export interface RelationshipEndpointPaths {
+  /** Root-to-leaf memberships ending in the exact source element. */
+  readonly sourcePath: readonly ComponentPathStep[];
+  /** Root-to-leaf memberships ending in the exact target element. */
+  readonly targetPath: readonly ComponentPathStep[];
+}
+
+/** Chooses the treatment of a checked flow step or dependency. */
+export type RelationshipPresentation =
+  | { readonly kind: 'dependency' }
+  | { readonly kind: 'flow-entry' }
+  | { readonly kind: 'flow-step'; readonly condition?: string | undefined };
+
 /** A relationship identifies both graph endpoints and its decisive source claim. */
 export interface ArchitectureRelationship {
   readonly id: string;
@@ -99,6 +132,9 @@ export interface ArchitectureRelationship {
   /** Visible group endpoints used while the checked occurrence is collapsed. */
   readonly sourceGroupElementId?: string | undefined;
   readonly targetGroupElementId?: string | undefined;
+  readonly endpointPaths?: RelationshipEndpointPaths | undefined;
+  readonly presentation?: RelationshipPresentation | undefined;
+  readonly predicateIri?: string | undefined;
 }
 
 /** An immutable map with explicit scope ancestry, graph endpoints and revision-backed claims. */

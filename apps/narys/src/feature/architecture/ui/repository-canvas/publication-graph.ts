@@ -17,6 +17,19 @@ const presentation = {
   'shared-module': { column: 1, kind: 'action', label: 'Shared module' },
   'http-operation': { column: 1, kind: 'action', label: 'HTTP operation' },
   'work-item': { column: 1, kind: 'call', label: 'Background operation' },
+  'server-entry': { column: 1, kind: 'entry', label: 'Server entry' },
+  'authorization-gate': { column: 1, kind: 'decision', label: 'Authorization gate' },
+  'workflow-step': { column: 1, kind: 'action', label: 'Workflow step' },
+  'worker-invocation': { column: 1, kind: 'call', label: 'Worker invocation' },
+  transaction: { column: 2, kind: 'database', label: 'Transaction scope' },
+  'table-group': { column: 2, kind: 'schema', label: 'Table group' },
+  table: { column: 2, kind: 'table', label: 'Table' },
+  column: { column: 2, kind: 'action', label: 'Column' },
+  constraint: { column: 2, kind: 'action', label: 'Constraint' },
+  index: { column: 2, kind: 'action', label: 'Index' },
+  'migration-runner': { column: 2, kind: 'migration', label: 'Migration runner' },
+  migration: { column: 2, kind: 'migration', label: 'Migration' },
+  'integration-operation': { column: 2, kind: 'call', label: 'Integration operation' },
 } as const satisfies Record<
   DisplayKind,
   { column: number; kind: ExpandableState['kind']; label: string }
@@ -67,7 +80,12 @@ export function publicationGraph(root: string, pages: Iterable<WorkspaceMapView>
         ...(childScope && {
           body: build(childScope),
           region: {
-            kind: kind === 'database' ? 'runtime' : 'subflow',
+            kind:
+              element.presentation?.kind === 'transaction'
+                ? 'transaction'
+                : kind === 'database'
+                  ? 'runtime'
+                  : 'subflow',
             label: kindLabel,
           },
         }),
@@ -91,20 +109,32 @@ export function publicationGraph(root: string, pages: Iterable<WorkspaceMapView>
   const references: WorkflowRelationship[] = [];
   const links = new Map<string, { target: string; label: string }[]>();
   for (const edge of edges.values()) {
-    const from = elements.get(edge.sourceElementId)?.id ?? edge.sourceGroupElementId;
-    const to = elements.get(edge.targetElementId)?.id ?? edge.targetGroupElementId;
-    const target = to && elements.get(to);
-    if (!from || !target || from === to) continue;
+    const from = edge.endpointPaths
+      ? edge.sourceElementId
+      : (elements.get(edge.sourceElementId)?.id ?? edge.sourceGroupElementId);
+    const to = edge.endpointPaths
+      ? edge.targetElementId
+      : (elements.get(edge.targetElementId)?.id ?? edge.targetGroupElementId);
+    if (!from || !to || from === to) continue;
+    const target =
+      elements.get(to) ??
+      edge.endpointPaths?.targetPath
+        .map(({ elementId }) => elements.get(elementId))
+        .findLast(Boolean) ??
+      (edge.targetGroupElementId ? elements.get(edge.targetGroupElementId) : undefined);
+    if (!target) continue;
     const label = `${edge.kind} ${target.name}`;
     references.push({
       id: edge.id,
       from,
-      to: target.id,
-      open: target.id,
+      to,
+      open: to,
       label: edge.kind,
       destination: target.name,
       fromGroup: edge.sourceGroupElementId,
       toGroup: edge.targetGroupElementId,
+      endpointPaths: edge.endpointPaths,
+      presentation: edge.presentation,
       action: `Inspect ${edge.kind.toLowerCase()} from ${elements.get(from)?.name} to ${target.name}`,
     });
     inspections.set(edge.id, {
@@ -113,9 +143,9 @@ export function publicationGraph(root: string, pages: Iterable<WorkspaceMapView>
       scopeId: edge.evidenceScopeId ?? edge.scopeId,
       label,
     });
-    if (paths.has(target.id)) {
+    if (paths.has(to)) {
       const related = links.get(from);
-      const link = { target: target.id, label };
+      const link = { target: to, label };
       if (related) related.push(link);
       else links.set(from, [link]);
     }

@@ -228,6 +228,9 @@ export class OnboardingWorkflowEvidence {
           { role: 'header-forwarding', ...this.locate(serviceValue) },
           { role: 'session-forwarding', ...this.locate(sessionInput ?? session) },
           { role: 'auth-instance', ...this.locate(auth) },
+          ...(route.registration
+            ? [{ role: 'route-registration', ...this.locate(route.registration) }]
+            : []),
         ];
         if (configuring) {
           const gate = this.configuredWrite(
@@ -241,6 +244,7 @@ export class OnboardingWorkflowEvidence {
           if (!gate) continue;
           const entry = this.locate(route.declaration, route.declaration.body.getStart());
           const authorize = this.locate(gate.authorize);
+          const validation = this.requestValidation(call, input);
           return [
             {
               kind: 'workspace-configure-guard',
@@ -250,6 +254,7 @@ export class OnboardingWorkflowEvidence {
                 label: 'Check maintainer permission to configure',
                 anchor: authorize,
               },
+              ...(validation && { validation }),
               evidence: [
                 ...common,
                 { role: 'session-lookup', ...from },
@@ -297,6 +302,70 @@ export class OnboardingWorkflowEvidence {
       }
       return [];
     });
+  }
+
+  private requestValidation(call: SourceCall, input: ts.ObjectLiteralExpression) {
+    const statement = ts.findAncestor(call.node, ts.isStatement);
+    if (!statement || !ts.isBlock(statement.parent)) return undefined;
+    for (const property of input.properties) {
+      if (
+        !ts.isSpreadAssignment(property) ||
+        !ts.isPropertyAccessExpression(property.expression) ||
+        property.expression.name.text !== 'data'
+      )
+        continue;
+      const parsed = this.program.declaration(property.expression.expression);
+      if (
+        !parsed ||
+        !ts.isVariableDeclaration(parsed) ||
+        !parsed.initializer ||
+        !ts.isCallExpression(parsed.initializer) ||
+        !ts.isPropertyAccessExpression(parsed.initializer.expression) ||
+        parsed.initializer.expression.name.text !== 'safeParse'
+      )
+        continue;
+      const binding = this.program.declaration(parsed.initializer.expression.expression);
+      if (!binding || !ts.isVariableDeclaration(binding) || !binding.initializer) continue;
+      let schema = binding.initializer;
+      if (
+        ts.isCallExpression(schema) &&
+        ts.isPropertyAccessExpression(schema.expression) &&
+        schema.expression.name.text === 'strict'
+      )
+        schema = schema.expression.expression;
+      if (
+        !ts.isCallExpression(schema) ||
+        !ts.isPropertyAccessExpression(schema.expression) ||
+        schema.expression.name.text !== 'object' ||
+        !this.program.imported(schema.expression.expression, 'zod', 'z')
+      )
+        continue;
+      for (const guard of statement.parent.statements) {
+        if (
+          !ts.isIfStatement(guard) ||
+          guard.getStart() >= statement.getStart() ||
+          guard.getStart() <= parsed.end ||
+          guard.elseStatement
+        )
+          continue;
+        const condition = guard.expression;
+        if (
+          !ts.isPrefixUnaryExpression(condition) ||
+          condition.operator !== ts.SyntaxKind.ExclamationToken ||
+          !ts.isPropertyAccessExpression(condition.operand) ||
+          condition.operand.name.text !== 'success' ||
+          this.program.declaration(condition.operand.expression) !== parsed
+        )
+          continue;
+        const rejection =
+          ts.isBlock(guard.thenStatement) && guard.thenStatement.statements.length === 1
+            ? guard.thenStatement.statements[0]
+            : guard.thenStatement;
+        if (!rejection || !ts.isReturnStatement(rejection)) continue;
+        return { guard: this.locate(condition), rejection: this.locate(rejection) };
+      }
+    }
+    return undefined;
   }
 
   private assignedIn(file: ts.SourceFile, identifier: ts.Identifier): ts.Expression | undefined {

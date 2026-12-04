@@ -16,6 +16,10 @@ import {
 import { ExtractionVerifier } from '../../src/feature/architecture/infrastructure/analysis/extraction-verifier';
 import { LocalExtractionArtifacts } from '../../src/feature/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { onboardingClaimRules } from '../../src/feature/architecture/infrastructure/analysis/onboarding-claim-rules';
+import {
+  registeredSqliteMigrations,
+  sqliteSchemaChanges,
+} from '../../src/feature/architecture/infrastructure/analysis/sqlite-ddl-evidence';
 
 const root = 'apps/web';
 const route = root + '/src/app/api/jobs/[id]/route.ts';
@@ -30,6 +34,124 @@ const browserSource = new Map([
   ],
   [route, 'export async function POST(request: Request) { return new Response(); }'],
 ]);
+
+it('checks literal SQLite schema changes at exact UTF-8 ranges in registered migration order', () => {
+  const sql = [
+    '-- Québec: CREATE TABLE phantom (id);',
+    "SELECT 'CREATE TABLE phantom (id);';",
+    '/* CREATE INDEX phantom ON tasks (id); */',
+    "CREATE TABLE `tasks` (id INTEGER PRIMARY KEY, label TEXT DEFAULT 'semi;colon');",
+    'CREATE UNIQUE INDEX "task-label" ON [tasks] (label);',
+    'ALTER TABLE "tasks" ADD COLUMN state TEXT NOT NULL;',
+  ].join('\n');
+  const result = sqliteSchemaChanges(sql);
+  expect(result).toMatchObject([
+    { kind: 'creates-table', table: 'tasks', name: 'tasks' },
+    { kind: 'creates-index', table: 'tasks', name: 'task-label' },
+    { kind: 'alters-table', table: 'tasks', name: 'state' },
+  ]);
+  expect(
+    result.map(({ startByte, endByte }) =>
+      Buffer.from(sql).subarray(startByte, endByte).toString(),
+    ),
+  ).toEqual([
+    "CREATE TABLE `tasks` (id INTEGER PRIMARY KEY, label TEXT DEFAULT 'semi;colon')",
+    'CREATE UNIQUE INDEX "task-label" ON [tasks] (label)',
+    'ALTER TABLE "tasks" ADD COLUMN state TEXT NOT NULL',
+  ]);
+  const entries = [
+    { idx: 0, when: 1, tag: '0000_baseline' },
+    { idx: 1, when: 2, tag: '0001_tasks' },
+  ];
+  expect(registeredSqliteMigrations(JSON.stringify({ dialect: 'sqlite', entries }))).toEqual([
+    '0000_baseline.sql',
+    '0001_tasks.sql',
+  ]);
+  expect(
+    registeredSqliteMigrations(
+      JSON.stringify({ dialect: 'sqlite', entries: [...entries].reverse() }),
+    ),
+  ).toEqual([]);
+  expect(sqliteSchemaChanges('/* unclosed CREATE TABLE phantom (id);')).toEqual([]);
+});
+
+it('checks SQLite column, constraint, and index declarations on their canonical table', () => {
+  const path = 'apps/store/schema.ts';
+  const source = `import { sqliteTable, integer, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+    const jobs = sqliteTable('jobs', { id: integer('job_id').primaryKey(), label: text('label').notNull().unique() },
+      (row) => [uniqueIndex('jobs_by_label').on(row.label), uniqueIndex('foreign_lookup').on(other.label)]);
+    const other = sqliteTable('jobs', { label: text('other_label') });`;
+  const firstTable = source.indexOf("sqliteTable('jobs'");
+  const checker = new OntologyEvidenceChecker(new Map([[path, source]]));
+  const details = checker.sqliteTableDetails({
+    path,
+    startByte: firstTable,
+    endByte: firstTable + 18,
+  });
+  expect(details.map(({ kind, name }) => [kind, name])).toEqual([
+    ['column', 'job_id'],
+    ['constraint', 'Primary key on job_id'],
+    ['column', 'label'],
+    ['constraint', 'Unique on label'],
+    ['constraint', 'Not null on label'],
+    ['index', 'jobs_by_label'],
+  ]);
+  expect(checker.sqliteTableDetails({ path, startByte: 0, endByte: source.length })).toEqual([]);
+});
+
+it('binds a registered Fastify route to its own SQLite transaction', () => {
+  const root = 'services/tasks';
+  const path = `${root}/server.ts`;
+  const text = `import Fastify from 'fastify';
+    import Database from 'better-sqlite3';
+    import { drizzle } from 'drizzle-orm/better-sqlite3';
+    import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
+    import { z } from 'zod';
+    const settings = z.object({ DATABASE_PATH: z.string().trim().min(1) });
+    const queue = sqliteTable('task_queue', { workspaceId: text('workspace_id'), commit: text('commit'),
+      status: text('status'), phase: text('phase'), nextAttemptAt: integer('next_attempt_at') });
+    class Store {
+      db;
+      constructor(connection) { this.db = drizzle(connection); }
+      static open(path) { return new Store(new Database(path)); }
+    }
+    function create(state) { return { state }; }
+    function save(input) {
+      const { aggregate } = input;
+      const storage = Store.open(settings.parse(process.env).DATABASE_PATH);
+      return storage.db.transaction((tx) => {
+        if (aggregate.state.trackedBranch !== undefined)
+          tx.insert(queue).values({ workspaceId: aggregate.state.id, commit: aggregate.state.initialRevision,
+            status: 'queued', phase: 'inventory', nextAttemptAt: Date.now() }).run();
+      });
+    }
+    function setup(request) {
+      return save({ aggregate: create({ id: request.body.id, trackedBranch: request.body.branch, initialRevision: request.body.commit }) });
+    }
+    const app = Fastify();
+    const unrelated = Fastify();
+    app.post('/tasks', setup);
+    app.listen({ port: 4000 });`;
+  const handoffs = (source: string) => {
+    const pinned = new Map([
+      [path, source],
+      [`${root}/package.json`, '{"dependencies":{"fastify":"5"}}'],
+    ]);
+    return new OntologyEvidenceChecker(pinned).onboardingHandoffs(root, pinned);
+  };
+  const [write] = handoffs(text);
+  expect(write).toMatchObject({
+    kind: 'api-sqlite',
+    source: { label: 'POST /tasks' },
+    target: { label: 'task_queue' },
+  });
+  expect(write?.evidence.map(({ role }) => role)).toEqual(
+    expect.arrayContaining(['route-registration', 'transaction', 'write-effect', 'table-binding']),
+  );
+  expect(handoffs(text.replace('app.listen', 'unrelated.listen'))).toEqual([]);
+  expect(handoffs(text.replace('tx.insert', 'storage.db.insert'))).toEqual([]);
+  expect(handoffs(text.replace("phase: 'inventory'", "phase: 'merge-scan'"))).toEqual([]);
+});
 
 it('checks a rendered client request against the effective route of the same application', () => {
   const proofs = (files: ReadonlyMap<string, string>) =>
@@ -129,6 +251,28 @@ function pinnedSources(revision: string) {
   );
   return { entries, source, links };
 }
+
+it('binds the pinned migration runner to the application database before reading DDL', () => {
+  const { source, links } = pinnedSources('0c4ec008b730e607aa58bcb43212d422bc569111');
+  const replay = (files: ReadonlyMap<string, string>) =>
+    new OntologyEvidenceChecker(files, links)
+      .onboardingHandoffs('apps/narys', files, true)
+      .find(
+        ({ kind, target }) => kind === 'api-sqlite' && target.label === 'repository_analysis_run',
+      )?.sqliteMigration;
+  expect(replay(source)).toMatchObject({
+    directory: 'apps/narys/src/feature/architecture/infrastructure/migrations/sqlite',
+    command: { path: 'apps/narys/scripts/migrate.ts' },
+  });
+  const path = 'apps/narys/scripts/migrate.ts';
+  const script = source.get(path);
+  if (!script) throw new Error('Missing pinned migration script.');
+  const wrongDatabase = new Map(source).set(
+    path,
+    script.replace('Environment.parse(process.env).DATABASE_PATH', "'/tmp/sibling.sqlite'"),
+  );
+  expect(replay(wrongDatabase)).toBeUndefined();
+}, 30_000);
 
 it('checks all four workflows and rejects mismatched pinned bindings', () => {
   const { entries, source, links } = pinnedSources('d97c1c0e46634dc8ca5f211747c62a37edd71da2');

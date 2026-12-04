@@ -82,6 +82,21 @@ When `inputs/project-imports.json` contains `onboardingCandidates`, check the ci
 
 Use the predicate IRI for the claim's `ruleId`, `possible-behavior` for `basis`, and an empty `qualifiers` object for this recipe. Use the node's type IRI for its `ruleId` and sole `typeIris` member. Link all of the candidate's decisive evidence spans, using the listed role for each one. The worker projects the SQL effect onto the resolved table and the work attempt onto the worker that can claim it. If the context leaves a binding unresolved, preserve the gap. A reused route pattern or table name supplies no binding on its own.
 
+## Checked detail recipe
+
+Use `presentationEvidence` as optional locators for supported detail. The decisive `evidence` array still defines the roles required for the handoff. On a configure-permission claim, cite both `validation-guard` and `validation-rejection` when the guard tests the parsed input used by that invocation and the rejected branch returns before configuration. Keep the two branch paths distinct. For the worker, tie a work claim to the exact dispatch and queue, and distinguish an inventory claim from a lease for a later scan.
+
+For declared SQLite detail, use the selected `sql_database` module. Set `basis` to `declaration`, `qualifiers` to `{}`, the claim `ruleId` and `predicateIri` to the same property IRI, and each node `ruleId` and `typeIris` to its type. Put each decisive span on its endpoint and on the relationship with the source evidence role `urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4`.
+
+| Property | Property IRI | Source type | Target type |
+|---|---|---|---|
+| Has column | `urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1` | Table `urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264` | Column `urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77` |
+| Has integrity constraint | `urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898` | Same table type | Integrity constraint `urn:uuid:772efc5c-a15c-46fb-a210-b0bf272d6211` |
+| Indexes relation | `urn:uuid:8509c0f7-cddd-4beb-9e04-22eb7ad4b370` | Index `urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8` | Same table type |
+| Specifies schema change | `urn:uuid:96672eb9-873f-4870-b6cc-adf22a74f5d3` | Migration definition `urn:uuid:d660a36b-a021-4e6b-a76f-f890feca6837` | Schema change `urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771` |
+
+Use the bound table declaration and the complete direct Drizzle column, constraint, or index expression as evidence of its shape. An index must name columns from the same table callback. For a migration, cite its tag in the SQLite journal, its exact DDL statement through the last token before the semicolon, and the checked migration runner invocation and entry in the relationship. Connect it to the same resolved database and table evidenced by the storage handoff. Keep strings, comments, unregistered migration files and unresolved database identities outside admitted schema changes.
+
 ## Consumer contract
 
 Semantic containment is an ontology relation with its own evidence; distinguish deployment hierarchy, lexical containment, ownership and workflow membership. Define one explicit projection view with an acyclic primary containment forest (or a reviewed handling of multiple parents). Do not require the entire semantic graph to be acyclic. A workflow loop, a call cycle and a database relationship are not display-parent edges. Do not create domain nodes named `Columns` merely to make a collapsible UI group unless the ontology actually defines such an entity; use a derived presentation group instead.
@@ -99,3 +114,5 @@ Before publication reconcile fragments, resolve conflicts or preserve them as ex
 ## Endpoint certification
 
 For a candidate with a pinned proof locator, use its exact ontology module and type on each endpoint. Each endpoint links to evidence in its named source or target role. The relationship separately cites its decisive locators with the exact roles in the proof. Reuse an evidence ID only when the independently checked pinned bytes establish each attached role. If a candidate remains unsupported, record its missing binding and evidence without claiming completion.
+
+With structured-coverage-1, use coverage.reasonCode on partial, unexamined, or blocked rows. The allowable codes are unfinished-analysis, tool-budget, output-budget, binding-unproved, unsupported-construct, and input-unavailable. Keep coverage.reason as a factual explanation. Use the same seed ID for continued work and preserve its original path and range.

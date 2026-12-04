@@ -1,4 +1,5 @@
 import { GitTreePath } from "../../../../../apps/narys/src/feature/architecture/domain/git-tree-path";
+import type { Observation, StartingMap } from "../../../../../apps/narys/src/feature/architecture/domain/observations";
 import type {
   ObservationView, RepositoryAnalysisView, RepositoryFilesPage, SourceEvidenceView,
   WorkspaceMapView, WorkspaceReadResult,
@@ -22,11 +23,16 @@ const kinds = new Map<string, DisplayKind>([
   ["sqlite", "database"], ["github", "external-system"], ["models", "external-system"],
   ["contract", "shared-module"], ["engineering", "client-app"],
 ]);
+const nodeKinds = new Map<string, DisplayKind>([
+  ["decision", "authorization-gate"], ["schema", "table-group"],
+  ["table", "table"], ["migration", "migration"], ["transaction", "transaction"],
+  ["step", "workflow-step"],
+]);
 
 const scope = (id: string) => parent.get(id) ?? root;
 const elements: Element[] = snapshot.nodes.map(node => ({
   id: node.id, name: node.title, scopeId: scope(node.id), evidenceClaimId: node.id,
-  presentation: { kind: kinds.get(node.id) ?? (node.type === "table" ? "database" : "work-item"),
+  presentation: { kind: kinds.get(node.id) ?? nodeKinds.get(node.type) ?? "work-item",
     technology: node.kindLabel ?? node.type },
   ...(containers.has(node.id) && { expandableScopeId: node.id }),
 }));
@@ -37,7 +43,7 @@ function ancestry(id: string): string[] {
 }
 
 const relationshipLabels: Record<string, string> = { leases: "Leases from", next: "Next" };
-const observations = new Map<string, ObservationView>();
+const observations = new Map<string, Observation & ObservationView>();
 
 function sourceEvidence(source: Source, scopeId: string, claimId: string): SourceEvidenceView {
   const match = /^L(\d+)(?:-L(\d+))?$/.exec(source.range);
@@ -76,10 +82,14 @@ const relationships: Relationship[] = snapshot.relationships.flatMap((edge, inde
   const owner = left[shared - 1] ?? root;
   const id = "relation-" + index;
   const label = edge.condition ?? relationshipLabels[edge.type] ?? edge.type.charAt(0).toUpperCase() + edge.type.slice(1);
+  const path = (ancestors: string[], endpoint: string) =>
+    [...ancestors.slice(1), endpoint].map(elementId => ({ elementId, scopeId: scope(elementId) }));
   observe(id, owner, label, label, edge.sources, edge.type !== "next");
   return [{
     id, scopeId: owner, kind: label, evidenceClaimId: id,
     sourceElementId: edge.from, targetElementId: edge.to,
+    endpointPaths: { sourcePath: path(left, edge.from), targetPath: path(right, edge.to) },
+    ...(edge.type === "next" && { presentation: { kind: "flow-step" as const, condition: edge.condition } }),
     ...(left[shared] && { sourceGroupElementId: left[shared] }),
     ...(right[shared] && { targetGroupElementId: right[shared] }),
   }];
@@ -121,6 +131,14 @@ const map: WorkspaceMapView = { status: "published", commit, projectionRoot: roo
 /** Supplies the same pinned fixture at the view boundary of Storybook and the Next.js browser test. */
 export const fullRepositoryFixture = {
   repository, analysis, map, root, publicationId, workspaceId,
+  trackedEntries: [...files].map(([path, file]) => ({ path: GitTreePath.fromText(path), mode: file.mode })),
+  startingMap: {
+    workspaceId, repositoryId: repository, commit, path: "apps/narys", projectionRoot: root,
+    scopes: [{ id: root, label: "Repository", parentId: null }, ...snapshot.nodes.filter(({ id }) => containers.has(id)).map(({ id, title }) => ({ id, label: title, parentId: scope(id) }))],
+    elements: elements.map(element => ({ ...element, responsibility: element.name })),
+    relationships,
+    observations: [...observations.values()],
+  } satisfies StartingMap,
   read(params: URLSearchParams): WorkspaceReadResult {
     const kind = params.get("kind");
     if (kind === "summary") return { map, repositoryAnalysis: analysis };

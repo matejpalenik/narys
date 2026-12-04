@@ -23,7 +23,10 @@ import {
   OnboardingMode,
   type TrackedRepositoryEntry,
 } from '../../src/feature/architecture/domain/repository-analysis';
-import { ExtractionBundle } from '../../src/feature/architecture/infrastructure/analysis/extraction-bundle';
+import {
+  ExtractionBundle,
+  extractionDigest,
+} from '../../src/feature/architecture/infrastructure/analysis/extraction-bundle';
 import { LocalExtractionArtifacts } from '../../src/feature/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { ExtractionVerifier } from '../../src/feature/architecture/infrastructure/analysis/extraction-verifier';
 import { onboardingClaimRules } from '../../src/feature/architecture/infrastructure/analysis/onboarding-claim-rules';
@@ -66,6 +69,14 @@ const eventKinds = [
 ] as const;
 const batchedKinds = kinds.filter((kind) => !eventKinds.some((event) => event === kind));
 
+const locatorSchema = z.object({
+  role: z.string(),
+  path: z.string(),
+  fileSha256: z.string(),
+  startByte: z.number(),
+  endByte: z.number(),
+});
+
 const stageHints = z.object({
   seeds: z
     .array(
@@ -82,15 +93,9 @@ const stageHints = z.object({
     .array(
       z.object({
         kind: z.enum(kinds),
-        evidence: z.array(
-          z.object({
-            role: z.string(),
-            path: z.string(),
-            fileSha256: z.string(),
-            startByte: z.number(),
-            endByte: z.number(),
-          }),
-        ),
+        target: z.string(),
+        evidence: z.array(locatorSchema),
+        presentationEvidence: z.array(locatorSchema).optional(),
       }),
     )
     .optional(),
@@ -325,6 +330,7 @@ it
       const outcomes = new Map<string, Awaited<ReturnType<typeof write>>>();
       const submittedKinds = new Set<string>();
       const workStages = new Map<string, string>();
+      let firstIncompleteSeeds: string[] | undefined;
       const recoveredByCorrection = new Set([
         'pinned-inventory',
         'sealed-publication',
@@ -382,11 +388,21 @@ it
             const context = z
               .object({
                 stage: z.string(),
+                pending: z.array(z.object({ seedId: z.string() })),
                 missingEvidence: z.array(z.object({ owner: z.string(), role: z.string() })),
                 acceptedClaimPages: z.array(z.string()),
               })
               .parse(JSON.parse(Buffer.from(bytes).toString()));
             workStages.set(turnId, context.stage);
+            if (context.stage === 'component-inventory')
+              firstIncompleteSeeds = context.pending.map(({ seedId }) => seedId).sort();
+            if (context.stage === 'continue' && attempt.investigation?.ordinal === 1) {
+              expect(context.pending.map(({ seedId }) => seedId).sort()).toEqual(
+                firstIncompleteSeeds,
+              );
+              expect(context.acceptedClaimPages.length).toBeGreaterThan(0);
+              expect(database.db.select().from(repositoryMapPublication).all()).toEqual([]);
+            }
             if (context.stage === 'repair-proof') {
               expect(context.acceptedClaimPages.length).toBeGreaterThan(0);
               expect(context.missingEvidence).toEqual(
@@ -400,13 +416,17 @@ it
             }
           }
           if (!outcomes.has(turnId)) {
-            const evidence = hints.flatMap(({ evidence }, offset) =>
-              evidence.map((item, index) => ({
+            const evidenceOnlyContinuation = single && workStages.get(turnId) === 'repair-proof';
+            const currentHandoffs = evidenceOnlyContinuation
+              ? hints.filter(({ kind }) => kind !== 'api-sqlite' && kind !== 'sqlite-worker')
+              : hints;
+            const evidence = currentHandoffs.flatMap(({ evidence, presentationEvidence }, offset) =>
+              [...evidence, ...(presentationEvidence ?? [])].map((item, index) => ({
                 ...item,
                 id: 'span-' + offset + '-' + index,
               })),
             );
-            const { nodes, claims } = hints.reduce(
+            const { nodes, claims } = currentHandoffs.reduce(
               ({ nodes, claims }, hint, offset) => {
                 const rule = onboardingClaimRules[hint.kind];
                 submittedKinds.add(hint.kind);
@@ -455,6 +475,131 @@ it
               },
               { nodes: [] as object[], claims: [] as object[] },
             );
+            if (single && attempt.mode === 'extract') {
+              const sqlEvidence = 'urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4';
+              const ddlRule = 'urn:uuid:96672eb9-873f-4870-b6cc-adf22a74f5d3';
+              const hint = hints.find(
+                (hint) => hint.kind === 'api-sqlite' && hint.target === 'repository_analysis_run',
+              );
+              const anchor = hint?.evidence.find(({ role }) => role === 'table-binding');
+              if (anchor && hint) {
+                const table = git('show', commit + ':' + anchor.path);
+                const columnText = `id: text('id').primaryKey()`;
+                const columnStart = table.indexOf("id: text('id')", anchor.endByte);
+                const columnEnd = table.indexOf(',', columnStart);
+                expect(
+                  table.subarray(columnStart, columnEnd).toString().replace(/\s+/g, ''),
+                ).toContain(columnText.replace(/\s+/g, ''));
+                evidence.push(
+                  { ...anchor, id: 'checked-table' },
+                  { ...anchor, id: 'checked-column', startByte: columnStart, endByte: columnEnd },
+                );
+                const declaration = (id: string, type: string, ref: string) => ({
+                  id,
+                  moduleId: 'sql_database',
+                  ruleId: type,
+                  typeIris: [type],
+                  label: id,
+                  attributes: {},
+                  identity: { scheme: 'source-occurrence-v1', key: { id } },
+                  evidenceLinks: [{ role: sqlEvidence, evidenceId: ref }],
+                });
+                const relationship = (
+                  id: string,
+                  rule: string,
+                  sourceId: string,
+                  targetId: string,
+                  refs: readonly string[],
+                ) => ({
+                  id,
+                  moduleId: 'sql_database',
+                  ruleId: rule,
+                  predicateIri: rule,
+                  sourceId,
+                  targetId,
+                  occurrenceKey: { id },
+                  basis: 'declaration',
+                  qualifiers: {},
+                  evidenceLinks: refs.map((evidenceId) => ({ role: sqlEvidence, evidenceId })),
+                });
+                if (evidenceOnlyContinuation) {
+                  nodes.push(
+                    declaration(
+                      'table',
+                      'urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264',
+                      'checked-table',
+                    ),
+                    declaration(
+                      'column',
+                      'urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77',
+                      'checked-column',
+                    ),
+                  );
+                  claims.push(
+                    relationship(
+                      'has-column',
+                      'urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1',
+                      'table',
+                      'column',
+                      ['checked-table', 'checked-column'],
+                    ),
+                  );
+                }
+                const runner =
+                  hint.presentationEvidence?.filter(({ role }) => role.startsWith('migration-')) ??
+                  [];
+                expect(runner).toHaveLength(2);
+                const folder =
+                  'apps/narys/src/feature/architecture/infrastructure/migrations/sqlite';
+                const journal = `${folder}/meta/_journal.json`;
+                const statement = `${folder}/0005_repository-inventory.sql`;
+                const journalBytes = git('show', commit + ':' + journal);
+                const sql = git('show', commit + ':' + statement);
+                expect(sql.toString().startsWith('CREATE TABLE `repository_analysis_run`')).toBe(
+                  true,
+                );
+                evidence.push(
+                  {
+                    id: 'journal',
+                    path: journal,
+                    role: sqlEvidence,
+                    fileSha256: extractionDigest(journalBytes),
+                    startByte: journalBytes.indexOf('"0005_repository-inventory"'),
+                    endByte:
+                      journalBytes.indexOf('"0005_repository-inventory"') +
+                      '"0005_repository-inventory"'.length,
+                  },
+                  {
+                    id: 'ddl',
+                    path: statement,
+                    role: sqlEvidence,
+                    fileSha256: extractionDigest(sql),
+                    startByte: 0,
+                    endByte: sql.indexOf(';'),
+                  },
+                  ...runner.map((item) => ({ ...item, id: item.role })),
+                );
+                nodes.push(
+                  declaration(
+                    'migration',
+                    'urn:uuid:d660a36b-a021-4e6b-a76f-f890feca6837',
+                    'journal',
+                  ),
+                  declaration(
+                    'schema-change',
+                    'urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771',
+                    'ddl',
+                  ),
+                );
+                claims.push(
+                  relationship('creates-run-table', ddlRule, 'migration', 'schema-change', [
+                    'journal',
+                    'ddl',
+                    ...runner.map(({ role }) => role),
+                  ]),
+                );
+              }
+            }
             const evidenceRows = evidence.map(({ id, path, fileSha256, startByte, endByte }) => ({
               id,
               path,
@@ -480,8 +625,9 @@ it
                         scopeId,
                         seedId,
                         moduleId: 'backend',
-                        status: 'unexamined',
-                        reason: 'recorder-only-verifies-named-handoff-candidates',
+                        status:
+                          single && attempt.investigation?.ordinal === 0 ? 'partial' : 'unexamined',
+                        reason: 'The named handoffs leave other source behavior unexamined.',
                       })) ?? [],
                   }
                 : {
@@ -613,13 +759,43 @@ it
           ...(commit !== historicalCommit ? ['Model providers'] : []),
         ]),
       );
-      expect(root?.relationships.map(({ kind }) => kind)).toEqual(
+      const relationships = (single ? pages.map(({ payload }) => payload) : [root]).flatMap(
+        (page) => page?.relationships ?? [],
+      );
+      expect(relationships.map(({ kind }) => kind)).toEqual(
         expect.arrayContaining(
           (commit === historicalCommit ? historicalKinds : single ? kinds : batchedKinds).map(
             (kind) => onboardingClaimRules[kind].view,
           ),
         ),
       );
+      if (single) {
+        const guard = relationships.find(({ kind }) => kind === 'Authorizes setup');
+        expect(guard?.presentation).toBeDefined();
+        expect(guard?.endpointPaths?.targetPath.map(({ elementId }) => elementId)).toEqual([
+          guard?.sourceGroupElementId,
+          guard?.sourceElementId,
+          guard?.targetElementId,
+        ]);
+        const transaction = pages
+          .flatMap(({ payload }) => payload.elements)
+          .find(({ presentation }) => presentation?.kind === 'transaction');
+        expect(transaction?.expandableScopeId).toBeTruthy();
+        expect(
+          relationships.find(({ kind }) => kind === 'Writes')?.endpointPaths?.sourcePath,
+        ).toEqual(
+          expect.arrayContaining([expect.objectContaining({ elementId: transaction?.id })]),
+        );
+        const tableDetails = pages.flatMap(({ payload }) =>
+          payload.elements.map((element) => element.presentation?.kind),
+        );
+        expect(tableDetails).toEqual(
+          expect.arrayContaining(['column', 'migration-runner', 'migration', 'worker-invocation']),
+        );
+        expect(relationships.map(({ kind }) => kind)).toEqual(
+          expect.arrayContaining(['Has column', 'Creates', 'Claims due work']),
+        );
+      }
       const claims = database.db
         .select()
         .from(repositoryMapClaim)
@@ -629,7 +805,8 @@ it
       for (const { observation } of claims) {
         expect(observation.evidence).toMatchObject({ revision: commit });
         expect(observation.targetEvidence).toMatchObject({ revision: commit });
-        expect(observation.additionalEvidence?.length).toBeGreaterThan(0);
+        if (observation.id.startsWith('handoff-'))
+          expect(observation.additionalEvidence?.length).toBeGreaterThan(0);
         const spans = [
           observation.evidence,
           observation.targetEvidence,

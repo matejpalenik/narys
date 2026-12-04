@@ -93,7 +93,24 @@ export interface SingleSessionDecisions {
   readonly accepted: readonly AcceptedClaimReference[];
   readonly declined: readonly DeclinedClaim[];
   readonly resolvedCandidateKeys: readonly string[];
+  readonly seedProgress?: readonly CheckedSeedProgress[];
 }
+
+/** References admitted occurrences that establish progress on the exact assigned seed. */
+export interface CheckedSeedProgress {
+  readonly seedId: string;
+  readonly claimIds: readonly string[];
+}
+
+/** Machine-readable explanations for incomplete coverage proposed by the extractor. */
+export const incompleteCoverageReasons = [
+  'unfinished-analysis',
+  'tool-budget',
+  'output-budget',
+  'binding-unproved',
+  'unsupported-construct',
+  'input-unavailable',
+] as const;
 
 /** Remembers which unchanged frontier has already received a focused correction. */
 export interface SingleSessionProgress {
@@ -101,6 +118,10 @@ export interface SingleSessionProgress {
   readonly lastWorkContext?: ArtifactDigest;
   readonly frontier?: ArtifactDigest;
   readonly correctiveTurnFor?: ArtifactDigest;
+  /** The queued continuation that should receive the correction instructions. */
+  readonly correctiveWorkKey?: string;
+  /** Checked occurrences already credited toward seeds that still need work. */
+  readonly seedProgress?: readonly CheckedSeedProgress[];
   readonly missingEvidence?: readonly RequiredClaimEvidence[];
 }
 
@@ -557,6 +578,7 @@ export type ExtractionAdmissionResult =
       readonly decisionArtifact?: ArtifactDigest;
       readonly missingEvidence?: readonly RequiredClaimEvidence[];
       readonly resolvedCandidateKeys?: readonly string[];
+      readonly seedProgress?: readonly CheckedSeedProgress[];
     }
   | { readonly kind: 'rejected'; readonly reasonCode: string };
 
@@ -605,6 +627,7 @@ export interface ExtractionProtocol {
     attempt: TaskAttempt,
     paths: readonly string[],
     proof?: readonly RequiredClaimEvidence[],
+    seedIds?: readonly string[],
   ): Promise<readonly InvestigationFollowUp[]>;
   acceptSelection(input: CheckExtractionCandidate, signal: AbortSignal): Promise<boolean>;
   check(input: CheckExtractionCandidate, signal: AbortSignal): Promise<ExtractionAdmissionResult>;

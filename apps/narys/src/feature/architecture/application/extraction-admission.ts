@@ -250,6 +250,7 @@ export class ExtractionAdmission implements ExtractionProtocol {
         missingEvidence:
           result.decisions?.declined.flatMap(({ missingEvidence }) => missingEvidence ?? []) ?? [],
         resolvedCandidateKeys: result.decisions?.resolvedCandidateKeys ?? [],
+        ...(result.decisions?.seedProgress && { seedProgress: result.decisions.seedProgress }),
       }),
     };
   }

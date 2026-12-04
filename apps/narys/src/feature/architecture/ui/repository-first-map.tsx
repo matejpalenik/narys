@@ -5,6 +5,7 @@ import { IntlProvider } from 'react-intl';
 import { Button } from '../../../ui/primitives/button';
 import { Input } from '../../../ui/primitives/input';
 import type {
+  ComponentPathStep,
   ComponentSearchPage,
   ObservationView,
   ReadComponentSearch,
@@ -226,13 +227,11 @@ function PublishedMap({
   const [location, setLocation] = useState<{ id: string }>();
   const flat = !summary.projectionRoot;
   // The graph is rebuilt only when the immutable page map changes.
-  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const graph = useMemo(() => {
     const currentPages = flat
       ? [...pages].filter(([key]) => key.startsWith(`${root}/`)).map(([, page]) => page)
       : pages.values();
     return publicationGraph(root, currentPages, flat);
-    // eslint-disable-next-line react-hooks/preserve-manual-memoization
   }, [root, pages, flat]);
   const workflow = useCallback(() => graph.flow, [graph.flow]);
   const received = useCallback(
@@ -272,6 +271,46 @@ function PublishedMap({
       throw new Error('The checked component location is unavailable.');
     setPages((previous) => new Map([...previous, ...loaded]));
     setLocation({ id: hit.elementId });
+  };
+  const loadRelationshipDestination = async (
+    path: readonly ComponentPathStep[],
+    signal: AbortSignal,
+  ) => {
+    const loaded = new Map<string, WorkspaceMapView>();
+    let expectedScope = root;
+    let destination: ComponentPathStep | undefined;
+    for (const step of path) {
+      if (step.scopeId !== expectedScope) return undefined;
+      let cursor: string | undefined;
+      const visited = new Set<string>();
+      for (;;) {
+        signal.throwIfAborted();
+        const key = `${step.scopeId}/${cursor ?? ''}`;
+        if (visited.has(key)) return undefined;
+        visited.add(key);
+        const page =
+          pages.get(key) ??
+          loaded.get(key) ??
+          (await readComponents(publication, revision, step.scopeId, signal, cursor));
+        if (page.status !== 'published' || page.commit !== revision) return undefined;
+        loaded.set(key, page);
+        const element = page.elements?.find(
+          ({ id, scopeId }) => id === step.elementId && scopeId === step.scopeId,
+        );
+        if (element) {
+          expectedScope = element.expandableScopeId ?? '';
+          destination = step;
+          break;
+        }
+        if (!page.nextCursor) return undefined;
+        cursor = page.nextCursor;
+      }
+    }
+    if (!destination || signal.aborted) return undefined;
+    const location = { id: destination.elementId };
+    setPages((previous) => new Map([...previous, ...loaded]));
+    setLocation(location);
+    return location;
   };
   const inspections = useRef(graph.inspections);
   useEffect(() => {
@@ -395,6 +434,7 @@ function PublishedMap({
           initiallyFiles,
           onFilesView,
           location,
+          loadRelationshipDestination,
           requestScope,
           readEvidence,
           footer,

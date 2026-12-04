@@ -76,6 +76,9 @@ function asMapView(map: StartingMap | undefined, path: string) {
         evidenceScopeId,
         sourceGroupElementId,
         targetGroupElementId,
+        endpointPaths,
+        presentation,
+        predicateIri,
       }) => ({
         id,
         scopeId,
@@ -86,6 +89,9 @@ function asMapView(map: StartingMap | undefined, path: string) {
         evidenceScopeId,
         sourceGroupElementId,
         targetGroupElementId,
+        ...(endpointPaths && { endpointPaths }),
+        ...(presentation && { presentation }),
+        ...(predicateIri && { predicateIri }),
       }),
     ),
     observations: map.observations.map(({ id, scopeId, status, subjectId }) => ({

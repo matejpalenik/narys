@@ -2,7 +2,23 @@ import { z } from 'zod';
 
 const revisionSchema = z.string().regex(/^[a-f0-9]{40}$/);
 const githubUrl = z.url({ protocol: /^https$/, hostname: /^github\.com$/ });
+
 const identifierSchema = z.string().min(1).max(120);
+
+const componentPathStep = z.object({ elementId: identifierSchema, scopeId: identifierSchema });
+const endpointPaths = z.object({
+  sourcePath: z.array(componentPathStep).min(1).readonly(),
+  targetPath: z.array(componentPathStep).min(1).readonly(),
+});
+const relationshipPresentation = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('dependency') }),
+  z.object({ kind: z.literal('flow-entry') }),
+  z.object({ kind: z.literal('flow-step'), condition: z.string().optional() }),
+]);
+
+export type ComponentPathStep = z.infer<typeof componentPathStep>;
+export type RelationshipEndpointPaths = z.infer<typeof endpointPaths>;
+export type RelationshipPresentation = z.infer<typeof relationshipPresentation>;
 
 /** Named pane of an immutable before-and-after comparison. */
 export const RevisionSide = Object.freeze({ before: 'before', after: 'after' } as const);
@@ -172,6 +188,19 @@ export const WorkspaceMapViewSchema = z.object({
               'shared-module',
               'http-operation',
               'work-item',
+              'server-entry',
+              'authorization-gate',
+              'workflow-step',
+              'worker-invocation',
+              'transaction',
+              'table-group',
+              'table',
+              'column',
+              'constraint',
+              'index',
+              'migration-runner',
+              'migration',
+              'integration-operation',
             ]),
             technology: z.string().min(1).max(120).optional(),
           })
@@ -194,6 +223,9 @@ export const WorkspaceMapViewSchema = z.object({
         evidenceScopeId: identifierSchema.optional(),
         sourceGroupElementId: identifierSchema.optional(),
         targetGroupElementId: identifierSchema.optional(),
+        endpointPaths: endpointPaths.optional(),
+        presentation: relationshipPresentation.optional(),
+        predicateIri: z.string().optional(),
       }),
     )
     .readonly()

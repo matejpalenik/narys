@@ -60,3 +60,5 @@ Use index queries with pagination, per-task output budgets and conservative depe
 ## Same-session managed extraction
 
 An extraction request may bind workContext by path and digest. The context identifies the project snapshot, checked ontology selection, proof profile and current work. Use it with the original project snapshot and checked claim pages. A continuation reports coverage for its assigned seeds and adds source-supported findings that address pending work. Previously accepted facts remain available through their checked IDs.
+
+For structured-coverage-1, read pending seeds and any byte ranges from workContext. A continuation uses the same authorized snapshot and accepted-claim pages. Report newly checked work and its dispositions. The caller retains unfinished seeds for another turn and independently decides when a gap is terminal.

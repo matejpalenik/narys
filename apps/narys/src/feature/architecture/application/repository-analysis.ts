@@ -714,31 +714,45 @@ export class RepositoryExtraction {
         .filter(({ candidateKey }) => !resolvedProof.has(candidateKey))
         .map((item) => [JSON.stringify(item), item]),
     );
+    const unfinished = result.dispositions
+      ?.filter(({ kind }) => kind === 'pending')
+      .map(({ seedId }) => seedId)
+      .toSorted();
     let remaining =
       result.continuationPaths?.length || missing.size > 0
-        ? await this.continueAssignedWork(attempt, result.continuationPaths ?? [], [
-            ...missing.values(),
-          ])
+        ? await this.continueAssignedWork(
+            attempt,
+            result.continuationPaths ?? [],
+            [...missing.values()],
+            unfinished,
+          )
         : [];
     let stalled = false;
     if (attempt.workContext && attempt.proofProfile) {
+      const pendingSeeds = new Set(unfinished);
+      const seen = new Map(
+        (progress?.seedProgress ?? [])
+          .filter(({ seedId }) => pendingSeeds.has(seedId))
+          .map(({ seedId, claimIds }) => [seedId, new Set(claimIds)]),
+      );
+      let advanced = false;
+      for (const { seedId, claimIds } of result.seedProgress ?? []) {
+        if (!pendingSeeds.has(seedId)) continue;
+        const claims = seen.get(seedId) ?? new Set<string>();
+        advanced ||= claimIds.some((id) => !claims.has(id));
+        for (const id of claimIds) claims.add(id);
+        seen.set(seedId, claims);
+      }
       const frontier = createHash('sha256')
-        .update(
-          JSON.stringify([
-            (result.dispositions ?? [])
-              .filter(({ kind }) => kind === 'pending')
-              .map(({ seedId }) => seedId)
-              .toSorted(),
-            [...missing.keys()].toSorted(),
-          ]),
-        )
+        .update(JSON.stringify([unfinished, [...missing.keys()].toSorted()]))
         .digest('hex') as ArtifactDigest;
       const unchanged = remaining.length > 0 && progress?.frontier === frontier;
-      const canCorrect =
-        missing.size > 0 && progress?.correctiveTurnFor !== frontier && now < scope.deadline;
-      stalled = unchanged && !canCorrect;
+      const alreadyCorrected = progress?.correctiveTurnFor === frontier;
+      const correct =
+        unchanged && !advanced && missing.size > 0 && !alreadyCorrected && now < scope.deadline;
+      stalled = unchanged && !advanced && !correct;
       if (stalled) remaining = [];
-      else if (unchanged)
+      else if (correct)
         remaining = remaining.map((work) => ({
           ...work,
           key: createHash('sha256')
@@ -749,7 +763,11 @@ export class RepositoryExtraction {
         proofProfile: attempt.proofProfile,
         lastWorkContext: attempt.workContext,
         frontier,
-        ...(unchanged && canCorrect && { correctiveTurnFor: frontier }),
+        ...((correct || alreadyCorrected) && { correctiveTurnFor: frontier }),
+        ...(correct && remaining[0] && { correctiveWorkKey: remaining[0].key }),
+        ...(seen.size > 0 && {
+          seedProgress: [...seen].map(([seedId, ids]) => ({ seedId, claimIds: [...ids].sort() })),
+        }),
         ...(missing.size > 0 && { missingEvidence: [...missing.values()] }),
       } satisfies SingleSessionProgress;
     }
@@ -862,6 +880,7 @@ export class RepositoryExtraction {
     attempt: TaskAttempt,
     paths?: readonly string[],
     proof?: readonly RequiredClaimEvidence[],
+    seedIds?: readonly string[],
   ) {
     const assignment = attempt.investigation;
     const affected =
@@ -869,7 +888,7 @@ export class RepositoryExtraction {
       assignment?.seeds?.map(({ path }) => path) ??
       (assignment?.followUp ? [assignment.followUp.seed] : assignment?.ownedPaths);
     return affected?.length || proof?.length
-      ? (this.deps.protocol.continueInvestigation?.(attempt, affected ?? [], proof) ??
+      ? (this.deps.protocol.continueInvestigation?.(attempt, affected ?? [], proof, seedIds) ??
           Promise.resolve([]))
       : Promise.resolve([]);
   }

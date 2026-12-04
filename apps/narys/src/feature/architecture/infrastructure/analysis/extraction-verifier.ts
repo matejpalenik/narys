@@ -1,13 +1,18 @@
-import { extractionOutputPath } from '../../application/extraction-ports';
+import {
+  extractionOutputPath,
+  incompleteCoverageReasons,
+} from '../../application/extraction-ports';
 import { z } from 'zod';
 import type {
   AcceptedClaimReference,
+  CheckedSeedProgress,
   CheckExtractionCandidate,
   CrossProjectEvidence,
   DeclinedClaim,
   ExtractionArtifacts,
   ExtractionPathCoverage,
   InvestigationDisposition,
+  InvestigationSeed,
   RequiredClaimEvidence,
   SingleSessionDecisions,
 } from '../../application/extraction-ports';
@@ -32,11 +37,13 @@ import { OnboardingEvidenceRules } from './onboarding-evidence-rules';
 import {
   isNextRoutingFile,
   type OnboardingEndpoint,
+  type OnboardingHandoff,
   type OnboardingLocator,
 } from './onboarding-evidence';
 import { onboardingClaimRules } from './onboarding-claim-rules';
 import { checkedBindingKey } from './cross-project-calls';
 import type { ResolvedBinding } from '../../application/extraction-ports';
+import { registeredSqliteMigrations, sqliteSchemaChanges } from './sqlite-ddl-evidence';
 
 function covers(span: CheckedSpan, locator: OnboardingLocator): boolean {
   return (
@@ -54,6 +61,28 @@ const checkedComponentKinds: Readonly<Record<string, ArchitectureDisplayKind>> =
   GitHub: ArchitectureDisplayKind.ExternalSystem,
   'Model providers': ArchitectureDisplayKind.ExternalSystem,
 };
+
+const sqliteTableType = 'urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264';
+const migrationDefinition = 'urn:uuid:d660a36b-a021-4e6b-a76f-f890feca6837';
+const schemaChange = 'urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771';
+const specifiesSchemaChange = 'urn:uuid:96672eb9-873f-4870-b6cc-adf22a74f5d3';
+const sqliteDetails = {
+  column: {
+    type: 'urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77',
+    relation: 'urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1',
+    label: 'Has column',
+  },
+  constraint: {
+    type: 'urn:uuid:772efc5c-a15c-46fb-a210-b0bf272d6211',
+    relation: 'urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898',
+    label: 'Has constraint',
+  },
+  index: {
+    type: 'urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8',
+    relation: 'urn:uuid:8509c0f7-cddd-4beb-9e04-22eb7ad4b370',
+    label: 'Indexes',
+  },
+} as const;
 
 const source = z.object({
   repositoryId: z.string(),
@@ -135,6 +164,7 @@ const fragment = envelope.extend({
       moduleId: z.string(),
       status: z.string(),
       reason: z.string(),
+      reasonCode: z.enum(incompleteCoverageReasons).optional(),
     }),
   ),
   limitations: z.array(z.unknown()),
@@ -273,12 +303,15 @@ export class ExtractionVerifier {
     const checkedCandidates = new Set(admittedCandidates.map(({ id }) => id));
     const handoffDecisions = new Map<string, DeclinedClaim>();
     const acceptedClaims = new Map<string, AcceptedClaimReference>();
+    const acceptedSpans = new Map<string, readonly CheckedSpan[]>();
     const resolvedCandidateKeys = new Set<string>();
     const resolvedBindings = new Map<string, ResolvedBinding>();
     if (
       result.coverage.some(
         (item) =>
           item.scopeId !== request.scope.id ||
+          (item.reasonCode !== undefined &&
+            !['partial', 'unexamined', 'blocked'].includes(item.status)) ||
           (request.scope.seedIds !== undefined && !request.scope.seedIds.includes(item.seedId)) ||
           !this.bundle.modules.has(item.moduleId) ||
           (!selected.has(item.moduleId) &&
@@ -336,6 +369,10 @@ export class ExtractionVerifier {
     };
     const supported = new Set<string>();
     const represented = new Set<string>();
+    const richGraph = Boolean(
+      input.attempt.workContext &&
+      input.attempt.proofProfile === this.bundle.singleSessionProofProfile,
+    );
     const backendApplies =
       selected.has('backend') &&
       (proof.hasHttpEntry(request.scope.root, projectSource) ||
@@ -348,46 +385,311 @@ export class ExtractionVerifier {
           .filter((item) => item !== undefined),
       ),
     ];
+    const sqlNode = (node: (typeof result.nodes)[number] | undefined, type: string) =>
+      node?.moduleId === 'sql_database' &&
+      node.ruleId === type &&
+      node.typeIris.includes(type) &&
+      !result.unresolved.some(
+        (issue) => issue.sourceId === node.id && issue.reason === 'conflicting-evidence',
+      );
 
     const proposedHandoffs = admittedCandidates.filter((edge) =>
       Object.values(onboardingClaimRules).some(
         ({ module, predicate }) => edge.moduleId === module && edge.predicateIri === predicate,
       ),
     );
-    if (proposedHandoffs.length > 0) {
-      const mount = (endpoint: OnboardingEndpoint, evidence: CheckedSpan) => {
+    const sqlProposals = richGraph
+      ? admittedCandidates.filter(
+          ({ moduleId, predicateIri }) =>
+            moduleId === 'sql_database' &&
+            (predicateIri === specifiesSchemaChange ||
+              Object.values(sqliteDetails).some(({ relation }) => relation === predicateIri)),
+        )
+      : [];
+    if (proposedHandoffs.length > 0 || sqlProposals.length > 0) {
+      const prior = sqlProposals.length
+        ? await this.bundle.acceptedClaims(input.attempt, request)
+        : undefined;
+      const elementId = (endpoint: OnboardingEndpoint, suffix: readonly unknown[] = []) =>
+        `element-${extractionDigest(JSON.stringify([scopeId, endpoint.role, endpoint.anchor.path, endpoint.anchor.startByte, ...suffix])).slice(0, 24)}`;
+      const handoffId = (handoff: OnboardingHandoff, from: string, to: string) =>
+        `handoff-${extractionDigest(JSON.stringify([handoff.kind, from, to, handoff.evidence])).slice(0, 24)}`;
+
+      const openScope = (ownerId: string) => {
+        const owner = elements.get(ownerId);
+        if (!owner) throw new Error('Checked scope owner is unavailable.');
+        const childScope = `details-${ownerId}`;
+        graphScopes.set(childScope, { id: childScope, label: owner.name, parentId: owner.scopeId });
+        elements.set(ownerId, { ...owner, expandableScopeId: childScope });
+        const fact = observations.get(owner.evidenceClaimId);
+        if (fact?.evidence)
+          observations.set(fact.id, {
+            ...fact,
+            scopeId: childScope,
+            evidence: { ...fact.evidence, scopeId: childScope },
+          });
+        return childScope;
+      };
+      const mount = (
+        endpoint: OnboardingEndpoint,
+        evidence: CheckedSpan,
+        kind?: ArchitectureDisplayKind,
+        parent?: string,
+        newOccurrence = false,
+      ) => {
         const group = `component-${extractionDigest(scopeId + ':' + endpoint.role).slice(0, 24)}`;
         const groupElementId = `group-${group}`;
         const checkedKind = input.attempt.workContext && checkedComponentKinds[endpoint.role];
-        const id = `element-${extractionDigest(JSON.stringify([scopeId, endpoint.role, endpoint.anchor.path, endpoint.anchor.startByte])).slice(0, 24)}`;
+        const id = elementId(endpoint, newOccurrence ? [kind, endpoint.anchor.endByte] : []);
         const evidenceClaimId = `claim-${id}`;
         graphScopes.set(group, { id: group, label: endpoint.role, parentId: 'root' });
-        if (!elements.has(groupElementId))
+        if (!elements.has(groupElementId)) {
+          const groupClaimId = richGraph ? `claim-${groupElementId}` : evidenceClaimId;
           elements.set(groupElementId, {
             id: groupElementId,
             scopeId: 'root',
             name: endpoint.role,
             expandableScopeId: group,
             responsibility: endpoint.role,
-            evidenceClaimId,
+            evidenceClaimId: groupClaimId,
             ...(checkedKind && { presentation: { kind: checkedKind } }),
           });
+          if (richGraph)
+            observations.set(groupClaimId, {
+              id: groupClaimId,
+              scopeId: group,
+              title: endpoint.role,
+              description: `Source-backed responsibilities of ${endpoint.role}.`,
+              status: 'supported',
+              evidence: { ...evidence, claimId: groupClaimId, scopeId: group },
+            });
+        }
+        const previous = elements.get(id);
+        const ownerScope = parent ?? previous?.scopeId ?? group;
+        const evidenceScope = previous?.expandableScopeId ?? ownerScope;
         elements.set(id, {
+          ...previous,
           id,
-          scopeId: group,
+          scopeId: ownerScope,
           name: endpoint.label,
           responsibility: endpoint.label,
           evidenceClaimId,
+          ...(richGraph && kind && { presentation: { kind } }),
         });
         observations.set(evidenceClaimId, {
           id: evidenceClaimId,
-          scopeId: group,
+          scopeId: evidenceScope,
           title: endpoint.label.slice(0, 120),
           description: endpoint.label,
           status: 'supported',
-          evidence: { ...evidence, claimId: evidenceClaimId, scopeId: group },
+          evidence: { ...evidence, claimId: evidenceClaimId, scopeId: evidenceScope },
         });
         return { id, groupElementId };
+      };
+      const publishSqliteDetail = (
+        handoff: OnboardingHandoff,
+        table: { id: string },
+        tableEvidence: CheckedSpan,
+      ) => {
+        const tableEndpoint = handoff.kind === 'api-sqlite' ? handoff.target : handoff.source;
+        const stamped = (item: CheckedSpan, role: string, claimId: string) => ({
+          ...item,
+          role,
+          claimId,
+          scopeId: 'root',
+        });
+        for (const detail of proof.sqliteTableDetails(tableEndpoint.anchor)) {
+          const rule = sqliteDetails[detail.kind];
+          const reverse = detail.kind === 'index';
+          for (const proposal of sqlProposals) {
+            if (
+              supported.has(proposal.id) ||
+              proposal.moduleId !== 'sql_database' ||
+              proposal.ruleId !== rule.relation ||
+              proposal.predicateIri !== rule.relation ||
+              proposal.basis !== 'declaration' ||
+              Object.keys(proposal.qualifiers).length
+            )
+              continue;
+            const declaration = nodes.get(reverse ? proposal.targetId : proposal.sourceId);
+            const child = nodes.get(reverse ? proposal.sourceId : proposal.targetId);
+            if (
+              !declaration ||
+              !child ||
+              !sqlNode(declaration, sqliteTableType) ||
+              !sqlNode(child, rule.type) ||
+              !evidenceOf(declaration.evidenceLinks).some((span) =>
+                covers(span, tableEndpoint.anchor),
+              )
+            )
+              continue;
+            const evidence = evidenceOf(child.evidenceLinks).find((span) =>
+              covers(span, detail.anchor),
+            );
+            const proofSpans = evidenceOf(proposal.evidenceLinks);
+            if (
+              !evidence ||
+              !proofSpans.some((span) => covers(span, detail.anchor)) ||
+              !proofSpans.some((span) => covers(span, tableEndpoint.anchor))
+            )
+              continue;
+            const member = mount(
+              { role: 'SQLite', label: detail.name, anchor: detail.anchor },
+              evidence,
+              detail.kind,
+              openScope(table.id),
+              true,
+            );
+            const relationId = `structure-${member.id}`;
+            const sourceId = reverse ? member.id : table.id;
+            const targetId = reverse ? table.id : member.id;
+            relationships.set(relationId, {
+              id: relationId,
+              scopeId: 'root',
+              kind: rule.label,
+              predicateIri: rule.relation,
+              sourceElementId: sourceId,
+              targetElementId: targetId,
+              evidenceClaimId: relationId,
+            });
+            observations.set(relationId, {
+              id: relationId,
+              scopeId: 'root',
+              title: rule.label,
+              description: `${tableEndpoint.label}: ${detail.name}`,
+              status: 'supported',
+              evidence: stamped(reverse ? evidence : tableEvidence, 'Source', relationId),
+              targetEvidence: stamped(reverse ? tableEvidence : evidence, 'Target', relationId),
+            });
+            supported.add(proposal.id);
+            represented.add(declaration.id);
+            represented.add(child.id);
+            acceptedClaims.set(relationId, {
+              id: relationId,
+              ruleId: rule.relation,
+              sourceId,
+              targetId,
+            });
+            acceptedSpans.set(relationId, [tableEvidence, evidence]);
+          }
+        }
+        const migration = handoff.sqliteMigration;
+        if (migration && selected.has('sql_database')) {
+          const journal = `${migration.directory}/meta/_journal.json`;
+          const definitions = registeredSqliteMigrations(contents.get(journal) ?? '');
+          for (const proposal of sqlProposals) {
+            if (
+              supported.has(proposal.id) ||
+              proposal.moduleId !== 'sql_database' ||
+              proposal.ruleId !== specifiesSchemaChange ||
+              proposal.predicateIri !== specifiesSchemaChange ||
+              proposal.basis !== 'declaration' ||
+              Object.keys(proposal.qualifiers).length
+            )
+              continue;
+            const definition = nodes.get(proposal.sourceId);
+            const change = nodes.get(proposal.targetId);
+            if (
+              !definition ||
+              !change ||
+              !sqlNode(definition, migrationDefinition) ||
+              !sqlNode(change, schemaChange)
+            )
+              continue;
+            const definitionProof = evidenceOf(definition.evidenceLinks);
+            const relationProof = evidenceOf(proposal.evidenceLinks);
+            const changeProof = evidenceOf(change.evidenceLinks);
+            const runnerEvidence = relationProof.find((span) => covers(span, migration.invocation));
+            const commandEvidence = relationProof.find((span) => covers(span, migration.command));
+            if (!runnerEvidence || !commandEvidence) continue;
+            for (const file of definitions) {
+              const path = `${migration.directory}/${file}`;
+              const migrationSource = contents.get(path);
+              if (!migrationSource || offsets.has(path)) continue;
+              const registration = definitionProof.find(
+                (span) =>
+                  span.path === journal && span.excerpt.includes(JSON.stringify(file.slice(0, -4))),
+              );
+              if (!registration || !relationProof.includes(registration)) continue;
+              for (const effect of sqliteSchemaChanges(migrationSource)) {
+                // A bound table is required even if another database has a table of the same name.
+                if (effect.table !== tableEndpoint.label) continue;
+                const anchor = { path, startByte: effect.startByte, endByte: effect.endByte };
+                const statement = changeProof.find(
+                  (span) =>
+                    covers(span, anchor) &&
+                    span.startByte === anchor.startByte &&
+                    span.endByte === anchor.endByte,
+                );
+                if (!statement || !relationProof.some((span) => covers(span, anchor))) continue;
+                const runner = mount(
+                  {
+                    role: 'SQLite',
+                    label: 'Apply schema migrations',
+                    anchor: migration.invocation,
+                  },
+                  runnerEvidence,
+                  ArchitectureDisplayKind.MigrationRunner,
+                  undefined,
+                  true,
+                );
+                const script = mount(
+                  { role: 'SQLite', label: file, anchor: { path, startByte: 0, endByte: 0 } },
+                  statement,
+                  ArchitectureDisplayKind.Migration,
+                  openScope(runner.id),
+                  true,
+                );
+                const label = effect.kind === 'alters-table' ? 'Alters' : 'Creates';
+                const member = mount(
+                  { role: 'SQLite', label: `${label} ${effect.name}`, anchor },
+                  statement,
+                  ArchitectureDisplayKind.WorkflowStep,
+                  openScope(table.id),
+                  true,
+                );
+                const relationId = `ddl-${extractionDigest(JSON.stringify([script.id, member.id])).slice(0, 24)}`;
+                relationships.set(relationId, {
+                  id: relationId,
+                  scopeId: 'root',
+                  kind: label,
+                  predicateIri: specifiesSchemaChange,
+                  sourceElementId: script.id,
+                  targetElementId: member.id,
+                  evidenceClaimId: relationId,
+                });
+                observations.set(relationId, {
+                  id: relationId,
+                  scopeId: 'root',
+                  title: `${label} ${effect.name}`,
+                  description: `The configured SQLite migration specifies this change to ${effect.table}.`,
+                  status: 'supported',
+                  evidence: stamped(registration, 'Registered migration', relationId),
+                  targetEvidence: stamped(statement, 'Schema change', relationId),
+                  additionalEvidence: [
+                    stamped(runnerEvidence, 'Migration runner', relationId),
+                    stamped(commandEvidence, 'Migration entry', relationId),
+                  ],
+                });
+                supported.add(proposal.id);
+                represented.add(definition.id);
+                represented.add(change.id);
+                acceptedClaims.set(relationId, {
+                  id: relationId,
+                  ruleId: specifiesSchemaChange,
+                  sourceId: script.id,
+                  targetId: member.id,
+                });
+                acceptedSpans.set(relationId, [
+                  registration,
+                  statement,
+                  runnerEvidence,
+                  commandEvidence,
+                ]);
+              }
+            }
+          }
+        }
       };
       let routingComplete: boolean | undefined;
       for (const handoff of proof.onboardingHandoffs(
@@ -512,12 +814,53 @@ export class ExtractionVerifier {
           )?.span;
           if (!origin || !destination) continue;
 
-          const source = mount(handoff.source, origin);
-          const target = mount(handoff.target, destination);
-          const id = `handoff-${extractionDigest(JSON.stringify([handoff.kind, source.id, target.id, handoff.evidence])).slice(0, 24)}`;
-          const stamped = (item: CheckedSpan, role: string) => ({
+          const route = (endpoint: OnboardingEndpoint) =>
+            /^(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) \//.test(endpoint.label);
+          const display = (endpoint: OnboardingEndpoint, role: string): ArchitectureDisplayKind => {
+            if (route(endpoint)) return ArchitectureDisplayKind.HttpOperation;
+            if (role === 'configure-gate' || role === 'permission-gate')
+              return ArchitectureDisplayKind.AuthorizationGate;
+            if (role === 'queued-write' || role === 'write-effect')
+              return ArchitectureDisplayKind.Table;
+            if (endpoint.role === 'Worker') return ArchitectureDisplayKind.WorkerInvocation;
+            if (endpoint.role === 'GitHub' || endpoint.role === 'Model providers')
+              return ArchitectureDisplayKind.IntegrationOperation;
+            return ArchitectureDisplayKind.WorkflowStep;
+          };
+          const source = mount(handoff.source, origin, display(handoff.source, rule.from[2]));
+          const ownsGate = richGraph && handoff.kind === 'workspace-configure-guard';
+          const workerEntry =
+            richGraph && handoff.kind === 'sqlite-worker'
+              ? decisive.find(({ range }) => range.role === 'worker-entry')
+              : undefined;
+          const dispatch =
+            workerEntry?.span &&
+            mount(
+              {
+                role: 'Worker',
+                label: 'Dispatch due work',
+                anchor: workerEntry.range,
+              },
+              workerEntry.span,
+              ArchitectureDisplayKind.WorkerInvocation,
+              undefined,
+              true,
+            );
+          const parent = ownsGate
+            ? openScope(source.id)
+            : dispatch
+              ? openScope(dispatch.id)
+              : undefined;
+          const target = mount(
+            handoff.target,
+            destination,
+            display(handoff.target, rule.to[2]),
+            parent,
+          );
+          const id = handoffId(handoff, source.id, target.id);
+          const stamped = (item: CheckedSpan, role: string, claimId = id) => ({
             ...item,
-            claimId: id,
+            claimId,
             scopeId: 'root',
             role,
           });
@@ -530,6 +873,8 @@ export class ExtractionVerifier {
             targetElementId: target.id,
             sourceGroupElementId: source.groupElementId,
             targetGroupElementId: target.groupElementId,
+            ...(richGraph && { predicateIri: rule.predicate }),
+            ...(ownsGate && { presentation: { kind: 'flow-entry' } }),
           });
           observations.set(id, {
             id,
@@ -559,8 +904,185 @@ export class ExtractionVerifier {
             sourceId: source.id,
             targetId: target.id,
           });
+          acceptedSpans.set(
+            id,
+            decisive.flatMap(({ span }) => (span ? [span] : [])),
+          );
+          if (dispatch) {
+            const entry = `dispatch-${id}`;
+            relationships.set(entry, {
+              id: entry,
+              scopeId: 'root',
+              kind: 'Claims due work',
+              evidenceClaimId: id,
+              sourceElementId: dispatch.id,
+              targetElementId: target.id,
+              presentation: { kind: 'flow-entry' },
+            });
+          }
+          if (ownsGate && parent && handoff.validation) {
+            const { guard, rejection } = handoff.validation;
+            const guardSpan = supportsRole(claim.evidenceLinks, 'validation-guard', guard);
+            const rejectionSpan = supportsRole(
+              claim.evidenceLinks,
+              'validation-rejection',
+              rejection,
+            );
+            if (guardSpan && rejectionSpan) {
+              const validate = mount(
+                { role: 'Web server', label: 'Validate the setup request', anchor: guard },
+                guardSpan,
+                ArchitectureDisplayKind.WorkflowStep,
+                parent,
+                true,
+              );
+              const reject = mount(
+                {
+                  role: 'Web server',
+                  label: 'Stop setup on validation failure',
+                  anchor: rejection,
+                },
+                rejectionSpan,
+                ArchitectureDisplayKind.WorkflowStep,
+                parent,
+                true,
+              );
+              for (const [endpoint, span, condition] of [
+                [target.id, destination, 'Valid request'],
+                [reject.id, rejectionSpan, 'Invalid request'],
+              ] as const) {
+                const branchId = `branch-${validate.id}-${endpoint}`;
+                const continuing = endpoint === target.id;
+                const description = continuing
+                  ? 'A valid request can reach the checked configure-permission gate.'
+                  : 'The failed validation path returns before reaching configuration.';
+                relationships.set(branchId, {
+                  id: branchId,
+                  scopeId: parent,
+                  kind: condition,
+                  evidenceClaimId: branchId,
+                  sourceElementId: validate.id,
+                  targetElementId: endpoint,
+                  presentation: { kind: 'flow-step', condition },
+                });
+                observations.set(branchId, {
+                  id: branchId,
+                  scopeId: parent,
+                  title: condition,
+                  description,
+                  status: 'supported',
+                  evidence: {
+                    ...stamped(guardSpan, 'Validation guard', branchId),
+                    scopeId: parent,
+                  },
+                  targetEvidence: {
+                    ...stamped(span, 'Branch destination', branchId),
+                    scopeId: parent,
+                  },
+                  ...(continuing && {
+                    additionalEvidence: [
+                      {
+                        ...stamped(rejectionSpan, 'Invalid branch return', branchId),
+                        scopeId: parent,
+                      },
+                    ],
+                  }),
+                });
+              }
+              const entry = relationships.get(id);
+              if (entry) {
+                const validationEntry = `entry-${validate.id}`;
+                relationships.set(validationEntry, {
+                  id: validationEntry,
+                  scopeId: 'root',
+                  kind: 'Validates request',
+                  evidenceClaimId: validationEntry,
+                  sourceElementId: source.id,
+                  targetElementId: validate.id,
+                  presentation: { kind: 'flow-entry' },
+                });
+                observations.set(validationEntry, {
+                  id: validationEntry,
+                  scopeId: 'root',
+                  title: 'Validate the setup request',
+                  status: 'supported',
+                  description:
+                    'The mounted setup operation tests its parsed request before configuration.',
+                  evidence: stamped(origin, 'Operation', validationEntry),
+                  targetEvidence: stamped(guardSpan, 'Validation guard', validationEntry),
+                  additionalEvidence: [
+                    stamped(rejectionSpan, 'Invalid branch return', validationEntry),
+                  ],
+                });
+                relationships.set(id, { ...entry, presentation: { kind: 'dependency' } });
+              }
+            }
+          }
+          if (richGraph && handoff.kind === 'api-sqlite') {
+            const transaction = decisive.find(({ range }) => range.role === 'transaction');
+            const write = decisive.find(({ range }) => range.role === 'write-effect');
+            if (transaction?.span && write?.span) {
+              const step = mount(
+                {
+                  role: 'SQLite',
+                  label: `Queue ${handoff.target.label} atomically`,
+                  anchor: transaction.range,
+                },
+                transaction.span,
+                ArchitectureDisplayKind.Transaction,
+              );
+              const effect = mount(
+                {
+                  role: 'SQLite',
+                  label: `Write ${handoff.target.label}`,
+                  anchor: write.range,
+                },
+                write.span,
+                ArchitectureDisplayKind.WorkflowStep,
+                openScope(step.id),
+              );
+              const writeId = `write-${id}`;
+              relationships.set(writeId, {
+                id: writeId,
+                scopeId: 'root',
+                kind: 'Writes',
+                evidenceClaimId: id,
+                sourceElementId: effect.id,
+                targetElementId: target.id,
+              });
+            }
+          }
+          if (
+            sqlProposals.length &&
+            (handoff.kind === 'api-sqlite' || handoff.kind === 'sqlite-worker')
+          ) {
+            const table = handoff.kind === 'api-sqlite' ? target : source;
+            const evidence = decisive.find(({ range }) => range.role === 'table-binding')?.span;
+            if (evidence) publishSqliteDetail(handoff, table, evidence);
+          }
           represented.add(from.id);
           represented.add(to.id);
+        }
+        if (prior?.size && (handoff.kind === 'api-sqlite' || handoff.kind === 'sqlite-worker')) {
+          const sourceId = elementId(handoff.source);
+          const targetId = elementId(handoff.target);
+          const id = handoffId(handoff, sourceId, targetId);
+          const checked = prior.get(id);
+          if (
+            acceptedClaims.has(id) ||
+            checked?.sourceId !== sourceId ||
+            checked.targetId !== targetId ||
+            checked.ruleId !== rule.predicate
+          )
+            continue;
+          const endpoint = handoff.kind === 'api-sqlite' ? handoff.target : handoff.source;
+          const evidence = [...spans.values()].find((span) => covers(span, endpoint.anchor));
+          if (evidence)
+            publishSqliteDetail(
+              handoff,
+              mount(endpoint, evidence, ArchitectureDisplayKind.Table),
+              evidence,
+            );
         }
       }
     }
@@ -729,6 +1251,7 @@ export class ExtractionVerifier {
       });
       supported.add(edge.id);
       acceptedClaims.set(id, { id, ruleId: edge.ruleId, sourceId: caller, targetId: callee });
+      acceptedSpans.set(id, [call, target]);
       supported.add(referenceClaim.id);
       represented.add(from.id);
       represented.add(to.id);
@@ -829,6 +1352,7 @@ export class ExtractionVerifier {
     const pathCoverage: ExtractionPathCoverage[] = [...pendingBindings];
     const continuationPaths = new Set<string>();
     const dispositions: InvestigationDisposition[] = [];
+    const seedProgress: CheckedSeedProgress[] = [];
     if (paths) {
       const gapByPath = new Map<string, Set<string>>();
       const evidencePaths = new Map(result.evidence.map(({ id, path }) => [id, path]));
@@ -863,27 +1387,53 @@ export class ExtractionVerifier {
           });
         }
       }
-      const seeds =
+      const seeds: readonly InvestigationSeed[] =
         assignment?.seeds ??
         paths.map((path) => ({
           path,
           id: `seed-${extractionDigest(path).slice(0, 24)}`,
         }));
-      for (const { path, id: seedId } of seeds) {
-        const rows = result.coverage.filter((row) => row.seedId === seedId);
+      const coverageBySeed = Map.groupBy(result.coverage, ({ seedId }) => seedId);
+      const factsByPath = new Map<string, { id: string; span: CheckedSpan }[]>();
+      for (const [id, evidence] of acceptedSpans) {
+        for (const span of evidence) {
+          const recorded = factsByPath.get(span.path) ?? [];
+          recorded.push({ id, span });
+          factsByPath.set(span.path, recorded);
+        }
+      }
+      const single = input.attempt.projectSessionKey !== undefined;
+      const verifiedUnbound = Map.groupBy(
+        crossProjectEvidence.flatMap((item) => (item.kind === 'invocation' ? [item.call] : [])),
+        ({ path }) => path,
+      );
+      for (const { path, id: seedId, anchor } of seeds) {
+        const rows = coverageBySeed.get(seedId) ?? [];
+        const knownGap = assignment?.gaps.find((gap) => gap.path === path);
+        const checkedTerminal = (
+          reasonCode: z.infer<typeof fragment>['coverage'][number]['reasonCode'],
+        ) =>
+          (reasonCode === 'input-unavailable' && knownGap !== undefined) ||
+          (reasonCode === 'binding-unproved' &&
+            (verifiedUnbound.get(path) ?? []).some(
+              ({ startByte, endByte }) =>
+                !anchor || (anchor.startByte <= startByte && anchor.endByte >= endByte),
+            ));
         const unfinished = rows.find(
-          ({ status, reason }) =>
-            (status === 'partial' || status === 'unexamined') &&
-            (reason === 'tool-budget' ||
-              reason === 'output-budget' ||
-              (input.attempt.projectSessionKey && status === 'unexamined')),
+          ({ status, reason, reasonCode }) =>
+            (status === 'partial' || status === 'unexamined' || (single && status === 'blocked')) &&
+            (single
+              ? !checkedTerminal(reasonCode)
+              : reason === 'tool-budget' || reason === 'output-budget'),
         );
         const pending = rows.length === 0 || unfinished !== undefined;
         if (pending) continuationPaths.add(path);
         const omitted = new Set(
           rows
             .filter((row) => row.status === 'unexamined' || row.status === 'blocked')
-            .map(({ reason }) => reason),
+            .map(({ reason, reasonCode }) =>
+              reasonCode === 'input-unavailable' && knownGap ? knownGap.reason : reason,
+            ),
         );
         if (rows.length === 0) omitted.add('scope-unexamined');
         for (const reason of omitted)
@@ -895,15 +1445,40 @@ export class ExtractionVerifier {
           });
         const unresolved = new Set([
           ...(gapByPath.get(path) ?? []),
-          ...rows.filter((row) => row.status === 'partial').map(({ reason }) => reason),
+          ...rows
+            .filter((row) => row.status === 'partial')
+            .map(({ reason, reasonCode }) =>
+              single && checkedTerminal(reasonCode)
+                ? reasonCode === 'input-unavailable'
+                  ? (knownGap?.reason ?? reason)
+                  : 'binding-target-unresolved'
+                : reason,
+            ),
         ]);
-        if (pending)
+        if (pending) {
+          const reason =
+            unfinished?.reasonCode === 'tool-budget' || unfinished?.reasonCode === 'output-budget'
+              ? unfinished.reasonCode
+              : single
+                ? 'unfinished-analysis'
+                : (unfinished?.reason ?? 'scope-unexamined');
           dispositions.push({
             seedId,
             kind: 'pending',
-            reason: unfinished?.reason ?? 'scope-unexamined',
+            reason,
           });
-        else {
+          const claimIds = [
+            ...new Set(
+              (factsByPath.get(path) ?? [])
+                .filter(
+                  ({ span }) =>
+                    !anchor || (span.startByte < anchor.endByte && anchor.startByte < span.endByte),
+                )
+                .map(({ id }) => id),
+            ),
+          ].sort();
+          if (claimIds.length) seedProgress.push({ seedId, claimIds });
+        } else {
           const reason = [...omitted, ...unresolved][0];
           dispositions.push(reason ? { seedId, kind: 'gap', reason } : { seedId, kind: 'checked' });
         }
@@ -966,6 +1541,7 @@ export class ExtractionVerifier {
         decisions: {
           resolvedCandidateKeys: [...resolvedCandidateKeys],
           accepted: [...acceptedClaims.values()],
+          ...(seedProgress.length > 0 && { seedProgress }),
           declined: result.claims
             .filter(({ id }) => !supported.has(id))
             .map((claim): DeclinedClaim => {

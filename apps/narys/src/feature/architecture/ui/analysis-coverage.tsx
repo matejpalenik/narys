@@ -224,6 +224,7 @@ export function AnalysisCoverage({
   const map = analysis.firstMap;
   if (!map || map.status === 'available') return null;
   const unavailable = map.status === 'unavailable';
+  const pending = map.status === 'pending';
   const details = unavailable
     ? map.scopes
     : map.scopes.filter((scope) => scope.status !== 'checked');
@@ -244,7 +245,7 @@ export function AnalysisCoverage({
           <TriangleAlert aria-hidden="true" data-icon="inline-start" />
           {unavailable
             ? 'View failure details'
-            : map.status === 'pending'
+            : pending
               ? 'Analysis coverage'
               : 'Partial coverage'}
           <ChevronDown aria-hidden="true" data-icon="inline-end" />
@@ -262,7 +263,11 @@ export function AnalysisCoverage({
           </CardHeader>
           <CardContent>
             {details.length === 0 ? (
-              <p>No architecture findings passed verification.</p>
+              <p>
+                {pending
+                  ? 'Semantic analysis is in progress.'
+                  : 'No architecture findings passed verification.'}
+              </p>
             ) : (
               <dl>
                 {details.map((scope) => (
@@ -272,9 +277,11 @@ export function AnalysisCoverage({
                       <p>
                         {scope.phase === 'index'
                           ? 'TypeScript indexing'
-                          : scope.phase === 'verification'
-                            ? 'Evidence verification'
-                            : 'Semantic extraction'}
+                          : scope.phase === 'selection'
+                            ? 'Ontology selection'
+                            : scope.phase === 'verification'
+                              ? 'Evidence verification'
+                              : 'Semantic extraction'}
                       </p>
                       <Badge variant="outline">
                         {onboardingCoverageReason(scope.reason)?.label ??

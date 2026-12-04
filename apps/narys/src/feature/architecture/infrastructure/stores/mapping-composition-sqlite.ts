@@ -11,11 +11,12 @@ import type {
 } from '../../application/mapping-composition';
 import type { ArtifactDigest } from '../../application/repository-analysis';
 import { checkedObservationPreview } from '../../application/extraction-admission';
-import { AnalysisScopeStatus } from '../../domain/repository-analysis';
+import { AnalysisScopeStatus, OnboardingMode } from '../../domain/repository-analysis';
 import type {
   ArchitectureElement,
   ArchitectureRelationship,
   ArchitectureScope,
+  ComponentPathStep,
   Observation,
   StartingMap,
 } from '../../domain/observations';
@@ -318,15 +319,40 @@ export class SqliteMappingComposition {
           const right = this.entry(tx, runId, 'element', edge.targetElementId);
           const claim = this.entry(tx, runId, 'claim', edge.evidenceClaimId);
           const scope = this.entry(tx, runId, 'scope', edge.scopeId);
-          const from = left && isElement(left) ? this.representative(tx, runId, left) : undefined;
-          const to = right && isElement(right) ? this.representative(tx, runId, right) : undefined;
-          if (!left || !right || !claim || !scope || (edge.scopeId === 'root' && (!from || !to))) {
+          const sourcePath =
+            left && isElement(left) ? this.endpointPath(tx, runId, left) : undefined;
+          const targetPath =
+            right && isElement(right) ? this.endpointPath(tx, runId, right) : undefined;
+          const from = sourcePath?.[0]?.elementId;
+          const to = targetPath?.[0]?.elementId;
+          const single = run.onboardingMode === OnboardingMode.SingleSession;
+          if (
+            !left ||
+            !right ||
+            !claim ||
+            !isClaim(claim) ||
+            claim.scopeId !== (edge.evidenceScopeId ?? edge.scopeId) ||
+            !scope ||
+            ((single || edge.scopeId === 'root') && (!from || !to))
+          ) {
             tx.delete(facts)
               .where(and(eq(facts.runId, runId), eq(facts.kind, 'edge'), eq(facts.id, edge.id)))
               .run();
             continue;
           }
-          if (edge.scopeId === 'root' && from && to) {
+          if (single && sourcePath && targetPath) {
+            let owner = 'root';
+            for (const [index, step] of sourcePath.entries()) {
+              if (step.scopeId !== targetPath[index]?.scopeId) break;
+              owner = step.scopeId;
+            }
+            this.fact(tx, runId, 'edge', owner, {
+              ...edge,
+              scopeId: owner,
+              evidenceScopeId: edge.evidenceScopeId ?? edge.scopeId,
+              endpointPaths: { sourcePath, targetPath },
+            });
+          } else if (edge.scopeId === 'root' && from && to) {
             this.fact(tx, runId, 'edge', edge.scopeId, {
               ...edge,
               sourceGroupElementId: from,
@@ -596,10 +622,61 @@ export class SqliteMappingComposition {
         title ? { ...scope, label: title } : scope,
       );
     }
-    for (const element of map.elements) this.fact(tx, runId, 'element', element.scopeId, element);
+    const claimScopes = new Map<string, string>();
+    for (const element of map.elements) {
+      const previous = this.entry(tx, runId, 'element', element.id);
+      const prior = previous && isElement(previous) ? previous : undefined;
+      const opens = element.expandableScopeId ?? prior?.expandableScopeId;
+      const scopeId = prior
+        ? this.mergeOwner(tx, runId, prior.scopeId, element.scopeId)
+        : element.scopeId;
+      this.fact(tx, runId, 'element', scopeId, {
+        ...prior,
+        ...element,
+        scopeId,
+        ...(opens && { expandableScopeId: opens }),
+      });
+      claimScopes.set(element.evidenceClaimId, opens ?? scopeId);
+      const child = opens && this.entry(tx, runId, 'scope', opens);
+      if (child && isScope(child) && child.parentId !== scopeId)
+        this.fact(tx, runId, 'scope', scopeId, { ...child, parentId: scopeId });
+    }
     for (const edge of map.relationships) this.fact(tx, runId, 'edge', edge.scopeId, edge);
-    for (const claim of map.observations)
-      this.fact(tx, runId, 'claim', claim.scopeId, checkedObservationPreview(claim));
+    for (const claim of map.observations) {
+      const scopeId = claimScopes.get(claim.id) ?? claim.scopeId;
+      const located =
+        scopeId === claim.scopeId
+          ? claim
+          : {
+              ...claim,
+              scopeId,
+              ...(claim.evidence && { evidence: { ...claim.evidence, scopeId } }),
+              ...(claim.targetEvidence && { targetEvidence: { ...claim.targetEvidence, scopeId } }),
+              ...(claim.additionalEvidence && {
+                additionalEvidence: claim.additionalEvidence.map((item) => ({ ...item, scopeId })),
+              }),
+            };
+      this.fact(tx, runId, 'claim', scopeId, checkedObservationPreview(located));
+    }
+  }
+
+  /** Retains supported drill-down when another receipt repeats the same component. */
+  private mergeOwner(tx: NarysTransaction, runId: string, previous: string, current: string) {
+    if (previous === current) return current;
+    const parents = (id: string) => {
+      const path = new Set([id]);
+      let scope = this.entry(tx, runId, 'scope', id);
+      while (scope && isScope(scope) && scope.parentId && !path.has(scope.parentId)) {
+        path.add(scope.parentId);
+        scope = this.entry(tx, runId, 'scope', scope.parentId);
+      }
+      return path;
+    };
+    const previousPath = parents(previous);
+    const currentPath = parents(current);
+    if (previousPath.has(current)) return previous;
+    if (currentPath.has(previous)) return current;
+    return [...previousPath].find((scope) => currentPath.has(scope)) ?? 'root';
   }
 
   private fact(
@@ -644,8 +721,8 @@ export class SqliteMappingComposition {
       .get()?.payload;
   }
 
-  private group(tx: NarysTransaction, runId: string, scope: string) {
-    return tx
+  private group(tx: NarysTransaction, runId: string, scope: string, parent = 'root') {
+    const [owner, duplicate] = tx
       .select({ id: facts.id })
       .from(facts)
       .where(
@@ -653,29 +730,33 @@ export class SqliteMappingComposition {
           eq(facts.runId, runId),
           eq(facts.kind, 'element'),
           eq(facts.opens, scope),
-          eq(facts.scopeId, 'root'),
+          eq(facts.scopeId, parent),
         ),
       )
       .orderBy(facts.id)
-      .limit(1)
-      .get()?.id;
+      .limit(2)
+      .all();
+    return duplicate ? undefined : owner?.id;
   }
 
-  private representative(
+  /** Traces the unique owning cards from the publication root to the exact endpoint. */
+  private endpointPath(
     tx: NarysTransaction,
     runId: string,
     element: ArchitectureElement,
-  ): string | undefined {
-    if (element.scopeId === 'root') return element.id;
+  ): readonly ComponentPathStep[] | undefined {
+    const path = [{ elementId: element.id, scopeId: element.scopeId }];
     let id = element.scopeId;
     const visited = new Set<string>();
-    while (!visited.has(id)) {
+    while (id !== 'root' && !visited.has(id)) {
       visited.add(id);
       const scope = this.entry(tx, runId, 'scope', id);
       if (!scope || !isScope(scope) || !scope.parentId) return undefined;
-      if (scope.parentId === 'root') return this.group(tx, runId, id);
+      const owner = this.group(tx, runId, id, scope.parentId);
+      if (!owner) return undefined;
+      path.push({ elementId: owner, scopeId: scope.parentId });
       id = scope.parentId;
     }
-    return undefined;
+    return id === 'root' ? path.reverse() : undefined;
   }
 }

@@ -4,8 +4,9 @@ import ts from 'typescript';
 import { z } from 'zod';
 import type { AssignedSourceSpan } from '../../application/extraction-ports';
 import { OnboardingEvidenceRules } from './onboarding-evidence-rules';
-import type { OnboardingHandoff } from './onboarding-evidence';
+import type { OnboardingHandoff, OnboardingLocator } from './onboarding-evidence';
 import { OnboardingProgram } from './onboarding-program';
+import { OnboardingStorageEvidence } from './onboarding-storage-evidence';
 
 const virtualRoot = '/narys-pinned-source';
 const nextDependency = z.object({ next: z.string().min(1) });
@@ -105,16 +106,30 @@ export class OntologyEvidenceChecker {
     return ts.Extension.Ts;
   }
 
+  /** Verifies the declared shape of a table whose connection was already checked. */
+  sqliteTableDetails(anchor: OnboardingLocator) {
+    const program = new OnboardingProgram(this.checker, this.program.getSourceFiles(), virtualRoot);
+    return new OnboardingStorageEvidence(program, (node, end = node.end) => ({
+      path: program.path(node),
+      startByte: this.byteStart(node),
+      endByte:
+        this.offset(node.getSourceFile()) +
+        Buffer.byteLength(node.getSourceFile().text.slice(0, end)),
+    })).tableDetails(anchor);
+  }
+
   /** Discovers candidate handoffs using the same scoped compiler bindings as call verification. */
   onboardingHandoffs(
     root: string,
     source: ReadonlyMap<string, string>,
     backgroundEvents = false,
   ): readonly OnboardingHandoff[] {
-    if (!this.hasHttpEntry(root, source)) return [];
+    const next = this.hasHttpEntry(root, source);
+    const fastify = OnboardingEvidenceRules.hasFastifyRoute(root, source);
+    if (!next && !fastify) return [];
     return new OnboardingEvidenceRules(
       new OnboardingProgram(this.checker, this.program.getSourceFiles(), virtualRoot),
-    ).handoffs(root, source, backgroundEvents);
+    ).handoffs(root, source, backgroundEvents, { next, fastify });
   }
 
   /** Proves the cited declaration and the exact invocation's binding to that declaration. */

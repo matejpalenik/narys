@@ -611,6 +611,38 @@ it.each([
             expect(info.stage).toBe(primary ? 'component-inventory' : 'continue');
             expect(info.pending.map(({ seedId }) => seedId)).toEqual(request.scope.seedIds);
             if (!primary) {
+              const context = z
+                .record(z.string(), z.unknown())
+                .parse(JSON.parse(Buffer.from(work).toString()));
+              context.pending = info.pending.map((seed) => ({
+                ...seed,
+                path: 'foreign-project/private.ts',
+              }));
+              const alteredContext = await artifacts.write(
+                Buffer.from(canonicalExtractionJson(context)),
+              );
+              const payload = z
+                .record(z.string(), z.unknown())
+                .parse(JSON.parse(Buffer.from(await artifacts.read(attempt.request)).toString()));
+              delete payload.requestDigest;
+              payload.workContext = {
+                digest: alteredContext,
+                path: `inputs/work/${alteredContext}.json`,
+              };
+              const alteredRequest = await artifacts.write(
+                Buffer.from(
+                  canonicalExtractionJson({
+                    ...payload,
+                    requestDigest: extractionDigest(canonicalExtractionJson(payload)),
+                  }),
+                ),
+              );
+              await expect(
+                bundle.stage(
+                  { ...attempt, request: alteredRequest, workContext: alteredContext },
+                  signal,
+                ),
+              ).rejects.toThrow('Stored work context does not match its checked assignment.');
               expect(info.pending.map(({ path }) => path)).toEqual([orders]);
               expect(info.acceptedClaimPages).toHaveLength(1);
               expect(

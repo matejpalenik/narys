@@ -36,6 +36,15 @@ export interface OnboardingHandoff {
   readonly source: OnboardingEndpoint;
   readonly target: OnboardingEndpoint;
   readonly evidence: readonly (OnboardingLocator & { readonly role: string })[];
+  readonly sqliteMigration?: {
+    readonly directory: string;
+    readonly invocation: OnboardingLocator;
+    readonly command: OnboardingLocator;
+  };
+  readonly validation?: {
+    readonly guard: OnboardingLocator;
+    readonly rejection: OnboardingLocator;
+  };
 }
 
 /** A route path, HTTP method and registered handler declaration. */
@@ -43,6 +52,7 @@ export interface RouteEntry {
   readonly path: string;
   readonly method: string;
   readonly declaration: ts.FunctionDeclaration;
+  readonly registration?: ts.CallExpression;
 }
 
 /** Identifies app-local Next.js files that can alter the effective destination. */

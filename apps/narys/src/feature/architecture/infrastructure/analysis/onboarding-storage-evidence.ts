@@ -1,4 +1,6 @@
 import ts from 'typescript';
+import { posix } from 'node:path';
+import { z } from 'zod';
 import type { OnboardingHandoff, OnboardingLocator, RouteEntry } from './onboarding-evidence';
 import type { OnboardingProgram, SourceCall, SourceFrame, SourceValue } from './onboarding-program';
 
@@ -39,7 +41,15 @@ interface DeliveryReceipt {
   readonly handoffs: readonly OnboardingHandoff[];
 }
 
+export interface SqliteTableDetail {
+  readonly kind: 'column' | 'constraint' | 'index';
+  readonly name: string;
+  readonly anchor: OnboardingLocator;
+}
+
 type Locator = (node: ts.Node, end?: number) => OnboardingLocator;
+
+const scriptManifest = z.object({ scripts: z.record(z.string(), z.string()) });
 
 function propertyCall(
   node: ts.CallExpression,
@@ -70,14 +80,117 @@ export class OnboardingStorageEvidence {
     private readonly locate: Locator,
   ) {}
 
+  /** Reads the shape of the exact table bound by an already checked write or claim. */
+  tableDetails(anchor: OnboardingLocator): readonly SqliteTableDetail[] {
+    const file = this.program.files.find(
+      (candidate) => this.program.path(candidate) === anchor.path,
+    );
+    if (!file) return [];
+    const core = 'drizzle-orm/sqlite-core';
+    const table = this.program.nodes(file, ts.isCallExpression).find((call) => {
+      const [name] = call.arguments;
+      return (
+        name &&
+        this.program.imported(call.expression, core, 'sqliteTable') &&
+        this.locate(call, name.end).startByte === anchor.startByte
+      );
+    });
+    const columns = table?.arguments[1];
+    if (
+      !columns ||
+      !ts.isObjectLiteralExpression(columns) ||
+      columns.properties.some(ts.isSpreadAssignment)
+    )
+      return [];
+    const details: SqliteTableDetail[] = [];
+    const checkedColumns = new Set<string>();
+    for (const column of columns.properties) {
+      if (!ts.isPropertyAssignment(column) || !ts.isIdentifier(column.name)) continue;
+      const name = column.name.text;
+      if (this.program.property(columns, name) !== column.initializer) continue;
+      const constraints: { readonly title: string; readonly call: ts.CallExpression }[] = [];
+      let builder = column.initializer;
+      while (ts.isCallExpression(builder) && ts.isPropertyAccessExpression(builder.expression)) {
+        const method = builder.expression.name.text;
+        if (method === 'primaryKey' || method === 'unique' || method === 'notNull') {
+          const label =
+            method === 'primaryKey' ? 'Primary key' : method === 'unique' ? 'Unique' : 'Not null';
+          constraints.push({ title: label, call: builder });
+        }
+        builder = builder.expression.expression;
+      }
+      if (
+        !ts.isCallExpression(builder) ||
+        !['integer', 'text', 'real', 'blob', 'numeric'].some(
+          (type) =>
+            ts.isCallExpression(builder) && this.program.imported(builder.expression, core, type),
+        )
+      )
+        continue;
+      const [declaredName] = builder.arguments;
+      const identifier =
+        declaredName && ts.isStringLiteral(declaredName) ? declaredName.text : name;
+      checkedColumns.add(name);
+      details.push({ kind: 'column', name: identifier, anchor: this.locate(column) });
+      for (const { title, call } of constraints)
+        details.push({
+          kind: 'constraint',
+          name: `${title} on ${identifier}`,
+          anchor: this.locate(call),
+        });
+    }
+    const indexes = table?.arguments[2];
+    if (!indexes || !ts.isArrowFunction(indexes) || !ts.isArrayLiteralExpression(indexes.body))
+      return details;
+    const binding = indexes.parameters[0];
+    if (!binding || !ts.isIdentifier(binding.name)) return details;
+    for (const index of indexes.body.elements) {
+      if (
+        !ts.isCallExpression(index) ||
+        !ts.isPropertyAccessExpression(index.expression) ||
+        index.expression.name.text !== 'on' ||
+        !ts.isCallExpression(index.expression.expression)
+      )
+        continue;
+      const definition = index.expression.expression;
+      if (
+        !['index', 'uniqueIndex'].some((kind) =>
+          this.program.imported(definition.expression, core, kind),
+        )
+      )
+        continue;
+      const [name] = definition.arguments;
+      if (
+        !name ||
+        !ts.isStringLiteral(name) ||
+        !index.arguments.length ||
+        !index.arguments.every(
+          (column) =>
+            ts.isPropertyAccessExpression(column) &&
+            this.program.declaration(column.expression) === binding &&
+            checkedColumns.has(column.name.text),
+        )
+      )
+        continue;
+      details.push({ kind: 'index', name: name.text, anchor: this.locate(index) });
+    }
+    return details;
+  }
+
   /** Reports source-supported writes, work claims and the worker's separate GitHub credential. */
   handoffs(
     routes: readonly RouteEntry[],
     workers: readonly SourceCall[],
     backgroundEvents = false,
+    migrationContext?: { readonly root: string; readonly manifest: string },
   ): readonly OnboardingHandoff[] {
     const writes = routes.flatMap((route) => this.writes(route));
-    const facts: OnboardingHandoff[] = writes.map((write) => this.writeFact(write));
+    const facts: OnboardingHandoff[] = writes.map((write) => {
+      const registration =
+        migrationContext &&
+        this.migrationRegistration(write.storage, migrationContext.root, migrationContext.manifest);
+      return { ...this.writeFact(write), ...(registration && { sqliteMigration: registration }) };
+    });
     const workerPaths = this.program.trace(workers);
     if (backgroundEvents) {
       const receipts = routes.flatMap((route) => this.deliveryReceipts(route));
@@ -134,6 +247,98 @@ export class OnboardingStorageEvidence {
       }
     }
     return facts;
+  }
+
+  private migrationRegistration(storage: StorageBinding, root: string, text: string) {
+    let value: unknown;
+    try {
+      value = JSON.parse(text);
+    } catch {
+      return undefined;
+    }
+    const manifest = scriptManifest.safeParse(value);
+    if (!manifest.success) return undefined;
+    const migrator = 'drizzle-orm/better-sqlite3/migrator';
+    const byImportedFile = new Map<ts.SourceFile, ts.SourceFile[]>();
+    const linked = new Set<ts.SourceFile>();
+    for (const file of this.program.files) {
+      for (const statement of file.statements) {
+        if (
+          !ts.isImportDeclaration(statement) ||
+          !ts.isStringLiteral(statement.moduleSpecifier) ||
+          statement.importClause?.isTypeOnly
+        )
+          continue;
+        if (statement.moduleSpecifier.text === migrator) linked.add(file);
+        const declaration = this.program.checker.getSymbolAtLocation(statement.moduleSpecifier)
+          ?.declarations?.[0];
+        if (declaration && ts.isSourceFile(declaration)) {
+          const dependents = byImportedFile.get(declaration) ?? [];
+          dependents.push(file);
+          byImportedFile.set(declaration, dependents);
+        }
+      }
+    }
+    for (const file of linked)
+      for (const dependent of byImportedFile.get(file) ?? []) linked.add(dependent);
+    const prefix = root === '.' ? '' : `${root}/`;
+    const files = new Set(
+      Object.values(manifest.data.scripts).flatMap((script) => {
+        const path = /^(?:tsx|node --import tsx) (?:\.\/)?([\w./-]+\.ts)$/.exec(script)?.[1];
+        return path && path.split('/').every((part) => part && part !== '..' && part !== '.')
+          ? [prefix + path]
+          : [];
+      }),
+    );
+    const found = new Map<string, NonNullable<OnboardingHandoff['sqliteMigration']>>();
+    for (const body of this.program.files) {
+      if (!linked.has(body) || !files.has(this.program.path(body))) continue;
+      for (const path of this.program.trace(this.program.calls({ body }))) {
+        const call = path.at(-1);
+        const first = path[0];
+        if (!call || !first || !this.program.imported(call.node.expression, migrator, 'migrate'))
+          continue;
+        const [database, settings] = call.node.arguments;
+        if (!database || !settings || !ts.isObjectLiteralExpression(settings)) continue;
+        const handle = this.handle(call.frame, database);
+        if (!handle || handle.database !== storage.database || handle.pathKey !== storage.pathKey)
+          continue;
+        const folder = this.program.property(settings, 'migrationsFolder');
+        if (
+          !folder ||
+          !ts.isCallExpression(folder) ||
+          !this.program.imported(folder.expression, 'node:url', 'fileURLToPath')
+        )
+          continue;
+        const [url] = folder.arguments;
+        if (
+          !url ||
+          !ts.isNewExpression(url) ||
+          url.expression.getText() !== 'URL' ||
+          this.program.declaration(url.expression)
+        )
+          continue;
+        const [relative, base] = url.arguments ?? [];
+        if (
+          !relative ||
+          !ts.isStringLiteral(relative) ||
+          !/^\.\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\/?$/.test(relative.text) ||
+          base?.getText() !== 'import.meta.url'
+        )
+          continue;
+        const directory = posix
+          .join(posix.dirname(this.program.path(call.node)), relative.text)
+          .replace(/\/$/, '');
+        if (!directory.startsWith(prefix)) continue;
+        const invocation = this.locate(call.node);
+        found.set(JSON.stringify([invocation, directory]), {
+          directory,
+          invocation,
+          command: this.locate(first.node),
+        });
+      }
+    }
+    return found.size === 1 ? found.values().next().value : undefined;
   }
 
   private evidence(role: string, node: ts.Node, end?: number) {
@@ -970,7 +1175,9 @@ export class OnboardingStorageEvidence {
   }
 
   private storagePath(input: ts.Expression, frame?: SourceFrame): string | undefined {
-    let path = this.program.access({ expression: input, frame }, 0, false).expression;
+    const resolved = this.program.argument({ expression: input, frame });
+    let path = resolved.expression;
+    const caller = resolved.frame;
     if (
       ts.isCallExpression(path) &&
       this.program.imported(path.expression, 'node:path', 'resolve')
@@ -985,11 +1192,11 @@ export class OnboardingStorageEvidence {
         cwd.arguments.length
       )
         return undefined;
-      path = this.program.access({ expression: variable, frame }, 0, false).expression;
+      path = this.program.argument({ expression: variable, frame: caller }).expression;
     }
     if (!ts.isPropertyAccessExpression(path)) return undefined;
     let environment = this.program.access(
-      { expression: path.expression, frame },
+      { expression: path.expression, frame: caller },
       0,
       false,
     ).expression;
@@ -1197,6 +1404,7 @@ export class OnboardingStorageEvidence {
       target: this.tableEndpoint(storage),
       evidence: [
         this.evidence('operation', route.declaration, body?.getStart()),
+        ...(route.registration ? [this.evidence('route-registration', route.registration)] : []),
         ...site.path.slice(0, -1).map(({ node }) => this.evidence('write-path', node)),
         this.evidence('configured-branch', branch),
         this.evidence('pinned-revision', revision),

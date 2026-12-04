@@ -77,13 +77,21 @@ export class OnboardingEvidenceRules {
     root: string,
     source: ReadonlyMap<string, string>,
     backgroundEvents = false,
+    frameworks = { next: true, fastify: false },
   ): readonly OnboardingHandoff[] {
-    const routes = this.nextRoutes(root);
-    const browser = this.browserRequests(root, routes, source);
+    const nextRoutes = frameworks.next ? this.nextRoutes(root) : [];
+    const routes = [...nextRoutes, ...(frameworks.fastify ? this.fastifyRoutes(root) : [])];
+    const browser = frameworks.next ? this.browserRequests(root, nextRoutes, source) : [];
     const storage = new OnboardingStorageEvidence(this.program, this.locator.bind(this));
     const entries = this.workerEntries(root, source);
     const workflows = new OnboardingWorkflowEvidence(this.program, this.locator.bind(this));
-    const storedWork = storage.handoffs(routes, entries, backgroundEvents);
+    const manifest = source.get(root === '.' ? 'package.json' : `${root}/package.json`);
+    const storedWork = storage.handoffs(
+      routes,
+      entries,
+      backgroundEvents,
+      backgroundEvents && manifest ? { root, manifest } : undefined,
+    );
     return [
       ...browser.map(({ handoff }) => handoff),
       ...storedWork,
@@ -92,14 +100,76 @@ export class OnboardingEvidenceRules {
       ...workflows.managed(entries),
       ...workflows.signIn(
         root,
-        [...source].some(
-          ([path, text]) => isNextRoutingFile(root, path) && !this.hasDefaultRouting(path, text),
-        )
+        !frameworks.next ||
+          [...source].some(
+            ([path, text]) => isNextRoutingFile(root, path) && !this.hasDefaultRouting(path, text),
+          )
           ? []
           : this.mountedClientInvocations(root),
         source,
       ),
     ];
+  }
+
+  private fastifyRoutes(root: string): RouteEntry[] {
+    return this.projectFiles(root).flatMap(({ file }) => {
+      const routes: RouteEntry[] = [];
+      const reachable = new Set(this.program.calls({ body: file }).map(({ node }) => node));
+      const calls = file.statements.flatMap((statement) => {
+        if (!ts.isExpressionStatement(statement)) return [];
+        const expression = ts.isAwaitExpression(statement.expression)
+          ? statement.expression.expression
+          : statement.expression;
+        return ts.isCallExpression(expression) &&
+          reachable.has(expression) &&
+          ts.isPropertyAccessExpression(expression.expression)
+          ? [{ node: expression, member: expression.expression }]
+          : [];
+      });
+      for (const { node, member } of calls) {
+        if (!/^(get|head|post|put|patch|delete|options)$/.test(member.name.text)) continue;
+        const instance = this.program.declaration(member.expression);
+        if (
+          !instance ||
+          !ts.isVariableDeclaration(instance) ||
+          !ts.isVariableDeclarationList(instance.parent) ||
+          !(instance.parent.flags & ts.NodeFlags.Const) ||
+          !instance.initializer ||
+          !ts.isCallExpression(instance.initializer) ||
+          !this.program.imported(instance.initializer.expression, 'fastify', 'default')
+        )
+          continue;
+        const [path, handler] = node.arguments;
+        if (
+          !path ||
+          !ts.isStringLiteral(path) ||
+          !/^\/(?:[A-Za-z0-9_:-]+\/)*[A-Za-z0-9_:-]*$/.test(path.text) ||
+          !handler ||
+          !ts.isIdentifier(handler)
+        )
+          continue;
+        const declaration = this.program.declaration(handler);
+        if (!declaration || !ts.isFunctionDeclaration(declaration) || !declaration.body) continue;
+        if (
+          !calls.some(
+            ({ node: listener, member: property }) =>
+              listener.getStart() > node.end &&
+              property.name.text === 'listen' &&
+              this.program.declaration(property.expression) === instance,
+          )
+        )
+          continue;
+        routes.push({
+          path: path.text,
+          method: member.name.text.toUpperCase(),
+          declaration,
+          registration: node,
+        });
+      }
+      return [...Map.groupBy(routes, ({ method, path }) => `${method} ${path}`).values()].flatMap(
+        (matches) => (matches.length === 1 ? matches : []),
+      );
+    });
   }
 
   private mountedClientInvocations(root: string) {
@@ -810,7 +880,15 @@ export class OnboardingEvidenceRules {
           ts.isStringLiteral(path) &&
           path.text.startsWith('/') &&
           handler !== undefined &&
-          (ts.isArrowFunction(handler) || ts.isFunctionExpression(handler))
+          (ts.isArrowFunction(handler) ||
+            ts.isFunctionExpression(handler) ||
+            (ts.isIdentifier(handler) &&
+              file.statements.some(
+                (candidate) =>
+                  ts.isFunctionDeclaration(candidate) &&
+                  candidate.name?.text === handler.text &&
+                  candidate.body,
+              )))
         );
       });
     });

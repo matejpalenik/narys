@@ -52,6 +52,9 @@ export const FullRepository: StoryObj<typeof meta> = {
     const zoomed = viewport.style.transform;
     await userEvent.click(codeMap.getByRole("button", { name: "Expand Narys web server" }));
     await expect(await graph.findByRole("button", { name: "Inspect Render workspace entry" })).toBeVisible();
+    await userEvent.click(codeMap.getByRole("button", { name: /^Expand POST .*setup$/ }));
+    await expect(await graph.findByRole("img", { name: /^Authorize and pin the area → GitHub: .*Reads/ })).toBeInTheDocument();
+    await userEvent.click(codeMap.getByRole("button", { name: /^Collapse POST .*setup$/ }));
     await expect(viewport.style.transform).toBe(zoomed);
     await userEvent.click(worker);
     await expect(codeMap.getByRole("button", { name: "Focus Analysis worker on canvas" })).toHaveAttribute("aria-pressed", "true");

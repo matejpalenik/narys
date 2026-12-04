@@ -89,3 +89,17 @@ The [local #12 ticket amendment](../epics/managed-extraction-tickets/issue-12-si
 On December 4, 2026, the product owner approved ticket `14f13f3141cf` and authorized one supervised local repair of #12 for draft PR #16. The exact [ticket snapshot](managed-extraction-issue-12-ticket-14f13f3141cf.snapshot) has SHA-256 `14f13f3141cf18017eb17ad400509ad5bec98031bcbba1fba50fd3604e181398`. It binds decision `33c448628fe9` and the working tree and baseline recorded above.
 
 Reserve the one authorized attempt before source edits. The unused allocation is zero. Use isolated SQLite. The approved app and test source manifest and adopted standards digest match, and the approved #11 integration is an ancestor. The default local database holds the completed diagnostic run. Preserve its receipts and use read-only replay. Local implementation, verification, and a local commit are authorized. Hosted runs, revocation, GitHub writes and integration remain deferred.
+
+## Coverage continuation and canvas drill-down design approval
+
+On December 4, 2026, the product owner replied “OK, I approve `fe5b4f5a769e`” and requested a local planning-only amendment to issue #12 for draft PR #16. The [approved design snapshot](managed-extraction-issue-12-design-fe5b4f5a769e.snapshot) preserves the reviewed bytes. Its SHA-256 is `fe5b4f5a769e853a30fc99340e0d8537c7082b4aeb57af038dd961427073f065`.
+
+The approval binds `feat/managed-extraction-first-map` at `b4001f5a13cc486a67914ffd8833f75b2eb69ed8`, baseline `0ce4779a7d9c`, experiment `121aaea3180d`, CONF-026 amendment `fc4a25a30617`, prior design `33c448628fe9`, and ticket `14f13f3141cf`. It covers structured same-session continuation, verified nested structure, lazy endpoint routing in the shared canvas, and the exact AC-10 and AC-11 additions in the snapshot.
+
+The [replacement ticket draft](../epics/managed-extraction-tickets/issue-12-coverage-and-drill-down-amendment-draft.md) awaits exact body approval. The existing parent #10, prerequisite #11 and live checks carry forward. The previous supervised allocation is exhausted. Implementation requires a new supervised authorization.
+
+## Coverage continuation and canvas repair authorization
+
+On December 4, 2026, the product owner approved ticket `246f7557c2e0` and authorized one supervised local attempt for #12 on draft PR #16. The exact [ticket snapshot](managed-extraction-issue-12-ticket-246f7557c2e0.snapshot) has SHA-256 `246f7557c2e079a10366297678cc422efa99bdfe5bbc679c4703a4ac33b7a223`. It binds `b4001f5a13cc486a67914ffd8833f75b2eb69ed8`, baseline `0ce4779a7d9c`, and design `fe5b4f5a769e`.
+
+Reserved the single attempt before source edits at `2026-12-04T14:52:53+00:00`. The unused allocation is zero. Use isolated SQLite. Read-only preflight found no unfinished runs in the standard database. Preserve the existing run and its artifacts. The adopted standards digest matches the baseline and the reviewed #11 integration is an ancestor. The authorization covers local implementation, verification and a local commit. Hosted runs, revocation, GitHub writes and integration remain deferred.

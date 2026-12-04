@@ -180,6 +180,8 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     const closed = once(child, 'close').then((details): unknown => details[0]);
     let position = 0;
     let binary = false;
+    let startLine = 1;
+    let prefix = 'blank';
     const [exit] = await Promise.all([
       closed,
       (async () => {
@@ -198,6 +200,15 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
           }
           const first = Math.max(startByte, position);
           const end = Math.min(startByte + buffer.length, position + chunk.length);
+          for (const byte of chunk.subarray(0, Math.max(0, startByte - position))) {
+            if (byte === 10) startLine++;
+            if (prefix === 'code') continue;
+            if (prefix === 'comment') {
+              if (byte === 10) prefix = 'blank';
+            } else if (prefix === 'slash') prefix = byte === 47 ? 'comment' : 'code';
+            else if (byte === 47) prefix = 'slash';
+            else if (byte !== 10 && byte !== 13 && byte !== 32 && byte !== 9) prefix = 'code';
+          }
           if (end > first) chunk.copy(buffer, first - startByte, first - position, end - position);
           position += chunk.length;
         }
@@ -221,6 +232,8 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
       endByte,
       fileSha256: hash.digest('hex'),
       hasMore: endByte < size,
+      startLine,
+      triviaPrefix: prefix === 'blank',
     };
   }
 

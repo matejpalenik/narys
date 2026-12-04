@@ -42,7 +42,11 @@ export class OntologyEvidenceChecker {
   private readonly program: ts.Program;
   private readonly checker: ts.TypeChecker;
 
-  constructor(source: ReadonlyMap<string, string>, imports?: readonly ScopedCompilerImport[]) {
+  constructor(
+    source: ReadonlyMap<string, string>,
+    imports?: readonly ScopedCompilerImport[],
+    private readonly byteOffsets: ReadonlyMap<string, number> = new Map(),
+  ) {
     const files = new Map(
       [...source]
         .filter(([path]) => /\.[cm]?tsx?$/.test(path))
@@ -190,7 +194,7 @@ export class OntologyEvidenceChecker {
         path,
         fileSha256,
         startByte: this.byteStart(node),
-        endByte: Buffer.byteLength(source.text.slice(0, end)),
+        endByte: this.offset(source) + Buffer.byteLength(source.text.slice(0, end)),
       };
     };
     const visit = (node: ts.Node): CallCandidate | undefined => {
@@ -243,7 +247,11 @@ export class OntologyEvidenceChecker {
 
   private byteStart(node: ts.Node): number {
     const source = node.getSourceFile();
-    return Buffer.byteLength(source.text.slice(0, node.getStart(source)));
+    return this.offset(source) + Buffer.byteLength(source.text.slice(0, node.getStart(source)));
+  }
+
+  private offset(source: ts.SourceFile): number {
+    return this.byteOffsets.get(source.fileName.slice(virtualRoot.length + 1)) ?? 0;
   }
 
   /** Independently confirms the conventional TypeScript App Router entry used for backend selection. */
@@ -285,8 +293,8 @@ export class OntologyEvidenceChecker {
     const source = node.getSourceFile();
     return (
       source.fileName === resolve(virtualRoot, span.path) &&
-      span.startByte <= Buffer.byteLength(source.text.slice(0, node.getStart(source))) &&
-      span.endByte >= Buffer.byteLength(source.text.slice(0, end))
+      span.startByte <= this.byteStart(node) &&
+      span.endByte >= this.offset(source) + Buffer.byteLength(source.text.slice(0, end))
     );
   }
 
@@ -511,8 +519,11 @@ export class OntologyEvidenceChecker {
     const source = this.program.getSourceFile(resolve(virtualRoot, span.path));
     if (!source) return undefined;
     const encoded = Buffer.from(source.text);
-    const low = encoded.subarray(0, span.startByte).toString().length;
-    const high = encoded.subarray(0, span.endByte).toString().length;
+    const start = span.startByte - this.offset(source);
+    const end = span.endByte - this.offset(source);
+    if (start < 0 || end > encoded.length || end <= start) return undefined;
+    const low = encoded.subarray(0, start).toString().length;
+    const high = encoded.subarray(0, end).toString().length;
     const matches: T[] = [];
     function visit(node: ts.Node) {
       const start = node.getStart(source);

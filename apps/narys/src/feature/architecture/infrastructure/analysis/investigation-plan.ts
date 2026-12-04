@@ -36,6 +36,8 @@ interface PreparedInvestigation {
   readonly nextSourceOffset: number;
   readonly nextSourceByteOffset?: number;
   readonly ranges?: readonly AssignedSourceRange[];
+  /** Exact primary coverage even when an entire file fits the assignment. */
+  readonly ownedRanges?: readonly AssignedSourceRange[];
   readonly exhausted: boolean;
   readonly followUps: readonly InvestigationFollowUp[];
 }
@@ -91,6 +93,7 @@ export class InvestigationPlan {
     let nextSourceOffset = offset;
     let nextSourceByteOffset: number | undefined;
     const ranges: AssignedSourceRange[] = [];
+    const entireFiles: AssignedSourceRange[] = [];
     for (const path of this.input.paths.slice(offset, windowEnd)) {
       if (skipped.includes(path)) {
         nextSourceOffset++;
@@ -144,6 +147,12 @@ export class InvestigationPlan {
         if (!add(path, content)) break;
         if (ownedPaths.length === 0) await addContext(this.input.context, path);
         ownedPaths.push(path);
+        entireFiles.push({
+          path,
+          startByte: 0,
+          endByte: content.length,
+          fileSha256: window?.fileSha256 ?? createHash('sha256').update(content).digest('hex'),
+        });
         await addContext(this.input.dependencies.get(path) ?? [], path);
         await addContext(this.input.nearby?.[path] ?? [], path);
       }
@@ -156,6 +165,7 @@ export class InvestigationPlan {
       nextSourceOffset,
       ...(nextSourceByteOffset !== undefined && { nextSourceByteOffset }),
       ...(ranges.length > 0 && { ranges }),
+      ownedRanges: [...entireFiles, ...ranges],
       exhausted: nextSourceOffset === this.input.paths.length,
       followUps: [],
     };

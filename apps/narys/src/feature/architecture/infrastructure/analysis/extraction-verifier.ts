@@ -8,7 +8,7 @@ import type {
   InvestigationDisposition,
 } from '../../application/extraction-ports';
 import { AnalysisPhase, AnalysisScopeStatus } from '../../domain/repository-analysis';
-import type { ArtifactDigest } from '../../application/repository-analysis';
+import type { ArtifactDigest, PinnedSourceWindow } from '../../application/repository-analysis';
 import type {
   ArchitectureElement,
   ArchitectureRelationship,
@@ -227,7 +227,8 @@ export class ExtractionVerifier {
       accepted.decisions.filter((item) => item.status === 'selected').map((item) => item.module.id),
     );
     const contents = new Map<string, string>();
-    const spans = await this.spans(input, request, result.evidence, signal, contents);
+    const offsets = new Map<string, number>();
+    const spans = await this.spans(input, request, result.evidence, signal, contents, offsets);
     if (!spans) return undefined;
     const proposedNodes = new Map(result.nodes.map((node) => [node.id, node]));
     const claims = new Set(result.claims.map((item) => item.id));
@@ -269,6 +270,7 @@ export class ExtractionVerifier {
     for (const path of request.scope.allowedPaths) {
       if (
         !projectSource.has(path) &&
+        !input.attempt.investigation?.ranges?.some((range) => range.path === path) &&
         (/\.[cm]?tsx?$/.test(path) ||
           path.endsWith('package.json') ||
           isNextRoutingFile(request.scope.root, path))
@@ -285,7 +287,7 @@ export class ExtractionVerifier {
       input.attempt.assignment?.version === 3 || input.attempt.compilerAssignmentVersion === 2
         ? await this.bundle.compilerImports(request)
         : undefined;
-    const proof = new OntologyEvidenceChecker(projectSource, imports);
+    const proof = new OntologyEvidenceChecker(projectSource, imports, offsets);
     const elements = new Map<string, ArchitectureElement>();
     const relationships = new Map<string, ArchitectureRelationship>();
     const observations = new Map<string, Observation>();
@@ -896,10 +898,12 @@ export class ExtractionVerifier {
     records: readonly z.infer<typeof span>[],
     signal: AbortSignal,
     contents = new Map<string, string>(),
+    offsets = new Map<string, number>(),
   ): Promise<Map<string, CheckedSpan> | undefined> {
     const checked = new Map<string, CheckedSpan>();
     const allowed = new Set(request.scope.allowedPaths);
     const identities = new Set<string>();
+    const windows = new Map<string, PinnedSourceWindow | undefined>();
     for (const item of records) {
       if (identities.has(item.id) || !allowed.has(item.path)) return undefined;
       identities.add(item.id);
@@ -911,30 +915,48 @@ export class ExtractionVerifier {
           item.fileSha256 !== range.fileSha256)
       )
         continue;
-      let text = contents.get(item.path);
-      if (text === undefined) {
-        const file = await this.bundle.source(request, input.attempt, item.path, signal);
-        if (!file) continue;
-        try {
-          text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(file);
-        } catch {
-          continue;
+      let bytes: Buffer;
+      let lineBase = 1;
+      let byteBase = 0;
+      if (range) {
+        if (!windows.has(item.path))
+          windows.set(
+            item.path,
+            await this.bundle.sourceWindow(request, input.attempt, range, signal),
+          );
+        const window = windows.get(item.path);
+        if (!window || window.startLine === undefined) continue;
+        bytes = Buffer.from(window.bytes);
+        lineBase = window.startLine;
+        byteBase = range.startByte;
+        if (window.triviaPrefix && !window.hasMore) {
+          contents.set(item.path, bytes.toString('utf8'));
+          offsets.set(item.path, byteBase);
         }
-        contents.set(item.path, text);
+      } else {
+        let text = contents.get(item.path);
+        if (text === undefined) {
+          const file = await this.bundle.source(request, input.attempt, item.path, signal);
+          if (!file) continue;
+          try {
+            text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(file);
+          } catch {
+            continue;
+          }
+          contents.set(item.path, text);
+        }
+        bytes = Buffer.from(text);
+        if (item.fileSha256 !== extractionDigest(bytes)) continue;
       }
-      const bytes = Buffer.from(text);
-      if (
-        item.fileSha256 !== extractionDigest(bytes) ||
-        item.startByte >= item.endByte ||
-        item.endByte > bytes.length
-      )
-        continue;
+      const start = item.startByte - byteBase;
+      const end = item.endByte - byteBase;
+      if (start < 0 || start >= end || end > bytes.length) continue;
       const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
       let excerpt: string;
       let startLine: number;
       try {
-        startLine = decoder.decode(bytes.subarray(0, item.startByte)).split('\n').length;
-        excerpt = decoder.decode(bytes.subarray(item.startByte, item.endByte));
+        startLine = lineBase + decoder.decode(bytes.subarray(0, start)).split('\n').length - 1;
+        excerpt = decoder.decode(bytes.subarray(start, end));
       } catch {
         continue;
       }

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -94,34 +95,29 @@ it.each([
           ],
         })
         .run();
-      old.db
-        .insert(repositoryExtraction)
-        .values({
-          runId,
-          registryDigest: registry,
-          nextAttemptAt: now,
-          scopes: scopes.map((scope, index) => ({
-            ...scope,
-            index: registry,
-            policyChecked: true,
-            sessionId: 'old-session',
-            turnId: 'old-turn',
-            records: index === 0 ? records : null,
-            ...(checkpoint !== 'without cursor' && {
-              investigationProgress: {
-                ordinal: 1,
-                sourceOffset: 4,
-                firstGap: null,
-                ...(checkpoint === 'with pre-amendment seal' && { plan: registry }),
-                ...(checkpoint === 'with a sealed whole-file cursor' && {
-                  plan: registry,
-                  version: 2 as const,
-                }),
-              },
+      const legacyScopes = scopes.map((scope, index) => ({
+        ...scope,
+        index: registry,
+        policyChecked: true,
+        sessionId: 'old-session',
+        turnId: 'old-turn',
+        records: index === 0 ? records : null,
+        ...(checkpoint !== 'without cursor' && {
+          investigationProgress: {
+            ordinal: 1,
+            sourceOffset: 4,
+            firstGap: null,
+            ...(checkpoint === 'with pre-amendment seal' && { plan: registry }),
+            ...(checkpoint === 'with a sealed whole-file cursor' && {
+              plan: registry,
+              version: 2 as const,
             }),
-          })),
-        })
-        .run();
+          },
+        }),
+      }));
+      old.db.run(
+        sql`INSERT INTO repository_extraction (run_id, registry_digest, next_attempt_at, scopes) VALUES (${runId}, ${registry}, ${now}, ${JSON.stringify(legacyScopes)})`,
+      );
     } finally {
       old.close();
     }

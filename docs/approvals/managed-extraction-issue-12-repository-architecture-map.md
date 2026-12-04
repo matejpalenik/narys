@@ -63,3 +63,9 @@ The [ticket amendment](../epics/managed-extraction-tickets/issue-12-repository-m
 On December 3, 2026, the product owner replied “I approve ticket `cd3450be4d5d` and authorize one supervised local attempt for #12 on PR #16.” The [approved ticket snapshot](managed-extraction-issue-12-ticket-cd3450be4d5d.snapshot) has SHA-256 `cd3450be4d5da3c0087fc3457954b18b311d319aae0cf1a8a8d414513851ffa3`. It binds feature head `0c4ec008b730e607aa58bcb43212d422bc569111`, baseline `0ce4779a7d9c`, approved CONF-026 amendment `fc4a25a30617`, and program design `f47e2cea0385`.
 
 Reserve the single authorized supervised attempt before editing source. The unused allocation after reservation is zero. Use isolated SQLite. Local verification and commits are authorized. The product owner will run hosted testing manually. Hosted calls, fixture provisioning, revocation, GitHub writes and integration are outside this attempt.
+
+## Supervised ledger and composition repair
+
+On December 4, 2026, the product owner authorized one supervised local repair of #12 from `652ce9ef711f6e64aa93ae8518e9ad903d58d185`. The repair applies baseline `0ce4779a7d9c`, design `f47e2cea0385`, and ticket `cd3450be4d5d`. Complete the project and source-region ledger and bounded graph composition, correct the independent coverage and recovery findings, and rerun PROP-001 through PROP-003.
+
+The attempt is reserved before source edits. The unused allocation is zero. Use isolated SQLite, preserve unfinished incompatible work and published graphs, and commit the candidate locally for independent review. Hosted runs and GitHub writes are deferred.

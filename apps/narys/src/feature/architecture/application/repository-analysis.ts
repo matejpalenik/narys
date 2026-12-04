@@ -94,6 +94,10 @@ export interface PinnedSourceWindow {
   readonly endByte: number;
   readonly fileSha256: string;
   readonly hasMore: boolean;
+  /** One-based line number at the start of the returned bytes. */
+  readonly startLine?: number;
+  /** Omitted prefix contains only whitespace and complete single-line comments. */
+  readonly triviaPrefix?: boolean;
 }
 
 /** Runs isolated SCIP using the verified inventory for the accepted commit. */
@@ -198,7 +202,19 @@ export class RepositoryExtraction {
     if (!lease) return { kind: WorkerRunKind.idle };
     const signal = AbortSignal.any([input.signal, AbortSignal.timeout(analysisAttemptTimeoutMs)]);
     try {
-      if (lease.scopes === null) {
+      if (
+        this.deps.protocol.discover &&
+        this.deps.store.saveDiscovery &&
+        (lease.scopes === null || (lease.mapping && lease.mapping.cursor !== null))
+      ) {
+        const page = await this.deps.protocol.discover(
+          lease.indexed,
+          lease.mapping?.cursor ?? { project: 0 },
+          signal,
+        );
+        signal.throwIfAborted();
+        this.deps.store.saveDiscovery(lease, page, input.now);
+      } else if (lease.scopes === null) {
         const scopes = await this.deps.protocol.plan(lease.indexed, signal).catch(() => {
           input.signal.throwIfAborted();
           return [
@@ -227,12 +243,16 @@ export class RepositoryExtraction {
         );
       } else if (
         this.deps.protocol.requiresInvestigationPlan &&
-        lease.scopes.some((scope) => this.hasLegacyWork(scope))
+        lease.scopes.some((scope) =>
+          this.hasLegacyWork(scope, !lease.mapping && Boolean(this.deps.protocol.discover)),
+        )
       ) {
         this.deps.store.save(
           lease,
           lease.scopes.map((scope) =>
-            this.hasLegacyWork(scope) ? this.failed(scope, 'legacy-plan-requires-restart') : scope,
+            this.hasLegacyWork(scope, !lease.mapping && Boolean(this.deps.protocol.discover))
+              ? this.failed(scope, 'legacy-plan-requires-restart')
+              : scope,
           ),
           Number.MAX_SAFE_INTEGER,
         );
@@ -279,6 +299,8 @@ export class RepositoryExtraction {
               nextDueAt,
             });
           } else this.deps.store.save(lease, next, nextDueAt);
+        } else if (lease.mapping?.nextDueAt != null) {
+          this.deps.store.save(lease, [], lease.mapping.nextDueAt);
         } else if (pending.length > 0) {
           this.deps.store.save(
             lease,
@@ -288,6 +310,12 @@ export class RepositoryExtraction {
               Infinity,
             ),
           );
+        } else if (
+          lease.mapping &&
+          this.deps.store.composePage &&
+          this.deps.protocol.readFragment
+        ) {
+          await this.deps.store.composePage(lease, this.deps.protocol, input.now, signal);
         } else {
           const previous = this.deps.store.pendingProjection?.(lease);
           if (previous && this.deps.protocol.restoreComposed) {
@@ -366,10 +394,11 @@ export class RepositoryExtraction {
     );
   }
 
-  private hasLegacyWork(scope: ExtractionScope): boolean {
+  private hasLegacyWork(scope: ExtractionScope, legacyScheduling: boolean): boolean {
     if (scope.reason === 'legacy-plan-requires-restart') return true;
     return (
-      (!scope.investigationProgress ||
+      (legacyScheduling ||
+        !scope.investigationProgress ||
         (this.deps.protocol.requiresBatchedPlan === true &&
           scope.investigationProgress.version !== 3) ||
         (this.deps.protocol.requiresPagedPlan === true &&
@@ -748,9 +777,12 @@ export class RepositoryExtraction {
     ]);
     const nextOffset =
       assignment?.nextSourceOffset ??
-      (expired?.readOffset === previous.sourceOffset
+      (!expired?.followUpKey && expired?.readOffset === previous.sourceOffset
         ? previous.sourceOffset + 1
         : previous.sourceOffset);
+    const nextByteOffset =
+      assignment?.nextSourceByteOffset ??
+      (expired?.followUpKey && !assignment ? previous.sourceByteOffset : undefined);
     const skipped = previous.skippedReads ?? [];
     const skippedReads = expired && !expired.followUpKey ? [...skipped, expired] : skipped;
     const retained = skippedReads.filter(({ windowEnd }) => nextOffset < windowEnd);
@@ -767,8 +799,8 @@ export class RepositoryExtraction {
         ...(previous.version && { version: previous.version }),
         ordinal: previous.ordinal + 1,
         sourceOffset: nextOffset,
-        ...(assignment?.nextSourceByteOffset !== undefined && {
-          sourceByteOffset: assignment.nextSourceByteOffset,
+        ...(nextByteOffset !== undefined && {
+          sourceByteOffset: nextByteOffset,
         }),
         ...(previous.plan && { plan: previous.plan }),
         initialGap: previous.initialGap,

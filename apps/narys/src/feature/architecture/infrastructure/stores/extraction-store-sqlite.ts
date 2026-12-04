@@ -5,6 +5,8 @@ import type {
   ExtractionLease,
   ExtractionScope,
   ExtractionStore,
+  MappingDiscoveryPage,
+  InvestigationFollowUp,
   SaveDispatchCheckpoint,
   ManagedDispatchCheckpoint,
   TaskAttempt,
@@ -14,6 +16,7 @@ import type {
 import type { ArtifactDigest } from '../../application/repository-analysis';
 import { extractionPathCoverageGroups } from '../../application/extraction-ports';
 import { AnalysisPhase, AnalysisScopeStatus } from '../../domain/repository-analysis';
+import { RepositoryMappingBudget } from '../../domain/repository-mapping';
 import { initialMapStatus } from '../../domain/extraction-publication';
 import { GitTreePath } from '../../domain/git-tree-path';
 import type { StartingMap } from '../../domain/observations';
@@ -24,6 +27,10 @@ import {
   repositoryExtraction,
   repositoryExtractionInvestigation,
   repositoryMappingAttempt,
+  repositoryMappingProject,
+  repositoryMappingRegion,
+  repositoryMappingWork,
+  repositoryMappingGap,
   repositoryMappingProviderBlock,
   repositoryCoverageEntry,
   repositoryMapPublication,
@@ -32,6 +39,7 @@ import {
   repositoryMapStage,
 } from '../adapters/sqlite/schema-sqlite';
 import { SqliteRepositoryAnalysisStore } from './repository-analysis-store-sqlite';
+import { SqliteMappingComposition } from './mapping-composition-sqlite';
 
 class StaleExtraction extends Error {}
 
@@ -45,6 +53,13 @@ export class SqliteExtractionStore implements ExtractionStore {
     private readonly db: NarysDatabase,
     private readonly providerDestination = 'managed-codex',
   ) {}
+
+  /** Advances the private canonical graph while the pinned workspace and lease are current. */
+  composePage(...input: Parameters<NonNullable<ExtractionStore['composePage']>>) {
+    return new SqliteMappingComposition(this.db, (tx, lease) => this.isCurrent(tx, lease)).advance(
+      ...input,
+    );
+  }
 
   /** Reads the usage gate for this provider configuration without releasing a run lease. */
   providerRetryAt(): number | undefined {
@@ -158,19 +173,313 @@ export class SqliteExtractionStore implements ExtractionStore {
               leaseExpiresAt,
             })
             .run();
+        const mapping = extraction?.mappingDiscovery;
+        const ready = mapping?.cursor === null ? this.nextProject(tx, run.id) : undefined;
         return {
           indexed,
           fence,
           workspaceVersion: workspace.version,
-          scopes: extraction?.scopes ?? null,
+          scopes: mapping
+            ? ready && ready.dueAt <= now
+              ? [this.withPendingWork(tx, run.id, ready.checkpoint)]
+              : []
+            : (extraction?.scopes ?? null),
+          ...(mapping && { mapping: { cursor: mapping.cursor, nextDueAt: ready?.dueAt ?? null } }),
         };
       },
       { behavior: 'immediate' },
     );
   }
 
+  /** Commits the discovery page, source ownership, and next cursor in one fenced write. */
+  saveDiscovery(lease: ExtractionLease, page: MappingDiscoveryPage, now: number): boolean {
+    const runId = lease.indexed.run.runId;
+    return this.db.transaction(
+      (tx) => {
+        if (!this.isCurrent(tx, lease)) return false;
+        if (page.scope) {
+          const checkpoint = { ...page.scope };
+          delete checkpoint.pendingPaths;
+          if (checkpoint.investigationProgress) {
+            const cursor = { ...checkpoint.investigationProgress };
+            delete cursor.followUps;
+            checkpoint.investigationProgress = cursor;
+          }
+          this.writeProject(tx, runId, { ...checkpoint, policyChecked: true }, now);
+        }
+        if (page.owner && page.work?.length) {
+          const projectId = page.owner;
+          tx.insert(repositoryMappingWork)
+            .values(
+              page.work.map((followUp, offset) => ({
+                runId,
+                projectId,
+                key: followUp.key,
+                pending: true,
+                ordinal: (page.workOffset ?? 0) + offset,
+                followUp,
+              })),
+            )
+            .run();
+        }
+        if (page.owner && page.paths.length > 0) {
+          const projectId = page.owner;
+          tx.insert(repositoryMappingRegion)
+            .values(
+              page.paths.map((path) => ({
+                runId,
+                projectId,
+                path,
+                startByte: 0,
+                endByte: -1,
+                disposition: 'pending' as const,
+              })),
+            )
+            .run();
+          tx.insert(repositoryCoverageEntry)
+            .values(
+              page.paths.map((path) => ({
+                runId,
+                groupId: projectId,
+                path: GitTreePath.fromText(path),
+              })),
+            )
+            .run();
+        }
+        const saved =
+          tx
+            .update(repositoryExtraction)
+            .set({
+              mappingDiscovery: { cursor: page.next },
+              nextAttemptAt: now,
+              leaseToken: null,
+              leaseExpiresAt: null,
+            })
+            .where(this.active(lease))
+            .run().changes === 1;
+        if (!saved) throw new StaleExtraction('Discovery lease expired before commit.');
+        return true;
+      },
+      { behavior: 'immediate' },
+    );
+  }
+
+  private isCurrent(tx: NarysTransaction, lease: ExtractionLease): boolean {
+    return Boolean(
+      tx
+        .select({ runId: repositoryExtraction.runId })
+        .from(repositoryExtraction)
+        .innerJoin(architectureWorkspace, this.workspaceBinding(lease))
+        .where(this.active(lease))
+        .get(),
+    );
+  }
+
+  private nextProject(tx: NarysTransaction, runId: string) {
+    const { id, status, dueAt, checkpoint } = repositoryMappingProject;
+    const running = tx
+      .select({ id })
+      .from(repositoryMappingProject)
+      .where(
+        and(eq(repositoryMappingProject.runId, runId), eq(status, AnalysisScopeStatus.Running)),
+      )
+      .limit(64)
+      .all().length;
+    return tx
+      .select({ dueAt, checkpoint })
+      .from(repositoryMappingProject)
+      .where(
+        and(
+          eq(repositoryMappingProject.runId, runId),
+          running >= 64
+            ? eq(status, AnalysisScopeStatus.Running)
+            : inArray(status, [AnalysisScopeStatus.Running, AnalysisScopeStatus.Queued]),
+        ),
+      )
+      .orderBy(dueAt, id)
+      .limit(1)
+      .get();
+  }
+
+  private writeProject(
+    tx: NarysTransaction,
+    runId: string,
+    checkpoint: ExtractionScope,
+    dueAt: number,
+  ) {
+    const progress = checkpoint.investigationProgress;
+    if (progress?.followUps?.length) {
+      for (const [offset, followUp] of progress.followUps.entries()) {
+        const next = this.mergeQueuedBinding(tx, runId, checkpoint.id, followUp);
+        if (!next) continue;
+        tx.insert(repositoryMappingWork)
+          .values({
+            runId,
+            projectId: checkpoint.id,
+            key: next.key,
+            target: next.bindingTarget,
+            ordinal: progress.ordinal * 1000 + offset,
+            pending: true,
+            followUp: next,
+          })
+          .onConflictDoUpdate({
+            target: [
+              repositoryMappingWork.runId,
+              repositoryMappingWork.projectId,
+              repositoryMappingWork.key,
+            ],
+            set: { followUp: next },
+            setWhere: eq(repositoryMappingWork.pending, true),
+          })
+          .run();
+      }
+    }
+    const stored = { ...checkpoint };
+    if (progress) {
+      const cursor = { ...progress };
+      delete cursor.followUps;
+      stored.investigationProgress = cursor;
+    }
+    const fields = { status: checkpoint.status, dueAt, checkpoint: stored };
+    tx.insert(repositoryMappingProject)
+      .values({ runId, id: checkpoint.id, ...fields })
+      .onConflictDoUpdate({
+        target: [repositoryMappingProject.runId, repositoryMappingProject.id],
+        set: fields,
+      })
+      .run();
+  }
+
+  private mergeQueuedBinding(
+    tx: NarysTransaction,
+    runId: string,
+    projectId: string,
+    incoming: InvestigationFollowUp,
+  ): InvestigationFollowUp | undefined {
+    const table = repositoryMappingWork;
+    const { bindingTarget, bindingKeys, pathBytes } = incoming;
+    if (!bindingTarget || !bindingKeys || !pathBytes) return incoming;
+    const target = and(
+      eq(table.runId, runId),
+      eq(table.projectId, projectId),
+      eq(table.target, bindingTarget),
+    );
+    if (
+      tx
+        .select({ key: table.key })
+        .from(table)
+        .where(and(target, eq(table.key, incoming.key)))
+        .get()
+    )
+      return incoming;
+    const fresh = bindingKeys.filter(
+      (key) =>
+        !tx
+          .select({ key: table.key })
+          .from(table)
+          .where(
+            and(
+              target,
+              sql`exists (select 1 from json_each(${table.followUp}, '$.bindingKeys') where value = ${key})`,
+            ),
+          )
+          .limit(1)
+          .get(),
+    );
+    if (fresh.length === 0) return undefined;
+    const pathJson = JSON.stringify(pathBytes);
+    const pair = tx
+      .select({ item: table.followUp })
+      .from(table)
+      .where(
+        and(
+          target,
+          eq(table.pending, true),
+          sql`(select count(*) from json_each(json_patch(json_extract(${table.followUp}, '$.pathBytes'), ${pathJson}))) <= ${RepositoryMappingBudget.paths}`,
+          sql`(select sum(value) from json_each(json_patch(json_extract(${table.followUp}, '$.pathBytes'), ${pathJson}))) <= ${RepositoryMappingBudget.bytes}`,
+        ),
+      )
+      .orderBy(table.ordinal, table.key)
+      .limit(1)
+      .get()?.item;
+    const seeds =
+      incoming.seeds?.filter(({ id }) => fresh.includes(id.slice('binding-'.length))) ?? [];
+    if (!pair) return { ...incoming, bindingKeys: fresh, seeds };
+    const bytes = { ...pair.pathBytes, ...pathBytes };
+    return {
+      ...pair,
+      paths: Object.keys(bytes),
+      pathBytes: bytes,
+      bindingKeys: [...(pair.bindingKeys ?? []), ...fresh],
+      seeds: [...(pair.seeds ?? []), ...seeds],
+    };
+  }
+
+  private mappingScope(
+    tx: NarysTransaction,
+    runId: string,
+    id: string,
+  ): ExtractionScope | undefined {
+    const scope = tx
+      .select({ scope: repositoryMappingProject.checkpoint })
+      .from(repositoryMappingProject)
+      .where(and(eq(repositoryMappingProject.runId, runId), eq(repositoryMappingProject.id, id)))
+      .get()?.scope;
+    return scope && this.withPendingWork(tx, runId, scope);
+  }
+
+  private withPendingWork(
+    tx: NarysTransaction,
+    runId: string,
+    scope: ExtractionScope,
+  ): ExtractionScope {
+    if (!scope.investigationProgress) return scope;
+    const work = repositoryMappingWork;
+    const followUps = tx
+      .select({ item: work.followUp })
+      .from(work)
+      .where(and(eq(work.runId, runId), eq(work.projectId, scope.id), eq(work.pending, true)))
+      .orderBy(work.ordinal, work.key)
+      .limit(2)
+      .all()
+      .map(({ item }) => item);
+    return {
+      ...scope,
+      investigationProgress: {
+        ...scope.investigationProgress,
+        ...(followUps.length > 0 && { followUps }),
+      },
+    };
+  }
+
+  private releaseMapping(tx: NarysTransaction, lease: ExtractionLease, due: number) {
+    const next =
+      lease.mapping?.cursor === null ? this.nextProject(tx, lease.indexed.run.runId) : undefined;
+    return (
+      tx
+        .update(repositoryExtraction)
+        .set({
+          nextAttemptAt: next?.dueAt ?? due,
+          leaseToken: null,
+          leaseExpiresAt: null,
+        })
+        .where(this.active(lease))
+        .run().changes === 1
+    );
+  }
+
   /** Releases a lease only after retaining the exact scope checkpoint. */
   save(...[lease, scopes, due]: Parameters<ExtractionStore['save']>): boolean {
+    if (lease.mapping)
+      return this.db.transaction(
+        (tx) => {
+          if (!this.isCurrent(tx, lease)) return false;
+          for (const scope of scopes ?? [])
+            this.writeProject(tx, lease.indexed.run.runId, scope, due);
+          return this.releaseMapping(tx, lease, due);
+        },
+        { behavior: 'immediate' },
+      );
     if (lease.scopes === null && scopes?.some(({ pendingPaths }) => pendingPaths !== undefined)) {
       return this.db.transaction(
         (tx) => {
@@ -232,10 +541,12 @@ export class SqliteExtractionStore implements ExtractionStore {
           .innerJoin(architectureWorkspace, this.workspaceBinding(lease))
           .where(this.active(lease))
           .get();
-        const active = current?.scopes?.find(({ id }) => id === project.id);
+        const active =
+          lease.mapping && current
+            ? this.mappingScope(tx, lease.indexed.run.runId, project.id)
+            : current?.scopes?.find(({ id }) => id === project.id);
         const progress = active?.investigationProgress;
         if (
-          !current?.scopes ||
           !progress ||
           active?.attempt ||
           progress.plan !== checkpoint.plan ||
@@ -245,7 +556,19 @@ export class SqliteExtractionStore implements ExtractionStore {
             progress.followUps?.[0]?.key !== checkpoint.followUpKey)
         )
           return false;
-        const scopes = current.scopes.map((item) =>
+        if (lease.mapping && active) {
+          this.writeProject(
+            tx,
+            lease.indexed.run.runId,
+            {
+              ...active,
+              investigationProgress: { ...progress, preparation: checkpoint },
+            },
+            Math.min(active.retryAt ?? 0, active.deadline || Infinity),
+          );
+          return true;
+        }
+        const scopes = current?.scopes?.map((item) =>
           item.id === project.id
             ? {
                 ...item,
@@ -253,9 +576,10 @@ export class SqliteExtractionStore implements ExtractionStore {
               }
             : item,
         );
-        return (
+        return Boolean(
+          scopes &&
           tx.update(repositoryExtraction).set({ scopes }).where(this.active(lease)).run()
-            .changes === 1
+            .changes === 1,
         );
       },
       { behavior: 'immediate' },
@@ -290,13 +614,25 @@ export class SqliteExtractionStore implements ExtractionStore {
           .innerJoin(architectureWorkspace, this.workspaceBinding(lease))
           .where(this.active(lease))
           .get();
+        const scopes =
+          lease.mapping && current
+            ? [
+                this.mappingScope(
+                  tx,
+                  lease.indexed.run.runId,
+                  attempt.investigation?.projectScopeId ?? attempt.scopeId,
+                ),
+              ]
+            : current?.scopes;
         if (
-          !current?.scopes?.some(
-            ({ attempt: saved }) =>
+          !scopes?.some((scope) => {
+            const saved = scope?.attempt;
+            return (
               saved?.attemptId === attempt.attemptId &&
               saved.request === attempt.request &&
-              saved.scopeId === attempt.scopeId,
-          )
+              saved.scopeId === attempt.scopeId
+            );
+          })
         )
           return false;
         return (
@@ -366,12 +702,19 @@ export class SqliteExtractionStore implements ExtractionStore {
         : (assignment?.ownedPaths ?? []);
     const { pathCoverage } = outcome;
     if (pathCoverage?.some(({ path }) => !analyzedPaths.includes(path))) return false;
-    const pending = new Set(
+    const continuing = new Set(
       outcome.continuedInvestigations?.flatMap(({ seed, kind }) =>
         kind === 'binding' ? [] : [seed],
       ),
     );
-    if ([...pending].some((path) => !analyzedPaths.includes(path))) return false;
+    if ([...continuing].some((path) => !analyzedPaths.includes(path))) return false;
+    const pending = new Set(continuing);
+    const seedPaths = new Map(assignment?.seeds?.map(({ id, path }) => [id, path]));
+    const terminalReasons = new Set(
+      outcome.dispositions?.flatMap(({ seedId, kind, reason }) =>
+        kind === 'gap' ? [JSON.stringify([seedPaths.get(seedId), reason])] : [],
+      ),
+    );
     if (assignment?.nextSourceByteOffset !== undefined && !assignment.followUp)
       for (const { path, endByte } of assignment.ranges ?? [])
         if (endByte === assignment.nextSourceByteOffset) pending.add(path);
@@ -391,7 +734,11 @@ export class SqliteExtractionStore implements ExtractionStore {
           .from(repositoryExtraction)
           .where(this.active(lease))
           .get();
-        const cursor = active?.scopes?.find(({ id }) => id === project.id)?.investigationProgress;
+        const cursor = (
+          lease.mapping && active
+            ? this.mappingScope(tx, run.runId, project.id)
+            : active?.scopes?.find(({ id }) => id === project.id)
+        )?.investigationProgress;
         const workspace = tx
           .select({
             version: architectureWorkspace.version,
@@ -466,13 +813,17 @@ export class SqliteExtractionStore implements ExtractionStore {
             )
             .run();
         }
-        for (const group of extractionPathCoverageGroups(
-          id,
-          (pathCoverage ?? []).filter(({ path, binding }) => binding || !pending.has(path)),
-        ))
+        for (const group of extractionPathCoverageGroups(id, pathCoverage ?? [])) {
+          const terminal = group.paths.filter(
+            (path) =>
+              group.binding ||
+              !continuing.has(path) ||
+              terminalReasons.has(JSON.stringify([path, group.reason])),
+          );
+          if (terminal.length === 0) continue;
           tx.insert(repositoryCoverageEntry)
             .values(
-              group.paths.map((path) => ({
+              terminal.map((path) => ({
                 runId: run.runId,
                 groupId: group.id,
                 path: GitTreePath.fromText(path),
@@ -480,6 +831,7 @@ export class SqliteExtractionStore implements ExtractionStore {
             )
             .onConflictDoNothing()
             .run();
+        }
         const terminalPaths = analyzedPaths.filter((path) => !pending.has(path));
         if (
           !pathCoverage?.length &&
@@ -506,6 +858,196 @@ export class SqliteExtractionStore implements ExtractionStore {
                 ),
               )
               .run();
+        }
+        if (lease.mapping) {
+          if (continued?.key)
+            tx.update(repositoryMappingWork)
+              .set({ pending: false })
+              .where(
+                and(
+                  eq(repositoryMappingWork.runId, run.runId),
+                  eq(repositoryMappingWork.projectId, project.id),
+                  eq(repositoryMappingWork.key, continued.key),
+                ),
+              )
+              .run();
+          const reasons = [
+            ...(expired ? [[`${id}:deadline`, outcome.reason] as const] : []),
+            ...gaps.map(({ reason }) => [`${id}:${reason}`, reason] as const),
+            ...extractionPathCoverageGroups(id, pathCoverage ?? []).map(
+              ({ id, reason }) => [id, reason] as const,
+            ),
+            [id, outcome.reason] as const,
+          ];
+          for (const [groupId, reason] of reasons)
+            if (reason)
+              tx.insert(repositoryMappingGap)
+                .values({
+                  runId: run.runId,
+                  projectId: project.id,
+                  groupId,
+                  reason,
+                  ordinal: expected.ordinal,
+                })
+                .onConflictDoNothing()
+                .run();
+          for (const path of disposedPaths) {
+            const opened = assignment?.ownedRanges?.some((range) => range.path === path);
+            const row = and(
+              eq(repositoryMappingRegion.runId, run.runId),
+              eq(repositoryMappingRegion.projectId, project.id),
+              eq(repositoryMappingRegion.path, path),
+              eq(repositoryMappingRegion.endByte, -1),
+            );
+            if (opened) tx.delete(repositoryMappingRegion).where(row).run();
+            else
+              tx.update(repositoryMappingRegion)
+                .set({
+                  disposition: outcome.status === AnalysisScopeStatus.Checked ? 'checked' : 'gap',
+                  reason: outcome.reason,
+                })
+                .where(row)
+                .run();
+          }
+          const completedRanges =
+            continued?.kind === 'continuation' && !assignment?.ranges
+              ? tx
+                  .select({ range: repositoryMappingRegion.range })
+                  .from(repositoryMappingRegion)
+                  .where(
+                    and(
+                      eq(repositoryMappingRegion.runId, run.runId),
+                      eq(repositoryMappingRegion.projectId, project.id),
+                      eq(repositoryMappingRegion.path, continued.seed),
+                      eq(repositoryMappingRegion.disposition, 'pending'),
+                    ),
+                  )
+                  .limit(1)
+                  .all()
+                  .flatMap(({ range }) => (range ? [range] : []))
+              : (assignment?.ownedRanges ?? assignment?.ranges ?? []);
+          for (const range of completedRanges) {
+            const reason =
+              gaps.find(({ path }) => path === range.path)?.reason ??
+              pathCoverage?.find(
+                ({ path, binding, reason }) =>
+                  path === range.path &&
+                  !binding &&
+                  (!continuing.has(path) || terminalReasons.has(JSON.stringify([path, reason]))),
+              )?.reason ??
+              (outcome.status === AnalysisScopeStatus.Failed ||
+              (!pathCoverage?.length &&
+                outcome.status !== AnalysisScopeStatus.Checked &&
+                terminalPaths.includes(range.path))
+                ? outcome.reason
+                : null);
+            const disposition = reason
+              ? ('gap' as const)
+              : continuing.has(range.path)
+                ? ('pending' as const)
+                : ('checked' as const);
+            const value = {
+              runId: run.runId,
+              projectId: project.id,
+              ...range,
+              range,
+              disposition,
+              reason,
+            };
+            const sameRange = and(
+              eq(repositoryMappingRegion.runId, run.runId),
+              eq(repositoryMappingRegion.path, range.path),
+              eq(repositoryMappingRegion.startByte, range.startByte),
+              eq(repositoryMappingRegion.endByte, range.endByte),
+            );
+            const existing = tx.select().from(repositoryMappingRegion).where(sameRange).get();
+            if (
+              existing &&
+              (existing.projectId !== project.id || existing.range?.fileSha256 !== range.fileSha256)
+            )
+              throw new Error('Primary source region changed ownership or pinned bytes.');
+            const slices = (outcome.continuedInvestigations ?? [])
+              .flatMap((work) =>
+                work.kind === 'continuation'
+                  ? (work.ranges ?? []).filter(({ path }) => path === range.path)
+                  : [],
+              )
+              .sort((left, right) => left.startByte - right.startByte);
+            if (
+              disposition === 'pending' &&
+              slices.length > 1 &&
+              slices[0]?.startByte === range.startByte &&
+              slices.at(-1)?.endByte === range.endByte &&
+              slices.every(
+                (slice, index) =>
+                  slice.fileSha256 === range.fileSha256 &&
+                  (index === 0 || slice.startByte === slices[index - 1]?.endByte),
+              )
+            ) {
+              if (existing?.disposition === 'pending')
+                tx.delete(repositoryMappingRegion).where(sameRange).run();
+              tx.insert(repositoryMappingRegion)
+                .values(
+                  slices.map((slice) => ({
+                    ...value,
+                    ...slice,
+                    range: slice,
+                  })),
+                )
+                .onConflictDoNothing()
+                .run();
+              continue;
+            }
+            if (!existing) tx.insert(repositoryMappingRegion).values(value).run();
+            else if (existing.disposition === 'pending')
+              tx.update(repositoryMappingRegion)
+                .set({ disposition, reason })
+                .where(sameRange)
+                .run();
+          }
+          const next = scopes.find(({ id }) => id === project.id);
+          if (!next) throw new Error('Mapping project checkpoint is missing.');
+          const gap = repositoryMappingGap;
+          const entry = repositoryCoverageEntry;
+          const reason =
+            next.investigationProgress?.initialGap ??
+            tx
+              .select({ reason: gap.reason })
+              .from(gap)
+              .where(
+                and(
+                  eq(gap.runId, run.runId),
+                  eq(gap.projectId, project.id),
+                  sql`exists (select 1 from ${entry} where ${entry.runId} = ${gap.runId} and ${entry.groupId} = ${gap.groupId})`,
+                ),
+              )
+              .orderBy(gap.ordinal, gap.groupId)
+              .limit(1)
+              .get()?.reason ??
+            null;
+          const ready =
+            next.status === AnalysisScopeStatus.Queued ||
+            next.status === AnalysisScopeStatus.Running;
+          this.writeProject(
+            tx,
+            run.runId,
+            {
+              ...next,
+              ...(next.investigationProgress && {
+                investigationProgress: { ...next.investigationProgress, firstGap: reason },
+              }),
+              ...(!ready && {
+                reason,
+                status: !reason
+                  ? AnalysisScopeStatus.Checked
+                  : next.status === AnalysisScopeStatus.Checked
+                    ? AnalysisScopeStatus.Unresolved
+                    : next.status,
+              }),
+            },
+            nextDueAt,
+          );
+          return this.releaseMapping(tx, lease, nextDueAt);
         }
         tx.update(repositoryExtraction)
           .set({

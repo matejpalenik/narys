@@ -30,6 +30,7 @@ import {
   workspaceGrant,
   repositoryAnalysisRun,
   repositoryExtraction,
+  repositoryMappingProject,
   repositoryExtractionInvestigation,
   repositoryCoverageEntry,
   repositoryMapPublication,
@@ -285,7 +286,15 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
     }
     if (query.kind !== 'summary' && query.kind !== 'files') return undefined;
     const coverageStatus = repositoryCoverageStatusSchema(AnalysisScopeStatus);
-    const storedScopes = extraction?.scopes ?? [];
+    const storedScopes = extraction?.mappingDiscovery
+      ? snapshot
+          .select({ checkpoint: repositoryMappingProject.checkpoint })
+          .from(repositoryMappingProject)
+          .where(eq(repositoryMappingProject.runId, run.id))
+          .orderBy(repositoryMappingProject.id)
+          .all()
+          .map(({ checkpoint }) => checkpoint)
+      : (extraction?.scopes ?? []);
     const counts = new Map(
       snapshot
         .select({

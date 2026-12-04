@@ -2,6 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import type {
   ExtractionScope,
+  MappingDiscoveryCursor,
+  AssignedSourceRange,
+  CrossProjectRecord,
+  InvestigationFollowUp,
+  ResolvedBinding,
   ManagedDispatchCheckpoint,
 } from '../../../application/extraction-ports';
 import type { ArtifactDigest } from '../../../application/repository-analysis';
@@ -14,7 +19,14 @@ import type {
   ProjectIndexCoverage,
   TrackedRepositoryEntry,
 } from '../../../domain/repository-analysis';
-import type { Observation, StartingMap } from '../../../domain/observations';
+import type {
+  ArchitectureElement,
+  ArchitectureRelationship,
+  ArchitectureScope,
+  Observation,
+  StartingMap,
+} from '../../../domain/observations';
+import type { MappingCompositionCheckpoint } from '../../../application/mapping-composition';
 
 /** One configured repository area and the current complete map revision. */
 export const architectureWorkspace = sqliteTable('architecture_workspace', {
@@ -262,6 +274,157 @@ export const repositoryExtraction = sqliteTable('repository_extraction', {
   nextAttemptAt: integer('next_attempt_at').notNull(),
   completedAt: integer('completed_at'),
   publicationId: text('publication_id'),
+  mappingDiscovery: text('mapping_discovery', { mode: 'json' }).$type<{
+    readonly cursor: MappingDiscoveryCursor | null;
+  }>(),
+});
+
+/** Keeps one independently schedulable project checkpoint at the pinned run. */
+export const repositoryMappingProject = sqliteTable(
+  'repository_mapping_project',
+  {
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryExtraction.runId, { onDelete: 'cascade' }),
+    id: text('id').notNull(),
+    status: text('status').$type<AnalysisScopeStatus>().notNull(),
+    dueAt: integer('due_at').notNull(),
+    checkpoint: text('checkpoint', { mode: 'json' }).$type<ExtractionScope>().notNull(),
+  },
+  (table) => [
+    uniqueIndex('repository_mapping_project_identity').on(table.runId, table.id),
+    index('repository_mapping_project_due').on(table.runId, table.status, table.dueAt, table.id),
+  ],
+);
+
+/** Records an owned primary region and its independent disposition at original coordinates. */
+export const repositoryMappingRegion = sqliteTable(
+  'repository_mapping_region',
+  {
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryExtraction.runId, { onDelete: 'cascade' }),
+    projectId: text('project_id').notNull(),
+    path: text('path').notNull(),
+    startByte: integer('start_byte').notNull(),
+    endByte: integer('end_byte').notNull(),
+    range: text('range', { mode: 'json' }).$type<AssignedSourceRange>(),
+    disposition: text('disposition', { enum: ['pending', 'checked', 'gap'] }).notNull(),
+    reason: text('reason'),
+  },
+  (table) => [
+    uniqueIndex('repository_mapping_region_identity').on(
+      table.runId,
+      table.path,
+      table.startByte,
+      table.endByte,
+    ),
+    index('repository_mapping_region_disposition').on(
+      table.runId,
+      table.disposition,
+      table.projectId,
+    ),
+  ],
+);
+
+/** Supporting work has a durable deduplication key and a bounded project queue. */
+export const repositoryMappingWork = sqliteTable(
+  'repository_mapping_work',
+  {
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryExtraction.runId, { onDelete: 'cascade' }),
+    projectId: text('project_id').notNull(),
+    key: text('key').notNull(),
+    target: text('target'),
+    ordinal: integer('ordinal').notNull(),
+    pending: integer('pending', { mode: 'boolean' }).notNull(),
+    followUp: text('follow_up', { mode: 'json' }).$type<InvestigationFollowUp>().notNull(),
+  },
+  (table) => [
+    uniqueIndex('repository_mapping_work_identity').on(table.runId, table.projectId, table.key),
+    index('repository_mapping_work_ready').on(
+      table.runId,
+      table.projectId,
+      table.pending,
+      table.ordinal,
+      table.key,
+    ),
+    index('repository_mapping_work_target').on(
+      table.runId,
+      table.projectId,
+      table.target,
+      table.pending,
+      table.ordinal,
+    ),
+  ],
+);
+
+/** Lets the job look up the first still-active gap without reloading earlier receipts. */
+export const repositoryMappingGap = sqliteTable(
+  'repository_mapping_gap',
+  {
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryExtraction.runId, { onDelete: 'cascade' }),
+    projectId: text('project_id').notNull(),
+    groupId: text('group_id').notNull(),
+    ordinal: integer('ordinal').notNull(),
+    reason: text('reason').notNull(),
+  },
+  (table) => [
+    uniqueIndex('repository_mapping_gap_identity').on(table.runId, table.projectId, table.groupId),
+    index('repository_mapping_gap_first').on(table.runId, table.projectId, table.ordinal),
+  ],
+);
+
+/** Unpublished canonical facts are addressed by their checked identity. */
+export const repositoryMappingFact = sqliteTable(
+  'repository_mapping_fact',
+  {
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryExtraction.runId, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['scope', 'element', 'edge', 'claim'] }).notNull(),
+    id: text('id').notNull(),
+    scopeId: text('scope_id').notNull(),
+    opens: text('opens'),
+    binding: text('binding', { mode: 'json' }).$type<ResolvedBinding>(),
+    payload: text('payload', { mode: 'json' })
+      .$type<ArchitectureScope | ArchitectureElement | ArchitectureRelationship | Observation>()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex('repository_mapping_fact_identity').on(table.runId, table.kind, table.id),
+    index('repository_mapping_fact_scope').on(table.runId, table.scopeId, table.kind, table.id),
+    index('repository_mapping_fact_expansion').on(table.runId, table.kind, table.opens, table.id),
+  ],
+);
+
+/** Verified assignment endpoints are keyed separately for bounded cross-project joins. */
+export const repositoryMappingEndpoint = sqliteTable(
+  'repository_mapping_endpoint',
+  {
+    runId: text('run_id')
+      .notNull()
+      .references(() => repositoryExtraction.runId, { onDelete: 'cascade' }),
+    id: text('id').notNull(),
+    kind: text('kind', { enum: ['invocation', 'declaration'] }).notNull(),
+    path: text('path').notNull(),
+    record: text('record', { mode: 'json' }).$type<CrossProjectRecord>().notNull(),
+  },
+  (table) => [
+    uniqueIndex('repository_mapping_endpoint_identity').on(table.runId, table.kind, table.id),
+    index('repository_mapping_endpoint_path').on(table.runId, table.kind, table.path, table.id),
+  ],
+);
+
+/** Owns the recovery cursor for the private graph and its immutable seal. */
+export const repositoryMappingComposition = sqliteTable('repository_mapping_composition', {
+  runId: text('run_id')
+    .primaryKey()
+    .references(() => repositoryExtraction.runId, { onDelete: 'cascade' }),
+  checkpoint: text('checkpoint', { mode: 'json' }).$type<MappingCompositionCheckpoint>().notNull(),
 });
 
 /** Dispatch intent and upload acknowledgments are durable before the next external action. */

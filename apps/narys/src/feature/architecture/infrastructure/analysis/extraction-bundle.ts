@@ -24,11 +24,15 @@ import type {
   PreparationCheckpoint,
   PreparationRead,
   TaskAttempt,
+  MappingDiscoveryCursor,
+  MappingDiscoveryPage,
+  AssignedSourceRange,
 } from '../../application/extraction-ports';
 import type {
   ArtifactDigest,
   IndexedRevision,
   PinnedSourceCodeRepositorySource,
+  PinnedSourceWindow,
 } from '../../application/repository-analysis';
 import {
   RepositoryAnalysisPolicy,
@@ -322,7 +326,9 @@ export class ExtractionBundle {
     indexed: IndexedRevision,
     signal: AbortSignal,
     investigations = false,
+    project?: number,
   ): Promise<readonly ExtractionScope[]> {
+    if (project !== undefined && project > 0 && !indexed.index) return [];
     const entries = await this.deps.source.readInventory(indexed.run, indexed.inventory, signal);
     const data = indexed.index ? await this.manifest(indexed, indexed.index) : undefined;
     if (
@@ -331,28 +337,32 @@ export class ExtractionBundle {
     ) {
       const policy = await this.policy(indexed.run, indexed.inventory, signal);
       if (policy.kind !== RepositoryAnalysisPolicyKind.Repository)
-        return [
-          this.scope(
-            'policy-reindex',
-            policy.kind === RepositoryAnalysisPolicyKind.Failed ? policy.file : 'narys.toml',
-            '.',
-            AnalysisScopeStatus.Failed,
-            policy.kind === RepositoryAnalysisPolicyKind.Failed
-              ? policy.reason
-              : RepositoryPolicyCoverageReason.ReindexRequired,
-          ),
-        ];
+        return project !== undefined && project > 0
+          ? []
+          : [
+              this.scope(
+                'policy-reindex',
+                policy.kind === RepositoryAnalysisPolicyKind.Failed ? policy.file : 'narys.toml',
+                '.',
+                AnalysisScopeStatus.Failed,
+                policy.kind === RepositoryAnalysisPolicyKind.Failed
+                  ? policy.reason
+                  : RepositoryPolicyCoverageReason.ReindexRequired,
+              ),
+            ];
     }
     if (!data)
-      return [
-        this.scope(
-          'repository',
-          'Repository',
-          '.',
-          AnalysisScopeStatus.Unexamined,
-          'index-unavailable',
-        ),
-      ];
+      return project !== undefined && project > 0
+        ? []
+        : [
+            this.scope(
+              'repository',
+              'Repository',
+              '.',
+              AnalysisScopeStatus.Unexamined,
+              'index-unavailable',
+            ),
+          ];
     const policy = investigations
       ? await RepositoryAnalysisPolicy.read({
           entries,
@@ -366,8 +376,11 @@ export class ExtractionBundle {
       policy && policy.kind !== RepositoryAnalysisPolicyKind.Failed
         ? this.candidatePaths(entries, policy.ignores)
         : undefined;
+    const projects = project === undefined ? data.scopes : data.scopes.slice(project, project + 1);
+    if (projects.length === 0 && project !== undefined && (project > 0 || data.scopes.length > 0))
+      return [];
     const scopes = await Promise.all(
-      data.scopes.map(async (item): Promise<ExtractionScope> => {
+      projects.map(async (item): Promise<ExtractionScope> => {
         const root = item.config ? dirname(item.config) : this.projectRoot(item.project);
         if (!item.id.startsWith('typescript:') || (root !== '.' && !safePath(root))) {
           return this.scope(this.scopeId(item.id), item.project, root, item.status, item.reason);
@@ -410,6 +423,7 @@ export class ExtractionBundle {
               scope: scope.id,
               paths,
               related,
+              ...(checkedContexts.length > 0 && { contexts: checkedContexts }),
             }),
           ),
         );
@@ -439,6 +453,42 @@ export class ExtractionBundle {
             'index-unavailable',
           ),
         ];
+  }
+
+  /** Seals one project plan, then pages its members from the same immutable artifact. */
+  async discover(
+    indexed: IndexedRevision,
+    cursor: MappingDiscoveryCursor,
+    signal: AbortSignal,
+  ): Promise<MappingDiscoveryPage> {
+    const { project, remainder } = cursor;
+    const [scope] = remainder ? [] : await this.plan(indexed, signal, true, project);
+    const owner = remainder?.scopeId ?? scope?.id;
+    if (!owner) return { paths: [], next: null };
+    const plan = remainder?.plan ?? scope?.investigationProgress?.plan;
+    const sealed = remainder && (await this.readProjectPlan(indexed, remainder.plan, owner));
+    const paths = sealed?.paths ?? scope?.pendingPaths ?? [];
+    const contexts = sealed?.contexts ?? scope?.investigationProgress?.followUps ?? [];
+    const offset = remainder?.offset ?? 0;
+    const workOffset = remainder?.workOffset ?? 0;
+    const page = paths.slice(offset, offset + 64);
+    const work = contexts.slice(workOffset, workOffset + 64);
+    const nextOffset = offset + page.length;
+    const nextWorkOffset = workOffset + work.length;
+    return {
+      ...(scope && { scope }),
+      owner,
+      paths: page,
+      work,
+      workOffset,
+      next:
+        plan && (nextOffset < paths.length || nextWorkOffset < contexts.length)
+          ? {
+              project,
+              remainder: { scopeId: owner, plan, offset: nextOffset, workOffset: nextWorkOffset },
+            }
+          : { project: project + 1 },
+    };
   }
 
   private orderedSources(
@@ -592,6 +642,10 @@ export class ExtractionBundle {
   private async sealedProject(indexed: IndexedRevision, scope: ExtractionScope) {
     const digest = scope.investigationProgress?.plan;
     if (!digest) return undefined;
+    return this.readProjectPlan(indexed, digest, scope.id);
+  }
+
+  private async readProjectPlan(indexed: IndexedRevision, digest: ArtifactDigest, scopeId: string) {
     const bytes = await this.deps.artifacts.read(digest);
     if (extractionDigest(bytes) !== digest)
       throw new Error('Project preparation plan digest changed.');
@@ -602,12 +656,22 @@ export class ExtractionBundle {
         scope: z.string(),
         paths: z.array(z.string()),
         related: z.record(z.string(), z.array(z.string())).optional(),
+        contexts: z
+          .array(
+            z.strictObject({
+              kind: z.literal('binding'),
+              seed: z.string(),
+              key: z.string(),
+              paths: z.array(z.string()),
+            }),
+          )
+          .optional(),
       })
       .parse(JSON.parse(bytes.toString()));
     if (
       plan.inventory !== indexed.inventory ||
       plan.index !== indexed.index ||
-      plan.scope !== scope.id ||
+      plan.scope !== scopeId ||
       plan.paths.some((path) => !safePath(path))
     )
       throw new Error('Project preparation plan belongs to another assignment.');
@@ -1266,6 +1330,7 @@ export class ExtractionBundle {
             ownedPaths: prepared.ownedPaths,
             gaps: prepared.gaps,
             ...(prepared.ranges && { ranges: prepared.ranges }),
+            ...(prepared.ownedRanges && { ownedRanges: prepared.ownedRanges }),
             ...(followUp && { followUp }),
             ...(prepared.followUps.length > 0 && { followUps: prepared.followUps }),
           }
@@ -1990,10 +2055,38 @@ export class ExtractionBundle {
     return scoped.links;
   }
 
+  /** Finds reachable first-party declaration paths for a single checked invocation. */
+  async joinTargets(
+    indexed: IndexedRevision,
+    record: CrossProjectRecord,
+  ): Promise<readonly string[]> {
+    if (!indexed.index) return [];
+    const data = await this.manifest(indexed, indexed.index);
+    const invocation = record.evidence.find((evidence) => evidence.kind === 'invocation');
+    const owner = record.attempt.investigation?.projectScopeId;
+    const project = data.scopes.find(({ id }) => this.scopeId(id) === owner);
+    if (!invocation || !project?.imports) return [];
+    const starts = project.imports
+      .filter(({ from }) => from === invocation.call.path)
+      .map(({ to }) => to);
+    const links = Map.groupBy(
+      data.scopes
+        .flatMap((item) => item.imports ?? [])
+        .filter(({ from }) => from !== invocation.call.path),
+      ({ from }) => from,
+    );
+    const reached = new Set(starts);
+    for (const path of reached) {
+      for (const { to } of links.get(path) ?? []) if (to !== invocation.call.path) reached.add(to);
+    }
+    return [...reached].sort();
+  }
+
   /** Joins local evidence under the checked compiler link without expanding either hosted assignment. */
   async joinCrossProjectCalls(
     indexed: IndexedRevision,
     records: readonly CrossProjectRecord[],
+    signal = new AbortController().signal,
   ): Promise<JoinedProjectCalls> {
     if (
       !indexed.index ||
@@ -2034,12 +2127,19 @@ export class ExtractionBundle {
       );
       if (stored.request !== attempt.request) continue;
       const sources = new Map<string, string>();
+      const byteOffsets = new Map<string, number>();
       const sourcePaths = new Set(project.sourcePaths);
       const allowed = new Set(request.scope.allowedPaths);
       let total = 0;
       for (const [path, encoded] of Object.entries(stored.files)) {
         if (!allowed.has(path) || !sourcePaths.has(path)) continue;
         const bytes = Buffer.from(encoded, 'base64');
+        const range = attempt.investigation?.ranges?.find((item) => item.path === path);
+        if (range) {
+          const pinned = await this.sourceWindow(request, attempt, range, signal);
+          if (!pinned?.triviaPrefix || pinned.hasMore || !bytes.equals(pinned.bytes)) continue;
+          byteOffsets.set(path, range.startByte);
+        }
         total += bytes.length;
         sources.set(path, bytes.toString('utf8'));
       }
@@ -2050,6 +2150,7 @@ export class ExtractionBundle {
         const encoded = stored.files[path];
         if (
           !encoded ||
+          !sources.has(path) ||
           !owns.has(path) ||
           !allowed.has(path) ||
           !sourcePaths.has(path) ||
@@ -2058,11 +2159,14 @@ export class ExtractionBundle {
         )
           return false;
         const bytes = Buffer.from(encoded, 'base64');
+        const base = byteOffsets.get(path) ?? 0;
+        const start = span.startByte - base;
+        const end = span.endByte - base;
         if (
-          span.startByte < 0 ||
-          span.endByte > bytes.length ||
-          span.endByte <= span.startByte ||
-          bytes.subarray(span.startByte, span.endByte).toString('utf8') !== span.excerpt
+          start < 0 ||
+          end > bytes.length ||
+          end <= start ||
+          bytes.subarray(start, end).toString('utf8') !== span.excerpt
         )
           return false;
         return true;
@@ -2078,10 +2182,47 @@ export class ExtractionBundle {
           label: project.config,
           imports: project.imports?.filter(({ from }) => sources.has(from)) ?? [],
           sources,
+          byteOffsets,
           evidence: verified,
         });
     }
     return crossProjectCallMap(indexed.run, sides);
+  }
+
+  /** Rechecks original authorized bytes and coordinates for a staged source slice. */
+  async sourceWindow(
+    request: ExtractionRequest,
+    attempt: TaskAttempt,
+    range: AssignedSourceRange,
+    signal: AbortSignal,
+  ): Promise<PinnedSourceWindow | undefined> {
+    if (!this.permittedSource(request, attempt, range.path)) return undefined;
+    const read = this.deps.source.readFileWindow?.bind(this.deps.source);
+    if (read) {
+      const window = await read({
+        run: attempt.run,
+        inventory: request.source.snapshotDigest as ArtifactDigest,
+        path: { kind: 'text', value: range.path },
+        signal,
+        startByte: range.startByte,
+        maximumBytes: range.endByte - range.startByte,
+      });
+      return window?.endByte === range.endByte && window.fileSha256 === range.fileSha256
+        ? window
+        : undefined;
+    }
+    const file = await this.source(request, attempt, range.path, signal);
+    if (!file || file.length < range.endByte || extractionDigest(file) !== range.fileSha256)
+      return undefined;
+    const prefix = Buffer.from(file.subarray(0, range.startByte)).toString('utf8');
+    return {
+      bytes: file.subarray(range.startByte, range.endByte),
+      endByte: range.endByte,
+      fileSha256: range.fileSha256,
+      hasMore: range.endByte < file.length,
+      startLine: prefix.split('\n').length,
+      triviaPrefix: /^(?:[ \t\r\n]|\/\/[^\n]*\n)*$/.test(prefix),
+    };
   }
 
   /** Reads a trusted pinned blob only when the request allows its exact path. */
@@ -2091,19 +2232,22 @@ export class ExtractionBundle {
     path: string,
     signal: AbortSignal,
   ): Promise<Uint8Array | undefined> {
-    if (
-      !safePath(path) ||
-      !request.scope.allowedPaths.includes(path) ||
-      request.source.revision !== attempt.run.source.commit ||
-      request.source.repositoryId !== attempt.run.source.sourceCodeRepository.id
-    )
-      return undefined;
+    if (!this.permittedSource(request, attempt, path)) return undefined;
     return this.deps.source.readFile({
       run: attempt.run,
       inventory: request.source.snapshotDigest as ArtifactDigest,
       path: { kind: 'text', value: path },
       signal,
     });
+  }
+
+  private permittedSource(request: ExtractionRequest, attempt: TaskAttempt, path: string): boolean {
+    return (
+      safePath(path) &&
+      request.scope.allowedPaths.includes(path) &&
+      request.source.revision === attempt.run.source.commit &&
+      request.source.repositoryId === attempt.run.source.sourceCodeRepository.id
+    );
   }
 
   /** Applies a schema from the worker-owned release to a decoded artifact. */

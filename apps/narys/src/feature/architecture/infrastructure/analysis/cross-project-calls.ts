@@ -20,6 +20,7 @@ export interface LocalProjectEvidence {
   readonly label: string;
   readonly imports: readonly ScopedCompilerImport[];
   readonly sources: ReadonlyMap<string, string>;
+  readonly byteOffsets?: ReadonlyMap<string, number>;
   readonly evidence: readonly CrossProjectEvidence[];
 }
 
@@ -106,12 +107,15 @@ function checkedContext(
   declaration: string,
 ) {
   const files = new Map<string, string>();
+  const offsets = new Map<string, number>();
   const imports = new Map<string, ScopedCompilerImport>();
   const visit = (side: LocalProjectEvidence, path: string): boolean => {
     const text = side.sources.get(path);
     if (text === undefined) return false;
-    if (files.has(path)) return files.get(path) === text;
+    const offset = side.byteOffsets?.get(path) ?? 0;
+    if (files.has(path)) return files.get(path) === text && offsets.get(path) === offset;
     files.set(path, text);
+    offsets.set(path, offset);
     const outgoing = side.imports.filter(({ from }) => from === path);
     const required = valueImports(path, text);
     if (!required) return false;
@@ -129,7 +133,7 @@ function checkedContext(
     return true;
   };
   return visit(caller, call) && visit(target, declaration)
-    ? new OntologyEvidenceChecker(files, [...imports.values()])
+    ? new OntologyEvidenceChecker(files, [...imports.values()], offsets)
     : undefined;
 }
 

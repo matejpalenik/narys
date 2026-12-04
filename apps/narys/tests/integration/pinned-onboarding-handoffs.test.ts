@@ -39,7 +39,8 @@ import {
   repositoryMapClaim,
   repositoryMapPage,
   repositoryMapPublication,
-  repositoryMapStage,
+  repositoryMappingComposition,
+  repositoryMappingProject,
 } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 
 const checkout = process.env.NARYS_TEST_ONBOARDING_CHECKOUT;
@@ -394,7 +395,11 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
           artifacts,
           registry: bundle.registry,
         }).runDueWork({ workspaceId: run.workspaceId, now, signal });
-        if (!resumed && database.db.select().from(repositoryMapStage).get()?.sealed) {
+        if (
+          !resumed &&
+          database.db.select().from(repositoryMappingComposition).get()?.checkpoint.phase ===
+            'sealed'
+        ) {
           expect(database.db.select().from(repositoryMapPublication).all()).toEqual([]);
           database.close();
           database = SqliteDatabase.open(databasePath);
@@ -418,9 +423,9 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
       ).toBe(true);
       const progress = database.db
         .select()
-        .from(repositoryExtraction)
-        .get()
-        ?.scopes?.map((scope) => ({
+        .from(repositoryMappingProject)
+        .all()
+        .map(({ checkpoint: scope }) => ({
           status: scope.status,
           phase: scope.phase,
           reason: scope.reason,

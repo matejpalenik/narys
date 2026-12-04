@@ -46,7 +46,10 @@ import {
   repositoryMapClaim,
   repositoryMapPage,
   repositoryMapPublication,
-  repositoryMapStage,
+  repositoryMappingComposition,
+  repositoryMappingProject,
+  repositoryMappingRegion,
+  repositoryMappingWork,
 } from '../../src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite';
 import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/migrations/migrate-sqlite';
 import { SqliteExtractionStore } from '../../src/feature/architecture/infrastructure/stores/extraction-store-sqlite';
@@ -630,6 +633,28 @@ it.each([
           coverage: [coverage],
         })
         .run();
+      const pendingWork = () =>
+        database.db
+          .select()
+          .from(repositoryMappingWork)
+          .all()
+          .filter(({ pending }) => pending);
+      const checkpoints = () =>
+        database.db
+          .select()
+          .from(repositoryMappingProject)
+          .all()
+          .map(({ checkpoint }) => ({
+            ...checkpoint,
+            ...(checkpoint.investigationProgress && {
+              investigationProgress: {
+                ...checkpoint.investigationProgress,
+                followUps: pendingWork()
+                  .filter(({ projectId }) => projectId === checkpoint.id)
+                  .map(({ followUp }) => followUp),
+              },
+            }),
+          }));
       const advance = () =>
         new RepositoryExtraction({
           protocol,
@@ -684,11 +709,10 @@ it.each([
             break;
           await advance();
         }
-        const before = database.db.select().from(repositoryExtraction).get();
-        expect(before?.scopes?.[0]?.investigationProgress?.ordinal).toBe(completedBeforeExpiry);
-        expect(before?.scopes?.[0]?.status).toBe('queued');
+        expect(checkpoints()[0]?.investigationProgress?.ordinal).toBe(completedBeforeExpiry);
+        expect(checkpoints()[0]?.status).toBe('queued');
         await advance();
-        const active = database.db.select().from(repositoryExtraction).get()?.scopes?.[0];
+        const active = checkpoints()[0];
         expect(active?.status).toBe('running');
         expect(active?.attempt).toBeNull();
         if (!active?.deadline) throw new Error('Second investigation was not activated');
@@ -706,7 +730,7 @@ it.each([
           } finally {
             timeout?.mockRestore();
           }
-          const current = database.db.select().from(repositoryExtraction).get()?.scopes?.[0];
+          const current = checkpoints()[0];
           if (blockedFollowUp) {
             const progress = current?.investigationProgress;
             expect(progress?.preparation).toMatchObject({
@@ -740,7 +764,7 @@ it.each([
         const beforeExpiry = blobReads.length;
         const remoteBeforeExpiry = recorded.size;
         if (blockedFollowUp) {
-          const beforeFailure = database.db.select().from(repositoryExtraction).get();
+          const projectBeforeFailure = checkpoints();
           const coverageBeforeFailure = database.db.select().from(repositoryCoverageEntry).all();
           database.db.run(sql`CREATE TRIGGER interrupt_expiry_coverage
             BEFORE INSERT ON repository_coverage_entry WHEN NEW.group_id LIKE '%:deadline'
@@ -756,9 +780,7 @@ it.each([
             expect(database.db.select().from(repositoryCoverageEntry).all()).toEqual(
               coverageBeforeFailure,
             );
-            expect(database.db.select().from(repositoryExtraction).get()?.scopes).toEqual(
-              beforeFailure?.scopes,
-            );
+            expect(checkpoints()).toEqual(projectBeforeFailure);
             database.db.run(sql`DROP TRIGGER interrupt_expiry_coverage`);
             database.close();
             database = SqliteDatabase.open(path);
@@ -777,11 +799,10 @@ it.each([
         }
         expect(blobReads).toHaveLength(beforeExpiry);
         expect(recorded.size).toBe(remoteBeforeExpiry);
-        const checkpoint = database.db.select().from(repositoryExtraction).get();
-        expect(checkpoint?.scopes?.[0]?.investigationProgress?.firstGap).toBe(
+        expect(checkpoints()[0]?.investigationProgress?.firstGap).toBe(
           blockedFollowUp ? 'binding-target-unresolved' : 'scope-deadline',
         );
-        expect(checkpoint?.scopes?.[0]?.status).toBe(
+        expect(checkpoints()[0]?.status).toBe(
           blockedFollowUp
             ? AnalysisScopeStatus.Failed
             : unavailableSource
@@ -790,13 +811,20 @@ it.each([
         );
         expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
         if (blockedFollowUp) {
-          expect(checkpoint?.scopes?.[0]?.investigationProgress?.sourceOffset).toBe(
+          expect(checkpoints()[0]?.investigationProgress?.sourceOffset).toBe(
             active.investigationProgress?.sourceOffset,
           );
-          expect(checkpoint?.scopes?.[0]?.investigationProgress?.followUps ?? []).toEqual([]);
+          expect(checkpoints()[0]?.investigationProgress?.followUps ?? []).toEqual([]);
           blocked = false;
         }
-        for (let tick = 0; tick < 15; tick++) await advance();
+        for (
+          let tick = 0;
+          tick < 40 && database.db.select().from(repositoryMapPublication).all().length === 0;
+          tick++
+        ) {
+          expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+          await advance();
+        }
         expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
         const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
         expect(receipts.map(({ ordinal, outcome }) => [ordinal, outcome.status])).toEqual([
@@ -838,7 +866,8 @@ it.each([
       database.db
         .run(sql`CREATE TRIGGER interrupt_investigation BEFORE INSERT ON repository_extraction_investigation
       BEGIN SELECT RAISE(ABORT, 'interrupted child receipt'); END`);
-      database.db.run(sql`CREATE TRIGGER interrupt_seal BEFORE INSERT ON repository_map_stage
+      database.db
+        .run(sql`CREATE TRIGGER interrupt_seal BEFORE INSERT ON repository_mapping_composition
       BEGIN SELECT RAISE(ABORT, 'interrupted projection seal'); END`);
       await advance();
       expect(
@@ -857,7 +886,7 @@ it.each([
         await advance();
         const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
         const pages = database.db.select().from(repositoryMapPage).all();
-        const stage = database.db.select().from(repositoryMapStage).get();
+        const stage = database.db.select().from(repositoryMappingComposition).get()?.checkpoint;
         if (!stageRollback && receipts.length === investigationCount) {
           const checkpoint = database.db.select().from(repositoryExtraction).get();
           if ((checkpoint?.nextAttemptAt ?? now) > now) {
@@ -868,7 +897,8 @@ it.each([
             stageRollback = true;
           }
         }
-        if (!restartedAfterProjection && pages.length > 0) {
+        if (!restartedAfterProjection && stage?.phase === 'sealed') {
+          expect(pages.length).toBeGreaterThan(0);
           expect(
             database.db.select().from(repositoryMapPublication).all(),
             'projection pages precede publication',
@@ -877,14 +907,14 @@ it.each([
             database.db.select().from(architectureWorkspace).get()?.currentRevision,
           ).toBeNull();
           expect(receipts).toHaveLength(investigationCount);
-          expect(stage?.sealed).toBe(true);
+          expect(stage?.phase).toBe('sealed');
           database.db
             .run(sql`CREATE TRIGGER interrupt_exposure BEFORE UPDATE OF publication_id ON repository_extraction
           BEGIN SELECT RAISE(ABORT, 'interrupted graph exposure'); END`);
           restart();
           restartedAfterProjection = true;
         } else if (restartedAfterProjection && !publicationRollback) {
-          expect(stage?.sealed).toBe(true);
+          expect(stage?.phase).toBe('sealed');
           expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
           expect(
             database.db.select().from(architectureWorkspace).get()?.currentRevision,
@@ -920,7 +950,7 @@ it.each([
           expect(database.db.select().from(repositoryMapPage).all()).toHaveLength(0);
           expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
           if (followUpCase || budgetContinuation) {
-            const checkpoint = database.db.select().from(repositoryExtraction).get()?.scopes?.[0];
+            const checkpoint = checkpoints()[0];
             expect(checkpoint?.investigationProgress?.followUps).toMatchObject([{ seed: orders }]);
           }
           restart();
@@ -943,15 +973,11 @@ it.each([
               reason: outcome.reason,
               pending: outcome.continuedInvestigations?.length,
             })),
-          scopes: database.db
-            .select()
-            .from(repositoryExtraction)
-            .get()
-            ?.scopes?.map((scope) => ({
-              status: scope.status,
-              reason: scope.reason,
-              cursor: scope.investigationProgress,
-            })),
+          scopes: checkpoints().map((scope) => ({
+            status: scope.status,
+            reason: scope.reason,
+            cursor: scope.investigationProgress,
+          })),
         }),
       ).toBe(true);
       expect(stageRollback && publicationRollback).toBe(true);
@@ -1102,14 +1128,19 @@ it('drains all 66 eligible projects with a running limit of 64 across SQLite res
   };
   const write = (value: unknown) => artifacts.write(Buffer.from(JSON.stringify(value)));
   try {
-    const inventory = await write([]);
+    const entries = Array.from({ length: 66 }, (_, offset) => ({
+      path: GitTreePath.fromText(`apps/project-${String(offset + 1).padStart(2, '0')}/main.ts`),
+      objectId: commit,
+      mode: '100644' as const,
+    }));
+    const inventory = await write(entries);
     const bundle = await ExtractionBundle.load(
       fileURLToPath(new URL('../../../..', import.meta.url)),
       {
         artifacts,
         source: {
           inventory: () => Promise.resolve(inventory),
-          readInventory: () => Promise.resolve([]),
+          readInventory: () => Promise.resolve(entries),
           readFile: () => Promise.resolve(undefined),
         },
       },
@@ -1165,6 +1196,12 @@ it('drains all 66 eligible projects with a running limit of 64 across SQLite res
       .run();
     const admitted = await write('checked');
     const accepted = new Map<string, ManagedTurn>();
+    const fragmentLoads = new Map<string, number>();
+    const baseMap = firstMapFixture({
+      workspaceId: run.workspaceId,
+      repositoryId: run.source.sourceCodeRepository.id,
+      commit,
+    }).map;
     let stagingInterrupted = false;
     let acceptedInterrupted = false;
     let recoveredTurn = false;
@@ -1200,6 +1237,7 @@ it('drains all 66 eligible projects with a running limit of 64 across SQLite res
     };
     const protocol: ExtractionProtocol = {
       plan: bundle.plan.bind(bundle),
+      discover: bundle.discover.bind(bundle),
       prepare: (indexed, scope, selection) => {
         const mode = selection ? ('extract' as const) : ('select' as const);
         const attemptId = `${scope.id}-${mode}`;
@@ -1213,19 +1251,42 @@ it('drains all 66 eligible projects with a running limit of 64 across SQLite res
           submissionKey: attemptId,
           selection,
           sourceComplete: true,
+          investigation: {
+            projectScopeId: scope.id,
+            ordinal: 0,
+            sourceOffset: 0,
+            nextSourceOffset: 1,
+            exhausted: true,
+            ownedPaths: [scope.root + '/main.ts'],
+            gaps: [],
+            ownedRanges: [
+              { path: scope.root + '/main.ts', startByte: 0, endByte: 10, fileSha256: indexDigest },
+            ],
+          },
         });
       },
       acceptSelection: () => Promise.resolve(true),
-      check: () => Promise.resolve({ kind: 'admitted', records: admitted, coverage: admitted }),
-      compose: () =>
-        Promise.resolve({
-          map: firstMapFixture({
-            workspaceId: run.workspaceId,
-            repositoryId: run.source.sourceCodeRepository.id,
-            commit,
-          }).map,
-          resolvedBindings: [],
-        }),
+      check: async ({ attempt }) => {
+        const [finding] = baseMap.observations;
+        if (!finding?.evidence) throw new Error('Missing fixture evidence.');
+        const id = 'receipt-' + attempt.scopeId;
+        return {
+          kind: 'admitted',
+          coverage: admitted,
+          records: await write({
+            ...baseMap,
+            observations: [
+              ...baseMap.observations,
+              { ...finding, id, evidence: { ...finding.evidence, claimId: id } },
+            ],
+          }),
+        };
+      },
+      compose: () => Promise.reject(new Error('The active worker must use private graph pages.')),
+      readFragment: async (_revision, records) => {
+        fragmentLoads.set(records, (fragmentLoads.get(records) ?? 0) + 1);
+        return JSON.parse(Buffer.from(await artifacts.read(records)).toString()) as typeof baseMap;
+      },
     };
     const newWorker = () =>
       new RepositoryExtraction({
@@ -1242,25 +1303,90 @@ it('drains all 66 eligible projects with a running limit of 64 across SQLite res
       worker = newWorker();
     };
     const row = () => database.db.select().from(repositoryExtraction).get();
+    const projects = () =>
+      database.db
+        .select()
+        .from(repositoryMappingProject)
+        .all()
+        .map(({ checkpoint }) => checkpoint);
     database.db
-      .run(sql`CREATE TRIGGER interrupt_plan BEFORE UPDATE OF scopes ON repository_extraction
-      WHEN OLD.scopes IS NULL AND NEW.scopes IS NOT NULL BEGIN SELECT RAISE(FAIL, 'interrupted plan'); END`);
+      .run(sql`CREATE TRIGGER interrupt_plan BEFORE UPDATE OF mapping_discovery ON repository_extraction
+      WHEN OLD.mapping_discovery IS NULL BEGIN SELECT RAISE(ABORT, 'interrupted plan'); END`);
     await expect(worker.runDueWork({ now, signal })).rejects.toThrow('interrupted plan');
     expect(row()?.scopes).toBeNull();
+    expect(projects()).toHaveLength(0);
+    expect(database.db.select().from(repositoryMappingRegion).all()).toHaveLength(0);
     expect(accepted.size).toBe(0);
     database.db.run(sql`DROP TRIGGER interrupt_plan`);
     let time = now + 5_000;
     await worker.runDueWork({ now: time, signal });
-    expect(row()?.scopes).toHaveLength(66);
+    expect(projects()).toHaveLength(1);
     restart();
     let restartedAfterStage = false;
     let restartedAfterTurn = false;
     let reachedCapacity = false;
+    let restartedComposition = false;
+    let checkedSeal = false;
     for (let tick = 0; tick < 1_200 && row()?.completedAt === null; tick++) {
       time = Math.max(time + 1, row()?.nextAttemptAt ?? time);
       await worker.runDueWork({ now: time, signal });
       const current = row();
-      const running = current?.scopes?.filter(
+      const checkpoint = database.db.select().from(repositoryMappingComposition).get()?.checkpoint;
+      if (!restartedComposition && checkpoint?.phase === 'pages') {
+        const pagesBefore = database.db.select().from(repositoryMapPage).all();
+        database.db
+          .run(sql`CREATE TRIGGER interrupt_composition_page BEFORE UPDATE ON repository_mapping_composition
+          BEGIN SELECT RAISE(ABORT, 'interrupted composition page'); END`);
+        time = Math.max(time + 1, current?.nextAttemptAt ?? time);
+        await worker.runDueWork({ now: time, signal });
+        expect(database.db.select().from(repositoryMapPage).all()).toEqual(pagesBefore);
+        expect(database.db.select().from(repositoryMappingComposition).get()?.checkpoint).toEqual(
+          checkpoint,
+        );
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+        database.db.run(sql`DROP TRIGGER interrupt_composition_page`);
+        restart();
+        restartedComposition = true;
+      }
+      if (!checkedSeal && checkpoint?.phase === 'sealed') {
+        const store = new SqliteExtractionStore(database.db);
+        time = Math.max(time + 1, current?.nextAttemptAt ?? time);
+        const lease = store.lease(time, bundle.registry);
+        if (!lease) throw new Error('Missing sealed publication lease.');
+        const newer = 'c'.repeat(40);
+        database.db.update(architectureWorkspace).set({ currentRevision: newer }).run();
+        await store.composePage(lease, protocol, time, signal);
+        expect(database.db.select().from(architectureWorkspace).get()?.currentRevision).toBe(newer);
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+        database.db.update(architectureWorkspace).set({ currentRevision: null }).run();
+
+        const [owner] = projects();
+        if (!owner) throw new Error('Missing planned owner.');
+        database.db
+          .insert(repositoryMappingRegion)
+          .values({
+            runId: run.runId,
+            projectId: owner.id,
+            path: 'expected-pending.ts',
+            startByte: 0,
+            endByte: -1,
+            disposition: 'pending',
+          })
+          .run();
+        await expect(store.composePage(lease, protocol, time, signal)).rejects.toThrow(
+          'Pending region',
+        );
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
+        database.db
+          .delete(repositoryMappingRegion)
+          .where(sql`${repositoryMappingRegion.path} = 'expected-pending.ts'`)
+          .run();
+        expect(store.save(lease, [], time)).toBe(true);
+        restart();
+        checkedSeal = true;
+      }
+
+      const running = projects().filter(
         ({ status }) => status === AnalysisScopeStatus.Running,
       ).length;
       expect(running).toBeLessThanOrEqual(64);
@@ -1269,7 +1395,7 @@ it('drains all 66 eligible projects with a running limit of 64 across SQLite res
       if (running === 64 && !reachedCapacity) {
         reachedCapacity = true;
         expect(
-          current?.scopes?.filter(({ status }) => status === AnalysisScopeStatus.Queued),
+          projects().filter(({ status }) => status === AnalysisScopeStatus.Queued),
         ).toHaveLength(2);
         restart();
       }
@@ -1287,9 +1413,24 @@ it('drains all 66 eligible projects with a running limit of 64 across SQLite res
       true,
     );
     expect(row()?.completedAt).toEqual(expect.any(Number));
-    expect(new Set(row()?.scopes?.map(({ id }) => id)).size).toBe(66);
-    expect(row()?.scopes?.every(({ status }) => status === AnalysisScopeStatus.Checked)).toBe(true);
+    expect(new Set(projects().map(({ id }) => id)).size).toBe(66);
+    expect(projects().every(({ status }) => status === AnalysisScopeStatus.Checked)).toBe(true);
     expect(accepted.size).toBe(132);
+    expect(restartedComposition).toBe(true);
+    expect(checkedSeal).toBe(true);
+    expect(fragmentLoads.size).toBe(66);
+    expect([...fragmentLoads.values()]).toEqual(Array<number>(66).fill(1));
+    expect(database.db.select().from(repositoryMapClaim).all()).toHaveLength(69);
+
+    expect(row()?.scopes).toBeNull();
+    expect(database.db.select().from(repositoryMappingRegion).all()).toHaveLength(66);
+    expect(
+      database.db
+        .select()
+        .from(repositoryMappingRegion)
+        .all()
+        .every(({ disposition }) => disposition === 'checked'),
+    ).toBe(true);
     expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
   } finally {
     database.close();
@@ -1535,20 +1676,21 @@ it('admits only a concrete cross-project binding of the selected ontology at the
 it('joins checked call evidence across separate project assignments', () =>
   checkCrossProjectFixture('separate project assignments'));
 
-it.each(['control', 'rebound', 'overlap'] as const)(
+it.each(['control', 'rebound', 'overlap', 'later-range'] as const)(
   'checks scoped call composition with %s context',
   (context) => checkCrossProjectFixture('separate project assignments', context),
 );
 
 async function checkCrossProjectFixture(
   mode: 'shared compiler context' | 'separate project assignments',
-  context?: 'control' | 'rebound' | 'overlap',
+  context?: 'control' | 'rebound' | 'overlap' | 'later-range',
 ) {
   const temp = await mkdtemp(join(tmpdir(), 'narys-extraction-protocol-'));
   const signal = new AbortController().signal;
   const root = fileURLToPath(new URL('../../../..', import.meta.url));
   const rebind = context === 'control' || context === 'rebound';
   const overlap = context === 'overlap';
+  const laterRange = context === 'later-range';
   const configure = 'packages/web/src/configure.ts';
   const caller = 'packages/web/src/dispatcher.ts';
   const route = 'packages/web/src/app/route.ts';
@@ -1610,6 +1752,8 @@ async function checkCrossProjectFixture(
     [unrelated, 'export type Other = string;'],
     ['packages/jobs/package.json', '{"name":"@sample/jobs"}'],
   ]);
+  if (laterRange)
+    content.set(declaration, '//' + ' '.repeat(399_997) + '\n' + content.get(declaration));
   const sourceEvidence = (id: string, path: string, substring: string) => {
     const text = content.get(path);
     if (!text) throw new Error('Missing fixture file.');
@@ -1642,6 +1786,23 @@ async function checkCrossProjectFixture(
         inventory: () => Promise.resolve(inventory),
         readInventory: () => Promise.resolve(tracked),
         readFile: readPinned,
+        ...(laterRange && {
+          readFileWindow: ({ path, startByte, maximumBytes }) => {
+            const text = content.get(path.value);
+            if (text === undefined) return Promise.resolve(undefined);
+            const bytes = Buffer.from(text);
+            const endByte = Math.min(startByte + maximumBytes, bytes.length);
+            const prefix = text.slice(0, startByte);
+            return Promise.resolve({
+              bytes: bytes.subarray(startByte, endByte),
+              endByte,
+              fileSha256: extractionDigest(bytes),
+              hasMore: endByte < bytes.length,
+              startLine: prefix.split('\n').length,
+              triviaPrefix: /^(?:[ \t\r\n]|\/\/[^\n]*\n)*$/.test(prefix),
+            });
+          },
+        }),
       },
     });
     const verify = new ExtractionVerifier(bundle, artifacts);
@@ -1666,15 +1827,15 @@ async function checkCrossProjectFixture(
       {
         id: 'excluded:storybook',
         project: 'storybook',
-        status: 'unexamined',
-        reason: 'excluded-by-narysignore',
+        status: AnalysisScopeStatus.Unexamined,
+        reason: 'excluded-by-narysignore' as const,
         index: null,
       },
       ...Array.from({ length: 64 }, (_, position) => ({
-        id: `unsupported:${position}`,
+        id: `unsupported:unsupported-${position}`,
         project: `unsupported-${position}`,
-        status: 'unsupported',
-        reason: 'unsupported-language',
+        status: AnalysisScopeStatus.Unsupported,
+        reason: 'unsupported-language' as const,
         index: null,
       })),
       ...(
@@ -1712,7 +1873,7 @@ async function checkCrossProjectFixture(
         config,
         sourcePaths,
         imports,
-        status: 'checked',
+        status: AnalysisScopeStatus.Checked,
         reason: null,
         index: rawIndex,
       })),
@@ -1827,11 +1988,15 @@ async function checkCrossProjectFixture(
               ]
             : [
                 evidence,
-                sourceEvidence(
-                  'other',
-                  alternative,
-                  rebind ? 'run(){' : 'export function claimJob(){',
-                ),
+                ...(laterRange
+                  ? []
+                  : [
+                      sourceEvidence(
+                        'other',
+                        alternative,
+                        rebind ? 'run(){' : 'export function claimJob(){',
+                      ),
+                    ]),
               ],
           nodes: from
             ? [
@@ -1840,7 +2005,10 @@ async function checkCrossProjectFixture(
                   [vocab.writtenText]: rebind ? 'worker.run' : 'claimJob',
                 }),
               ]
-            : [node('native', vocab.callable, 'entry'), node('other', vocab.callable, 'other')],
+            : [
+                node('native', vocab.callable, 'entry'),
+                ...(laterRange ? [] : [node('other', vocab.callable, 'other')]),
+              ],
           claims: from
             ? [
                 {
@@ -1893,13 +2061,154 @@ async function checkCrossProjectFixture(
       );
       if (!web || !jobs) throw new Error('Missing project assignment.');
       const left = await checkLocalSide(web);
-      const right = await checkLocalSide(jobs);
+      const jobsProgress = jobs.investigationProgress;
+      const right = await checkLocalSide(
+        laterRange && jobsProgress
+          ? {
+              ...jobs,
+              investigationProgress: { ...jobsProgress, sourceByteOffset: 400_000 },
+            }
+          : jobs,
+      );
+      if (laterRange)
+        expect(right.attempt.investigation?.ranges).toMatchObject([
+          { path: declaration, startByte: 400_000 },
+        ]);
       expect((await admission.compose(indexed, [left])).map?.relationships ?? []).toEqual([]);
       expect(left.observedCoverage).toBe('unresolved');
       expect(left.observedPathCoverage).toContainEqual(expect.objectContaining({ path: caller }));
 
       const composition = await admission.compose(indexed, [left, right]);
+      if (laterRange) {
+        expect(readPinned.mock.calls.map(([{ path }]) => path.value)).not.toContain(declaration);
+        expect(
+          composition.map?.observations.find(({ title }) => title === 'dispatch calls claimJob')
+            ?.targetEvidence,
+        ).toMatchObject({ startLine: 3, endLine: 3, revision: commit });
+      }
       const composed = composition.map;
+      if (laterRange) {
+        const path = join(temp, 'sealed-range.sqlite');
+        SqliteMigrations.apply(path);
+        const database = SqliteDatabase.open(path);
+        const now = Date.now();
+        try {
+          database.db
+            .insert(architectureWorkspace)
+            .values({
+              id: run.workspaceId,
+              repositoryId: run.source.sourceCodeRepository.id,
+              repositoryOwner: run.source.sourceCodeRepository.owner,
+              repositoryName: run.source.sourceCodeRepository.name,
+              repositoryUrl: run.source.sourceCodeRepository.url,
+              selectedPath: '.',
+              initialRevision: commit,
+              trackedBranch: 'main',
+              configuredBy: 'fixture',
+              createdAt: now,
+            })
+            .run();
+          database.db
+            .insert(repositoryAnalysisRun)
+            .values({
+              id: run.runId,
+              workspaceId: run.workspaceId,
+              commit,
+              status: AnalysisScopeStatus.Checked,
+              phase: AnalysisPhase.Index,
+              nextAttemptAt: now,
+              inventoryDigest: inventory,
+              indexDigest: indexed.index ?? null,
+              coverage: scopes.map(({ project, status, reason, index }) => ({
+                project,
+                status,
+                reason,
+                index,
+              })),
+            })
+            .run();
+          database.db
+            .insert(repositoryExtraction)
+            .values({
+              runId: run.runId,
+              registryDigest: indexed.registry,
+              nextAttemptAt: now,
+              mappingDiscovery: { cursor: null },
+            })
+            .run();
+          const outcomes = [left, right];
+          for (const outcome of outcomes) {
+            database.db
+              .insert(repositoryMappingProject)
+              .values({
+                runId: run.runId,
+                id: outcome.id,
+                status: outcome.status,
+                dueAt: now,
+                checkpoint: outcome,
+              })
+              .run();
+            database.db
+              .insert(repositoryExtractionInvestigation)
+              .values({
+                runId: run.runId,
+                id: outcome.attempt.scopeId,
+                projectScopeId: outcome.id,
+                ordinal: 0,
+                outcome,
+              })
+              .run();
+          }
+          const unresolved = left.observedPathCoverage?.find(({ binding }) => binding);
+          if (!unresolved?.binding) throw new Error('Missing unresolved binding control.');
+          database.db
+            .insert(repositoryCoverageEntry)
+            .values({
+              runId: run.runId,
+              groupId: 'binding-' + unresolved.binding,
+              path: caller,
+            })
+            .run();
+          const unexpected = () =>
+            Promise.reject(new Error('Sealed work cannot use the hosted service.'));
+          for (
+            let tick = 0;
+            tick < 40 && database.db.select().from(repositoryMapPublication).all().length === 0;
+            tick++
+          ) {
+            await new RepositoryExtraction({
+              store: new SqliteExtractionStore(database.db),
+              protocol: admission,
+              artifacts,
+              remote: { reserve: unexpected, start: unexpected, observe: unexpected },
+              registry: indexed.registry,
+            }).runDueWork({ now: now + tick, signal });
+          }
+          expect(database.db.select().from(repositoryMapPublication).all()).toMatchObject([
+            { commit },
+          ]);
+          expect(database.db.select().from(repositoryCoverageEntry).all()).toHaveLength(0);
+          expect(
+            database.db
+              .select()
+              .from(repositoryMapClaim)
+              .all()
+              .find(({ observation }) => observation.title === 'dispatch calls claimJob')
+              ?.observation.targetEvidence,
+          ).toMatchObject({ path: declaration, revision: commit, startLine: 3 });
+          expect(
+            database.db
+              .select()
+              .from(repositoryMapPage)
+              .all()
+              .find(({ scopeId }) => scopeId === 'root')?.payload.relationships,
+          ).toMatchObject([
+            { sourceGroupElementId: `group-${left.id}`, targetGroupElementId: `group-${right.id}` },
+          ]);
+        } finally {
+          database.close();
+        }
+      }
       if (rebind) {
         const titles = composed?.observations.map(({ title }) => title) ?? [];
         if (context === 'control') expect(titles).toContain('dispatch calls Worker.run');

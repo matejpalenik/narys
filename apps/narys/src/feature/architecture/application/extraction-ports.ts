@@ -74,6 +74,8 @@ export interface InvestigationAssignment {
   readonly nextSourceByteOffset?: number;
   readonly exhausted: boolean;
   readonly ownedPaths: readonly string[];
+  /** Includes complete files and split files that this assignment owns. */
+  readonly ownedRanges?: readonly AssignedSourceRange[];
   readonly seeds?: readonly InvestigationSeed[];
   readonly gaps: readonly InvestigationGap[];
   readonly ranges?: readonly AssignedSourceRange[];
@@ -340,6 +342,32 @@ export interface ExtractionLease {
   readonly fence: string;
   readonly workspaceVersion: number;
   readonly scopes: readonly ExtractionScope[] | null;
+  /** The current discovery page, or the next due project once discovery is sealed. */
+  readonly mapping?: {
+    readonly cursor: MappingDiscoveryCursor | null;
+    readonly nextDueAt: number | null;
+  };
+}
+
+/** Points to the next project or unopened source path on that project's pinned plan. */
+export interface MappingDiscoveryCursor {
+  readonly project: number;
+  readonly remainder?: {
+    readonly scopeId: string;
+    readonly plan: ArtifactDigest;
+    readonly offset: number;
+    readonly workOffset: number;
+  };
+}
+
+/** Commits one project or a bounded page of its eligible source ownership. */
+export interface MappingDiscoveryPage {
+  readonly scope?: ExtractionScope;
+  readonly owner?: string;
+  readonly paths: readonly string[];
+  readonly work?: readonly InvestigationFollowUp[];
+  readonly workOffset?: number;
+  readonly next: MappingDiscoveryCursor | null;
 }
 
 /** Separates candidate processing from atomic SQLite state and publication. */
@@ -348,6 +376,8 @@ export interface ExtractionStore {
   lease(now: number, registry: ArtifactDigest, workspaceId?: string): ExtractionLease | undefined;
   /** Saves a checkpoint and releases the lease. */
   save(lease: ExtractionLease, scopes: readonly ExtractionScope[] | null, due: number): boolean;
+  /** Saves the discovered ownership and its continuation together. */
+  saveDiscovery?(lease: ExtractionLease, page: MappingDiscoveryPage, now: number): boolean;
   /** Persists the active source read without releasing the current lease. */
   savePreparation?(input: SavePreparationCheckpoint): boolean;
   /** Loads only the journal for the same attempt and immutable request. */
@@ -367,6 +397,13 @@ export interface ExtractionStore {
   saveInvestigation?(input: SaveInvestigationCheckpoint): boolean;
   /** Reads terminal child outcomes from the leased run for first-map composition. */
   investigationOutcomes?(lease: ExtractionLease): Iterable<ExtractionScope>;
+  /** Advances one private graph checkpoint, or promotes its final sealed generation. */
+  composePage?(
+    lease: ExtractionLease,
+    protocol: ExtractionProtocol,
+    now: number,
+    signal: AbortSignal,
+  ): Promise<void>;
   /** Resumes an existing private projection at the same run and workspace revision. */
   pendingProjection?(
     lease: ExtractionLease,
@@ -460,6 +497,14 @@ export interface ExtractionProtocol {
   /** Holds unfinished whole-file plans before changing their assignment format. */
   readonly requiresBatchedPlan?: true | undefined;
   plan(indexed: IndexedRevision, signal: AbortSignal): Promise<readonly ExtractionScope[]>;
+  /** Returns a bounded page from the accepted index and pinned policy. */
+  readonly discover?:
+    | ((
+        indexed: IndexedRevision,
+        cursor: MappingDiscoveryCursor,
+        signal: AbortSignal,
+      ) => Promise<MappingDiscoveryPage>)
+    | undefined;
   /** Applies pinned-policy compatibility to previously saved work. */
   reconcilePlan?(
     indexed: IndexedRevision,
@@ -488,6 +533,34 @@ export interface ExtractionProtocol {
   compose(indexed: IndexedRevision, scopes: Iterable<ExtractionScope>): Promise<ComposedExtraction>;
   /** Loads an already composed private generation by its immutable artifact identity. */
   restoreComposed?(graph: ArtifactDigest): Promise<StartingMap>;
+  /** Loads one admitted investigation and its checked cross-assignment evidence. */
+  readFragment?(
+    indexed: IndexedRevision,
+    records: ArtifactDigest,
+  ): Promise<
+    StartingMap & {
+      readonly crossProjectEvidence?: readonly CrossProjectEvidence[];
+    }
+  >;
+  /** Finds pinned compiler leads for one invocation. */
+  joinTargets?(
+    indexed: IndexedRevision,
+    invocation: CrossProjectRecord,
+  ): Promise<readonly string[]>;
+  /** Checks whether one proposed cross-project binding is supported by both assignments. */
+  joinFragments?(
+    indexed: IndexedRevision,
+    records: readonly CrossProjectRecord[],
+    signal?: AbortSignal,
+  ): Promise<
+    | {
+        readonly map: StartingMap | null;
+        readonly resolvedBindings: readonly (ResolvedBinding & {
+          readonly relationshipId: string;
+        })[];
+      }
+    | undefined
+  >;
 }
 
 /** Identifies the only output path permitted by the approved task contract. */

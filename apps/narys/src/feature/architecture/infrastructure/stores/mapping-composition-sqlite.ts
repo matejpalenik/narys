@@ -340,7 +340,7 @@ export class SqliteMappingComposition {
               .run();
             continue;
           }
-          if (single && sourcePath && targetPath) {
+          if (single && sourcePath && targetPath && isElement(right)) {
             let owner = 'root';
             for (const [index, step] of sourcePath.entries()) {
               if (step.scopeId !== targetPath[index]?.scopeId) break;
@@ -350,7 +350,7 @@ export class SqliteMappingComposition {
               ...edge,
               scopeId: owner,
               evidenceScopeId: edge.evidenceScopeId ?? edge.scopeId,
-              endpointPaths: { sourcePath, targetPath },
+              endpointPaths: { sourcePath, targetPath, targetName: right.name },
             });
           } else if (edge.scopeId === 'root' && from && to) {
             this.fact(tx, runId, 'edge', edge.scopeId, {

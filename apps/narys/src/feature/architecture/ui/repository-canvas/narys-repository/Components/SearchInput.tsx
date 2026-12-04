@@ -4,7 +4,7 @@ import { Input } from '../Primitives/Input';
 
 type SearchInputProps = Pick<
   ComponentProps<typeof Input>,
-  'name' | 'aria-label' | 'placeholder'
+  'name' | 'aria-label' | 'placeholder' | 'maxLength'
 > & {
   readonly value: string;
   readonly onValueChange: (value: string) => void;

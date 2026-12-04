@@ -501,7 +501,7 @@ export function AlgorithmGraph({
           labelBgPadding: [5, 3],
           labelBgStyle: { fill: 'var(--scheme-paper)', fillOpacity: 1 },
         };
-        if (handoff && onFollowHandoff)
+        if (handoff && onFollowHandoff && !handoff.inspectEvidence)
           return {
             ...common,
             type: 'handoff',
@@ -522,6 +522,14 @@ export function AlgorithmGraph({
                 loop,
                 crossing: Boolean(edge.across),
                 dimmed,
+                ...(handoff?.inspectEvidence &&
+                  onFollowHandoff && {
+                    inspection: {
+                      id: handoff.id,
+                      action: handoff.action,
+                      onInspect: onFollowHandoff,
+                    },
+                  }),
               },
             }
           : { ...common, type: 'smoothstep' };

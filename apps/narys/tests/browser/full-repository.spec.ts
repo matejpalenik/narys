@@ -17,12 +17,19 @@ async function canvasAppearance(page: Page) {
       graphFont: getComputedStyle(graph).fontFamily,
       cards: [...graph.querySelectorAll<HTMLElement>('.posthog-flow-state')].map((card) => ({
         title: card.querySelector('strong')?.textContent,
+        kind: card.dataset.kind,
         position: card.closest<HTMLElement>('.react-flow__node')?.style.transform,
         color: getComputedStyle(card.querySelector('.posthog-flow-focus') ?? card).color,
       })),
-      labels: [...graph.querySelectorAll('.posthog-flow-handoff')].map((label) => ({
+      labels: [...graph.querySelectorAll('.posthog-flow-label')].map((label) => ({
         text: label.textContent,
         border: getComputedStyle(label).borderStyle,
+        background: getComputedStyle(label).backgroundColor,
+        height: getComputedStyle(label).height,
+      })),
+      edges: [...graph.querySelectorAll('.react-flow__edge[role=img]')].map((edge) => ({
+        name: edge.getAttribute('aria-label'),
+        route: edge.querySelector('.react-flow__edge-path')?.getAttribute('d'),
       })),
     };
   });
@@ -121,6 +128,19 @@ for (const viewportSize of [
       graph.getByRole('button', { name: 'Inspect Render workspace entry' }),
     ).toBeVisible();
     await codeMap.getByRole('button', { name: /^Expand POST .*setup$/ }).click();
+    const rejection = graph.locator('.posthog-flow-state').filter({
+      has: page.getByRole('button', { name: 'Inspect Return a validation error' }),
+    });
+    await expect(rejection).toHaveAttribute('data-kind', 'return');
+    await expect(
+      graph.getByRole('img', { name: /From POST .*setup to Validate the setup request/ }),
+    ).toBeAttached();
+    await expect(
+      graph.getByRole('img', {
+        name: /Validate the setup request → Return a validation error: Rejected/,
+      }),
+    ).toBeAttached();
+    await expect(graph.getByRole('button', { name: /^Rejected.*Inspect/ })).toHaveCount(0);
     await expect(
       graph.getByRole('img', { name: /^Authorize and pin the area → GitHub: .*Reads/ }),
     ).toBeAttached();
@@ -128,7 +148,10 @@ for (const viewportSize of [
     await expect(
       graph.getByRole('img', { name: /^Resolve area at a commit → GitHub: .*Reads/ }),
     ).toBeAttached();
-    const inline = graph.getByRole('button', { name: 'Reads GitHub', exact: true });
+    const inline = graph.getByRole('button', {
+      name: 'Reads Resolve and read a source revision',
+      exact: true,
+    });
     const opener = await inline.getAttribute('data-handoff-control');
     const waiting = Promise.withResolvers<void>();
     const deliver = Promise.withResolvers<void>();

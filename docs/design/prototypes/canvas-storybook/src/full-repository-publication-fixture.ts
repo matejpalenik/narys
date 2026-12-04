@@ -22,11 +22,13 @@ const kinds = new Map<string, DisplayKind>([
   ["browser", "client-app"], ["server", "http-server"], ["worker", "worker"],
   ["sqlite", "database"], ["github", "external-system"], ["models", "external-system"],
   ["contract", "shared-module"], ["engineering", "client-app"],
+  ["setup", "http-operation"], ["view", "http-operation"],
 ]);
 const nodeKinds = new Map<string, DisplayKind>([
   ["decision", "authorization-gate"], ["schema", "table-group"],
   ["table", "table"], ["migration", "migration"], ["transaction", "transaction"],
-  ["step", "workflow-step"],
+  ["step", "workflow-step"], ["workflow", "workflow"], ["outcome", "http-response"],
+  ["contract", "shared-module"], ["component", "workflow"],
 ]);
 
 const scope = (id: string) => parent.get(id) ?? root;
@@ -88,12 +90,31 @@ const relationships: Relationship[] = snapshot.relationships.flatMap((edge, inde
   return [{
     id, scopeId: owner, kind: label, evidenceClaimId: id,
     sourceElementId: edge.from, targetElementId: edge.to,
-    endpointPaths: { sourcePath: path(left, edge.from), targetPath: path(right, edge.to) },
-    ...(edge.type === "next" && { presentation: { kind: "flow-step" as const, condition: edge.condition } }),
+    endpointPaths: {
+      sourcePath: path(left, edge.from), targetPath: path(right, edge.to),
+      targetName: elements.find(element => element.id === edge.to)?.name,
+    },
+    ...(edge.type === "next" && { presentation: {
+      kind: "flow-step" as const, condition: edge.condition,
+      ...(edge.route === "side" && { route: edge.route }),
+    } }),
     ...(left[shared] && { sourceGroupElementId: left[shared] }),
     ...(right[shared] && { targetGroupElementId: right[shared] }),
   }];
 });
+
+const flowOwners = new Set(snapshot.relationships.filter(edge => edge.type === "next").map(edge => scope(edge.from)));
+for (const owner of flowOwners) {
+  const first = snapshot.relationships.find(edge => edge.type === "contains" && edge.from === owner);
+  if (!first) continue;
+  const id = "entry-" + owner;
+  observe(id, owner, "Enter workflow", "Enter workflow", first.sources);
+  relationships.push({
+    id, scopeId: owner, kind: "Enter workflow", evidenceClaimId: id,
+    sourceElementId: owner, targetElementId: first.to,
+    presentation: { kind: "flow-entry" },
+  });
+}
 
 const files = new Map<string, RepositoryFilesPage["entries"][number]>();
 function addFile(path: string, mode: "040000" | "100644") {

@@ -75,7 +75,7 @@ export function drawRelationships(
         to: to.id,
         label:
           relation.presentation.kind === 'flow-step' ? relation.presentation.condition : undefined,
-        handoff: { id: relation.id, action: relation.action ?? relation.label },
+        route: relation.presentation.kind === 'flow-step' ? relation.presentation.route : undefined,
       });
       continue;
     }
@@ -97,6 +97,7 @@ export function drawRelationships(
       route: right || left ? undefined : 'skip',
       handoff: {
         id: relation.id,
+        inspectEvidence: groupCollapsed || undefined,
         action: groupCollapsed
           ? `Inspect ${relation.label.toLowerCase()} from ${from.title} to ${to.title}`
           : (relation.action ?? `${relation.label} ${relation.destination}`),

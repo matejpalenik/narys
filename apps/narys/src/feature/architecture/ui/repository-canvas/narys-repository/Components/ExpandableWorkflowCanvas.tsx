@@ -539,6 +539,11 @@ export function ExpandableWorkflowCanvas({
     }
     for (const [from, relation] of outgoing) {
       if (!relation) continue;
+      const destination = sourceNavigation?.pathTo(relation.open).at(-1);
+      const targetGroup =
+        destination?.body && diagram.states.some((state) => state.id === destination.id)
+          ? destination.id
+          : undefined;
       // The reference reads the viewport and request controller only when activated.
       // eslint-disable-next-line react-hooks/refs
       inlineReferences.set(from, {
@@ -547,7 +552,10 @@ export function ExpandableWorkflowCanvas({
           destinationStatus?.id === relation.id ? destinationStatus.label : relation.destination,
         condition: relation.label,
         control: `inline-${relation.id}`,
-        onOpen: () => followRelationship(relation, 'inline'),
+        expanded: targetGroup ? expanded.has(targetGroup) : undefined,
+        onOpen: targetGroup
+          ? () => toggle(targetGroup, false)
+          : () => followRelationship(relation, 'inline'),
       });
     }
   }

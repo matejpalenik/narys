@@ -36,8 +36,11 @@
   color: var(--scheme-ink);
   text-align: start;
 }
-.posthog-flow-reference-card :is(.posthog-flow-focus, .posthog-flow-inline-evidence) {
+.posthog-flow-state
+  .posthog-flow-reference-card
+  :is(.posthog-flow-focus, .posthog-flow-inline-evidence) {
   color: var(--scheme-ink);
+  border: 0;
 }
 .posthog-flow-reference-body > button:hover {
   background: var(--scheme-tint);

@@ -25,7 +25,7 @@
   color: var(--scheme-action);
 }
 
-.expandable-code-map .repository-overview {
+.narys .expandable-code-map .repository-overview {
   justify-content: flex-start;
   min-height: 30px;
   margin: 4px 8px 0;

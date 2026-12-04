@@ -9,11 +9,16 @@ const componentPathStep = z.object({ elementId: identifierSchema, scopeId: ident
 const endpointPaths = z.object({
   sourcePath: z.array(componentPathStep).min(1).readonly(),
   targetPath: z.array(componentPathStep).min(1).readonly(),
+  targetName: z.string().optional(),
 });
 const relationshipPresentation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('dependency') }),
   z.object({ kind: z.literal('flow-entry') }),
-  z.object({ kind: z.literal('flow-step'), condition: z.string().optional() }),
+  z.object({
+    kind: z.literal('flow-step'),
+    condition: z.string().optional(),
+    route: z.literal('side').optional(),
+  }),
 ]);
 
 export type ComponentPathStep = z.infer<typeof componentPathStep>;
@@ -187,7 +192,9 @@ export const WorkspaceMapViewSchema = z.object({
               'external-system',
               'shared-module',
               'http-operation',
+              'http-response',
               'work-item',
+              'workflow',
               'server-entry',
               'authorization-gate',
               'workflow-step',

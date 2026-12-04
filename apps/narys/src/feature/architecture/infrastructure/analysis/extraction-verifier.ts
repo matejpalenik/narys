@@ -932,7 +932,7 @@ export class ExtractionVerifier {
               const validate = mount(
                 { role: 'Web server', label: 'Validate the setup request', anchor: guard },
                 guardSpan,
-                ArchitectureDisplayKind.WorkflowStep,
+                ArchitectureDisplayKind.AuthorizationGate,
                 parent,
                 true,
               );
@@ -943,7 +943,7 @@ export class ExtractionVerifier {
                   anchor: rejection,
                 },
                 rejectionSpan,
-                ArchitectureDisplayKind.WorkflowStep,
+                ArchitectureDisplayKind.HttpResponse,
                 parent,
                 true,
               );
@@ -963,7 +963,11 @@ export class ExtractionVerifier {
                   evidenceClaimId: branchId,
                   sourceElementId: validate.id,
                   targetElementId: endpoint,
-                  presentation: { kind: 'flow-step', condition },
+                  presentation: {
+                    kind: 'flow-step',
+                    condition,
+                    ...(!continuing && { route: 'side' }),
+                  },
                 });
                 observations.set(branchId, {
                   id: branchId,

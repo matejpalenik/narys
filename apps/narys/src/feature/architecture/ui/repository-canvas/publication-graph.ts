@@ -1,6 +1,7 @@
 import type { WorkspaceMapView } from '../../view-contract';
 import type { CanvasInspection } from '../canvas-inspection';
 import type { ExpandableFlow, ExpandableState } from './expandable-flow';
+import type { FlowTransition } from './flow-diagram';
 import type { InlineSourceNavigation } from './source-navigation';
 import type { WorkflowRelationship } from './workflow-relationships';
 
@@ -15,8 +16,10 @@ const presentation = {
   database: { column: 2, kind: 'database', label: 'Relational database' },
   'external-system': { column: 2, kind: 'subflow', label: 'External integration' },
   'shared-module': { column: 1, kind: 'action', label: 'Shared module' },
-  'http-operation': { column: 1, kind: 'action', label: 'HTTP operation' },
+  'http-operation': { column: 1, kind: 'subflow', label: 'HTTP operation' },
+  'http-response': { column: 1, kind: 'return', label: 'HTTP response' },
   'work-item': { column: 1, kind: 'call', label: 'Background operation' },
+  workflow: { column: 1, kind: 'subflow', label: 'Workflow' },
   'server-entry': { column: 1, kind: 'entry', label: 'Server entry' },
   'authorization-gate': { column: 1, kind: 'decision', label: 'Authorization gate' },
   'workflow-step': { column: 1, kind: 'action', label: 'Workflow step' },
@@ -44,6 +47,8 @@ export function publicationGraph(root: string, pages: Iterable<WorkspaceMapView>
     for (const edge of page.relationships ?? []) edges.set(edge.id, edge);
   }
   const scopes = new Map<string, Element[]>();
+  const transitions = new Map<string, FlowTransition[]>();
+  const laidOutEdges = new Set<string>();
   const paths = new Map<string, readonly ExpandableState[]>();
   const inspections = new Map<string, CanvasInspection>();
   for (const element of elements.values()) {
@@ -57,6 +62,22 @@ export function publicationGraph(root: string, pages: Iterable<WorkspaceMapView>
       scopeId: element.expandableScopeId ?? element.scopeId,
       label: element.name,
     });
+  }
+  for (const edge of edges.values()) {
+    if (edge.presentation?.kind !== 'flow-step') continue;
+    const source = elements.get(edge.sourceElementId);
+    const target = elements.get(edge.targetElementId);
+    if (!source || !target || source.scopeId !== target.scopeId) continue;
+    const scope = flat ? root : source.scopeId;
+    const siblings = transitions.get(scope) ?? [];
+    siblings.push({
+      from: source.id,
+      to: target.id,
+      label: edge.presentation.condition,
+      route: edge.presentation.route,
+    });
+    transitions.set(scope, siblings);
+    laidOutEdges.add(edge.id);
   }
   const visited = new Set<string>();
   function build(scope: string, topLevel = false): ExpandableFlow {
@@ -91,7 +112,7 @@ export function publicationGraph(root: string, pages: Iterable<WorkspaceMapView>
         }),
       });
     }
-    return { states, transitions: [], exit: states.at(-1)?.id ?? scope, entryEdge: false };
+    return { states, transitions: transitions.get(scope) ?? [], exit: scope, entryEdge: false };
   }
   const flow = build(root, true);
   function index(
@@ -109,6 +130,7 @@ export function publicationGraph(root: string, pages: Iterable<WorkspaceMapView>
   const references: WorkflowRelationship[] = [];
   const links = new Map<string, { target: string; label: string }[]>();
   for (const edge of edges.values()) {
+    if (laidOutEdges.has(edge.id)) continue;
     const from = edge.endpointPaths
       ? edge.sourceElementId
       : (elements.get(edge.sourceElementId)?.id ?? edge.sourceGroupElementId);
@@ -123,14 +145,15 @@ export function publicationGraph(root: string, pages: Iterable<WorkspaceMapView>
         .findLast(Boolean) ??
       (edge.targetGroupElementId ? elements.get(edge.targetGroupElementId) : undefined);
     if (!target) continue;
-    const label = `${edge.kind} ${target.name}`;
+    const destination = elements.get(to)?.name ?? edge.endpointPaths?.targetName ?? target.name;
+    const label = `${edge.kind} ${destination}`;
     references.push({
       id: edge.id,
       from,
       to,
       open: to,
       label: edge.kind,
-      destination: target.name,
+      destination,
       fromGroup: edge.sourceGroupElementId,
       toGroup: edge.targetGroupElementId,
       endpointPaths: edge.endpointPaths,
@@ -143,7 +166,7 @@ export function publicationGraph(root: string, pages: Iterable<WorkspaceMapView>
       scopeId: edge.evidenceScopeId ?? edge.scopeId,
       label,
     });
-    if (paths.has(to)) {
+    if (paths.has(to) && (!edge.presentation || edge.presentation.kind === 'dependency')) {
       const related = links.get(from);
       const link = { target: to, label };
       if (related) related.push(link);

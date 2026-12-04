@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { IntlProvider } from 'react-intl';
 import { Button } from '../../../ui/primitives/button';
-import { Input } from '../../../ui/primitives/input';
 import type {
   ComponentPathStep,
   ComponentSearchPage,
@@ -17,6 +16,8 @@ import type { CanvasInspection } from './canvas-inspection';
 import { PinnedFiles } from './code-map';
 import { RepositoryOnboarding, type RepositoryOnboardingProps } from './repository-onboarding';
 import { ExpandableWorkflowCanvas } from './repository-canvas/narys-repository/Components/ExpandableWorkflowCanvas';
+import { SearchInput } from './repository-canvas/narys-repository/Components/SearchInput';
+import { useRepositoryIntl } from './repository-canvas/narys-repository/repository-intl';
 import { messages } from './repository-canvas/narys-repository/messages';
 import { layoutSystemMap } from './repository-canvas/runtime-boundary-layout';
 import { publicationGraph } from './repository-canvas/publication-graph';
@@ -100,6 +101,7 @@ function ComponentSearch({
     signal: AbortSignal,
   ) => Promise<void>;
 }) {
+  const { t } = useRepositoryIntl();
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState<string>();
   const [result, setResult] = useState<{ query: string; page?: ComponentSearchPage }>();
@@ -126,17 +128,17 @@ function ComponentSearch({
   useEffect(() => () => locating.current?.abort(), []);
   const page = result?.query === search ? result.page : undefined;
   return (
-    <div className="repository-publication-search">
-      <Input
-        type="search"
-        aria-label="Find a node on this canvas"
-        placeholder="Find a node on this canvas"
+    <div className="code-source-search">
+      <SearchInput
+        name="canvas-query"
+        aria-label={t('searchNode')}
+        placeholder={t('searchExample')}
         value={query}
         maxLength={120}
-        onChange={(event) => {
+        onValueChange={(value) => {
           locating.current?.abort();
           setCursor(undefined);
-          setQuery(event.currentTarget.value);
+          setQuery(value);
         }}
       />
       {search &&
@@ -380,7 +382,7 @@ function PublishedMap({
     <>
       {root && !rootPage && (
         <LoadPage
-          key={root}
+          key={`root-page:${root}`}
           scope={root}
           cursor={undefined}
           revision={revision}

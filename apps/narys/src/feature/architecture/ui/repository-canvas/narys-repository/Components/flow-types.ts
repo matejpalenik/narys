@@ -48,7 +48,19 @@ export type TransactionBox = Node<
 >;
 export type FlowNode = FlowCard | TransactionBox;
 export type BendEdge = Edge<
-  { lane: number; loop: boolean; crossing?: boolean | undefined; dimmed?: boolean | undefined },
+  {
+    lane: number;
+    loop: boolean;
+    crossing?: boolean | undefined;
+    dimmed?: boolean | undefined;
+    inspection?:
+      | {
+          readonly id: string;
+          readonly action: string;
+          readonly onInspect: (id: string) => void;
+        }
+      | undefined;
+  },
   'bend'
 >;
 export type HandoffEdge = Edge<

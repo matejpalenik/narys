@@ -35,7 +35,13 @@ export interface FlowTransition {
   readonly lane?: number | undefined;
   readonly across?: 'right' | 'left' | undefined;
   readonly relationship?: boolean | undefined;
-  readonly handoff?: { readonly id: string; readonly action: string } | undefined;
+  readonly handoff?:
+    | {
+        readonly id: string;
+        readonly action: string;
+        readonly inspectEvidence?: boolean | undefined;
+      }
+    | undefined;
   readonly relationshipIds?: readonly string[] | undefined;
 }
 

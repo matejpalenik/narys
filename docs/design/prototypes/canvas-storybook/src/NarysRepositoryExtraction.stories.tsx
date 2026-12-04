@@ -52,7 +52,18 @@ export const FullRepository: StoryObj<typeof meta> = {
     const zoomed = viewport.style.transform;
     await userEvent.click(codeMap.getByRole("button", { name: "Expand Narys web server" }));
     await expect(await graph.findByRole("button", { name: "Inspect Render workspace entry" })).toBeVisible();
+    const renders = graph.getByRole("button", { name: "Renders Workspace in the browser" });
+    await userEvent.click(renders);
+    await expect(renders).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(renders);
+    await expect(renders).toHaveAttribute("aria-expanded", "false");
+    await expect(graph.getByRole("button", { name: "Calls GitHub sign-in and repository access" })).toBeInTheDocument();
     await userEvent.click(codeMap.getByRole("button", { name: /^Expand POST .*setup$/ }));
+    const rejection = graph.getByRole("button", { name: "Inspect Return a validation error" });
+    await expect(rejection.closest(".posthog-flow-state")).toHaveAttribute("data-kind", "return");
+    await expect(graph.getByRole("img", { name: /From POST .*setup to Validate the setup request/ })).toBeInTheDocument();
+    await expect(graph.getByRole("img", { name: /Validate the setup request → Return a validation error: Rejected/ })).toBeInTheDocument();
+    await expect(graph.queryByRole("button", { name: /^Rejected.*Inspect/ })).not.toBeInTheDocument();
     await expect(await graph.findByRole("img", { name: /^Authorize and pin the area → GitHub: .*Reads/ })).toBeInTheDocument();
     await userEvent.click(codeMap.getByRole("button", { name: /^Collapse POST .*setup$/ }));
     await expect(viewport.style.transform).toBe(zoomed);

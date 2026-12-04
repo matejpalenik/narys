@@ -64,7 +64,9 @@ export const ArchitectureDisplayKind = {
   ExternalSystem: 'external-system',
   SharedModule: 'shared-module',
   HttpOperation: 'http-operation',
+  HttpResponse: 'http-response',
   WorkItem: 'work-item',
+  Workflow: 'workflow',
   ServerEntry: 'server-entry',
   AuthorizationGate: 'authorization-gate',
   WorkflowStep: 'workflow-step',
@@ -111,13 +113,19 @@ export interface RelationshipEndpointPaths {
   readonly sourcePath: readonly ComponentPathStep[];
   /** Root-to-leaf memberships ending in the exact target element. */
   readonly targetPath: readonly ComponentPathStep[];
+  /** Name of the checked destination, before its page is loaded. */
+  readonly targetName?: string | undefined;
 }
 
 /** Chooses the treatment of a checked flow step or dependency. */
 export type RelationshipPresentation =
   | { readonly kind: 'dependency' }
   | { readonly kind: 'flow-entry' }
-  | { readonly kind: 'flow-step'; readonly condition?: string | undefined };
+  | {
+      readonly kind: 'flow-step';
+      readonly condition?: string | undefined;
+      readonly route?: 'side' | undefined;
+    };
 
 /** A relationship identifies both graph endpoints and its decisive source claim. */
 export interface ArchitectureRelationship {

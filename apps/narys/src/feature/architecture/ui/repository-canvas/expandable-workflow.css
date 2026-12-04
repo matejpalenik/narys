@@ -88,7 +88,7 @@
 .expandable-with-code-map > .stage {
   min-width: 0;
 }
-.expandable-code-map .code-map-heading {
+.narys .expandable-code-map .code-map-heading {
   justify-content: flex-start;
   width: 100%;
   height: 40px;
@@ -123,7 +123,7 @@
   align-items: start;
   grid-template-columns: 24px minmax(0, 1fr);
 }
-.code-map-row .code-map-chevron {
+.narys .code-map-row .code-map-chevron {
   width: 24px;
   height: 30px;
   padding: 0;
@@ -139,7 +139,7 @@
   margin-top: 13px;
   color: var(--scheme-quiet);
 }
-.code-map-row .code-map-label {
+.narys .code-map-row .code-map-label {
   justify-content: flex-start;
   min-width: 0;
   height: auto;
@@ -394,13 +394,8 @@
   text-decoration: underline;
 }
 
-.narys[data-publication] .repository-file-search,
-.repository-publication-search {
+.narys[data-publication] .repository-file-search {
   margin: 8px;
-}
-
-.repository-publication-search > input {
-  border-radius: 0;
 }
 
 .repository-publication-page:empty {
@@ -440,15 +435,26 @@
   text-align: start;
 }
 
-.narys[data-publication] .expandable-code-map :is(.code-map-heading, .code-map-label),
-.narys[data-publication] .posthog-flow-target-card .posthog-flow-focus {
-  color: var(--text);
+.expandable-workflow-stage button.posthog-flow-label[data-evidence] {
+  height: auto;
+  min-block-size: 0;
+  min-inline-size: 0;
+  pointer-events: auto;
+  border: 1px solid var(--scheme-rule);
+  border-radius: 0;
+  padding: 3px 5px;
+  background-color: var(--scheme-paper);
+  color: var(--scheme-ink);
+  font: 12px var(--mono);
+  letter-spacing: normal;
+  white-space: nowrap;
 }
 
-.narys[data-publication] .posthog-flow-handoff[data-relationship] {
-  border-style: solid;
+.expandable-workflow-stage button.posthog-flow-label[data-evidence][data-crossing] {
+  border-color: var(--scheme-action);
+  color: var(--scheme-action);
 }
 
-.narys[data-publication] .posthog-flow-handoff[data-relationship] > svg {
-  display: none;
+.expandable-workflow-stage button.posthog-flow-label[data-evidence]:hover {
+  background-color: var(--scheme-tint);
 }

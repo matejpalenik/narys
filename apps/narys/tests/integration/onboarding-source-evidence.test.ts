@@ -104,8 +104,7 @@ it.each([
 
 const pinnedCheckout = process.env.NARYS_TEST_ONBOARDING_CHECKOUT;
 
-it('checks all four workflows and rejects mismatched pinned bindings', () => {
-  const revision = 'd97c1c0e46634dc8ca5f211747c62a37edd71da2';
+function pinnedSources(revision: string) {
   const git = (...args: string[]) =>
     execFileSync('git', args, {
       encoding: 'utf8',
@@ -128,6 +127,11 @@ it('checks all four workflows and rejects mismatched pinned bindings', () => {
       return to ? [{ from, to, specifier }] : [];
     }),
   );
+  return { entries, source, links };
+}
+
+it('checks all four workflows and rejects mismatched pinned bindings', () => {
+  const { entries, source, links } = pinnedSources('d97c1c0e46634dc8ca5f211747c62a37edd71da2');
   const replay = (content: ReadonlyMap<string, string>) =>
     new OntologyEvidenceChecker(content, links)
       .onboardingHandoffs('apps/narys', content)
@@ -211,6 +215,70 @@ it('checks all four workflows and rejects mismatched pinned bindings', () => {
     expect(proofs).toContain('browser-api');
   }
 }, 35_000);
+it('requires separate webhook, receipt and scan proofs in the single-session source', () => {
+  const { entries, source, links } = pinnedSources('0c4ec008b730e607aa58bcb43212d422bc569111');
+  const replay = (files: ReadonlyMap<string, string>) =>
+    new OntologyEvidenceChecker(files, links)
+      .onboardingHandoffs('apps/narys', files, true)
+      .map(({ kind }) => kind);
+  expect(replay(source)).toEqual(
+    expect.arrayContaining([
+      'webhook-event',
+      'webhook-receipt',
+      'receipt-trigger',
+      'trigger-eligibility',
+      'merge-scan-attempt',
+    ]),
+  );
+  for (const [file, before, after, kind] of [
+    [
+      '/github-webhook.ts',
+      "event !== 'push' && event !== 'pull_request'",
+      "event !== 'deployment' && event !== 'pull_request'",
+      'webhook-event',
+    ],
+    [
+      '/github-webhook.ts',
+      'repository.full_name.toLowerCase() !== target.repositoryId',
+      'repository.full_name.toLowerCase() === target.repositoryId',
+      'webhook-receipt',
+    ],
+    [
+      '/merge-store-sqlite.ts',
+      'deliveryId: signal.deliveryId',
+      "deliveryId: 'unrelated-delivery'",
+      'webhook-receipt',
+    ],
+    [
+      '/merge-store-sqlite.ts',
+      'gt(githubDelivery.sequence, scan.watermark)',
+      'lte(githubDelivery.sequence, scan.watermark)',
+      'receipt-trigger',
+    ],
+    [
+      '/merge-store-sqlite.ts',
+      'pending.length === 0 && scan.nextScanAt > now',
+      'pending.length > 0 && scan.nextScanAt > now',
+      'trigger-eligibility',
+    ],
+    [
+      '/merge-store-sqlite.ts',
+      'leaseToken: token, leaseExpiresAt: now + leaseDurationMs',
+      'leaseToken: token, leaseExpiresAt: now',
+      'merge-scan-attempt',
+    ],
+  ] as const) {
+    const path = entries.find((name) => name.endsWith(file));
+    if (!path) throw new Error('Missing pinned event evidence: ' + file);
+    const original = source.get(path) ?? '';
+    expect(original).toContain(before);
+    const changed = new Map(source).set(path, original.replace(before, after));
+    const proofs = replay(changed);
+    expect(proofs, file + ' · ' + before).not.toContain(kind);
+    expect(proofs).toContain('sqlite-worker');
+  }
+}, 35_000);
+
 const pin = '47b43af34620cc2165036e130fea7a762e7ba190';
 it.runIf(Boolean(pinnedCheckout))(
   'checks the four ontology handoffs in the pinned Narys tree',

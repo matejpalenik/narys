@@ -57,6 +57,58 @@ export interface AssignedSourceRange {
   readonly fileSha256: string;
 }
 
+/** A missing evidence role located independently in the current pinned assignment. */
+export interface RequiredClaimEvidence {
+  readonly candidateKey: string;
+  readonly ruleId: string;
+  readonly owner: 'source' | 'target' | 'relationship';
+  readonly role: string;
+  readonly region: AssignedSourceRange;
+}
+
+/** A reusable reference to an independently admitted fact. */
+export interface AcceptedClaimReference {
+  readonly id: string;
+  readonly ruleId: string;
+  readonly sourceId: string;
+  readonly targetId: string;
+}
+
+/** Describes why a local proposal made no contribution to the map. */
+export interface DeclinedClaim {
+  readonly localId: string;
+  readonly ruleId: string;
+  readonly reason:
+    | 'rule-unavailable'
+    | 'incompatible-endpoints'
+    | 'invalid-source-span'
+    | 'missing-evidence-role'
+    | 'binding-unproved'
+    | 'conflicting-evidence';
+  readonly missingEvidence?: readonly RequiredClaimEvidence[];
+}
+
+/** Stores admitted IDs and declined candidates alongside the immutable checked result. */
+export interface SingleSessionDecisions {
+  readonly accepted: readonly AcceptedClaimReference[];
+  readonly declined: readonly DeclinedClaim[];
+  readonly resolvedCandidateKeys: readonly string[];
+}
+
+/** Remembers which unchanged frontier has already received a focused correction. */
+export interface SingleSessionProgress {
+  readonly proofProfile: ArtifactDigest;
+  readonly lastWorkContext?: ArtifactDigest;
+  readonly frontier?: ArtifactDigest;
+  readonly correctiveTurnFor?: ArtifactDigest;
+  readonly missingEvidence?: readonly RequiredClaimEvidence[];
+}
+
+/** Reuses contents of checked receipts from this run and project only. */
+export interface SingleSessionWorkFrontier {
+  checkedDecisionArtifacts(): Iterable<ArtifactDigest>;
+}
+
 /** Retains the disposition of each assigned seed in the verified task receipt. */
 export interface InvestigationDisposition {
   readonly seedId: string;
@@ -139,6 +191,10 @@ export interface TaskAttempt {
   readonly investigation?: InvestigationAssignment;
   /** References the bounded, pinned source bytes prepared for staging. */
   readonly sourceBundle?: ArtifactDigest;
+  /** Stable only for the lifetime of one sealed project session. */
+  readonly projectSessionKey?: string;
+  readonly workContext?: ArtifactDigest;
+  readonly proofProfile?: ArtifactDigest;
 }
 
 /** Locates the one managed turn allowed to satisfy an attempt. */
@@ -152,6 +208,14 @@ export interface ManagedTurn {
 export interface ManagedStagingCheckpoint {
   readonly environmentId: string;
   readonly uploadedPaths: readonly string[];
+  readonly sourceIntents?: readonly SourceUploadIntent[];
+}
+
+/** Identifies a sealed source file whose staging acknowledgment is still outstanding. */
+export interface SourceUploadIntent {
+  readonly path: string;
+  readonly sha256: ArtifactDigest;
+  readonly byteLength: number;
 }
 
 /** Retains the exact externally visible actions begun under a fenced SQLite lease. */
@@ -219,7 +283,7 @@ export interface ManagedExtractionPort {
     readonly rememberSubmission?: () => void;
   }): Promise<ManagedTurn | undefined>;
   /** Observes the exact recorded root turn and retrieves its expected artifact. */
-  observe(turn: ManagedTurn, signal: AbortSignal): Promise<ManagedOutcome>;
+  observe(turn: ManagedTurn, signal: AbortSignal, attempt?: TaskAttempt): Promise<ManagedOutcome>;
 }
 
 /** Identifies the terminal coverage outcome stored for one scope. */
@@ -311,6 +375,8 @@ export interface ExtractionScope extends ExtractionCoverage {
   /** Pending work recorded atomically with this investigation's outcome. */
   readonly continuedInvestigations?: readonly InvestigationFollowUp[];
   readonly dispositions?: readonly InvestigationDisposition[];
+  readonly singleSessionProgress?: SingleSessionProgress;
+  readonly decisionArtifact?: ArtifactDigest;
   /** Holds the exact pre-attempt read on an immutable expired receipt. */
   readonly expiredPreparation?: PreparationCheckpoint | undefined;
   readonly deadline: number;
@@ -323,6 +389,7 @@ export interface ExtractionScope extends ExtractionCoverage {
   readonly recoveryAttempts?: number;
   readonly attempt: TaskAttempt | null;
   readonly sessionId: string | null;
+  readonly projectSessionKey?: string | undefined;
   readonly staging?: ManagedStagingCheckpoint | null;
   readonly turnId: string | null;
   readonly records: ArtifactDigest | null;
@@ -397,6 +464,10 @@ export interface ExtractionStore {
   saveInvestigation?(input: SaveInvestigationCheckpoint): boolean;
   /** Reads terminal child outcomes from the leased run for first-map composition. */
   investigationOutcomes?(lease: ExtractionLease): Iterable<ExtractionScope>;
+  singleSessionWork?(
+    lease: ExtractionLease,
+    project: ExtractionScope,
+  ): SingleSessionWorkFrontier | undefined;
   /** Advances one private graph checkpoint, or promotes its final sealed generation. */
   composePage?(
     lease: ExtractionLease,
@@ -483,11 +554,16 @@ export type ExtractionAdmissionResult =
       readonly continuationPaths?: readonly string[];
       readonly bindingInvestigations?: readonly InvestigationFollowUp[];
       readonly dispositions?: readonly InvestigationDisposition[];
+      readonly decisionArtifact?: ArtifactDigest;
+      readonly missingEvidence?: readonly RequiredClaimEvidence[];
+      readonly resolvedCandidateKeys?: readonly string[];
     }
   | { readonly kind: 'rejected'; readonly reasonCode: string };
 
 /** Prepares exact task input and validates candidates against it. */
 export interface ExtractionProtocol {
+  /** Identifies the current worker-owned proof rules used by single-session work. */
+  readonly singleSessionProofProfile?: ArtifactDigest | undefined;
   /** Indicates that a pending legacy plan requires an operator-controlled restart. */
   readonly requiresInvestigationPlan?: true;
   /** Indicates that a pre-repair unfinished investigation requires a same-pin restart. */
@@ -517,6 +593,7 @@ export interface ExtractionProtocol {
     selection: ArtifactDigest | null,
     signal: AbortSignal,
     beforeSourceRead?: (checkpoint: PreparationCheckpoint) => void,
+    frontier?: SingleSessionWorkFrontier,
   ): Promise<TaskAttempt>;
   /** Resolves the affected read on expiry from worker-local state only. */
   expirePreparation?(
@@ -527,6 +604,7 @@ export interface ExtractionProtocol {
   continueInvestigation?(
     attempt: TaskAttempt,
     paths: readonly string[],
+    proof?: readonly RequiredClaimEvidence[],
   ): Promise<readonly InvestigationFollowUp[]>;
   acceptSelection(input: CheckExtractionCandidate, signal: AbortSignal): Promise<boolean>;
   check(input: CheckExtractionCandidate, signal: AbortSignal): Promise<ExtractionAdmissionResult>;
@@ -565,5 +643,13 @@ export interface ExtractionProtocol {
 
 /** Identifies the only output path permitted by the approved task contract. */
 export function extractionOutputPath(attempt: TaskAttempt): string {
-  return `/workspace/outputs/${attempt.mode === 'select' ? 'selection' : `fragment-${attempt.taskId}`}.json`;
+  const directory = attempt.projectSessionKey ? `outputs/${attempt.attemptId}` : 'outputs';
+  return `/workspace/${directory}/${attempt.mode === 'select' ? 'selection' : `fragment-${attempt.taskId}`}.json`;
+}
+
+/** Locates the request without overwriting an earlier turn's inputs in a reused session. */
+export function extractionRequestPath(attempt: TaskAttempt): string {
+  return attempt.projectSessionKey
+    ? `/workspace/inputs/tasks/${attempt.attemptId}/request.json`
+    : '/workspace/inputs/request.json';
 }

@@ -173,10 +173,25 @@ export function onboardingCoverageReason(
         label: 'Investigation unexamined',
         detail: 'The semantic investigation did not examine these inputs.',
       };
+    case 'no-analysis-progress':
+      return {
+        label: 'No further analysis progress',
+        detail: 'Analysis ended after a continuation left the same source or proof outstanding.',
+      };
+    case 'source-stage-unconfirmed':
+      return {
+        label: 'Source upload unconfirmed',
+        detail: 'The managed environment could not confirm the interrupted upload.',
+      };
     case 'incomplete-source-proof':
       return {
         label: 'Unresolved evidence',
         detail: 'Some proposed findings could not be established from the pinned source.',
+      };
+    case 'missing-evidence-role':
+      return {
+        label: 'Incomplete endpoint evidence',
+        detail: 'A proposed relationship lacked a required citation for an endpoint or binding.',
       };
     case 'binding-target-unresolved':
       return {

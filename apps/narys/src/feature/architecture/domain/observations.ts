@@ -55,11 +55,31 @@ export const SourceElementKind = Object.freeze({
 export type SourceElementKind = (typeof SourceElementKind)[keyof typeof SourceElementKind];
 
 /** A node's identity is separate from its name and is bound to a source-backed claim. */
+/** Identifies the presentation of a source-verified architecture element. */
+export const ArchitectureDisplayKind = {
+  ClientApp: 'client-app',
+  HttpServer: 'http-server',
+  Worker: 'worker',
+  Database: 'database',
+  ExternalSystem: 'external-system',
+  SharedModule: 'shared-module',
+  HttpOperation: 'http-operation',
+  WorkItem: 'work-item',
+} as const;
+export type ArchitectureDisplayKind =
+  (typeof ArchitectureDisplayKind)[keyof typeof ArchitectureDisplayKind];
+
+export interface ArchitectureElementPresentation {
+  readonly kind: ArchitectureDisplayKind;
+  readonly technology?: string | undefined;
+}
+
 export interface ArchitectureElement {
   readonly id: string;
   readonly scopeId: string;
   readonly name: string;
   readonly kind?: SourceElementKind | undefined;
+  readonly presentation?: ArchitectureElementPresentation | undefined;
   /** Display group opened by this source-backed component. */
   readonly expandableScopeId?: string | undefined;
   readonly responsibility: string;

@@ -13,11 +13,12 @@ import type { ArtifactDigest } from '../../../application/repository-analysis';
 import type { RecordedIntegrationChecks } from '../../../application/merge-ports';
 import type { GitHubSignal, TrackedIntegration } from '../../../domain/integration';
 import type { MergeComparisonView } from '../../../view-contract';
-import type {
-  AnalysisPhase,
-  AnalysisScopeStatus,
-  ProjectIndexCoverage,
-  TrackedRepositoryEntry,
+import {
+  OnboardingMode,
+  type AnalysisPhase,
+  type AnalysisScopeStatus,
+  type ProjectIndexCoverage,
+  type TrackedRepositoryEntry,
 } from '../../../domain/repository-analysis';
 import type {
   ArchitectureElement,
@@ -85,6 +86,10 @@ export const repositoryAnalysisRun = sqliteTable(
       .unique()
       .references(() => architectureWorkspace.id, { onDelete: 'cascade' }),
     commit: text('commit').notNull(),
+    onboardingMode: text('onboarding_mode')
+      .$type<OnboardingMode>()
+      .notNull()
+      .default(OnboardingMode.Batched),
     status: text('status').$type<AnalysisScopeStatus>().notNull(),
     phase: text('phase').$type<AnalysisPhase>().notNull(),
     nextAttemptAt: integer('next_attempt_at').notNull(),

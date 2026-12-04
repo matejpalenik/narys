@@ -96,6 +96,13 @@ export const WorkspaceQuerySchema = z.discriminatedUnion('kind', [
       .optional(),
   }),
   z.object({
+    kind: z.literal('component-search'),
+    publicationId: identifierSchema,
+    commit: revisionSchema,
+    search: z.string().trim().min(1).max(120),
+    cursor: identifierSchema.optional(),
+  }),
+  z.object({
     kind: z.literal('observation'),
     context: z.discriminatedUnion('kind', [
       z.object({
@@ -154,6 +161,21 @@ export const WorkspaceMapViewSchema = z.object({
         scopeId: identifierSchema,
         name: z.string(),
         kind: WorkspaceElementKindSchema.optional(),
+        presentation: z
+          .object({
+            kind: z.enum([
+              'client-app',
+              'http-server',
+              'worker',
+              'database',
+              'external-system',
+              'shared-module',
+              'http-operation',
+              'work-item',
+            ]),
+            technology: z.string().min(1).max(120).optional(),
+          })
+          .optional(),
         evidenceClaimId: identifierSchema,
         expandableScopeId: identifierSchema.optional(),
       }),
@@ -315,11 +337,47 @@ export const RepositoryCoveragePageSchema = RepositoryFilesPageSchema.extend({
 });
 export type RepositoryCoveragePage = z.infer<typeof RepositoryCoveragePageSchema>;
 
+/** Locates matching checked elements in one authorized publication. */
+export const ComponentSearchPageSchema = z.object({
+  publicationId: identifierSchema,
+  commit: revisionSchema,
+  items: z
+    .array(
+      z.object({
+        elementId: identifierSchema,
+        label: z.string(),
+        path: z
+          .array(
+            z.object({
+              scopeId: identifierSchema,
+              cursor: z
+                .string()
+                .regex(/^[\da-f]{64}$/)
+                .optional(),
+            }),
+          )
+          .min(1)
+          .readonly(),
+      }),
+    )
+    .readonly(),
+  nextCursor: identifierSchema.optional(),
+});
+export type ComponentSearchPage = z.infer<typeof ComponentSearchPageSchema>;
+export type ReadComponentSearch = (
+  publicationId: string,
+  commit: string,
+  search: string,
+  signal: AbortSignal,
+  cursor?: string,
+) => Promise<ComponentSearchPage>;
+
 const readResultSchema = z.object({
   map: WorkspaceMapViewSchema,
   repositoryAnalysis: RepositoryAnalysisViewSchema.optional(),
   files: RepositoryFilesPageSchema.optional(),
   coveragePaths: RepositoryCoveragePageSchema.optional(),
+  componentSearch: ComponentSearchPageSchema.optional(),
   observation: z
     .union([ObservationViewSchema, z.object({ kind: z.literal('unavailable') })])
     .optional(),

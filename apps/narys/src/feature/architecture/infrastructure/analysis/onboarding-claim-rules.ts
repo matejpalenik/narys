@@ -1,5 +1,12 @@
 import type { OnboardingHandoff } from './onboarding-evidence';
 
+const work = 'background_work_and_events';
+const delivery = 'urn:uuid:34570361-4f9e-4a86-b902-cfecdb890f5f';
+const receipt = 'urn:uuid:c8167424-cf60-4928-9f0d-286824cff421';
+const trigger = 'urn:uuid:a3dabb2d-1beb-48b2-8499-615ddfcaeb16';
+const workItem = 'urn:uuid:b66a5ef5-bd04-4fa3-99c1-b897ff2d2181';
+const workAttempt = 'urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda';
+
 /** Maps the supported source proofs to the existing approved ontology predicates. */
 export const onboardingClaimRules = {
   'browser-api': {
@@ -124,6 +131,51 @@ export const onboardingClaimRules = {
     view: 'Publishes',
     description:
       'The worker can expose the checked projection after sealing it and passing the publication fences.',
+  },
+  'webhook-event': {
+    module: work,
+    predicate: 'urn:uuid:12f15d9d-dab5-47a9-9e8c-8e187b34dc01',
+    from: [work, delivery, 'decoded-event-type'],
+    to: [work, 'urn:uuid:af312ac6-8a57-4f34-a7b8-a9601b3c1133', 'signal-kind'],
+    view: 'Carries event',
+    description:
+      'The mounted receiver accepts this event kind and associates the delivery identity with the decoded signal.',
+  },
+  'webhook-receipt': {
+    module: work,
+    predicate: 'urn:uuid:e8e6f60c-f040-4433-8e84-8e0342eadc3c',
+    from: [work, receipt, 'durable-write-and-dedupe'],
+    to: [work, delivery, 'receiver-acceptance'],
+    view: 'Accepts delivery',
+    description:
+      'The qualifying delivery can write a receipt deduplicated by its configured scope and delivery identity.',
+  },
+  'receipt-trigger': {
+    module: work,
+    predicate: 'urn:uuid:ec7f2db5-f620-43c4-a3bd-3398ac38bde3',
+    from: [work, receipt, 'durable-receipt'],
+    to: [work, trigger, 'pending-watermark-read-and-guards'],
+    view: 'Wakes scan',
+    description:
+      'A receipt above the watermark for the same scope can make the worker scan eligible after its guards pass.',
+  },
+  'trigger-eligibility': {
+    module: work,
+    predicate: 'urn:uuid:78a38120-fe51-463d-a1f4-88bafb2ee328',
+    from: [work, trigger, 'eligibility-guard'],
+    to: [work, workItem, 'scan-work-state'],
+    view: 'Makes eligible',
+    description:
+      'A pending receipt or due time can make this scan eligible under its scope and lease guards.',
+  },
+  'merge-scan-attempt': {
+    module: work,
+    predicate: 'urn:uuid:a060f6fe-8364-4c98-a1a5-44151b025cea',
+    from: [work, workAttempt, 'scan-lease-claim'],
+    to: [work, workItem, 'scan-lease-state'],
+    view: 'Claims scan',
+    description:
+      'The worker can acquire a lease in this scan state and dispatch the claimed scan with that lease.',
   },
 } as const satisfies Record<
   OnboardingHandoff['kind'],

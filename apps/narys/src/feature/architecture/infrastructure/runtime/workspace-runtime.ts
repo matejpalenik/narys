@@ -79,7 +79,10 @@ export async function createWorkspaceRequestServices(
     now: Date.now,
   });
   const workspaces = new SqliteWorkspaceRepository(database.db);
-  const writer = new SqliteWorkspacePublicationWriter(database.db);
+  const writer = new SqliteWorkspacePublicationWriter(
+    database.db,
+    environment.NARYS_ONBOARDING_MODE,
+  );
   const repository = new GitHubRepositoryReader({
     accessToken: async () =>
       session === undefined ? undefined : accessStore.accessToken(session.userId),

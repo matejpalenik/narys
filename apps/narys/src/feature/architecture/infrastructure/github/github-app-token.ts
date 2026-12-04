@@ -8,6 +8,9 @@ const installationTokenSchema = z.object({
   repositories: z.tuple([z.object({ full_name: z.string().min(1) })]),
 });
 
+/** GitHub refused or returned a different repository scope for a fresh token. */
+export class GitHubRepositoryAccessDenied extends Error {}
+
 /** Mints and briefly caches a repository-scoped GitHub App installation token. */
 export class GitHubAppInstallationToken {
   #token: string | undefined;
@@ -57,7 +60,15 @@ export class GitHubAppInstallationToken {
         signal,
       },
     );
-    if (!response.ok) throw new Error(`GitHub App token request returned ${response.status}.`);
+    if (!response.ok) {
+      const message = `GitHub App token request returned ${response.status}.`;
+      const throttled =
+        response.headers.get('x-ratelimit-remaining') === '0' ||
+        response.headers.has('retry-after');
+      if (!throttled && [401, 403, 404, 422].includes(response.status))
+        throw new GitHubRepositoryAccessDenied(message);
+      throw new Error(message);
+    }
     const token = installationTokenSchema.safeParse(await response.json().catch(() => undefined));
     if (
       !token.success ||
@@ -65,7 +76,7 @@ export class GitHubAppInstallationToken {
         this.options.repositoryId.toLowerCase() ||
       Date.parse(token.data.expires_at) <= now
     )
-      throw new Error(
+      throw new GitHubRepositoryAccessDenied(
         'GitHub App token did not confirm current Contents access to the assigned repository.',
       );
     this.#token = token.data.token;

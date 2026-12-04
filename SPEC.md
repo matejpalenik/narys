@@ -243,3 +243,13 @@ Pass the live case only when the unattended graph contains the checked evidence 
 Retain raw managed artifacts as restricted review evidence. Keep credentials, raw provider responses, and source outside the requesting engineer's access out of workspace disclosures under SPEC-024 and SPEC-029. The existing manual GitHub App revocation check retains its separate gate under CONF-011.
 
 Use the existing verification property obligations for [revision-bound disclosure](docs/verification/PROP-001-revision-bound-disclosure.md), [atomic publication](docs/verification/PROP-002-atomic-publication.md), and [map continuity](docs/verification/PROP-003-contiguous-map-advancement.md). The program design needs to show how investigation scheduling preserves the approved project recovery checks, and how the evidence and publication checks apply to composed graphs.
+
+## 9. Single-session onboarding experiment
+
+The [approved experiment](docs/approvals/managed-extraction-issue-12-single-session-121aaea3180d.snapshot) applies to explicitly enabled initial onboarding under #12. Save the selected mode in the same transaction as the pinned run. Batched onboarding remains the default.
+
+- **SPEC-016 and SPEC-031–034.** Each experimental assignment is one full eligible first-party project snapshot. Apply the accepted revision's `narys.toml` and `.narysignore` before sealing it. Its hosted membership is independent of which eligible source files SCIP indexed. Other projects, policy exclusions, and local-only compiler context stay outside the snapshot. Confirm current repository authorization before further disclosure or submission.
+- **SPEC-037–038.** Deliver the snapshot across resumable uploads to one hosted environment generation and confirm completion before starting any turn. Continue work in the same session while that generation is available. If it is lost, recheck authorization and resume from the last locally accepted checkpoint. Keep unexamined work pending until it has a checked disposition or an explicit terminal reason.
+- **SPEC-026–027 and SPEC-039.** Correlate each submission, root turn, artifact, snapshot, and revision before checking source claims. Publish at most one sealed first map once each planned scope has an outcome. Complete pinned Files and authorized coverage remain available under SPEC-025 and SPEC-036.
+
+Use the experiment controls in the approved snapshot with CONF-021–026 and AC-11. A provider-completed turn is one input to verification. Live acceptance requires the four verified workflows in the published graph and a reconciled coverage record.

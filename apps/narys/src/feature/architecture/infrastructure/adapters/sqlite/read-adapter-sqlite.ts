@@ -55,11 +55,12 @@ function asMapView(map: StartingMap | undefined, path: string) {
     scopes: map.scopes,
     projectionRoot: map.projectionRoot,
     elements: map.elements.map(
-      ({ id, scopeId, name, kind, evidenceClaimId, expandableScopeId }) => ({
+      ({ id, scopeId, name, kind, presentation, evidenceClaimId, expandableScopeId }) => ({
         id,
         scopeId,
         name,
         kind,
+        presentation,
         evidenceClaimId,
         expandableScopeId,
       }),
@@ -148,14 +149,19 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
       if (workspace.trackedBranch !== null) {
         return this.readRepositoryAnalysis(transaction, workspace, workspace.trackedBranch, query);
       }
-      if (query.kind === 'files' || query.kind === 'components' || query.kind === 'coverage-paths')
+      if (
+        query.kind === 'files' ||
+        query.kind === 'components' ||
+        query.kind === 'coverage-paths' ||
+        query.kind === 'component-search'
+      )
         return undefined;
       return this.readProjection(transaction, workspace, query);
     });
   }
 
   private readRepositoryAnalysis(
-    snapshot: Pick<NarysDatabase, 'select'>,
+    snapshot: Pick<NarysDatabase, 'select' | 'all'>,
     workspace: typeof architectureWorkspace.$inferSelect,
     branch: string,
     query: WorkspaceQuery,
@@ -199,6 +205,25 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
       extraction?.publicationId && workspace.currentRevision === run.commit
         ? publication(extraction.publicationId)
         : undefined;
+    if (query.kind === 'component-search') {
+      if (
+        !current ||
+        current.id !== query.publicationId ||
+        current.commit !== query.commit ||
+        current.payload.workspaceId !== workspace.id ||
+        current.payload.repositoryId !== workspace.repositoryId ||
+        current.payload.commit !== query.commit ||
+        !current.payload.projectionRoot
+      )
+        return undefined;
+      return this.searchComponents(
+        snapshot,
+        run.id,
+        current.graphDigest,
+        current.payload.projectionRoot,
+        query,
+      );
+    }
     if (query.kind === 'components' || query.kind === 'observation') {
       const target =
         query.kind === 'components'
@@ -403,7 +428,9 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
                     ? 'pending'
                     : initialMapStatus(
                         filesReady,
-                        (extraction.scopes ?? []).map((item) => item.status),
+                        [...storedScopes, ...(extraction.mappingDiscovery ? coverageScopes : [])]
+                          .filter(({ reason }) => reason !== 'excluded-by-narysignore')
+                          .map(({ status }) => status),
                         current?.payload.findingCount ?? current?.payload.observations.length ?? 0,
                       ),
                 publicationId: current?.id ?? null,
@@ -479,6 +506,68 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
     };
   }
 
+  private searchComponents(
+    snapshot: Pick<NarysDatabase, 'all'>,
+    runId: string,
+    graph: string,
+    root: string,
+    query: Extract<WorkspaceQuery, { kind: 'component-search' }>,
+  ): WorkspaceReadResult {
+    type Location = { scopeId: string; cursor: string };
+    type Match = Location & { elementId: string; label: string };
+    const matches = snapshot.all<Match>(sql`
+      select page.scope_id as scopeId, page.cursor,
+        json_extract(entry.value, '$.id') as elementId,
+        json_extract(entry.value, '$.name') as label
+      from repository_map_page page, json_each(page.payload, '$.elements') entry
+      where page.run_id = ${runId} and page.graph_digest = ${graph}
+        and json_extract(entry.value, '$.scopeId') = page.scope_id
+        and json_extract(entry.value, '$.id') > ${query.cursor ?? ''}
+        and instr(lower(json_extract(entry.value, '$.name')), lower(${query.search})) > 0
+      order by elementId
+      limit 41
+    `);
+    const parents = new Map<string, Location | undefined>();
+    const pageLocation = ({ scopeId, cursor }: Location) => ({
+      scopeId,
+      ...(cursor && { cursor }),
+    });
+    const items = matches.slice(0, 40).flatMap(({ elementId, label, scopeId, cursor }) => {
+      const visited = new Set([scopeId]);
+      const path = [pageLocation({ scopeId, cursor })];
+      let child = scopeId;
+      while (child !== root) {
+        if (!parents.has(child)) {
+          const owners = snapshot.all<Location>(sql`
+            select page.scope_id as scopeId, page.cursor
+            from repository_map_page page, json_each(page.payload, '$.elements') entry
+            where page.run_id = ${runId} and page.graph_digest = ${graph}
+              and json_extract(entry.value, '$.expandableScopeId') = ${child}
+              and json_extract(entry.value, '$.scopeId') = page.scope_id
+            limit 2
+          `);
+          parents.set(child, owners.length === 1 ? owners[0] : undefined);
+        }
+        const owner = parents.get(child);
+        if (!owner || visited.has(owner.scopeId)) return [];
+        child = owner.scopeId;
+        visited.add(child);
+        path.push(pageLocation(owner));
+      }
+      return [{ elementId, label, path: path.reverse() }];
+    });
+    const nextCursor = matches.length > 40 ? matches[39]?.elementId : undefined;
+    return {
+      map: { status: 'published', commit: query.commit, projectionRoot: root },
+      componentSearch: {
+        publicationId: query.publicationId,
+        commit: query.commit,
+        items,
+        ...(nextCursor && { nextCursor }),
+      },
+    };
+  }
+
   private readCoveragePaths(
     snapshot: Pick<NarysDatabase, 'select'>,
     runId: string,
@@ -532,7 +621,10 @@ export class SqliteWorkspaceReadAdapter implements WorkspaceReadPort {
   private readProjection(
     snapshot: Pick<NarysDatabase, 'select'>,
     workspace: typeof architectureWorkspace.$inferSelect,
-    query: Exclude<WorkspaceQuery, { kind: 'files' | 'components' | 'coverage-paths' }>,
+    query: Exclude<
+      WorkspaceQuery,
+      { kind: 'files' | 'components' | 'coverage-paths' | 'component-search' }
+    >,
   ): WorkspaceReadResult {
     const workspaceId = workspace.id;
     const readRevision = (commit: string) => {

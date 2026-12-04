@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import type {
+  ReadComponentSearch,
   RepositoryAnalysisView,
   WorkspaceMapView,
   WorkspaceReadResult,
@@ -96,6 +97,22 @@ export function RepositoryOnboardingWorkspace({
     },
     [workspaceId],
   );
+  const readComponentSearch = useCallback<ReadComponentSearch>(
+    async (publicationId, commit, search, signal, cursor) => {
+      const params = new URLSearchParams({
+        kind: 'component-search',
+        publicationId,
+        commit,
+        search,
+      });
+      if (cursor) params.set('cursor', cursor);
+      const { componentSearch } = await WorkspaceViewClient.read(workspaceId, params, signal);
+      if (componentSearch?.publicationId !== publicationId || componentSearch.commit !== commit)
+        throw new WorkspaceReadDenied();
+      return componentSearch;
+    },
+    [workspaceId],
+  );
   const readObservation = useCallback(
     async (
       publicationId: string,
@@ -142,6 +159,7 @@ export function RepositoryOnboardingWorkspace({
       analysis={summary.data?.repositoryAnalysis}
       summary={summary.data?.map}
       readComponents={readComponents}
+      readComponentSearch={readComponentSearch}
       readObservation={readObservation}
       readFiles={readFiles}
       readCoverage={readCoverage}

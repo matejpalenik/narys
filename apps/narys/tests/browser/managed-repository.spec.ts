@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { FLASK_JSON_REVISION } from '../fixtures/flask-json-area';
 import { firstMapReportedGap, firstMapVerificationGap } from '../fixtures/first-map';
+import { WorkspaceReadResultSchema } from '../../src/feature/architecture/view-contract';
 
 const origin = 'http://127.0.0.1:4320';
 const control = 'http://127.0.0.1:4321';
@@ -234,6 +235,37 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
   await action('/extract/expandable');
   const expand = page.getByRole('button', { name: 'Expand Workspace application' });
   await expect(expand).toBeVisible();
+  const summary = WorkspaceReadResultSchema.parse(
+    await (await page.request.get(api + '/view?kind=summary')).json(),
+  );
+  const publicationId = summary.repositoryAnalysis?.firstMap?.publicationId;
+  if (!publicationId) throw new Error('Expected the sealed Components publication.');
+  const searchView = new URLSearchParams({
+    kind: 'component-search',
+    publicationId,
+    commit: FLASK_JSON_REVISION,
+    search: 'Claim the next',
+  });
+  const searchURL = `${api}/view?${searchView}`;
+  const authorized = await page.request.get(searchURL);
+  expect(authorized.headers()['cache-control']).toBe('private, no-store');
+  expect(
+    WorkspaceReadResultSchema.parse(await authorized.json()).componentSearch?.items,
+  ).toMatchObject([
+    { elementId: 'claim-work', path: [{ scopeId: 'root' }, { scopeId: 'shared-scope' }] },
+  ]);
+  const anonymous = await browser.newContext();
+  expect((await anonymous.request.get(searchURL)).status()).toBe(404);
+  await anonymous.close();
+  for (const [field, value] of [
+    ['publicationId', 'foreign-generation'],
+    ['commit', 'f'.repeat(40)],
+  ]) {
+    if (!field || !value) throw new Error('Invalid search test controls.');
+    const invalid = new URLSearchParams(searchView);
+    invalid.set(field, value);
+    expect((await page.request.get(`${api}/view?${invalid}`)).status()).toBe(404);
+  }
   const viewport = page.locator('.react-flow__viewport');
   const initialViewport = await viewport.getAttribute('style');
   await page.getByRole('button', { name: 'Zoom in' }).click();
@@ -245,12 +277,33 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
     page.getByRole('button', { name: /inspect calls from dispatch due work/i }),
   ).toBeVisible();
   await expect(viewport).toHaveAttribute('style', zoomedViewport ?? '');
-  const sidebar = page.getByRole('button', { name: 'Workspace application', exact: true });
+  const sidebar = page.getByRole('button', { name: 'Toggle Workspace application in Code map' });
   await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
   await sidebar.press('Enter');
   await expect(expand).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: 'Inspect Dispatch due work' })).toHaveCount(0);
   await expect(viewport).toHaveAttribute('style', zoomedViewport ?? '');
+  const focus = page.getByRole('button', { name: 'Focus Workspace application' });
+  const locate = page.getByRole('button', { name: 'Locate Workspace application on canvas' });
+  await focus.click();
+  await expect(locate).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page
+      .getByRole('button', { name: 'Focus GitHub' })
+      .locator('xpath=ancestor::div[contains(@class,"react-flow__node")][1]'),
+  ).toHaveClass(/repository-component-dimmed/);
+  await page.screenshot({ path: testInfo.outputPath('expandable-map-focus.png') });
+  await page.locator('.react-flow__pane').click({ position: { x: 30, y: 30 } });
+  await expect(focus).toHaveAttribute('aria-pressed', 'false');
+  const componentSearch = page.getByRole('searchbox', { name: 'Find a component' });
+  await componentSearch.fill('Claim the next');
+  await page.getByRole('button', { name: 'Claim the next job', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Focus Claim the next job' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Return to overview' }).click();
+  await expect(page.getByRole('button', { name: 'Focus Claim the next job' })).toHaveCount(0);
   await page.getByRole('button', { name: /inspect calls from workspace application/i }).click();
   await page.getByRole('button', { name: /inspect source at/i }).click();
   await expect(page.getByText('return worker.runDueWork();', { exact: true })).toBeVisible();
@@ -258,6 +311,10 @@ test('confirms, leaves, and returns to the same pinned Files with per-project co
     page.getByText('runDueWork() { return this.jobs.claim(); }', { exact: true }),
   ).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('expandable-map-evidence.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('button', { name: 'Close inspector' })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('expandable-map-evidence-mobile.png') });
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await action('/extract/unavailable');
   await expect(page.getByRole('heading', { name: 'Architecture map unavailable' })).toBeVisible();

@@ -1,4 +1,9 @@
-import type { StartingMap } from '../../src/feature/architecture/domain/observations';
+import {
+  ArchitectureDisplayKind,
+  type ArchitectureElement,
+  type Observation,
+  type StartingMap,
+} from '../../src/feature/architecture/domain/observations';
 import {
   AnalysisPhase,
   AnalysisScopeStatus,
@@ -147,13 +152,78 @@ export function expandableFirstMapFixture(input: Parameters<typeof firstMapFixtu
     expandableScopeId: scope.id,
     evidenceClaimId: index === 0 ? 'invocation' : 'implementation',
     responsibility: scope.label,
+    presentation:
+      index === 0
+        ? { kind: ArchitectureDisplayKind.HttpServer, technology: 'HTTP server' }
+        : { kind: ArchitectureDisplayKind.Worker, technology: 'Background process' },
   }));
   const relation = map.relationships[0];
   if (!relation) throw new Error('The worker handoff fixture requires a checked relationship.');
+  const typed = [
+    {
+      id: 'browser',
+      kind: ArchitectureDisplayKind.ClientApp,
+      name: 'Workspace in the browser',
+      technology: 'Client entry',
+      path: 'src/browser.ts',
+      excerpt: 'export const start = () => renderWorkspace();',
+    },
+    {
+      id: 'db',
+      kind: ArchitectureDisplayKind.Database,
+      name: 'Workspace SQLite',
+      technology: 'Relational database',
+      path: 'src/schema.ts',
+      excerpt: "export const workspace = sqliteTable('workspace', columns);",
+    },
+    {
+      id: 'github',
+      kind: ArchitectureDisplayKind.ExternalSystem,
+      name: 'GitHub',
+      technology: 'External integration',
+      path: 'src/github.ts',
+      excerpt: "export const github = new URL('https://api.github.com');",
+    },
+    {
+      id: 'shared',
+      kind: ArchitectureDisplayKind.SharedModule,
+      name: 'Workspace view contract',
+      technology: 'Shared module',
+      path: 'src/contract.ts',
+      excerpt: 'export type Workspace = { readonly id: string };',
+    },
+  ];
+  const rootComponents: ArchitectureElement[] = typed.map(({ id, kind, name, technology }) => ({
+    id,
+    scopeId: 'root',
+    name,
+    responsibility: name,
+    evidenceClaimId: id,
+    presentation: { kind, technology },
+  }));
+  const rootEvidence: Observation[] = typed.map(({ id, name, path, excerpt }) => ({
+    id,
+    title: name,
+    description: name,
+    scopeId: 'root',
+    status: 'supported',
+    evidence: {
+      workspaceId: input.workspaceId,
+      revision: input.commit,
+      scopeId: 'root',
+      claimId: id,
+      path,
+      startLine: 1,
+      endLine: 1,
+      excerpt,
+      url: `https://github.com/${input.repositoryId}/blob/${input.commit}/${path}#L1-L1`,
+    },
+  }));
   const projection: StartingMap = {
     ...map,
     projectionRoot: 'root',
-    elements: [...nodes, ...map.elements],
+    elements: [...nodes, ...rootComponents, ...map.elements],
+    observations: [...map.observations, ...rootEvidence],
     relationships: [
       {
         ...relation,

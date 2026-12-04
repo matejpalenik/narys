@@ -45,6 +45,14 @@ export async function GET(
       groupId: params.get('groupId'),
       cursor: params.get('cursor') ?? undefined,
     };
+  } else if (kind === 'component-search') {
+    input = {
+      kind,
+      commit,
+      publicationId: params.get('publicationId'),
+      search: params.get('search'),
+      cursor: params.get('cursor') ?? undefined,
+    };
   } else if (kind === 'canvas') {
     input = { kind, context: { comparisonId, side, commit: commit ?? undefined }, scopeId };
   } else if (kind === 'observation') {

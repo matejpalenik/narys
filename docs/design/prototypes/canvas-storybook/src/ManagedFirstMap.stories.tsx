@@ -17,6 +17,7 @@ const commit = '03a86bc08f0f47f14d0761df2368fad945c8606b';
 const sourceUrl = `https://github.com/${repositoryId}`;
 const fixture = firstMapFixture({ workspaceId: 'story', repositoryId, commit });
 const publicationId = 'example-publication';
+const browserFixtureCommit = 'c356c6da5f25ba70bd53448ff1d1bf6ad6967fd5';
 
 function FirstMapState({
   available,
@@ -29,13 +30,19 @@ function FirstMapState({
   readonly expandable?: boolean;
   readonly usageBlocked?: boolean;
 }) {
+  const displayedRepository = expandable ? 'pallets/flask' : repositoryId;
+  const displayedCommit = expandable ? browserFixtureCommit : commit;
   const selected = expandable
-    ? expandableFirstMapFixture({ workspaceId: 'story', repositoryId, commit })
+    ? expandableFirstMapFixture({
+        workspaceId: 'story',
+        repositoryId: displayedRepository,
+        commit: displayedCommit,
+      })
     : fixture;
   const analysis: RepositoryAnalysisView = {
     branch: 'main',
-    commit,
-    sourceUrl,
+    commit: displayedCommit,
+    sourceUrl: expandable ? `https://github.com/${displayedRepository}` : sourceUrl,
     filesReady: true,
     coverage: [],
     status: 'checked',
@@ -70,14 +77,14 @@ function FirstMapState({
   };
   return (
     <RepositoryFirstMap
-      repository={repositoryId}
+      repository={displayedRepository}
       branch="main"
       analysis={analysis}
       summary={
         available
           ? {
               status: 'published',
-              commit,
+              commit: displayedCommit,
               scopes: selected.map.scopes,
               projectionRoot: selected.map.projectionRoot,
             }
@@ -93,6 +100,19 @@ function FirstMapState({
           relationships: expandable
             ? selected.map.relationships.filter((item) => item.scopeId === scopeId)
             : selected.map.relationships,
+        })
+      }
+      readComponentSearch={(_publication, _revision, search) =>
+        Promise.resolve({
+          publicationId,
+          commit: displayedCommit,
+          items: selected.map.elements
+            .filter(({ name }) => name.toLowerCase().includes(search.toLowerCase()))
+            .map(({ id, name, scopeId }) => ({
+              elementId: id,
+              label: name,
+              path: scopeId === 'root' ? [{ scopeId }] : [{ scopeId: 'root' }, { scopeId }],
+            })),
         })
       }
       readObservation={(_publication, _revision, selection) =>
@@ -165,7 +185,7 @@ export const ExpandableComponents: Story = {
     ).toBeVisible();
     await expect(viewport?.getAttribute('style')).toBe(transform);
     const sidebar = await canvas.findByRole('button', {
-      name: /^Workspace application$/,
+      name: 'Toggle Workspace application in Code map',
     });
     await expect(sidebar).toHaveAttribute('aria-expanded', 'true');
     sidebar.focus();
@@ -178,6 +198,24 @@ export const ExpandableComponents: Story = {
     ).toBeNull();
     await expect(canvas.queryByRole('button', { name: 'Inspect Dispatch due work' })).toBeNull();
     await expect(viewport?.getAttribute('style')).toBe(transform);
+    const focus = await canvas.findByRole('button', { name: 'Focus Workspace application' });
+    await userEvent.click(focus);
+    await expect(focus).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      canvas.getByRole('button', { name: 'Focus GitHub' }).closest('.react-flow__node'),
+    ).toHaveClass('repository-component-dimmed');
+    await expect(
+      canvas.getByRole('button', { name: 'Locate Workspace application on canvas' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.type(
+      canvas.getByRole('searchbox', { name: 'Find a component' }),
+      'Claim the next',
+    );
+    await userEvent.click(await canvas.findByRole('button', { name: /^Claim the next job$/ }));
+    await expect(
+      await canvas.findByRole('button', { name: 'Focus Claim the next job' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(canvas.getByRole('button', { name: 'Return to overview' }));
     await userEvent.click(
       await canvas.findByRole('button', { name: /inspect calls from workspace application/i }),
     );

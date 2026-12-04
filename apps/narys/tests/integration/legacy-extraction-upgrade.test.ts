@@ -10,6 +10,7 @@ import { RepositoryExtraction } from '../../src/feature/architecture/application
 import {
   AnalysisPhase,
   AnalysisScopeStatus,
+  OnboardingMode,
 } from '../../src/feature/architecture/domain/repository-analysis';
 import { LocalExtractionArtifacts } from '../../src/feature/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { SqliteDatabase } from '../../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
@@ -74,27 +75,20 @@ it.each([
           createdAt: now,
         })
         .run();
-      old.db
-        .insert(repositoryAnalysisRun)
-        .values({
-          id: runId,
-          workspaceId,
-          commit,
+      const coverage = JSON.stringify([
+        {
+          project: 'src',
           status: AnalysisScopeStatus.Checked,
-          phase: AnalysisPhase.Index,
-          nextAttemptAt: now,
-          inventoryDigest: await digest(),
-          indexDigest: await digest(),
-          coverage: [
-            {
-              project: 'src',
-              status: AnalysisScopeStatus.Checked,
-              reason: null,
-              index: await digest(),
-            },
-          ],
-        })
-        .run();
+          reason: null,
+          index: await digest(),
+        },
+      ]);
+      old.db.run(sql`
+        INSERT INTO repository_analysis_run
+          (id, workspace_id, "commit", status, phase, next_attempt_at, inventory_digest, index_digest, coverage)
+        VALUES (${runId}, ${workspaceId}, ${commit}, ${AnalysisScopeStatus.Checked}, ${AnalysisPhase.Index},
+                ${now}, ${await digest()}, ${await digest()}, ${coverage})
+      `);
       const legacyScopes = scopes.map((scope, index) => ({
         ...scope,
         index: registry,
@@ -124,6 +118,9 @@ it.each([
     SqliteMigrations.apply(path);
     const current = SqliteDatabase.open(path);
     try {
+      expect(current.db.select().from(repositoryAnalysisRun).get()?.onboardingMode).toBe(
+        OnboardingMode.Batched,
+      );
       const unexpected = () => {
         throw new Error('Legacy run must not use new assignment or hosted work');
       };

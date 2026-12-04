@@ -73,13 +73,17 @@ export class OnboardingEvidenceRules {
   constructor(private readonly program: OnboardingProgram) {}
 
   /** Finds supported source handoffs in the exact files supplied for this project. */
-  handoffs(root: string, source: ReadonlyMap<string, string>): readonly OnboardingHandoff[] {
+  handoffs(
+    root: string,
+    source: ReadonlyMap<string, string>,
+    backgroundEvents = false,
+  ): readonly OnboardingHandoff[] {
     const routes = this.nextRoutes(root);
     const browser = this.browserRequests(root, routes, source);
     const storage = new OnboardingStorageEvidence(this.program, this.locator.bind(this));
     const entries = this.workerEntries(root, source);
     const workflows = new OnboardingWorkflowEvidence(this.program, this.locator.bind(this));
-    const storedWork = storage.handoffs(routes, entries);
+    const storedWork = storage.handoffs(routes, entries, backgroundEvents);
     return [
       ...browser.map(({ handoff }) => handoff),
       ...storedWork,

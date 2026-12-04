@@ -33,6 +33,12 @@ interface QueuedWrite {
   readonly workspaceValue: ts.Declaration;
 }
 
+interface DeliveryReceipt {
+  readonly storage: StorageBinding;
+  readonly insert: ts.CallExpression;
+  readonly handoffs: readonly OnboardingHandoff[];
+}
+
 type Locator = (node: ts.Node, end?: number) => OnboardingLocator;
 
 function propertyCall(
@@ -68,10 +74,17 @@ export class OnboardingStorageEvidence {
   handoffs(
     routes: readonly RouteEntry[],
     workers: readonly SourceCall[],
+    backgroundEvents = false,
   ): readonly OnboardingHandoff[] {
     const writes = routes.flatMap((route) => this.writes(route));
     const facts: OnboardingHandoff[] = writes.map((write) => this.writeFact(write));
     const workerPaths = this.program.trace(workers);
+    if (backgroundEvents) {
+      const receipts = routes.flatMap((route) => this.deliveryReceipts(route));
+      for (const receipt of receipts) facts.push(...receipt.handoffs);
+      for (const site of this.transactions(workerPaths))
+        facts.push(...this.scanHandoffs(site, receipts));
+    }
     for (const site of this.transactions(workerPaths)) {
       for (const write of writes) {
         if (
@@ -125,6 +138,748 @@ export class OnboardingStorageEvidence {
 
   private evidence(role: string, node: ts.Node, end?: number) {
     return { role, ...this.locate(node, end) };
+  }
+
+  /** Checks the scan's persisted scope, eligibility and guarded lease independently of a queued job. */
+  private scanHandoffs(
+    site: TransactionSite,
+    receipts: readonly DeliveryReceipt[],
+  ): OnboardingHandoff[] {
+    const body = site.callback.body;
+    const method = site.call.frame.body;
+    const invocation = site.call.frame.caller;
+    if (!ts.isBlock(body) || ts.isSourceFile(method) || !invocation) return [];
+    const [scope, clock] = method.parameters;
+    const transactionOptions = site.call.node.arguments[1];
+    if (
+      !scope ||
+      !clock ||
+      !transactionOptions ||
+      !ts.isObjectLiteralExpression(transactionOptions) ||
+      this.literal(this.program.property(transactionOptions, 'behavior')) !== 'immediate'
+    )
+      return [];
+    if (!ts.isVariableDeclaration(invocation.node.parent)) return [];
+    const lease = invocation.node.parent;
+    const dispatchBody = invocation.frame.body;
+    const simpleGuard = (node: ts.IfStatement) => {
+      const guard = node.expression;
+      return (
+        ts.isBinaryExpression(guard) &&
+        guard.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken &&
+        this.program.declaration(guard.left) === lease &&
+        guard.right.getText() === 'undefined'
+      );
+    };
+    const dispatch =
+      !ts.isSourceFile(dispatchBody) &&
+      dispatchBody.body &&
+      this.program
+        .reachableNodes(dispatchBody.body, ts.isIfStatement)
+        .filter(simpleGuard)
+        .flatMap(({ thenStatement }) =>
+          this.program.reachableNodes(thenStatement, ts.isCallExpression),
+        )
+        .find(
+          (call) =>
+            call.arguments[0] &&
+            this.program.declaration(call.arguments[0]) === lease &&
+            this.program.target({ node: call, frame: invocation.frame }),
+        );
+    if (!dispatch) return [];
+    const calls = this.program.reachableNodes(body, ts.isCallExpression);
+    const guardStatements = body.statements
+      .filter(ts.isIfStatement)
+      .filter(
+        ({ thenStatement, elseStatement }) =>
+          !elseStatement &&
+          ts.isReturnStatement(thenStatement) &&
+          (thenStatement.expression === undefined ||
+            thenStatement.expression.getText() === 'undefined'),
+      );
+    const scopeFilter = (expression: ts.Expression | undefined, table: StorageBinding) => {
+      if (
+        !expression ||
+        !ts.isCallExpression(expression) ||
+        !this.program.imported(expression.expression, 'drizzle-orm', 'eq')
+      )
+        return false;
+      const [column, input] = expression.arguments;
+      return (
+        this.column(column, table.table) === 'workspaceId' &&
+        input &&
+        this.program.declaration(input) === scope
+      );
+    };
+    for (const lookup of calls) {
+      const [, from, where] =
+        this.chain(lookup, ['select', 'from', 'where', 'get'], site.transaction) ?? [];
+      const argument = from?.arguments[0];
+      const row = lookup.parent;
+      const storage = argument && this.table(argument, site.handle);
+      if (
+        !storage ||
+        !ts.isVariableDeclaration(row) ||
+        !scopeFilter(where?.arguments[0], storage) ||
+        !['watermark', 'frontier', 'nextScanAt', 'leaseToken', 'leaseExpiresAt'].every((column) =>
+          this.program.property(storage.columns, column),
+        )
+      )
+        continue;
+      const field = (expression: ts.Expression | undefined, name: string) => {
+        const owner = leaf(expression, [name]);
+        return owner && this.program.declaration(owner) === row;
+      };
+      const leaseGuard = guardStatements.find(({ expression }) => {
+        if (
+          !ts.isBinaryExpression(expression) ||
+          expression.operatorToken.kind !== ts.SyntaxKind.BarBarToken ||
+          !ts.isBinaryExpression(expression.left) ||
+          expression.left.operatorToken.kind !== ts.SyntaxKind.EqualsEqualsEqualsToken ||
+          this.program.declaration(expression.left.left) !== row ||
+          expression.left.right.getText() !== 'undefined'
+        )
+          return false;
+        const conjunction = ts.isParenthesizedExpression(expression.right)
+          ? expression.right.expression
+          : expression.right;
+        return (
+          ts.isBinaryExpression(conjunction) &&
+          conjunction.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
+          ts.isBinaryExpression(conjunction.left) &&
+          conjunction.left.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken &&
+          field(conjunction.left.left, 'leaseExpiresAt') &&
+          conjunction.left.right.kind === ts.SyntaxKind.NullKeyword &&
+          ts.isBinaryExpression(conjunction.right) &&
+          conjunction.right.operatorToken.kind === ts.SyntaxKind.GreaterThanToken &&
+          field(conjunction.right.left, 'leaseExpiresAt') &&
+          this.program.declaration(conjunction.right.right) === clock
+        );
+      });
+      if (!leaseGuard) continue;
+      for (const pendingRead of calls) {
+        const [, pendingFrom, pendingWhere] =
+          this.chain(
+            pendingRead,
+            ['select', 'from', 'where', 'orderBy', 'limit', 'all'],
+            site.transaction,
+          ) ?? [];
+        const pendingTable =
+          pendingFrom?.arguments[0] && this.table(pendingFrom.arguments[0], site.handle);
+        const pendingRow = pendingRead.parent;
+        const filters = pendingWhere?.arguments[0];
+        if (
+          !pendingTable ||
+          pendingTable.table === storage.table ||
+          !ts.isVariableDeclaration(pendingRow) ||
+          !filters ||
+          !ts.isCallExpression(filters) ||
+          !this.program.imported(filters.expression, 'drizzle-orm', 'and') ||
+          filters.arguments.length !== 2
+        )
+          continue;
+        const [receivedScope, sequence] = filters.arguments;
+        if (
+          !scopeFilter(receivedScope, pendingTable) ||
+          !sequence ||
+          !ts.isCallExpression(sequence) ||
+          !this.program.imported(sequence.expression, 'drizzle-orm', 'gt') ||
+          this.column(sequence.arguments[0], pendingTable.table) !== 'sequence' ||
+          !field(sequence.arguments[1], 'watermark')
+        )
+          continue;
+        const due = guardStatements.find(({ expression }) => {
+          if (
+            !ts.isBinaryExpression(expression) ||
+            expression.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken
+          )
+            return false;
+          const { left, right } = expression;
+          if (
+            !ts.isBinaryExpression(left) ||
+            left.operatorToken.kind !== ts.SyntaxKind.EqualsEqualsEqualsToken ||
+            !ts.isBinaryExpression(right) ||
+            right.operatorToken.kind !== ts.SyntaxKind.GreaterThanToken
+          )
+            return false;
+          const rows = leaf(left.left, ['length']);
+          return (
+            rows &&
+            this.program.declaration(rows) === pendingRow &&
+            left.right.getText() === '0' &&
+            field(right.left, 'nextScanAt') &&
+            this.program.declaration(right.right) === clock
+          );
+        });
+        if (
+          !due ||
+          !(
+            lookup.end < leaseGuard.getStart() &&
+            leaseGuard.end < pendingRead.getStart() &&
+            pendingRead.end < due.getStart()
+          )
+        )
+          continue;
+        const update = calls.find((node) => {
+          const [table, set, filter] =
+            this.chain(node, ['update', 'set', 'where', 'run'], site.transaction) ?? [];
+          const changes = set?.arguments[0];
+          return (
+            node.getStart() > due.end &&
+            table?.arguments[0] &&
+            this.program.declaration(table.arguments[0]) === storage.table &&
+            scopeFilter(filter?.arguments[0], storage) &&
+            changes &&
+            ts.isObjectLiteralExpression(changes) &&
+            this.createsLease(changes, clock, true)
+          );
+        });
+        if (!update) continue;
+        const returned = body.statements.find(
+          (statement): statement is ts.ReturnStatement =>
+            ts.isReturnStatement(statement) && statement.getStart() > update.end,
+        );
+        const contents = returned?.expression;
+        const set = this.chain(update, ['update', 'set', 'where', 'run'], site.transaction)?.[1]
+          ?.arguments[0];
+        if (
+          !contents ||
+          !ts.isObjectLiteralExpression(contents) ||
+          !set ||
+          !ts.isObjectLiteralExpression(set)
+        )
+          continue;
+        const returnedScope = this.program.property(contents, 'workspaceId');
+        const token = this.program.property(contents, 'token');
+        const setToken = this.program.property(set, 'leaseToken');
+        if (
+          !returnedScope ||
+          this.program.declaration(returnedScope) !== scope ||
+          !token ||
+          !setToken ||
+          this.program.declaration(token) !== this.program.declaration(setToken) ||
+          !this.program.declaration(token) ||
+          !field(this.program.property(contents, 'frontier'), 'frontier')
+        )
+          continue;
+        const state = this.tableEndpoint(storage);
+        const condition = {
+          role: 'Worker' as const,
+          label: 'Check pending or due scan work',
+          anchor: this.locate(due.expression),
+        };
+        const guards = [
+          this.evidence('pending-watermark-read', pendingRead),
+          this.evidence('eligible-lease', leaseGuard),
+          this.evidence('scan-scope', lookup),
+          this.evidence('scan-dispatch', dispatch),
+          this.evidence('scan-connection', storage.connection),
+        ];
+        const facts: OnboardingHandoff[] = [
+          {
+            kind: 'merge-scan-attempt',
+            source: {
+              role: 'Worker',
+              label: 'Acquire and dispatch the scan lease',
+              anchor: this.locate(update),
+            },
+            target: state,
+            evidence: [
+              ...guards,
+              this.evidence('scan-lease-claim', update),
+              { role: 'scan-lease-state', ...state.anchor },
+              this.evidence('eligible-work', due.expression),
+              this.evidence('returned-lease', contents),
+            ],
+          },
+          {
+            kind: 'trigger-eligibility',
+            source: condition,
+            target: state,
+            evidence: [
+              ...guards,
+              this.evidence('eligibility-guard', due.expression),
+              { role: 'scan-work-state', ...state.anchor },
+            ],
+          },
+        ];
+        for (const receipt of receipts) {
+          if (
+            receipt.storage.table !== pendingTable.table ||
+            receipt.storage.database !== storage.database ||
+            receipt.storage.pathKey !== storage.pathKey
+          )
+            continue;
+          facts.push({
+            kind: 'receipt-trigger',
+            source: {
+              role: 'SQLite',
+              label: 'Store a scoped delivery receipt',
+              anchor: this.locate(receipt.insert),
+            },
+            target: condition,
+            evidence: [
+              ...guards,
+              this.evidence('durable-receipt', receipt.insert),
+              this.evidence('pending-watermark-read-and-guards', due.expression),
+              this.evidence('receipt-connection', receipt.storage.connection),
+            ],
+          });
+        }
+        return facts;
+      }
+    }
+    return [];
+  }
+
+  /** Traces the mounted receiver's accepted signal through a scoped, deduplicated write. */
+  private deliveryReceipts(route: RouteEntry): DeliveryReceipt[] {
+    if (route.method !== 'POST') return [];
+    const [request] = route.declaration.parameters;
+    if (!request) return [];
+    const paths = this.program.trace(this.program.calls({ body: route.declaration }));
+    return paths.flatMap((path) => {
+      const last = path.at(-1);
+      if (!last || ts.isSourceFile(last.frame.body)) return [];
+      const [signal] = last.frame.body.parameters;
+      const [insert, values, conflict, run] = this.operationChain(last.node, [
+        'insert',
+        'values',
+        'onConflictDoNothing',
+        'run',
+      ]);
+      const operation = insert && propertyCall(insert, 'insert');
+      const handle = operation && this.handle(last.frame, operation.expression);
+      const table = handle && insert?.arguments[0] && this.table(insert.arguments[0], handle);
+      const fields = values?.arguments[0];
+      if (
+        !signal ||
+        !insert ||
+        !table ||
+        !conflict ||
+        conflict.arguments.length !== 0 ||
+        !run ||
+        run.arguments.length !== 0 ||
+        !fields ||
+        !ts.isObjectLiteralExpression(fields)
+      )
+        return [];
+      const keys = ['workspaceId', 'deliveryId'];
+      const retainedSignal = this.program.property(fields, 'signal');
+      if (
+        !retainedSignal ||
+        this.program.declaration(retainedSignal) !== signal ||
+        keys.some((key) => {
+          const value = leaf(this.program.property(fields, key), [key]);
+          return !value || this.program.declaration(value) !== signal;
+        })
+      )
+        return [];
+      const indexes = table.declaration.arguments[2];
+      if (!indexes || !ts.isArrowFunction(indexes) || !ts.isArrayLiteralExpression(indexes.body))
+        return [];
+      const keyParameter = indexes.parameters[0];
+      const unique = indexes.body.elements.find((node) => {
+        if (!keyParameter || !ts.isCallExpression(node)) return false;
+        const [index, on] = this.operationChain(node, ['uniqueIndex', 'on']);
+        // The root uniqueIndex invocation is a plain imported identifier.
+        return (
+          Boolean(index && on) &&
+          on?.arguments.length === keys.length &&
+          keys.every((key, position) => {
+            const value = leaf(on.arguments[position], [key]);
+            return value && this.program.declaration(value) === keyParameter;
+          })
+        );
+      });
+      if (!unique) return [];
+      const mounted = path.find((call) => {
+        const candidate = this.program.target(call);
+        const supplied = call.node.arguments[0];
+        return (
+          call.frame.body === route.declaration &&
+          supplied &&
+          this.program.declaration(supplied) === request &&
+          candidate?.body &&
+          ts.isMethodDeclaration(candidate.body) &&
+          this.program
+            .calls(candidate)
+            .some(({ node }) => this.headerRead(node, candidate.body, 'x-github-delivery'))
+        );
+      });
+      const receiver = mounted && this.program.target(mounted);
+      const receiverBody = receiver?.body;
+      if (!mounted || !receiverBody || !ts.isMethodDeclaration(receiverBody) || !receiverBody.body)
+        return [];
+      const response = mounted.node.parent;
+      const responseStatus = ts.isAwaitExpression(response) && response.parent;
+      if (
+        !responseStatus ||
+        !ts.isPropertyAssignment(responseStatus) ||
+        responseStatus.name.getText() !== 'status' ||
+        !ts.isObjectLiteralExpression(responseStatus.parent) ||
+        !ts.isNewExpression(responseStatus.parent.parent) ||
+        responseStatus.parent.parent.expression.getText() !== 'Response' ||
+        !ts.isReturnStatement(responseStatus.parent.parent.parent)
+      )
+        return [];
+      const callback = path.find(
+        (call) => call.frame.body === receiverBody && call.node.arguments.length === 1,
+      );
+      const payload = callback?.node.arguments[0];
+      const deliveredValue = this.program.declaration(payload ?? receiverBody);
+      if (!callback || !payload || !deliveredValue || !ts.isVariableDeclaration(deliveredValue))
+        return [];
+      const branch = callback.node.parent.parent;
+      const acknowledgment =
+        ts.isBlock(branch) && branch.parent && ts.isTryStatement(branch.parent)
+          ? branch.statements[branch.statements.indexOf(callback.node.parent as ts.Statement) + 1]
+          : undefined;
+      const writeCall = last.frame.caller;
+      const forwarded = writeCall?.node.arguments[0];
+      const boundSignal =
+        forwarded &&
+        writeCall &&
+        this.program.argument({ expression: forwarded, frame: writeCall.frame }).expression;
+      if (
+        !acknowledgment ||
+        !ts.isReturnStatement(acknowledgment) ||
+        acknowledgment.expression?.getText() !== '202' ||
+        !boundSignal ||
+        this.program.declaration(boundSignal) !== deliveredValue
+      )
+        return [];
+      const headers = this.program.reachableNodes(receiverBody.body, ts.isCallExpression);
+      const delivery = headers.find((node) =>
+        this.headerRead(node, receiverBody, 'x-github-delivery'),
+      );
+      const event = headers.find((node) => this.headerRead(node, receiverBody, 'x-github-event'));
+      if (
+        !delivery ||
+        !event ||
+        !ts.isVariableDeclaration(delivery.parent) ||
+        !ts.isVariableDeclaration(event.parent)
+      )
+        return [];
+      const deliveryIdentity = this.program
+        .reachableNodes(receiverBody.body, ts.isObjectLiteralExpression)
+        .find((object) => {
+          const id = this.explicitProperty(object, 'deliveryId');
+          return id && this.program.declaration(id) === delivery.parent;
+        });
+      if (!deliveryIdentity || !ts.isVariableDeclaration(deliveryIdentity.parent)) return [];
+      const parts = deliveryIdentity.properties.filter(ts.isSpreadAssignment);
+      const scope = parts.length === 1 && parts[0] && this.program.declaration(parts[0].expression);
+      const target =
+        scope &&
+        ts.isBindingElement(scope) &&
+        scope.dotDotDotToken &&
+        ts.isVariableDeclaration(scope.parent.parent) &&
+        scope.parent.parent.initializer;
+      const targetBinding = target && this.program.declaration(target);
+      if (!targetBinding) return [];
+      const guardList = receiverBody.body.statements
+        .filter(ts.isIfStatement)
+        .filter(
+          ({ thenStatement, elseStatement }) =>
+            !elseStatement &&
+            (ts.isReturnStatement(thenStatement) ||
+              (ts.isBlock(thenStatement) &&
+                thenStatement.statements.length === 1 &&
+                thenStatement.statements[0] &&
+                ts.isReturnStatement(thenStatement.statements[0]))),
+        );
+      const scoped = guardList.find(({ expression }) => {
+        const terms = (test: ts.Expression): readonly ts.Expression[] =>
+          ts.isBinaryExpression(test) && test.operatorToken.kind === ts.SyntaxKind.BarBarToken
+            ? [...terms(test.left), ...terms(test.right)]
+            : [test];
+        const checks = terms(expression).filter(ts.isBinaryExpression);
+        const selected = (field: string) =>
+          checks.find(
+            (node) =>
+              node.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken &&
+              ts.isPropertyAccessExpression(node.right) &&
+              node.right.name.text === field &&
+              this.program.declaration(node.right.expression) === targetBinding,
+          );
+        const install = selected('installationId')?.left;
+        const repo = selected('repositoryId')?.left;
+        const installationId =
+          install &&
+          ts.isCallExpression(install) &&
+          install.expression.getText() === 'String' &&
+          !this.program.declaration(install.expression) &&
+          install.arguments[0];
+        const repositoryName =
+          repo && ts.isCallExpression(repo) && propertyCall(repo, 'toLowerCase')?.expression;
+        const installation = installationId && leaf(installationId, ['id']);
+        const repository = repositoryName && leaf(repositoryName, ['full_name']);
+        const installationPart = installation && this.program.declaration(installation);
+        const repositoryPart = repository && this.program.declaration(repository);
+        return (
+          installationPart &&
+          repositoryPart &&
+          ts.isBindingElement(installationPart) &&
+          ts.isBindingElement(repositoryPart) &&
+          installationPart.parent === repositoryPart.parent &&
+          (installationPart.propertyName ?? installationPart.name).getText() === 'installation' &&
+          (repositoryPart.propertyName ?? repositoryPart.name).getText() === 'repository'
+        );
+      });
+      if (!scoped || scoped.end > deliveryIdentity.getStart()) return [];
+      const supportedTypes = guardList.find(({ expression }) => {
+        if (
+          !ts.isBinaryExpression(expression) ||
+          expression.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken
+        )
+          return false;
+        const isRejected = (test: ts.Expression, kind: string) =>
+          ts.isBinaryExpression(test) &&
+          test.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken &&
+          this.program.declaration(test.left) === event.parent &&
+          this.literal(test.right) === kind;
+        return isRejected(expression.left, 'push') && isRejected(expression.right, 'pull_request');
+      });
+      if (!supportedTypes) return [];
+      const decoded = new Map([
+        ['push', { kind: 'branch-push', field: 'revisions' }],
+        ['pull_request', { kind: 'merged-pr', field: 'number' }],
+      ]);
+      const switchPoint = this.program
+        .reachableNodes(receiverBody.body, ts.isIfStatement)
+        .find((statement) => {
+          const condition = statement.expression;
+          return (
+            ts.isBinaryExpression(condition) &&
+            condition.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken &&
+            this.program.declaration(condition.left) === event.parent &&
+            ts.isStringLiteral(condition.right) &&
+            condition.right.text === 'push' &&
+            statement.elseStatement
+          );
+        });
+      if (!switchPoint?.elseStatement) return [];
+      const branches = [
+        ['push', switchPoint.thenStatement],
+        ['pull_request', switchPoint.elseStatement],
+      ] as const;
+      const eventFacts = branches.flatMap(([kind, body]): OnboardingHandoff[] => {
+        const expected = decoded.get(kind);
+        const assignment = this.program
+          .reachableNodes(body, ts.isBinaryExpression)
+          .find(
+            (node) =>
+              node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+              this.program.declaration(node.left) === deliveredValue &&
+              ts.isObjectLiteralExpression(node.right),
+          );
+        if (
+          !expected ||
+          !assignment ||
+          !ts.isObjectLiteralExpression(assignment.right) ||
+          !assignment.right.properties.some(
+            (entry) =>
+              ts.isSpreadAssignment(entry) &&
+              this.program.declaration(entry.expression) === deliveryIdentity.parent,
+          ) ||
+          !this.explicitProperty(assignment.right, expected.field)
+        )
+          return [];
+        const printedKind = this.explicitProperty(assignment.right, 'kind');
+        const occurrence = this.explicitProperty(assignment.right, expected.field);
+        const fields =
+          occurrence && ts.isObjectLiteralExpression(occurrence)
+            ? [
+                this.program.property(occurrence, 'before'),
+                this.program.property(occurrence, 'after'),
+              ]
+            : [occurrence];
+        const parts = fields.map((expr) => expr && this.program.declaration(expr));
+        if (
+          !printedKind ||
+          this.signalKind(printedKind) !== expected.kind ||
+          !parts.every((part) => part && ts.isBindingElement(part)) ||
+          parts.some((part) => part?.parent !== parts[0]?.parent)
+        )
+          return [];
+        const occurrenceBinding = parts[0]?.parent.parent;
+        const parsedData =
+          occurrenceBinding &&
+          ts.isVariableDeclaration(occurrenceBinding) &&
+          leaf(occurrenceBinding.initializer, ['data']);
+        const parsed = parsedData && this.program.declaration(parsedData);
+        const parser = parsed && ts.isVariableDeclaration(parsed) && parsed.initializer;
+        if (
+          !parsed ||
+          !parser ||
+          !ts.isCallExpression(parser) ||
+          !propertyCall(parser, 'safeParse')
+        )
+          return [];
+        const branchStatements = ts.isBlock(body) ? body.statements : [];
+        const parseGate = branchStatements.find((statement): statement is ts.IfStatement => {
+          if (
+            !ts.isIfStatement(statement) ||
+            !ts.isReturnStatement(statement.thenStatement) ||
+            statement.elseStatement ||
+            !ts.isPrefixUnaryExpression(statement.expression) ||
+            statement.expression.operator !== ts.SyntaxKind.ExclamationToken
+          )
+            return false;
+          const result = leaf(statement.expression.operand, ['success']);
+          return Boolean(result && this.program.declaration(result) === parsed);
+        });
+        if (!parseGate || parseGate.end >= assignment.getStart()) return [];
+        return [
+          {
+            kind: 'webhook-event',
+            source: {
+              role: 'Web server',
+              label: 'Decode webhook event',
+              anchor: this.locate(event),
+            },
+            target: {
+              role: 'Web server',
+              label: 'Construct ' + kind + ' signal',
+              anchor: this.locate(printedKind),
+            },
+            evidence: [
+              this.evidence('decoded-event-type', event),
+              this.evidence('delivery-occurrence', delivery),
+              this.evidence('signal-kind', printedKind),
+              this.evidence('signal-identity', deliveryIdentity),
+              this.evidence('decoded-payload', parser),
+              this.evidence('decoded-payload', parseGate),
+              this.evidence('decode-branch', switchPoint.expression),
+              this.evidence('qualified-signal', assignment),
+              this.evidence('accepted-event-types', supportedTypes.expression),
+              this.evidence('delivery-scope', scoped.expression),
+              this.evidence('mounted-receiver', mounted.node),
+            ],
+          },
+        ];
+      });
+      if (eventFacts.length !== 2) return [];
+      const written = {
+        role: 'SQLite' as const,
+        label: 'Store delivery receipt once',
+        anchor: this.locate(last.node),
+      };
+      return [
+        {
+          storage: table,
+          insert: last.node,
+          handoffs: [
+            ...eventFacts,
+            {
+              kind: 'webhook-receipt',
+              source: written,
+              target: {
+                role: 'Web server',
+                label: 'Accept the qualifying delivery',
+                anchor: this.locate(callback.node),
+              },
+              evidence: [
+                this.evidence('durable-write-and-dedupe', last.node),
+                this.evidence('dedupe-scope', unique),
+                this.evidence('delivery-occurrence', delivery),
+                this.evidence('receiver-acceptance', callback.node),
+                this.evidence('accepted-after-write', acknowledgment),
+                this.evidence('delivery-scope', scoped.expression),
+                this.evidence('receipt-table', table.declaration, this.tablePrefix(table)),
+                this.evidence('receipt-connection', table.connection),
+                this.evidence('mounted-receiver', mounted.node),
+              ],
+            },
+          ],
+        },
+      ];
+    });
+  }
+
+  private explicitProperty(
+    object: ts.ObjectLiteralExpression,
+    key: string,
+  ): ts.Expression | undefined {
+    for (const prop of object.properties.toReversed()) {
+      if (ts.isSpreadAssignment(prop)) {
+        const spread = ts.isParenthesizedExpression(prop.expression)
+          ? prop.expression.expression
+          : prop.expression;
+        const producesOnlyOtherFields = (value: ts.Expression) =>
+          ts.isObjectLiteralExpression(value) &&
+          value.properties.every(
+            (field) => field.name && ts.isIdentifier(field.name) && field.name.text !== key,
+          );
+        if (
+          ts.isConditionalExpression(spread) &&
+          producesOnlyOtherFields(spread.whenTrue) &&
+          producesOnlyOtherFields(spread.whenFalse)
+        )
+          continue;
+        return undefined;
+      }
+      if (prop.name && ts.isComputedPropertyName(prop.name)) return undefined;
+      if (!prop.name || !ts.isIdentifier(prop.name) || prop.name.text !== key) continue;
+      if (ts.isPropertyAssignment(prop)) return prop.initializer;
+      return ts.isShorthandPropertyAssignment(prop) ? prop.name : undefined;
+    }
+    return undefined;
+  }
+
+  private signalKind(expression: ts.Expression) {
+    const literal = this.literal(expression);
+    if (literal || !ts.isPropertyAccessExpression(expression)) return literal;
+    const declaration = this.program.declaration(expression.expression);
+    const frozen = declaration && ts.isVariableDeclaration(declaration) && declaration.initializer;
+    if (
+      !frozen ||
+      !ts.isCallExpression(frozen) ||
+      !ts.isPropertyAccessExpression(frozen.expression) ||
+      frozen.expression.name.text !== 'freeze' ||
+      frozen.expression.expression.getText() !== 'Object' ||
+      this.program.declaration(frozen.expression.expression)
+    )
+      return undefined;
+    const arg = frozen.arguments[0];
+    const object = arg && ts.isAsExpression(arg) ? arg.expression : arg;
+    return object && ts.isObjectLiteralExpression(object)
+      ? this.literal(this.program.property(object, expression.name.text))
+      : undefined;
+  }
+
+  private headerRead(node: ts.CallExpression, receiver: SourceFrame['body'], header: string) {
+    const call = propertyCall(node, 'get');
+    const request = call && leaf(call.expression, ['headers']);
+    return (
+      !ts.isSourceFile(receiver) &&
+      request &&
+      this.program.declaration(request) === receiver.parameters[0] &&
+      this.literal(node.arguments[0]) === header
+    );
+  }
+
+  private operationChain(
+    node: ts.CallExpression,
+    names: readonly string[],
+  ): readonly ts.CallExpression[] {
+    const calls: ts.CallExpression[] = [];
+    let iter: ts.Expression = node;
+    for (const name of names.toReversed()) {
+      if (!ts.isCallExpression(iter)) return [];
+      const member = propertyCall(iter, name);
+      if (!member) {
+        if (
+          name !== 'uniqueIndex' ||
+          !this.program.imported(iter.expression, 'drizzle-orm/sqlite-core', 'uniqueIndex')
+        )
+          return [];
+      }
+      calls.unshift(iter);
+      if (member) iter = member.expression;
+    }
+    return calls;
   }
 
   private transactions(paths: readonly (readonly SourceCall[])[]): TransactionSite[] {
@@ -689,6 +1444,7 @@ export class OnboardingStorageEvidence {
   private createsLease(
     changes: ts.ObjectLiteralExpression,
     clock: ts.ParameterDeclaration,
+    allowConstantSum = false,
   ): boolean {
     const token = this.program.property(changes, 'leaseToken');
     const expiry = this.program.property(changes, 'leaseExpiresAt');
@@ -707,11 +1463,25 @@ export class OnboardingStorageEvidence {
       value.operatorToken.kind === ts.SyntaxKind.PlusToken
     ) {
       const offset = this.program.access({ expression: value.right }, 0, false).expression;
-      if (!ts.isNumericLiteral(offset) || Number(offset.text) <= 0) return false;
+      if (!this.positiveDuration(offset, allowConstantSum)) return false;
       hasPositiveOffset = true;
       value = value.left;
     }
     return hasPositiveOffset && value !== undefined && this.program.declaration(value) === clock;
+  }
+
+  private positiveDuration(value: ts.Expression, allowConstantSum: boolean, depth = 0): boolean {
+    if (depth > 8) return false;
+    const resolved = this.program.access({ expression: value }, 0, false).expression;
+    if (ts.isNumericLiteral(resolved))
+      return Number.isFinite(Number(resolved.text)) && Number(resolved.text) > 0;
+    return (
+      allowConstantSum &&
+      ts.isBinaryExpression(resolved) &&
+      resolved.operatorToken.kind === ts.SyntaxKind.PlusToken &&
+      this.positiveDuration(resolved.left, true, depth + 1) &&
+      this.positiveDuration(resolved.right, true, depth + 1)
+    );
   }
 
   private column(value: ts.Expression | undefined, table: ts.Declaration): string | undefined {

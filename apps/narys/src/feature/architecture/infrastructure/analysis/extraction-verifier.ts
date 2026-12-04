@@ -1,11 +1,15 @@
 import { extractionOutputPath } from '../../application/extraction-ports';
 import { z } from 'zod';
 import type {
+  AcceptedClaimReference,
   CheckExtractionCandidate,
   CrossProjectEvidence,
+  DeclinedClaim,
   ExtractionArtifacts,
   ExtractionPathCoverage,
   InvestigationDisposition,
+  RequiredClaimEvidence,
+  SingleSessionDecisions,
 } from '../../application/extraction-ports';
 import { AnalysisPhase, AnalysisScopeStatus } from '../../domain/repository-analysis';
 import type { ArtifactDigest, PinnedSourceWindow } from '../../application/repository-analysis';
@@ -16,6 +20,7 @@ import type {
   Observation,
   StartingMap,
 } from '../../domain/observations';
+import { ArchitectureDisplayKind } from '../../domain/observations';
 import {
   extractionDigest,
   canonicalExtractionJson,
@@ -40,6 +45,15 @@ function covers(span: CheckedSpan, locator: OnboardingLocator): boolean {
     span.endByte >= locator.endByte
   );
 }
+
+const checkedComponentKinds: Readonly<Record<string, ArchitectureDisplayKind>> = {
+  Browser: ArchitectureDisplayKind.ClientApp,
+  'Web server': ArchitectureDisplayKind.HttpServer,
+  Worker: ArchitectureDisplayKind.Worker,
+  SQLite: ArchitectureDisplayKind.Database,
+  GitHub: ArchitectureDisplayKind.ExternalSystem,
+  'Model providers': ArchitectureDisplayKind.ExternalSystem,
+};
 
 const source = z.object({
   repositoryId: z.string(),
@@ -206,6 +220,7 @@ export class ExtractionVerifier {
         readonly resolvedBindings?: readonly ResolvedBinding[];
         readonly continuationPaths?: readonly string[];
         readonly dispositions?: readonly InvestigationDisposition[];
+        readonly decisions?: SingleSessionDecisions;
       }
     | undefined
   > {
@@ -255,6 +270,11 @@ export class ExtractionVerifier {
       (item) =>
         nodes.has(item.sourceId) && nodes.has(item.targetId) && checkedLinks(item.evidenceLinks),
     );
+    const checkedCandidates = new Set(admittedCandidates.map(({ id }) => id));
+    const handoffDecisions = new Map<string, DeclinedClaim>();
+    const acceptedClaims = new Map<string, AcceptedClaimReference>();
+    const resolvedCandidateKeys = new Set<string>();
+    const resolvedBindings = new Map<string, ResolvedBinding>();
     if (
       result.coverage.some(
         (item) =>
@@ -338,6 +358,7 @@ export class ExtractionVerifier {
       const mount = (endpoint: OnboardingEndpoint, evidence: CheckedSpan) => {
         const group = `component-${extractionDigest(scopeId + ':' + endpoint.role).slice(0, 24)}`;
         const groupElementId = `group-${group}`;
+        const checkedKind = input.attempt.workContext && checkedComponentKinds[endpoint.role];
         const id = `element-${extractionDigest(JSON.stringify([scopeId, endpoint.role, endpoint.anchor.path, endpoint.anchor.startByte])).slice(0, 24)}`;
         const evidenceClaimId = `claim-${id}`;
         graphScopes.set(group, { id: group, label: endpoint.role, parentId: 'root' });
@@ -349,6 +370,7 @@ export class ExtractionVerifier {
             expandableScopeId: group,
             responsibility: endpoint.role,
             evidenceClaimId,
+            ...(checkedKind && { presentation: { kind: checkedKind } }),
           });
         elements.set(id, {
           id,
@@ -368,7 +390,11 @@ export class ExtractionVerifier {
         return { id, groupElementId };
       };
       let routingComplete: boolean | undefined;
-      for (const handoff of proof.onboardingHandoffs(request.scope.root, projectSource)) {
+      for (const handoff of proof.onboardingHandoffs(
+        request.scope.root,
+        projectSource,
+        Boolean(input.attempt.workContext),
+      )) {
         if (handoff.kind === 'browser-api' || handoff.kind === 'sign-in-provider') {
           routingComplete ??= await this.bundle.hasCompleteRoutingContext(
             input.attempt,
@@ -422,16 +448,62 @@ export class ExtractionVerifier {
             range,
             span: supportsRole(claim.evidenceLinks, range.role, range),
           }));
-          if (decisive.some(({ span }) => !span)) continue;
           const sourceRole = handoff.evidence.find(({ role }) => role === rule.from[2]);
           const targetRole = handoff.evidence.find(({ role }) => role === rule.to[2]);
-          if (
-            !sourceRole ||
-            !targetRole ||
-            !supportsRole(from.evidenceLinks, rule.from[2], sourceRole) ||
-            !supportsRole(to.evidenceLinks, rule.to[2], targetRole)
-          )
-            continue;
+          const sourceProof =
+            sourceRole && supportsRole(from.evidenceLinks, rule.from[2], sourceRole);
+          const targetProof = targetRole && supportsRole(to.evidenceLinks, rule.to[2], targetRole);
+          const candidateKey = input.attempt.workContext
+            ? extractionDigest(
+                canonicalExtractionJson([
+                  input.attempt.run.runId,
+                  scopeId,
+                  handoff.kind,
+                  handoff.source.anchor,
+                  handoff.target.anchor,
+                  handoff.evidence,
+                ]),
+              )
+            : undefined;
+          if (candidateKey && decisive.some(({ span }) => span)) {
+            const missingEvidence: RequiredClaimEvidence[] = [];
+            const report = (
+              owner: RequiredClaimEvidence['owner'],
+              locator: OnboardingLocator & { role: string },
+            ) => {
+              const text = projectSource.get(locator.path);
+              if (!text || !request.scope.allowedPaths.includes(locator.path)) return;
+              missingEvidence.push({
+                candidateKey,
+                ruleId: rule.predicate,
+                owner,
+                role: locator.role,
+                region: {
+                  path: locator.path,
+                  startByte: locator.startByte,
+                  endByte: locator.endByte,
+                  fileSha256: extractionDigest(Buffer.from(text)),
+                },
+              });
+            };
+            const anchored =
+              decisive.some(({ span }) => span && covers(span, handoff.source.anchor)) &&
+              decisive.some(({ span }) => span && covers(span, handoff.target.anchor));
+            if (anchored) {
+              for (const { span, range } of decisive) if (!span) report('relationship', range);
+              if (sourceRole && !sourceProof) report('source', sourceRole);
+              if (targetRole && !targetProof) report('target', targetRole);
+              if (missingEvidence.length)
+                handoffDecisions.set(claim.id, {
+                  localId: claim.id,
+                  ruleId: rule.predicate,
+                  reason: 'missing-evidence-role',
+                  missingEvidence,
+                });
+            }
+          }
+          if (decisive.some(({ span }) => !span)) continue;
+          if (!sourceProof || !targetProof) continue;
           const origin = decisive.find(
             ({ span }) => span && covers(span, handoff.source.anchor),
           )?.span;
@@ -472,13 +544,27 @@ export class ExtractionVerifier {
             ),
           });
           supported.add(claim.id);
+          if (candidateKey) {
+            resolvedCandidateKeys.add(candidateKey);
+            for (const { path } of handoff.evidence)
+              resolvedBindings.set(candidateKey + ':' + path, {
+                key: candidateKey,
+                path,
+                projectScopeId: scopeId,
+              });
+          }
+          acceptedClaims.set(id, {
+            id,
+            ruleId: rule.predicate,
+            sourceId: source.id,
+            targetId: target.id,
+          });
           represented.add(from.id);
           represented.add(to.id);
         }
       }
     }
 
-    const resolvedBindings = new Map<string, ResolvedBinding>();
     const projectScopeId = input.attempt.investigation?.projectScopeId;
     const bindingKey = (path: string, start: number, written: string) =>
       checkedBindingKey(
@@ -642,6 +728,7 @@ export class ExtractionVerifier {
         targetEvidence: { ...target, claimId: id, scopeId },
       });
       supported.add(edge.id);
+      acceptedClaims.set(id, { id, ruleId: edge.ruleId, sourceId: caller, targetId: callee });
       supported.add(referenceClaim.id);
       represented.add(from.id);
       represented.add(to.id);
@@ -758,8 +845,24 @@ export class ExtractionVerifier {
         if (!nodes.has(endpoint.id)) recordGap(endpoint.evidenceLinks, 'incomplete-source-proof');
       for (const issue of result.unresolved)
         recordGap(issue.evidenceLinks, issue.detail ?? issue.reason ?? 'incomplete-source-proof');
-      for (const claim of result.claims)
-        if (!supported.has(claim.id)) recordGap(claim.evidenceLinks, 'incomplete-source-proof');
+      for (const claim of result.claims) {
+        if (supported.has(claim.id)) continue;
+        const missing = handoffDecisions.get(claim.id)?.missingEvidence;
+        if (!missing?.length) {
+          recordGap(claim.evidenceLinks, 'incomplete-source-proof');
+          continue;
+        }
+        for (const { candidateKey, region } of missing) {
+          if (!paths.includes(region.path)) continue;
+          pathCoverage.push({
+            path: region.path,
+            phase: AnalysisPhase.Verification,
+            status: AnalysisScopeStatus.Unresolved,
+            reason: 'missing-evidence-role',
+            binding: candidateKey,
+          });
+        }
+      }
       const seeds =
         assignment?.seeds ??
         paths.map((path) => ({
@@ -771,7 +874,9 @@ export class ExtractionVerifier {
         const unfinished = rows.find(
           ({ status, reason }) =>
             (status === 'partial' || status === 'unexamined') &&
-            (reason === 'tool-budget' || reason === 'output-budget'),
+            (reason === 'tool-budget' ||
+              reason === 'output-budget' ||
+              (input.attempt.projectSessionKey && status === 'unexamined')),
         );
         const pending = rows.length === 0 || unfinished !== undefined;
         if (pending) continuationPaths.add(path);
@@ -857,6 +962,54 @@ export class ExtractionVerifier {
       ...(resolvedBindings.size && { resolvedBindings: [...resolvedBindings.values()] }),
       ...(continuationPaths.size > 0 && { continuationPaths: [...continuationPaths] }),
       ...(paths && { dispositions }),
+      ...(input.attempt.workContext && {
+        decisions: {
+          resolvedCandidateKeys: [...resolvedCandidateKeys],
+          accepted: [...acceptedClaims.values()],
+          declined: result.claims
+            .filter(({ id }) => !supported.has(id))
+            .map((claim): DeclinedClaim => {
+              const known = handoffDecisions.get(claim.id);
+              if (known) return known;
+              const rules = Object.values(onboardingClaimRules).filter(
+                ({ module, predicate }) =>
+                  claim.moduleId === module &&
+                  claim.ruleId === predicate &&
+                  claim.predicateIri === predicate,
+              );
+              const from = nodes.get(claim.sourceId);
+              const to = nodes.get(claim.targetId);
+              const backendRule =
+                claim.moduleId === 'backend' &&
+                [bindingHasCallable, bindingHasReference, callTargetReference].some(
+                  (rule) => rule === claim.ruleId,
+                );
+              const conflict = result.unresolved.some(
+                ({ reason, sourceId, predicateIri }) =>
+                  reason === 'conflicting-evidence' &&
+                  sourceId === claim.sourceId &&
+                  predicateIri === claim.predicateIri,
+              );
+              const reason = !checkedCandidates.has(claim.id)
+                ? 'invalid-source-span'
+                : conflict
+                  ? 'conflicting-evidence'
+                  : rules.length === 0 && !backendRule
+                    ? 'rule-unavailable'
+                    : rules.length > 0 &&
+                        !rules.some(
+                          (rule) =>
+                            rule.from[0] === from?.moduleId &&
+                            rule.from[1] === from.ruleId &&
+                            rule.to[0] === to?.moduleId &&
+                            rule.to[1] === to.ruleId,
+                        )
+                      ? 'incompatible-endpoints'
+                      : 'binding-unproved';
+              return { localId: claim.id, ruleId: claim.ruleId, reason };
+            }),
+        },
+      }),
     };
   }
 

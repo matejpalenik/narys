@@ -109,11 +109,12 @@ export class OntologyEvidenceChecker {
   onboardingHandoffs(
     root: string,
     source: ReadonlyMap<string, string>,
+    backgroundEvents = false,
   ): readonly OnboardingHandoff[] {
     if (!this.hasHttpEntry(root, source)) return [];
     return new OnboardingEvidenceRules(
       new OnboardingProgram(this.checker, this.program.getSourceFiles(), virtualRoot),
-    ).handoffs(root, source);
+    ).handoffs(root, source, backgroundEvents);
   }
 
   /** Proves the cited declaration and the exact invocation's binding to that declaration. */

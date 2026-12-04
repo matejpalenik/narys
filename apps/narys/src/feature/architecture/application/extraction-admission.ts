@@ -11,6 +11,7 @@ import type {
   ExtractionScope,
   InvestigationFollowUp,
   ResolvedBinding,
+  SingleSessionDecisions,
   TaskAttempt,
 } from './extraction-ports';
 import type { ArtifactDigest, IndexedRevision } from './repository-analysis';
@@ -19,6 +20,7 @@ import { AnalysisPhase, AnalysisScopeStatus } from '../domain/repository-analysi
 
 /** The trusted bundle can validate published transport schemas without attaching provider types. */
 export interface ExtractionAdmissionInputs {
+  readonly singleSessionProofProfile?: ArtifactDigest | undefined;
   readonly batchedInvestigations?: true;
   readonly discover?: ExtractionProtocol['discover'];
   plan(
@@ -81,6 +83,10 @@ export function checkedObservationPreview(item: Observation): Observation {
 export class ExtractionAdmission implements ExtractionProtocol {
   readonly requiresInvestigationPlan = true;
 
+  get singleSessionProofProfile(): ArtifactDigest | undefined {
+    return this.deps.inputs.singleSessionProofProfile;
+  }
+
   get requiresSealedPreparation(): true | undefined {
     return this.deps.inputs.expirePreparation ? true : undefined;
   }
@@ -116,6 +122,7 @@ export class ExtractionAdmission implements ExtractionProtocol {
             readonly resolvedBindings?: readonly ResolvedBinding[];
             readonly continuationPaths?: readonly string[];
             readonly dispositions?: NonNullable<ExtractionScope['dispositions']>;
+            readonly decisions?: SingleSessionDecisions;
           }
         | undefined
       >;
@@ -207,6 +214,21 @@ export class ExtractionAdmission implements ExtractionProtocol {
         ),
       ),
     );
+    const decisionArtifact =
+      result.decisions &&
+      (await this.deps.artifacts.write(
+        new TextEncoder().encode(
+          JSON.stringify({
+            runId: input.attempt.run.runId,
+            projectScopeId: input.attempt.investigation?.projectScopeId,
+            revision: input.attempt.run.source.commit,
+            taskId: input.attempt.taskId,
+            turn: input.turn,
+            proofProfile: input.attempt.proofProfile,
+            ...result.decisions,
+          }),
+        ),
+      ));
     return {
       kind: 'admitted',
       records,
@@ -223,6 +245,12 @@ export class ExtractionAdmission implements ExtractionProtocol {
       ...(result.resolvedBindings && { resolvedBindings: result.resolvedBindings }),
       ...(result.continuationPaths && { continuationPaths: result.continuationPaths }),
       ...(result.dispositions && { dispositions: result.dispositions }),
+      ...(decisionArtifact && {
+        decisionArtifact,
+        missingEvidence:
+          result.decisions?.declined.flatMap(({ missingEvidence }) => missingEvidence ?? []) ?? [],
+        resolvedCandidateKeys: result.decisions?.resolvedCandidateKeys ?? [],
+      }),
     };
   }
 

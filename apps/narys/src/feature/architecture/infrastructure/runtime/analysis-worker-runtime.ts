@@ -28,7 +28,11 @@ import { SqliteMergePublicationWriter } from '../writers/merge-publication-write
 import type { TanStackAiRoute } from '../inference/tanstack-ai-adapter';
 import { TanStackAiAdapter } from '../inference/tanstack-ai-adapter';
 import { AstSourceChecker } from '../analysis/ast-checker';
-import { GitHubAppInstallationToken } from '../github/github-app-token';
+import {
+  GitHubAppInstallationToken,
+  GitHubRepositoryAccessDenied,
+} from '../github/github-app-token';
+import { ManagedAttemptFailed } from '../../application/extraction-ports';
 import { GitHubRepositoryReader } from '../github/github-api';
 import { SqliteAnalysisReadAdapter } from '../adapters/sqlite/analysis-read-adapter-sqlite';
 import { SqliteDatabase } from '../adapters/sqlite/database-sqlite';
@@ -79,7 +83,9 @@ export async function runWorkspaceWorkerOnce(
           run.source.sourceCodeRepository.id !== repositoryId ||
           run.source.branch !== target.branch
         )
-          throw new Error('Assigned repository does not match the saved workspace target.');
+          throw new GitHubRepositoryAccessDenied(
+            'Assigned repository does not match the saved workspace target.',
+          );
       };
       const source = new PinnedGitSource((run, requestSignal) => {
         authorizeRun(run);
@@ -124,8 +130,14 @@ export async function runWorkspaceWorkerOnce(
             bundle: bundle.stage.bind(bundle),
             write: artifactStore.write.bind(artifactStore),
             authorizeSource: async (attempt, signal) => {
-              authorizeRun(attempt.run);
-              await installationToken.refresh(signal);
+              try {
+                authorizeRun(attempt.run);
+                await installationToken.refresh(signal);
+              } catch (error) {
+                if (attempt.projectSessionKey && error instanceof GitHubRepositoryAccessDenied)
+                  throw new ManagedAttemptFailed('source-access-denied', false);
+                throw error;
+              }
             },
           },
         );

@@ -67,6 +67,8 @@ interface InspectionData extends Record<string, unknown> {
   readonly active: boolean;
   readonly change?: MergeComparisonView['changes'][number]['kind'] | undefined;
   readonly label?: string;
+  readonly dimmed?: boolean;
+  readonly routeOffset?: number;
 }
 
 /** Represents a source-level node in React Flow. */
@@ -120,8 +122,11 @@ function SourceNodeFace({ data }: NodeProps<SourceNode>) {
 }
 
 export function ObservedEdge(props: EdgeProps<SourceEdge>) {
-  const [path, labelX, labelY] = getSmoothStepPath(props);
   const { data } = props;
+  const [path, labelX, labelY] = getSmoothStepPath({
+    ...props,
+    ...(data?.routeOffset !== undefined && { offset: 20 + data.routeOffset }),
+  });
   return (
     <>
       <BaseEdge
@@ -138,11 +143,17 @@ export function ObservedEdge(props: EdgeProps<SourceEdge>) {
             type="button"
             className="narys-edge-label nodrag nopan"
             data-map-control={data.inspection.id}
+            data-dimmed={data.dimmed}
             aria-label={data.inspection.label}
             aria-description={data.change}
             aria-pressed={data.active}
             style={{
-              transform: 'translate(-50%, -50%) translate(' + labelX + 'px, ' + labelY + 'px)',
+              transform:
+                'translate(-50%, -50%) translate(' +
+                labelX +
+                'px, ' +
+                (labelY + (data.routeOffset ?? 0)) +
+                'px)',
             }}
             onClick={(event) => data.onInspect(data.inspection, event.currentTarget)}
           >

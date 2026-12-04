@@ -20,6 +20,7 @@ import { GitTreePath } from '../../src/feature/architecture/domain/git-tree-path
 import {
   AnalysisPhase,
   AnalysisScopeStatus,
+  OnboardingMode,
   type TrackedRepositoryEntry,
 } from '../../src/feature/architecture/domain/repository-analysis';
 import { ExtractionBundle } from '../../src/feature/architecture/infrastructure/analysis/extraction-bundle';
@@ -35,6 +36,7 @@ import {
   architectureWorkspace,
   repositoryAnalysisRun,
   repositoryExtraction,
+  repositoryExtractionInvestigation,
   repositoryInventoryEntry,
   repositoryMapClaim,
   repositoryMapPage,
@@ -48,12 +50,21 @@ const node = process.env.NARYS_TEST_SCIP_NODE;
 const toolDirectory = process.env.NARYS_TEST_SCIP_TOOL_DIRECTORY;
 const historicalCommit = '47b43af34620cc2165036e130fea7a762e7ba190';
 const appCommit = 'd97c1c0e46634dc8ca5f211747c62a37edd71da2';
+const singleSessionCommit = '0c4ec008b730e607aa58bcb43212d422bc569111';
 const kinds = Object.keys(onboardingClaimRules) as [
   keyof typeof onboardingClaimRules,
   ...(keyof typeof onboardingClaimRules)[],
 ];
 const repositoryId = 'matejpalenik/narys';
 const storybook = 'docs/design/prototypes/canvas-storybook/';
+const eventKinds = [
+  'webhook-event',
+  'webhook-receipt',
+  'receipt-trigger',
+  'trigger-eligibility',
+  'merge-scan-attempt',
+] as const;
+const batchedKinds = kinds.filter((kind) => !eventKinds.some((event) => event === kind));
 
 const stageHints = z.object({
   seeds: z
@@ -85,7 +96,9 @@ const stageHints = z.object({
     .optional(),
 });
 
-it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, appCommit])(
+it
+  .runIf(Boolean(checkout && node && toolDirectory))
+  .each([historicalCommit, appCommit, singleSessionCommit])(
   'publishes the pinned Narys workflows at %s from scoped recorder artifacts and staged SQLite pages',
   async (commit) => {
     const directory = await mkdtemp(join(tmpdir(), 'narys-pinned-handoffs-'));
@@ -102,9 +115,11 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
       name: 'narys',
       url: 'https://github.com/' + repositoryId,
     };
+    const single = commit === singleSessionCommit;
     const run: AnalysisRunReference = {
       runId: 'original-pinned-run',
       workspaceId: 'recorder-workspace',
+      ...(single && { onboardingMode: OnboardingMode.SingleSession }),
       source: { branch: 'verified-onboarding', commit, sourceCodeRepository: descriptor },
     };
     const signal = new AbortController().signal;
@@ -176,6 +191,7 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
           status: AnalysisScopeStatus.Queued,
           phase: AnalysisPhase.Inventory,
           nextAttemptAt: now,
+          ...(single && { onboardingMode: OnboardingMode.SingleSession }),
         })
         .run();
       const worker = new RepositoryAnalysis({
@@ -226,19 +242,100 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
         { artifacts, source },
       );
       const verifier = new ExtractionVerifier(bundle, artifacts);
+      let swappedClaimsChecked = false;
       const protocol = new ExtractionAdmission({
         inputs: bundle,
         artifacts,
         verifySelection: verifier.verifySelection.bind(verifier),
-        verifyFragment: verifier.verifyFragment.bind(verifier),
+        verifyFragment: async (candidate, signal) => {
+          const checked = await verifier.verifyFragment(candidate, signal);
+          if (!single || swappedClaimsChecked || candidate.attempt.investigation?.ordinal !== 0)
+            return checked;
+          const reference = z.object({ evidenceId: z.string(), role: z.string() });
+          const shape = z.looseObject({
+            nodes: z.array(z.looseObject({ id: z.string(), evidenceLinks: z.array(reference) })),
+            claims: z.array(
+              z.looseObject({
+                id: z.string(),
+                sourceId: z.string(),
+                targetId: z.string(),
+                evidenceLinks: z.array(reference),
+              }),
+            ),
+          });
+          const output = shape.parse(
+            JSON.parse(Buffer.from(await artifacts.read(candidate.artifact)).toString()),
+          );
+          const initial = output.claims.find(({ evidenceLinks }) =>
+            evidenceLinks.some(({ role }) => role === 'claim-update'),
+          );
+          const scan = output.claims.find(({ evidenceLinks }) =>
+            evidenceLinks.some(({ role }) => role === 'scan-lease-claim'),
+          );
+          if (!initial || !scan) throw new Error('Expected both work attempt candidates.');
+          expect(checked?.map.relationships.map(({ kind }) => kind)).toEqual(
+            expect.arrayContaining(['Claimed by', 'Claims scan']),
+          );
+          const swap = (claim: typeof initial, evidence: typeof scan) => ({
+            ...claim,
+            evidenceLinks: evidence.evidenceLinks,
+          });
+          const affected = new Set([
+            initial.sourceId,
+            initial.targetId,
+            scan.sourceId,
+            scan.targetId,
+          ]);
+          const wrong = await write({
+            ...output,
+            claims: [
+              swap(initial, scan),
+              swap(scan, initial),
+              ...output.claims.filter(
+                ({ id, evidenceLinks }) =>
+                  id !== initial.id &&
+                  id !== scan.id &&
+                  !evidenceLinks.some(
+                    ({ role }) => role === 'claim-update' || role === 'scan-lease-claim',
+                  ),
+              ),
+            ],
+            nodes: output.nodes.map((node) =>
+              affected.has(node.id)
+                ? {
+                    ...node,
+                    evidenceLinks: [
+                      node.id === initial.sourceId || node.id === initial.targetId
+                        ? scan.evidenceLinks[0]
+                        : initial.evidenceLinks[0],
+                    ].filter(Boolean),
+                  }
+                : node,
+            ),
+          });
+          const rejected = await verifier.verifyFragment({ ...candidate, artifact: wrong }, signal);
+          expect(rejected).toBeDefined();
+          expect(rejected?.map.relationships.map(({ kind }) => kind)).not.toContain('Claimed by');
+          expect(rejected?.map.relationships.map(({ kind }) => kind)).not.toContain('Claims scan');
+          expect(rejected?.map.relationships.map(({ kind }) => kind)).toContain('Can reach');
+          swappedClaimsChecked = true;
+          return checked;
+        },
       });
       const outcomes = new Map<string, Awaited<ReturnType<typeof write>>>();
       const submittedKinds = new Set<string>();
+      const workStages = new Map<string, string>();
+      const recoveredByCorrection = new Set([
+        'pinned-inventory',
+        'sealed-publication',
+        'managed-provider',
+      ]);
       const laterPages = new Set<number>();
       const seedAnchors = new Map<string, { path: string; startByte: number; endByte: number }>();
       const expectedSeedFiles = new Map<string, Buffer>();
       const remote: ManagedExtractionPort = {
-        reserve: (attempt) => Promise.resolve('fixture-session-' + attempt.taskId),
+        reserve: (attempt) =>
+          Promise.resolve('fixture-session-' + (attempt.projectSessionKey ?? attempt.taskId)),
         start: async ({ attempt, sessionId, signal }) => {
           const request = await bundle.request(attempt);
           const staged = await bundle.stage(attempt, signal);
@@ -246,7 +343,8 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
             path.startsWith('/workspace/inputs/source/'),
           );
           expect(stagedPaths.every((path) => !path.includes(storybook))).toBe(true);
-          expect(stagedPaths.length).toBeLessThanOrEqual(72);
+          if (single) expect(stagedPaths.length).toBeGreaterThan(72);
+          else expect(stagedPaths.length).toBeLessThanOrEqual(72);
           const envelope = {
             schemaVersion: 1,
             runId: request.runId,
@@ -257,7 +355,7 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
             requestDigest: request.requestDigest,
           };
           const scopeId = request.scope.id;
-          const indexBytes = staged.get('/workspace/inputs/project-imports.json');
+          const indexBytes = staged.get('/workspace/' + request.indexes[0]?.path);
           if (!indexBytes) throw new Error('Expected the checked scoped compiler locators.');
           const scoped = stageHints.parse(JSON.parse(Buffer.from(indexBytes).toString()));
           const hints = scoped.onboardingCandidates ?? [];
@@ -278,6 +376,29 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
             else seedAnchors.set(id, location);
           }
           const turnId = 'fixture-turn-' + attempt.taskId;
+          if (single && request.workContext) {
+            const bytes = staged.get('/workspace/' + request.workContext.path);
+            if (!bytes) throw new Error('Expected the content-addressed work context.');
+            const context = z
+              .object({
+                stage: z.string(),
+                missingEvidence: z.array(z.object({ owner: z.string(), role: z.string() })),
+                acceptedClaimPages: z.array(z.string()),
+              })
+              .parse(JSON.parse(Buffer.from(bytes).toString()));
+            workStages.set(turnId, context.stage);
+            if (context.stage === 'repair-proof') {
+              expect(context.acceptedClaimPages.length).toBeGreaterThan(0);
+              expect(context.missingEvidence).toEqual(
+                expect.arrayContaining(
+                  ['inventory-invocation', 'admitted-output', 'managed-invocation'].map((role) => ({
+                    owner: 'source',
+                    role,
+                  })),
+                ),
+              );
+            }
+          }
           if (!outcomes.has(turnId)) {
             const evidence = hints.flatMap(({ evidence }, offset) =>
               evidence.map((item, index) => ({
@@ -306,7 +427,16 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
                     label: id,
                     attributes: {},
                     identity: { scheme: 'source-occurrence-v1', key: { id } },
-                    evidenceLinks: refs.filter((ref) => ref.role === role),
+                    evidenceLinks: refs
+                      .filter((ref) => ref.role === role)
+                      .map((reference) =>
+                        single &&
+                        (attempt.investigation?.ordinal ?? 0) < 2 &&
+                        id === sourceId &&
+                        recoveredByCorrection.has(hint.kind)
+                          ? { ...reference, role: 'source-anchor' }
+                          : reference,
+                      ),
                   });
                 }
                 claims.push({
@@ -413,14 +543,19 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
         'worker-github',
       ] as const;
       expect([...submittedKinds].sort()).toEqual(
-        expect.arrayContaining(commit === historicalCommit ? [...historicalKinds] : kinds),
-      );
-      expect(laterPages.size).toBeGreaterThan(0);
-      expect(
-        [...Map.groupBy(seedAnchors.values(), ({ path }) => path).values()].some(
-          (anchors) => new Set(anchors.map(({ startByte }) => startByte)).size > 1,
+        expect.arrayContaining(
+          commit === historicalCommit ? [...historicalKinds] : single ? kinds : batchedKinds,
         ),
-      ).toBe(true);
+      );
+      if (single) expect(laterPages.size).toBe(0);
+      else {
+        expect(laterPages.size).toBeGreaterThan(0);
+        expect(
+          [...Map.groupBy(seedAnchors.values(), ({ path }) => path).values()].some(
+            (anchors) => new Set(anchors.map(({ startByte }) => startByte)).size > 1,
+          ),
+        ).toBe(true);
+      }
       const progress = database.db
         .select()
         .from(repositoryMappingProject)
@@ -435,6 +570,37 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
         }));
       expect(resumed, JSON.stringify(progress)).toBe(true);
       expect(database.db.select().from(repositoryMapPublication).all()).toMatchObject([{ commit }]);
+      if (single) {
+        expect(swappedClaimsChecked).toBe(true);
+        expect([...workStages.values()].filter((stage) => stage === 'repair-proof')).toHaveLength(
+          1,
+        );
+        const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
+        const firstDecision = receipts.find(({ ordinal }) => ordinal === 0)?.outcome
+          .decisionArtifact;
+        if (!firstDecision)
+          throw new Error('Expected local diagnostics from the incomplete first turn.');
+        const diagnostics = z
+          .object({
+            declined: z.array(
+              z.object({
+                reason: z.string(),
+                missingEvidence: z
+                  .array(z.object({ owner: z.string(), role: z.string() }))
+                  .optional(),
+              }),
+            ),
+          })
+          .parse(JSON.parse(Buffer.from(await artifacts.read(firstDecision)).toString()));
+        const roles = diagnostics.declined
+          .filter(({ reason }) => reason === 'missing-evidence-role')
+          .flatMap(({ missingEvidence }) => missingEvidence ?? [])
+          .filter(({ owner }) => owner === 'source')
+          .map(({ role }) => role);
+        for (const role of ['inventory-invocation', 'admitted-output', 'managed-invocation'])
+          expect(roles).toContain(role);
+        expect(receipts.at(-1)?.outcome.reason).toBe('no-analysis-progress');
+      }
       const pages = database.db.select().from(repositoryMapPage).all();
       const root = pages.find((item) => item.scopeId === 'root')?.payload;
       expect(root?.elements.map(({ name }) => name).sort()).toEqual(
@@ -444,12 +610,12 @@ it.runIf(Boolean(checkout && node && toolDirectory)).each([historicalCommit, app
           'SQLite',
           'Web server',
           'Worker',
-          ...(commit === appCommit ? ['Model providers'] : []),
+          ...(commit !== historicalCommit ? ['Model providers'] : []),
         ]),
       );
       expect(root?.relationships.map(({ kind }) => kind)).toEqual(
         expect.arrayContaining(
-          (commit === historicalCommit ? historicalKinds : kinds).map(
+          (commit === historicalCommit ? historicalKinds : single ? kinds : batchedKinds).map(
             (kind) => onboardingClaimRules[kind].view,
           ),
         ),

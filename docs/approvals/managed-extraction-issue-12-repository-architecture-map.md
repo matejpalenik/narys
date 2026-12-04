@@ -69,3 +69,23 @@ Reserve the single authorized supervised attempt before editing source. The unus
 On December 4, 2026, the product owner authorized one supervised local repair of #12 from `652ce9ef711f6e64aa93ae8518e9ad903d58d185`. The repair applies baseline `0ce4779a7d9c`, design `f47e2cea0385`, and ticket `cd3450be4d5d`. Complete the project and source-region ledger and bounded graph composition, correct the independent coverage and recovery findings, and rerun PROP-001 through PROP-003.
 
 The attempt is reserved before source edits. The unused allocation is zero. Use isolated SQLite, preserve unfinished incompatible work and published graphs, and commit the candidate locally for independent review. Hosted runs and GitHub writes are deferred.
+
+## Single-session experiment approval
+
+On December 4, 2026, the product owner replied “approved” to the request to approve `121aaea3180d` for one local #12 implementation attempt. The [approved experiment snapshot](managed-extraction-issue-12-single-session-121aaea3180d.snapshot) has SHA-256 `121aaea3180da786a28d319cd589d859f832d192fddaa8fe8d3579347741b315`. It applies to PR #16 from `56c24d1fa0f256e3e12cb16d2977544f2a4b5584` under baseline `0ce4779a7d9c`, design `f47e2cea0385`, and ticket `cd3450be4d5d`.
+
+Reserve the single supervised local attempt before source edits. The unused allocation is zero. The local baseline and adopted standards digests match. The standard database contains one unfinished run with a durable batched plan. Preserve it and run checks against isolated SQLite. The operator owns hosted testing.
+
+## Single-session mapping and canvas repair design approval
+
+On December 4, 2026, the product owner replied “OK, I approve `33c448628fe9`” and requested a local planning-only amendment to issue #12 for draft PR #16. The [approved repair design snapshot](managed-extraction-issue-12-design-33c448628fe9.snapshot) preserves the reviewed bytes. Its SHA-256 is `33c448628fe9c14d8996059770c30b847bd9ceee42a2563c1a59d6b7a9035e30`.
+
+The approval binds `feat/managed-extraction-first-map` at `56c24d1fa0f256e3e12cb16d2977544f2a4b5584` plus the uncommitted single-session implementation, baseline `0ce4779a7d9c`, experiment `121aaea3180d`, prior design `f47e2cea0385`, ticket `cd3450be4d5d`, and CONF-026 amendment `fc4a25a30617`. The app and test source manifest at design review is `b051cf437b78b6b96a564a0adaabb0705a42c9489b7f064cfe613582a7599c05`.
+
+The [local #12 ticket amendment](../epics/managed-extraction-tickets/issue-12-single-session-repair-amendment-draft.md) is pending exact body approval. The previous supervised allocation is exhausted. Implementation requires a new supervised authorization. Tracker publication, hosted verification, and integration have their own authorization. The owner-run GitHub App revocation gate remains open.
+
+## Single-session repair ticket approval and supervised attempt
+
+On December 4, 2026, the product owner approved ticket `14f13f3141cf` and authorized one supervised local repair of #12 for draft PR #16. The exact [ticket snapshot](managed-extraction-issue-12-ticket-14f13f3141cf.snapshot) has SHA-256 `14f13f3141cf18017eb17ad400509ad5bec98031bcbba1fba50fd3604e181398`. It binds decision `33c448628fe9` and the working tree and baseline recorded above.
+
+Reserve the one authorized attempt before source edits. The unused allocation is zero. Use isolated SQLite. The approved app and test source manifest and adopted standards digest match, and the approved #11 integration is an ancestor. The default local database holds the completed diagnostic run. Preserve its receipts and use read-only replay. Local implementation, verification, and a local commit are authorized. Hosted runs, revocation, GitHub writes and integration remain deferred.

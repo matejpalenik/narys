@@ -1,8 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ObservationView, RepositoryAnalysisView, WorkspaceMapView } from '../view-contract';
+import type {
+  ComponentSearchPage,
+  ObservationView,
+  ReadComponentSearch,
+  RepositoryAnalysisView,
+  WorkspaceMapView,
+} from '../view-contract';
 import { Button } from '../../../ui/primitives/button';
+import { Input } from '../../../ui/primitives/input';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { ArchitectureCanvas } from './canvas';
 import type { CanvasInspection } from './canvas-inspection';
 import { ArchitectureInspector } from './inspector';
@@ -55,6 +63,7 @@ function ExpandableFirstMap({
   publicationId,
   revision,
   readComponents,
+  readComponentSearch,
   readObservation,
   onboarding,
 }: {
@@ -62,6 +71,7 @@ function ExpandableFirstMap({
   readonly publicationId: string;
   readonly revision: string;
   readonly readComponents: ReadComponentPage;
+  readonly readComponentSearch?: ReadComponentSearch | undefined;
   readonly readObservation: FirstMapProps['readObservation'];
   readonly onboarding: Omit<RepositoryOnboardingProps, 'components' | 'map'>;
 }) {
@@ -69,6 +79,14 @@ function ExpandableFirstMap({
   const [pages, setPages] = useState<ReadonlyMap<string, WorkspaceMapView>>(() => new Map());
   const [more, setMore] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [selection, setSelection] = useState<CanvasInspection>();
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [locate, setLocate] = useState<{ readonly elementId: string } | null>(null);
+  const [overview, setOverview] = useState(0);
+  const [search, setSearch] = useState('');
+  const [results, setResults] = useState<{ search: string; page: ComponentSearchPage }>();
+  const [searchError, setSearchError] = useState<string>();
+  const [searchCursor, setSearchCursor] = useState<string>();
+  const locating = useRef<AbortController>(null);
   const [evidence, setEvidence] = useState<{
     claimId: string;
     value: ObservationView | undefined;
@@ -106,45 +124,122 @@ function ExpandableFirstMap({
     );
     return () => request.abort();
   }, [selection, publicationId, revision, readObservation]);
+  const searchTerm = search.trim();
+  useEffect(() => {
+    if (!searchTerm || !readComponentSearch) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => {
+      void readComponentSearch(
+        publicationId,
+        revision,
+        searchTerm,
+        controller.signal,
+        searchCursor,
+      ).then(
+        (page) => {
+          if (!controller.signal.aborted) {
+            setSearchError(undefined);
+            setResults({ search: searchTerm, page });
+          }
+        },
+        () => {
+          if (!controller.signal.aborted) setSearchError(searchTerm);
+        },
+      );
+    }, 140);
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [publicationId, revision, readComponentSearch, searchTerm, searchCursor]);
+  useEffect(() => () => locating.current?.abort(), []);
 
   const visibleScopes = [root, ...expanded];
   const groupElements = groupRepositoryElements(
     [...pages.values()].flatMap((page) => page.elements ?? []),
   );
+  const locateElement = (elementId: string) => {
+    setFocusedId(elementId);
+    setLocate({ elementId });
+  };
+  const returnToOverview = () => {
+    locating.current?.abort();
+    setExpanded(new Set());
+    setSearch('');
+    setFocusedId(null);
+    setLocate(null);
+    setOverview((count) => count + 1);
+  };
+  const openSearchHit = async (hit: ComponentSearchPage['items'][number]) => {
+    locating.current?.abort();
+    const controller = new AbortController();
+    locating.current = controller;
+    try {
+      const loaded = await Promise.all(
+        hit.path.map(
+          async ({ scopeId, cursor }) =>
+            [
+              `${scopeId}/${cursor ?? ''}`,
+              await readComponents(publicationId, revision, scopeId, controller.signal, cursor),
+            ] as const,
+        ),
+      );
+      if (controller.signal.aborted) return;
+      if (!loaded.at(-1)?.[1].elements?.some(({ id }) => id === hit.elementId))
+        throw new Error('The checked component location is unavailable.');
+      setPages((previous) => new Map([...previous, ...loaded]));
+      setExpanded(
+        (previous) =>
+          new Set([
+            ...previous,
+            ...hit.path.map(({ scopeId }) => scopeId).filter((scopeId) => scopeId !== root),
+          ]),
+      );
+      locateElement(hit.elementId);
+      setSearch('');
+      setSearchCursor(undefined);
+    } catch {
+      if (!controller.signal.aborted) setSearchError(searchTerm);
+    }
+  };
   const directory = (scope: string) => (
     <ul className="repository-component-directory">
       {(groupElements.get(scope) ?? []).map((element) => (
         <li key={element.id}>
-          {element.expandableScopeId ? (
+          <div className="repository-component-directory-row">
+            {element.expandableScopeId ? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                type="button"
+                aria-label={`Toggle ${element.name} in Code map`}
+                aria-expanded={expanded.has(element.expandableScopeId)}
+                onClick={() => {
+                  if (element.expandableScopeId) toggle(element.expandableScopeId);
+                }}
+              >
+                {expanded.has(element.expandableScopeId) ? (
+                  <ChevronDown aria-hidden="true" />
+                ) : (
+                  <ChevronRight aria-hidden="true" />
+                )}
+              </Button>
+            ) : (
+              <span aria-hidden="true" className="repository-component-directory-leaf">
+                ·
+              </span>
+            )}
             <Button
               variant="ghost"
               type="button"
-              aria-expanded={expanded.has(element.expandableScopeId)}
-              onClick={() => {
-                if (element.expandableScopeId) toggle(element.expandableScopeId);
-              }}
+              className="repository-component-directory-locate"
+              aria-label={`Locate ${element.name} on canvas`}
+              aria-pressed={focusedId === element.id}
+              onClick={() => locateElement(element.id)}
             >
               {element.name}
             </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              type="button"
-              onClick={(event) =>
-                inspect(
-                  {
-                    id: element.id,
-                    scopeId: scope,
-                    claimId: element.evidenceClaimId,
-                    label: element.name,
-                  },
-                  event.currentTarget,
-                )
-              }
-            >
-              {element.name}
-            </Button>
-          )}
+          </div>
           {element.expandableScopeId &&
             expanded.has(element.expandableScopeId) &&
             directory(element.expandableScopeId)}
@@ -155,7 +250,76 @@ function ExpandableFirstMap({
   return (
     <RepositoryOnboarding
       {...onboarding}
-      components={directory(root)}
+      components={
+        <div className="repository-component-nav">
+          <Button type="button" variant="link" onClick={returnToOverview}>
+            Return to overview
+          </Button>
+          <Input
+            type="search"
+            aria-label="Find a component"
+            placeholder="Find a component"
+            maxLength={120}
+            value={search}
+            onChange={(event) => {
+              locating.current?.abort();
+              setSearchCursor(undefined);
+              setSearch(event.currentTarget.value);
+            }}
+          />
+          {searchTerm && readComponentSearch ? (
+            <div className="repository-component-search">
+              {searchError === searchTerm ? (
+                <p role="status">Component search is unavailable.</p>
+              ) : results?.search !== searchTerm ? (
+                <p role="status">Searching components…</p>
+              ) : results.page.items.length === 0 ? (
+                <p role="status">No components found.</p>
+              ) : (
+                <>
+                  <ul className="repository-component-directory">
+                    {results.page.items.map((hit) => (
+                      <li key={hit.elementId}>
+                        <Button
+                          variant="ghost"
+                          type="button"
+                          onClick={() => void openSearchHit(hit)}
+                        >
+                          {hit.label}
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                  {results.page.nextCursor && (
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      onClick={() => setSearchCursor(results.page.nextCursor)}
+                    >
+                      More results
+                    </Button>
+                  )}
+                </>
+              )}
+            </div>
+          ) : searchTerm ? (
+            <ul className="repository-component-directory">
+              {visibleScopes
+                .flatMap((id) => groupElements.get(id) ?? [])
+                .filter(({ name }) => name.toLowerCase().includes(searchTerm.toLowerCase()))
+                .map(({ id, name }) => (
+                  <li key={id}>
+                    <Button variant="ghost" type="button" onClick={() => locateElement(id)}>
+                      {name}
+                    </Button>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            directory(root)
+          )}
+        </div>
+      }
       map={
         <div className="repository-first-map-stage">
           {visibleScopes.map((scopeId) => {
@@ -201,6 +365,10 @@ function ExpandableFirstMap({
             pages={[...pages.values()]}
             expandedIds={expanded}
             selectedId={selection?.id ?? null}
+            focusedId={focusedId}
+            locate={locate}
+            overview={overview}
+            onFocus={setFocusedId}
             onToggle={toggle}
             onInspect={inspect}
           />
@@ -225,6 +393,7 @@ function ExpandableFirstMap({
 type FirstMapProps = Omit<RepositoryOnboardingProps, 'components' | 'map'> & {
   readonly summary: WorkspaceMapView | undefined;
   readonly readComponents: ReadComponentPage;
+  readonly readComponentSearch?: ReadComponentSearch | undefined;
   readonly readObservation: (
     publicationId: string,
     commit: string,
@@ -237,14 +406,14 @@ type FirstMapProps = Omit<RepositoryOnboardingProps, 'components' | 'map'> & {
 export function RepositoryFirstMap({ summary, ...props }: FirstMapProps) {
   const publicationId = props.analysis?.firstMap?.publicationId;
   if (summary?.projectionRoot && publicationId && props.analysis) {
-    const { readComponents, readObservation, ...onboarding } = props;
+    const { readComponents, readComponentSearch, readObservation, ...onboarding } = props;
     return (
       <ExpandableFirstMap
         key={publicationId}
         root={summary.projectionRoot}
         publicationId={publicationId}
         revision={props.analysis.commit}
-        {...{ readComponents, readObservation, onboarding }}
+        {...{ readComponents, readComponentSearch, readObservation, onboarding }}
       />
     );
   }

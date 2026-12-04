@@ -27,7 +27,12 @@ export interface OnboardingHandoff {
     | 'protected-workspace-read'
     | 'workspace-configure-guard'
     | 'managed-provider'
-    | 'sealed-publication';
+    | 'sealed-publication'
+    | 'webhook-event'
+    | 'webhook-receipt'
+    | 'receipt-trigger'
+    | 'trigger-eligibility'
+    | 'merge-scan-attempt';
   readonly source: OnboardingEndpoint;
   readonly target: OnboardingEndpoint;
   readonly evidence: readonly (OnboardingLocator & { readonly role: string })[];

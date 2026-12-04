@@ -97,3 +97,8 @@ export function projectIndexScopeId({ project, status, reason }: ProjectIndexCov
   if (reason === 'excluded-by-narysignore') return `excluded:${project}`;
   return `typescript:${project}`;
 }
+/** Selects the initial extraction workflow when a workspace accepts its first revision. */
+export enum OnboardingMode {
+  Batched = 'batched',
+  SingleSession = 'single-session',
+}

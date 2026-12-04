@@ -370,6 +370,8 @@ pnpm dev
 
 Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and validates required values with Zod before serving requests. In deployment, inject those same settings as environment variables. Apply the checked-in Drizzle migrations as an operator step before starting the server. `pnpm db:generate` generates SQL under `apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/` when schema definitions change. Review and check in that SQL and its metadata.
 
+For the local single-session experiment, set `NARYS_ONBOARDING_MODE=single-session` in `apps/narys/.env.local`, apply `pnpm db:migrate`, and restart the app and worker. Begin onboarding in a fresh workspace and select the repository and branch in the picker. Narys saves the mode with the accepted revision. Each eligible project uses one hosted source snapshot selected by the pinned `narys.toml` and `.narysignore`, with selection, mapping, and continuations in the same session while its environment is available. Open **Analysis coverage** to see unexamined files, unresolved bindings, and their recorded reasons at the accepted revision. An interrupted upload whose bytes cannot be confirmed appears as a staging gap. Omit the setting to use batched mode on future runs.
+
 | Root command | What it runs |
 | --- | --- |
 | `pnpm test` | Vitest unit tests |

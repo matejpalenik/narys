@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   extractionOutputPath,
   ManagedAttemptFailed,
@@ -7,6 +8,7 @@ import {
 import type {
   ExtractionArtifacts,
   ExtractionLease,
+  ExtractionPathCoverage,
   ExtractionProtocol,
   ExtractionScope,
   ExtractionStore,
@@ -15,10 +17,13 @@ import type {
   PreparationCheckpoint,
   TaskAttempt,
   InvestigationFollowUp,
+  RequiredClaimEvidence,
+  SingleSessionProgress,
 } from './extraction-ports';
 import {
   AnalysisPhase,
   AnalysisScopeStatus,
+  OnboardingMode,
   type ProjectIndexCoverage,
   type TrackedRepositoryEntry,
 } from '../domain/repository-analysis';
@@ -202,6 +207,10 @@ export class RepositoryExtraction {
     if (!lease) return { kind: WorkerRunKind.idle };
     const signal = AbortSignal.any([input.signal, AbortSignal.timeout(analysisAttemptTimeoutMs)]);
     try {
+      const expectedProfile =
+        lease.indexed.run.onboardingMode === OnboardingMode.SingleSession
+          ? this.deps.protocol.singleSessionProofProfile
+          : undefined;
       if (
         this.deps.protocol.discover &&
         this.deps.store.saveDiscovery &&
@@ -244,13 +253,21 @@ export class RepositoryExtraction {
       } else if (
         this.deps.protocol.requiresInvestigationPlan &&
         lease.scopes.some((scope) =>
-          this.hasLegacyWork(scope, !lease.mapping && Boolean(this.deps.protocol.discover)),
+          this.hasLegacyWork(
+            scope,
+            !lease.mapping && Boolean(this.deps.protocol.discover),
+            expectedProfile,
+          ),
         )
       ) {
         this.deps.store.save(
           lease,
           lease.scopes.map((scope) =>
-            this.hasLegacyWork(scope, !lease.mapping && Boolean(this.deps.protocol.discover))
+            this.hasLegacyWork(
+              scope,
+              !lease.mapping && Boolean(this.deps.protocol.discover),
+              expectedProfile,
+            )
               ? this.failed(scope, 'legacy-plan-requires-restart')
               : scope,
           ),
@@ -394,10 +411,17 @@ export class RepositoryExtraction {
     );
   }
 
-  private hasLegacyWork(scope: ExtractionScope, legacyScheduling: boolean): boolean {
+  private hasLegacyWork(
+    scope: ExtractionScope,
+    legacyScheduling: boolean,
+    expectedProfile?: ArtifactDigest,
+  ): boolean {
     if (scope.reason === 'legacy-plan-requires-restart') return true;
     return (
       (legacyScheduling ||
+        (expectedProfile !== undefined &&
+          (scope.singleSessionProgress?.proofProfile !== expectedProfile ||
+            (scope.attempt !== null && scope.attempt.proofProfile !== expectedProfile))) ||
         !scope.investigationProgress ||
         (this.deps.protocol.requiresBatchedPlan === true &&
           scope.investigationProgress.version !== 3) ||
@@ -547,6 +571,7 @@ export class RepositoryExtraction {
         scope.selectionOutcome?.artifact ?? null,
         signal,
         beforeSourceRead,
+        this.deps.store.singleSessionWork?.(lease, scope),
       );
       if (
         prepared.investigation &&
@@ -563,6 +588,12 @@ export class RepositoryExtraction {
       return {
         ...scope,
         attempt: prepared,
+        ...(prepared.projectSessionKey && { projectSessionKey: prepared.projectSessionKey }),
+        ...(prepared.proofProfile && {
+          singleSessionProgress: scope.singleSessionProgress ?? {
+            proofProfile: prepared.proofProfile,
+          },
+        }),
         phase: prepared.mode === 'extract' ? AnalysisPhase.Extraction : AnalysisPhase.Selection,
       };
     }
@@ -612,7 +643,11 @@ export class RepositoryExtraction {
       return turn ? { ...scope, turnId: turn.turnId, deadline: now + 900_000 } : scope;
     }
     const turn = { sessionId, turnId, artifactPath: extractionOutputPath(attempt) };
-    const outcome = await this.deps.remote.observe(turn, signal);
+    const outcome = await this.deps.remote.observe(
+      turn,
+      signal,
+      attempt.projectSessionKey ? attempt : undefined,
+    );
     if (outcome.kind === 'waiting') return scope;
     if (outcome.kind === 'failed') {
       if (outcome.reasonCode === 'managed-usage-blocked')
@@ -651,13 +686,18 @@ export class RepositoryExtraction {
         outcome.artifact,
         signal,
         beforeSourceRead,
+        this.deps.store.singleSessionWork?.(lease, scope),
       );
       return {
         ...scope,
         phase: AnalysisPhase.Extraction,
         attempt: next,
-        sessionId: null,
+        sessionId:
+          next.projectSessionKey === attempt.projectSessionKey && next.projectSessionKey
+            ? sessionId
+            : null,
         turnId: null,
+        deadline: now + 900_000,
         selectionOutcome: selection,
       };
     }
@@ -667,14 +707,63 @@ export class RepositoryExtraction {
     const coverage: unknown = JSON.parse(
       new TextDecoder().decode(await this.deps.artifacts.read(result.coverage)),
     );
-    const remaining = result.continuationPaths?.length
-      ? await this.continueAssignedWork(attempt, result.continuationPaths)
-      : [];
-    const followUps = [...remaining, ...(result.bindingInvestigations ?? [])];
-    const reason = !attempt.sourceComplete
-      ? 'source-bundle-limit'
-      : ((scope.reason === 'managed-destination-waiting' ? null : scope.reason) ??
-        (coverage === 'checked' ? null : 'incomplete-source-proof'));
+    let progress = scope.singleSessionProgress;
+    const resolvedProof = new Set(result.resolvedCandidateKeys);
+    const missing = new Map(
+      [...(progress?.missingEvidence ?? []), ...(result.missingEvidence ?? [])]
+        .filter(({ candidateKey }) => !resolvedProof.has(candidateKey))
+        .map((item) => [JSON.stringify(item), item]),
+    );
+    let remaining =
+      result.continuationPaths?.length || missing.size > 0
+        ? await this.continueAssignedWork(attempt, result.continuationPaths ?? [], [
+            ...missing.values(),
+          ])
+        : [];
+    let stalled = false;
+    if (attempt.workContext && attempt.proofProfile) {
+      const frontier = createHash('sha256')
+        .update(
+          JSON.stringify([
+            (result.dispositions ?? [])
+              .filter(({ kind }) => kind === 'pending')
+              .map(({ seedId }) => seedId)
+              .toSorted(),
+            [...missing.keys()].toSorted(),
+          ]),
+        )
+        .digest('hex') as ArtifactDigest;
+      const unchanged = remaining.length > 0 && progress?.frontier === frontier;
+      const canCorrect =
+        missing.size > 0 && progress?.correctiveTurnFor !== frontier && now < scope.deadline;
+      stalled = unchanged && !canCorrect;
+      if (stalled) remaining = [];
+      else if (unchanged)
+        remaining = remaining.map((work) => ({
+          ...work,
+          key: createHash('sha256')
+            .update(JSON.stringify([work.key, frontier, 'repair-proof']))
+            .digest('hex'),
+        }));
+      progress = {
+        proofProfile: attempt.proofProfile,
+        lastWorkContext: attempt.workContext,
+        frontier,
+        ...(unchanged && canCorrect && { correctiveTurnFor: frontier }),
+        ...(missing.size > 0 && { missingEvidence: [...missing.values()] }),
+      } satisfies SingleSessionProgress;
+    }
+    const followUps = [
+      ...remaining,
+      ...(attempt.projectSessionKey ? [] : (result.bindingInvestigations ?? [])),
+    ];
+    const pendingPaths = new Set(result.continuationPaths);
+    const reason = stalled
+      ? 'no-analysis-progress'
+      : !attempt.sourceComplete
+        ? 'source-bundle-limit'
+        : ((scope.reason === 'managed-destination-waiting' ? null : scope.reason) ??
+          (coverage === 'checked' ? null : 'incomplete-source-proof'));
     return {
       ...scope,
       phase: AnalysisPhase.Verification,
@@ -684,11 +773,38 @@ export class RepositoryExtraction {
           : reason === null
             ? AnalysisScopeStatus.Checked
             : AnalysisScopeStatus.Unresolved,
-      reason: coverage === AnalysisScopeStatus.Unexamined ? 'scope-unexamined' : reason,
+      reason: stalled
+        ? 'no-analysis-progress'
+        : coverage === AnalysisScopeStatus.Unexamined
+          ? 'scope-unexamined'
+          : reason,
       records: result.records,
-      ...(result.pathCoverage && { pathCoverage: result.pathCoverage }),
+      ...(progress && { singleSessionProgress: progress }),
+      ...(result.decisionArtifact && { decisionArtifact: result.decisionArtifact }),
+      ...(result.pathCoverage && {
+        pathCoverage: stalled
+          ? [
+              ...result.pathCoverage.filter(
+                ({ path, status }) =>
+                  status !== AnalysisScopeStatus.Unexamined || !pendingPaths.has(path),
+              ),
+              ...(result.continuationPaths ?? []).map((path): ExtractionPathCoverage => ({
+                path,
+                phase: AnalysisPhase.Extraction,
+                status: AnalysisScopeStatus.Unexamined,
+                reason: 'no-analysis-progress',
+              })),
+            ]
+          : result.pathCoverage,
+      }),
       ...(result.resolvedBindings && { resolvedBindings: result.resolvedBindings }),
-      ...(result.dispositions && { dispositions: result.dispositions }),
+      ...(result.dispositions && {
+        dispositions: result.dispositions.map((entry) =>
+          stalled && entry.kind === 'pending'
+            ? { ...entry, kind: 'gap', reason: 'no-analysis-progress' }
+            : entry,
+        ),
+      }),
       ...(followUps.length > 0 && { continuedInvestigations: followUps }),
       outcome: { artifact: outcome.artifact, turn },
     };
@@ -708,6 +824,7 @@ export class RepositoryExtraction {
     return {
       ...scope,
       attempt: null,
+      projectSessionKey: undefined,
       sessionId: null,
       turnId: null,
       staging: null,
@@ -724,7 +841,9 @@ export class RepositoryExtraction {
     reason: string,
     remaining: NonNullable<ExtractionScope['continuedInvestigations']>,
   ): ExtractionScope {
-    const pending = new Set(remaining.map(({ seed }) => seed));
+    const pending = new Set(
+      remaining.flatMap(({ seeds, seed }) => seeds?.map(({ path }) => path) ?? [seed]),
+    );
     const seeds = attempt.investigation?.seeds;
     return {
       ...this.failed(scope, reason),
@@ -739,14 +858,19 @@ export class RepositoryExtraction {
     };
   }
 
-  private continueAssignedWork(attempt: TaskAttempt, paths?: readonly string[]) {
+  private continueAssignedWork(
+    attempt: TaskAttempt,
+    paths?: readonly string[],
+    proof?: readonly RequiredClaimEvidence[],
+  ) {
     const assignment = attempt.investigation;
     const affected =
       paths ??
       assignment?.seeds?.map(({ path }) => path) ??
       (assignment?.followUp ? [assignment.followUp.seed] : assignment?.ownedPaths);
-    return affected?.length
-      ? (this.deps.protocol.continueInvestigation?.(attempt, affected) ?? Promise.resolve([]))
+    return affected?.length || proof?.length
+      ? (this.deps.protocol.continueInvestigation?.(attempt, affected ?? [], proof) ??
+          Promise.resolve([]))
       : Promise.resolve([]);
   }
 
@@ -754,7 +878,11 @@ export class RepositoryExtraction {
     const assignment = scope.attempt?.investigation;
     const previous = scope.investigationProgress;
     if (!previous) throw new Error('Investigation has no project cursor.');
-    const continued = new Set(scope.continuedInvestigations?.map(({ seed }) => seed));
+    const continued = new Set(
+      scope.continuedInvestigations?.flatMap(
+        ({ seeds, seed }) => seeds?.map(({ path }) => path) ?? [seed],
+      ),
+    );
     const bindingWork = new Set(
       scope.continuedInvestigations?.flatMap(({ bindingKeys }) => bindingKeys ?? []),
     );
@@ -789,6 +917,7 @@ export class RepositoryExtraction {
     const exhausted =
       followUps.length === 0 &&
       (assignment?.exhausted ?? (expired !== undefined && nextOffset >= expired.sourceCount));
+    const reuseSession = Boolean(!exhausted && scope.projectSessionKey && scope.sessionId);
     return {
       id: scope.id,
       label: scope.label,
@@ -816,10 +945,12 @@ export class RepositoryExtraction {
       phase: exhausted ? AnalysisPhase.Verification : AnalysisPhase.Selection,
       reason: exhausted ? firstGap : null,
       attempt: null,
-      sessionId: null,
+      sessionId: reuseSession ? scope.sessionId : null,
+      ...(reuseSession && { projectSessionKey: scope.projectSessionKey }),
       turnId: null,
       records: null,
-      staging: null,
+      staging: reuseSession ? (scope.staging ?? null) : null,
+      ...(scope.singleSessionProgress && { singleSessionProgress: scope.singleSessionProgress }),
       ...(scope.selectionOutcome?.attempt.selectionProfileKey && {
         selectionOutcome: scope.selectionOutcome,
       }),

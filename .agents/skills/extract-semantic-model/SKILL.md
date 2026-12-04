@@ -76,3 +76,7 @@ Write one artifact per task. Selection writes `selection.json`. Extraction write
 ## Completion criteria
 
 The selected modules are traceable to approved registry entries and activation evidence. Each emitted candidate is typed by approved ontology terms, supported by appropriate pinned source spans and connected through resolvable local references. Ambiguity, unsupported behavior and incomplete coverage are explicit. Artifact shape and applicable checks pass, or the task is accurately reported partial/blocked. The original source and ontology modules remain unchanged. No claim of global completeness, runtime correctness or human approval is inferred.
+
+### Managed project work context
+
+When the caller supplies workContext, read the worker-authored document before mapping. For component-inventory, identify source-backed components, their responsibilities, entry points and owned source. For continue or repair-proof, use the named pending seeds and missing role locators. The full pinned project remains available for context and for checking both ends of a binding. Read accepted claim pages from inputs/checked-claims/<digest>.json and submit only new findings and the local endpoints needed to express them. Report actual dispositions for the assigned seeds.

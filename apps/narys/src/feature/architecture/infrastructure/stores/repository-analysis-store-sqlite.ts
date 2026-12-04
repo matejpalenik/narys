@@ -13,6 +13,7 @@ import { analysisAttemptTimeoutMs } from '../../application/analysis-worker';
 import {
   AnalysisPhase,
   AnalysisScopeStatus,
+  OnboardingMode,
   projectIndexScopeId,
   type TrackedRepositoryEntry,
 } from '../../domain/repository-analysis';
@@ -223,6 +224,9 @@ export class SqliteRepositoryAnalysisStore implements RepositoryAnalysisStore {
     return {
       workspaceId: workspace.id,
       runId: run.id,
+      ...(run.onboardingMode === OnboardingMode.SingleSession && {
+        onboardingMode: run.onboardingMode,
+      }),
       source: {
         branch,
         commit: run.commit,

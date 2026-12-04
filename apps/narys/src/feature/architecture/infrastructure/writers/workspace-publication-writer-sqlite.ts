@@ -1,5 +1,9 @@
 import { and, eq, gt, sql } from 'drizzle-orm';
-import { AnalysisPhase, AnalysisScopeStatus } from '../../domain/repository-analysis';
+import {
+  AnalysisPhase,
+  AnalysisScopeStatus,
+  OnboardingMode,
+} from '../../domain/repository-analysis';
 import { session } from '../access/schema-auth-sqlite';
 import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
 import {
@@ -20,7 +24,10 @@ class LostLease extends Error {}
 
 /** Commits workspace setup and first work or one complete map revision and job outcome. */
 export class SqliteWorkspacePublicationWriter implements WorkspacePublicationWriter {
-  constructor(private readonly db: NarysDatabase) {}
+  constructor(
+    private readonly db: NarysDatabase,
+    private readonly onboardingMode = OnboardingMode.Batched,
+  ) {}
 
   /** Rechecks the grant and session bound, then atomically saves configuration and one initial job. */
   saveConfiguration(input: SaveWorkspaceConfiguration): 'saved' | 'conflict' | 'denied' {
@@ -102,6 +109,7 @@ export class SqliteWorkspacePublicationWriter implements WorkspacePublicationWri
             .values({
               workspaceId: aggregate.state.id,
               commit: aggregate.state.initialRevision,
+              onboardingMode: this.onboardingMode,
               status: AnalysisScopeStatus.Queued,
               phase: AnalysisPhase.Inventory,
               nextAttemptAt: now,

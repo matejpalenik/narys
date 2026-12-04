@@ -703,8 +703,8 @@ export class SqliteExtractionStore implements ExtractionStore {
     const { pathCoverage } = outcome;
     if (pathCoverage?.some(({ path }) => !analyzedPaths.includes(path))) return false;
     const continuing = new Set(
-      outcome.continuedInvestigations?.flatMap(({ seed, kind }) =>
-        kind === 'binding' ? [] : [seed],
+      outcome.continuedInvestigations?.flatMap(({ seed, kind, seeds }) =>
+        kind === 'binding' ? [] : (seeds?.map(({ path }) => path) ?? [seed]),
       ),
     );
     if ([...continuing].some((path) => !analyzedPaths.includes(path))) return false;
@@ -720,7 +720,9 @@ export class SqliteExtractionStore implements ExtractionStore {
         if (endByte === assignment.nextSourceByteOffset) pending.add(path);
     for (const work of scopes.find(({ id }) => id === project.id)?.investigationProgress
       ?.followUps ?? [])
-      if (work.kind === 'continuation') pending.add(work.seed);
+      if (work.kind === 'continuation') {
+        for (const path of work.seeds?.map(({ path }) => path) ?? [work.seed]) pending.add(path);
+      }
     const id =
       attempt?.scopeId ??
       `expired-${createHash('sha256')
@@ -785,7 +787,10 @@ export class SqliteExtractionStore implements ExtractionStore {
         if (expired?.read.kind === 'primary') affected.add(expired.read.path);
         const continued =
           assignment?.followUp ?? (expired?.followUpKey ? expected.followUps?.[0] : undefined);
-        if (continued?.kind === 'continuation') affected.add(continued.seed);
+        if (continued?.kind === 'continuation') {
+          for (const path of continued.seeds?.map(({ path }) => path) ?? [continued.seed])
+            affected.add(path);
+        }
         const disposedPaths = [...new Set([...(assignment?.ownedPaths ?? []), ...affected])].filter(
           (path) => !pending.has(path),
         );
@@ -910,7 +915,7 @@ export class SqliteExtractionStore implements ExtractionStore {
                 .run();
           }
           const completedRanges =
-            continued?.kind === 'continuation' && !assignment?.ranges
+            continued?.kind === 'continuation' && !assignment?.ranges && !attempt?.projectSessionKey
               ? tx
                   .select({ range: repositoryMappingRegion.range })
                   .from(repositoryMappingRegion)
@@ -1178,6 +1183,47 @@ export class SqliteExtractionStore implements ExtractionStore {
       },
       { behavior: 'immediate' },
     );
+  }
+
+  /** Reads checked decision receipts under the active project and lease. */
+  singleSessionWork(
+    ...[lease, project]: Parameters<NonNullable<ExtractionStore['singleSessionWork']>>
+  ) {
+    if (
+      !this.db
+        .select({ id: repositoryExtraction.runId })
+        .from(repositoryExtraction)
+        .where(this.active(lease))
+        .get()
+    )
+      return undefined;
+    const db = this.db;
+    return {
+      *checkedDecisionArtifacts() {
+        const { runId, projectScopeId, ordinal, outcome } = repositoryExtractionInvestigation;
+        let after = -1;
+        for (;;) {
+          const page = db
+            .select({ ordinal, outcome })
+            .from(repositoryExtractionInvestigation)
+            .where(
+              and(
+                eq(runId, lease.indexed.run.runId),
+                eq(projectScopeId, project.id),
+                gt(ordinal, after),
+              ),
+            )
+            .orderBy(ordinal)
+            .limit(64)
+            .all();
+          for (const { outcome } of page)
+            if (outcome.decisionArtifact) yield outcome.decisionArtifact;
+          const last = page.at(-1);
+          if (!last || page.length < 64) return;
+          after = last.ordinal;
+        }
+      },
+    };
   }
 
   /** Reads the immutable child dispositions for the current run in stable project order. */

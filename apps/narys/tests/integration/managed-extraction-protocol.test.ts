@@ -22,6 +22,7 @@ import { GitTreePath } from '../../src/feature/architecture/domain/git-tree-path
 import {
   AnalysisPhase,
   AnalysisScopeStatus,
+  OnboardingMode,
 } from '../../src/feature/architecture/domain/repository-analysis';
 import {
   canonicalExtractionJson,
@@ -58,6 +59,7 @@ import { sql } from 'drizzle-orm';
 import { InvestigationPlan } from '../../src/feature/architecture/infrastructure/analysis/investigation-plan';
 import { repositoryWorkflowSource } from '../fixtures/repository-workflow';
 import { SourceEvidenceSchema } from '../../src/feature/architecture/view-contract';
+import { OntologyEvidenceChecker } from '../../src/feature/architecture/infrastructure/analysis/ontology-evidence-checker';
 
 const vocab = {
   source: 'urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4',
@@ -69,6 +71,133 @@ const vocab = {
   hasCallable: 'urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000',
   hasWritten: 'urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080',
 } as const;
+
+it('stages all policy-selected project source in one snapshot beyond the batch limits', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'narys-project-snapshot-'));
+  try {
+    const root = 'apps/main';
+    const commit = 'a'.repeat(40);
+    const run = {
+      workspaceId: 'snapshot-workspace',
+      runId: 'snapshot-run',
+      onboardingMode: OnboardingMode.SingleSession as const,
+      source: {
+        branch: 'main',
+        commit,
+        sourceCodeRepository: {
+          id: 'fixture/repo',
+          owner: 'fixture',
+          name: 'repo',
+          url: 'https://github.com/fixture/repo',
+        },
+      },
+    };
+    const sources = new Map<string, string>([
+      ['narys.toml', 'projects = ["apps/"]'],
+      ['.narysignore', '/apps/main/ignored.ts\n/apps/storybook/\n'],
+      [`${root}/tsconfig.json`, '{}'],
+      [`${root}/eslint.config.mjs`, 'export default [];'],
+      [`${root}/ignored.ts`, 'export const ignored = true;'],
+      ['apps/website/tsconfig.json', '{}'],
+      ['apps/website/index.ts', 'export const website = true;'],
+      ['apps/storybook/example.ts', 'export const outside = true;'],
+      ['packages/shared/config.ts', 'export const outside = true;'],
+    ]);
+    const indexedPaths = Array.from({ length: 76 }, (_, i) => `${root}/file${i}.ts`);
+    for (const [i, path] of indexedPaths.entries())
+      sources.set(path, `export const v${i} = 1; // ${'x'.repeat(6_000)}`);
+    const paths = [...sources].map(([path, body]) => ({
+      path: GitTreePath.fromText(path),
+      objectId: extractionDigest(body).slice(0, 40),
+      mode: '100644' as const,
+    }));
+    const artifacts = new LocalExtractionArtifacts(directory);
+    const write = (value: unknown) => artifacts.write(Buffer.from(JSON.stringify(value)));
+    const inventory = await write(paths);
+    const coverage = {
+      project: root,
+      status: AnalysisScopeStatus.Checked,
+      reason: null,
+      index: await write('index'),
+    };
+    const website = { ...coverage, project: 'apps/website', index: await write('website') };
+    const index = await write({
+      version: 3,
+      run,
+      inventory,
+      policy: {
+        kind: 'configured',
+        configurationBlob: paths[0]?.objectId,
+        ignoreBlob: paths[1]?.objectId,
+      },
+      scopes: [
+        {
+          ...coverage,
+          id: projectIndexScopeId(coverage),
+          config: `${root}/tsconfig.json`,
+          sourcePaths: indexedPaths,
+          imports: [],
+        },
+        {
+          ...website,
+          id: projectIndexScopeId(website),
+          config: 'apps/website/tsconfig.json',
+          sourcePaths: ['apps/website/index.ts'],
+          imports: [],
+        },
+      ],
+    });
+    const bundle = await ExtractionBundle.load(
+      fileURLToPath(new URL('../../../..', import.meta.url)),
+      {
+        artifacts,
+        source: {
+          inventory: () => Promise.resolve(inventory),
+          readInventory: () => Promise.resolve(paths),
+          readFile: ({ path }) => {
+            const body = sources.get(path.value);
+            return Promise.resolve(body === undefined ? undefined : Buffer.from(body));
+          },
+        },
+      },
+    );
+    const indexed = {
+      run,
+      inventory,
+      index,
+      registry: bundle.registry,
+      projectScopeIds: [projectIndexScopeId(coverage), projectIndexScopeId(website)],
+    };
+    const signal = new AbortController().signal;
+    const [scope, websiteScope] = await bundle.plan(indexed, signal, true);
+    if (!scope || !websiteScope) throw new Error('Expected the configured projects');
+    const attempt = await bundle.prepare(indexed, scope, null, signal);
+    const staged = await bundle.stage(attempt, signal);
+    const uploaded = [...staged.keys()].filter((path) =>
+      path.startsWith('/workspace/inputs/source/'),
+    );
+    expect(uploaded.sort()).toEqual(
+      [...indexedPaths, `${root}/tsconfig.json`, `${root}/eslint.config.mjs`]
+        .map((path) => `/workspace/inputs/source/${path}`)
+        .sort(),
+    );
+    expect(attempt.investigation?.followUps).toBeUndefined();
+    expect(attempt.sourceComplete).toBe(true);
+    const websiteAttempt = await bundle.prepare(indexed, websiteScope, null, signal);
+    const websiteStage = await bundle.stage(websiteAttempt, signal);
+    expect(
+      [...websiteStage.keys()]
+        .filter((path) => path.startsWith('/workspace/inputs/source/'))
+        .sort(),
+    ).toEqual([
+      '/workspace/inputs/source/apps/website/index.ts',
+      '/workspace/inputs/source/apps/website/tsconfig.json',
+    ]);
+    expect(websiteAttempt.projectSessionKey).not.toBe(attempt.projectSessionKey);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 
 it('preserves long inspector coordinates with a bounded excerpt', () => {
   const revision = 'a'.repeat(40);
@@ -181,6 +310,9 @@ it.each([
   'follow-up clears only its checked binding',
   'mixed examined and unexamined coverage',
   'partial turn with tool-budget continuation',
+  'same-session project continuation',
+  'same-session repeated output without progress',
+  'same-session replacement after environment loss',
   'selection budget with continuation',
   'oversized extraction with continuation',
   'unlocalized fragment limitation',
@@ -193,9 +325,14 @@ it.each([
     let database = SqliteDatabase.open(path);
     const artifacts = new LocalExtractionArtifacts(directory);
     const write = (value: unknown) => artifacts.write(Buffer.from(JSON.stringify(value)));
+    const replaceSession = interruption === 'same-session replacement after environment loss';
+    const stalledSession = interruption === 'same-session repeated output without progress';
+    const single =
+      interruption === 'same-session project continuation' || replaceSession || stalledSession;
     const run = {
       workspaceId: 'repository-workflow',
       runId: 'workflow-run',
+      ...(single && { onboardingMode: OnboardingMode.SingleSession as const }),
       source: {
         branch: 'main',
         commit: 'a'.repeat(40),
@@ -227,7 +364,8 @@ it.each([
       tickTimeout ||
       interruption === 'expired prepared cursor';
     const mixedCoverage = interruption === 'mixed examined and unexamined coverage';
-    const budgetContinuation = interruption === 'partial turn with tool-budget continuation';
+    const budgetContinuation =
+      interruption === 'partial turn with tool-budget continuation' || single;
     const selectionBudget = interruption === 'selection budget with continuation';
     const oversizedExtraction = interruption === 'oversized extraction with continuation';
     const limitationOnly = interruption === 'unlocalized fragment limitation';
@@ -238,6 +376,8 @@ it.each([
     let tickSignal: AbortController | undefined;
     const blobReads: string[] = [];
     const sources = new Map(repositoryWorkflowSource);
+    const uploaded = new Set<string>();
+    let lostTurn: string | undefined;
     if (mixedCoverage) sources.set(unexamined, 'export const unrelated = 1;');
     const imports = ['orders', 'refunds'].map((name) => ({
       from: root + `/src/${name}.ts`,
@@ -353,10 +493,27 @@ it.each([
     let recorderFailure: string | undefined;
     const proof = (evidenceId: string) => [{ evidenceId, role: vocab.source }];
     const recorder: ManagedExtractionPort = {
-      reserve: (attempt) => Promise.resolve('session-' + attempt.attemptId),
+      reserve: (attempt) =>
+        Promise.resolve('session-' + (attempt.projectSessionKey ?? attempt.attemptId)),
       start: async ({ attempt, sessionId, signal, staging, rememberStaging }) => {
         const request = await bundle.request(attempt);
         const stage = await bundle.stage(attempt, signal);
+        if (single) {
+          for (const path of stage.keys()) {
+            if (
+              !path.startsWith('/workspace/inputs/source/') ||
+              staging?.uploadedPaths.includes(path)
+            )
+              continue;
+            const upload = `${sessionId}:${path}`;
+            expect(uploaded.has(upload), 'previously acknowledged source was restaged').toBe(false);
+            uploaded.add(upload);
+          }
+          rememberStaging?.({
+            environmentId: 'recorder',
+            uploadedPaths: [...new Set([...(staging?.uploadedPaths ?? []), ...stage.keys()])],
+          });
+        }
         if (attempt.investigation?.followUp) {
           expect(attempt.investigation.ownedPaths).toEqual([]);
           expect(attempt.investigation.nextSourceOffset).toBe(attempt.investigation.sourceOffset);
@@ -373,13 +530,17 @@ it.each([
           interruptedStage = attempt.submissionKey;
           rememberStaging?.({
             environmentId: 'recorder',
-            uploadedPaths: ['/workspace/inputs/request.json'],
+            uploadedPaths: single ? [...stage.keys()] : ['/workspace/inputs/request.json'],
           });
           throw new Error('Interrupted after staging one file.');
         }
         if (attempt.submissionKey === interruptedStage)
           checkpointReused =
-            staging?.uploadedPaths.includes('/workspace/inputs/request.json') === true;
+            staging?.uploadedPaths.includes(
+              single
+                ? `/workspace/inputs/tasks/${attempt.attemptId}/request.json`
+                : '/workspace/inputs/request.json',
+            ) === true;
         const envelope = {
           schemaVersion: 1,
           runId: request.runId,
@@ -396,7 +557,8 @@ it.each([
           return prior.turn;
         }
         const mixedBatch =
-          (mixedCoverage || budgetContinuation) && attempt.investigation?.ordinal === 0;
+          stalledSession ||
+          ((mixedCoverage || budgetContinuation) && attempt.investigation?.ordinal === 0);
         let output: unknown;
         if (attempt.mode === 'select') {
           output = {
@@ -427,7 +589,36 @@ it.each([
                 : [],
           };
         } else {
-          const scopedIndex = stage.get('/workspace/inputs/project-imports.json');
+          if (single) {
+            const pointer = request.workContext;
+            const work = pointer && stage.get('/workspace/' + pointer.path);
+            if (!work) throw new Error('Expected the trusted single-session work context.');
+            await expect(
+              bundle.stage(
+                {
+                  ...attempt,
+                  proofProfile: extractionDigest('foreign proof profile'),
+                },
+                signal,
+              ),
+            ).rejects.toThrow('Stored work context does not match its checked assignment.');
+            const info = JSON.parse(Buffer.from(work).toString()) as {
+              stage: string;
+              pending: { seedId: string; path: string }[];
+              acceptedClaimPages: string[];
+            };
+            const primary = attempt.investigation?.ordinal === 0;
+            expect(info.stage).toBe(primary ? 'component-inventory' : 'continue');
+            expect(info.pending.map(({ seedId }) => seedId)).toEqual(request.scope.seedIds);
+            if (!primary) {
+              expect(info.pending.map(({ path }) => path)).toEqual([orders]);
+              expect(info.acceptedClaimPages).toHaveLength(1);
+              expect(
+                stage.has(`/workspace/inputs/checked-claims/${info.acceptedClaimPages[0]}.json`),
+              ).toBe(true);
+            }
+          }
+          const scopedIndex = stage.get(`/workspace/${request.indexes[0]?.path ?? ''}`);
           if (!scopedIndex) throw new Error('Missing staged compiler links.');
           const { callCandidates } = JSON.parse(Buffer.from(scopedIndex).toString()) as {
             callCandidates: readonly {
@@ -437,8 +628,26 @@ it.each([
               declaration: object;
             }[];
           };
-          const call =
-            followUpCase && attempt.investigation?.followUp
+          const projectCalls = single
+            ? new OntologyEvidenceChecker(
+                new Map(
+                  [...stage].flatMap(([path, bytes]) =>
+                    path.startsWith('/workspace/inputs/source/')
+                      ? [
+                          [
+                            path.slice('/workspace/inputs/source/'.length),
+                            Buffer.from(bytes).toString(),
+                          ],
+                        ]
+                      : [],
+                  ),
+                ),
+                imports,
+              ).callCandidates([orders, refunds])
+            : [];
+          const call = single
+            ? projectCalls[0]
+            : followUpCase && attempt.investigation?.followUp
               ? callCandidates.find(
                   ({ writtenTarget, invocation }) =>
                     writtenTarget === 'finish' && invocation.path === orders,
@@ -561,7 +770,9 @@ it.each([
                 status: omitted ? 'unexamined' : 'examined',
                 reason: omitted
                   ? budgetContinuation
-                    ? 'tool-budget'
+                    ? single
+                      ? 'Source not examined this turn.'
+                      : 'tool-budget'
                     : limitReason
                   : 'Checked this input as part of the call and project context.',
               };
@@ -584,6 +795,14 @@ it.each([
         polls.set(turn.turnId, (polls.get(turn.turnId) ?? 0) + 1);
         const saved = [...recorded.values()].find((item) => item.turn.turnId === turn.turnId);
         if (!saved) throw new Error('Unexpected root turn.');
+        if (replaceSession && saved.attempt.mode === 'extract' && !lostTurn) {
+          lostTurn = turn.turnId;
+          return Promise.resolve({
+            kind: 'failed',
+            reasonCode: 'managed-container-failed',
+            retryable: true,
+          });
+        }
         return Promise.resolve(
           oversizedExtraction &&
             saved.attempt.mode === 'extract' &&
@@ -625,6 +844,7 @@ it.each([
           id: run.runId,
           workspaceId: run.workspaceId,
           commit: run.source.commit,
+          ...(single && { onboardingMode: OnboardingMode.SingleSession }),
           status: AnalysisScopeStatus.Checked,
           phase: AnalysisPhase.Index,
           nextAttemptAt: now,
@@ -858,7 +1078,7 @@ it.each([
       let restartedAfterProjection = false;
       let stageRollback = false;
       let publicationRollback = false;
-      const investigationCount = followUpCase || budgetContinuation ? 3 : 2;
+      const investigationCount = single ? 2 : followUpCase || budgetContinuation ? 3 : 2;
       const restart = () => {
         database.close();
         database = SqliteDatabase.open(path);
@@ -877,7 +1097,7 @@ it.each([
           .all()
           .map(({ path }) => path)
           .sort(),
-      ).toEqual(sourcePaths.toSorted());
+      ).toEqual((single ? [...sources.keys()] : sourcePaths).toSorted());
       for (
         let tick = 0;
         tick < 60 && database.db.select().from(repositoryMapPublication).all().length === 0;
@@ -939,7 +1159,7 @@ it.each([
         ) {
           expect(receipts).toHaveLength(0);
           expect(database.db.select().from(repositoryCoverageEntry).all()).toHaveLength(
-            sourcePaths.length,
+            single ? sources.size : sourcePaths.length,
           );
           expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(0);
           database.db.run(sql`DROP TRIGGER interrupt_investigation`);
@@ -983,16 +1203,51 @@ it.each([
       expect(stageRollback && publicationRollback).toBe(true);
       expect(stagingRestart && rootTurnRestart && checkpointReused && receiptRollback).toBe(true);
       expect([...resumedTurns]).toEqual([interruptedSubmit]);
-      expect([...polls.values()].sort()).toEqual([
-        ...Array.from({ length: investigationCount }, () => 1),
-        2,
-      ]);
+      expect([...polls.values()].sort()).toEqual(
+        replaceSession ? [1, 1, 1, 1] : [...Array.from({ length: investigationCount }, () => 1), 2],
+      );
       const receipts = database.db.select().from(repositoryExtractionInvestigation).all();
+      if (stalledSession) {
+        expect(receipts[1]?.outcome).toMatchObject({
+          reason: 'no-analysis-progress',
+          pathCoverage: [
+            {
+              path: orders,
+              phase: 'extraction',
+              status: 'unexamined',
+              reason: 'no-analysis-progress',
+            },
+          ],
+        });
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+        expect(new Set([...recorded.values()].map(({ turn }) => turn.sessionId)).size).toBe(1);
+        expect([...recorded.values()].map(({ attempt }) => attempt.mode)).toEqual([
+          'select',
+          'extract',
+          'extract',
+        ]);
+        await advance();
+        expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+        return;
+      }
       if (budgetContinuation) {
         expect(receipts[1]?.outcome.attempt?.investigation?.followUp?.seed).toBe(orders);
         expect(receipts[1]?.outcome.status).toBe('checked');
         expect(database.db.select().from(repositoryCoverageEntry).all()).toHaveLength(0);
         expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+        if (single) {
+          expect([...recorded.values()].map(({ attempt }) => attempt.mode)).toEqual(
+            replaceSession
+              ? ['select', 'extract', 'extract', 'extract']
+              : ['select', 'extract', 'extract'],
+          );
+          expect(new Set([...recorded.values()].map(({ turn }) => turn.sessionId)).size).toBe(
+            replaceSession ? 2 : 1,
+          );
+          expect(uploaded.size).toBe(sources.size * (replaceSession ? 2 : 1));
+          await advance();
+          expect(database.db.select().from(repositoryMapPublication).all()).toHaveLength(1);
+        }
         return;
       }
       if (mixedCoverage) {

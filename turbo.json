@@ -15,7 +15,8 @@
         "BETTER_AUTH_URL",
         "GITHUB_CLIENT_ID",
         "GITHUB_CLIENT_SECRET",
-        "DATABASE_PATH"
+        "DATABASE_PATH",
+        "NARYS_ONBOARDING_MODE"
       ]
     },
     "lint": {},

@@ -5,10 +5,10 @@
 - Owner: Narys product owner for scope and approval. Module maintainer open.
 - Working directory: `docs/ontology/auth_backend_bridge/`
 - Current stage: 7
-- Next action: —
-- Release: 0.1.0-draft.2, approved
+- Next action: Run the integrated release validation and review the software migration.
+- Release: `0.1.0-draft.3` — software integration draft; previous approvals below are historical. Revalidation pending.
 
-## Current checkpoints
+## Current checkpoints (previous approved snapshot)
 
 | Step | State | Reviewed revision / digest | Approval reference | Verification |
 |---|---|---|---|---|
@@ -313,3 +313,8 @@ The bridge's class and property names distinguish backend selection, handoff evi
 | 2026-12-02 — Approve relationships and propose validation | DEC-010, DEC-011 | Enforce the difference between supported, unresolved, and wrongly joined assessments. | Adds SHACL shapes, integrity checks and synthetic controls. Preserves the ontology and all three questions. | DEC-012 awaits Step 6 approval. |
 | 2026-12-02 — Approve constraints and propose release candidate | DEC-012, DEC-013 | Verify the bridge using the pinned Narys setup operation, an incomplete link and an authored comparison. | Adds case graphs, source evidence and executable checks for CQ-030 through CQ-032. Retains the approved OWL and shapes. | DEC-014 awaits release-candidate approval. |
 | 2026-12-02 — Approve the auth–backend bridge | DEC-014 and CHECK-007 | The product owner approved the verified candidate. | DEC-015 records the accepted snapshot for CQ-030 through CQ-032. | All seven checkpoints approved. |
+
+
+## Software federation integration — 2026-12-04
+
+The requested foundation migration is applied in the working ontology. See [integration notes](software-integration.md) and [federation migration](../../migrations/software-ontology.md). Historical approval references and report files remain unchanged. The new ontology version and composed schema require fresh release validation.

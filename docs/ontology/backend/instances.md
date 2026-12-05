@@ -1,5 +1,8 @@
 # Representative instances for the standalone backend module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 7 release candidate. [Domain ontology](ontology.ttl) · [Approved constraints](validation-reports/run-rOKlF2/approved-constraints.txt) · [Validation manifest](validation.json) · [Pinned source index](fixtures/representative/source-evidence.json).
 
 The examples are authored Flask and Fastify applications. Their graphs were populated from the pinned fixture source. Runtime checks exercise the complete fixtures separately. The graphs describe the code paths supported by the selected source. They contain no runtime observations.

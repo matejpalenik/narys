@@ -12,6 +12,8 @@ Pending cutover contract: [Section 6](#6-managed-extraction-amendment) proposes 
 
 [Section 7](#7-configured-onboarding-scope-amendment) records the approved configured scope for #12.
 
+Implementation evidence for the canonical backend, including differences from this V1 specification, is maintained in the [SIR backend implementation report](docs/sir/backend-implementation.md).
+
 ## 1. Purpose and sources
 
 Narys lets engineers understand architectural changes as they merge. Once a maintainer configures the workspace, Narys generates the starting map and publishes changes automatically. The workspace ties claims to the underlying code and available rationale, with deployment recorded separately. [V1 release scope](docs/requirements/product.md#8-release-scope) · [Automated map requirement](docs/requirements/v1-automated-map.md)

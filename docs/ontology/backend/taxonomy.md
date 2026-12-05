@@ -1,5 +1,8 @@
 # Class hierarchy for the standalone HTTP route-based backend module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 4 class model approved. The [working OWL ontology](ontology.ttl) retains these class definitions. The [approved glossary](glossary.md) supplies the term references. The [development record](development.md#step-4--define-classes-and-hierarchy) explains the class decisions.
 
 **Approved class version** — [OWL snapshot](validation-reports/run-6ulM5r/approved-ontology.txt), `0.1.0-draft.1`, version IRI `urn:uuid:a3e204ab-824f-4a67-8ea9-ac7b15828f83`.

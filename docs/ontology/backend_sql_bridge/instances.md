@@ -1,5 +1,8 @@
 # Pinned examples for the backend–SQL bridge
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 7 release candidate for CQ-001 through CQ-003. The fixtures are authored examples derived from the [standalone backend cases](../backend/instances.md). Each framework has a new source revision with a declared SQLite primary key. [Source evidence index](fixtures/representative/source-evidence.json) · [Approved questions](development.md#competency-questions)
 
 ## Flask first

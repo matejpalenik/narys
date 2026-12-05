@@ -1,5 +1,8 @@
 # Pinned examples for Background Work and Events
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 7 release candidate for CQ-033 through CQ-036. The fixtures describe possible behavior from pinned source. Inputs such as `authored-workspace`, delivery `d-1`, times, attempt numbers and `authored-rev-a` through `authored-rev-d` are authored scenario values. The code used as evidence has its own repository and commit. [Source evidence index](fixtures/representative/source-evidence.json) · [Approved questions](development.md#competency-questions)
 
 ## Narys

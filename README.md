@@ -372,8 +372,6 @@ Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv
 
 To try onboarding from scratch, stop the app and worker, then run `pnpm db:reset` from the repository root. This backs up the default database at `apps/narys/.data/narys.sqlite` and replaces it with an empty, migrated database. Use `pnpm db:drop` to back up the database and leave it absent until you run `pnpm db:migrate`. Both commands print the backup location and require the default local database path. After a reset, start `pnpm dev` and `pnpm worker` in separate terminals and sign in again.
 
-For the local single-session experiment, set `NARYS_ONBOARDING_MODE=single-session` in `apps/narys/.env.local`, apply `pnpm db:migrate`, and restart the app and worker. Begin onboarding in a fresh workspace and select the repository and branch in the picker. Narys saves the mode with the accepted revision. Each eligible project uses one hosted source snapshot selected by the pinned `narys.toml` and `.narysignore`, with selection, mapping, and continuations in the same session while its environment is available. Open **Analysis coverage** to see unexamined files, unresolved bindings, and their recorded reasons at the accepted revision. An interrupted upload whose bytes cannot be confirmed appears as a staging gap. Omit the setting to use batched mode on future runs.
-
 | Root command | What it runs |
 | --- | --- |
 | `pnpm test` | Vitest unit tests |
@@ -389,19 +387,28 @@ The [verify workflow](.github/workflows/verify.yml) runs on pull requests target
 
 ### Try pinned repository onboarding
 
-Use an unconfigured workspace. Leave `NARYS_REPOSITORY_ID` and `NARYS_REPOSITORY_BRANCH` blank or omit them from `apps/narys/.env.local`. Keep the GitHub App, installation, and bootstrap maintainer settings. Grant the installation read access to Contents on the repositories you want to onboard. Start the app and run `pnpm worker` from the repository root in another shell. The worker loads `apps/narys/.env.local` when present. Sign in as an authorized maintainer, choose a repository and branch, and select **Build architecture map**. Narys saves the branch and its exact starting commit. **Files** becomes available at that commit after the worker verifies the tracked tree. A workspace already configured with a repository opens its saved target.
+Grant the GitHub App installation read access to Contents for the repositories you want to analyze. Set the worker values in the environment template, including the trusted Narys release directory, Apache Jena `bin` directory, OpenAI model, and per-session spend limit. Start the app and run `pnpm worker` in a separate terminal. The worker loads `apps/narys/.env.local` when present. [Environment template](apps/narys/.env.example)
 
-To enable TypeScript indexing on macOS, install the trusted tooling in a dedicated directory outside any target checkout. Set `NARYS_SCIP_TOOL_DIRECTORY` to that directory and `NARYS_SCIP_NODE` to the absolute path of a Node.js 22 or 24 binary.
+Sign in as the bootstrap maintainer, choose a repository and branch, and start analysis. Narys pins the exact Git revision and runs one managed Codex session for that revision in the default hosted environment. The canvas opens when a canonical snapshot passes schema, source, and ontology admission. The inspector resolves citations at their exact commit. Later verified branch intervals have before and after snapshots. The last admitted map stays available while a new revision is analyzed.
 
-```bash
-npm install --ignore-scripts --save-exact @sourcegraph/scip-typescript@0.4.0 typescript@5.9.3
+For a local database from before the canonical baseline, stop the app and worker, run `pnpm db:drop`, then run `pnpm db:migrate`. The drop command backs up the old database. The two baseline migrations initialize an empty workspace, so sign in and configure the repository again. [Cutover and verification evidence](docs/sir/backend-implementation.md)
+
+#### Export an ingested revision
+
+The worker publishes to SQLite before the canvas reads the model. Check the jobs for the commit you selected. With the default local database path, run this from the repository root.
+
+```sh
+sqlite3 -readonly -header -column "$PWD/apps/narys/.data/narys.sqlite" \
+  "SELECT revision_identifier, state, failure, snapshot_id FROM sir_worker_job ORDER BY created_at DESC"
 ```
 
-The worker stages tracked source and configuration without installing target dependencies or executing repository scripts. Index coverage distinguishes unresolved build context, unsupported languages, unexamined scopes, and failed attempts. **Files** stays available at the accepted revision if TypeScript indexing needs to retry. The worker stores source inventories, project indexes, and the index manifest in a private `repository-artifacts` directory alongside the SQLite file.
+Once that revision is `complete`, set `REVISION` to its full commit SHA and run the export. An existing output file is preserved.
 
-With managed extraction enabled, the worker records eligible projects, source ranges, and follow-up work in SQLite. Large source files can span multiple batches. The worker recovers submitted turns and upload progress after a restart, then builds private graph pages from verified results. Components becomes available after the worker seals the graph. Coverage reports pending source, terminal gaps, and unresolved bindings. If OpenAI reports a usage block, check usage or billing for the worker's project.
+```sh
+pnpm --filter @narys/app sir:export --revision "$REVISION" --output "$PWD/narys.sir.json"
+```
 
-For a manual test of a new mapping version, use a fresh workspace with a separate SQLite database and run the app and worker against that database. The worker holds unfinished investigations from the earlier mapping version at their original revision and retains their records. [Repository map and coverage contract](SPEC.md#8-repository-architecture-map-amendment)
+The command uses the configured database and workspace from `apps/narys/.env.local`. It reads the exact sealed snapshot and checks its schema and digest. The JSON contains the canonical records, associations, evidence references, coverage and provenance. SQLite account data and separate source artifacts stay in their original stores.
 
 #### Configure analysis scope
 
@@ -411,7 +418,7 @@ Commit `narys.toml` at the repository root to select project folders. Each folde
 projects = ["apps/"]
 ```
 
-Omit `projects` to discover projects across the repository. An empty list selects no projects. Required first-party dependencies outside the selected folders can provide local compiler context. Hosted extraction receives only source assigned to an eligible project.
+Omit `projects` to discover projects across the repository. An empty list selects no projects. Required first-party dependencies outside the selected folders can provide local compiler context. Hosted extraction receives the source selected for the pinned analysis.
 
 Commit a `.narysignore` file at the repository root to exclude paths from analysis using `.gitignore` patterns. Its exclusions apply to configured projects and compiler context. Narys excludes its Storybook design catalog with this rule.
 
@@ -419,7 +426,7 @@ Commit a `.narysignore` file at the repository root to exclude paths from analys
 /docs/design/prototypes/canvas-storybook/
 ```
 
-The worker reads both policy files from the exact revision it analyzes. Coverage reports excluded scopes and invalid or unavailable configuration. **Files** still lists the complete tracked tree at that revision, and workspace permissions govern access to it. [Pinned Files and coverage contract](SPEC.md#7-configured-onboarding-scope-amendment)
+The worker reads both policy files from the exact revision it analyzes. It verifies source against that revision before publishing a canonical snapshot.
 
 ### Explore the design prototype
 
@@ -442,23 +449,15 @@ npm --prefix docs/design/prototypes/canvas-storybook run storybook
 
 Open [http://localhost:6006](http://localhost:6006) in your browser.
 
-The prototype uses synthetic architectural examples to demonstrate:
+The catalog contains Architecture Canvas, Primitives, Components, and Illustrations. Component Atlas is under Components. The workspace stories use pinned fixture scenes and the same projection canvas and inspector as the application.
 
-- Architectural overview and component inspection.
-- Before-and-after pull request comparisons.
-- Source evidence and rationale inspection.
-- Architectural illustrations and motion.
-- Visual notation and graph density.
-
-### Verify the prototype
+### Verify the catalog
 
 ```bash
 npm --prefix docs/design/prototypes/canvas-storybook run typecheck
-
+npm --prefix docs/design/prototypes/canvas-storybook run test:storybook
 npm --prefix docs/design/prototypes/canvas-storybook run build-storybook
 ```
-
-Storybook demonstrates the proposed user experience. It does not yet provide production repository analysis or automatic architecture updates.
 
 ## Building Narys in public
 

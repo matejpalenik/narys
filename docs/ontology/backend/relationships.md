@@ -1,5 +1,8 @@
 # Relationship contract for the standalone HTTP route-based backend module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 5 relationships approved. The [OWL ontology](ontology.ttl) owns property definitions and type implications. This contract specifies when a source-backed finding supports a relation and how Narys can present it. See the [approved class boundaries](taxonomy.md), [competency questions](development.md#competency-questions), and [Step 6 draft validation rules](constraints.md).
 
 **Ontology version** — `0.1.0-draft.2`, version IRI `urn:uuid:bff25178-6e00-4c49-a245-523dd5ba2ec5`.

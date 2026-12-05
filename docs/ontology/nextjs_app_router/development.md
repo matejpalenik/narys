@@ -5,10 +5,10 @@
 - Owner: Narys product owner for scope and approval. Module maintainer open.
 - Working directory: `docs/ontology/nextjs_app_router/`
 - Current stage: 7
-- Next action: Use the approved App Router extension in source-backed architecture prototypes.
-- Release: 0.1.0-draft.2, approved
+- Next action: Run the integrated release validation and review the software migration.
+- Release: `0.1.0-draft.3` — software integration draft; previous approvals below are historical. Revalidation pending.
 
-## Current checkpoints
+## Current checkpoints (previous approved snapshot)
 
 | Step | State | Reviewed revision / digest | Approval reference | Verification |
 |---|---|---|---|---|
@@ -304,3 +304,13 @@ All Narys source ranges below refer to commit `f262cd016389982f9e8426c2d16a8650f
 | 2026-12-01 — Approve App Router constraints | DEC-012 and CHECK-006 | User approved the constraints and requested pinned fixtures and CQ verification. | DEC-013 preserves the reviewed files. | Step 6 approved. |
 | 2026-12-01 — Prepare App Router release candidate | DEC-013 | Verify the pinned Narys cases and authored controls. | DEC-014 identifies the exact candidate and CHECK-007 records the results. | Final approval pending. |
 | 2026-12-01 — Approve App Router release candidate | DEC-014 and CHECK-007 | Product owner approved the candidate. | DEC-015 preserves the reviewed record and candidate artifacts. | Step 7 approved. |
+
+
+## Software federation integration — 2026-12-04
+
+The requested foundation migration is applied in the working ontology. See [integration notes](software-integration.md) and [federation migration](../../migrations/software-ontology.md). Historical approval references and report files remain unchanged. The new ontology version and composed schema require fresh release validation.
+
+
+### Module constraint ownership amendment
+
+Generic module rules are owned by `software`. See [module constraint validation](../module-constraint-validation.md) for the validation-profile split, synthetic fixture results and outstanding release gates. This is a validation-layer amendment; OWL definitions and ontology term identifiers are unchanged.

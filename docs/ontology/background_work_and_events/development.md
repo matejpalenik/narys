@@ -5,10 +5,10 @@
 - Owner: Narys product owner for scope and approval. Module maintainer open.
 - Working directory: `docs/ontology/background_work_and_events/`
 - Current stage: 7
-- Next action: —
-- Release: `0.1.0-draft.2`, approved
+- Next action: Run the integrated release validation and review the software migration.
+- Release: `0.1.0-draft.3` — software integration draft; previous approvals below are historical. Revalidation pending.
 
-## Current checkpoints
+## Current checkpoints (previous approved snapshot)
 
 | Step | State | Reviewed revision / digest | Approval reference | Verification |
 |---|---|---|---|---|
@@ -286,3 +286,8 @@ Read the [glossary](glossary.md) for term definitions, distinctions and uses acr
 | 2026-12-02 — Approve relationships and draft the validation rules | DEC-010, DEC-011 | Require evidence for each supported link while retaining valid partial data. | Adds SHACL Core shapes, validation rules and authored positive and invalid probes. | DEC-012 awaits Step 6 approval. |
 | 2026-12-02 — Approve constraints and build pinned fixtures | DEC-012, DEC-013 | Test the agreed source cases and scheduler portability. | Adds the Narys and PostHog instance graphs, evidence index and competency queries. | DEC-014 awaits release-candidate approval. |
 | 2026-12-02 — Approve the standalone release candidate | DEC-014, DEC-015 | Accept the verified pinned scenarios and portability comparison. | Records approval of the exact 31-artifact candidate for CQ-033 through CQ-036. | All seven steps approved. |
+
+
+## Software federation integration — 2026-12-04
+
+The requested foundation migration is applied in the working ontology. See [integration notes](software-integration.md) and [federation migration](../../migrations/software-ontology.md). Historical approval references and report files remain unchanged. The new ontology version and composed schema require fresh release validation.

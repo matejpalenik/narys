@@ -1,5 +1,8 @@
 # Class model for the Next.js App Router extension
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 4 proposal. Class projection of the [authored ontology](ontology.ttl), version `0.1.0-draft.1`, version IRI `urn:uuid:14b92829-0251-4332-9b66-98775837b895`. [Approved glossary snapshot](validation-reports/run-5TM7Oo/approved-glossary.txt) · [Approved questions](development.md#competency-questions)
 
 ## Asserted hierarchy

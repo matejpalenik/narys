@@ -1,5 +1,8 @@
 # Glossary for the standalone auth module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — The Step 3 glossary is [approved](validation-reports/run-jth0Ho/approved-glossary.txt). The [approved class model](taxonomy.md) selects the classes and adds the two principal specializations below. The [relationship contract](relationships.md) specifies how the terms connect. The [Step 6 facets](facets.md) give the validation rules.
 
 **Scope** — Identity, credential use, and authorization conditions established by source for a selected behavior. The [approved questions](development.md#competency-questions), [reuse plan](development.md#step-2--consider-reuse), and [source register](development.md#source-register) supply the scope and evidence. Narys examples use revision `f262cd016389982f9e8426c2d16a8650f1e5fce7`.

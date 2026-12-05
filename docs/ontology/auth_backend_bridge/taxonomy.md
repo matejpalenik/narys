@@ -1,5 +1,8 @@
 # Class hierarchy for the auth–backend bridge
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Approved Step 4 class model. Class projection of the [reviewed ontology](validation-reports/run-3eJKgH/approved-ontology.txt), version `0.1.0-draft.1`, version IRI `urn:uuid:c9eef15d-0119-4094-a003-1b1f011657bf`. [Approved glossary snapshot](validation-reports/run-1t23R4/approved-glossary.txt) · [Approved competency questions](development.md#competency-questions)
 
 ## Bridge-owned class

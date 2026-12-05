@@ -1,5 +1,8 @@
 # Relationship contract for the frontend–backend bridge
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 5 proposal for [ontology version `0.1.0-draft.2`](ontology.ttl). The contract covers [CQ-020 through CQ-022](development.md#competency-questions) and the [approved class snapshot](validation-reports/run-ou3hep/approved-ontology.txt).
 
 ## Participant links

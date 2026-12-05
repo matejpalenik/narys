@@ -1,5 +1,8 @@
 # Source-backed frontend relationships
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 Step 5 proposal for [frontend ontology version `0.1.0-draft.2`](ontology.ttl). The contract covers [CQ-017 through CQ-019](development.md#competency-questions). The examples use the pinned form, guard and request in S02–S03. [Source register](development.md#source-register)
 
 ## Interaction and control flow
@@ -49,7 +52,7 @@ Give the request its own identity using the checked revision, invocation occurre
 
 ## Shared behavior and evidence
 
-The ontology repeats the canonical property declarations and domain or range axioms it needs for standalone OWL checks. Definitions remain in the pinned backend release. The backend method property is specific to registered HTTP operations. A separate bridge can establish which server operation receives a browser request when source supports both ends. [Pinned backend model S07](development.md#source-register)
+The ontology reuses canonical property declarations and domain or range axioms from the pinned software foundation for composed OWL checks. The backend method property is specific to registered HTTP operations. A separate bridge can establish which server operation receives a browser request when source supports both ends. [Pinned backend model S07](development.md#source-register)
 
 | Property / IRI | Subject → value | Claim and source check | CQ |
 |---|---|---|---|

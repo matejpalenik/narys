@@ -1,5 +1,8 @@
 # Validation rules for the standalone HTTP route-based backend module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 6 approved. [Domain ontology](ontology.ttl) · [Approved relationship contract](validation-reports/run-8GEPg7/approved-relationships.txt) · [SHACL shapes](shapes.ttl) · [Validation manifest](validation.json) · [Relationship integrity query](queries/relationship-integrity-violations.rq) · [Representative examples](instances.md).
 
 Validate the submitted source graph with the approved class declarations and subclass links. A route declaration can keep `/files` with an unresolved mount. A call site can keep `repo.save` with no binding or with only a binding to the declared interface. Those records retain their evidence. They become resolved claims when the corresponding route or implementation evidence supports them.

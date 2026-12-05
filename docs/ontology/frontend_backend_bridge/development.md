@@ -5,10 +5,10 @@
 - Owner: Narys product owner for scope and approval. Module maintainer open.
 - Working directory: `docs/ontology/frontend_backend_bridge/`
 - Current stage: 7
-- Next action: Review the [Next.js App Router Step 1 scope](../nextjs_app_router/development.md#step-1--determine-domain-and-scope).
-- Release: 0.1.0-draft.2, approved
+- Next action: Run the integrated release validation and review the software migration.
+- Release: `0.1.0-draft.3` — software integration draft; previous approvals below are historical. Revalidation pending.
 
-## Current checkpoints
+## Current checkpoints (previous approved snapshot)
 
 | Step | State | Reviewed revision / digest | Approval reference | Verification |
 |---|---|---|---|---|
@@ -263,3 +263,8 @@ The Narys positive case uses commit `f262cd016389982f9e8426c2d16a8650f1e5fce7`. 
 | 2026-12-01 — Approve bridge validation | DEC-012 and CHECK-006 | User approved the validation checkpoint and requested continuation. | DEC-013 records the reviewed constraint artifacts. | Step 6 approved. |
 | 2026-12-01 — Prepare bridge release candidate | DEC-013 | Verify the three questions in pinned joint fixtures. | DEC-014 identifies the exact candidate and CHECK-007 records the results. | Final approval pending. |
 | 2026-12-01 — Approve bridge release candidate | DEC-014 and CHECK-007 | User approved the verified candidate and requested continuation. | DEC-015 records the reviewed record digest and approved candidate checksum manifest. | Bridge release approved. |
+
+
+## Software federation integration — 2026-12-04
+
+The requested foundation migration is applied in the working ontology. See [integration notes](software-integration.md) and [federation migration](../../migrations/software-ontology.md). Historical approval references and report files remain unchanged. The new ontology version and composed schema require fresh release validation.

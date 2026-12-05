@@ -2,6 +2,10 @@
 
 [Verification manifest](PROP-003-contiguous-map-advancement.yaml)
 
+## Canonical implementation
+
+The bounded model remains executable. The integration harness described below belongs to the historical implementation. The canonical worker validates the requested generation and exact comparison endpoints. Application correspondence to the earlier-gap rule remains unverified. [Contiguous advancement model](../../apps/narys/tests/integration/merge-continuity-model.test.ts) · [Canonical worker replay](../../apps/narys/tests/integration/sir-worker-cutover.test.ts)
+
 ## Property and harm
 
 An independently supported later comparison can publish across an earlier analysis gap using its own before and after revisions. The displayed area map stays at the last supported revision until the missing interval is resolved and coverage is checked again. A later claim that depends on the missing analysis stays unconfirmed. Advancing the map too early would make the displayed revision promise coverage that the stored evidence cannot establish. [SPEC-022 and SPEC-023](../../SPEC.md#3-observable-behavior) · [CONF-014](../../SPEC.md#4-conformance-cases)

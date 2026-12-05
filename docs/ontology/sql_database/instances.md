@@ -1,5 +1,8 @@
 # Standalone SQL module instance examples
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 These are synthetic source-backed examples. The PostgreSQL graph describes a file metadata upload and a schema migration. The SQLite graph describes an embedded cache and includes two local test executions of the same insert definition.
 
 | Graph | What it exercises |

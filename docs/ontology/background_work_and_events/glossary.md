@@ -1,5 +1,8 @@
 # Glossary for Background Work and Events
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 3 proposal. Term IDs are local to this module. Classes, relationships and validation rules follow in later steps.
 
 The vocabulary describes asynchronous behavior that source code can support under stated conditions. Use the same meanings across repositories, schedulers and storage implementations. The [approved questions](development.md#competency-questions), [reuse decision](development.md#step-2--consider-reuse) and [source register](development.md#source-register) supply scope and evidence.

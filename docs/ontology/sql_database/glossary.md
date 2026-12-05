@@ -1,5 +1,8 @@
 # Glossary for the standalone SQL module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 3 draft for review. Every numbered entry is a vocabulary candidate. The headings group terms for reading. The term IDs identify entries in this draft.
 
 **Scope** — SQL databases as used by web applications. See the [approved scope and competency questions](development.md#competency-questions) and the [source register](development.md#source-register). All examples below use illustrative data.

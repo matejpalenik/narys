@@ -2,6 +2,10 @@
 
 [Verification manifest](PROP-002-atomic-publication.yaml)
 
+## Canonical implementation
+
+The current SQLite harness rejects expired and replaced revision leases and stale workspace generations. It aborts both the head update and the job-completion update in separate tests. The candidate stays invisible and the valid retry seals the snapshot and completes the job. The correspondence and results below describe the historical implementation at its recorded revisions. [Canonical publication tests](../../apps/narys/tests/integration/sir-sqlite-publication.test.ts)
+
 ## Property and harm
 
 A starting map, its evidence, the workspace pointer and the completed job become visible together under the current workspace version and worker lease. Merge publication applies the same rule to the comparison, its evidence, the job outcome and any resulting map advancement. An interruption leaves the prior state and permits retry. A partial or misdirected write can expose an incomplete map or leave a completed job with missing evidence. [SPEC-012, SPEC-020 and SPEC-021](../../SPEC.md#3-observable-behavior) · [CONF-001 and CONF-008](../../SPEC.md#4-conformance-cases) · [ADR-0019](../adr/adr-0019-revision-bound-evidence.md)

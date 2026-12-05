@@ -1,5 +1,8 @@
 # Class hierarchy for Background Work and Events
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Approved in Step 4. This projection describes the [approved class snapshot](validation-reports/run-ryOtOs/approved-ontology.txt), version `0.1.0-draft.1`, version IRI `urn:uuid:b26b6217-78d6-43d6-9fbf-e48d4634b265`. The [approved glossary](glossary.md) and [source register](development.md#source-register) supply terms and examples.
 
 ## Asserted and inferred hierarchy

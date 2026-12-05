@@ -1,5 +1,8 @@
 # Class hierarchy for the standalone web frontend module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Approved in Step 4. This projection describes the [approved class snapshot](validation-reports/run-QHKpjt/approved-ontology.txt), version `0.1.0-draft.1`, version IRI `urn:uuid:aeecf458-a3ff-4594-a44e-84fcf8bfb449`. The identifiers and class descriptions follow the [approved glossary](glossary.md) and [reuse plan](development.md#step-2--consider-reuse).
 
 ## Asserted hierarchy
@@ -23,7 +26,7 @@ Identity notes explain how to distinguish occurrences in the approved examples. 
 
 ## Shared declarations
 
-The frontend redeclares these six class IRIs for standalone validation. The [approved backend ontology](../backend/ontology.ttl) owns their definitions.
+These six class IRIs are reused from the [software ontology](../software/ontology.ttl) in the offline composition; frontend no longer redeclares them.
 
 | Shared class and IRI | Glossary basis | Frontend example |
 |---|---|---|

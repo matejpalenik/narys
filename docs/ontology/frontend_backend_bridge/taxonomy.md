@@ -1,5 +1,8 @@
 # Class hierarchy for the frontend–backend bridge
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 4 proposal. Class projection of [the authored ontology](ontology.ttl), version `0.1.0-draft.1`, version IRI `urn:uuid:9f2ce4da-97e4-4b1a-9412-e0d2a261ae5b`. [Approved glossary snapshot](validation-reports/run-prqs8l/approved-glossary.txt) · [Approved competency questions](development.md#competency-questions)
 
 ## Bridge-owned class

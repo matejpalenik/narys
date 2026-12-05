@@ -1,5 +1,8 @@
 # Validation rules for the backend–SQL bridge
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 6 approved for CQ-001 through CQ-003. [OWL ontology](ontology.ttl) · [Approved relationship snapshot](validation-reports/run-eL14kt/approved-relationships.txt) · [SHACL shapes](shapes.ttl) · [Integrity query](queries/relationship-integrity-violations.rq) · [Validation manifest](validation.json) · [Representative examples](instances.md)
 
 A supported `INSERT INTO files` can pass validation with its written `files` reference and no resolved table. If the implementation itself is unresolved, keep the backend's supported call prefix and written call target. A published `Write claim` requires evidence that a selected handoff reaches a SQL write effect.

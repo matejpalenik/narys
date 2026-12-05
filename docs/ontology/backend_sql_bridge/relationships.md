@@ -1,5 +1,8 @@
 # Relationship contract for the backend–SQL bridge
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 5 approved for CQ-001 through CQ-003. The [OWL ontology](ontology.ttl) owns the property definitions. This contract specifies the source support and presentation rules for the [approved Write claim class](taxonomy.md) and its participants. [Competency questions](development.md#competency-questions) · [Step 6 draft validation rules](constraints.md)
 
 ## Claim participants and evidence roles

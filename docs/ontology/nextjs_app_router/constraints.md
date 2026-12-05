@@ -1,5 +1,8 @@
 # Validation rules for the Next.js App Router extension
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 6 proposal. [Approved relationships](validation-reports/run-qUifCZ/approved-relationships.txt) · [OWL ontology](ontology.ttl) · [SHACL shapes](shapes.ttl) · [Validation manifest](validation.json)
 
 Validate the asserted extension data with its pinned schema and the participating backend facts. OWL retains the approved class and property meanings. SHACL checks whether the submitted evidence and participant links support the answers it publishes. Source review checks the actual directives, alias resolution, value uses and routing rules.
@@ -40,7 +43,9 @@ A selected resolution path records at most one continuation at each finding. Kee
 | Runtime dependency · CQ-024 | The context agrees with the selected entry and application. The selected path starts at that entry, ends at the stated used module, and consists entirely of resolved value bindings. The source path of a registered HTTP operation can identify its starting module. A type-only, unresolved or unclassified hop rejects the runtime claim. JSX composition alone supplies no import path. |
 | Framework registration · CQ-025 | The checked application must own the backend registration that exposes the supported operation. The export name must match the operation method. Method export spans match the Route Handler file pin. The registration or operation cites the same Route Handler file. Routing context and operation evidence match its repository and revision. An ordinary file with a callable named `POST` supplies callable facts with its own source. |
 
-Apply the existing backend, frontend and bridge shapes within their owning scopes when those facts participate. Use the extension shapes on the scoped asserted graph with exact backend schema declarations. Check types and evidence before OWL materialization. Reasoning checks compatibility separately. These constraints cover the stated graph structure and pinned source coordinates. Source review and extraction checks determine whether those coordinates substantiate each fact.
+Generic module identity, evidence, reference fields, resolution outcome, hop consistency and chain acyclicity are owned by [software constraints](../software/constraints.md#static-module-references-and-selected-resolutions). The descriptions above give their Next.js interpretation, not a second authoritative set of constraints. A canonical graph uses `software/shapes.ttl` and `nextjs_app_router/shapes.ttl` together. The checked-application rules apply to explicitly checked resolutions and those on a selected Next.js path; unrelated generic resolutions need no Next.js application. Runtime paths still require resolved value bindings in the selected application.
+
+The existing validation manifest points to generated `composed-shapes.ttl`, a scoped compatibility composition that retains the historical requirement for a checked application on resolved findings. Do not load it for canonical extraction. Apply the existing backend, frontend and bridge shapes within their owning scopes when those facts participate. Use the extension shapes with the pinned schema closure. Check types and evidence before OWL materialization. Reasoning checks compatibility separately. These constraints cover the stated graph structure and pinned source coordinates. Source review and extraction checks determine whether those coordinates substantiate each fact.
 
 ## Reproduce the checks
 

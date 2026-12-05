@@ -1,5 +1,8 @@
 # Pinned examples for the auth–backend bridge
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 7 release candidate for CQ-030 through CQ-032. The authored facts describe what the pinned code can do. The decision scenarios illustrate source conditions. [Source evidence index](fixtures/representative/source-evidence.json) · [Approved questions](development.md#competency-questions)
 
 ## Narys workspace setup

@@ -2,6 +2,10 @@
 
 [Verification manifest](PROP-001-revision-bound-disclosure.yaml)
 
+## Canonical implementation
+
+The current tests exercise the snapshot, scene and evidence bindings through the canonical inspector. They check independent dependency grants and compare pinned Files before and after a merge. The browser witness replays a previously valid source citation after the viewer's role is revoked. The correspondence and results below describe the historical implementation at its recorded revisions. [Canonical inspector tests](../../apps/narys/tests/unit/sir-workspace-reads.test.ts) · [Browser witness](../../apps/narys/tests/browser/canonical-workspace.spec.ts)
+
 ## Property and harm
 
 A protected excerpt belongs to the authorized workspace and the requested scope, claim and commit. In a comparison, it must also match the selected side. A revoked role cannot read an excerpt through a still-valid session. An incorrect disclosure can reveal private source or give a reader evidence from the wrong revision. The property covers the private starting map and merge comparisons in issues [#2](https://github.com/matejpalenik/narys/issues/2) and [#3](https://github.com/matejpalenik/narys/issues/3). [SPEC-004, SPEC-007, SPEC-021 and SPEC-024](../../SPEC.md#3-observable-behavior) · [CONF-002, CONF-014 and CONF-015](../../SPEC.md#4-conformance-cases) · [Approved program design](../epics/v1-first-slice-program-design.md#test-plan)

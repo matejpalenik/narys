@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-The product owner approved the repository-wide managed extraction target on December 2, 2026. The current implementation and normative specification still describe selected-area setup and direct inference. The cutover requires a coordinated requirements, experience, specification, and conformance update. [Managed extraction](docs/adr/adr-0022-managed-codex-extraction.md) · [Repository-wide analysis](docs/adr/adr-0023-repository-index-and-semantic-extraction.md) · [Existing baseline](docs/approvals/v1-first-slice-baseline.md)
+The current application uses one canonical SIR snapshot per admitted repository revision, a shared projection canvas, and one managed Codex session per revision. SQLite keeps verified GitHub branch intervals and the last admitted workspace snapshot. The implementation report records the supported contracts and the remaining differences from the approved V1 specification and managed-extraction design. [Canonical backend implementation](docs/sir/backend-implementation.md) · [Managed extraction](docs/adr/adr-0022-managed-codex-extraction.md) · [Repository-wide analysis](docs/adr/adr-0023-repository-index-and-semantic-extraction.md)
 
 Specification handoff approval: The product owner approved the original architecture draft as the basis for the V1 specification on November 27, 2026. The reviewed snapshot has SHA-256 `34d1bf2b2481f64b1bf33c80bd20b5d707c79ac2e7a62ca78fbde3fef7f890c9`. ADR-0017 and ADR-0018 record later approved directions. [Original reviewed snapshot](docs/approvals/architecture-34d1bf2b2481.snapshot) · [Approved V1 specification](SPEC.md)
 

@@ -1,5 +1,8 @@
 # Validation rules for Background Work and Events
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 6 proposal. The [SHACL Core shapes](shapes.ttl) validate the asserted data for the [approved relationship model](validation-reports/run-Nbpd0N/approved-ontology.txt), version `0.1.0-draft.2`. The [relationship contract](relationships.md) owns the source facts and context each link needs.
 
 ## Datatypes and cardinality

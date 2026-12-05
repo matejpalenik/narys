@@ -5,10 +5,10 @@
 - Owner: Narys product owner for scope and approval
 - Working directory: `docs/ontology/frontend/`
 - Current stage: 7
-- Next action: Scope the separate frontend–backend bridge.
-- Release: approved standalone snapshot using ontology version `0.1.0-draft.2`
+- Next action: Run the integrated release validation and review the software migration.
+- Release: `0.1.0-draft.3` — software integration draft; previous approvals below are historical. Revalidation pending.
 
-## Current checkpoints
+## Current checkpoints (previous approved snapshot)
 
 | Step | State | Reviewed revision / digest | Approval reference | Verification |
 |---|---|---|---|---|
@@ -237,3 +237,8 @@ The Narys source examples use commit `f262cd016389982f9e8426c2d16a8650f1e5fce7`.
 | 2026-12-01 — Approve Step 6 | DEC-013 and constraint checkpoint | User approved and requested representative fixtures and three competency checks. | DEC-014 records approval and exact snapshots. | Step 6 approved. |
 | 2026-12-01 — Prepare Step 7 release checkpoint | DEC-014 | Exercise the selected source model with pinned Narys and native DOM examples. | DEC-015 proposes representative graphs, exact query answers and a legal unresolved case. | Step 7 awaits approval. |
 | 2026-12-01 — Approve standalone frontend release | DEC-015 and CHECK-008 | User approved the candidate and asked to record the approval. | DEC-016 records the checked release and reviewed files. | Step 7 approved. |
+
+
+## Software federation integration — 2026-12-04
+
+The requested foundation migration is applied in the working ontology. See [integration notes](software-integration.md) and [federation migration](../../migrations/software-ontology.md). Historical approval references and report files remain unchanged. The new ontology version and composed schema require fresh release validation.

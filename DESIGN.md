@@ -23,7 +23,7 @@ Show the before and after states, merge analysis in progress, an unresolved merg
 
 ## 3. Local Storybook preview
 
-**Architecture canvas → Relationship graph → Expandable workflows** is the active Storybook visualization. The Zipline example uses the Carbon light canvas, a collapsible Code map, and a pinned source inspector. [Open the active story](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas-runtime-boundary-experiments-zipline-workflow-relationships--expandable-workflows) · [Selected navigation journey](EXPERIENCE.md#storybook-merge-review-baseline)
+**Architecture canvas → Relationship graph → Expandable workflows** records the approved visualization direction. The historical Zipline prototype used the Carbon light canvas, a collapsible Code map and a pinned source inspector. The current catalog demonstrates the shared canonical renderer. [Open the current repository canvas](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas--full-repository) · [Selected navigation journey](EXPERIENCE.md#storybook-merge-review-baseline)
 
 Earlier visualization stories are under **Archive (deprecated)**. The previous Code Map Expandable Canvas still contains the Next.js, PostHog, and Flask merge examples. [Archived Next.js story](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas-next-js-navigation-experiments--expandable-canvas-with-code-map) · [Archived PostHog story](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas-expandable-canvas--post-hog-with-code-map) · [Archived Flask story](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas-expandable-canvas--flask-with-code-map)
 
@@ -84,41 +84,17 @@ The workspace receives a typed model and owns the selected scope, revision, comp
 
 ### Stories
 
-The disposable preview uses Storybook with the React/Vite adapter and React Flow for the graph. It uses the shadcn/ui New York Radix Button for workspace controls and the Badge for evidence status. Preview theme tokens drive the shadcn/ui colors. The visual comparison stories start with PR #128 open. [Preview package](docs/design/prototypes/canvas-storybook/package.json) · [shadcn/ui Button](https://ui.shadcn.com/docs/components/radix/button) · [shadcn/ui Badge](https://ui.shadcn.com/docs/components/radix/badge)
+The preview uses Storybook with the React/Vite adapter and React Flow for the graph. Preview theme tokens drive the shadcn/ui colors. [Preview package](docs/design/prototypes/canvas-storybook/package.json)
+
+The active catalog contains Architecture Canvas, Primitives, Components and Illustrations. Use the components and workspace states demonstrated in this catalog when rendering the application. Production workspace views share their implementation with the retained catalog. Pinned fixture scenes demonstrate those components with controlled data.
 
 | Story | Local preview |
 |---|---|
-| Payments · Return after a merge | [Start at the Payments workspace](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas--payments-overview) |
-| Payments checking merges | [Open the progress and update story](http://127.0.0.1:6006/iframe.html?id=narys-architecture-canvas--payments-checking-merges&viewMode=story) |
-| Payments analysis gap | [Open the unresolved-gap story](http://127.0.0.1:6006/iframe.html?id=narys-architecture-canvas--payments-analysis-gap&viewMode=story) |
-| Payments architectural exploration | [Open the system context](http://127.0.0.1:6006/iframe.html?id=narys-architecture-canvas--payments-exploration&viewMode=story) |
-| Payments Worker detail | [Open the retry schematic](http://127.0.0.1:6006/iframe.html?id=narys-architecture-canvas--payments-worker-detail&viewMode=story) |
-| Payments later merge awaiting evidence | [Open the dependent gap story](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas--payments-dependent-gap) |
-| Payments reduced motion | [Open the simulated preference test](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas--payments-reduced-motion) |
-| Flask possible divergence | [Review the synthetic claim and pinned counterevidence](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas-flask--possible-divergence) |
-| Inspector variants | [Open the multiple-observation specimen](http://127.0.0.1:6006/?path=/story/narys-canvas-specimen-inspector--multiple-related-observations) |
-| Flask PR #4692 | [Compare JSON response construction](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas-flask--json-provider-change) |
-| Web Application primitive | [Compare static artwork and animated page loading](http://127.0.0.1:6006/iframe.html?id=narys-web-application-primitive--page-loading&viewMode=story) |
-| Worker primitive | [Compare idle, processing, and paused](http://127.0.0.1:6006/iframe.html?id=narys-worker-primitive--motion-states&viewMode=story) |
-| Scheduler primitive | [Compare static artwork and the animated trigger cycle](http://127.0.0.1:6006/iframe.html?id=narys-scheduler-primitive--trigger-cycle&viewMode=story) |
-| Serverless Function primitive | [Compare static artwork and the animated invocation cycle](http://127.0.0.1:6006/iframe.html?id=narys-serverless-function-primitive--invocation-cycle&viewMode=story) |
-| API primitive | [Compare disconnected, live, and paused at contact](http://127.0.0.1:6006/iframe.html?id=narys-api-primitive--invocation-cycle&viewMode=story) |
-| API Gateway primitive | [Compare static and animated request routing](http://127.0.0.1:6006/iframe.html?id=narys-api-gateway-primitive--request-routing&viewMode=story) |
-| Database primitive | [Compare the static mark and animated access cycle](http://127.0.0.1:6006/iframe.html?id=narys-database-primitive--access-cycle&viewMode=story) |
-| Cache primitive | [Compare static, hit, miss, and write](http://127.0.0.1:6006/iframe.html?id=narys-cache-primitive--operations&viewMode=story) |
-| Compute unit primitive | [Compare the static mark and animated processing cycle](http://127.0.0.1:6006/iframe.html?id=narys-compute-unit-primitive--processing-cycle&viewMode=story) |
-| Object storage primitive | [Compare static, read, and write](http://127.0.0.1:6006/iframe.html?id=narys-object-storage-primitive--operations&viewMode=story) |
-| Event Bus primitive | [Compare static and animated event distribution](http://127.0.0.1:6006/iframe.html?id=narys-event-bus-primitive--event-distribution&viewMode=story) |
-| Event Stream primitive | [Compare static, read, and append](http://127.0.0.1:6006/iframe.html?id=narys-event-stream-primitive--operations&viewMode=story) |
-| Architectural change review | [Open PR #128](http://127.0.0.1:6006/iframe.html?id=narys-architecture-canvas--payments-change-review&viewMode=story) |
-| Architecture specimens | [Open the specimen sheet](http://127.0.0.1:6006/iframe.html?id=narys-canvas-specimen--visual-language&viewMode=story) |
-| Synthetic density fixture | [Open the dedicated 22-node story](http://127.0.0.1:6006/?path=/story/narys-canvas-specimen--density) |
-| Archive · Early light Carbon palette | [Open the archived story](http://127.0.0.1:6006/?path=/story/narys-archive-deprecated-architecture-canvas--light-carbon) |
-| Archive · Dark Graphite | [Open the archived story](http://127.0.0.1:6006/?path=/story/narys-archive-deprecated-architecture-canvas--dark-focused) |
-| Archive · Dark Graphite industrial | [Open the archived story](http://127.0.0.1:6006/?path=/story/narys-archive-deprecated-architecture-canvas--dark-industrial) |
-| Archive · Dark Blueprint | [Open the archived story](http://127.0.0.1:6006/?path=/story/narys-archive-deprecated-architecture-canvas--dark-blueprint) |
-| Archive · Earlier light mockup | [Open the archived story](http://127.0.0.1:6006/?path=/story/narys-archive-deprecated-architecture-canvas--light-compact) |
-| Merge progress, earlier gap, and published workspace | [Open the Storybook story index](http://127.0.0.1:6006/) |
+| Architecture Canvas · Repository overview | [Open the canonical repository canvas](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas--full-repository) |
+| Architecture Canvas · Partial coverage | [Inspect partial coverage and pinned source](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas--partial-coverage) |
+| Architecture Canvas · Comparison controls | [Switch between comparison and active revisions](http://127.0.0.1:6006/?path=/story/narys-architecture-canvas--comparison-controls) |
+| Components · Component Atlas | [Inspect the registered projection components](http://127.0.0.1:6006/?path=/story/narys-canvas-projection-components--component-atlas) |
+| Primitives, Components and Illustrations | [Browse the retained catalog](http://127.0.0.1:6006/) |
 
 Start the installed preview from the repository root with `npm --prefix docs/design/prototypes/canvas-storybook run storybook`. The preview package contains the npm lockfile and separate `typecheck` and `build-storybook` commands.
 

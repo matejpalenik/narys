@@ -5,10 +5,10 @@
 - Owner: Narys product owner for scope and approval. Module maintainer open.
 - Working directory: `docs/ontology/auth/`
 - Current stage: 7
-- Next action: —
-- Release: approved standalone snapshot using ontology version `0.1.0-draft.3`
+- Next action: Run the integrated release validation and review the software migration.
+- Release: `0.1.0-draft.4` — software integration draft; previous approvals below are historical. Revalidation pending.
 
-## Current checkpoints
+## Current checkpoints (previous approved snapshot)
 
 | Step | State | Reviewed revision / digest | Approval reference | Verification |
 |---|---|---|---|---|
@@ -277,3 +277,8 @@ S02–S09 and S22–S24 link to one immutable Narys revision. The source establi
 | 2026-12-01 — Approve auth validation | DEC-013 | The product owner approved the validation rules. | DEC-014 records approval and preserves the reviewed artifacts. | Step 7 opened. |
 | 2026-12-01 — Propose standalone auth release | DEC-014 | Answer the three approved questions on pinned Narys and a comparison case. | DEC-015 identifies the representative fixtures and exact candidate. | Step 7 awaits release approval. |
 | 2026-12-01 — Approve standalone auth release | DEC-015 | The product owner approved the verified candidate. | DEC-016 records the approval and identifies the reviewed artifacts. | All seven checkpoints approved. |
+
+
+## Software federation integration — 2026-12-04
+
+The requested foundation migration is applied in the working ontology. See [integration notes](software-integration.md) and [federation migration](../../migrations/software-ontology.md). Historical approval references and report files remain unchanged. The new ontology version and composed schema require fresh release validation.

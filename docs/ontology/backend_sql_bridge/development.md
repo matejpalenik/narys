@@ -5,10 +5,10 @@
 - Owner: Narys product owner for scope and approval. Module maintainer open.
 - Working directory: [`docs/ontology/backend_sql_bridge/`](validation.json)
 - Current stage: 7
-- Next action: Use the approved bridge in a separate ontology-guided extraction experiment.
-- Release: approved
+- Next action: Run the integrated release validation and review the software migration.
+- Release: `0.1.0-draft.3` — software integration draft; previous approvals below are historical. Revalidation pending.
 
-## Current checkpoints
+## Current checkpoints (previous approved snapshot)
 
 | Step | State | Reviewed revision / digest | Approval reference | Verification |
 |---|---|---|---|---|
@@ -262,3 +262,8 @@ The examples preserve the three required meanings with one claim class and a rev
 | 2026-12-01 — Approve bridge Step 6 | DEC-012 proposed the constraints | User approved the checkpoint and requested the two pinned framework cases and all three competency checks. | DEC-013 records the exact approved artifacts. | Step 6 approved. |
 | 2026-12-01 — Draft bridge Step 7 checkpoint | DEC-013 approved the validation rules | Pinned the joint source examples and verified the complete, partial, and negative cases. | DEC-014 proposes the bridge release candidate. | Step 7 awaits release approval. |
 | 2026-12-01 — Approve bridge release candidate | DEC-014 proposed the release | User approved the candidate and requested a separate Storybook extraction experiment. | DEC-015 records the exact approved review artifacts. | Step 7 approved. |
+
+
+## Software federation integration — 2026-12-04
+
+The requested foundation migration is applied in the working ontology. See [integration notes](software-integration.md) and [federation migration](../../migrations/software-ontology.md). Historical approval references and report files remain unchanged. The new ontology version and composed schema require fresh release validation.

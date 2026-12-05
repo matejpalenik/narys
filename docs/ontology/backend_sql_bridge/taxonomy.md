@@ -1,5 +1,8 @@
 # Class model for the backend–SQL bridge
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 4 approved. The [OWL ontology](ontology.ttl) owns the class definition. See the [approved class snapshot](validation-reports/run-4RMnx9/approved-ontology.txt), [approved glossary snapshot](validation-reports/run-NcjSJz/approved-glossary.txt), and [Step 4 decisions](development.md#step-4--define-classes-and-hierarchy).
 
 ## Asserted taxonomy

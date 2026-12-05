@@ -1,5 +1,8 @@
 # Glossary for the auth–backend bridge
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 3 proposal. Term IDs are local to the bridge. The entries describe vocabulary for the approved questions. Classes, relationships and validation rules follow in later steps.
 
 **Scope** — Follow a selected backend HTTP operation path to its request identity lookup and, where supported, its authorization gate. See the [approved questions](development.md#competency-questions), [reuse plan](development.md#step-2--consider-reuse) and [source register](development.md#source-register).

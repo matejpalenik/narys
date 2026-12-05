@@ -1,5 +1,8 @@
 # Validation rules for the standalone web frontend module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 6 proposal. [Approved relationship contract](validation-reports/run-W5gwbx/approved-relationships.txt) · [OWL ontology](ontology.ttl) · [SHACL shapes](shapes.ttl) · [Validation manifest](validation.json)
 
 The same browser request can remain visible even when its destination is unknown. A known request has a source-backed invocation. The destination qualifier records what the source analysis established about the target.

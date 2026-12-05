@@ -1,5 +1,8 @@
 # Auth datatypes, cardinality, and validation rules
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 6 candidate for CQ-026 through CQ-028. The [OWL model](ontology.ttl) provides the property IRIs and endpoint meanings. [SHACL Core](shapes.ttl) defines validation for the asserted auth project slice and the participant and evidence records it cites. The [relationship contract](relationships.md) defines source admission and projection.
 
 **Validation artifacts** — OWL `0.1.0-draft.3`, version IRI `urn:uuid:36fac54a-f48c-4ece-b23d-0993ba49cd1d`. Shapes SHA-256 `ce3cbdb7d3b394ed1a6a274a86416691b50a7a6446ede7c4a07252cd8f6bba26`.

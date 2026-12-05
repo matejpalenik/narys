@@ -5,10 +5,10 @@
 - Owner: Narys product owner for scope and approval. Module maintainers open.
 - Working directory: [`docs/ontology/backend/`](validation.json)
 - Current stage: 7
-- Next action: [Review the evidence for backend–SQL composition](../../research/2026-11-30-federating-backend-and-sql-ontologies.md) against CQ-001 through CQ-003.
-- Release: approved standalone snapshot using ontology version `0.1.0-draft.2`
+- Next action: Run the integrated release validation and review the software migration.
+- Release: `0.1.0-draft.3` — software integration draft; previous approvals below are historical. Revalidation pending.
 
-## Current checkpoints
+## Current checkpoints (previous approved snapshot)
 
 | Step | State | Reviewed revision / digest | Approval reference | Verification |
 |---|---|---|---|---|
@@ -250,3 +250,8 @@ The release candidate retains module IRI `urn:uuid:afe383bb-3b53-454b-b858-20fa1
 | 2026-11-30 — Approve Step 6 | DEC-013 proposed the validation rules | User approved the rules and requested Flask and Fastify instance graphs with unresolved cases. | DEC-014 records the four exact reviewed artifacts. | Step 6 approved |
 | 2026-11-30 — Draft Step 7 checkpoint | DEC-014 approved constraints | Authored pinned framework examples and checked exact, partial, and negative answers against the approved questions. | DEC-015 proposes the standalone release candidate. | Step 7 awaits release approval |
 | 2026-11-30 — Approve standalone backend | DEC-015 proposed the verified release candidate | User explicitly approved the candidate and requested research on backend–SQL federation. | DEC-016 accepts the exact standalone snapshot. | Standalone backend approved at the reviewed revision |
+
+
+## Software federation integration — 2026-12-04
+
+The requested foundation migration is applied in the working ontology. See [integration notes](software-integration.md) and [federation migration](../../migrations/software-ontology.md). Historical approval references and report files remain unchanged. The new ontology version and composed schema require fresh release validation.

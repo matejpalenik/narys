@@ -1,5 +1,8 @@
 # Class hierarchy for the standalone auth module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 4 approved. The [OWL model](ontology.ttl) owns class identifiers and definitions. The [glossary](glossary.md) supplies their term references. The [development record](development.md#step-4--define-classes-and-hierarchy) explains the choices.
 
 **Approved class version** — [OWL snapshot](validation-reports/run-4YVYQe/approved-ontology.txt), `0.1.0-draft.1`. Version IRI `urn:uuid:7c5223d8-5f26-4d64-b119-95f02f5502be`. SHA-256 `59fe0e8514df593178bdf7ce689dad39f2660b8158bbb1dd69b43c16803706a8`.

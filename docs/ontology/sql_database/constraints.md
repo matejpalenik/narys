@@ -1,5 +1,8 @@
 # Validation rules for the standalone SQL module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 6 approved. [Domain ontology](ontology.ttl) · [Approved relationship contract](validation-reports/run-alNbKt/approved-relationships.txt) · [SHACL shapes](shapes.ttl) · [Validation manifest](validation.json) · [Step 7 examples](instances.md).
 
 Validate a scoped, asserted SQL graph and the ontology's asserted subclass edges. A missing target, guard, connection, or result can be a valid partial finding. A link that claims a resolved identity needs a typed endpoint and the recorded relationships that support its role.

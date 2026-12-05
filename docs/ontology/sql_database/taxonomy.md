@@ -1,5 +1,8 @@
 # Class hierarchy for the standalone SQL module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 4 class model approved. The [working OWL module](ontology.ttl) carries these class declarations. The [approved glossary](glossary.md) supplies the term references. The [development record](development.md#step-4--define-classes-and-the-class-hierarchy) explains the decisions.
 
 **Accepted class snapshot** — [OWL revision](validation-reports/run-rTTUdS/approved-ontology.txt) `0.1.0-draft.1`, SHA-256 `3f1bccba237f291c169397fc0206d5ea73301ee5f207661d7b03ed5dfb4fdf2e`.

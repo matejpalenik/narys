@@ -1,5 +1,8 @@
 # Glossary for the standalone API backend module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 3 draft. The numbered entries are vocabulary candidates. Term IDs are local to the backend glossary. The headings group terms by the questions they help answer. Formal classes, properties, and identity rules follow in later steps.
 
 **Scope** — Source-defined HTTP operations and the relevant request-handling path through the first supported data-access call site at a pinned revision. See the [approved questions](development.md#competency-questions) and [source register](development.md#source-register). The examples are illustrative.

@@ -1,5 +1,8 @@
 # Glossary for the standalone web frontend module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 3 draft. Term IDs are local to this glossary. The frontend vocabulary is proposed. Shared terms retain the definitions and identifiers of the approved backend release. Class hierarchy, formal properties, and validation rules follow in later steps.
 
 **Scope** — Source-defined browser interactions and the outbound HTTP requests they can initiate. See the [approved questions](development.md#competency-questions), [reuse plan](development.md#step-2--consider-reuse), and [source register](development.md#source-register).

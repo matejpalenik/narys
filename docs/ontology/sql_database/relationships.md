@@ -1,5 +1,8 @@
 # Relationship contract for the standalone SQL module
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 5 approved. [OWL properties and canonical definitions](ontology.ttl), revision `0.1.0-draft.2`, SHA-256 `c363a3028687ec0dab8967693b6e543c2db769d3caa1d265791d2aebdab43acc`. [Approved class boundaries](taxonomy.md) · [Approved questions](development.md#competency-questions) · [Step 6 validation rules](constraints.md).
 
 Start with the relationship the engineer needs to inspect. A table has columns. A statement can insert into the table. A migration can rename one of its columns. These are three different claims with different source requirements.

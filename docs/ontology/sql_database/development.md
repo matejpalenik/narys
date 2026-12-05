@@ -5,10 +5,10 @@
 - Owner: Narys product owner for scope and approval. Module maintainers open.
 - Working directory: [`docs/ontology/sql_database/`](validation.json)
 - Current stage: 7
-- Next action: Continue with [API backend Step 1](../backend/development.md).
-- Release: standalone SQL candidate approved
+- Next action: Run the integrated release validation and review the software migration.
+- Release: `0.1.0-draft.3` — software integration draft; previous approvals below are historical. Revalidation pending.
 
-## Current checkpoints
+## Current checkpoints (previous approved snapshot)
 
 | Step | State | Reviewed revision / digest | Approval reference | Verification |
 |---|---|---|---|---|
@@ -320,3 +320,8 @@ Local revisions below use SHA-256 prefixes of the inspected files.
 | 2026-11-30 — Draft Step 7 checkpoint | DEC-018 approved the constraints | Populated representative PostgreSQL and SQLite cases and verified the required answers | DEC-019 proposes the standalone SQL release candidate. | Step 7 candidate awaits approval |
 | 2026-11-30 — Approve standalone SQL | DEC-019 proposed the verified release candidate | User explicitly approved the candidate and asked to start the API backend module | DEC-020 accepts the exact SQL snapshot. The API backend opens its own Step 1. | Standalone SQL approved at the reviewed revision |
 | 2026-11-30 — Co-locate the standalone SQL module | DEC-020 approved the reviewed SQL candidate | User requested one folder per ontology at `docs/ontology/sql_database/` and `docs/ontology/backend/` | DEC-021 moves the working record and artifacts. The approved SQL ontology, IRIs, and historical evidence carry forward. | Validate the relocated working paths separately. |
+
+
+## Software federation integration — 2026-12-04
+
+The requested foundation migration is applied in the working ontology. See [integration notes](software-integration.md) and [federation migration](../../migrations/software-ontology.md). Historical approval references and report files remain unchanged. The new ontology version and composed schema require fresh release validation.

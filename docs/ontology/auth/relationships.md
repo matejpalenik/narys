@@ -1,5 +1,8 @@
 # Auth relationships and source evidence
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — The Step 5 relationship contract is [approved](validation-reports/run-QFPlRA/approved-relationships.txt). This working contract includes the Step 6 consumer-evidence refinement for CQ-028. The [OWL model](ontology.ttl) owns property names, meanings and identifiers. The tables specify how Narys admits and presents those properties. The [development record](development.md#source-register) resolves S-numbers to source locations. The [approved class model](validation-reports/run-4YVYQe/approved-ontology.txt) supplies the class boundaries.
 
 **OWL version** — `0.1.0-draft.3`. Version IRI `urn:uuid:36fac54a-f48c-4ece-b23d-0993ba49cd1d`. OWL SHA-256 `67998ed000c46dc1c7d6d98797ff129e11f4780ecc73ba31fdad37770a37ab94`.

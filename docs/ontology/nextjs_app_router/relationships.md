@@ -1,5 +1,8 @@
 # Relationship contract for the Next.js App Router extension
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 5 proposal for [ontology version `0.1.0-draft.2`](ontology.ttl). See the [approved questions](development.md#competency-questions), [approved taxonomy snapshot](validation-reports/run-85iTwi/approved-taxonomy.txt) and [pinned sources](development.md#source-register).
 
 ## Entries and component uses

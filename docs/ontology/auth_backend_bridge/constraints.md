@@ -1,5 +1,8 @@
 # Validation rules for the auth–backend bridge
 
+> **Software federation update:** This document retains the previous reviewed domain contract and historical references. The current formal definitions are in `ontology.ttl`, with shared terms owned by [software](../software/README.md) and supplied by `composed.ttl`. See [integration notes](software-integration.md) for the applied changes; where a historical ownership or hierarchy statement conflicts, the integration notes and current formal schema take precedence.
+
+
 **Status** — Step 6 proposal for CQ-030 through CQ-032. [Approved relationships](validation-reports/run-dMKPaw/approved-relationships.txt) · [SHACL shapes](shapes.ttl) · [Integrity query](queries/relationship-integrity-violations.rq) · [Validation manifest](validation.json)
 
 ## Assessment fields

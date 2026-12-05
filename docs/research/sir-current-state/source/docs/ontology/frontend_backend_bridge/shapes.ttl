@@ -1,0 +1,281 @@
+@prefix shape: <urn:narys:frontend-backend-bridge:shape:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Validate the scoped asserted bridge graph and its participant facts.
+shape:Assessment
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    sh:targetSubjectsOf
+        <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81>,
+        <urn:uuid:a6936e99-608e-453b-9c12-382dc2ca423e>,
+        <urn:uuid:de0b2615-a17f-4a3b-8a24-f283ee6b0c10>,
+        <urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5>,
+        <urn:uuid:4abd94ae-f442-4e69-8cc6-6c0d14bc83d3>,
+        <urn:uuid:3fbbff96-00da-4a52-ba56-6e30add1d577>,
+        <urn:uuid:cf4823c5-d377-4ebe-8ba8-ee949d121733>,
+        <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327>,
+        <urn:uuid:63203fd8-c985-451e-9a19-bcce90ff7ec4> ;
+    sh:class <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    sh:nodeKind sh:IRI ;
+    sh:property shape:AssessedRequest, shape:SelectedPath, shape:ReceivingApplication,
+        shape:ReceivingOperation, shape:RequestEvidence, shape:ContextEvidence,
+        shape:OperationEvidence, shape:ReceiverResolution, shape:UnresolvedDetail .
+
+shape:Outcome
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    sh:or (
+        [
+            sh:property [ sh:path <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327> ; sh:hasValue "resolved" ] ;
+            sh:property [ sh:path <urn:uuid:de0b2615-a17f-4a3b-8a24-f283ee6b0c10> ; sh:minCount 1 ] ;
+            sh:property [ sh:path <urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5> ; sh:minCount 1 ] ;
+            sh:property [ sh:path <urn:uuid:cf4823c5-d377-4ebe-8ba8-ee949d121733> ; sh:minCount 1 ] ;
+            sh:property [ sh:path <urn:uuid:63203fd8-c985-451e-9a19-bcce90ff7ec4> ; sh:maxCount 0 ]
+        ]
+        [
+            sh:property [ sh:path <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327> ; sh:hasValue "unresolved" ] ;
+            sh:property [ sh:path <urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5> ; sh:maxCount 0 ] ;
+            sh:property [ sh:path <urn:uuid:cf4823c5-d377-4ebe-8ba8-ee949d121733> ; sh:maxCount 0 ]
+        ]
+    ) .
+
+shape:ApplicationEvidencePair
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    sh:or (
+        [
+            sh:property [ sh:path <urn:uuid:de0b2615-a17f-4a3b-8a24-f283ee6b0c10> ; sh:minCount 1 ] ;
+            sh:property [ sh:path <urn:uuid:3fbbff96-00da-4a52-ba56-6e30add1d577> ; sh:minCount 1 ]
+        ]
+        [
+            sh:property [ sh:path <urn:uuid:de0b2615-a17f-4a3b-8a24-f283ee6b0c10> ; sh:maxCount 0 ] ;
+            sh:property [ sh:path <urn:uuid:3fbbff96-00da-4a52-ba56-6e30add1d577> ; sh:maxCount 0 ]
+        ]
+    ) .
+
+shape:AssessedRequest
+    a sh:PropertyShape ;
+    sh:path <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81> ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:class <urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e> .
+
+shape:SelectedPath
+    a sh:PropertyShape ;
+    sh:path <urn:uuid:a6936e99-608e-453b-9c12-382dc2ca423e> ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:class <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> .
+
+shape:ReceivingApplication
+    a sh:PropertyShape ;
+    sh:path <urn:uuid:de0b2615-a17f-4a3b-8a24-f283ee6b0c10> ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:class <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> .
+
+shape:ReceivingOperation
+    a sh:PropertyShape ;
+    sh:path <urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5> ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:class <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> .
+
+shape:RequestEvidence
+    a sh:PropertyShape ;
+    sh:path <urn:uuid:4abd94ae-f442-4e69-8cc6-6c0d14bc83d3> ;
+    sh:minCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    sh:node shape:PinnedSpan .
+
+shape:ContextEvidence
+    a sh:PropertyShape ;
+    sh:path <urn:uuid:3fbbff96-00da-4a52-ba56-6e30add1d577> ;
+    sh:nodeKind sh:IRI ;
+    sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    sh:node shape:PinnedSpan .
+
+shape:OperationEvidence
+    a sh:PropertyShape ;
+    sh:path <urn:uuid:cf4823c5-d377-4ebe-8ba8-ee949d121733> ;
+    sh:nodeKind sh:IRI ;
+    sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    sh:node shape:PinnedSpan .
+
+shape:ReceiverResolution
+    a sh:PropertyShape ;
+    sh:path <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327> ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:in ( "resolved" "unresolved" ) .
+
+shape:UnresolvedDetail
+    a sh:PropertyShape ;
+    sh:path <urn:uuid:63203fd8-c985-451e-9a19-bcce90ff7ec4> ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "\\S" .
+
+# Evidence roles can cite bridge-specific spans in the selected source scope.
+shape:PinnedSpan
+    a sh:NodeShape ;
+    sh:property [
+        sh:path <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:IRI ;
+        sh:class <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
+        sh:node shape:PinnedRevision
+    ] ;
+    sh:property [ sh:path <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] ;
+    sh:property [
+        sh:path <urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 1 ;
+        sh:lessThanOrEquals <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909>
+    ] ;
+    sh:property [ sh:path <urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] .
+
+shape:PinnedRevision
+    a sh:NodeShape ;
+    sh:property [ sh:path <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] ;
+    sh:property [ sh:path <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "\\S" ] .
+
+# Check that the supplied participants and evidence fit the assessed scope.
+shape:SelectedPathInitiatesRequest
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    sh:sparql [
+        sh:message "The selected browser path must start from a user action and reach the assessed request." ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81> ?request ; <urn:uuid:a6936e99-608e-453b-9c12-382dc2ca423e> ?path .
+                FILTER NOT EXISTS {
+                    ?action a <urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6> ; <urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9> ?path .
+                    ?path <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5>*/<urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553> ?request .
+                }
+            }
+        """
+    ] .
+
+shape:ReceivingRegistration
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    sh:sparql [
+        sh:message "The receiving operation must be exposed by a registration of the selected application." ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327> "resolved" ;
+                    <urn:uuid:de0b2615-a17f-4a3b-8a24-f283ee6b0c10> ?app ; <urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5> ?operation .
+                FILTER NOT EXISTS {
+                    ?app <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b>/<urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> ?operation .
+                }
+            }
+        """
+    ] .
+
+shape:MatchingMethod
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    sh:sparql [
+        sh:message "The outbound and receiving HTTP methods must agree." ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327> "resolved" ;
+                    <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81> ?request ; <urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5> ?operation .
+                FILTER NOT EXISTS {
+                    ?request <urn:uuid:dfc6f7a2-ed99-41f3-9666-84c873aefd37> ?method .
+                    ?operation <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> ?method .
+                }
+            }
+        """
+    ] .
+
+shape:KnownDestinationAndRoute
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    sh:sparql [
+        sh:message "A resolved receiver needs a resolved request destination and an effective mounted path." ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:20277cd0-5c11-4be4-b6f9-09418c217327> "resolved" ;
+                    <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81> ?request ; <urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5> ?operation .
+                FILTER NOT EXISTS {
+                    ?request <urn:uuid:0c2555f6-35bc-46d6-9a26-c70192d5ab20> ?status ;
+                        <urn:uuid:a66cc29b-47ba-4f9f-8112-c1a05eb44577>/<urn:uuid:c98942b5-a3d3-4129-9b3c-14605497a8b7> ?address .
+                    FILTER (?status IN ("resolved-relative", "resolved-absolute"))
+                    ?operation <urn:uuid:9e4263cb-1986-4779-aec7-2766dddd7926> ?route .
+                }
+            }
+        """
+    ] .
+
+shape:RequestEvidencePin
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    sh:sparql [
+        sh:message "Request evidence must match the repository and revision of the assessed request or its call." ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                $this <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81> ?request ; <urn:uuid:4abd94ae-f442-4e69-8cc6-6c0d14bc83d3> ?value .
+                ?value <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ?evidenceRevision .
+                ?evidenceRevision <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?repository ; <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?revision .
+                FILTER NOT EXISTS {
+                    ?request (<urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>|<urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100>/<urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>)/<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ?participantRevision .
+                    ?participantRevision <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?repository ; <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?revision .
+                }
+            }
+        """
+    ] .
+
+shape:ContextEvidencePin
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    sh:sparql [
+        sh:message "Application context evidence must match the request or receiving app source revision." ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                $this <urn:uuid:e81fc3e2-97e4-4a67-8a7d-11595532eb81> ?request ;
+                    <urn:uuid:de0b2615-a17f-4a3b-8a24-f283ee6b0c10> ?app ; <urn:uuid:3fbbff96-00da-4a52-ba56-6e30add1d577> ?value .
+                ?value <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ?evidenceRevision .
+                ?evidenceRevision <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?repository ; <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?revision .
+                FILTER NOT EXISTS {
+                    { ?request (<urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>|<urn:uuid:d4e00d11-934c-4aac-8e7d-caba8f10b100>/<urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>)/<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ?participantRevision . }
+                    UNION
+                    { ?app <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>/<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ?participantRevision . }
+                    ?participantRevision <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?repository ; <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?revision .
+                }
+            }
+        """
+    ] .
+
+shape:OperationEvidencePin
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;
+    sh:sparql [
+        sh:message "Receiving operation evidence must match the operation or its applicable registration source revision." ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                $this <urn:uuid:de0b2615-a17f-4a3b-8a24-f283ee6b0c10> ?app ;
+                    <urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5> ?operation ; <urn:uuid:cf4823c5-d377-4ebe-8ba8-ee949d121733> ?value .
+                ?value <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ?evidenceRevision .
+                ?evidenceRevision <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?repository ; <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?revision .
+                FILTER NOT EXISTS {
+                    { ?operation <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>/<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ?participantRevision . }
+                    UNION {
+                        ?app <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b> ?registration .
+                        ?registration <urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> ?operation ;
+                            <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4>/<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> ?participantRevision .
+                    }
+                    ?participantRevision <urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?repository ; <urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?revision .
+                }
+            }
+        """
+    ] .

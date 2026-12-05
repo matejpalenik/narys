@@ -2,9 +2,9 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 <urn:uuid:afe383bb-3b53-454b-b858-20fa1ce43349> a owl:Ontology ;
-    owl:versionIRI <urn:uuid:bff25178-6e00-4c49-a245-523dd5ba2ec5> ;
-    owl:versionInfo "0.1.0-draft.2" ;
-    rdfs:label "Narys standalone HTTP route-based backend module"@en ;
+    owl:versionIRI <urn:uuid:ea98d6b7-1c06-515a-9ab5-269bd29185f2> ;
+    owl:versionInfo "0.1.0-draft.3" ;
+    rdfs:label "Narys HTTP route-based backend module"@en ;
     rdfs:comment "Source-defined HTTP entry points and the behavior they reach at a pinned repository revision."@en .
 
 # HTTP entry and interface
@@ -46,42 +46,14 @@
 
 # Source-defined behavior
 
-<urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> a owl:Class ;
-    rdfs:label "Operation input"@en ;
-    rdfs:comment "Source-described data that enters an operation and is accepted, inspected, or used by the behavior under study."@en .
 
-<urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> a owl:Class ;
-    rdfs:label "Guard condition"@en ;
-    rdfs:comment "Source-defined predicate whose result controls whether the relevant behavior can reach a call or outcome."@en .
 
-<urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b> a owl:Class ;
-    rdfs:label "Declared outcome"@en ;
-    rdfs:comment "Possible externally visible operation result described by an interface declaration or implementation path."@en .
 
-<urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> a owl:Class ;
-    rdfs:label "Behavior path"@en ;
-    rdfs:comment "Source-supported route through the relevant control flow that explains one selected behavior."@en .
 
-<urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> a owl:Class ;
-    rdfs:label "Callable"@en ;
-    rdfs:comment "Identifiable program element that can be invoked in the source model."@en .
 
-<urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> a owl:Class ;
-    rdfs:label "Call site"@en ;
-    rdfs:comment "Identifiable source occurrence that expresses an invocation."@en .
 
-<urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> a owl:Class ;
-    rdfs:label "Written callable reference"@en ;
-    rdfs:comment "Written expression used to designate a callable in a source context."@en .
 
-<urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> a owl:Class ;
-    rdfs:subClassOf <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> ;
-    rdfs:label "Written call target reference"@en ;
-    rdfs:comment "Written callable reference that designates the target of an invocation."@en .
 
-<urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> a owl:Class ;
-    rdfs:label "Target binding"@en ;
-    rdfs:comment "Source-supported correspondence from a written callable reference to a particular callable in the applicable context."@en .
 
 <urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48> a owl:Class ;
     rdfs:label "Data-access handoff"@en ;
@@ -89,13 +61,7 @@
 
 # Source evidence
 
-<urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> a owl:Class ;
-    rdfs:label "Source revision"@en ;
-    rdfs:comment "Exact repository source version used as evidence for an analysis."@en .
 
-<urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> a owl:Class ;
-    rdfs:label "Source span"@en ;
-    rdfs:comment "Identified portion of a source file at a particular revision."@en .
 
 # Object properties
 
@@ -157,77 +123,17 @@
 
 # Reusable behavior
 
-<urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
-    rdfs:label "is in callable"@en ;
-    rdfs:comment "Identifies the callable containing the source actions described by a behavior path segment."@en .
 
-<urn:uuid:c20c68d9-77ac-4ea8-8b9a-25156318889a> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
-    rdfs:range <urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> ;
-    rdfs:label "checks operation input"@en ;
-    rdfs:comment "Identifies an operation input used to evaluate a guard condition."@en .
 
-<urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:range <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
-    rdfs:label "requires guard true"@en ;
-    rdfs:comment "Identifies a guard predicate whose true result is required for the selected path segment under the supported conditions."@en .
 
-<urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:range <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
-    rdfs:label "requires guard false"@en ;
-    rdfs:comment "Identifies a guard predicate whose false result is required for the selected path segment under the supported conditions."@en .
 
-<urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:range <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
-    rdfs:label "has leading call site"@en ;
-    rdfs:comment "Identifies the first relevant call site within the selected behavior path segment."@en .
 
-<urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:range <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:label "continues with behavior path"@en ;
-    rdfs:comment "Links a selected behavior path segment to its immediate source-supported continuation for that trace."@en .
 
-<urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
-    rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
-    rdfs:label "has call site caller"@en ;
-    rdfs:comment "Identifies the callable in whose source body a call site occurs."@en .
 
-<urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
-    rdfs:range <urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> ;
-    rdfs:label "has call target reference"@en ;
-    rdfs:comment "Identifies the designation of the target as written at the call site."@en .
 
-<urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:range <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
-    rdfs:label "has selected call binding"@en ;
-    rdfs:comment "Identifies a supported target binding for the segment's leading call in the selected context."@en .
 
-<urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
-    rdfs:range <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> ;
-    rdfs:label "binding has reference"@en ;
-    rdfs:comment "Identifies the written designation for which this binding was established."@en .
 
-<urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
-    rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
-    rdfs:label "binding has callable"@en ;
-    rdfs:comment "Identifies the callable supported by this binding at its recorded resolution level."@en .
 
-<urn:uuid:81688821-4dc7-48f4-9d5c-34706fb22263> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:range <urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b> ;
-    rdfs:label "reaches declared outcome"@en ;
-    rdfs:comment "Identifies the source-declared outcome reachable along the selected behavior path segment under its applicable conditions."@en .
 
 <urn:uuid:fa0b7329-8da3-4e12-9a40-0988597689cf> a owl:ObjectProperty ;
     rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
@@ -243,16 +149,7 @@
 
 # Source evidence
 
-<urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> a owl:ObjectProperty ;
-    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has source evidence"@en ;
-    rdfs:comment "Identifies a pinned source span used to support a recorded element or relationship occurrence."@en .
 
-<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:range <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
-    rdfs:label "is at source revision"@en ;
-    rdfs:comment "Identifies the exact repository revision to which the source span belongs."@en .
 
 # Literal-valued properties
 
@@ -281,10 +178,6 @@
     rdfs:label "has mounted path template"@en ;
     rdfs:comment "Path pattern matched by the method-specific operation in its resolved registration context."@en .
 
-<urn:uuid:f5d6b840-62ec-44a3-8c3c-41659d9f7714> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> ;
-    rdfs:label "has input name"@en ;
-    rdfs:comment "Source-supported name of the operation input in its applicable context."@en .
 
 <urn:uuid:d992bea6-1c0c-454b-b65d-31b670e6da51> a owl:DatatypeProperty ;
     rdfs:domain <urn:uuid:36b3b89a-d0f7-499c-94f6-bb576f0dd22a> ;
@@ -296,52 +189,19 @@
     rdfs:label "has HTTP status code"@en ;
     rdfs:comment "Status code established by the source declaration for this HTTP outcome."@en .
 
-<urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
-    rdfs:label "has guard expression"@en ;
-    rdfs:comment "Predicate expression or declaration supported by the guard source."@en .
 
-<urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
-    rdfs:label "has callable name"@en ;
-    rdfs:comment "Source-supported display name of the callable where available."@en .
 
-<urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> ;
-    rdfs:label "has written reference text"@en ;
-    rdfs:comment "Target designation as written in the applicable source occurrence."@en .
 
-<urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
-    rdfs:label "has binding level"@en ;
-    rdfs:comment "Level of resolution supported for the binding's callable target."@en .
 
 <urn:uuid:c525bdbe-5235-4bba-a171-c54bfac3cd30> a owl:DatatypeProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f> <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> <urn:uuid:eb3bb806-4c85-47c9-bd0b-fd990b869b27> <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> ) ] ;
     rdfs:label "has unresolved detail"@en ;
     rdfs:comment "Source-analysis detail that identifies a relevant unresolved part of the routing or target evidence."@en .
 
-<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
-    rdfs:label "has repository identifier"@en ;
-    rdfs:comment "Repository identifier that scopes the checked revision."@en .
+<urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> rdfs:subClassOf <urn:uuid:29a5083a-3ec1-535d-ae49-350a1360f85e> .
 
-<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
-    rdfs:label "has revision identifier"@en ;
-    rdfs:comment "Immutable repository revision identifier used for the evidence."@en .
+<urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> rdfs:subClassOf <urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba> .
 
-<urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has source path"@en ;
-    rdfs:comment "Path in the source revision for the cited span."@en .
+<urn:uuid:5bd06805-e687-4790-b12f-f48a73a2c684> rdfs:subPropertyOf <urn:uuid:b9206bd9-f3f8-5f89-adf3-62c587f9eb84> .
 
-<urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has start line"@en ;
-    rdfs:comment "Starting source line of the cited span."@en .
-
-<urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has end line"@en ;
-    rdfs:comment "Ending source line of the cited span."@en .
+<urn:uuid:35502657-259e-4782-b7f4-c4b6aec8ee16> rdfs:subPropertyOf <urn:uuid:598a60ba-7b8f-53a6-88c2-dc69d216e726> .

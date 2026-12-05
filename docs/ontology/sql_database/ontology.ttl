@@ -2,9 +2,9 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 <urn:uuid:119c0baf-c81f-4dce-a00a-5a231d2676b3> a owl:Ontology ;
-    owl:versionIRI <urn:uuid:d6a75b59-0829-42e8-a137-61b1cde6bea1> ;
-    owl:versionInfo "0.1.0-draft.2" ;
-    rdfs:label "Narys standalone SQL module"@en ;
+    owl:versionIRI <urn:uuid:1b564e15-2103-5b65-933e-eadebef13e00> ;
+    owl:versionInfo "0.1.0-draft.3" ;
+    rdfs:label "Narys SQL module"@en ;
     rdfs:comment "Engineer-facing SQL database concepts for understanding application source."@en .
 
 # Relational structure
@@ -602,3 +602,29 @@
     rdfs:domain <urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771> ;
     rdfs:label "resulting object name"@en ;
     rdfs:comment "Records the name a schema change identifies on the resulting side of a supported change."@en .
+
+<urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205> rdfs:subClassOf <urn:uuid:acb1f68c-be99-5afe-8454-68a463a7270c> .
+
+<urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5> rdfs:subClassOf <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:093f044f-166e-5dea-a33b-c10d756d2418> a owl:ObjectProperty ;
+    rdfs:label "has data access implementation"@en ;
+    rdfs:comment "Identifies a source-defined structural element implementing or realizing a distinct data-access abstraction in the checked context. Reuse the same identity and assert both types when the participants are actually the same element. This relation does not establish a live connection or execution."@en ;
+    rdfs:domain [ a owl:Class ;
+            owl:unionOf ( <urn:uuid:1c0b16db-c92b-4136-b690-27bdb6e9fa4e> <urn:uuid:4bbe34f4-98f2-46c3-a2dc-be2301ae8677> <urn:uuid:0d082704-d649-4d18-a2f5-fddd1272fd11> <urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb> <urn:uuid:d551bbb9-63a2-47da-9a3f-fc029d36895b> <urn:uuid:518443a1-61d6-4d7a-bcb8-d356baea8788> ) ] ;
+    rdfs:range <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:73744c99-a534-50e8-a29a-9afb7cc8d931> a owl:ObjectProperty ;
+    rdfs:label "has statement invocation"@en ;
+    rdfs:comment "Identifies a source invocation supported as issuing or dispatching the statement definition in the checked context. Does not assert a runtime statement execution, a successful write, or a uniquely resolved driver implementation."@en ;
+    rdfs:domain <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> ;
+    rdfs:range <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> .
+

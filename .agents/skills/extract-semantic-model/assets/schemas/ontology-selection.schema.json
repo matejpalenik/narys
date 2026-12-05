@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ontology selection manifest \u2014 extraction skill v2",
+  "type": "object",
+  "properties": {
+    "federationDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "selections": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "properties": {
+          "ontologyId": {
+            "enum": [
+              "software",
+              "backend",
+              "frontend",
+              "sql_database",
+              "auth",
+              "background_work_and_events",
+              "nextjs_app_router",
+              "backend_sql_bridge",
+              "frontend_backend_bridge",
+              "auth_backend_bridge"
+            ]
+          },
+          "applicability": {
+            "enum": [
+              "applicable",
+              "not-applicable",
+              "undetermined"
+            ]
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048,
+            "pattern": "\\S"
+          },
+          "evidenceHandles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "taskId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                },
+                "evidenceHandle": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+                }
+              },
+              "required": [
+                "taskId",
+                "evidenceHandle"
+              ],
+              "additionalProperties": false
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "ontologyId",
+          "applicability",
+          "rationale",
+          "evidenceHandles"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "ontologyId": {
+                  "const": "software"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "applicability": {
+                  "const": "applicable"
+                }
+              }
+            },
+            "else": {
+              "if": {
+                "properties": {
+                  "applicability": {
+                    "const": "applicable"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "evidenceHandles": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "ontologyId": {
+                "const": "software"
+              }
+            },
+            "required": [
+              "ontologyId"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "ontologyId": {
+                "const": "backend"
+              }
+            },
+            "required": [
+              "ontologyId"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "ontologyId": {
+                "const": "frontend"
+              }
+            },
+            "required": [
+              "ontologyId"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "ontologyId": {
+                "const": "sql_database"
+              }
+            },
+            "required": [
+              "ontologyId"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "ontologyId": {
+                "const": "auth"
+              }
+            },
+            "required": [
+              "ontologyId"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "ontologyId": {
+                "const": "background_work_and_events"
+              }
+            },
+            "required": [
+              "ontologyId"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "ontologyId": {
+                "const": "nextjs_app_router"
+              }
+            },
+            "required": [
+              "ontologyId"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "ontologyId": {
+                "const": "backend_sql_bridge"
+              }
+            },
+            "required": [
+              "ontologyId"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "ontologyId": {
+                "const": "frontend_backend_bridge"
+              }
+            },
+            "required": [
+              "ontologyId"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "ontologyId": {
+                "const": "auth_backend_bridge"
+              }
+            },
+            "required": [
+              "ontologyId"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    }
+  },
+  "required": [
+    "federationDigest",
+    "selections"
+  ],
+  "additionalProperties": false
+}

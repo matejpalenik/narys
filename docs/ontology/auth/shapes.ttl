@@ -522,3 +522,51 @@ shape:HasEndLine a sh:PropertyShape ;
     sh:maxCount 1 ;
     sh:datatype xsd:integer ;
     sh:minInclusive 1 .
+
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:narys:auth:shape:SoftwareLink-e40b64cb-a790-5599-9b91-cfc39f2a86a8> a sh:NodeShape ;
+    sh:class <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ],
+        [ sh:class <urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b> ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:e40b64cb-a790-5599-9b91-cfc39f2a86a8> ] ;
+    sh:targetSubjectsOf <urn:uuid:e40b64cb-a790-5599-9b91-cfc39f2a86a8> .
+
+
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:narys:auth:shape:SoftwareLink-96560f20-6553-5b48-af1c-5c934207bb80> a sh:NodeShape ;
+    sh:class <urn:uuid:45209650-ad36-4733-ae59-92d6d8cffb41> ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ],
+        [ sh:class <urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba> ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:96560f20-6553-5b48-af1c-5c934207bb80> ] ;
+    sh:targetSubjectsOf <urn:uuid:96560f20-6553-5b48-af1c-5c934207bb80> .
+
+
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:narys:auth:shape:SoftwareLink-f092c943-0901-5636-b9f8-797be2853862> a sh:NodeShape ;
+    sh:class <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ],
+        [ sh:class <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:f092c943-0901-5636-b9f8-797be2853862> ] ;
+    sh:targetSubjectsOf <urn:uuid:f092c943-0901-5636-b9f8-797be2853862> .
+

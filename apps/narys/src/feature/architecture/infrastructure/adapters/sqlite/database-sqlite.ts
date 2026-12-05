@@ -3,7 +3,7 @@ import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import * as authSchema from '../../access/schema-auth-sqlite';
-import * as architectureSchema from './schema-sqlite';
+import * as architectureSchema from './canonical-schema-sqlite';
 import migrationJournal from '../../migrations/sqlite/meta/_journal.json';
 
 const schema = { ...authSchema, ...architectureSchema };
@@ -25,6 +25,11 @@ export class SqliteDatabase {
   /** Opens a connection to a prepared database file. */
   static open(path: string): SqliteDatabase {
     return SqliteDatabase.connect(path, true);
+  }
+
+  /** Opens an existing, migrated database for operator reads without enabling writes. */
+  static openReadOnly(path: string): SqliteDatabase {
+    return SqliteDatabase.connect(path, true, true);
   }
 
   /** Creates the storage directory and opens a database during the operator migration step. */
@@ -60,12 +65,13 @@ export class SqliteDatabase {
     }
   }
 
-  private static connect(path: string, fileMustExist: boolean): SqliteDatabase {
-    const connection = new Database(path, { fileMustExist, timeout: 1000 });
+  private static connect(path: string, fileMustExist: boolean, readonly = false): SqliteDatabase {
+    const connection = new Database(path, { fileMustExist, readonly, timeout: 1000 });
     try {
       if (fileMustExist) SqliteDatabase.requireCurrentMigrations(connection);
       connection.pragma('foreign_keys = ON');
-      connection.pragma('journal_mode = WAL');
+      connection.pragma('recursive_triggers = ON');
+      if (!readonly) connection.pragma('journal_mode = WAL');
       return new SqliteDatabase(connection);
     } catch (error) {
       connection.close();

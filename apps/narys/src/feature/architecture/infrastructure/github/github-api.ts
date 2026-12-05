@@ -1,23 +1,10 @@
-import { posix } from 'node:path';
 import { z } from 'zod';
 import type { RepositoryChoice } from '../../repository-selection-contract';
 import { repositorySelectionId } from '../../repository-selection-contract';
-import type { ReadIntegrationAt } from '../../application/merge-ports';
-import { RepositoryPath } from '../../domain/identity';
 import type { GitHubUserAccess, RepositoryAccessResult } from '../../application/workspace-access';
-import type {
-  ReadRepositoryAt,
-  SourceCodeRepositoryDescriptor,
-  RepositoryReadFile,
-  RepositoryReader,
-  RepositoryBranchSource,
-  ResolveRepositoryArea,
-} from '../../application/repository-reader';
+import type { ReadRepositoryAt, RepositoryBranchSource } from '../../application/repository-reader';
 
 const apiRoot = 'https://api.github.com';
-const maxFiles = 80;
-const maxFileBytes = 256_000;
-const maxTotalBytes = 1_500_000;
 const repositoryIdPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 const repositoryMetadataSchema = z.object({
@@ -30,22 +17,6 @@ const pickerRepositorySchema = z.object({
   default_branch: z.string().min(1).max(255),
 });
 const branchChoiceSchema = z.object({ name: z.string().min(1).max(255) });
-const commitSchema = z.object({
-  sha: z.string().regex(/^[a-f0-9]{40}$/i),
-  commit: z.object({ tree: z.object({ sha: z.string() }) }),
-});
-const treeSchema = z.object({
-  truncated: z.boolean(),
-  tree: z.array(
-    z.object({ path: z.string(), type: z.string(), sha: z.string(), size: z.number().optional() }),
-  ),
-});
-const blobSchema = z.object({
-  encoding: z.literal('base64'),
-  content: z.string(),
-  size: z.number().int().nonnegative(),
-});
-
 /** Checks a caller's current token against the exact private repository. */
 export class GitHubUserRepositoryAccess implements GitHubUserAccess {
   constructor(private readonly fetcher: typeof fetch = fetch) {}
@@ -80,8 +51,8 @@ export interface GitHubRepositoryReaderOptions {
   readonly fetcher?: typeof fetch;
 }
 
-/** Reads a bounded set of text source files only from the exact selected Git commit. */
-export class GitHubRepositoryReader implements RepositoryReader, RepositoryBranchSource {
+/** Pins authorized branches and reads exact source evidence for the canonical workspace. */
+export class GitHubRepositoryReader implements RepositoryBranchSource {
   private readonly fetcher: typeof fetch;
 
   constructor(private readonly options: GitHubRepositoryReaderOptions) {
@@ -167,198 +138,44 @@ export class GitHubRepositoryReader implements RepositoryReader, RepositoryBranc
     };
   }
 
-  async resolveArea(input: ResolveRepositoryArea): Promise<{
-    readonly repository: SourceCodeRepositoryDescriptor;
-    readonly revision: string;
-    readonly files: readonly RepositoryReadFile[];
-  }> {
+  /** Resolves the repository's current default branch name under the caller's access. */
+  async defaultBranch(repositoryId: string, signal: AbortSignal): Promise<string> {
     const token = await this.requireToken();
     const metadata = await this.getJson(
-      `${repositoryUrl(input.repositoryId)}`,
-      token,
-      input.signal,
-      repositoryMetadataSchema,
-    );
-    const commit = await this.getJson(
-      `${repositoryUrl(input.repositoryId)}/commits/${encodeURIComponent(metadata.default_branch)}`,
-      token,
-      input.signal,
-      commitSchema,
-    );
-    const files = await this.readTree(
-      input.repositoryId,
-      commit.commit.tree.sha,
-      input.path,
-      token,
-      input.signal,
-    );
-    return {
-      repository: {
-        id: metadata.full_name.toLowerCase(),
-        owner: metadata.full_name.split('/')[0] ?? '',
-        name: metadata.full_name.split('/')[1] ?? '',
-        url: metadata.html_url,
-      },
-      revision: commit.sha.toLowerCase(),
-      files,
-    };
-  }
-
-  async readAt(input: ReadRepositoryAt): Promise<readonly RepositoryReadFile[]> {
-    return this.readPinned(input, false);
-  }
-
-  /** Reads the requested revision and follows bounded relative imports for comparison evidence. */
-  async readIntegrationAt(input: ReadIntegrationAt): Promise<readonly RepositoryReadFile[]> {
-    return this.readPinned(input, true);
-  }
-
-  private async readPinned(
-    input: ReadRepositoryAt,
-    followImports: boolean,
-  ): Promise<readonly RepositoryReadFile[]> {
-    const token = await this.requireToken();
-    const commit = await this.getJson(
-      `${repositoryUrl(input.repositoryId)}/commits/${encodeURIComponent(input.revision)}`,
-      token,
-      input.signal,
-      commitSchema,
-    );
-    if (commit.sha.toLowerCase() !== input.revision.toLowerCase())
-      throw new Error('Pinned repository revision changed.');
-    return this.readTree(
-      input.repositoryId,
-      commit.commit.tree.sha,
-      input.path,
-      token,
-      input.signal,
-      followImports,
-    );
-  }
-
-  private async readTree(
-    repositoryId: string,
-    treeSha: string,
-    selectedPath: string,
-    token: string,
-    signal: AbortSignal,
-    followImports = false,
-  ): Promise<readonly RepositoryReadFile[]> {
-    const area = RepositoryPath.decode(selectedPath);
-    if (area === undefined) throw new Error('The selected repository path is invalid.');
-    const tree = await this.getJson(
-      `${repositoryUrl(repositoryId)}/git/trees/${encodeURIComponent(treeSha)}?recursive=1`,
+      repositoryUrl(repositoryId),
       token,
       signal,
-      treeSchema,
+      repositoryMetadataSchema,
     );
-    if (tree.truncated) throw new Error('The selected repository tree exceeds the bounded reader.');
-    const byPath = new Map(
-      tree.tree
-        .filter(
-          (entry) =>
-            entry.type === 'blob' &&
-            isSupportedSource(entry.path) &&
-            RepositoryPath.decode(entry.path) !== undefined,
-        )
-        .map((entry) => [entry.path, entry]),
-    );
-    const pending = [...byPath.values()]
-      .filter(({ path }) => area.contains(path))
-      .sort((left, right) => left.path.localeCompare(right.path));
-    const primaryCount = pending.length;
-    if ((!followImports && primaryCount === 0) || primaryCount > maxFiles)
-      throw new Error('The selected area is empty or exceeds the bounded reader.');
-    const selected = new Set(pending.map(({ path }) => path));
-    let scheduledBytes = pending.reduce((bytes, entry) => bytes + (entry.size ?? 0), 0);
-    let totalBytes = 0;
-    const files: RepositoryReadFile[] = [];
-    for (let index = 0; index < pending.length;) {
-      const batch = pending.slice(index, index + 6);
-      index += batch.length;
-      for (const entry of batch) {
-        if (entry.size === undefined || entry.size > maxFileBytes)
-          throw new Error('A selected source file exceeds the bounded reader.');
-        totalBytes += entry.size;
-      }
-      if (totalBytes > maxTotalBytes)
-        throw new Error('The selected source area exceeds the bounded reader.');
-      const loaded = await Promise.all(
-        batch.map(async (entry) => {
-          const blob = await this.getJson(
-            `${repositoryUrl(repositoryId)}/git/blobs/${encodeURIComponent(entry.sha)}`,
-            token,
-            signal,
-            blobSchema,
-          );
-          if (blob.size !== entry.size || blob.size > maxFileBytes)
-            throw new Error('Repository blob size did not match its tree entry.');
-          const bytes = Buffer.from(blob.content.replace(/\s/g, ''), 'base64');
-          if (bytes.length !== blob.size) throw new Error('Repository blob was incomplete.');
-          const content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
-          return { path: entry.path, content };
-        }),
-      );
-      files.push(...loaded);
-      if (!followImports) continue;
-      for (const file of loaded) {
-        for (const candidates of GitHubRepositoryReader.relativeImportPaths(file)) {
-          const match = candidates.flatMap((candidate) => {
-            const record = byPath.get(candidate);
-            return record === undefined ? [] : [record];
-          })[0];
-          if (
-            match === undefined ||
-            match.size === undefined ||
-            match.size > maxFileBytes ||
-            scheduledBytes + match.size > maxTotalBytes ||
-            selected.has(match.path)
-          )
-            continue;
-          // Imports provide extra context; the selected-area inventory itself must always be complete.
-          if (pending.length >= Math.min(primaryCount + 24, maxFiles)) break;
-          scheduledBytes += match.size;
-          selected.add(match.path);
-          pending.push(match);
-        }
-      }
-    }
-    return files;
+    if (metadata.full_name.toLowerCase() !== repositoryId)
+      throw new Error('GitHub returned a different repository.');
+    return metadata.default_branch;
   }
 
-  private static relativeImportPaths({ path, content }: RepositoryReadFile): readonly string[][] {
-    const directory = posix.dirname(path);
-    if (path.endsWith('.py')) {
-      return [
-        ...content.matchAll(
-          /^\s*from[ \t]+(\.+)([A-Za-z_][\w.]*)?[ \t]+import[ \t]+([A-Za-z_]\w*)?/gm,
-        ),
-      ].flatMap((match) => {
-        const level = match[1]?.length ?? 1;
-        const name = match[2] ?? match[3];
-        if (name === undefined || !/^[\w.]+$/.test(name)) return [];
-        const prefix = posix.join(directory, '../'.repeat(level - 1), name.replaceAll('.', '/'));
-        return [[`${prefix}.py`, `${prefix}/__init__.py`]];
-      });
+  /** Reads one authorized evidence file at its exact commit without applying selected-area quotas. */
+  async readEvidenceAt(input: ReadRepositoryAt): Promise<Uint8Array | undefined> {
+    const { repositoryId, revision, path, signal } = input;
+    const segments = path.split('/');
+    if (
+      !/^[a-f0-9]{40}$/i.test(revision) ||
+      segments.some(
+        (segment) =>
+          segment === '' || segment === '.' || segment === '..' || /[\\\u0000]/.test(segment),
+      )
+    ) {
+      return undefined;
     }
-    return [
-      ...content.matchAll(/(?:\bfrom[ \t]+|\bimport[ \t]+)['"]((?:\.{1,2}\/|@\/)[^'"\s]+)['"]/g),
-    ].flatMap((match) => {
-      const specifier = match[1];
-      if (specifier === undefined) return [];
-      const root = path.includes('/src/')
-        ? path.slice(0, path.lastIndexOf('/src/') + 5)
-        : path.startsWith('src/')
-          ? 'src/'
-          : undefined;
-      if (specifier.startsWith('@/') && root === undefined) return [];
-      const prefix =
-        specifier.startsWith('@/') && root !== undefined
-          ? posix.join(root, specifier.slice(2))
-          : posix.join(directory, specifier);
-      const stem = prefix.replace(/\.js$/, '');
-      return [[prefix, `${stem}.ts`, `${stem}.tsx`, `${stem}/index.ts`, `${stem}/index.tsx`]];
+    const token = await this.requireToken();
+    const endpoint = `${repositoryUrl(repositoryId)}/contents/${segments.map(encodeURIComponent).join('/')}?ref=${revision}`;
+    const headers = new Headers(githubHeaders(token));
+    headers.set('Accept', 'application/vnd.github.raw+json');
+    const response = await this.fetcher(endpoint, {
+      headers,
+      signal,
+      redirect: 'error',
+      cache: 'no-store',
     });
+    return response.ok ? new Uint8Array(await response.arrayBuffer()) : undefined;
   }
 
   private async requireToken(): Promise<string> {
@@ -399,8 +216,4 @@ function githubHeaders(token: string): HeadersInit {
     'X-GitHub-Api-Version': '2022-11-28',
     'User-Agent': 'Narys',
   };
-}
-
-function isSupportedSource(path: string): boolean {
-  return /\.(?:py|ts|tsx)$/.test(path);
 }

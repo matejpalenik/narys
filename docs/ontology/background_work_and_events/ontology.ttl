@@ -2,8 +2,8 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 <urn:uuid:1ee28e33-84d8-4f5b-a621-3c8d4f522773> a owl:Ontology ;
-    owl:versionIRI <urn:uuid:db38cca1-e79e-4f9d-ae30-9e5008db8ea5> ;
-    owl:versionInfo "0.1.0-draft.2" ;
+    owl:versionIRI <urn:uuid:8359af8b-3211-550c-8954-fb3bad2ec2f6> ;
+    owl:versionInfo "0.1.0-draft.3" ;
     rdfs:label "Background Work and Events"@en ;
     rdfs:comment "Source-defined background work, event delivery, attempts and publication in an applicable workflow context."@en .
 
@@ -65,49 +65,14 @@
 
 # Shared evidence declarations from backend DEC-016, version 0.1.0-draft.2.
 
-<urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> a owl:Class ;
-    rdfs:label "Source revision"@en ;
-    rdfs:comment "Exact repository source version used as evidence for an analysis."@en .
 
-<urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> a owl:Class ;
-    rdfs:label "Source span"@en ;
-    rdfs:comment "Identified portion of a source file at a particular revision."@en .
 
-<urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> a owl:ObjectProperty ;
-    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has source evidence"@en ;
-    rdfs:comment "Identifies a pinned source span used to support a recorded element or relationship occurrence."@en .
 
-<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:range <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
-    rdfs:label "is at source revision"@en ;
-    rdfs:comment "Identifies the exact repository revision to which the source span belongs."@en .
 
-<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
-    rdfs:label "has repository identifier"@en ;
-    rdfs:comment "Repository identifier that scopes the checked revision."@en .
 
-<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
-    rdfs:label "has revision identifier"@en ;
-    rdfs:comment "Immutable repository revision identifier used for the evidence."@en .
 
-<urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has source path"@en ;
-    rdfs:comment "Path in the source revision for the cited span."@en .
 
-<urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has start line"@en ;
-    rdfs:comment "Starting source line of the cited span."@en .
 
-<urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has end line"@en ;
-    rdfs:comment "Ending source line of the cited span."@en .
 
 # Events and admission
 
@@ -307,3 +272,43 @@
 <urn:uuid:0664b9bb-dfc5-4631-84ee-7ab749218862> a owl:DatatypeProperty ;
     rdfs:label "has unresolved work detail"@en ;
     rdfs:comment "Describes a specific missing source fact for an otherwise supported background-work record."@en .
+
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:6cc80a3d-261a-5a4b-86ac-61e14ae2ffcb> a owl:ObjectProperty ;
+    rdfs:label "has work operation"@en ;
+    rdfs:comment "Identifies the source-described operation specified by this work definition when these have distinct identities. If they denote the same source-defined capability, reuse its identity and applicable types."@en ;
+    rdfs:domain <urn:uuid:d9273206-731a-4a22-86f1-ef4f21a5c718> ;
+    rdfs:range <urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba> .
+
+
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:bd90b724-95c5-552e-b2b0-20dce59f1db3> a owl:ObjectProperty ;
+    rdfs:label "has handler callable"@en ;
+    rdfs:comment "Identifies the callable that implements or serves as the entry to the contextual work handler. Do not infer invocation, dispatch, or runtime execution from this link alone."@en ;
+    rdfs:domain <urn:uuid:f90b9cdc-6b7a-4421-be3e-a81f7a53e441> ;
+    rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> .
+
+
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:925b4595-34d0-52e6-a716-9ebc724fa7d8> a owl:ObjectProperty ;
+    rdfs:label "has admission call site"@en ;
+    rdfs:comment "Identifies the source invocation responsible for recording or scheduling work in the applicable admission path. Does not assert that work was admitted at runtime."@en ;
+    rdfs:domain <urn:uuid:a83e1a9e-d2f3-44fc-929c-02da6fc96339> ;
+    rdfs:range <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> .
+
+
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:a2f6412d-b9a4-5f07-830e-7bc864a06d2f> a owl:ObjectProperty ;
+    rdfs:label "has retry behavior"@en ;
+    rdfs:comment "Identifies the existing source behavior that implements or enforces the retry policy when source establishes it. A retry policy does not by itself establish a syntactic loop."@en ;
+    rdfs:domain <urn:uuid:e41c047d-5446-4a1a-9279-9e0ed110af90> ;
+    rdfs:range <urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b> .
+

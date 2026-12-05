@@ -1,0 +1,1101 @@
+{
+  "scope": "Independent RDFLib predicate and SPARQL evaluation; not a full SHACL validation engine. Named-shape hits are checked, not actual SHACL report components. OWL reasoning not run.",
+  "fixtures": [
+    {
+      "module": "software",
+      "fixture": "bank-partial",
+      "expectedConforms": true,
+      "conformsUnderLocalChecks": true,
+      "passed": true,
+      "violations": []
+    },
+    {
+      "module": "software",
+      "fixture": "bank-invalid",
+      "expectedConforms": false,
+      "conformsUnderLocalChecks": false,
+      "passed": true,
+      "violations": [
+        {
+          "shape": "urn:narys:software:shape:ContainedOccurrence",
+          "focus": "urn:narys:fixture:bank:body",
+          "constraints": [
+            "minCount"
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:EvidenceRequired",
+          "focus": "urn:narys:fixture:bank:badBranch",
+          "constraints": [
+            "minCount"
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:OwnedOccurrence",
+          "focus": "urn:narys:fixture:bank:flow-1",
+          "constraints": [
+            "maxCount"
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:Transition",
+          "focus": "urn:narys:fixture:bank:badBranch",
+          "constraints": [
+            "minCount"
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:Transition",
+          "focus": "urn:narys:fixture:bank:flow-1",
+          "constraints": [
+            "maxCount"
+          ]
+        }
+      ]
+    },
+    {
+      "module": "software",
+      "fixture": "module-reference-valid",
+      "expectedConforms": true,
+      "conformsUnderLocalChecks": true,
+      "passed": true,
+      "violations": []
+    },
+    {
+      "module": "software",
+      "fixture": "module-reference-missing-target",
+      "expectedConforms": false,
+      "conformsUnderLocalChecks": false,
+      "passed": true,
+      "violations": [
+        {
+          "shape": "urn:narys:software:shape:ModuleContinuationScope",
+          "focus": "urn:narys:software:module-probe:resolution-a",
+          "constraints": [
+            "sparql:A continuation requires a resolved hop to the next binding\u2019s issuing module."
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:ResolvedModuleOutcome",
+          "focus": "urn:narys:software:module-probe:resolution-a",
+          "constraints": [
+            "sparql:A resolved binding requires a located module."
+          ]
+        }
+      ],
+      "expectedNamedCheckDetected": true
+    },
+    {
+      "module": "software",
+      "fixture": "module-reference-duplicate-module",
+      "expectedConforms": false,
+      "conformsUnderLocalChecks": false,
+      "passed": true,
+      "violations": [
+        {
+          "shape": "urn:narys:software:shape:ModuleKey",
+          "focus": "urn:narys:software:module-probe:duplicate-a",
+          "constraints": [
+            "sparql:Use one source module identity per repository, revision and file in this graph."
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:ModuleKey",
+          "focus": "urn:narys:software:module-probe:module-a",
+          "constraints": [
+            "sparql:Use one source module identity per repository, revision and file in this graph."
+          ]
+        }
+      ],
+      "expectedNamedCheckDetected": true
+    },
+    {
+      "module": "software",
+      "fixture": "module-reference-wrong-reference-source",
+      "expectedConforms": false,
+      "conformsUnderLocalChecks": false,
+      "passed": true,
+      "violations": [
+        {
+          "shape": "urn:narys:software:shape:ReferenceSource",
+          "focus": "urn:narys:software:module-probe:reference-a",
+          "constraints": [
+            "sparql:A written binding must have a pinned span in its issuing module."
+          ]
+        }
+      ],
+      "expectedNamedCheckDetected": true
+    },
+    {
+      "module": "software",
+      "fixture": "module-reference-resolution-cycle",
+      "expectedConforms": false,
+      "conformsUnderLocalChecks": false,
+      "passed": true,
+      "violations": [
+        {
+          "shape": "urn:narys:software:shape:ResolutionCycle",
+          "focus": "urn:narys:software:module-probe:resolution-a",
+          "constraints": [
+            "sparql:A selected resolution path must be acyclic."
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:ResolutionCycle",
+          "focus": "urn:narys:software:module-probe:resolution-b",
+          "constraints": [
+            "sparql:A selected resolution path must be acyclic."
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:ResolutionCycle",
+          "focus": "urn:narys:software:module-probe:resolution-c",
+          "constraints": [
+            "sparql:A selected resolution path must be acyclic."
+          ]
+        }
+      ],
+      "expectedNamedCheckDetected": true
+    },
+    {
+      "module": "software",
+      "fixture": "module-reference-wrong-reexport",
+      "expectedConforms": false,
+      "conformsUnderLocalChecks": false,
+      "passed": true,
+      "violations": [
+        {
+          "shape": "urn:narys:software:shape:ReExportName",
+          "focus": "urn:narys:software:module-probe:resolution-a",
+          "constraints": [
+            "sparql:A re-export hop must expose the name requested by the preceding binding."
+          ]
+        }
+      ],
+      "expectedNamedCheckDetected": true
+    },
+    {
+      "module": "software",
+      "fixture": "module-reference-wrong-continuation",
+      "expectedConforms": false,
+      "conformsUnderLocalChecks": false,
+      "passed": true,
+      "violations": [
+        {
+          "shape": "urn:narys:software:shape:ModuleContinuationScope",
+          "focus": "urn:narys:software:module-probe:resolution-a",
+          "constraints": [
+            "sparql:A continuation requires a resolved hop to the next binding\u2019s issuing module."
+          ]
+        }
+      ],
+      "expectedNamedCheckDetected": true
+    },
+    {
+      "module": "software",
+      "fixture": "module-reference-invalid-usage",
+      "expectedConforms": false,
+      "conformsUnderLocalChecks": false,
+      "passed": true,
+      "violations": [
+        {
+          "shape": "urn:narys:software:shape:WrittenModuleReference",
+          "focus": "urn:narys:software:module-probe:reference-a",
+          "constraints": [
+            "in"
+          ]
+        }
+      ],
+      "expectedNamedCheckDetected": true
+    },
+    {
+      "module": "software",
+      "fixture": "module-reference-missing-reference-kind",
+      "expectedConforms": false,
+      "conformsUnderLocalChecks": false,
+      "passed": true,
+      "violations": [
+        {
+          "shape": "urn:narys:software:shape:WrittenModuleReference",
+          "focus": "urn:narys:software:module-probe:reference-a",
+          "constraints": [
+            "minCount"
+          ]
+        }
+      ],
+      "expectedNamedCheckDetected": true
+    },
+    {
+      "module": "software",
+      "fixture": "module-reference-wrong-located-revision",
+      "expectedConforms": false,
+      "conformsUnderLocalChecks": false,
+      "passed": true,
+      "violations": [
+        {
+          "shape": "urn:narys:software:shape:LocatedModuleScope",
+          "focus": "urn:narys:software:module-probe:resolution-a",
+          "constraints": [
+            "sparql:A located module must share the source revision of the issuing module."
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:LocatedModuleScope",
+          "focus": "urn:narys:software:module-probe:resolution-b",
+          "constraints": [
+            "sparql:A located module must share the source revision of the issuing module."
+          ]
+        }
+      ],
+      "expectedNamedCheckDetected": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "resolved",
+      "expectedConforms": true,
+      "conformsUnderLocalChecks": false,
+      "passed": false,
+      "violations": [
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:client-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:server-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:workspace-entry-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "partial",
+      "expectedConforms": true,
+      "conformsUnderLocalChecks": false,
+      "passed": false,
+      "violations": [
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:server-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:workspace-entry-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "invalid",
+      "expectedConforms": false,
+      "conformsUnderLocalChecks": false,
+      "passed": true,
+      "violations": [
+        {
+          "shape": "urn:narys:next-app-router:shape:ComponentApplicationScope",
+          "focus": "urn:narys:next-app-router:constraint-probe:wrong-app-use",
+          "constraints": [
+            "sparql:The checked component binding must share its owning page\u2019s application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ComponentTarget",
+          "focus": "urn:narys:next-app-router:constraint-probe:fabricated-entry",
+          "constraints": [
+            "sparql:A resolved client entry requires a complete value re-export path to its defining module and export."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ComponentTarget",
+          "focus": "urn:narys:next-app-router:constraint-probe:type-only-client-link",
+          "constraints": [
+            "sparql:A resolved client entry requires a complete value re-export path to its defining module and export."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:client-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:missing-value-path",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:server-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:type-only-first",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:type-only-later",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:unresolved-runtime-later",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:workspace-entry-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:constraint-probe:wrong-context",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:EntryModuleUse",
+          "focus": "urn:narys:next-app-router:constraint-probe:missing-value-path",
+          "constraints": [
+            "sparql:A contextual use without a dependency path must refer to the entry module itself."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:FrameworkRegistration",
+          "focus": "urn:narys:next-app-router:constraint-probe:ordinary-file-registration",
+          "constraints": [
+            "class"
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:MethodExport",
+          "focus": "urn:narys:next-app-router:constraint-probe:wrong-exported-method",
+          "constraints": [
+            "sparql:The written method export must match the method exposed by the backend operation."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:MethodExportSource",
+          "focus": "urn:narys:next-app-router:constraint-probe:mixed-method-evidence",
+          "constraints": [
+            "sparql:The HTTP method export evidence must share a pinned source file with the Route Handler."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:RegistrationFileSource",
+          "focus": "urn:narys:next-app-router:constraint-probe:ordinary-file-registration",
+          "constraints": [
+            "sparql:The supported registration or its operation must cite the Route Handler file."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:RegistrationFileSource",
+          "focus": "urn:narys:next-app-router:constraint-probe:wrong-route-source",
+          "constraints": [
+            "sparql:The supported registration or its operation must cite the Route Handler file."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:RegistrationOwnership",
+          "focus": "urn:narys:next-app-router:constraint-probe:wrong-app-registration",
+          "constraints": [
+            "sparql:The stated application must own the registration that exposes this operation."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:RuntimeValuePath",
+          "focus": "urn:narys:next-app-router:constraint-probe:type-only-first",
+          "constraints": [
+            "sparql:Every binding in a runtime dependency path must be a resolved value binding in the selected application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:RuntimeValuePath",
+          "focus": "urn:narys:next-app-router:constraint-probe:type-only-later",
+          "constraints": [
+            "sparql:Every binding in a runtime dependency path must be a resolved value binding in the selected application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:RuntimeValuePath",
+          "focus": "urn:narys:next-app-router:constraint-probe:unresolved-runtime-later",
+          "constraints": [
+            "sparql:Every binding in a runtime dependency path must be a resolved value binding in the selected application."
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:ModuleKey",
+          "focus": "urn:narys:next-app-router:constraint-probe:contract",
+          "constraints": [
+            "sparql:Use one source module identity per repository, revision and file in this graph."
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:ModuleKey",
+          "focus": "urn:narys:next-app-router:constraint-probe:duplicate-contract",
+          "constraints": [
+            "sparql:Use one source module identity per repository, revision and file in this graph."
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:ReExportName",
+          "focus": "urn:narys:next-app-router:constraint-probe:bad-re-export-first",
+          "constraints": [
+            "sparql:A re-export hop must expose the name requested by the preceding binding."
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:ResolvedModuleOutcome",
+          "focus": "urn:narys:next-app-router:constraint-probe:resolved-without-module",
+          "constraints": [
+            "sparql:A resolved binding requires a located module."
+          ]
+        }
+      ],
+      "expectedNamedCheckDetected": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "narys",
+      "expectedConforms": true,
+      "conformsUnderLocalChecks": false,
+      "passed": false,
+      "violations": [
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:example:narys:client-contract-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:example:narys:server-contract-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "narys-re-export-withheld",
+      "expectedConforms": true,
+      "conformsUnderLocalChecks": false,
+      "passed": false,
+      "violations": [
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:example:narys:client-contract-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        },
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:example:narys:server-contract-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "control-value",
+      "expectedConforms": true,
+      "conformsUnderLocalChecks": false,
+      "passed": false,
+      "violations": [
+        {
+          "shape": "urn:narys:next-app-router:shape:ContextEntry",
+          "focus": "urn:narys:next-app-router:example:control-value:status-runtime-use",
+          "constraints": [
+            "sparql:The selected client or server context must agree with the entry and checked application."
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "control-type-only",
+      "expectedConforms": true,
+      "conformsUnderLocalChecks": true,
+      "passed": true,
+      "violations": []
+    }
+  ],
+  "canonicalMixedSchemaGenericPassed": true,
+  "canonicalMissingContinuationContextDetected": true,
+  "canonicalSelectedPathMissingApplicationDetected": true,
+  "baselineComparison": [
+    {
+      "module": "software",
+      "fixture": "bank-partial",
+      "expectedConforms": true,
+      "baselineViolationCount": 0,
+      "updatedViolationCount": 0,
+      "baselineShapeFocus": [],
+      "updatedShapeFocus": [],
+      "localCoreExpectationPreserved": true
+    },
+    {
+      "module": "software",
+      "fixture": "bank-invalid",
+      "expectedConforms": false,
+      "baselineViolationCount": 5,
+      "updatedViolationCount": 5,
+      "baselineShapeFocus": [
+        [
+          "urn:narys:software:shape:ContainedOccurrence",
+          "urn:narys:fixture:bank:body"
+        ],
+        [
+          "urn:narys:software:shape:EvidenceRequired",
+          "urn:narys:fixture:bank:badBranch"
+        ],
+        [
+          "urn:narys:software:shape:OwnedOccurrence",
+          "urn:narys:fixture:bank:flow-1"
+        ],
+        [
+          "urn:narys:software:shape:Transition",
+          "urn:narys:fixture:bank:badBranch"
+        ],
+        [
+          "urn:narys:software:shape:Transition",
+          "urn:narys:fixture:bank:flow-1"
+        ]
+      ],
+      "updatedShapeFocus": [
+        [
+          "urn:narys:software:shape:ContainedOccurrence",
+          "urn:narys:fixture:bank:body"
+        ],
+        [
+          "urn:narys:software:shape:EvidenceRequired",
+          "urn:narys:fixture:bank:badBranch"
+        ],
+        [
+          "urn:narys:software:shape:OwnedOccurrence",
+          "urn:narys:fixture:bank:flow-1"
+        ],
+        [
+          "urn:narys:software:shape:Transition",
+          "urn:narys:fixture:bank:badBranch"
+        ],
+        [
+          "urn:narys:software:shape:Transition",
+          "urn:narys:fixture:bank:flow-1"
+        ]
+      ],
+      "localCoreExpectationPreserved": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "resolved",
+      "expectedConforms": true,
+      "baselineViolationCount": 3,
+      "updatedViolationCount": 3,
+      "baselineShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:client-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:server-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:workspace-entry-use"
+        ]
+      ],
+      "updatedShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:client-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:server-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:workspace-entry-use"
+        ]
+      ],
+      "localCoreExpectationPreserved": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "partial",
+      "expectedConforms": true,
+      "baselineViolationCount": 2,
+      "updatedViolationCount": 2,
+      "baselineShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:server-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:workspace-entry-use"
+        ]
+      ],
+      "updatedShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:server-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:workspace-entry-use"
+        ]
+      ],
+      "localCoreExpectationPreserved": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "invalid",
+      "expectedConforms": false,
+      "baselineViolationCount": 25,
+      "updatedViolationCount": 25,
+      "baselineShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ComponentApplicationScope",
+          "urn:narys:next-app-router:constraint-probe:wrong-app-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ComponentTarget",
+          "urn:narys:next-app-router:constraint-probe:fabricated-entry"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ComponentTarget",
+          "urn:narys:next-app-router:constraint-probe:type-only-client-link"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:client-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:missing-value-path"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:server-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:type-only-first"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:type-only-later"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:unresolved-runtime-later"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:workspace-entry-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:wrong-context"
+        ],
+        [
+          "urn:narys:next-app-router:shape:EntryModuleUse",
+          "urn:narys:next-app-router:constraint-probe:missing-value-path"
+        ],
+        [
+          "urn:narys:next-app-router:shape:FrameworkRegistration",
+          "urn:narys:next-app-router:constraint-probe:ordinary-file-registration"
+        ],
+        [
+          "urn:narys:next-app-router:shape:MethodExport",
+          "urn:narys:next-app-router:constraint-probe:wrong-exported-method"
+        ],
+        [
+          "urn:narys:next-app-router:shape:MethodExportSource",
+          "urn:narys:next-app-router:constraint-probe:mixed-method-evidence"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ModuleKey",
+          "urn:narys:next-app-router:constraint-probe:contract"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ModuleKey",
+          "urn:narys:next-app-router:constraint-probe:duplicate-contract"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ReExportName",
+          "urn:narys:next-app-router:constraint-probe:bad-re-export-first"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RegistrationFileSource",
+          "urn:narys:next-app-router:constraint-probe:ordinary-file-registration"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RegistrationFileSource",
+          "urn:narys:next-app-router:constraint-probe:wrong-route-source"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RegistrationOwnership",
+          "urn:narys:next-app-router:constraint-probe:wrong-app-registration"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ResolvedOutcome",
+          "urn:narys:next-app-router:constraint-probe:resolved-without-module"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RuntimeValuePath",
+          "urn:narys:next-app-router:constraint-probe:type-only-first"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RuntimeValuePath",
+          "urn:narys:next-app-router:constraint-probe:type-only-later"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RuntimeValuePath",
+          "urn:narys:next-app-router:constraint-probe:unresolved-runtime-later"
+        ]
+      ],
+      "updatedShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ComponentApplicationScope",
+          "urn:narys:next-app-router:constraint-probe:wrong-app-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ComponentTarget",
+          "urn:narys:next-app-router:constraint-probe:fabricated-entry"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ComponentTarget",
+          "urn:narys:next-app-router:constraint-probe:type-only-client-link"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:client-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:missing-value-path"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:server-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:type-only-first"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:type-only-later"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:unresolved-runtime-later"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:workspace-entry-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:constraint-probe:wrong-context"
+        ],
+        [
+          "urn:narys:next-app-router:shape:EntryModuleUse",
+          "urn:narys:next-app-router:constraint-probe:missing-value-path"
+        ],
+        [
+          "urn:narys:next-app-router:shape:FrameworkRegistration",
+          "urn:narys:next-app-router:constraint-probe:ordinary-file-registration"
+        ],
+        [
+          "urn:narys:next-app-router:shape:MethodExport",
+          "urn:narys:next-app-router:constraint-probe:wrong-exported-method"
+        ],
+        [
+          "urn:narys:next-app-router:shape:MethodExportSource",
+          "urn:narys:next-app-router:constraint-probe:mixed-method-evidence"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RegistrationFileSource",
+          "urn:narys:next-app-router:constraint-probe:ordinary-file-registration"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RegistrationFileSource",
+          "urn:narys:next-app-router:constraint-probe:wrong-route-source"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RegistrationOwnership",
+          "urn:narys:next-app-router:constraint-probe:wrong-app-registration"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RuntimeValuePath",
+          "urn:narys:next-app-router:constraint-probe:type-only-first"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RuntimeValuePath",
+          "urn:narys:next-app-router:constraint-probe:type-only-later"
+        ],
+        [
+          "urn:narys:next-app-router:shape:RuntimeValuePath",
+          "urn:narys:next-app-router:constraint-probe:unresolved-runtime-later"
+        ],
+        [
+          "urn:narys:software:shape:ModuleKey",
+          "urn:narys:next-app-router:constraint-probe:contract"
+        ],
+        [
+          "urn:narys:software:shape:ModuleKey",
+          "urn:narys:next-app-router:constraint-probe:duplicate-contract"
+        ],
+        [
+          "urn:narys:software:shape:ReExportName",
+          "urn:narys:next-app-router:constraint-probe:bad-re-export-first"
+        ],
+        [
+          "urn:narys:software:shape:ResolvedModuleOutcome",
+          "urn:narys:next-app-router:constraint-probe:resolved-without-module"
+        ]
+      ],
+      "localCoreExpectationPreserved": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "narys",
+      "expectedConforms": true,
+      "baselineViolationCount": 2,
+      "updatedViolationCount": 2,
+      "baselineShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:example:narys:client-contract-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:example:narys:server-contract-use"
+        ]
+      ],
+      "updatedShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:example:narys:client-contract-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:example:narys:server-contract-use"
+        ]
+      ],
+      "localCoreExpectationPreserved": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "narys-re-export-withheld",
+      "expectedConforms": true,
+      "baselineViolationCount": 2,
+      "updatedViolationCount": 2,
+      "baselineShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:example:narys:client-contract-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:example:narys:server-contract-use"
+        ]
+      ],
+      "updatedShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:example:narys:client-contract-use"
+        ],
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:example:narys:server-contract-use"
+        ]
+      ],
+      "localCoreExpectationPreserved": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "control-value",
+      "expectedConforms": true,
+      "baselineViolationCount": 1,
+      "updatedViolationCount": 1,
+      "baselineShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:example:control-value:status-runtime-use"
+        ]
+      ],
+      "updatedShapeFocus": [
+        [
+          "urn:narys:next-app-router:shape:ContextEntry",
+          "urn:narys:next-app-router:example:control-value:status-runtime-use"
+        ]
+      ],
+      "localCoreExpectationPreserved": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "fixture": "control-type-only",
+      "expectedConforms": true,
+      "baselineViolationCount": 0,
+      "updatedViolationCount": 0,
+      "baselineShapeFocus": [],
+      "updatedShapeFocus": [],
+      "localCoreExpectationPreserved": true
+    }
+  ],
+  "competencyAndGoldenAssertions": [
+    {
+      "module": "software",
+      "id": "cq-037-structure",
+      "passed": true
+    },
+    {
+      "module": "software",
+      "id": "cq-038-control",
+      "passed": true
+    },
+    {
+      "module": "software",
+      "id": "cq-039-cleanup",
+      "passed": true
+    },
+    {
+      "module": "software",
+      "id": "cq-040-semantics",
+      "passed": true
+    },
+    {
+      "module": "software",
+      "id": "cq-041-partial",
+      "passed": true
+    },
+    {
+      "module": "software",
+      "id": "cq-042-group",
+      "passed": true
+    },
+    {
+      "module": "software",
+      "id": "golden-dry-run",
+      "passed": true
+    },
+    {
+      "module": "software",
+      "id": "golden-exception-cleanup",
+      "passed": true
+    },
+    {
+      "module": "software",
+      "id": "golden-short-circuit",
+      "passed": true
+    },
+    {
+      "module": "software",
+      "id": "golden-status-return",
+      "passed": true
+    },
+    {
+      "module": "software",
+      "id": "golden-switch-all-cases",
+      "passed": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "id": "cq-023-workspace-client-entry",
+      "passed": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "id": "cq-023-re-export-withheld",
+      "passed": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "id": "cq-023-withheld-has-resolved-link",
+      "passed": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "id": "cq-024-shared-contract",
+      "passed": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "id": "cq-024-control-value-runtime",
+      "passed": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "id": "cq-024-type-only-runtime",
+      "passed": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "id": "cq-024-type-only-still-resolves",
+      "passed": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "id": "cq-025-setup-registration",
+      "passed": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "id": "cq-025-ordinary-post-export",
+      "passed": true
+    },
+    {
+      "module": "nextjs_app_router",
+      "id": "cq-025-ordinary-file-registration",
+      "passed": true
+    }
+  ],
+  "compatibilityShapeCompositionIsomorphic": true,
+  "sharedShapeReferencedTermCount": 22,
+  "sharedShapeReferencesOnlyCoreOntology": true,
+  "owlDefinitionsChanged": false
+}

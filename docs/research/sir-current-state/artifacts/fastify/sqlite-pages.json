@@ -1,0 +1,132 @@
+[
+  {
+    "runId": "workflow-run",
+    "graph": "e6c47314ac682d6b89e9f1414b034fd8c8efc73d6633a33926e33d10e3c4bca9",
+    "scopeId": "root",
+    "cursor": "",
+    "nextCursor": null,
+    "payload": {
+      "workspaceId": "repository-workflow",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "repositoryId": "fixture/workflows",
+      "path": ".",
+      "projectionRoot": "root",
+      "findingCount": 8,
+      "scopes": [
+        {
+          "id": "root",
+          "label": "Repository",
+          "parentId": null
+        },
+        {
+          "id": "scope-ff5c0bfe0e7f846faa58",
+          "label": "services/api",
+          "parentId": "root"
+        }
+      ],
+      "elements": [
+        {
+          "id": "group-scope-ff5c0bfe0e7f846faa58",
+          "scopeId": "root",
+          "name": "services/api",
+          "expandableScopeId": "scope-ff5c0bfe0e7f846faa58",
+          "responsibility": "Verified findings in this project.",
+          "evidenceClaimId": "call-1c7521d21530f2084c781c0b"
+        }
+      ],
+      "relationships": [],
+      "observations": []
+    }
+  },
+  {
+    "runId": "workflow-run",
+    "graph": "e6c47314ac682d6b89e9f1414b034fd8c8efc73d6633a33926e33d10e3c4bca9",
+    "scopeId": "scope-ff5c0bfe0e7f846faa58",
+    "cursor": "",
+    "nextCursor": null,
+    "payload": {
+      "workspaceId": "repository-workflow",
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "repositoryId": "fixture/workflows",
+      "path": ".",
+      "projectionRoot": "root",
+      "findingCount": 8,
+      "scopes": [
+        {
+          "id": "scope-ff5c0bfe0e7f846faa58",
+          "label": "services/api",
+          "parentId": "root"
+        }
+      ],
+      "elements": [
+        {
+          "id": "element-40cc97a80f70181fdf9e6a85",
+          "scopeId": "scope-ff5c0bfe0e7f846faa58",
+          "name": "finish",
+          "kind": "function",
+          "responsibility": "finish",
+          "evidenceClaimId": "claim-element-40cc97a80f70181fdf9e6a85"
+        },
+        {
+          "id": "element-4761b5e9ff783293d785b557",
+          "scopeId": "scope-ff5c0bfe0e7f846faa58",
+          "name": "orders",
+          "kind": "call",
+          "responsibility": "orders",
+          "evidenceClaimId": "claim-element-4761b5e9ff783293d785b557"
+        },
+        {
+          "id": "element-624b948b950d9e54c67a15c0",
+          "scopeId": "scope-ff5c0bfe0e7f846faa58",
+          "name": "store",
+          "kind": "function",
+          "responsibility": "store",
+          "evidenceClaimId": "claim-element-624b948b950d9e54c67a15c0"
+        },
+        {
+          "id": "element-8c6e6b79f03dfaaa4c68fe85",
+          "scopeId": "scope-ff5c0bfe0e7f846faa58",
+          "name": "refunds",
+          "kind": "call",
+          "responsibility": "refunds",
+          "evidenceClaimId": "claim-element-8c6e6b79f03dfaaa4c68fe85"
+        },
+        {
+          "id": "element-e8b0990c1e5e616792eecee1",
+          "scopeId": "scope-ff5c0bfe0e7f846faa58",
+          "name": "continueOrder",
+          "kind": "call",
+          "responsibility": "continueOrder",
+          "evidenceClaimId": "claim-element-e8b0990c1e5e616792eecee1"
+        }
+      ],
+      "relationships": [
+        {
+          "id": "call-1c7521d21530f2084c781c0b",
+          "scopeId": "scope-ff5c0bfe0e7f846faa58",
+          "sourceElementId": "element-e8b0990c1e5e616792eecee1",
+          "targetElementId": "element-40cc97a80f70181fdf9e6a85",
+          "evidenceClaimId": "call-1c7521d21530f2084c781c0b",
+          "kind": "Calls"
+        },
+        {
+          "id": "call-79adc10c5bbd4c9dbe419d66",
+          "scopeId": "scope-ff5c0bfe0e7f846faa58",
+          "sourceElementId": "element-4761b5e9ff783293d785b557",
+          "targetElementId": "element-624b948b950d9e54c67a15c0",
+          "evidenceClaimId": "call-79adc10c5bbd4c9dbe419d66",
+          "kind": "Calls"
+        },
+        {
+          "id": "call-defa9adaf1d3525f9b04ce77",
+          "scopeId": "scope-ff5c0bfe0e7f846faa58",
+          "sourceElementId": "element-8c6e6b79f03dfaaa4c68fe85",
+          "targetElementId": "element-624b948b950d9e54c67a15c0",
+          "evidenceClaimId": "call-defa9adaf1d3525f9b04ce77",
+          "kind": "Calls"
+        }
+      ],
+      "observations": []
+    }
+  }
+]

@@ -1,0 +1,4103 @@
+{
+  "version": "0.1.0-draft.1",
+  "sirSchemaVersion": "0.1.0-draft.3",
+  "sourcePins": {
+    "generated/model.ts": "231c930b81d2845ff93a0931abb16781004336c37cd41d706d1b9a41ddb55a7f",
+    "inputs/ontology-mapping.json": "c9f887be2350c791c1600a8eb48b808a758258c8144c5de5782d90cc46feeaa5",
+    "inputs/extension-registry.json": "fa3e81275bcdf76587fcdddd388cbe5bc4cec94884bf5153835b71922269537d",
+    "generated/bank-account.sir.json": "cdbcd770227eca7e39a4758892bbeac1f2a65d644d098944808cbf156b20d158"
+  },
+  "projectionKinds": {
+    "StructuralComponent": {
+      "icon": "structural-component",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "Resource": {
+      "icon": "resource",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "Operation": {
+      "icon": "operation",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "Callable": {
+      "icon": "callable",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "Sequence": {
+      "icon": "sequence",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "Loop": {
+      "icon": "loop",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "Decision": {
+      "icon": "decision",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "Selection": {
+      "icon": "selection",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "BranchRegion": {
+      "icon": "branch-region",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "ExceptionBoundary": {
+      "icon": "exception-boundary",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "Action": {
+      "icon": "action",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "ControlTransfer": {
+      "icon": "control-transfer",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "Summary": {
+      "icon": "summary",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    },
+    "BoundaryReference": {
+      "icon": "boundary-reference",
+      "identityPolicy": "projection-only boundary alias"
+    },
+    "ControlPoint": {
+      "icon": "control-point",
+      "identityPolicy": "primary record identity (summary: BehaviorGroup identity, or explicitly projection-only grouping)"
+    }
+  },
+  "recordKinds": {
+    "System": {
+      "disposition": "component",
+      "projectionKind": "StructuralComponent",
+      "variant": "system",
+      "icon": "system",
+      "perspectives": [
+        "architecture",
+        "implementation"
+      ],
+      "rule": "Render the actual declaration or logical boundary; reveal established composition only.",
+      "ontologyIri": "urn:uuid:80313391-06c7-56a1-a9f3-c79a7045f9da",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; explicit source-backed system boundary.",
+      "primaryIdentity": "record-id"
+    },
+    "Application": {
+      "disposition": "component",
+      "projectionKind": "StructuralComponent",
+      "variant": "application",
+      "icon": "application",
+      "perspectives": [
+        "architecture",
+        "implementation"
+      ],
+      "rule": "Render the actual declaration or logical boundary; reveal established composition only.",
+      "ontologyIri": "urn:uuid:29a5083a-3ec1-535d-ae49-350a1360f85e",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; application boundary, not a deployment claim.",
+      "primaryIdentity": "record-id"
+    },
+    "Component": {
+      "disposition": "component",
+      "projectionKind": "StructuralComponent",
+      "variant": "component",
+      "icon": "structural-component",
+      "perspectives": [
+        "architecture",
+        "implementation"
+      ],
+      "rule": "Render the actual declaration or logical boundary; reveal established composition only.",
+      "ontologyIri": "urn:uuid:55229018-c9f7-5202-8fea-770679e9d9b2",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; source-supported logical implementation boundary.",
+      "primaryIdentity": "record-id"
+    },
+    "Resource": {
+      "disposition": "component",
+      "projectionKind": "Resource",
+      "variant": "resource",
+      "icon": "resource",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Use generic resource until supported classification establishes a variant.",
+      "ontologyIri": "urn:uuid:3b9931b9-0b3f-5f96-9052-e1fdbc5400a2",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; resource identity supported in context.",
+      "primaryIdentity": "record-id"
+    },
+    "DataResource": {
+      "disposition": "component",
+      "projectionKind": "Resource",
+      "variant": "data-resource",
+      "icon": "resource",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Data resource is not necessarily a database; use generic resource until classified.",
+      "ontologyIri": "urn:uuid:acb1f68c-be99-5afe-8454-68a463a7270c",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; specializes Resource.",
+      "primaryIdentity": "record-id"
+    },
+    "SourceModule": {
+      "disposition": "component",
+      "projectionKind": "StructuralComponent",
+      "variant": "module",
+      "icon": "module",
+      "perspectives": [
+        "architecture",
+        "implementation"
+      ],
+      "rule": "Render the actual declaration or logical boundary; reveal established composition only.",
+      "ontologyIri": "urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; canonical file path derived from verified source and identity anchor, not an extra ontology path property.",
+      "primaryIdentity": "record-id"
+    },
+    "TypeDeclaration": {
+      "disposition": "component",
+      "projectionKind": "StructuralComponent",
+      "variant": "type",
+      "icon": "structural-component",
+      "perspectives": [
+        "architecture",
+        "implementation"
+      ],
+      "rule": "Render the actual declaration or logical boundary; reveal established composition only.",
+      "ontologyIri": "urn:uuid:e7d8ec60-6725-58c6-b636-64c976e402c7",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; declared type identity.",
+      "primaryIdentity": "record-id"
+    },
+    "ClassDeclaration": {
+      "disposition": "component",
+      "projectionKind": "StructuralComponent",
+      "variant": "class",
+      "icon": "class",
+      "perspectives": [
+        "architecture",
+        "implementation"
+      ],
+      "rule": "Render the actual declaration or logical boundary; reveal established composition only.",
+      "ontologyIri": "urn:uuid:6bc181cf-6a0e-5c70-8bbc-659e95f831bc",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; specializes TypeDeclaration.",
+      "primaryIdentity": "record-id"
+    },
+    "InterfaceDeclaration": {
+      "disposition": "component",
+      "projectionKind": "StructuralComponent",
+      "variant": "interface",
+      "icon": "interface",
+      "perspectives": [
+        "architecture",
+        "implementation"
+      ],
+      "rule": "Render the actual declaration or logical boundary; reveal established composition only.",
+      "ontologyIri": "urn:uuid:9e7076f6-b7e4-58e1-8e3b-e7b4d26a257a",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; specializes TypeDeclaration.",
+      "primaryIdentity": "record-id"
+    },
+    "Callable": {
+      "disposition": "component",
+      "projectionKind": "Callable",
+      "variant": "callable",
+      "icon": "callable",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Show declaration and signature; expand modeled body or disclose unavailable body.",
+      "ontologyIri": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "callableName?, callableKind?; body derived from root placement; declared contracts via associations.",
+      "primaryIdentity": "record-id"
+    },
+    "Operation": {
+      "disposition": "component",
+      "projectionKind": "Operation",
+      "variant": "operation",
+      "icon": "operation",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Show capability and contract; implementing callables are reference navigation, not invented containment.",
+      "ontologyIri": "urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; inputs, outcomes, implementing callables and exposure via associations.",
+      "primaryIdentity": "record-id"
+    },
+    "OperationInput": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "contract-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Expose in contract panel; never infer a Return occurrence from a declared outcome.",
+      "ontologyIri": "urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "inputName?, declaredInputTypeId?; owning operation/callable via associations.",
+      "primaryIdentity": null
+    },
+    "DeclaredOutcome": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "contract-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Expose in contract panel; never infer a Return occurrence from a declared outcome.",
+      "ontologyIri": "urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; owning operation/callable via associations. Not an executed return.",
+      "primaryIdentity": null
+    },
+    "DataField": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "contract-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Expose in contract panel; never infer a Return occurrence from a declared outcome.",
+      "ontologyIri": "urn:uuid:2d932464-1075-5e3a-9b29-949ef15f85c4",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Common fields; declared shape via association. No invented runtime value.",
+      "primaryIdentity": null
+    },
+    "Sequence": {
+      "disposition": "component",
+      "projectionKind": "Sequence",
+      "variant": "sequence",
+      "icon": "sequence",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "May be transparent if containment and flow semantics survive; never imply execution from source order.",
+      "ontologyIri": "urn:uuid:c21cd23b-6da0-571a-8055-befe9e67aaf9",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Behavior fields; lexical ordering derived from child placement.",
+      "primaryIdentity": "record-id"
+    },
+    "Loop": {
+      "disposition": "component",
+      "projectionKind": "Loop",
+      "variant": "loop",
+      "icon": "loop",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:85292381-ff7f-5bd6-9f60-1c0d0dc4c5c4",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "loopKind, guardId?; conditional pre/post-test loops require guardId; collection is represented by CollectionIteration.",
+      "primaryIdentity": "record-id"
+    },
+    "CollectionIteration": {
+      "disposition": "component",
+      "projectionKind": "Loop",
+      "variant": "collection-iteration",
+      "icon": "iteration",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:50b96a40-60ee-56d1-9176-fe6522bd9f3f",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "loopKind = collection, iterationSource; optional guard only when source-supported.",
+      "primaryIdentity": "record-id"
+    },
+    "Decision": {
+      "disposition": "component",
+      "projectionKind": "Decision",
+      "variant": "decision",
+      "icon": "decision",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:68373f17-9f60-5869-bb76-d5400ada55ba",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "guardId?; writtenExpression?; missing required source guard is a coverage gap, not invented truth.",
+      "primaryIdentity": "record-id"
+    },
+    "MultiWaySelection": {
+      "disposition": "component",
+      "projectionKind": "Selection",
+      "variant": "selection",
+      "icon": "selection",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:cb2f9d7d-67fc-55f0-82c0-ffac9408c90d",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "writtenExpression?; alternatives represented by BranchRegion children and transitions.",
+      "primaryIdentity": "record-id"
+    },
+    "BranchRegion": {
+      "disposition": "component",
+      "projectionKind": "BranchRegion",
+      "variant": "branch",
+      "icon": "branch-region",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Expose branch label/condition and children; no invented join.",
+      "ontologyIri": "urn:uuid:67ad242c-a164-5de6-87eb-039567c2826c",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "branchKind, caseExpression when kind=case.",
+      "primaryIdentity": "record-id"
+    },
+    "ExceptionBoundary": {
+      "disposition": "component",
+      "projectionKind": "ExceptionBoundary",
+      "variant": "exception-boundary",
+      "icon": "exception-boundary",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Protected, catch and finally regions derived from direct-child placement role; protected region required, finally at most one.",
+      "primaryIdentity": "record-id"
+    },
+    "CatchClause": {
+      "disposition": "component",
+      "projectionKind": "BranchRegion",
+      "variant": "catch",
+      "icon": "catch",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:d4daa12f-2a31-54e9-9e11-6577ad570c22",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Behavior fields; direct child of applicable ExceptionBoundary for an admitted handler.",
+      "primaryIdentity": "record-id"
+    },
+    "FinallyClause": {
+      "disposition": "component",
+      "projectionKind": "BranchRegion",
+      "variant": "finally",
+      "icon": "finally",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Cleanup region; preserve pending completion and override semantics.",
+      "ontologyIri": "urn:uuid:a879b455-9a64-5c6b-bef5-46b7c713d9ad",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Behavior fields; direct child of applicable ExceptionBoundary for admitted cleanup.",
+      "primaryIdentity": "record-id"
+    },
+    "CallSite": {
+      "disposition": "component",
+      "projectionKind": "Action",
+      "variant": "invocation",
+      "icon": "invocation",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render occurrence, not callee; navigation requires established binding.",
+      "ontologyIri": "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "targetReferenceId, callerId?, applicableBindingIds[]; ownerId/placement when graph is modeled; written reference required.",
+      "primaryIdentity": "record-id"
+    },
+    "Assignment": {
+      "disposition": "component",
+      "projectionKind": "Action",
+      "variant": "assignment",
+      "icon": "assignment",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:051c6028-e8b8-5fdb-aca2-26d7a50ce2e1",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "writtenExpression?; source occurrence, not runtime value.",
+      "primaryIdentity": "record-id"
+    },
+    "Evaluation": {
+      "disposition": "component",
+      "projectionKind": "Action",
+      "variant": "evaluation",
+      "icon": "evaluation",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:af3dff05-45dc-53dc-87f4-277d75bb3761",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "writtenExpression?; expression evaluation relevant to graph.",
+      "primaryIdentity": "record-id"
+    },
+    "Return": {
+      "disposition": "component",
+      "projectionKind": "ControlTransfer",
+      "variant": "return",
+      "icon": "return",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:39148f14-deec-5def-9ad1-f8c9c98c2db1",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "writtenExpression?; transfer modeled separately, not proof callable exits immediately.",
+      "primaryIdentity": "record-id"
+    },
+    "Throw": {
+      "disposition": "component",
+      "projectionKind": "ControlTransfer",
+      "variant": "throw",
+      "icon": "throw",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:4e231471-152d-56b5-bf91-21804a992377",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "writtenExpression?; transfer modeled separately.",
+      "primaryIdentity": "record-id"
+    },
+    "Break": {
+      "disposition": "component",
+      "projectionKind": "ControlTransfer",
+      "variant": "break",
+      "icon": "break",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:06088b2a-60d2-56e0-9e20-b6c6cedc048e",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Behavior fields; applicable exit target on transitions.",
+      "primaryIdentity": "record-id"
+    },
+    "Continue": {
+      "disposition": "component",
+      "projectionKind": "ControlTransfer",
+      "variant": "continue",
+      "icon": "continue",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render source-backed executable occurrence or region; use actual containment and transition facts.",
+      "ontologyIri": "urn:uuid:614349b5-a656-5a8e-afda-caeabacd0799",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Behavior fields; applicable loop target on transitions.",
+      "primaryIdentity": "record-id"
+    },
+    "Await": {
+      "disposition": "component",
+      "projectionKind": "Action",
+      "variant": "await",
+      "icon": "await",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "May be fused into a sole nested invocation only with entry/exit and exception semantics preserved; otherwise render independently.",
+      "ontologyIri": "urn:uuid:4378d405-4e01-540f-aa35-9ca3437cbe75",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Behavior fields; nested invocation/evaluation by placement; no implied concurrency.",
+      "primaryIdentity": "record-id"
+    },
+    "ControlPoint": {
+      "disposition": "conditional",
+      "projectionKind": "ControlPoint",
+      "variant": "junction",
+      "icon": "control-point",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Show synthetic junction only when needed to preserve execution meaning; never label it as a source statement.",
+      "ontologyIri": "urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "ownerId, regionId, pointKind; synthetic, governed by source region.",
+      "primaryIdentity": "record-id"
+    },
+    "ControlFlowTransition": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "control-flow",
+      "icon": null,
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Project only established transition; preserve guard, case, cleanup token and completion kind.",
+      "ontologyIri": "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "ownerId, sourceId, targetId, transitionKind, guardId?, caseExpression?, cleanup? {boundaryId, completionKind, token}.",
+      "primaryIdentity": null
+    },
+    "GuardCondition": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "predicate",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Attach predicate to the exact decision/transition; do not create new decision occurrence.",
+      "ontologyIri": "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "guardExpression?, checkedInputIds[]; predicate, not a control-flow endpoint.",
+      "primaryIdentity": null
+    },
+    "BehaviorPath": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "selected-trace",
+      "icon": null,
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Selected trace filter/evidence only; never substitute a selected path for the full control-flow graph.",
+      "ontologyIri": "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "callableId?, requiredTrueGuardIds[], requiredFalseGuardIds[], leadingCallSiteId?, selectedBindingIds[0..2], nextPathId?, outcomeId?; optional selected-trace segment, never the canonical CFG.",
+      "primaryIdentity": null
+    },
+    "SemanticRoleClaim": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "semantic-role",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Attach role and basis to subject; never upgrade inferred role to proven effect.",
+      "ontologyIri": "urn:uuid:41637ff1-850c-543c-aa0d-ef1e71195483",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "subjectId, roleIri, basis; evidence-backed interpretation.",
+      "primaryIdentity": null
+    },
+    "EffectClaim": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "effect",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Only registered admitted effects with established endpoints and context; generic effect admission remains gated.",
+      "ontologyIri": "urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "subjectId, effectKind, effectTargetId?, basis; evidence-backed possible effect, not runtime observation.",
+      "primaryIdentity": null
+    },
+    "BehaviorGroup": {
+      "disposition": "conditional",
+      "projectionKind": "Summary",
+      "variant": "behavior-summary",
+      "icon": "summary",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Render only if supported grouping is selected and its member mapping/flow remains faithful; explicitly inferred when applicable.",
+      "ontologyIri": "urn:uuid:77f144d3-543c-5b75-bdc6-dcf6c97325f1",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "regionId, memberIds[1..*], basis; existing descendants only, never executable containment.",
+      "primaryIdentity": "record-id"
+    },
+    "WrittenCallableReference": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "written-reference",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Show written designation; not proof of resolved target.",
+      "ontologyIri": "urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "writtenReferenceText; source occurrence, not binding.",
+      "primaryIdentity": null
+    },
+    "WrittenCallTargetReference": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "written-reference",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Show written designation; not proof of resolved target.",
+      "ontologyIri": "urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "writtenReferenceText; specializes WrittenCallableReference.",
+      "primaryIdentity": null
+    },
+    "TargetBinding": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "target-resolution",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Contribute a resolved-reference candidate only for applicable established resolution; unresolved stays inspector.",
+      "ontologyIri": "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "referenceId, callableId, bindingLevel; SIR resolution context where relevant.",
+      "primaryIdentity": null
+    },
+    "SourceRevision": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "evidence",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Source evidence, not software components; maintain authorized origin and revision.",
+      "ontologyIri": "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "repositoryIdentifier, revisionIdentifier; one authoritative analyzed revision record per single-repo snapshot; internal identifiers in envelope reference this record.",
+      "primaryIdentity": null
+    },
+    "SourceSpan": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "evidence",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Source evidence, not software components; maintain authorized origin and revision.",
+      "ontologyIri": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "revisionId, path, startLine, endLine, startColumn?, endColumn?; SIR verified file digest and UTF-8 byte interval; preserve line-only granularity.",
+      "primaryIdentity": null
+    },
+    "AnalysisGap": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "analysis-gap",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Attach gap to subject or scope-level disclosure; not a fabricated software component.",
+      "ontologyIri": "urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "subjectId, reason; evidence on known subject; not negation.",
+      "primaryIdentity": null
+    },
+    "WrittenModuleReference": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "written-reference",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Show written designation; not proof of resolved target.",
+      "ontologyIri": "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "moduleId, moduleSpecifier, writtenLocalName, referencedExportName, moduleReferenceKind, moduleReferenceUsage?; static import/re-export binding.",
+      "primaryIdentity": null
+    },
+    "ModuleReferenceResolution": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "target-resolution",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Contribute a resolved-reference candidate only for applicable established resolution; unresolved stays inspector.",
+      "ontologyIri": "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "referenceId, outcome, locatedModuleId (required when resolved; optional otherwise), nextResolutionId?; generic configuration context when established; checked application is a Next.js facet.",
+      "primaryIdentity": null
+    },
+    "backend.DataAccessHandoff": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "data-access-handoff",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Selected path finding; requires established call binding and applicable path.",
+      "ontologyIri": "urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Point on a selected behavior path where a call site invokes the first operation supported as responsible for the data access under study.",
+      "primaryIdentity": null
+    },
+    "backend.MountContext": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "route-registration",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Contribute registered route, method/path and context to HTTP operation; do not invent endpoint from declaration alone.",
+      "ontologyIri": "urn:uuid:eb3bb806-4c85-47c9-bd0b-fd990b869b27",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-defined registration context that determines how a local route fragment is exposed.",
+      "primaryIdentity": null
+    },
+    "backend.RouteDeclaration": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "route-registration",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Contribute registered route, method/path and context to HTTP operation; do not invent endpoint from declaration alone.",
+      "ontologyIri": "urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source declaration of a route's request match and its handler or handler reference.",
+      "primaryIdentity": null
+    },
+    "backend.RouteRegistration": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "route-registration",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Contribute registered route, method/path and context to HTTP operation; do not invent endpoint from declaration alone.",
+      "ontologyIri": "urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-defined binding of a route declaration into an application's HTTP dispatch configuration.",
+      "primaryIdentity": null
+    },
+    "frontend.EventHandlerBinding": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "event-handler",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Binding can support invokes/handles edge when applicable target and event are established.",
+      "ontologyIri": "urn:uuid:0869a3aa-8891-48af-a6a6-10cda8fa19e6",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-supported association through which an event on an interface element can invoke a given callable in the relevant context.",
+      "primaryIdentity": null
+    },
+    "frontend.OutboundHttpRequest": {
+      "disposition": "conditional",
+      "projectionKind": "Action",
+      "variant": "http-request",
+      "icon": "action",
+      "perspectives": [
+        "behaviour",
+        "implementation"
+      ],
+      "rule": "Represent source-described request; fold into proven identical call occurrence for view only; never imply delivery or receiver.",
+      "ontologyIri": "urn:uuid:c95264a7-75cb-41f1-984c-d3bbb705a24e",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-described HTTP request that the selected browser behavior can initiate under its applicable conditions.",
+      "primaryIdentity": "record-id"
+    },
+    "frontend.OutboundRequestInput": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "request-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Expose inputs or written destination; not a resolved address.",
+      "ontologyIri": "urn:uuid:3ac58240-af39-426f-b478-ff86bd82e859",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-described data contribution to a request that matters to the selected browser behavior.",
+      "primaryIdentity": null
+    },
+    "frontend.ResolvedRequestDestination": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "request-destination",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Attach resolved address/pattern in matching context; endpoint linkage requires receiver evidence.",
+      "ontologyIri": "urn:uuid:884a7d61-1341-45a8-9d5c-0ebb282eb496",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Target address or address pattern established by the available source in an identified browser or configuration context.",
+      "primaryIdentity": null
+    },
+    "frontend.UserAction": {
+      "disposition": "component",
+      "projectionKind": "Operation",
+      "variant": "user-action",
+      "icon": "user-action",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Source-described interaction/capability, not an observed click; inspect selected behavior and binding.",
+      "ontologyIri": "urn:uuid:81a4a842-2926-4a4e-add5-bfb5aa1556d6",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-described interaction through the interface that can start a selected browser behavior path.",
+      "primaryIdentity": "record-id"
+    },
+    "frontend.UserInterfaceElement": {
+      "disposition": "conditional",
+      "projectionKind": "StructuralComponent",
+      "variant": "ui-element",
+      "icon": "application",
+      "perspectives": [
+        "architecture",
+        "implementation"
+      ],
+      "rule": "Show relevant UI structure; omit fine DOM details at architecture level.",
+      "ontologyIri": "urn:uuid:2312272e-d7f3-4058-9744-c9d658670d18",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-defined part of the browser interface through which a user can supply input or initiate an action.",
+      "primaryIdentity": "record-id"
+    },
+    "frontend.WrittenRequestDestination": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "request-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Expose inputs or written destination; not a resolved address.",
+      "ontologyIri": "urn:uuid:6f407842-dadb-4765-b107-d0c6ca1b1fd0",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Expression or literal in source that supplies the request target.",
+      "primaryIdentity": null
+    },
+    "sql_database.Column": {
+      "disposition": "conditional",
+      "projectionKind": "Resource",
+      "variant": "schema-detail",
+      "icon": "table",
+      "perspectives": [
+        "data",
+        "implementation"
+      ],
+      "rule": "Data/implementation detail only; retain exact schema subtype label. Key terms/types/constraints normally inspector rows; render when explicitly focused.",
+      "ontologyIri": "urn:uuid:9c28dbba-fc7c-4d2f-8a6f-590af825aa77",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Named part of a table or view that describes one field in its rows.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.ConnectionConfiguration": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "sql-contract",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Configuration, result shape or declaration detail; not runtime connection or executed schema.",
+      "ontologyIri": "urn:uuid:3b31434f-f3b8-4595-9632-e4afc4bd5d71",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Settings that describe how the application opens or obtains database connections.",
+      "primaryIdentity": null
+    },
+    "sql_database.ConnectionPool": {
+      "disposition": "component",
+      "projectionKind": "Resource",
+      "variant": "connection-pool",
+      "icon": "resource",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Configured pool facility; no active connections implied.",
+      "ontologyIri": "urn:uuid:bb7aa16c-0ed4-4f4b-bb12-1b20f105cb59",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Facility that manages connections for reuse.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.ConnectionTarget": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "sql-target",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Support target edge only with established applicable resolution; retain written target otherwise.",
+      "ontologyIri": "urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Logical destination selected by the connection configuration.",
+      "primaryIdentity": null
+    },
+    "sql_database.DataAccessLayer": {
+      "disposition": "conditional",
+      "projectionKind": "StructuralComponent",
+      "variant": "data-access-layer",
+      "icon": "structural-component",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Independent referent only when not already represented by a core record with facet; preserve identity and applicable scope.",
+      "ontologyIri": "urn:uuid:1c0b16db-c92b-4136-b690-27bdb6e9fa4e",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Application code responsible for access to stored data.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.DatabaseClient": {
+      "disposition": "conditional",
+      "projectionKind": "StructuralComponent",
+      "variant": "database-client",
+      "icon": "structural-component",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Independent referent only when not already represented by a core record with facet; preserve identity and applicable scope.",
+      "ontologyIri": "urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Application-facing facility for accessing a database.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.DatabaseConnection": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live state in static software map.",
+      "ontologyIri": "urn:uuid:2ad076e1-70a4-4be3-b2fe-03b727d855ba",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "Session or handle through which the client issues statements.",
+      "primaryIdentity": null
+    },
+    "sql_database.DatabaseDriver": {
+      "disposition": "conditional",
+      "projectionKind": "StructuralComponent",
+      "variant": "database-driver",
+      "icon": "structural-component",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Independent referent only when not already represented by a core record with facet; preserve identity and applicable scope.",
+      "ontologyIri": "urn:uuid:d551bbb9-63a2-47da-9a3f-fc029d36895b",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Adapter that communicates with a database engine through its protocol or local API.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.DatabasePrivilege": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "sql-authorization",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Declared permissions and roles; do not infer actual access.",
+      "ontologyIri": "urn:uuid:4ee6fa39-a5e6-4d3d-a334-8de7f197ebbc",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Permission to perform a kind of operation on a database resource.",
+      "primaryIdentity": null
+    },
+    "sql_database.DatabaseRole": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "sql-authorization",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Declared permissions and roles; do not infer actual access.",
+      "ontologyIri": "urn:uuid:2f4aeac6-51c6-4ac9-9036-74646fba6a82",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Named authorization identity to which privileges or role membership can be assigned where the engine supports them.",
+      "primaryIdentity": null
+    },
+    "sql_database.DatabaseServer": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live state in static software map.",
+      "ontologyIri": "urn:uuid:90074691-07cd-49a4-b0e8-b6ccafff0a89",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "Running service that receives requests from database clients.",
+      "primaryIdentity": null
+    },
+    "sql_database.DatabaseTransaction": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live state in static software map.",
+      "ontologyIri": "urn:uuid:1126abc9-0fdf-4b4f-acdb-33ac34621369",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "Unit of database work with a commit or rollback boundary.",
+      "primaryIdentity": null
+    },
+    "sql_database.ForeignKey": {
+      "disposition": "conditional",
+      "projectionKind": "Resource",
+      "variant": "schema-detail",
+      "icon": "table",
+      "perspectives": [
+        "data",
+        "implementation"
+      ],
+      "rule": "Data/implementation detail only; retain exact schema subtype label. Key terms/types/constraints normally inspector rows; render when explicitly focused.",
+      "ontologyIri": "urn:uuid:aff93896-42ab-4376-85b7-edee4a567ce9",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Integrity constraint that requires values in referencing columns to match a qualifying key in a referenced relation, subject to the engine and constraint rules.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.GuardCondition": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "sql-predicate",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "SQL row predicates distinct from control-flow guards; merge only identical predicate and scope as approved.",
+      "ontologyIri": "urn:uuid:aacc06c7-bdfc-434d-b36c-56f965066824",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Condition that governs whether an operation runs or which data it acts on.",
+      "primaryIdentity": null
+    },
+    "sql_database.Index": {
+      "disposition": "conditional",
+      "projectionKind": "Resource",
+      "variant": "schema-detail",
+      "icon": "table",
+      "perspectives": [
+        "data",
+        "implementation"
+      ],
+      "rule": "Data/implementation detail only; retain exact schema subtype label. Key terms/types/constraints normally inspector rows; render when explicitly focused.",
+      "ontologyIri": "urn:uuid:688e6075-5128-4b85-adc7-c30ad148c9a8",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Database object that provides an access path based on one or more columns or expressions.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.IndexKeyTerm": {
+      "disposition": "conditional",
+      "projectionKind": "Resource",
+      "variant": "schema-detail",
+      "icon": "table",
+      "perspectives": [
+        "data",
+        "implementation"
+      ],
+      "rule": "Data/implementation detail only; retain exact schema subtype label. Key terms/types/constraints normally inspector rows; render when explicitly focused.",
+      "ontologyIri": "urn:uuid:6e9f7bd0-7cb4-477c-9ab5-c0c80d3851e3",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Column or expression in the declared key sequence of an index.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.IntegrityConstraint": {
+      "disposition": "conditional",
+      "projectionKind": "Resource",
+      "variant": "schema-detail",
+      "icon": "table",
+      "perspectives": [
+        "data",
+        "implementation"
+      ],
+      "rule": "Data/implementation detail only; retain exact schema subtype label. Key terms/types/constraints normally inspector rows; render when explicitly focused.",
+      "ontologyIri": "urn:uuid:772efc5c-a15c-46fb-a210-b0bf272d6211",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Rule that limits which data states the database permits.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.MigrationApplication": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live state in static software map.",
+      "ontologyIri": "urn:uuid:b438474a-3351-4529-98b2-3f02ce7ea0a2",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "One occurrence of applying a migration definition to a database.",
+      "primaryIdentity": null
+    },
+    "sql_database.MigrationDefinition": {
+      "disposition": "conditional",
+      "projectionKind": "Operation",
+      "variant": "migration-definition",
+      "icon": "operation",
+      "perspectives": [
+        "data",
+        "implementation"
+      ],
+      "rule": "Source-defined migration instructions, not observed application.",
+      "ontologyIri": "urn:uuid:d660a36b-a021-4e6b-a76f-f890feca6837",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Instructions for a particular change to database structure or data.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.MigrationRunner": {
+      "disposition": "conditional",
+      "projectionKind": "StructuralComponent",
+      "variant": "migration-runner",
+      "icon": "structural-component",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Independent referent only when not already represented by a core record with facet; preserve identity and applicable scope.",
+      "ontologyIri": "urn:uuid:518443a1-61d6-4d7a-bcb8-d356baea8788",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Tool or application component that applies migration definitions to a target database.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.NamedRelation": {
+      "disposition": "component",
+      "projectionKind": "Resource",
+      "variant": "schema-object",
+      "icon": "resource",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Use generic relation/object if narrower classification absent.",
+      "ontologyIri": "urn:uuid:c49091d0-b54e-4d8b-ad26-493780ad6d47",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Named relational schema object that exposes data in rows and columns.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.ObjectPrivilegeGrant": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "privilege-grant",
+      "icon": null,
+      "perspectives": [
+        "data",
+        "implementation"
+      ],
+      "rule": "Qualified grant in applicable scope; inspector by default, not unconditional access.",
+      "ontologyIri": "urn:uuid:fb6f18a9-c6c8-427c-9993-bd7c68b2ac31",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Assignment of a privilege on a specific database resource to a grantee.",
+      "primaryIdentity": null
+    },
+    "sql_database.Orm": {
+      "disposition": "conditional",
+      "projectionKind": "StructuralComponent",
+      "variant": "orm",
+      "icon": "structural-component",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Independent referent only when not already represented by a core record with facet; preserve identity and applicable scope.",
+      "ontologyIri": "urn:uuid:0d082704-d649-4d18-a2f5-fddd1272fd11",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Library or facility that maps application data structures to relations and can translate data operations into database operations.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.PrimaryKey": {
+      "disposition": "conditional",
+      "projectionKind": "Resource",
+      "variant": "schema-detail",
+      "icon": "table",
+      "perspectives": [
+        "data",
+        "implementation"
+      ],
+      "rule": "Data/implementation detail only; retain exact schema subtype label. Key terms/types/constraints normally inspector rows; render when explicitly focused.",
+      "ontologyIri": "urn:uuid:3775b779-1bb3-499e-9c7e-738d539e0cc8",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Designated row identifier, expressed as an integrity constraint on one or more columns.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.RelationalSchemaObject": {
+      "disposition": "component",
+      "projectionKind": "Resource",
+      "variant": "schema-object",
+      "icon": "resource",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Use generic relation/object if narrower classification absent.",
+      "ontologyIri": "urn:uuid:6e8fd5b2-0df6-405c-83ae-0ccbe69003c5",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Identifiable element of the relational design of a particular SQL database.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.Repository": {
+      "disposition": "conditional",
+      "projectionKind": "StructuralComponent",
+      "variant": "repository",
+      "icon": "structural-component",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Independent referent only when not already represented by a core record with facet; preserve identity and applicable scope.",
+      "ontologyIri": "urn:uuid:4bbe34f4-98f2-46c3-a2dc-be2301ae8677",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Application abstraction that exposes data access in domain terms.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.ResultShape": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "sql-contract",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Configuration, result shape or declaration detail; not runtime connection or executed schema.",
+      "ontologyIri": "urn:uuid:6dac94a9-85d4-4be3-8fae-3ca2a6559512",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Description of the fields or form a statement can return.",
+      "primaryIdentity": null
+    },
+    "sql_database.Row": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live state in static software map.",
+      "ontologyIri": "urn:uuid:144d1750-3a4b-4f51-a83f-48f1fb392c69",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "One record in a relation.",
+      "primaryIdentity": null
+    },
+    "sql_database.SqlDataType": {
+      "disposition": "conditional",
+      "projectionKind": "Resource",
+      "variant": "schema-detail",
+      "icon": "table",
+      "perspectives": [
+        "data",
+        "implementation"
+      ],
+      "rule": "Data/implementation detail only; retain exact schema subtype label. Key terms/types/constraints normally inspector rows; render when explicitly focused.",
+      "ontologyIri": "urn:uuid:96e4cd85-bab5-452c-a4f2-0dd2a5e1788e",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Named SQL value category with engine-defined semantics.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.SqlEngine": {
+      "disposition": "component",
+      "projectionKind": "Resource",
+      "variant": "sql-engine",
+      "icon": "resource",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Engine software, not evidence of running service.",
+      "ontologyIri": "urn:uuid:8deeab14-b639-4cf5-a914-99e01f9dc126",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Software that interprets and executes SQL and manages relational data.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.SqlStatementDefinition": {
+      "disposition": "conditional",
+      "projectionKind": "Operation",
+      "variant": "sql-statement",
+      "icon": "operation",
+      "perspectives": [
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Statement definition, not an execution occurrence; inspect invocation and possible effects.",
+      "ontologyIri": "urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Description of a SQL operation that can be submitted for execution.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.SchemaChange": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "sql-effect",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Potential effect from statement with established target; preserve operation kind, predicates and scope.",
+      "ontologyIri": "urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Effect that creates, modifies, renames, or removes a schema object.",
+      "primaryIdentity": null
+    },
+    "sql_database.SchemaDefinition": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "sql-contract",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Configuration, result shape or declaration detail; not runtime connection or executed schema.",
+      "ontologyIri": "urn:uuid:e8771d25-2aaf-4603-a30a-16973c652664",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Declaration of the structure of one or more database objects.",
+      "primaryIdentity": null
+    },
+    "sql_database.SchemaNamespace": {
+      "disposition": "component",
+      "projectionKind": "Resource",
+      "variant": "schema-namespace",
+      "icon": "module",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Named schema scope, not an application module.",
+      "ontologyIri": "urn:uuid:95813c3a-7092-48ea-9547-35b2fb7b8d20",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Named scope within a SQL database for the identity and lookup of database objects.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.StatementEffect": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "sql-effect",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Potential effect from statement with established target; preserve operation kind, predicates and scope.",
+      "ontologyIri": "urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Read, mutation, schema change, or other database action a statement can cause on a target.",
+      "primaryIdentity": null
+    },
+    "sql_database.StatementExecution": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live state in static software map.",
+      "ontologyIri": "urn:uuid:f70d50b6-f482-48dd-8e35-45fd9dbd9778",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "One occurrence of running a particular statement definition with its inputs and execution context.",
+      "primaryIdentity": null
+    },
+    "sql_database.StatementResult": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live state in static software map.",
+      "ontologyIri": "urn:uuid:e99d465a-1112-4fad-a410-1aa12f12d52d",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "Output associated with one execution.",
+      "primaryIdentity": null
+    },
+    "sql_database.Table": {
+      "disposition": "component",
+      "projectionKind": "Resource",
+      "variant": "table",
+      "icon": "table",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Declared relation; expand columns and constraints in data/implementation view.",
+      "ontologyIri": "urn:uuid:461ce55d-dfc0-49f0-9121-78807f25f264",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Database object that organizes data into rows with a defined set of columns.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.TargetReference": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "sql-target",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Support target edge only with established applicable resolution; retain written target otherwise.",
+      "ontologyIri": "urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Identifier or expression in a declaration that refers to an intended database-side destination, object, or role.",
+      "primaryIdentity": null
+    },
+    "sql_database.TransactionScope": {
+      "disposition": "conditional",
+      "projectionKind": "Summary",
+      "variant": "transaction-scope",
+      "icon": "summary",
+      "perspectives": [
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Source-defined contextual summary; only group established participant records; do not imply observed transaction.",
+      "ontologyIri": "urn:uuid:6a69200f-8d00-4f8e-a7ff-c5763ab1de1c",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-described context in which operations can participate in the same database transaction.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.Trigger": {
+      "disposition": "conditional",
+      "projectionKind": "Operation",
+      "variant": "sql-trigger",
+      "icon": "handler",
+      "perspectives": [
+        "data",
+        "implementation"
+      ],
+      "rule": "Declared database trigger; preserve event/condition and possible invocation.",
+      "ontologyIri": "urn:uuid:78d33b2e-5ebe-4052-a167-a294d14abee3",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Rule that invokes database-side behavior in response to specified events and conditions.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.UniqueConstraint": {
+      "disposition": "conditional",
+      "projectionKind": "Resource",
+      "variant": "schema-detail",
+      "icon": "table",
+      "perspectives": [
+        "data",
+        "implementation"
+      ],
+      "rule": "Data/implementation detail only; retain exact schema subtype label. Key terms/types/constraints normally inspector rows; render when explicitly focused.",
+      "ontologyIri": "urn:uuid:14afe45d-c3cd-4c50-9c66-5574767e794f",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Integrity constraint declared to require distinct combinations of column values under the engine's rules.",
+      "primaryIdentity": "record-id"
+    },
+    "sql_database.View": {
+      "disposition": "component",
+      "projectionKind": "Resource",
+      "variant": "view",
+      "icon": "table",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Declared query-defined relation; no observed rows implied.",
+      "ontologyIri": "urn:uuid:f4935f00-e7f6-4a46-90e9-a3f5c4c7124e",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Named relation defined by a query.",
+      "primaryIdentity": "record-id"
+    },
+    "auth.AccessRole": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "auth-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Expose identity/authorization concepts, no live principal/session/credential instance inferred; never render secret values.",
+      "ontologyIri": "urn:uuid:4c8748e8-6741-42e5-bab8-e5b003732c0a",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Named authorization classification used when deciding access to a resource in a given scope.",
+      "primaryIdentity": null
+    },
+    "auth.ApplicationSession": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "auth-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Expose identity/authorization concepts, no live principal/session/credential instance inferred; never render secret values.",
+      "ontologyIri": "urn:uuid:40284f7a-9c3a-41bd-af58-8c085a52530f",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Authentication context the application maintains and can recognize across requests.",
+      "primaryIdentity": null
+    },
+    "auth.AuthenticationProvider": {
+      "disposition": "conditional",
+      "projectionKind": "Resource",
+      "variant": "identity-provider",
+      "icon": "external-api",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Source-described provider dependency; do not imply live provider status.",
+      "ontologyIri": "urn:uuid:791b8d84-aee2-4278-b69e-348ab42b9a7b",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Service the application relies on to obtain external account identity during sign-in.",
+      "primaryIdentity": "record-id"
+    },
+    "auth.AuthorizationCondition": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "authorization-predicate",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Attach to applicable gate/decision with scope.",
+      "ontologyIri": "urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-defined predicate whose result affects an authorization decision.",
+      "primaryIdentity": null
+    },
+    "auth.AuthorizationGate": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "authorization-context",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Enrich actual referenced software element; do not construct executable check or substitute resource without evidence.",
+      "ontologyIri": "urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-described check that decides whether a principal may proceed with a protected operation for a resource in the applicable context.",
+      "primaryIdentity": null
+    },
+    "auth.Credential": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "auth-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Expose identity/authorization concepts, no live principal/session/credential instance inferred; never render secret values.",
+      "ontologyIri": "urn:uuid:1b61ca07-23ab-4a25-90fb-06ee33ec4ab5",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Artifact presented to establish an identity or obtain authorized access for a specific purpose.",
+      "primaryIdentity": null
+    },
+    "auth.CredentialIssuance": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "auth-binding",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Qualified identity, credential or role fact; only relevant resolved contextual relationship in view; never imply real credential transfer.",
+      "ontologyIri": "urn:uuid:7545b84b-cb6f-4445-a6fc-d30cfa6f51c7",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-described step through which an issuer can produce a credential in an identified authentication or access context.",
+      "primaryIdentity": null
+    },
+    "auth.CredentialUseBinding": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "auth-binding",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Qualified identity, credential or role fact; only relevant resolved contextual relationship in view; never imply real credential transfer.",
+      "ontologyIri": "urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-supported association through which a particular operation receives or uses a credential in the relevant context.",
+      "primaryIdentity": null
+    },
+    "auth.ExternalAccountBinding": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "auth-binding",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Qualified identity, credential or role fact; only relevant resolved contextual relationship in view; never imply real credential transfer.",
+      "ontologyIri": "urn:uuid:d7df32dd-1204-495c-bd3c-3d7cd0f99db5",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Association between a local principal and an account identified by an external provider.",
+      "primaryIdentity": null
+    },
+    "auth.HumanPrincipal": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "auth-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Expose identity/authorization concepts, no live principal/session/credential instance inferred; never render secret values.",
+      "ontologyIri": "urn:uuid:a65ca4e0-21df-4b9c-b22a-787c8f9005b9",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Principal that represents a person as the identity of an operation in a particular system.",
+      "primaryIdentity": null
+    },
+    "auth.Principal": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "auth-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Expose identity/authorization concepts, no live principal/session/credential instance inferred; never render secret values.",
+      "ontologyIri": "urn:uuid:cfa0e620-b0d1-4dc4-b666-ddcc2ee31e7a",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Identity under which an operation is authenticated or evaluated in the relevant system.",
+      "primaryIdentity": null
+    },
+    "auth.ProtectedOperation": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "authorization-context",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Enrich actual referenced software element; do not construct executable check or substitute resource without evidence.",
+      "ontologyIri": "urn:uuid:45209650-ad36-4733-ae59-92d6d8cffb41",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Behavior whose execution is subject to an authorization decision in the selected context.",
+      "primaryIdentity": null
+    },
+    "auth.ProtectedResource": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "authorization-context",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Enrich actual referenced software element; do not construct executable check or substitute resource without evidence.",
+      "ontologyIri": "urn:uuid:ecd81bdc-aa11-481d-8708-b5f82fc73d90",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Resource to which a particular authorization question or decision applies.",
+      "primaryIdentity": null
+    },
+    "auth.RequestIdentityBinding": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "auth-binding",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Qualified identity, credential or role fact; only relevant resolved contextual relationship in view; never imply real credential transfer.",
+      "ontologyIri": "urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-supported mechanism by which the application associates a request context with an authenticated principal.",
+      "primaryIdentity": null
+    },
+    "auth.RoleAssignment": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "auth-binding",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Qualified identity, credential or role fact; only relevant resolved contextual relationship in view; never imply real credential transfer.",
+      "ontologyIri": "urn:uuid:b08c2f66-88e0-4821-a690-6697abe64f2f",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Association that gives a principal an access role in an identified scope.",
+      "primaryIdentity": null
+    },
+    "auth.ServicePrincipal": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "auth-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Expose identity/authorization concepts, no live principal/session/credential instance inferred; never render secret values.",
+      "ontologyIri": "urn:uuid:12ebad78-9c09-41d2-ab35-ade786e575b7",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Principal that represents a service or workload as the identity of an operation in a particular system.",
+      "primaryIdentity": null
+    },
+    "auth.SignInPath": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "sign-in-trace",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Selected sign-in path is a contextual description; not general executable flow.",
+      "ontologyIri": "urn:uuid:131d6634-3e23-4352-828c-1bd715845439",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-described behavior by which an application can establish a user's authenticated context.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.Delivery": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live execution on static maps.",
+      "ontologyIri": "urn:uuid:34570361-4f9e-4a86-b902-cfecdb890f5f",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "Transmission that carries event information to a receiver. Its identity follows the transmission in the applicable transport context.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.Event": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live execution on static maps.",
+      "ontologyIri": "urn:uuid:af312ac6-8a57-4f34-a7b8-a9601b3c1133",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "Occurrence described by the application as input it can react to. Its identity follows the occurrence and the source that identifies it.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.ExecutionLease": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live execution on static maps.",
+      "ontologyIri": "urn:uuid:bf91ab70-c2b7-4c2e-b2fd-d2b91f8f9e0e",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "Time-limited execution authority held for an attempt in systems that use leases. Its identity follows the applicable grant of authority.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.PublishedEffect": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live execution on static maps.",
+      "ontologyIri": "urn:uuid:3895cbc9-3e10-4031-b57e-caab34c26353",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "Source-described availability of a result or state change beyond the attempt under the applicable publication conditions. Its identity follows that effect, destination and scope.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.Receipt": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live execution on static maps.",
+      "ontologyIri": "urn:uuid:c8167424-cf60-4928-9f0d-286824cff421",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "Record of a receiver accepting a delivery or its signal under the receiver rules. Its identity follows the receiver and its receipt scope.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.RetryPolicy": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "retry-policy",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Show policy with conditions; not itself a loop or observed retry.",
+      "ontologyIri": "urn:uuid:e41c047d-5446-4a1a-9279-9e0ed110af90",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Rules applied in a given execution context to determine whether and when another attempt can become eligible.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.Trigger": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "work-context",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Enrich source action/capability if grounded; no fabricated queue or work item.",
+      "ontologyIri": "urn:uuid:a3dabb2d-1beb-48b2-8499-615ddfcaeb16",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Condition or input in a particular source-defined path that can admit background work or make existing work eligible. Its identity follows the path and the role of the condition or input.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.WorkAdmission": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "work-context",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Enrich source action/capability if grounded; no fabricated queue or work item.",
+      "ontologyIri": "urn:uuid:a83e1a9e-d2f3-44fc-929c-02da6fc96339",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-defined operation in a particular path that can record or schedule a unit of work for possible later execution.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.WorkAttempt": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live execution on static maps.",
+      "ontologyIri": "urn:uuid:0f1ab048-5dec-4f20-9803-8b8bd4207fda",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "One try to carry out a work item. Its identity follows the specific try within the item, including one that fails or loses authority to finish.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.WorkDefinition": {
+      "disposition": "conditional",
+      "projectionKind": "Operation",
+      "variant": "work-definition",
+      "icon": "operation",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Definition not an execution; independent only when not facet on same operation.",
+      "ontologyIri": "urn:uuid:d9273206-731a-4a22-86f1-ef4f21a5c718",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Reusable specification for what a kind of background work does in the source under analysis. Each invocation can supply its own inputs.",
+      "primaryIdentity": "record-id"
+    },
+    "background_work_and_events.WorkHandler": {
+      "disposition": "conditional",
+      "projectionKind": "Operation",
+      "variant": "handler",
+      "icon": "handler",
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Contextual handler; follow established callable binding instead of inventing containment.",
+      "ontologyIri": "urn:uuid:f90b9cdc-6b7a-4421-be3e-a81f7a53e441",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-defined entry or implementation that handles a selected kind of background work. Its identity follows the code and its applicable handler context.",
+      "primaryIdentity": "record-id"
+    },
+    "background_work_and_events.WorkItem": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live execution on static maps.",
+      "ontologyIri": "urn:uuid:b66a5ef5-bd04-4fa3-99c1-b897ff2d2181",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "Logical unit of background work for a particular input scope. Its identity follows the admitted or scheduled unit across attempts.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.WorkOutput": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "runtime-scenario",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Scenario/external observation only; never portray as observed live execution on static maps.",
+      "ontologyIri": "urn:uuid:64c7f9a2-7c64-48dc-89df-53a40ca2246e",
+      "sourceMode": "source-described-scenario-or-external-observation-only",
+      "definition": "Result that can be produced or checked by an attempt. Its identity follows the result in its work context and scope.",
+      "primaryIdentity": null
+    },
+    "background_work_and_events.WorkerBinding": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "worker-binding",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Resolved configured dispatch relationship only; preserve context.",
+      "ontologyIri": "urn:uuid:0d087e12-c94f-4de1-9f8e-15b6cbb6434c",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-supported association between selected scheduled or admitted work and the handler configured for it in the applicable dispatch context.",
+      "primaryIdentity": null
+    },
+    "nextjs_app_router.PageEntry": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "framework-context",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Attach applicable checked application/entry/context; do not duplicate module or callable.",
+      "ontologyIri": "urn:uuid:56320a2d-5582-4c6d-8280-817e24173216",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Page implementation in its role as an entry selected by the App Router page-file convention within the checked application.",
+      "primaryIdentity": null
+    },
+    "nextjs_app_router.ClientEntry": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "framework-context",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Attach applicable checked application/entry/context; do not duplicate module or callable.",
+      "ontologyIri": "urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Exported component in its role as a client module graph entry, supported by an applicable client directive.",
+      "primaryIdentity": null
+    },
+    "nextjs_app_router.ComponentUse": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "component-reference",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Render/reference relationship only with established target and applicable context; written use remains inspectable.",
+      "ontologyIri": "urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source occurrence where code renders or supplies a named component through a written reference.",
+      "primaryIdentity": null
+    },
+    "nextjs_app_router.FrameworkRegistrationEvidence": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "framework-context",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Attach applicable checked application/entry/context; do not duplicate module or callable.",
+      "ontologyIri": "urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-supported explanation of how an App Router Route Handler file and method export establish a particular backend registration in the checked application.",
+      "primaryIdentity": null
+    },
+    "nextjs_app_router.ModuleUseInContext": {
+      "disposition": "contributor",
+      "projectionKind": null,
+      "variant": "framework-context",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Attach applicable checked application/entry/context; do not duplicate module or callable.",
+      "ontologyIri": "urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Supported use of a source module along a selected client or server path, with the entry and relevant value dependencies that establish that use.",
+      "primaryIdentity": null
+    },
+    "nextjs_app_router.SuppliedProp": {
+      "disposition": "inspector",
+      "projectionKind": null,
+      "variant": "prop-detail",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Written prop value on exact occurrence; no evaluated runtime value inferred.",
+      "ontologyIri": "urn:uuid:eee328a7-19b8-4074-87c6-481b27a3a2a9",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Named argument and its written value expression at a particular component use.",
+      "primaryIdentity": null
+    },
+    "backend_sql_bridge.WriteClaim": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "sql-write",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Require source-backed handoff, selected path, SQL effect and established target binding; label potential write, not observed write.",
+      "ontologyIri": "urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-supported assertion that a particular backend data-access handoff can reach a particular directly targeted SQL write effect in the context of a selected path at a pinned repository revision.",
+      "primaryIdentity": null
+    },
+    "frontend_backend_bridge.ReceiverAssessment": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "http-receiver",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Require resolved assessment with receiving operation and compatible context; unresolved assessment is inspector disclosure.",
+      "ontologyIri": "urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-scoped finding about whether the available evidence identifies a registered HTTP operation that can receive a particular outbound HTTP request.",
+      "primaryIdentity": null
+    },
+    "auth_backend_bridge.AuthHandoffAssessment": {
+      "disposition": "relationship",
+      "projectionKind": null,
+      "variant": "auth-handoff",
+      "icon": null,
+      "perspectives": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ],
+      "rule": "Require established selected gate or identity binding and matching call/path context; unresolved assessment is inspector disclosure.",
+      "ontologyIri": "urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e",
+      "sourceMode": "source-defined-or-source-supported",
+      "definition": "Source-scoped finding about whether the available evidence links a particular use of a request identity lookup or permission check on a selected HTTP behavior path to its auth binding or gate.",
+      "primaryIdentity": null
+    }
+  },
+  "facets": {
+    "backend.DeclaredHttpResponse": {
+      "ontologyIri": "urn:uuid:a645cc37-c14a-4f56-b814-c21e3b8dd96c",
+      "variant": "http-response",
+      "disposition": "inspector",
+      "allowedPrimaryCoreKinds": [
+        "DeclaredOutcome"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Reuse the concrete core record; attach class and fields as a typed facet. No second primary identity.",
+      "iconOverride": null
+    },
+    "backend.HttpBackendApplication": {
+      "ontologyIri": "urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250",
+      "variant": "http-backend",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "Application"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Reuse the concrete core record; attach class and fields as a typed facet. No second primary identity.",
+      "iconOverride": "application"
+    },
+    "backend.HttpHandlerReference": {
+      "ontologyIri": "urn:uuid:f972d371-82b9-4e8f-b7a2-e94b979f0fd1",
+      "variant": "http-handler-reference",
+      "disposition": "inspector",
+      "allowedPrimaryCoreKinds": [
+        "WrittenCallableReference"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Reuse the concrete core record; attach class and fields as a typed facet. No second primary identity.",
+      "iconOverride": null
+    },
+    "backend.HttpOperation": {
+      "ontologyIri": "urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74",
+      "variant": "http-endpoint",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "Operation"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Reuse the concrete core record; attach class and fields as a typed facet. No second primary identity.",
+      "iconOverride": "http-endpoint"
+    },
+    "backend.HttpRequestInput": {
+      "ontologyIri": "urn:uuid:36b3b89a-d0f7-499c-94f6-bb576f0dd22a",
+      "variant": "http-input",
+      "disposition": "inspector",
+      "allowedPrimaryCoreKinds": [
+        "OperationInput"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Reuse the concrete core record; attach class and fields as a typed facet. No second primary identity.",
+      "iconOverride": null
+    },
+    "background_work_and_events.WorkDefinition": {
+      "ontologyIri": "urn:uuid:d9273206-731a-4a22-86f1-ef4f21a5c718",
+      "variant": "work-definition",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "Operation"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Use the same capability identity only when the work definition and operation actually denote the same source-defined capability; otherwise use has work operation.",
+      "iconOverride": "operation"
+    },
+    "frontend.WebFrontend": {
+      "ontologyIri": "urn:uuid:c3daf803-e311-4621-b31d-3e7a64c10848",
+      "variant": "web-frontend",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "Application"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Reuse the concrete core record; attach class and fields as a typed facet. No second primary identity.",
+      "iconOverride": "application"
+    },
+    "nextjs_app_router.RouteHandlerFile": {
+      "ontologyIri": "urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728",
+      "variant": "route-module",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "SourceModule"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Reuse the concrete core record; attach class and fields as a typed facet. No second primary identity.",
+      "iconOverride": "module"
+    },
+    "sql_database.DataAccessLayer": {
+      "ontologyIri": "urn:uuid:1c0b16db-c92b-4136-b690-27bdb6e9fa4e",
+      "variant": "data-access-layer",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Reuse a source-defined structural identity only when it denotes the same participant in this context; otherwise keep a distinct SQL abstraction linked through has data access implementation.",
+      "iconOverride": "structural-component"
+    },
+    "sql_database.DatabaseClient": {
+      "ontologyIri": "urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb",
+      "variant": "database-client",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Reuse a source-defined structural identity only when it denotes the same participant in this context; otherwise keep a distinct SQL abstraction linked through has data access implementation.",
+      "iconOverride": "resource"
+    },
+    "sql_database.DatabaseDriver": {
+      "ontologyIri": "urn:uuid:d551bbb9-63a2-47da-9a3f-fc029d36895b",
+      "variant": "database-driver",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Reuse a source-defined structural identity only when it denotes the same participant in this context; otherwise keep a distinct SQL abstraction linked through has data access implementation.",
+      "iconOverride": "resource"
+    },
+    "sql_database.GuardCondition": {
+      "ontologyIri": "urn:uuid:aacc06c7-bdfc-434d-b36c-56f965066824",
+      "variant": "sql-predicate",
+      "disposition": "contributor",
+      "allowedPrimaryCoreKinds": [
+        "GuardCondition"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Only an execution guard with the identical source predicate and scope may share the core guard identity. A SQL row filter is not a generic control-flow guard. This is an SIR admission policy, not an OWL equivalence.",
+      "iconOverride": null
+    },
+    "sql_database.MigrationRunner": {
+      "ontologyIri": "urn:uuid:518443a1-61d6-4d7a-bcb8-d356baea8788",
+      "variant": "migration-runner",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Reuse a source-defined structural identity only when it denotes the same participant in this context; otherwise keep a distinct SQL abstraction linked through has data access implementation.",
+      "iconOverride": "handler"
+    },
+    "sql_database.Orm": {
+      "ontologyIri": "urn:uuid:0d082704-d649-4d18-a2f5-fddd1272fd11",
+      "variant": "orm",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Reuse a source-defined structural identity only when it denotes the same participant in this context; otherwise keep a distinct SQL abstraction linked through has data access implementation.",
+      "iconOverride": "structural-component"
+    },
+    "sql_database.Repository": {
+      "ontologyIri": "urn:uuid:4bbe34f4-98f2-46c3-a2dc-be2301ae8677",
+      "variant": "repository",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Reuse a source-defined structural identity only when it denotes the same participant in this context; otherwise keep a distinct SQL abstraction linked through has data access implementation.",
+      "iconOverride": "structural-component"
+    },
+    "sql_database.SqlDatabase": {
+      "ontologyIri": "urn:uuid:98f0a573-2c92-4ddc-a8aa-0fd313b11205",
+      "variant": "database",
+      "disposition": "specialize",
+      "allowedPrimaryCoreKinds": [
+        "DataResource"
+      ],
+      "identity": "same-primary-record",
+      "rule": "Requires registered facet, admitted assertion and applicable context. Never create second node. Retain underlying projection kind; combine compatible classifications as labels. Reuse the concrete core record; attach class and fields as a typed facet. No second primary identity.",
+      "iconOverride": "database"
+    }
+  },
+  "associations": {
+    "CallableHasInput": {
+      "ontologyIri": "urn:uuid:27e5cd9e-0c37-5c8f-a583-cb5937871784",
+      "disposition": "inspector",
+      "family": "contract",
+      "label": "has callable input",
+      "rule": "Contract fields, not executable control flow.",
+      "sourceIdKinds": [
+        "Callable"
+      ],
+      "targetIdKinds": [
+        "OperationInput"
+      ]
+    },
+    "CallableHasOutcome": {
+      "ontologyIri": "urn:uuid:aa3e96c0-b961-56ea-b3a3-59a657560d9b",
+      "disposition": "inspector",
+      "family": "contract",
+      "label": "has callable outcome",
+      "rule": "Contract fields, not executable control flow.",
+      "sourceIdKinds": [
+        "Callable"
+      ],
+      "targetIdKinds": [
+        "DeclaredOutcome"
+      ]
+    },
+    "Declares": {
+      "ontologyIri": "urn:uuid:9da01149-af3d-592d-b417-a8dc6110fee4",
+      "disposition": "containment",
+      "family": "declaration",
+      "label": "declares structural element",
+      "rule": "Lexical declaration ownership in implementation perspective; do not conflate logical ownership.",
+      "sourceIdKinds": [
+        "SourceModule"
+      ],
+      "targetIdKinds": [
+        "System",
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.Column",
+        "sql_database.ForeignKey",
+        "sql_database.Index",
+        "sql_database.IntegrityConstraint",
+        "sql_database.NamedRelation",
+        "sql_database.PrimaryKey",
+        "sql_database.RelationalSchemaObject",
+        "sql_database.Table",
+        "sql_database.Trigger",
+        "sql_database.UniqueConstraint",
+        "sql_database.View"
+      ]
+    },
+    "DeclaresField": {
+      "ontologyIri": "urn:uuid:c01ecc74-8cee-5b46-ab8a-dd659208fb5e",
+      "disposition": "inspector",
+      "family": "contract",
+      "label": "declares data field",
+      "rule": "Contract fields, not executable control flow.",
+      "sourceIdKinds": [
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration"
+      ],
+      "targetIdKinds": [
+        "DataField"
+      ]
+    },
+    "DependsOn": {
+      "ontologyIri": "urn:uuid:447d597d-81f8-5ba2-8a57-c33e88bb8303",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "label": "depends on structural element",
+      "rule": "Direct established dependency; never relabel as invocation.",
+      "sourceIdKinds": [
+        "System",
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.Column",
+        "sql_database.ForeignKey",
+        "sql_database.Index",
+        "sql_database.IntegrityConstraint",
+        "sql_database.NamedRelation",
+        "sql_database.PrimaryKey",
+        "sql_database.RelationalSchemaObject",
+        "sql_database.Table",
+        "sql_database.Trigger",
+        "sql_database.UniqueConstraint",
+        "sql_database.View"
+      ],
+      "targetIdKinds": [
+        "System",
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.Column",
+        "sql_database.ForeignKey",
+        "sql_database.Index",
+        "sql_database.IntegrityConstraint",
+        "sql_database.NamedRelation",
+        "sql_database.PrimaryKey",
+        "sql_database.RelationalSchemaObject",
+        "sql_database.Table",
+        "sql_database.Trigger",
+        "sql_database.UniqueConstraint",
+        "sql_database.View"
+      ]
+    },
+    "ExposesOperation": {
+      "ontologyIri": "urn:uuid:aa46c148-3f2d-5cdf-9409-10f4e61853c9",
+      "disposition": "edge-candidate",
+      "family": "capability",
+      "label": "exposes operation",
+      "rule": "Expose capability relation; use scope membership only via explicit projection policy.",
+      "sourceIdKinds": [
+        "System",
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.Column",
+        "sql_database.ForeignKey",
+        "sql_database.Index",
+        "sql_database.IntegrityConstraint",
+        "sql_database.NamedRelation",
+        "sql_database.PrimaryKey",
+        "sql_database.RelationalSchemaObject",
+        "sql_database.Table",
+        "sql_database.Trigger",
+        "sql_database.UniqueConstraint",
+        "sql_database.View"
+      ],
+      "targetIdKinds": [
+        "Operation"
+      ]
+    },
+    "ImplementedBy": {
+      "ontologyIri": "urn:uuid:93c59c73-844f-5b05-af61-bf559e6479da",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "label": "is implemented by callable",
+      "rule": "Reference navigation to implementing callable, not source containment.",
+      "sourceIdKinds": [
+        "Operation"
+      ],
+      "targetIdKinds": [
+        "Callable"
+      ]
+    },
+    "OperationHasInput": {
+      "ontologyIri": "urn:uuid:b9206bd9-f3f8-5f89-adf3-62c587f9eb84",
+      "disposition": "inspector",
+      "family": "contract",
+      "label": "has operation input",
+      "rule": "Contract fields, not executable control flow.",
+      "sourceIdKinds": [
+        "Operation"
+      ],
+      "targetIdKinds": [
+        "OperationInput"
+      ]
+    },
+    "OperationHasOutcome": {
+      "ontologyIri": "urn:uuid:598a60ba-7b8f-53a6-88c2-dc69d216e726",
+      "disposition": "inspector",
+      "family": "contract",
+      "label": "has declared outcome",
+      "rule": "Contract fields, not executable control flow.",
+      "sourceIdKinds": [
+        "Operation"
+      ],
+      "targetIdKinds": [
+        "DeclaredOutcome"
+      ]
+    },
+    "StructuralPart": {
+      "ontologyIri": "urn:uuid:7e5ccce8-64de-5d83-b8e0-7040a385531b",
+      "disposition": "containment",
+      "family": "structural",
+      "label": "has structural part",
+      "rule": "Use selected composition perspective; preserve alternate parents; no execution edge.",
+      "sourceIdKinds": [
+        "System",
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.Column",
+        "sql_database.ForeignKey",
+        "sql_database.Index",
+        "sql_database.IntegrityConstraint",
+        "sql_database.NamedRelation",
+        "sql_database.PrimaryKey",
+        "sql_database.RelationalSchemaObject",
+        "sql_database.Table",
+        "sql_database.Trigger",
+        "sql_database.UniqueConstraint",
+        "sql_database.View"
+      ],
+      "targetIdKinds": [
+        "System",
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.Column",
+        "sql_database.ForeignKey",
+        "sql_database.Index",
+        "sql_database.IntegrityConstraint",
+        "sql_database.NamedRelation",
+        "sql_database.PrimaryKey",
+        "sql_database.RelationalSchemaObject",
+        "sql_database.Table",
+        "sql_database.Trigger",
+        "sql_database.UniqueConstraint",
+        "sql_database.View"
+      ]
+    },
+    "auth.CanEstablishApplicationSession": {
+      "ontologyIri": "urn:uuid:47c4d6d6-ff82-44bf-b004-4dd58e89dc26",
+      "disposition": "contributor",
+      "family": "auth-capability",
+      "label": "can establish application session",
+      "rule": "Possible auth outcome, not observed session/credential issuance.",
+      "sourceIdKinds": [
+        "auth.SignInPath"
+      ],
+      "targetIdKinds": [
+        "auth.ApplicationSession"
+      ]
+    },
+    "auth.CanIssueCredential": {
+      "ontologyIri": "urn:uuid:dfd9597f-a61a-425a-b58b-6b9692bcd56b",
+      "disposition": "contributor",
+      "family": "auth-capability",
+      "label": "can issue credential",
+      "rule": "Possible auth outcome, not observed session/credential issuance.",
+      "sourceIdKinds": [
+        "auth.CredentialIssuance"
+      ],
+      "targetIdKinds": [
+        "auth.Credential"
+      ]
+    },
+    "auth.ChecksResource": {
+      "ontologyIri": "urn:uuid:6ad02796-a8b8-482f-a17c-e660de4bf037",
+      "disposition": "contributor",
+      "family": "authorization",
+      "label": "checks resource",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge.",
+      "sourceIdKinds": [
+        "auth.AuthorizationCondition"
+      ],
+      "targetIdKinds": [
+        "auth.ProtectedResource"
+      ]
+    },
+    "auth.EvaluatesCondition": {
+      "ontologyIri": "urn:uuid:e3f00ad0-72ad-4ac1-a9d5-6a6ad79ee025",
+      "disposition": "contributor",
+      "family": "authorization",
+      "label": "evaluates condition",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge.",
+      "sourceIdKinds": [
+        "auth.AuthorizationGate"
+      ],
+      "targetIdKinds": [
+        "auth.AuthorizationCondition"
+      ]
+    },
+    "auth.EvaluatesRequestIdentity": {
+      "ontologyIri": "urn:uuid:60428ba8-3bfe-433d-bd7c-b1cefd360c0b",
+      "disposition": "contributor",
+      "family": "authorization",
+      "label": "evaluates request identity",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge.",
+      "sourceIdKinds": [
+        "auth.AuthorizationGate"
+      ],
+      "targetIdKinds": [
+        "auth.RequestIdentityBinding"
+      ]
+    },
+    "auth.EvaluatesRoleAssignment": {
+      "ontologyIri": "urn:uuid:1e065e69-a4ce-4956-beae-5aa3f2b1a532",
+      "disposition": "contributor",
+      "family": "authorization",
+      "label": "evaluates role assignment",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge.",
+      "sourceIdKinds": [
+        "auth.AuthorizationGate"
+      ],
+      "targetIdKinds": [
+        "auth.RoleAssignment"
+      ]
+    },
+    "auth.GuardsOperation": {
+      "ontologyIri": "urn:uuid:cb730c4d-a38b-4c64-ae25-ae3c3a76ce71",
+      "disposition": "contributor",
+      "family": "authorization",
+      "label": "guards operation",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge.",
+      "sourceIdKinds": [
+        "auth.AuthorizationGate"
+      ],
+      "targetIdKinds": [
+        "auth.ProtectedOperation"
+      ]
+    },
+    "auth.GuardsResource": {
+      "ontologyIri": "urn:uuid:5b239760-2fda-41b3-91cc-14235bf1025c",
+      "disposition": "contributor",
+      "family": "authorization",
+      "label": "guards resource",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge.",
+      "sourceIdKinds": [
+        "auth.AuthorizationGate"
+      ],
+      "targetIdKinds": [
+        "auth.ProtectedResource"
+      ]
+    },
+    "auth.HasAuthorizationGuard": {
+      "ontologyIri": "urn:uuid:f092c943-0901-5636-b9f8-797be2853862",
+      "disposition": "contributor",
+      "family": "authorization",
+      "label": "has authorization guard",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge.",
+      "sourceIdKinds": [
+        "auth.AuthorizationCondition"
+      ],
+      "targetIdKinds": [
+        "GuardCondition"
+      ]
+    },
+    "auth.HasGateBehavior": {
+      "ontologyIri": "urn:uuid:e40b64cb-a790-5599-9b91-cfc39f2a86a8",
+      "disposition": "contributor",
+      "family": "authorization",
+      "label": "has gate behavior",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge.",
+      "sourceIdKinds": [
+        "auth.AuthorizationGate"
+      ],
+      "targetIdKinds": [
+        "Sequence",
+        "Loop",
+        "CollectionIteration",
+        "Decision",
+        "MultiWaySelection",
+        "BranchRegion",
+        "ExceptionBoundary",
+        "CatchClause",
+        "FinallyClause",
+        "CallSite",
+        "Assignment",
+        "Evaluation",
+        "Return",
+        "Throw",
+        "Break",
+        "Continue",
+        "Await"
+      ]
+    },
+    "auth.HasProtectedCapability": {
+      "ontologyIri": "urn:uuid:96560f20-6553-5b48-af1c-5c934207bb80",
+      "disposition": "contributor",
+      "family": "authorization",
+      "label": "has protected capability",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge.",
+      "sourceIdKinds": [
+        "auth.ProtectedOperation"
+      ],
+      "targetIdKinds": [
+        "Operation"
+      ]
+    },
+    "auth.UsesEffectiveRole": {
+      "ontologyIri": "urn:uuid:332cb935-3aee-412b-9db9-a0bf3113d4d2",
+      "disposition": "contributor",
+      "family": "authorization",
+      "label": "uses effective role",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge.",
+      "sourceIdKinds": [
+        "auth.AuthorizationGate"
+      ],
+      "targetIdKinds": [
+        "auth.AccessRole"
+      ]
+    },
+    "auth.UsesVerificationCredentialBinding": {
+      "ontologyIri": "urn:uuid:80e98aa3-72a2-4599-9941-1e147667046b",
+      "disposition": "contributor",
+      "family": "authorization",
+      "label": "uses verification credential binding",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge.",
+      "sourceIdKinds": [
+        "auth.AuthorizationCondition"
+      ],
+      "targetIdKinds": [
+        "auth.CredentialUseBinding"
+      ]
+    },
+    "backend.DeclaresHttpResponse": {
+      "ontologyIri": "urn:uuid:35502657-259e-4782-b7f4-c4b6aec8ee16",
+      "disposition": "inspector",
+      "family": "contract",
+      "label": "declares HTTP response",
+      "rule": "Contract fields, not executable control flow.",
+      "sourceIdKinds": [
+        "Operation"
+      ],
+      "targetIdKinds": [
+        "DeclaredOutcome"
+      ]
+    },
+    "backend.ExposesHttpOperation": {
+      "ontologyIri": "urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3",
+      "disposition": "contributor",
+      "family": "registration",
+      "label": "exposes HTTP operation",
+      "rule": "Contribute applicable registered operation; deduplicate inherited association facts; no inferred endpoint from route declaration alone.",
+      "sourceIdKinds": [
+        "backend.RouteRegistration"
+      ],
+      "targetIdKinds": [
+        "Operation"
+      ]
+    },
+    "backend.HasBehaviorPath": {
+      "ontologyIri": "urn:uuid:14364027-8b49-4b21-b860-33d9c3d288c0",
+      "disposition": "contributor",
+      "family": "selected-trace",
+      "label": "has behavior path",
+      "rule": "Selected path support only; never create flow transition.",
+      "sourceIdKinds": [
+        "Operation"
+      ],
+      "targetIdKinds": [
+        "BehaviorPath"
+      ]
+    },
+    "backend.HasDataAccessHandoff": {
+      "ontologyIri": "urn:uuid:fa0b7329-8da3-4e12-9a40-0988597689cf",
+      "disposition": "contributor",
+      "family": "selected-trace",
+      "label": "has data-access handoff",
+      "rule": "Selected path support only; never create flow transition.",
+      "sourceIdKinds": [
+        "BehaviorPath"
+      ],
+      "targetIdKinds": [
+        "backend.DataAccessHandoff"
+      ]
+    },
+    "backend.HasHttpRequestInput": {
+      "ontologyIri": "urn:uuid:5bd06805-e687-4790-b12f-f48a73a2c684",
+      "disposition": "inspector",
+      "family": "contract",
+      "label": "has HTTP request input",
+      "rule": "Contract fields, not executable control flow.",
+      "sourceIdKinds": [
+        "Operation"
+      ],
+      "targetIdKinds": [
+        "OperationInput"
+      ]
+    },
+    "backend.HasRouteRegistration": {
+      "ontologyIri": "urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b",
+      "disposition": "contributor",
+      "family": "registration",
+      "label": "has route registration",
+      "rule": "Contribute applicable registered operation; deduplicate inherited association facts; no inferred endpoint from route declaration alone.",
+      "sourceIdKinds": [
+        "Application"
+      ],
+      "targetIdKinds": [
+        "backend.RouteRegistration"
+      ]
+    },
+    "backend.RegistersRoute": {
+      "ontologyIri": "urn:uuid:4711fc2f-22c6-42d1-8196-132add20f47c",
+      "disposition": "contributor",
+      "family": "registration",
+      "label": "registers route",
+      "rule": "Contribute applicable registered operation; deduplicate inherited association facts; no inferred endpoint from route declaration alone.",
+      "sourceIdKinds": [
+        "backend.RouteRegistration"
+      ],
+      "targetIdKinds": [
+        "backend.RouteDeclaration"
+      ]
+    },
+    "background_work_and_events.AllowsWorkAdmission": {
+      "ontologyIri": "urn:uuid:8b65a544-66ce-4e31-b227-aba1d2c65b5c",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "label": "allows work admission",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes.",
+      "sourceIdKinds": [
+        "background_work_and_events.Trigger"
+      ],
+      "targetIdKinds": [
+        "background_work_and_events.WorkAdmission"
+      ]
+    },
+    "background_work_and_events.CanAdmitWorkItem": {
+      "ontologyIri": "urn:uuid:a36aa702-18e2-4366-9fba-8f23d5e44aea",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "label": "can admit work item",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes.",
+      "sourceIdKinds": [
+        "background_work_and_events.WorkAdmission"
+      ],
+      "targetIdKinds": [
+        "background_work_and_events.WorkItem"
+      ]
+    },
+    "background_work_and_events.CanProduceOutput": {
+      "ontologyIri": "urn:uuid:13d959c2-c7a2-449b-8907-d6ac7d04a313",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "label": "can produce output",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes.",
+      "sourceIdKinds": [
+        "background_work_and_events.WorkAttempt"
+      ],
+      "targetIdKinds": [
+        "background_work_and_events.WorkOutput"
+      ]
+    },
+    "background_work_and_events.CanPublishEffect": {
+      "ontologyIri": "urn:uuid:b4e6c377-1410-47c3-8143-c3911531ee9d",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "label": "can publish effect",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes.",
+      "sourceIdKinds": [
+        "background_work_and_events.WorkAttempt"
+      ],
+      "targetIdKinds": [
+        "background_work_and_events.PublishedEffect"
+      ]
+    },
+    "background_work_and_events.CanRetryUnderPolicy": {
+      "ontologyIri": "urn:uuid:91135351-7adc-4521-a9cd-e820febaca5c",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "label": "can retry under policy",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes.",
+      "sourceIdKinds": [
+        "background_work_and_events.WorkAttempt"
+      ],
+      "targetIdKinds": [
+        "background_work_and_events.RetryPolicy"
+      ]
+    },
+    "background_work_and_events.ContributesToTrigger": {
+      "ontologyIri": "urn:uuid:ec7f2db5-f620-43c4-a3bd-3398ac38bde3",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "label": "contributes to trigger",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes.",
+      "sourceIdKinds": [
+        "background_work_and_events.Receipt"
+      ],
+      "targetIdKinds": [
+        "background_work_and_events.Trigger"
+      ]
+    },
+    "background_work_and_events.HasAdmissionCallSite": {
+      "ontologyIri": "urn:uuid:925b4595-34d0-52e6-a716-9ebc724fa7d8",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "label": "has admission call site",
+      "rule": "Contextual source link to established operation/callable/behavior; not automatically execution sequence.",
+      "sourceIdKinds": [
+        "background_work_and_events.WorkAdmission"
+      ],
+      "targetIdKinds": [
+        "CallSite"
+      ]
+    },
+    "background_work_and_events.HasHandlerCallable": {
+      "ontologyIri": "urn:uuid:bd90b724-95c5-552e-b2b0-20dce59f1db3",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "label": "has handler callable",
+      "rule": "Contextual source link to established operation/callable/behavior; not automatically execution sequence.",
+      "sourceIdKinds": [
+        "background_work_and_events.WorkHandler"
+      ],
+      "targetIdKinds": [
+        "Callable"
+      ]
+    },
+    "background_work_and_events.HasRetryBehavior": {
+      "ontologyIri": "urn:uuid:a2f6412d-b9a4-5f07-830e-7bc864a06d2f",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "label": "has retry behavior",
+      "rule": "Contextual source link to established operation/callable/behavior; not automatically execution sequence.",
+      "sourceIdKinds": [
+        "background_work_and_events.RetryPolicy"
+      ],
+      "targetIdKinds": [
+        "Sequence",
+        "Loop",
+        "CollectionIteration",
+        "Decision",
+        "MultiWaySelection",
+        "BranchRegion",
+        "ExceptionBoundary",
+        "CatchClause",
+        "FinallyClause",
+        "CallSite",
+        "Assignment",
+        "Evaluation",
+        "Return",
+        "Throw",
+        "Break",
+        "Continue",
+        "Await"
+      ]
+    },
+    "background_work_and_events.HasRetryPolicy": {
+      "ontologyIri": "urn:uuid:09b981a6-fd75-4e84-9fea-11e1faeaddf5",
+      "disposition": "contributor",
+      "family": "retry-policy",
+      "label": "has retry policy",
+      "rule": "Attach applicable policy; not a new loop.",
+      "sourceIdKinds": [
+        "background_work_and_events.WorkAdmission",
+        "background_work_and_events.WorkItem"
+      ],
+      "targetIdKinds": [
+        "background_work_and_events.RetryPolicy"
+      ]
+    },
+    "background_work_and_events.HasWorkOperation": {
+      "ontologyIri": "urn:uuid:6cc80a3d-261a-5a4b-86ac-61e14ae2ffcb",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "label": "has work operation",
+      "rule": "Contextual source link to established operation/callable/behavior; not automatically execution sequence.",
+      "sourceIdKinds": [
+        "Operation",
+        "background_work_and_events.WorkDefinition"
+      ],
+      "targetIdKinds": [
+        "Operation"
+      ]
+    },
+    "background_work_and_events.MakesWorkEligible": {
+      "ontologyIri": "urn:uuid:78a38120-fe51-463d-a1f4-88bafb2ee328",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "label": "makes work eligible",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes.",
+      "sourceIdKinds": [
+        "background_work_and_events.Trigger"
+      ],
+      "targetIdKinds": [
+        "background_work_and_events.WorkItem"
+      ]
+    },
+    "background_work_and_events.MakesWorkOutputAvailable": {
+      "ontologyIri": "urn:uuid:7919b236-46a0-46cc-b0ac-4a19d97de0a4",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "label": "makes work output available",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes.",
+      "sourceIdKinds": [
+        "background_work_and_events.PublishedEffect"
+      ],
+      "targetIdKinds": [
+        "background_work_and_events.WorkOutput"
+      ]
+    },
+    "background_work_and_events.UsesDiscoveredOutput": {
+      "ontologyIri": "urn:uuid:179efaad-2b2c-418e-aae8-1d41bba0dd9f",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "label": "uses discovered output",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes.",
+      "sourceIdKinds": [
+        "background_work_and_events.WorkAdmission"
+      ],
+      "targetIdKinds": [
+        "background_work_and_events.WorkOutput"
+      ]
+    },
+    "frontend.CanInitiateOutboundRequest": {
+      "ontologyIri": "urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553",
+      "disposition": "edge-candidate",
+      "family": "request",
+      "label": "can initiate outbound request",
+      "rule": "Possible request in selected path; not established receiving operation.",
+      "sourceIdKinds": [
+        "BehaviorPath"
+      ],
+      "targetIdKinds": [
+        "frontend.OutboundHttpRequest"
+      ]
+    },
+    "frontend.HasBrowserBehaviorPath": {
+      "ontologyIri": "urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9",
+      "disposition": "contributor",
+      "family": "selected-trace",
+      "label": "has browser behavior path",
+      "rule": "Selected path support only; never create flow transition.",
+      "sourceIdKinds": [
+        "frontend.UserAction"
+      ],
+      "targetIdKinds": [
+        "BehaviorPath"
+      ]
+    },
+    "frontend.HasEventHandlerBinding": {
+      "ontologyIri": "urn:uuid:bacce174-2737-46d9-91b5-cdd4131129f0",
+      "disposition": "contributor",
+      "family": "event-binding",
+      "label": "has event handler binding",
+      "rule": "Supports contextual event relationship; target resolution required.",
+      "sourceIdKinds": [
+        "frontend.UserAction"
+      ],
+      "targetIdKinds": [
+        "frontend.EventHandlerBinding"
+      ]
+    },
+    "frontend.HasInterfaceElement": {
+      "ontologyIri": "urn:uuid:05f4804b-063d-483e-9c0e-2a0bb8703db1",
+      "disposition": "containment",
+      "family": "interface-membership",
+      "label": "has interface element",
+      "rule": "Source-defined UI membership; not inferred lexical composition.",
+      "sourceIdKinds": [
+        "Application"
+      ],
+      "targetIdKinds": [
+        "frontend.UserInterfaceElement"
+      ]
+    },
+    "frontend.HasOutboundRequestInput": {
+      "ontologyIri": "urn:uuid:d29c6af9-ef6a-41c8-803f-b108be68a208",
+      "disposition": "inspector",
+      "family": "contract",
+      "label": "has outbound request input",
+      "rule": "Contract fields, not executable control flow.",
+      "sourceIdKinds": [
+        "frontend.OutboundHttpRequest"
+      ],
+      "targetIdKinds": [
+        "frontend.OutboundRequestInput"
+      ]
+    },
+    "frontend.OffersUserAction": {
+      "ontologyIri": "urn:uuid:45f4cdee-c27d-4fe4-b352-d21866f7d681",
+      "disposition": "edge-candidate",
+      "family": "capability",
+      "label": "offers user action",
+      "rule": "Interface action capability, not observed event.",
+      "sourceIdKinds": [
+        "frontend.UserInterfaceElement"
+      ],
+      "targetIdKinds": [
+        "frontend.UserAction"
+      ]
+    },
+    "frontend.SkipsOutboundRequest": {
+      "ontologyIri": "urn:uuid:30827272-69dd-487d-952f-15662100fde9",
+      "disposition": "contributor",
+      "family": "negative-finding",
+      "label": "skips outbound request",
+      "rule": "Evidence for skipped request; never turn into positive call edge.",
+      "sourceIdKinds": [
+        "BehaviorPath"
+      ],
+      "targetIdKinds": [
+        "frontend.OutboundHttpRequest"
+      ]
+    },
+    "nextjs_app_router.HasComponentUse": {
+      "ontologyIri": "urn:uuid:4a69de31-b6aa-483e-bba1-768a70edd96a",
+      "disposition": "contributor",
+      "family": "framework-reference",
+      "label": "has component use",
+      "rule": "A use occurrence is context evidence; resolved target required for reference edge.",
+      "sourceIdKinds": [
+        "nextjs_app_router.PageEntry"
+      ],
+      "targetIdKinds": [
+        "nextjs_app_router.ComponentUse"
+      ]
+    },
+    "nextjs_app_router.HasSuppliedProp": {
+      "ontologyIri": "urn:uuid:e05d10f4-b74e-4c65-8b71-ac87c6e002c3",
+      "disposition": "inspector",
+      "family": "contract",
+      "label": "has supplied prop",
+      "rule": "Written props as contract detail.",
+      "sourceIdKinds": [
+        "nextjs_app_router.ComponentUse"
+      ],
+      "targetIdKinds": [
+        "nextjs_app_router.SuppliedProp"
+      ]
+    },
+    "nextjs_app_router.SupportsRegisteredOperation": {
+      "ontologyIri": "urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9",
+      "disposition": "contributor",
+      "family": "registration",
+      "label": "supports registered operation",
+      "rule": "Contribute applicable registered operation; deduplicate inherited association facts; no inferred endpoint from route declaration alone.",
+      "sourceIdKinds": [
+        "nextjs_app_router.FrameworkRegistrationEvidence"
+      ],
+      "targetIdKinds": [
+        "Operation"
+      ]
+    },
+    "nextjs_app_router.SupportsRouteRegistration": {
+      "ontologyIri": "urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20",
+      "disposition": "contributor",
+      "family": "registration",
+      "label": "supports route registration",
+      "rule": "Contribute applicable registered operation; deduplicate inherited association facts; no inferred endpoint from route declaration alone.",
+      "sourceIdKinds": [
+        "nextjs_app_router.FrameworkRegistrationEvidence"
+      ],
+      "targetIdKinds": [
+        "backend.RouteRegistration"
+      ]
+    },
+    "sql_database.ConstrainsColumn": {
+      "ontologyIri": "urn:uuid:5bea1f06-8ccc-4355-be6f-a5e29ccc37e1",
+      "disposition": "edge-candidate",
+      "family": "schema-reference",
+      "label": "constrains column",
+      "rule": "Data schema reference; not read/write effects.",
+      "sourceIdKinds": [
+        "sql_database.ForeignKey",
+        "sql_database.IntegrityConstraint",
+        "sql_database.PrimaryKey",
+        "sql_database.UniqueConstraint"
+      ],
+      "targetIdKinds": [
+        "sql_database.Column"
+      ]
+    },
+    "sql_database.ContainsSchemaNamespace": {
+      "ontologyIri": "urn:uuid:99867c4f-4b4c-4962-a9a6-d9f0b09a1fc9",
+      "disposition": "containment",
+      "family": "schema",
+      "label": "contains schema namespace",
+      "rule": "Data perspective schema membership; retain actual predicate and owner.",
+      "sourceIdKinds": [
+        "DataResource"
+      ],
+      "targetIdKinds": [
+        "sql_database.SchemaNamespace"
+      ]
+    },
+    "sql_database.ContainsSchemaObject": {
+      "ontologyIri": "urn:uuid:4cb286d7-0da6-410c-9535-4d86830e79da",
+      "disposition": "containment",
+      "family": "schema",
+      "label": "contains schema object",
+      "rule": "Data perspective schema membership; retain actual predicate and owner.",
+      "sourceIdKinds": [
+        "DataResource",
+        "sql_database.SchemaNamespace"
+      ],
+      "targetIdKinds": [
+        "sql_database.Column",
+        "sql_database.ForeignKey",
+        "sql_database.Index",
+        "sql_database.IntegrityConstraint",
+        "sql_database.NamedRelation",
+        "sql_database.PrimaryKey",
+        "sql_database.RelationalSchemaObject",
+        "sql_database.Table",
+        "sql_database.Trigger",
+        "sql_database.UniqueConstraint",
+        "sql_database.View"
+      ]
+    },
+    "sql_database.DefinesSchemaObject": {
+      "ontologyIri": "urn:uuid:86273b2b-9737-4239-a4cc-1b4a50c38cbe",
+      "disposition": "edge-candidate",
+      "family": "declaration",
+      "label": "defines schema object",
+      "rule": "Definition relation, not evidence of deployed schema.",
+      "sourceIdKinds": [
+        "sql_database.SchemaDefinition"
+      ],
+      "targetIdKinds": [
+        "sql_database.Column",
+        "sql_database.ForeignKey",
+        "sql_database.Index",
+        "sql_database.IntegrityConstraint",
+        "sql_database.NamedRelation",
+        "sql_database.PrimaryKey",
+        "sql_database.RelationalSchemaObject",
+        "sql_database.Table",
+        "sql_database.Trigger",
+        "sql_database.UniqueConstraint",
+        "sql_database.View"
+      ]
+    },
+    "sql_database.HasColumn": {
+      "ontologyIri": "urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1",
+      "disposition": "containment",
+      "family": "schema",
+      "label": "has column",
+      "rule": "Data perspective schema membership; retain actual predicate and owner.",
+      "sourceIdKinds": [
+        "sql_database.NamedRelation",
+        "sql_database.Table",
+        "sql_database.View"
+      ],
+      "targetIdKinds": [
+        "sql_database.Column"
+      ]
+    },
+    "sql_database.HasDataAccessImplementation": {
+      "ontologyIri": "urn:uuid:093f044f-166e-5dea-a33b-c10d756d2418",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "label": "has data access implementation",
+      "rule": "Data access abstraction relation; no database effect inferred.",
+      "sourceIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ],
+      "targetIdKinds": [
+        "System",
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.Column",
+        "sql_database.ForeignKey",
+        "sql_database.Index",
+        "sql_database.IntegrityConstraint",
+        "sql_database.NamedRelation",
+        "sql_database.PrimaryKey",
+        "sql_database.RelationalSchemaObject",
+        "sql_database.Table",
+        "sql_database.Trigger",
+        "sql_database.UniqueConstraint",
+        "sql_database.View"
+      ]
+    },
+    "sql_database.HasIndexKeyTerm": {
+      "ontologyIri": "urn:uuid:63bc1f88-7593-4b98-9c0e-d5d99da9804c",
+      "disposition": "containment",
+      "family": "schema",
+      "label": "has index key term",
+      "rule": "Data perspective schema membership; retain actual predicate and owner.",
+      "sourceIdKinds": [
+        "sql_database.Index"
+      ],
+      "targetIdKinds": [
+        "sql_database.IndexKeyTerm"
+      ]
+    },
+    "sql_database.HasIntegrityConstraint": {
+      "ontologyIri": "urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898",
+      "disposition": "containment",
+      "family": "schema",
+      "label": "has integrity constraint",
+      "rule": "Data perspective schema membership; retain actual predicate and owner.",
+      "sourceIdKinds": [
+        "sql_database.Table"
+      ],
+      "targetIdKinds": [
+        "sql_database.ForeignKey",
+        "sql_database.IntegrityConstraint",
+        "sql_database.PrimaryKey",
+        "sql_database.UniqueConstraint"
+      ]
+    },
+    "sql_database.HasRepository": {
+      "ontologyIri": "urn:uuid:975f40cb-3360-4fe9-9100-a60735e2a6d9",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "label": "has repository",
+      "rule": "Data access abstraction relation; no database effect inferred.",
+      "sourceIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ],
+      "targetIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ]
+    },
+    "sql_database.HasRow": {
+      "ontologyIri": "urn:uuid:ff794d43-18ed-43c2-bd6f-edc6086d05d2",
+      "disposition": "inspector",
+      "family": "scenario",
+      "label": "has row",
+      "rule": "Runtime or authored scenario only; static map must not assert rows exist.",
+      "sourceIdKinds": [
+        "sql_database.NamedRelation",
+        "sql_database.Table",
+        "sql_database.View"
+      ],
+      "targetIdKinds": [
+        "sql_database.Row"
+      ]
+    },
+    "sql_database.HasStatementInvocation": {
+      "ontologyIri": "urn:uuid:73744c99-a534-50e8-a29a-9afb7cc8d931",
+      "disposition": "edge-candidate",
+      "family": "invocation-definition",
+      "label": "has statement invocation",
+      "rule": "Links statement definition to invocation per canonical direction; no statement execution or write inferred.",
+      "sourceIdKinds": [
+        "sql_database.SqlStatementDefinition"
+      ],
+      "targetIdKinds": [
+        "CallSite"
+      ]
+    },
+    "sql_database.IncludesNonKeyColumn": {
+      "ontologyIri": "urn:uuid:a3617165-bc4d-44b2-91ea-5a075b5c9b42",
+      "disposition": "edge-candidate",
+      "family": "schema-reference",
+      "label": "includes non-key column",
+      "rule": "Data schema reference; not read/write effects.",
+      "sourceIdKinds": [
+        "sql_database.Index"
+      ],
+      "targetIdKinds": [
+        "sql_database.Column"
+      ]
+    },
+    "sql_database.IndexesRelation": {
+      "ontologyIri": "urn:uuid:8509c0f7-cddd-4beb-9e04-22eb7ad4b370",
+      "disposition": "edge-candidate",
+      "family": "schema-reference",
+      "label": "indexes relation",
+      "rule": "Data schema reference; not read/write effects.",
+      "sourceIdKinds": [
+        "sql_database.Index"
+      ],
+      "targetIdKinds": [
+        "sql_database.NamedRelation",
+        "sql_database.Table",
+        "sql_database.View"
+      ]
+    },
+    "sql_database.ManagesConnection": {
+      "ontologyIri": "urn:uuid:62239d39-5b15-43bb-81bd-419856474172",
+      "disposition": "inspector",
+      "family": "scenario",
+      "label": "manages connection",
+      "rule": "May reference runtime/scenario-only records; do not portray as current runtime state.",
+      "sourceIdKinds": [
+        "sql_database.ConnectionPool"
+      ],
+      "targetIdKinds": [
+        "sql_database.DatabaseConnection"
+      ]
+    },
+    "sql_database.RunsSqlEngine": {
+      "ontologyIri": "urn:uuid:7e4d5a92-6708-4b79-8158-a2a36ac1f571",
+      "disposition": "inspector",
+      "family": "scenario",
+      "label": "runs SQL engine",
+      "rule": "May reference runtime/scenario-only records; do not portray as current runtime state.",
+      "sourceIdKinds": [
+        "sql_database.DatabaseServer"
+      ],
+      "targetIdKinds": [
+        "sql_database.SqlEngine"
+      ]
+    },
+    "sql_database.SelectsDatabase": {
+      "ontologyIri": "urn:uuid:8090154b-8d31-4c53-a82f-0af050ff77fe",
+      "disposition": "edge-candidate",
+      "family": "target-selection",
+      "label": "selects database",
+      "rule": "Selection relation with applicable evidence; no execution implied.",
+      "sourceIdKinds": [
+        "sql_database.ConnectionTarget"
+      ],
+      "targetIdKinds": [
+        "DataResource"
+      ]
+    },
+    "sql_database.SelectsMigrationDefinition": {
+      "ontologyIri": "urn:uuid:18caab7f-b00f-4050-ad35-959641eab4e7",
+      "disposition": "edge-candidate",
+      "family": "target-selection",
+      "label": "selects migration definition",
+      "rule": "Selection relation with applicable evidence; no execution implied.",
+      "sourceIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ],
+      "targetIdKinds": [
+        "sql_database.MigrationDefinition"
+      ]
+    },
+    "sql_database.SpecifiesSchemaChange": {
+      "ontologyIri": "urn:uuid:96672eb9-873f-4870-b6cc-adf22a74f5d3",
+      "disposition": "contributor",
+      "family": "effect",
+      "label": "specifies schema change",
+      "rule": "Effect definition contributes qualified edge if target and scope established.",
+      "sourceIdKinds": [
+        "sql_database.MigrationDefinition"
+      ],
+      "targetIdKinds": [
+        "sql_database.SchemaChange"
+      ]
+    },
+    "sql_database.SpecifiesStatementEffect": {
+      "ontologyIri": "urn:uuid:bba7c3d4-31f8-49d8-9324-95e1741780cf",
+      "disposition": "contributor",
+      "family": "effect",
+      "label": "specifies statement effect",
+      "rule": "Effect definition contributes qualified edge if target and scope established.",
+      "sourceIdKinds": [
+        "sql_database.SqlStatementDefinition"
+      ],
+      "targetIdKinds": [
+        "sql_database.StatementEffect"
+      ]
+    },
+    "sql_database.TriggerInvokesStatement": {
+      "ontologyIri": "urn:uuid:3f260b14-a43d-44e0-bea6-5e78dbd799cc",
+      "disposition": "edge-candidate",
+      "family": "trigger",
+      "label": "trigger invokes statement",
+      "rule": "Source-declared conditional trigger relationships; not observed firing.",
+      "sourceIdKinds": [
+        "sql_database.Trigger"
+      ],
+      "targetIdKinds": [
+        "sql_database.SqlStatementDefinition"
+      ]
+    },
+    "sql_database.TriggerWatchesRelation": {
+      "ontologyIri": "urn:uuid:f6f3bfe7-add8-4a47-9ffd-fecf41b87795",
+      "disposition": "edge-candidate",
+      "family": "trigger",
+      "label": "trigger watches relation",
+      "rule": "Source-declared conditional trigger relationships; not observed firing.",
+      "sourceIdKinds": [
+        "sql_database.Trigger"
+      ],
+      "targetIdKinds": [
+        "sql_database.NamedRelation",
+        "sql_database.Table",
+        "sql_database.View"
+      ]
+    },
+    "sql_database.UsesConnectionConfiguration": {
+      "ontologyIri": "urn:uuid:1ebbc6c5-2ae6-4bc9-b10b-2054c5bf22ca",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "label": "uses connection configuration",
+      "rule": "Source-described dependency; render only established applicable endpoints.",
+      "sourceIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ],
+      "targetIdKinds": [
+        "sql_database.ConnectionConfiguration"
+      ]
+    },
+    "sql_database.UsesConnectionPool": {
+      "ontologyIri": "urn:uuid:1116224e-4f34-4fd6-8727-0859740748fd",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "label": "uses connection pool",
+      "rule": "Source-described dependency; render only established applicable endpoints.",
+      "sourceIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ],
+      "targetIdKinds": [
+        "sql_database.ConnectionPool"
+      ]
+    },
+    "sql_database.UsesDatabaseClient": {
+      "ontologyIri": "urn:uuid:43101ddb-1eb4-4725-92eb-b08f0323d6f7",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "label": "uses database client",
+      "rule": "Source-described dependency; render only established applicable endpoints.",
+      "sourceIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ],
+      "targetIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ]
+    },
+    "sql_database.UsesDatabaseDriver": {
+      "ontologyIri": "urn:uuid:e516e953-6a56-4304-a504-6713ecbb4ea8",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "label": "uses database driver",
+      "rule": "Source-described dependency; render only established applicable endpoints.",
+      "sourceIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ],
+      "targetIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ]
+    },
+    "sql_database.UsesDatabaseServer": {
+      "ontologyIri": "urn:uuid:622bca3a-6e2f-4a62-9f7d-990386fbf022",
+      "disposition": "inspector",
+      "family": "scenario",
+      "label": "uses database server",
+      "rule": "May reference runtime/scenario-only records; do not portray as current runtime state.",
+      "sourceIdKinds": [
+        "sql_database.ConnectionTarget"
+      ],
+      "targetIdKinds": [
+        "sql_database.DatabaseServer"
+      ]
+    },
+    "sql_database.UsesOrm": {
+      "ontologyIri": "urn:uuid:41d975a0-8a48-48e4-a652-047f4e8b508d",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "label": "uses ORM",
+      "rule": "Source-described dependency; render only established applicable endpoints.",
+      "sourceIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ],
+      "targetIdKinds": [
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseDriver",
+        "sql_database.MigrationRunner",
+        "sql_database.Orm",
+        "sql_database.Repository"
+      ]
+    },
+    "sql_database.UsesSqlEngine": {
+      "ontologyIri": "urn:uuid:5c8d34e2-f1d0-4e63-9c86-9a2339d9cc5d",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "label": "uses SQL engine",
+      "rule": "Source-described dependency; render only established applicable endpoints.",
+      "sourceIdKinds": [
+        "DataResource"
+      ],
+      "targetIdKinds": [
+        "sql_database.SqlEngine"
+      ]
+    }
+  },
+  "semanticRoles": {
+    "urn:uuid:2bfe3822-856c-5f84-966c-8e7e5b7948e2": {
+      "label": "Persistence",
+      "definition": "Responsibility for making data durable; a role claim alone does not establish a database write.",
+      "icon": "persistence",
+      "rule": "Annotation or secondary illustration only; retain primary kind and claim basis."
+    },
+    "urn:uuid:6609e827-fe27-56da-ac40-82a42e845bb6": {
+      "label": "Retry",
+      "definition": "Responsibility for repeating an attempt after a relevant failure.",
+      "icon": "loop",
+      "rule": "Annotation or secondary illustration only; retain primary kind and claim basis."
+    },
+    "urn:uuid:7c5125dd-df1e-5f49-bebf-7c48760d42a3": {
+      "label": "Application service",
+      "definition": "Responsibility for coordinating application-level behavior.",
+      "icon": "structural-component",
+      "rule": "Annotation or secondary illustration only; retain primary kind and claim basis."
+    },
+    "urn:uuid:7f2ef617-625e-5599-96b3-da315ec4d334": {
+      "label": "Logging",
+      "definition": "Responsibility for emitting diagnostic information.",
+      "icon": "logging",
+      "rule": "Annotation or secondary illustration only; retain primary kind and claim basis."
+    },
+    "urn:uuid:9c30617c-1732-5456-8ad4-981d91a09513": {
+      "label": "Validation",
+      "definition": "Responsibility for checking admissibility or correctness.",
+      "icon": "validation",
+      "rule": "Annotation or secondary illustration only; retain primary kind and claim basis."
+    },
+    "urn:uuid:a35c41d9-941c-5603-a6ae-0a92a3bec43a": {
+      "label": "Domain operation",
+      "definition": "Responsibility for performing domain-specific behavior.",
+      "icon": "domain-operation",
+      "rule": "Annotation or secondary illustration only; retain primary kind and claim basis."
+    }
+  },
+  "registeredRules": {
+    "unknownKind": "fail closed; no arbitrary renderer or generic inferred semantic role",
+    "scenarioPolicy": "Do not emit static primary node or live state from scenario/external-observation-only records. Inspect source-described scenario with status if requested.",
+    "facets": "Use only eligible, admitted, context-applicable facets. Never change base projection kind. If more than one eligible incompatible visual variant, use base variant and show ordered labels by IRI; do not choose arbitrarily.",
+    "roles": "Role label includes claim basis. Stable order by IRI; preserve conflicts and context. Role cannot establish control flow, call or effect.",
+    "primaryIdentity": "Canonical record ID; view identity scoped by snapshot and placement. Same record may have boundary aliases but one primary representation per projection scope.",
+    "edgeCandidates": "All candidate rules require admitted canonical endpoints, supporting facts, context and matching perspective. No candidate is an automatically emitted edge.",
+    "referenceFields": "Qualified record and reference fields require explicitly registered derivation rule before emitting a new edge; no arbitrary reference-to-edge rule."
+  }
+}

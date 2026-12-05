@@ -2,8 +2,8 @@ import { resolve } from 'node:path';
 import { Environment } from '@/config/environment';
 import { GitHubDeliveryReceiver } from '@/feature/architecture/api/github-webhook';
 import { SqliteDatabase } from '@/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { SqliteMergeStore } from '@/feature/architecture/infrastructure/stores/merge-store-sqlite';
-import { SqliteWorkspaceRepository } from '@/feature/architecture/infrastructure/repositories/workspace-repository-sqlite';
+import { SqliteIntegrationDiscoveryStore } from '@/feature/architecture/infrastructure/stores/integration-discovery-sqlite';
+import { SqliteWorkspaceConfiguration } from '@/feature/architecture/infrastructure/repositories/workspace-configuration-sqlite';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,14 +21,16 @@ export async function POST(request: Request): Promise<Response> {
     () => {
       const database = SqliteDatabase.open(resolve(process.cwd(), environment.DATABASE_PATH));
       try {
-        const target = new SqliteWorkspaceRepository(database.db).target(workspaceId);
+        const target = new SqliteWorkspaceConfiguration(database.db).load(workspaceId);
         return target === undefined
           ? undefined
           : {
               repositoryId: target.repositoryId,
               installationId,
               workspaceId,
-              ...(target.branch === null ? {} : { trackedBranch: target.branch }),
+              ...(target.trackedBranch === undefined
+                ? {}
+                : { trackedBranch: target.trackedBranch }),
             };
       } finally {
         database.close();
@@ -38,7 +40,7 @@ export async function POST(request: Request): Promise<Response> {
     (signal) => {
       const database = SqliteDatabase.open(resolve(process.cwd(), environment.DATABASE_PATH));
       try {
-        new SqliteMergeStore(database.db).recordDelivery(signal, Date.now());
+        new SqliteIntegrationDiscoveryStore(database.db).recordDelivery(signal, Date.now());
       } finally {
         database.close();
       }

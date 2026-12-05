@@ -1,4 +1,4 @@
-# The input digest is the SHA-256 of Git ls-tree -r at last_synchronized.
+# Current canonical verification inputs. Historical synchronization evidence is recorded in Git.
 # Pass coverage.dependencies as literal paths after --.
 schema_version: 1
 method: empirical
@@ -6,18 +6,13 @@ tool:
   name: Vitest
   version: 5.1.2
 model: null
-harness: apps/narys/tests/integration/workspace-properties.test.ts
+harness: apps/narys/tests/unit/sir-workspace-reads.test.ts
 command: >-
-  pnpm --filter @narys/app exec vitest run --maxWorkers=1 tests/integration/workspace-properties.test.ts
-  tests/integration/merge-publication.test.ts tests/integration/merge-continuity-model.test.ts
-  tests/integration/repository-inventory.test.ts tests/integration/migrations.test.ts
-  tests/integration/managed-extraction-protocol.test.ts tests/integration/legacy-extraction-upgrade.test.ts
-  tests/integration/onboarding-source-evidence.test.ts tests/integration/pinned-onboarding-handoffs.test.ts
-  tests/integration/mapping-range-coverage.test.ts
+  pnpm --filter @narys/app exec vitest run tests/unit/sir-workspace-reads.test.ts tests/unit/sir-inspector.test.ts tests/integration/pinned-git-source.test.ts && pnpm test:browser
 verification_skill: .agents/skills/verify-workspace-properties/SKILL.md
-last_synchronized: 17326550ffe38f23b8f0b5bd97c97f2474d7ac6d
-covered_inputs_digest: 470bbf1eec9dfedf51a2bd7adac31332c73f286a464ed02dc782fb5c905e8ad9
-status: synchronized
+last_synchronized: null
+covered_inputs_digest: null
+status: draft
 id: PROP-001
 property: >-
   A private map or comparison returns an excerpt only in the authorized workspace, scope, claim,
@@ -43,158 +38,31 @@ requirement_refs:
   - CONF-024
   - CONF-025
   - CONF-026
+
+# Retired verification at 17326550ffe38f23b8f0b5bd97c97f2474d7ac6d. Input digest 470bbf1eec9dfedf51a2bd7adac31332c73f286a464ed02dc782fb5c905e8ad9.
 coverage:
   paths:
     - apps/narys/src/feature/architecture/**
-    - apps/narys/src/app/api/**
+    - apps/narys/src/feature/semantic-model/**
     - apps/narys/tests/**
   symbols:
-    - WorkspaceQueries.read
     - WorkspaceAccess.authorize
-    - BetterAuthWorkspaceAccessStore
-    - SqliteWorkspaceReadAdapter.read
-    - SqliteWorkspaceReadAdapter.readRepositoryAnalysis
-    - SqliteWorkspaceReadAdapter.withObservation
-    - MergeComparisonViewSchema
-    - ExtractionBundle.assigned
-    - ExtractionBundle.stage
-    - SqliteWorkspaceReadAdapter.readCoveragePaths
-    - ExtractionAdmission.compose
-    - ExtractionVerifier.verifyFragment
-    - ExtractionBundle.joinCrossProjectCalls
-    - crossProjectCallMap
-    - SqliteExtractionStore.reconcileComposedCoverage
-    - ExtractionBundle.postingTargets
-    - ExtractionBundle.continueInvestigation
-    - OnboardingWorkflowEvidence
-    - ExtractionVerifier.spans
-    - ExtractionBundle.sourceWindow
-    - OntologyEvidenceChecker.binding
-    - SqliteMappingComposition.advance
-    - SqliteWorkspaceReadAdapter.searchComponents
-    - ExtractionBundle.readWorkContext
-    - ExtractionBundle.acceptedClaims
-    - PublishedMap.loadRelationshipDestination
-    - SqliteExtractionStore.singleSessionWork
+    - SirReadEndpoint.inspect
+    - SirReadEndpoint.files
+    - SirWorkspaceReads.inspect
+    - PinnedEvidence
   protected_state:
-    - private source excerpts for starting maps and both comparison sides
-    - session and current workspace access
-    - sealed tracked file paths and their accepted commit
-    - managed first-map generations and their pinned evidence
-    - coverage groups and member paths from the pinned inventory
-    - published component pages, relationship occurrences and both pinned excerpts
+    - private source excerpts in authorized immutable snapshots
+    - scene selection and assertion support identities
+    - current workspace grant and tracked Git inventory
   dependencies:
-    - .agents/skills/extract-semantic-model/SKILL.md
-    - .agents/skills/extract-semantic-model/assets/approved-ontology-catalog.json
-    - .agents/skills/extract-semantic-model/assets/schemas
-    - .agents/skills/extract-semantic-model/references
-    - .factory/policy.yaml
-    - .github/workflows/verify.yml
-    - .narysignore
-    - .node-version
-    - Dockerfile
-    - REVIEW.md
-    - SPEC.md
-    - apps/narys/next.config.ts
-    - apps/narys/package.json
-    - apps/narys/playwright.config.ts
-    - apps/narys/scripts
     - apps/narys/src
     - apps/narys/tests
-    - apps/narys/tsconfig.json
-    - apps/narys/vitest.config.ts
-    - compose.yaml
-    - docs/adr/adr-0013-workspace-access.md
-    - docs/adr/adr-0019-revision-bound-evidence.md
-    - docs/adr/adr-0022-managed-codex-extraction.md
-    - docs/adr/adr-0023-repository-index-and-semantic-extraction.md
-    - docs/approvals/managed-extraction-issue-11-baseline.md
-    - docs/approvals/managed-extraction-issue-11-first-party-aaa422be9977.snapshot.patch
-    - docs/approvals/managed-extraction-issue-11-first-party-acceptance.md
-    - docs/approvals/managed-extraction-issue-12-baseline.md
-    - docs/approvals/managed-extraction-issue-12-ticket-cd3450be4d5d.snapshot
-    - docs/approvals/managed-extraction-issue-12-design-f47e2cea0385.snapshot
-    - docs/approvals/managed-extraction-issue-12-conf-026-fc4a25a30617.snapshot
-    - docs/approvals/managed-extraction-issue-12-design-93586e0dd485.snapshot
-    - docs/approvals/managed-extraction-issue-12-ticket-d7bfdae36f68.snapshot
-    - docs/approvals/managed-extraction-issue-12-configured-onboarding.md
-    - docs/approvals/managed-extraction-issue-12-design-089176ac1bbc.snapshot
-    - docs/approvals/managed-extraction-issue-12-design-941c66d346c9.snapshot
-    - docs/approvals/managed-extraction-issue-12-design-f6933cff3fca.snapshot
-    - docs/approvals/managed-extraction-issue-12-repository-architecture-map.md
-    - docs/approvals/managed-extraction-issue-12-ticket-0247ecce5969.snapshot
-    - docs/approvals/managed-extraction-issue-12-ticket-c355c0addb88.snapshot
-    - docs/approvals/managed-extraction-issue-12-ticket-ded511c2dace.snapshot
-    - docs/approvals/spec-configured-onboarding-f0c99c884594.snapshot
-    - docs/approvals/spec-managed-extraction-7ec80f5c10a1.snapshot
-    - docs/approvals/spec-repository-architecture-map-df5783e5c175.snapshot
-    - docs/epics/managed-extraction-tickets/02-publish-initial-map.md
-    - docs/epics/managed-repository-extraction-program-design.md
-    - docs/epics/v1-first-slice-program-design.md
-    - docs/ontology
-    - docs/requirements
-    - docs/verification/PROP-001-revision-bound-disclosure.md
-    - docs/verification/PROP-002-atomic-publication.md
-    - docs/verification/managed-extraction-issue-12-configured-onboarding.md
+    - docs/sir
+    - docs/design/projection
+    - SPEC.md
     - pnpm-lock.yaml
-    - turbo.json
-    - docs/approvals/managed-extraction-issue-12-design-33c448628fe9.snapshot
-    - docs/approvals/managed-extraction-issue-12-ticket-14f13f3141cf.snapshot
-    - docs/approvals/managed-extraction-issue-12-design-fe5b4f5a769e.snapshot
-    - docs/approvals/managed-extraction-issue-12-ticket-246f7557c2e0.snapshot
-    - docs/design/prototypes/canvas-storybook/src/NarysRepositoryExtraction.stories.tsx
-    - docs/design/prototypes/canvas-storybook/src/full-repository-publication-fixture.ts
-    - docs/design/prototypes/canvas-storybook/src/narys-repository-canvas.json
 assumptions:
-  - Uses a fresh database with the repository migrations.
-  - >-
-    The harness controls repository access and does not test external GitHub installation
-    permissions.
-  - The configured assignment case requires the opt-in pinned macOS SCIP toolchain.
+  - GitHub authorization and source responses are controlled in the browser fixture.
 bounds:
-  - >-
-    All sixteen combinations of matching workspace, scope, claim and revision, plus individual
-    mismatches in stored evidence.
-  - >-
-    Role revocation with a warm repository check, revocation before the read snapshot, and a
-    fixed-clock expiry boundary.
-  - Pinned Flask comparison with wrong revision, side, scope and comparison cases.
-  - >-
-    One private repository and tracked branch, an accepted commit and a later head,
-    a mismatched repository, no session, renewed repository denial or unavailability,
-    and local role revocation after query authorization but before the SQLite snapshot.
-  - >-
-    One managed publication and supported observation, with the wrong commit,
-    unknown publication ID, repository access denial, and revocation before the SQLite snapshot.
-  - >-
-    One relationship with invocation and declaration excerpts at the accepted revision and
-    a target node shared across scopes. A stale target pin and a read through the wrong scope
-    cannot disclose the excerpt.
-  - Two configured projects and one otherwise valid project assignment bound to the wrong pin.
-  - >-
-    One authorized coverage group and an exact-pin member read. The inventory harness rejects a
-    wrong commit, a Files cursor and an anonymous coverage read. The workspace role checks also run.
-  - >-
-    One local recorder replay of the pinned Narys workflow with three application handoffs,
-    plus two independently evidenced occurrences of one request from a separate fixture.
-  - >-
-    Two separately scoped TypeScript projects and one compiler-linked invocation. Reject a wrong
-    endpoint pin and absent declaration. Preserve one checked edge with both excerpts on replay.
-  - >-
-    A pinned coverage group with a reported extraction reason and one authorized tracked member.
-  - >-
-    Browser requests with two independently cited invocations, a dot segment, and an empty return
-    from a helper. Cross-project controls include a rebound method, a no-op initializer, and two
-    overlapping compiler configurations. An unpaired call retains a pinned coverage gap.
-  - >-
-    Two scoped projects with a declaration at a nonzero byte offset. The pinned evidence retains
-    its original line, and the staged map contains valid endpoints. Altered range coordinates and
-    out-of-scope evidence each fail a separate witness.
-  - >-
-    One authorized Code map search from a sealed generation, with anonymous, wrong pin and foreign
-    publication controls. A different proof profile cannot disclose the checked work context or its
-    accepted claim pages. A swapped queue or scan receipt cannot establish the other handoff.
-  - >-
-    A foreign continuation path with freshly computed artifact digests cannot pass the exact seed
-    check. A delayed component page refines the visible endpoint at the authorized publication,
-    and a foreign publication cannot return that page.
+  - Canonical scene and citation mismatches, independent dependency authorization, pinned Files before and after a merge, and a replayed source request after local role revocation.

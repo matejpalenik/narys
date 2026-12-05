@@ -1,0 +1,40 @@
+PREFIX declared_access_mode: <urn:uuid:db0cb49d-0786-478b-beba-6b1393f3312b>
+PREFIX declared_name: <urn:uuid:1add65cd-032f-4a16-8ddd-7bb9d0577735>
+PREFIX grant_applies_to: <urn:uuid:f29da618-bbea-4236-9f5a-b8a4e12ae0d9>
+PREFIX granted_to_role: <urn:uuid:35f38f18-beec-487d-9bd5-b0c9190371d1>
+PREFIX grants_privilege: <urn:uuid:3e3c031b-c7a7-4989-9544-5a5aba5d4353>
+PREFIX has_configured_role_reference: <urn:uuid:0d0deaa5-c90b-4e4c-b74d-46d12349bd10>
+PREFIX has_connection_target_reference: <urn:uuid:e352d76b-4be5-4f4a-9de2-b3092031e7d8>
+PREFIX privilege_kind: <urn:uuid:e6f39821-40e6-4d62-a2be-8d5bb6b2fffc>
+PREFIX resolves_to: <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf>
+PREFIX selects_database: <urn:uuid:8090154b-8d31-4c53-a82f-0af050ff77fe>
+PREFIX uses_connection_configuration: <urn:uuid:1ebbc6c5-2ae6-4bc9-b10b-2054c5bf22ca>
+PREFIX uses_connection_pool: <urn:uuid:1116224e-4f34-4fd6-8727-0859740748fd>
+PREFIX uses_database_driver: <urn:uuid:e516e953-6a56-4304-a504-6713ecbb4ea8>
+PREFIX written_target_expression: <urn:uuid:bbdf9837-4380-4a1e-b609-01a99d1c284f>
+PREFIX pg: <urn:narys:sql-example:pg:>
+
+# CQ-007
+ASK {
+  pg:client uses_database_driver: pg:driver ; uses_connection_pool: pg:pool ;
+    uses_connection_configuration: pg:config .
+  pg:driver declared_name: "pg" .
+  pg:pool declared_name: "metadata-pool" .
+  pg:config declared_access_mode: "pooled" ;
+    has_connection_target_reference: pg:destination-ref ;
+    has_configured_role_reference: pg:role-ref .
+  pg:destination-ref written_target_expression: "db.example.invalid:5432/metadata" ;
+    resolves_to:/selects_database: pg:metadata .
+  pg:role-ref written_target_expression: "UPLOAD_DB_ROLE" ; resolves_to: pg:writer .
+  pg:writer declared_name: "app_writer" .
+  pg:grant-insert granted_to_role: pg:writer ; grant_applies_to: pg:files ;
+    grants_privilege:/privilege_kind: "INSERT" .
+  pg:grant-update granted_to_role: pg:writer ; grant_applies_to: pg:files ;
+    grants_privilege:/privilege_kind: "UPDATE" .
+  pg:grant-select granted_to_role: pg:writer ; grant_applies_to: pg:files ;
+    grants_privilege:/privilege_kind: "SELECT" .
+  FILTER NOT EXISTS {
+    ?extra granted_to_role: pg:writer .
+    FILTER (?extra NOT IN (pg:grant-insert, pg:grant-update, pg:grant-select))
+  }
+}

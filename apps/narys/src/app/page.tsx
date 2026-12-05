@@ -1,18 +1,14 @@
 import { headers } from 'next/headers';
 import { WorkspaceEntry } from '@/feature/architecture/ui/workspace-entry';
 import { GitHubSessionAction } from '@/feature/architecture/ui/github-session-action';
-import { ArchitectureWorkspace } from '@/feature/architecture/ui';
-import { RepositoryOnboardingWorkspace } from '@/feature/architecture/ui/repository-onboarding-workspace';
+import { CanonicalWorkspace } from '@/feature/architecture/ui/projection-canvas/CanonicalWorkspace';
 import { RepositoryPickerWorkspace } from '@/feature/architecture/ui/repository-picker-workspace';
-import type { WorkspaceMapView } from '@/feature/architecture/view-contract';
 import { createWorkspaceRequestServices } from '@/feature/architecture/infrastructure/runtime/workspace-runtime';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const unavailable: WorkspaceMapView = { status: 'unavailable' };
-
-/** Loads a private starting map only after Better Auth and repository access checks. */
+/** Opens the private canonical workspace after Better Auth and repository access checks. */
 export default async function HomePage() {
   const requestHeaders = new Headers(await headers());
   let services;
@@ -61,46 +57,27 @@ export default async function HomePage() {
     );
   }
 
-  const result = await services.queries.read({
-    sessionId: services.session.sessionId,
-    workspaceId,
-    repositoryId: services.repositoryId,
-    query: { kind: 'summary' },
-  });
   const permission = await services.access.authorize({
     sessionId: services.session.sessionId,
     workspaceId,
     repositoryId: services.repositoryId,
-    permission: 'configure',
+    permission: 'read',
     signal: new AbortController().signal,
   });
-  const canConfigure = permission.kind === 'allow' && permission.grant.role === 'maintainer';
-  const branch = services.branch;
-  if (branch !== undefined) {
-    if (result.kind !== 'workspace')
-      return (
-        <WorkspaceEntry
-          message="Workspace access is unavailable."
-          action={<GitHubSessionAction signedIn />}
-        />
-      );
+  if (permission.kind !== 'allow')
     return (
-      <RepositoryOnboardingWorkspace
-        workspaceId={workspaceId}
-        repository={services.repositoryId}
-        branch={branch}
-        canConfigure={canConfigure}
-        initialView={result.repositoryAnalysis}
-        initialMap={result.map}
+      <WorkspaceEntry
+        message="Workspace access is unavailable."
+        action={<GitHubSessionAction signedIn />}
       />
     );
-  }
   return (
-    <ArchitectureWorkspace
+    <CanonicalWorkspace
       workspaceId={workspaceId}
-      repository={result.kind === 'workspace' ? services.repositoryId : undefined}
-      initialView={result.kind === 'workspace' ? result.map : unavailable}
-      canConfigure={canConfigure}
+      repository={services.repositoryId}
+      branch={services.branch}
+      configured={services.targetSaved}
+      canConfigure={permission.grant.role === 'maintainer'}
     />
   );
 }

@@ -1,0 +1,2069 @@
+{
+  "evidence": "Read-only excerpts of a deterministic structural snapshot. The slice is not a standalone admissible Snapshot.",
+  "schemaVersion": "0.1.0-draft.3",
+  "snapshotId": "urn:narys:sir:snapshot:d5b5c331a2906d2f34c5b970a1ca8ea8a90b06d55a94ef4f81a56899c3850dfc",
+  "sourceRevisionId": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911",
+  "ontology": {
+    "federationSha256": "5a9f6c71a578a2af83e132c9845421e063c1a088f5967bba8136aa6028824357",
+    "coreMappingSha256": "c9f887be2350c791c1600a8eb48b808a758258c8144c5de5782d90cc46feeaa5",
+    "extensionRegistrySha256": "fa3e81275bcdf76587fcdddd388cbe5bc4cec94884bf5153835b71922269537d",
+    "modules": [
+      "software"
+    ]
+  },
+  "records": [
+    {
+      "kind": "Callable",
+      "id": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+      "identity": {
+        "policy": "source-declaration",
+        "key": "[\"apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts\",2426,8404,263]"
+      },
+      "descriptiveName": "runWorkspaceWorkerOnce",
+      "evidenceIds": [
+        "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3"
+      ],
+      "callableName": "runWorkspaceWorkerOnce",
+      "callableKind": "function"
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+      "startByte": 2426,
+      "endByteExclusive": 8404,
+      "granularity": "column",
+      "id": "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3",
+      "kind": "SourceSpan",
+      "identity": {
+        "policy": "source-span",
+        "key": "[\"matejpalenik/narys\",\"84f4d3eb95254e53902496a1d6b0a66125e66f71\",\"apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts\",2426,8404,\"column\"]"
+      },
+      "evidenceIds": [],
+      "revisionId": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911",
+      "fileSha256": "dca2c6aad8427bdce3024709de6c75c053cc7526b1042ce5acf21d4757bffe07",
+      "startLine": 44,
+      "endLine": 195,
+      "startColumn": 1,
+      "endColumn": 1
+    },
+    {
+      "kind": "CallSite",
+      "id": "urn:narys:sir:record:8c607029f96f953197942eafe3cf09f2a409aff33a911398eab4bfe7f49522c6",
+      "identity": {
+        "policy": "source-occurrence",
+        "key": "[\"urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf\",2674,2716,\"CallSite\"]"
+      },
+      "ownerId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+      "placement": {
+        "kind": "child",
+        "parentId": "urn:narys:sir:record:582c670031d73346dca7023f6c26d156acea0cbd03362b8894dc46aebcd2a973",
+        "sourceOrder": 2
+      },
+      "evidenceIds": [
+        "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9"
+      ],
+      "targetReferenceId": "urn:narys:sir:record:60c6e1cbde8e1a540490b4ba3c427ad8daa148b5114d6cdc365eaddf182ef75b",
+      "callerId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+      "applicableBindingIds": [
+        "urn:narys:sir:record:a84ce9738314e012e74b7ecfef12ad51dc0f0d7ded1a437fe5fd0738bb5d522c"
+      ]
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+      "startByte": 2674,
+      "endByteExclusive": 2716,
+      "granularity": "column",
+      "id": "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9",
+      "kind": "SourceSpan",
+      "identity": {
+        "policy": "source-span",
+        "key": "[\"matejpalenik/narys\",\"84f4d3eb95254e53902496a1d6b0a66125e66f71\",\"apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts\",2674,2716,\"column\"]"
+      },
+      "evidenceIds": [],
+      "revisionId": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911",
+      "fileSha256": "dca2c6aad8427bdce3024709de6c75c053cc7526b1042ce5acf21d4757bffe07",
+      "startLine": 51,
+      "endLine": 51,
+      "startColumn": 44,
+      "endColumn": 85
+    },
+    {
+      "kind": "WrittenCallTargetReference",
+      "id": "urn:narys:sir:record:60c6e1cbde8e1a540490b4ba3c427ad8daa148b5114d6cdc365eaddf182ef75b",
+      "identity": {
+        "policy": "source-occurrence",
+        "key": "[\"urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf\",2674,2703,\"WrittenCallTargetReference\"]"
+      },
+      "writtenReferenceText": "WorkerEnvironmentParser.parse",
+      "evidenceIds": [
+        "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+      ]
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+      "startByte": 2674,
+      "endByteExclusive": 2703,
+      "granularity": "column",
+      "id": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7",
+      "kind": "SourceSpan",
+      "identity": {
+        "policy": "source-span",
+        "key": "[\"matejpalenik/narys\",\"84f4d3eb95254e53902496a1d6b0a66125e66f71\",\"apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts\",2674,2703,\"column\"]"
+      },
+      "evidenceIds": [],
+      "revisionId": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911",
+      "fileSha256": "dca2c6aad8427bdce3024709de6c75c053cc7526b1042ce5acf21d4757bffe07",
+      "startLine": 51,
+      "endLine": 51,
+      "startColumn": 44,
+      "endColumn": 72
+    },
+    {
+      "kind": "TargetBinding",
+      "id": "urn:narys:sir:record:a84ce9738314e012e74b7ecfef12ad51dc0f0d7ded1a437fe5fd0738bb5d522c",
+      "identity": {
+        "policy": "contextual-finding",
+        "key": "[\"urn:narys:sir:record:60c6e1cbde8e1a540490b4ba3c427ad8daa148b5114d6cdc365eaddf182ef75b\",\"urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29\",\"declared\"]"
+      },
+      "evidenceIds": [
+        "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+      ],
+      "referenceId": "urn:narys:sir:record:60c6e1cbde8e1a540490b4ba3c427ad8daa148b5114d6cdc365eaddf182ef75b",
+      "callableId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+      "bindingLevel": "declared"
+    },
+    {
+      "kind": "Callable",
+      "id": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+      "identity": {
+        "policy": "source-declaration",
+        "key": "[\"apps/narys/src/config/worker-environment.ts\",3128,3535,175]"
+      },
+      "descriptiveName": "parse",
+      "evidenceIds": [
+        "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4"
+      ],
+      "callableName": "parse",
+      "callableKind": "method"
+    },
+    {
+      "path": "apps/narys/src/config/worker-environment.ts",
+      "startByte": 3128,
+      "endByteExclusive": 3535,
+      "granularity": "column",
+      "id": "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+      "kind": "SourceSpan",
+      "identity": {
+        "policy": "source-span",
+        "key": "[\"matejpalenik/narys\",\"84f4d3eb95254e53902496a1d6b0a66125e66f71\",\"apps/narys/src/config/worker-environment.ts\",3128,3535,\"column\"]"
+      },
+      "evidenceIds": [],
+      "revisionId": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911",
+      "fileSha256": "88f8c557457124c65c7100715db4b359a5a3f9e53ac67484a03489ad4cbf9af0",
+      "startLine": 88,
+      "endLine": 96,
+      "startColumn": 3,
+      "endColumn": 3
+    },
+    {
+      "kind": "Sequence",
+      "id": "urn:narys:sir:record:47b7030885751a1bbf292005381d76e490a48e570be3c3c24c65aaf108c1b9eb",
+      "identity": {
+        "policy": "source-occurrence",
+        "key": "[\"urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf\",2629,8404,\"Sequence\"]"
+      },
+      "ownerId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+      "placement": {
+        "kind": "root"
+      },
+      "evidenceIds": [
+        "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a"
+      ]
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+      "startByte": 2629,
+      "endByteExclusive": 8404,
+      "granularity": "column",
+      "id": "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a",
+      "kind": "SourceSpan",
+      "identity": {
+        "policy": "source-span",
+        "key": "[\"matejpalenik/narys\",\"84f4d3eb95254e53902496a1d6b0a66125e66f71\",\"apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts\",2629,8404,\"column\"]"
+      },
+      "evidenceIds": [],
+      "revisionId": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911",
+      "fileSha256": "dca2c6aad8427bdce3024709de6c75c053cc7526b1042ce5acf21d4757bffe07",
+      "startLine": 50,
+      "endLine": 195,
+      "startColumn": 29,
+      "endColumn": 1
+    },
+    {
+      "kind": "Callable",
+      "id": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+      "identity": {
+        "policy": "source-declaration",
+        "key": "[\"apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts\",650,2657,263]"
+      },
+      "descriptiveName": "POST",
+      "evidenceIds": [
+        "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add"
+      ],
+      "callableName": "POST",
+      "callableKind": "function"
+    },
+    {
+      "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+      "startByte": 650,
+      "endByteExclusive": 2657,
+      "granularity": "column",
+      "id": "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+      "kind": "SourceSpan",
+      "identity": {
+        "policy": "source-span",
+        "key": "[\"matejpalenik/narys\",\"84f4d3eb95254e53902496a1d6b0a66125e66f71\",\"apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts\",650,2657,\"column\"]"
+      },
+      "evidenceIds": [],
+      "revisionId": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911",
+      "fileSha256": "deffd5ffaa3d727d867b2dbba9131ec500c1f5f2cbbc00cc4696fb748b47e5c0",
+      "startLine": 14,
+      "endLine": 68,
+      "startColumn": 1,
+      "endColumn": 1
+    },
+    {
+      "kind": "SourceRevision",
+      "id": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911",
+      "identity": {
+        "policy": "revision",
+        "key": "[\"matejpalenik/narys\",\"84f4d3eb95254e53902496a1d6b0a66125e66f71\"]"
+      },
+      "repositoryIdentifier": "matejpalenik/narys",
+      "revisionIdentifier": "84f4d3eb95254e53902496a1d6b0a66125e66f71",
+      "evidenceIds": []
+    }
+  ],
+  "associations": [
+    {
+      "kind": "CallableHasInput",
+      "sourceId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+      "targetId": "urn:narys:sir:record:ec14402986f4f5580d2750f0b6678030b0e7c12230c43bf6822f5525f8dcf237",
+      "id": "urn:narys:sir:association:f58dc13da94bde93934556188200a862ca4890d44c4456d379a71e0cb6bb2f15"
+    },
+    {
+      "kind": "CallableHasOutcome",
+      "sourceId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+      "targetId": "urn:narys:sir:record:92dcdf980de70a502d21541a607ea036b662deae49dca7b863a40ad131292ee5",
+      "id": "urn:narys:sir:association:ad2b1645df69bfc3ee9f5490484ce57c4ab87ef6f36e25ca382b8279ec82d93e"
+    },
+    {
+      "kind": "StructuralPart",
+      "sourceId": "urn:narys:sir:record:28dc8f027ddab1ac7a2f963260cc4c58b1116c4d54d333036d99f147982a6965",
+      "targetId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+      "id": "urn:narys:sir:association:6b0b283f9c3dea51b50b0f123bdb6f1cdb733ebbff93d017be8bcda314bb32b2"
+    },
+    {
+      "kind": "CallableHasInput",
+      "sourceId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+      "targetId": "urn:narys:sir:record:538de9a6e978c183eb843b4fefbea79997af5e671eca8fbacfa7171e0093b483",
+      "id": "urn:narys:sir:association:f1caaecb354f4e2fdcd6da2663eb7121a5cd13074dc4cf28ce032c6388c686e0"
+    },
+    {
+      "kind": "CallableHasOutcome",
+      "sourceId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+      "targetId": "urn:narys:sir:record:bc821cf70cb8805022660c0b7378d0acb046917eaebdda1fad3a2a3de4e15304",
+      "id": "urn:narys:sir:association:f04976fb685da7fe6d8f107da38740427634dbf32119cf73bc0b97a2c5daa7bd"
+    },
+    {
+      "kind": "Declares",
+      "sourceId": "urn:narys:sir:record:02c908c57a142055a2043227e17292a79441f03065e98630b9ac30c1a3d79a62",
+      "targetId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+      "id": "urn:narys:sir:association:096b1fd770fb34f07842c5416e7bf72ad37d171c7a337c35067b25ad9c45ad65"
+    },
+    {
+      "kind": "CallableHasInput",
+      "sourceId": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+      "targetId": "urn:narys:sir:record:58cbe472b63d64280283541335bf37be22e963174f818639a2e85b8725e63c9e",
+      "id": "urn:narys:sir:association:e74c3063e111dd1ac8011a34ce48cda20940a64fdd38cc0632def0b22c1187bd"
+    },
+    {
+      "kind": "CallableHasInput",
+      "sourceId": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+      "targetId": "urn:narys:sir:record:d8432f4997081a7b5f23e0b148b8d7117737a6864327dd3c148564bdd44e9545",
+      "id": "urn:narys:sir:association:6e5d5d4cc526cceb68595f9a7cbf3e5842730789f41e63c95784df85a9447f1e"
+    },
+    {
+      "kind": "Declares",
+      "sourceId": "urn:narys:sir:record:8169635e558f9a3e07f56ccd943b8e060a3592b75db1aed6b310cc1f50d8f805",
+      "targetId": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+      "id": "urn:narys:sir:association:44a3c9340b4816bf1dce246a46866044ecb7a9466d18f168135612bd8a4afe7b"
+    }
+  ],
+  "provenance": {
+    "runs": [
+      {
+        "id": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+        "producer": "typescript",
+        "producerVersion": "5.9.3",
+        "inputSha256": "f11c82f8a6745ca8e35e2f9f4c093ee111971b3d1d3ed315ec04b6bef8ef28f4",
+        "startedAt": "2026-12-05T16:26:49.893Z"
+      }
+    ],
+    "assertions": [
+      {
+        "subjectId": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911",
+        "predicateIri": "urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "matejpalenik/narys"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911",
+        "predicateIri": "urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "84f4d3eb95254e53902496a1d6b0a66125e66f71"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+        "predicateIri": "urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+        "predicateIri": "urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "apps/narys/src/config/worker-environment.ts"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+        "predicateIri": "urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 88
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+        "predicateIri": "urn:uuid:386b7792-45c7-441c-8887-cf9471d53909",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 96
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+        "predicateIri": "urn:uuid:e3858b55-d7d6-5114-84fe-18c99e2655fc",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 3
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+        "predicateIri": "urn:uuid:1f4be841-7111-5fe3-ae9c-41b028e30866",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 3
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+        "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+        "predicateIri": "urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "parse"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+        "predicateIri": "urn:uuid:64119edf-b11c-538a-bed9-3a627b7e3262",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "parse"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+        "predicateIri": "urn:uuid:443157fb-c9e4-5925-97ef-dc887285e092",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "method"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3",
+        "predicateIri": "urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3",
+        "predicateIri": "urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3",
+        "predicateIri": "urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 44
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3",
+        "predicateIri": "urn:uuid:386b7792-45c7-441c-8887-cf9471d53909",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 195
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3",
+        "predicateIri": "urn:uuid:e3858b55-d7d6-5114-84fe-18c99e2655fc",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 1
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3",
+        "predicateIri": "urn:uuid:1f4be841-7111-5fe3-ae9c-41b028e30866",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 1
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+        "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+        "predicateIri": "urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "runWorkspaceWorkerOnce"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+        "predicateIri": "urn:uuid:64119edf-b11c-538a-bed9-3a627b7e3262",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "runWorkspaceWorkerOnce"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+        "predicateIri": "urn:uuid:443157fb-c9e4-5925-97ef-dc887285e092",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "function"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+        "predicateIri": "urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+        "predicateIri": "urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+        "predicateIri": "urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 14
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+        "predicateIri": "urn:uuid:386b7792-45c7-441c-8887-cf9471d53909",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 68
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+        "predicateIri": "urn:uuid:e3858b55-d7d6-5114-84fe-18c99e2655fc",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 1
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+        "predicateIri": "urn:uuid:1f4be841-7111-5fe3-ae9c-41b028e30866",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 1
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+        "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+        "predicateIri": "urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "POST"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+        "predicateIri": "urn:uuid:64119edf-b11c-538a-bed9-3a627b7e3262",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "POST"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+        "predicateIri": "urn:uuid:443157fb-c9e4-5925-97ef-dc887285e092",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "function"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+        "predicateIri": "urn:uuid:42420c21-c4b6-5ba9-b2df-903e23808571",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:0d8598274653fae92332f9f75dd14a4e9ee1a70f5124b00e1fa8b5efc4425d9a"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a",
+        "predicateIri": "urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a",
+        "predicateIri": "urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a",
+        "predicateIri": "urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 50
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a",
+        "predicateIri": "urn:uuid:386b7792-45c7-441c-8887-cf9471d53909",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 195
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a",
+        "predicateIri": "urn:uuid:e3858b55-d7d6-5114-84fe-18c99e2655fc",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 29
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a",
+        "predicateIri": "urn:uuid:1f4be841-7111-5fe3-ae9c-41b028e30866",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 1
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:47b7030885751a1bbf292005381d76e490a48e570be3c3c24c65aaf108c1b9eb",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:c21cd23b-6da0-571a-8055-befe9e67aaf9"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:47b7030885751a1bbf292005381d76e490a48e570be3c3c24c65aaf108c1b9eb",
+        "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:47b7030885751a1bbf292005381d76e490a48e570be3c3c24c65aaf108c1b9eb",
+        "predicateIri": "urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+        "predicateIri": "urn:uuid:42420c21-c4b6-5ba9-b2df-903e23808571",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:47b7030885751a1bbf292005381d76e490a48e570be3c3c24c65aaf108c1b9eb"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:47b7030885751a1bbf292005381d76e490a48e570be3c3c24c65aaf108c1b9eb",
+        "predicateIri": "urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:582c670031d73346dca7023f6c26d156acea0cbd03362b8894dc46aebcd2a973"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7",
+        "predicateIri": "urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7",
+        "predicateIri": "urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7",
+        "predicateIri": "urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 51
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7",
+        "predicateIri": "urn:uuid:386b7792-45c7-441c-8887-cf9471d53909",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 51
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7",
+        "predicateIri": "urn:uuid:e3858b55-d7d6-5114-84fe-18c99e2655fc",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 44
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7",
+        "predicateIri": "urn:uuid:1f4be841-7111-5fe3-ae9c-41b028e30866",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 72
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:60c6e1cbde8e1a540490b4ba3c427ad8daa148b5114d6cdc365eaddf182ef75b",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:60c6e1cbde8e1a540490b4ba3c427ad8daa148b5114d6cdc365eaddf182ef75b",
+        "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:60c6e1cbde8e1a540490b4ba3c427ad8daa148b5114d6cdc365eaddf182ef75b",
+        "predicateIri": "urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "WorkerEnvironmentParser.parse"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9",
+        "predicateIri": "urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:9f2c0d750cd1442484018c85ad2bb4b6c854ea9eb9afd330f006015dc9daa911"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9",
+        "predicateIri": "urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9",
+        "predicateIri": "urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 51
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9",
+        "predicateIri": "urn:uuid:386b7792-45c7-441c-8887-cf9471d53909",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 51
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9",
+        "predicateIri": "urn:uuid:e3858b55-d7d6-5114-84fe-18c99e2655fc",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 44
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9",
+        "predicateIri": "urn:uuid:1f4be841-7111-5fe3-ae9c-41b028e30866",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 85
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": []
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:a84ce9738314e012e74b7ecfef12ad51dc0f0d7ded1a437fe5fd0738bb5d522c",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:a84ce9738314e012e74b7ecfef12ad51dc0f0d7ded1a437fe5fd0738bb5d522c",
+        "predicateIri": "urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:60c6e1cbde8e1a540490b4ba3c427ad8daa148b5114d6cdc365eaddf182ef75b"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:a84ce9738314e012e74b7ecfef12ad51dc0f0d7ded1a437fe5fd0738bb5d522c",
+        "predicateIri": "urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:a84ce9738314e012e74b7ecfef12ad51dc0f0d7ded1a437fe5fd0738bb5d522c",
+        "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:a84ce9738314e012e74b7ecfef12ad51dc0f0d7ded1a437fe5fd0738bb5d522c",
+        "predicateIri": "urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#string",
+          "value": "declared"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:8c607029f96f953197942eafe3cf09f2a409aff33a911398eab4bfe7f49522c6",
+        "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+        "object": {
+          "kind": "iri",
+          "value": "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:8c607029f96f953197942eafe3cf09f2a409aff33a911398eab4bfe7f49522c6",
+        "predicateIri": "urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:8c607029f96f953197942eafe3cf09f2a409aff33a911398eab4bfe7f49522c6",
+        "predicateIri": "urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:60c6e1cbde8e1a540490b4ba3c427ad8daa148b5114d6cdc365eaddf182ef75b"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:8c607029f96f953197942eafe3cf09f2a409aff33a911398eab4bfe7f49522c6",
+        "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:8c607029f96f953197942eafe3cf09f2a409aff33a911398eab4bfe7f49522c6",
+        "predicateIri": "urn:uuid:f66d683e-984f-5a16-96e1-17b8fd194ef2",
+        "object": {
+          "kind": "literal",
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "value": 2
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:8c607029f96f953197942eafe3cf09f2a409aff33a911398eab4bfe7f49522c6",
+        "predicateIri": "urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:8c607029f96f953197942eafe3cf09f2a409aff33a911398eab4bfe7f49522c6",
+        "predicateIri": "urn:uuid:7d734eec-fe27-5126-8589-545d44c4a72a",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:a84ce9738314e012e74b7ecfef12ad51dc0f0d7ded1a437fe5fd0738bb5d522c"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:8c607029f96f953197942eafe3cf09f2a409aff33a911398eab4bfe7f49522c6",
+        "predicateIri": "urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:f58bdb695b66702e09bf1e071ad65d5058f1de1e75425f495d1f26ac3f1b2190"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:8c607029f96f953197942eafe3cf09f2a409aff33a911398eab4bfe7f49522c6",
+        "predicateIri": "urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:c62e5b85a561953bd0400e02398794b446b8d5356f0ef031641237bf0de3e8a5"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:47b7030885751a1bbf292005381d76e490a48e570be3c3c24c65aaf108c1b9eb",
+        "predicateIri": "urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:b74323587f0aef11f6f77717b167dd7bed21a5dabcc0f1d888cc14a96e5b1de9"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:47b7030885751a1bbf292005381d76e490a48e570be3c3c24c65aaf108c1b9eb",
+        "predicateIri": "urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:d15bd1fd4c1fb087477317a1c2c93d379a2e9facf4cb9e41a8fa4de40ab4b441"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:47b7030885751a1bbf292005381d76e490a48e570be3c3c24c65aaf108c1b9eb",
+        "predicateIri": "urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:6426f3d31b6eb18bb60603175ff479f91fa9718e4c49aa2716c38f4f585d94e3"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:47b7030885751a1bbf292005381d76e490a48e570be3c3c24c65aaf108c1b9eb",
+        "predicateIri": "urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:845164bc5d992f658a386a9f1bb6fd435bc567ffa87d605c81e2df3918a8e511"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a"
+            ]
+          }
+        ]
+      },
+      {
+        "subjectId": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+        "predicateIri": "urn:uuid:42420c21-c4b6-5ba9-b2df-903e23808571",
+        "object": {
+          "kind": "iri",
+          "value": "urn:narys:sir:record:e376dca6f7836d1c163953f40f6b201c8c8a31f1c082bcbeed42451a3cceccde"
+        },
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add"
+            ]
+          }
+        ]
+      }
+    ],
+    "associationWitnesses": [
+      {
+        "associationId": "urn:narys:sir:association:f58dc13da94bde93934556188200a862ca4890d44c4456d379a71e0cb6bb2f15",
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+              "urn:narys:sir:record:601a2be1d3317fdd3eaa2716c40533e1c757f4a61f8ceffc1755b225096c4659"
+            ]
+          }
+        ]
+      },
+      {
+        "associationId": "urn:narys:sir:association:ad2b1645df69bfc3ee9f5490484ce57c4ab87ef6f36e25ca382b8279ec82d93e",
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+              "urn:narys:sir:record:2b723918977d7fb93c02bf7c0514c338dfdbaf544d152432a8aa8877a916600d"
+            ]
+          }
+        ]
+      },
+      {
+        "associationId": "urn:narys:sir:association:6b0b283f9c3dea51b50b0f123bdb6f1cdb733ebbff93d017be8bcda314bb32b2",
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:fe63ab72759e5ce08f0175a632a81628515fd162d7df0f2ce7417497dc22656d",
+              "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4"
+            ]
+          }
+        ]
+      },
+      {
+        "associationId": "urn:narys:sir:association:f1caaecb354f4e2fdcd6da2663eb7121a5cd13074dc4cf28ce032c6388c686e0",
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3",
+              "urn:narys:sir:record:7b68d8ea0e667ed6eb7d4dccfb9e6b05c723b8e5eafa9bc1c5afcf68509814af"
+            ]
+          }
+        ]
+      },
+      {
+        "associationId": "urn:narys:sir:association:f04976fb685da7fe6d8f107da38740427634dbf32119cf73bc0b97a2c5daa7bd",
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3",
+              "urn:narys:sir:record:32ca01aaa2e02c285a4884e922a902ea9984d4f06e018feb99151cad885491d3"
+            ]
+          }
+        ]
+      },
+      {
+        "associationId": "urn:narys:sir:association:096b1fd770fb34f07842c5416e7bf72ad37d171c7a337c35067b25ad9c45ad65",
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:0da188befaf8643baa18bb2d9d125a0be9513ea9cf62185175633cdf9d9b78b1",
+              "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3"
+            ]
+          }
+        ]
+      },
+      {
+        "associationId": "urn:narys:sir:association:e74c3063e111dd1ac8011a34ce48cda20940a64fdd38cc0632def0b22c1187bd",
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+              "urn:narys:sir:record:eb70ebaa238d7a1646a581f698cd776df7dd2cdf66507f59fdbf5f7bd4f5c364"
+            ]
+          }
+        ]
+      },
+      {
+        "associationId": "urn:narys:sir:association:6e5d5d4cc526cceb68595f9a7cbf3e5842730789f41e63c95784df85a9447f1e",
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+              "urn:narys:sir:record:ee8f63bc0cd63697ddbdc4925af1af1dcc784c65716dc1190434853eb5bb50cf"
+            ]
+          }
+        ]
+      },
+      {
+        "associationId": "urn:narys:sir:association:44a3c9340b4816bf1dce246a46866044ecb7a9466d18f168135612bd8a4afe7b",
+        "supports": [
+          {
+            "runId": "ts-8RyC-KZ0XKjjXi-fTAk-4RGXGz0dPtMV7AS2vvjvKPQ",
+            "basis": "deterministic",
+            "evidenceIds": [
+              "urn:narys:sir:record:88cd165ad996f6d43c8f85b4761a14a3a00de8efac18b6dc7e80f0794f338439",
+              "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "coverage": [
+    {
+      "subjectId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+      "analysis": "behavior",
+      "status": "partial",
+      "gapIds": [
+        "urn:narys:sir:record:62f818844b21cb2cccdffd590b7928de2850b7376fb29661c5e155398736c5d8"
+      ]
+    },
+    {
+      "subjectId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+      "analysis": "behavior",
+      "status": "partial",
+      "gapIds": [
+        "urn:narys:sir:record:ecb88489c403cd4f2d606bbe10b9d7cf24f99d29186563e081ebe33668204c3e"
+      ]
+    },
+    {
+      "subjectId": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+      "analysis": "behavior",
+      "status": "partial",
+      "gapIds": [
+        "urn:narys:sir:record:59381747d36c6391cdc3920b1a69970c8759386e3276c14eab57b9c42bd5a40a"
+      ]
+    }
+  ],
+  "externalReferenceIndex": [
+    {
+      "id": "urn:narys:sir:record:02c908c57a142055a2043227e17292a79441f03065e98630b9ac30c1a3d79a62",
+      "kind": "SourceModule",
+      "label": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+      "evidence": "urn:narys:sir:record:0da188befaf8643baa18bb2d9d125a0be9513ea9cf62185175633cdf9d9b78b1"
+    },
+    {
+      "id": "urn:narys:sir:record:0d8598274653fae92332f9f75dd14a4e9ee1a70f5124b00e1fa8b5efc4425d9a",
+      "kind": "Sequence",
+      "evidence": "urn:narys:sir:record:8ba724b22a83df328d7bfb4938ce333580d30b4a5d1c009b914668619cfe8326"
+    },
+    {
+      "id": "urn:narys:sir:record:0da188befaf8643baa18bb2d9d125a0be9513ea9cf62185175633cdf9d9b78b1",
+      "kind": "SourceSpan"
+    },
+    {
+      "id": "urn:narys:sir:record:28dc8f027ddab1ac7a2f963260cc4c58b1116c4d54d333036d99f147982a6965",
+      "kind": "ClassDeclaration",
+      "label": "WorkerEnvironmentParser",
+      "evidence": "urn:narys:sir:record:fe63ab72759e5ce08f0175a632a81628515fd162d7df0f2ce7417497dc22656d"
+    },
+    {
+      "id": "urn:narys:sir:record:2b723918977d7fb93c02bf7c0514c338dfdbaf544d152432a8aa8877a916600d",
+      "kind": "SourceSpan"
+    },
+    {
+      "id": "urn:narys:sir:record:32ca01aaa2e02c285a4884e922a902ea9984d4f06e018feb99151cad885491d3",
+      "kind": "SourceSpan"
+    },
+    {
+      "id": "urn:narys:sir:record:538de9a6e978c183eb843b4fefbea79997af5e671eca8fbacfa7171e0093b483",
+      "kind": "OperationInput",
+      "label": "input",
+      "evidence": "urn:narys:sir:record:7b68d8ea0e667ed6eb7d4dccfb9e6b05c723b8e5eafa9bc1c5afcf68509814af"
+    },
+    {
+      "id": "urn:narys:sir:record:582c670031d73346dca7023f6c26d156acea0cbd03362b8894dc46aebcd2a973",
+      "kind": "Assignment",
+      "evidence": "urn:narys:sir:record:8b906f9384f48f9280101f72128b885d1e3d25d0eb2120354c6a5d6100c35074"
+    },
+    {
+      "id": "urn:narys:sir:record:58cbe472b63d64280283541335bf37be22e963174f818639a2e85b8725e63c9e",
+      "kind": "OperationInput",
+      "label": "request",
+      "evidence": "urn:narys:sir:record:eb70ebaa238d7a1646a581f698cd776df7dd2cdf66507f59fdbf5f7bd4f5c364"
+    },
+    {
+      "id": "urn:narys:sir:record:601a2be1d3317fdd3eaa2716c40533e1c757f4a61f8ceffc1755b225096c4659",
+      "kind": "SourceSpan"
+    },
+    {
+      "id": "urn:narys:sir:record:6426f3d31b6eb18bb60603175ff479f91fa9718e4c49aa2716c38f4f585d94e3",
+      "kind": "Assignment",
+      "evidence": "urn:narys:sir:record:83f5e992cc17cf160de8c5389a5e6f94170e0568bcc8677e15c9184c1fa29ab7"
+    },
+    {
+      "id": "urn:narys:sir:record:7b68d8ea0e667ed6eb7d4dccfb9e6b05c723b8e5eafa9bc1c5afcf68509814af",
+      "kind": "SourceSpan"
+    },
+    {
+      "id": "urn:narys:sir:record:8169635e558f9a3e07f56ccd943b8e060a3592b75db1aed6b310cc1f50d8f805",
+      "kind": "SourceModule",
+      "label": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+      "evidence": "urn:narys:sir:record:88cd165ad996f6d43c8f85b4761a14a3a00de8efac18b6dc7e80f0794f338439"
+    },
+    {
+      "id": "urn:narys:sir:record:845164bc5d992f658a386a9f1bb6fd435bc567ffa87d605c81e2df3918a8e511",
+      "kind": "ExceptionBoundary",
+      "evidence": "urn:narys:sir:record:97dc964bbb3b3f96aaa217a8b564bee33582b24f295f846d191c5ec562b18d80"
+    },
+    {
+      "id": "urn:narys:sir:record:88cd165ad996f6d43c8f85b4761a14a3a00de8efac18b6dc7e80f0794f338439",
+      "kind": "SourceSpan"
+    },
+    {
+      "id": "urn:narys:sir:record:92dcdf980de70a502d21541a607ea036b662deae49dca7b863a40ad131292ee5",
+      "kind": "DeclaredOutcome",
+      "label": "WorkerEnvironment",
+      "evidence": "urn:narys:sir:record:2b723918977d7fb93c02bf7c0514c338dfdbaf544d152432a8aa8877a916600d"
+    },
+    {
+      "id": "urn:narys:sir:record:b74323587f0aef11f6f77717b167dd7bed21a5dabcc0f1d888cc14a96e5b1de9",
+      "kind": "Decision",
+      "evidence": "urn:narys:sir:record:1f722856c1f7a3e3bb5bf241852482ca331ed6178978ec24faf7062247ab2f37"
+    },
+    {
+      "id": "urn:narys:sir:record:bc821cf70cb8805022660c0b7378d0acb046917eaebdda1fad3a2a3de4e15304",
+      "kind": "DeclaredOutcome",
+      "label": "Promise<WorkerRunResult>",
+      "evidence": "urn:narys:sir:record:32ca01aaa2e02c285a4884e922a902ea9984d4f06e018feb99151cad885491d3"
+    },
+    {
+      "id": "urn:narys:sir:record:c62e5b85a561953bd0400e02398794b446b8d5356f0ef031641237bf0de3e8a5",
+      "kind": "Evaluation",
+      "evidence": "urn:narys:sir:record:080b5b177de9efa3d1b6edb6612aa0a2c5665955edda743035e143bb6a4db5fc"
+    },
+    {
+      "id": "urn:narys:sir:record:d15bd1fd4c1fb087477317a1c2c93d379a2e9facf4cb9e41a8fa4de40ab4b441",
+      "kind": "Assignment",
+      "evidence": "urn:narys:sir:record:acc1325631dedfbcbdba0c6edd907ddd75f0338863539cba9ec36258797a2b11"
+    },
+    {
+      "id": "urn:narys:sir:record:d8432f4997081a7b5f23e0b148b8d7117737a6864327dd3c148564bdd44e9545",
+      "kind": "OperationInput",
+      "label": "context",
+      "evidence": "urn:narys:sir:record:ee8f63bc0cd63697ddbdc4925af1af1dcc784c65716dc1190434853eb5bb50cf"
+    },
+    {
+      "id": "urn:narys:sir:record:e376dca6f7836d1c163953f40f6b201c8c8a31f1c082bcbeed42451a3cceccde",
+      "kind": "Sequence",
+      "evidence": "urn:narys:sir:record:1f537d71cbbfc32afb06ff4c6c5a162e10ef22d5f80729f69329a808b404d16e"
+    },
+    {
+      "id": "urn:narys:sir:record:eb70ebaa238d7a1646a581f698cd776df7dd2cdf66507f59fdbf5f7bd4f5c364",
+      "kind": "SourceSpan"
+    },
+    {
+      "id": "urn:narys:sir:record:ec14402986f4f5580d2750f0b6678030b0e7c12230c43bf6822f5525f8dcf237",
+      "kind": "OperationInput",
+      "label": "input",
+      "evidence": "urn:narys:sir:record:601a2be1d3317fdd3eaa2716c40533e1c757f4a61f8ceffc1755b225096c4659"
+    },
+    {
+      "id": "urn:narys:sir:record:ee8f63bc0cd63697ddbdc4925af1af1dcc784c65716dc1190434853eb5bb50cf",
+      "kind": "SourceSpan"
+    },
+    {
+      "id": "urn:narys:sir:record:f58bdb695b66702e09bf1e071ad65d5058f1de1e75425f495d1f26ac3f1b2190",
+      "kind": "Evaluation",
+      "evidence": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7"
+    },
+    {
+      "id": "urn:narys:sir:record:fe63ab72759e5ce08f0175a632a81628515fd162d7df0f2ce7417497dc22656d",
+      "kind": "SourceSpan"
+    }
+  ],
+  "snippets": [
+    {
+      "evidenceId": "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9",
+      "excerptSha256": "5278cde6d418648339d884e45c7989542b889eaaf4c984a13c8ca7323a869877",
+      "excerpt": "WorkerEnvironmentParser.parse(process.env)"
+    },
+    {
+      "evidenceId": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7",
+      "excerptSha256": "9e444167d1321e9a5505a35ce5eab8e849063bdde3371bde2c717ce120306279",
+      "excerpt": "WorkerEnvironmentParser.parse"
+    },
+    {
+      "evidenceId": "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+      "excerptSha256": "858a6deb19ddb15aa402dcc312d6056597b81b3349a5953b1c94fce4814b4caf",
+      "excerpt": "static parse(input: unknown): WorkerEnvironment {\n    const normalized = optionalBlankValues(input);\n    const parsed = workerEnvironmentSchema.safeParse(normalized);\n    if (!parsed.success) {\n      const names = new Set(parsed.error.issues.map((issue) => issue.path.join('.')));\n      throw new Error(`Missing or invalid Narys worker settings: ${[...names].join(', ')}`);\n    }\n    return parsed.data;\n  }"
+    },
+    {
+      "evidenceId": "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+      "excerptSha256": "8b6d097bb6747b93852255f1103ca9d039ee12998cd4521f2f008f52af5b2823",
+      "excerpt": "export async function POST(\n  request: Request,\n  context: { readonly params: Promise<{ readonly workspaceId: string }> },\n) {\n  const services = await createWorkspaceRequestServices(request.headers);\n  if (!hasTrustedOrigin(request, services.environment.BETTER_AUTH_URL)) {\n    return privateJson({ kind: 'denied' }, 403);\n  }\n  const { workspaceId } = await context.params;\n  if (\n    workspaceId !== services.workspaceId ||\n    !hasJsonContentType(request.headers.get('content-type'))\n  )\n    return privateJson({ kind: 'denied' }, 404);\n\n  const length = Number(request.headers.get('content-length') ?? 0);\n  if (Number.isFinite(length) && length > maximumBodyBytes)\n    return privateJson({ kind: 'invalid-path' }, 413);\n  const bytes = await readBoundedBody(request);\n  if (bytes === undefined) return privateJson({ kind: 'invalid-path' }, 413);\n  let raw: unknown;\n  try {\n    raw = JSON.parse(new TextDecoder().decode(bytes));\n  } catch {\n    return privateJson({ kind: 'invalid-path' }, 400);\n  }\n  const sessionId = services.session?.sessionId ?? null;\n  if (services.usesRepositoryPicker) {\n    const selection = RepositorySetupSelectionSchema.safeParse(raw);\n    if (!selection.success) return privateJson({ kind: 'invalid-branch' }, 400);\n    const result = await services.commands.configure({\n      sessionId,\n      workspaceId,\n      ...selection.data,\n      selected: true,\n      signal: request.signal,\n    });\n    return privateJson(result);\n  }\n\n  if (services.repositoryId === undefined) return privateJson({ kind: 'denied' }, 404);\n  const branch = services.branch;\n  const body = (branch === undefined ? setupBodySchema : branchSetupSchema).safeParse(raw);\n  if (!body.success)\n    return privateJson({ kind: branch === undefined ? 'invalid-path' : 'invalid-branch' }, 400);\n\n  const result = await services.commands.configure({\n    sessionId,\n    workspaceId,\n    repositoryId: services.repositoryId,\n    ...body.data,\n    signal: request.signal,\n  });\n  return privateJson(result);\n}"
+    }
+  ]
+}

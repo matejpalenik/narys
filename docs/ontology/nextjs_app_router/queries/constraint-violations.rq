@@ -1,5 +1,6 @@
 PREFIX sh: <http://www.w3.org/ns/shacl#>
 PREFIX p: <urn:narys:next-app-router:constraint-probe:>
+PREFIX ss: <urn:narys:software:shape:>
 PREFIX shape: <urn:narys:next-app-router:shape:>
 
 ASK {
@@ -11,18 +12,18 @@ ASK {
             (p:missing-value-path shape:EntryModuleUse)
             (p:wrong-context shape:ContextEntry)
             (p:fabricated-entry shape:ComponentTarget)
-            (p:resolved-without-module shape:ResolvedOutcome)
+            (p:resolved-without-module ss:ResolvedModuleOutcome)
             (p:wrong-app-registration shape:RegistrationOwnership)
             (p:wrong-exported-method shape:MethodExport)
             (p:mixed-method-evidence shape:MethodExportSource)
-            (p:bad-re-export-first shape:ReExportName)
+            (p:bad-re-export-first ss:ReExportName)
             (p:unresolved-runtime-later shape:RuntimeValuePath)
             (p:type-only-client-link shape:ComponentTarget)
             (p:wrong-app-use shape:ComponentApplicationScope)
             (p:wrong-route-source shape:RegistrationFileSource)
             (p:ordinary-file-registration shape:RegistrationFileSource)
-            (p:duplicate-contract shape:ModuleKey)
-            (p:contract shape:ModuleKey)
+            (p:duplicate-contract ss:ModuleKey)
+            (p:contract ss:ModuleKey)
         }
         FILTER NOT EXISTS { ?r a sh:ValidationResult ; sh:focusNode ?focus ; sh:sourceShape ?shape }
     }

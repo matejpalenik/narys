@@ -1,9 +1,11 @@
 import { Button } from '../../../ui/primitives/button';
-import { RevisionSide, type MergeListEntry } from '../view-contract';
+
+const RevisionSide = { before: 'before', after: 'after' } as const;
+export type RevisionSide = keyof typeof RevisionSide;
 
 /** Supplies the two pinned commits and the currently displayed side. */
 export interface RevisionSwitchProps {
-  readonly revisions: MergeListEntry['revisions'];
+  readonly revisions: Readonly<Record<RevisionSide, string>>;
   readonly side: RevisionSide;
   readonly onSide: (side: RevisionSide) => void;
 }

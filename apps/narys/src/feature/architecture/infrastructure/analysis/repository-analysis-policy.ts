@@ -3,8 +3,8 @@ import { z } from 'zod';
 import type {
   AnalysisRunReference,
   ArtifactDigest,
-  PinnedSourceCodeRepositorySource,
-} from '../../application/repository-analysis';
+} from '../../application/repository-analysis-contract';
+import type { PinnedSourceCodeRepositorySource } from '../../application/pinned-repository-source';
 import {
   RepositoryPolicyCoverageReason,
   type TrackedRepositoryEntry,

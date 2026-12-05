@@ -1,0 +1,376 @@
+{
+  "schemaVersion": 1,
+  "runId": "47f1415b-969e-4b30-9282-0163e6572b34",
+  "taskId": "investigation-c5b352063174dbe70c520033-extract",
+  "attemptId": "726b39bf-a1e5-4ae5-904c-b66883c87f6b",
+  "source": {
+    "repositoryId": "matejpalenik/narys",
+    "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+    "snapshotDigest": "8eccb12299e3e493c00a5321b1236d8c324765a2ad1cc5173166d588d92a0a4c"
+  },
+  "registryDigest": "fe5871d229bdbdb72f377068c5bb29f35b0aa361ee3ff7754528a7b37e922620",
+  "requestDigest": "c9046905eae1c181d80862a36296c6c4a4157897846594d037d3e2bd7fbd2339",
+  "selectionDigest": "c40bf1568d3b6623b24b393e2a210d09af32173dfcde59e57602c225e5e13955",
+  "scopeId": "investigation-c5b352063174dbe70c520033",
+  "status": "partial",
+  "nodes": [
+    {
+      "id": "receiver-setup",
+      "moduleId": "frontend_backend_bridge",
+      "ruleId": "urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6",
+      "typeIris": [
+        "urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6"
+      ],
+      "identity": {
+        "scheme": "source-occurrence-v1",
+        "key": {
+          "repositoryId": "matejpalenik/narys",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+          "startByte": 5197,
+          "endByte": 5211,
+          "classIri": "urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6"
+        }
+      },
+      "label": "Receiver assessment for setup request",
+      "attributes": {},
+      "evidenceLinks": [
+        {
+          "evidenceId": "ev-0001",
+          "role": "request"
+        },
+        {
+          "evidenceId": "ev-0002",
+          "role": "application-context"
+        },
+        {
+          "evidenceId": "ev-0004",
+          "role": "application-context"
+        },
+        {
+          "evidenceId": "ev-0005",
+          "role": "application-context"
+        },
+        {
+          "evidenceId": "ev-0006",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0007",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0008",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0009",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0010",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0011",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0012",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0013",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0014",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0015",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0016",
+          "role": "browser-invocation"
+        },
+        {
+          "evidenceId": "ev-0017",
+          "role": "browser-invocation"
+        },
+        {
+          "evidenceId": "ev-0018",
+          "role": "browser-invocation"
+        },
+        {
+          "evidenceId": "ev-0019",
+          "role": "operation"
+        }
+      ]
+    },
+    {
+      "id": "httpop-setup-post",
+      "moduleId": "backend",
+      "ruleId": "urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74",
+      "typeIris": [
+        "urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74"
+      ],
+      "identity": {
+        "scheme": "source-occurrence-v1",
+        "key": {
+          "repositoryId": "matejpalenik/narys",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+          "startByte": 650,
+          "endByte": 775,
+          "classIri": "urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74",
+          "applicationRoot": "apps/narys",
+          "method": "POST",
+          "route": "/api/workspaces/[workspaceId]/setup"
+        }
+      },
+      "label": "POST /api/workspaces/[workspaceId]/setup",
+      "attributes": {},
+      "evidenceLinks": [
+        {
+          "evidenceId": "ev-0019",
+          "role": "operation"
+        }
+      ]
+    }
+  ],
+  "claims": [
+    {
+      "id": "c-receiver-operation",
+      "moduleId": "frontend_backend_bridge",
+      "ruleId": "urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5",
+      "predicateIri": "urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5",
+      "sourceId": "receiver-setup",
+      "targetId": "httpop-setup-post",
+      "occurrenceKey": {
+        "sourceOccurrence": {
+          "path": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+          "startByte": 5053,
+          "endByte": 5269
+        },
+        "candidate": "browser-api"
+      },
+      "basis": "possible-behavior",
+      "qualifiers": {},
+      "evidenceLinks": [
+        {
+          "evidenceId": "ev-0001",
+          "role": "request"
+        },
+        {
+          "evidenceId": "ev-0002",
+          "role": "application-context"
+        },
+        {
+          "evidenceId": "ev-0003",
+          "role": "client-boundary"
+        },
+        {
+          "evidenceId": "ev-0004",
+          "role": "application-context"
+        },
+        {
+          "evidenceId": "ev-0005",
+          "role": "application-context"
+        },
+        {
+          "evidenceId": "ev-0006",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0007",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0008",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0009",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0010",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0011",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0012",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0013",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0014",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0015",
+          "role": "event-binding"
+        },
+        {
+          "evidenceId": "ev-0016",
+          "role": "browser-invocation"
+        },
+        {
+          "evidenceId": "ev-0017",
+          "role": "browser-invocation"
+        },
+        {
+          "evidenceId": "ev-0018",
+          "role": "browser-invocation"
+        },
+        {
+          "evidenceId": "ev-0019",
+          "role": "operation"
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-0001",
+      "path": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+      "fileSha256": "c3f18c8a24ce673312793bfb6f9f2fd5f3169c11d75491e0aae723febfeb1b69",
+      "startByte": 5053,
+      "endByte": 5269
+    },
+    {
+      "id": "ev-0002",
+      "path": "apps/narys/src/app/page.tsx",
+      "fileSha256": "8542a18682a529d325ef623ca91a6013e7202ba28975f62d70f811933b1388e7",
+      "startByte": 3065,
+      "endByte": 3094
+    },
+    {
+      "id": "ev-0003",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+      "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+      "startByte": 0,
+      "endByte": 13
+    },
+    {
+      "id": "ev-0004",
+      "path": "apps/narys/src/app/page.tsx",
+      "fileSha256": "8542a18682a529d325ef623ca91a6013e7202ba28975f62d70f811933b1388e7",
+      "startByte": 3103,
+      "endByte": 3128
+    },
+    {
+      "id": "ev-0005",
+      "path": "apps/narys/src/config/environment.ts",
+      "fileSha256": "c0cfd1c69a0aedcb54e7b111408eefa76c7ecb4b6b1a08bd78c9a8d1d27f7591",
+      "startByte": 778,
+      "endByte": 813
+    },
+    {
+      "id": "ev-0006",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+      "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+      "startByte": 5165,
+      "endByte": 5174
+    },
+    {
+      "id": "ev-0007",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+      "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+      "startByte": 4864,
+      "endByte": 4882
+    },
+    {
+      "id": "ev-0008",
+      "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+      "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+      "startByte": 8607,
+      "endByte": 8617
+    },
+    {
+      "id": "ev-0009",
+      "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+      "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+      "startByte": 8574,
+      "endByte": 8588
+    },
+    {
+      "id": "ev-0010",
+      "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+      "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+      "startByte": 10921,
+      "endByte": 10936
+    },
+    {
+      "id": "ev-0011",
+      "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+      "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+      "startByte": 10894,
+      "endByte": 10914
+    },
+    {
+      "id": "ev-0012",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding.tsx",
+      "fileSha256": "cde98a15de10d7b817ceac1e87f1e89035991874670b4b4bfc14d62070bc41fa",
+      "startByte": 11760,
+      "endByte": 11771
+    },
+    {
+      "id": "ev-0013",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding.tsx",
+      "fileSha256": "cde98a15de10d7b817ceac1e87f1e89035991874670b4b4bfc14d62070bc41fa",
+      "startByte": 11481,
+      "endByte": 11487
+    },
+    {
+      "id": "ev-0014",
+      "path": "apps/narys/src/ui/primitives/button.tsx",
+      "fileSha256": "258ba3c47301782cb25cad056d5e543f63812cf0742a565774b3cb8c3d17b087",
+      "startByte": 2334,
+      "endByte": 2344
+    },
+    {
+      "id": "ev-0015",
+      "path": "apps/narys/src/ui/primitives/button.tsx",
+      "fileSha256": "258ba3c47301782cb25cad056d5e543f63812cf0742a565774b3cb8c3d17b087",
+      "startByte": 2179,
+      "endByte": 2183
+    },
+    {
+      "id": "ev-0016",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+      "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+      "startByte": 5197,
+      "endByte": 5211
+    },
+    {
+      "id": "ev-0017",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+      "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+      "startByte": 1696,
+      "endByte": 1752
+    },
+    {
+      "id": "ev-0018",
+      "path": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+      "fileSha256": "c3f18c8a24ce673312793bfb6f9f2fd5f3169c11d75491e0aae723febfeb1b69",
+      "startByte": 3415,
+      "endByte": 3471
+    },
+    {
+      "id": "ev-0019",
+      "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+      "fileSha256": "deffd5ffaa3d727d867b2dbba9131ec500c1f5f2cbbc00cc4696fb748b47e5c0",
+      "startByte": 650,
+      "endByte": 775
+    }
+  ]
+}

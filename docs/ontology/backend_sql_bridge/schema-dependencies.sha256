@@ -1,2 +1,3 @@
-e7422e58d96ae6d241e424c6de678446446df509cc5a1731865b15ff3cc7cb56  ../backend/ontology.ttl
-c363a3028687ec0dab8967693b6e543c2db769d3caa1d265791d2aebdab43acc  ../sql_database/ontology.ttl
+e85a7a8e575f4fd0f2a29b00b3bb73210e7828fba33c9db18bebf8e41263fdcc  ../software/ontology.ttl
+8da0b84c08e88e8073db4e6ac60f9ef386da971f2e717d64b7c152d5cfcf27c7  ../backend/ontology.ttl
+ccae782858a929cd32e7bf7e0044398a952a2bfee6e28bcf6e7f6e26f6f407d1  ../sql_database/ontology.ttl

@@ -11,7 +11,14 @@ import {
 } from 'lucide-react';
 import { Button } from '../../../ui/primitives/button';
 import { Input } from '../../../ui/primitives/input';
-import type { RepositoryAnalysisView, RepositoryFilesPage } from '../view-contract';
+import type { RepositoryFilesPage } from '../repository-files-contract';
+
+/** Identifies the pinned repository revision whose inventory is available to this view. */
+export interface PinnedFileRevision {
+  readonly commit: string;
+  readonly sourceUrl: string;
+  readonly filesReady: boolean;
+}
 
 /** Reads the next authorized page of one pinned directory. */
 export type ReadRepositoryFiles = (input: {
@@ -23,7 +30,7 @@ export type ReadRepositoryFiles = (input: {
 }) => Promise<RepositoryFilesPage>;
 
 interface FileTreeProps {
-  readonly analysis: RepositoryAnalysisView;
+  readonly analysis: PinnedFileRevision;
   readonly readFiles: ReadRepositoryFiles;
   readonly parent?: string;
   readonly search?: string | undefined;
@@ -36,7 +43,7 @@ export function CodeMap({
   components,
   fileNavigation,
 }: {
-  readonly analysis?: RepositoryAnalysisView | undefined;
+  readonly analysis?: PinnedFileRevision | undefined;
   readonly readFiles: ReadRepositoryFiles;
   readonly components?: ReactNode;
   readonly fileNavigation?: FileNavigation | undefined;

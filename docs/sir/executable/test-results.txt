@@ -1,0 +1,160 @@
+
+> @narys/sir-reference-contract@0.1.0-draft.3 test
+> node --test tests/contract.test.ts
+
+TAP version 13
+# (node:8754) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: all reviewed ontology terms are represented; generated contracts are reproducible
+ok 1 - all reviewed ontology terms are represented; generated contracts are reproducible
+  ---
+  duration_ms: 95.547232
+  type: 'test'
+  ...
+# Subtest: bank-account fixture passes executable SIR checks; RDF and SIR round-trip exactly under the registered closure
+ok 2 - bank-account fixture passes executable SIR checks; RDF and SIR round-trip exactly under the registered closure
+  ---
+  duration_ms: 6003.288716
+  type: 'test'
+  ...
+# Subtest: authored Fastify fixture preserves backend specialization and qualified records without duplicate core identities
+ok 3 - authored Fastify fixture preserves backend specialization and qualified records without duplicate core identities
+  ---
+  duration_ms: 5281.545456
+  type: 'test'
+  ...
+# Subtest: unknown classes, fields and malformed identifiers are rejected by the closed schema
+ok 4 - unknown classes, fields and malformed identifiers are rejected by the closed schema
+  ---
+  duration_ms: 10670.982358
+  type: 'test'
+  ...
+# Subtest: dangling and incorrectly typed references are rejected after JSON parsing
+ok 5 - dangling and incorrectly typed references are rejected after JSON parsing
+  ---
+  duration_ms: 11465.234468
+  type: 'test'
+  ...
+# Subtest: source byte and revision identity cannot be contradicted by a wire record
+ok 6 - source byte and revision identity cannot be contradicted by a wire record
+  ---
+  duration_ms: 11202.48735
+  type: 'test'
+  ...
+# Subtest: guarded flow, containment and source order are checked independently of schema shape
+ok 7 - guarded flow, containment and source order are checked independently of schema shape
+  ---
+  duration_ms: 16863.513056
+  type: 'test'
+  ...
+# Subtest: facet eligibility uses actual asserted classification, not a potential future class
+ok 8 - facet eligibility uses actual asserted classification, not a potential future class
+  ---
+  duration_ms: 3035.555318
+  type: 'test'
+  ...
+# Subtest: specialist predicates imply only registered generic predicates
+ok 9 - specialist predicates imply only registered generic predicates
+  ---
+  duration_ms: 0.647132
+  type: 'test'
+  ...
+# Subtest: RDF import refuses unregistered predicates and missing source metadata
+ok 10 - RDF import refuses unregistered predicates and missing source metadata
+  ---
+  duration_ms: 130.298193
+  type: 'test'
+  ...
+# Subtest: bounded extraction permits exact task vocabulary and rejects fabricated handles/unattached facets
+ok 11 - bounded extraction permits exact task vocabulary and rejects fabricated handles/unattached facets
+  ---
+  duration_ms: 5221.040431
+  type: 'test'
+  ...
+# Subtest: identity keys do not depend on newly acquired classifications; offsets are UTF-8 rather than UTF-16
+ok 12 - identity keys do not depend on newly acquired classifications; offsets are UTF-8 rather than UTF-16
+  ---
+  duration_ms: 1.133303
+  type: 'test'
+  ...
+# Subtest: fixture data cannot be admitted as a published production snapshot; freeze is deep
+ok 13 - fixture data cannot be admitted as a published production snapshot; freeze is deep
+  ---
+  duration_ms: 12.377367
+  type: 'test'
+  ...
+# Subtest: module dependency closure and snapshot content digest are enforced
+ok 14 - module dependency closure and snapshot content digest are enforced
+  ---
+  duration_ms: 10878.526396
+  type: 'test'
+  ...
+# Subtest: generic EffectClaim remains fail-closed until an approved effect vocabulary exists
+ok 15 - generic EffectClaim remains fail-closed until an approved effect vocabulary exists
+  ---
+  duration_ms: 5317.2
+  type: 'test'
+  ...
+# Subtest: source evidence cache is pinned to repository/revision and reads a file only once
+ok 16 - source evidence cache is pinned to repository/revision and reads a file only once
+  ---
+  duration_ms: 5433.810996
+  type: 'test'
+  ...
+# Subtest: one binary relationship retains multiple independent supporting contexts and round-trips
+ok 17 - one binary relationship retains multiple independent supporting contexts and round-trips
+  ---
+  duration_ms: 16908.372401
+  type: 'test'
+  ...
+# Subtest: admission freezes the exact clone before graph checks and asynchronous adapters
+ok 18 - admission freezes the exact clone before graph checks and asynchronous adapters
+  ---
+  duration_ms: 2148.488
+  type: 'test'
+  ...
+# Subtest: standard schema adapter fails closed with structured errors when its compiler cannot execute
+ok 19 - standard schema adapter fails closed with structured errors when its compiler cannot execute
+  ---
+  duration_ms: 0.209455
+  type: 'test'
+  ...
+# Subtest: all extraction assertion variants carry bounded supporting context and reject unknown handles
+ok 20 - all extraction assertion variants carry bounded supporting context and reject unknown handles
+  ---
+  duration_ms: 1595.078036
+  type: 'test'
+  ...
+# Subtest: primary snapshot accepts independently authorized pinned evidence origins without span identity collisions
+ok 21 - primary snapshot accepts independently authorized pinned evidence origins without span identity collisions
+  ---
+  duration_ms: 2088.192002
+  type: 'test'
+  ...
+# Subtest: unauthorized external evidence origins fail closed before any external file read
+ok 22 - unauthorized external evidence origins fail closed before any external file read
+  ---
+  duration_ms: 2184.333748
+  type: 'test'
+  ...
+# Subtest: external spans must be verified against their own origin, not same-path primary bytes
+ok 23 - external spans must be verified against their own origin, not same-path primary bytes
+  ---
+  duration_ms: 2456.583986
+  type: 'test'
+  ...
+# Subtest: two source revision records cannot identify the same immutable evidence origin
+ok 24 - two source revision records cannot identify the same immutable evidence origin
+  ---
+  duration_ms: 2557.820532
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 122342.680879

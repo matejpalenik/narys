@@ -5,16 +5,18 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { z } from 'zod';
+import { GitInventory } from './git-inventory';
 import type { LocalExtractionArtifacts } from './local-extraction-artifacts';
 import {
   RepositoryInventory,
-  type ArtifactDigest,
-  type AnalysisRunReference,
   type PinnedSourceCodeRepositorySource,
   type PinnedSourceWindow,
   type ReadPinnedSourceWindow,
-} from '../../application/repository-analysis';
+} from '../../application/pinned-repository-source';
+import type {
+  ArtifactDigest,
+  AnalysisRunReference,
+} from '../../application/repository-analysis-contract';
 import { GitTreePath } from '../../domain/git-tree-path';
 import { CommitSha } from '../../domain/identity';
 import type { TrackedRepositoryEntry } from '../../domain/repository-analysis';
@@ -22,21 +24,6 @@ import type { TrackedRepositoryEntry } from '../../domain/repository-analysis';
 const runFile = promisify(execFile);
 const regularModes = new Set(['100644', '100755']);
 const objectHeader = /^(040000|100644|100755|120000|160000) (?:tree|blob|commit) ([a-f0-9]{40})$/;
-
-const storedInventory = z.object({
-  pathEncoding: z.literal(1).optional(),
-  runId: z.string(),
-  workspaceId: z.string(),
-  repositoryId: z.string(),
-  commit: z.string(),
-  entries: z.array(
-    z.object({
-      path: z.string(),
-      mode: z.enum(['040000', '100644', '100755', '120000', '160000']),
-      objectId: z.string(),
-    }),
-  ),
-});
 
 /** Fetches Git objects under installation access and reads exact objects without checking out or running source. */
 export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
@@ -80,18 +67,19 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
       start = end + 1;
     }
     RepositoryInventory.verify(entries);
-    return this.artifacts.write(
+    const origin = GitInventory.origin(run);
+    const digest = await this.artifacts.write(
       Buffer.from(
         JSON.stringify({
           pathEncoding: 1,
           runId: run.runId,
-          workspaceId: run.workspaceId,
-          repositoryId: run.source.sourceCodeRepository.id,
-          commit: run.source.commit,
+          ...origin,
           entries,
         }),
       ),
     );
+    await this.artifacts.pinInventory(origin, digest);
+    return digest;
   }
 
   /** Resolves the durable, verified inventory only for its original run. */
@@ -102,22 +90,10 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
   ): Promise<readonly TrackedRepositoryEntry[]> {
     await this.open(run, signal);
     const bytes = await this.artifacts.read(digest);
-    const parsed = storedInventory.parse(JSON.parse(bytes.toString('utf8')));
-    if (
-      parsed.runId !== run.runId ||
-      parsed.workspaceId !== run.workspaceId ||
-      parsed.repositoryId !== run.source.sourceCodeRepository.id ||
-      parsed.commit !== run.source.commit
-    )
+    const parsed = GitInventory.read(bytes, GitInventory.origin(run));
+    if (parsed.runId !== run.runId)
       throw new Error('The inventory does not belong to the accepted revision.');
-    const entries =
-      parsed.pathEncoding === 1
-        ? parsed.entries
-        : parsed.entries.map((entry) => ({
-            ...entry,
-            path: entry.path.replaceAll('%', '%25'),
-          }));
-    RepositoryInventory.verify(entries);
+    const { entries } = parsed;
     this.inventoryCache = {
       ...parsed,
       digest,
@@ -335,7 +311,8 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
         cwd: directory,
         signal,
         encoding: 'buffer',
-        maxBuffer: 128 * 1024 * 1024,
+        // Full-revision inventory and blob reads preserve the complete Git output.
+        maxBuffer: Infinity,
         env: {
           NODE_ENV: 'production',
           PATH: '/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin',

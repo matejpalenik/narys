@@ -1,0 +1,62 @@
+{
+  "evidence": "Excerpt of the exact task handle maps. The task grant and generated schema are provided in full.",
+  "records": [
+    {
+      "handle": "s5221",
+      "recordId": "urn:narys:sir:record:19a48be3ee745e6af5c54a9c8aa94713ffd190c9da14e861063caf03d28f340b",
+      "evidenceHandles": [
+        "e9323"
+      ]
+    },
+    {
+      "handle": "s11530",
+      "recordId": "urn:narys:sir:record:387b12e43b7867e9e81f08bed698ca7bb43afef4cd30d77d6693baed4f325f29",
+      "evidenceHandles": [
+        "e3713"
+      ]
+    },
+    {
+      "handle": "s14625",
+      "recordId": "urn:narys:sir:record:47b7030885751a1bbf292005381d76e490a48e570be3c3c24c65aaf108c1b9eb",
+      "evidenceHandles": [
+        "e11478"
+      ]
+    },
+    {
+      "handle": "s19718",
+      "recordId": "urn:narys:sir:record:60c6e1cbde8e1a540490b4ba3c427ad8daa148b5114d6cdc365eaddf182ef75b",
+      "evidenceHandles": [
+        "e9385"
+      ]
+    },
+    {
+      "handle": "s28666",
+      "recordId": "urn:narys:sir:record:8c607029f96f953197942eafe3cf09f2a409aff33a911398eab4bfe7f49522c6",
+      "evidenceHandles": [
+        "e10683"
+      ]
+    },
+    {
+      "handle": "s33107",
+      "recordId": "urn:narys:sir:record:a1dffbeaa0db659814dcd964ab72ee1560796ceaebffd0be2f97a6cc50653ccf",
+      "evidenceHandles": [
+        "e35758"
+      ]
+    },
+    {
+      "handle": "s34453",
+      "recordId": "urn:narys:sir:record:a84ce9738314e012e74b7ecfef12ad51dc0f0d7ded1a437fe5fd0738bb5d522c",
+      "evidenceHandles": [
+        "e9385"
+      ]
+    }
+  ],
+  "evidenceByHandle": {
+    "e3713": "urn:narys:sir:record:182fd1cb3b3b9bc6627ec6b837a787239a808b9541d40bf2d55f96e392acbea4",
+    "e9323": "urn:narys:sir:record:3c22d32c49b944ad51264d9c84e70e3c45f0faf154b49d21983efa3752302add",
+    "e9385": "urn:narys:sir:record:3c75e044bee6ed87beff0519c4593ea4f69b8858117e43d9c1d5325f0cb2a3a7",
+    "e10683": "urn:narys:sir:record:4524c60ab9d3c23df1c4e7930f60a0e9711d33d304ec65265ddee61bfc0364f9",
+    "e11478": "urn:narys:sir:record:4a8efff84b09b6f8236f2bc216eaf919079cc81eec8989b471c224554e2bed0a",
+    "e35758": "urn:narys:sir:record:ea9b0657da8474a82598e00ef052cea9d0caf16d8eba3d65da0f168dd7a4aae3"
+  }
+}

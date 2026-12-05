@@ -2,9 +2,9 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 <urn:uuid:bf0a7a31-16f9-445d-bcf6-b2090557c9ce> a owl:Ontology ;
-    owl:versionIRI <urn:uuid:00f35e94-60ed-4e6b-bfcc-a5a8debde21b> ;
-    owl:versionInfo "0.1.0-draft.2" ;
-    rdfs:label "Narys standalone web frontend module"@en ;
+    owl:versionIRI <urn:uuid:4c9025a9-ef19-557a-983d-dbfe3bc98482> ;
+    owl:versionInfo "0.1.0-draft.3" ;
+    rdfs:label "Narys web frontend module"@en ;
     rdfs:comment "Source-defined browser interactions and outbound HTTP behavior at a pinned repository revision."@en .
 
 # Browser interaction
@@ -43,14 +43,8 @@
     rdfs:label "Outbound request input"@en ;
     rdfs:comment "Source-described data contribution to a request that matters to the selected browser behavior."@en .
 
-# Shared class identifiers. The approved backend module owns their definitions.
+# Shared class identifiers are owned by software and supplied through the pinned composition.
 
-<urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> a owl:Class . # Behavior path
-<urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> a owl:Class . # Guard condition
-<urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> a owl:Class . # Callable
-<urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> a owl:Class . # Call site
-<urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> a owl:Class . # Source revision
-<urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> a owl:Class . # Source span
 
 # Frontend object properties
 
@@ -175,50 +169,4 @@
 
 # Shared property signatures. The approved backend module owns their definitions.
 
-<urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:range <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> . # requires guard true
-
-<urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:range <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> . # requires guard false
-
-<urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:range <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> . # has leading call site
-
-<urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
-    rdfs:range <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> . # continues with behavior path
-
-<urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
-    rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> . # has call site caller
-
-<urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> a owl:ObjectProperty ;
-    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> . # has source evidence
-
-<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:range <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> . # is at source revision
-
-<urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> . # has guard expression
-
-<urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> . # has callable name
-
-<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> . # has repository identifier
-
-<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> . # has revision identifier
-
-<urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> . # has source path
-
-<urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> . # has start line
-
-<urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> . # has end line
+<urn:uuid:c3daf803-e311-4621-b31d-3e7a64c10848> rdfs:subClassOf <urn:uuid:29a5083a-3ec1-535d-ae49-350a1360f85e> .

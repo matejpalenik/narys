@@ -1,0 +1,360 @@
+{
+  "projectIndexDigest": "7f9296c6bfe8a42f07bc51b772c60d0a88b46729c5ef434180e9e658c7eca363",
+  "scopedIndexDigest": "516c288c17aadb38d9e4d6594a8ce3ef7e97931191c12a0fc023b81e36e2c60b",
+  "scopedIndexVersion": 2,
+  "scopedBrowserCandidate": {
+    "evidence": [
+      {
+        "endByte": 5269,
+        "fileSha256": "c3f18c8a24ce673312793bfb6f9f2fd5f3169c11d75491e0aae723febfeb1b69",
+        "path": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+        "role": "request",
+        "startByte": 5053
+      },
+      {
+        "endByte": 3094,
+        "fileSha256": "8542a18682a529d325ef623ca91a6013e7202ba28975f62d70f811933b1388e7",
+        "path": "apps/narys/src/app/page.tsx",
+        "role": "application-context",
+        "startByte": 3065
+      },
+      {
+        "endByte": 13,
+        "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+        "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+        "role": "client-boundary",
+        "startByte": 0
+      },
+      {
+        "endByte": 3128,
+        "fileSha256": "8542a18682a529d325ef623ca91a6013e7202ba28975f62d70f811933b1388e7",
+        "path": "apps/narys/src/app/page.tsx",
+        "role": "application-context",
+        "startByte": 3103
+      },
+      {
+        "endByte": 813,
+        "fileSha256": "c0cfd1c69a0aedcb54e7b111408eefa76c7ecb4b6b1a08bd78c9a8d1d27f7591",
+        "path": "apps/narys/src/config/environment.ts",
+        "role": "application-context",
+        "startByte": 778
+      },
+      {
+        "endByte": 5174,
+        "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+        "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+        "role": "event-binding",
+        "startByte": 5165
+      },
+      {
+        "endByte": 4882,
+        "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+        "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+        "role": "event-binding",
+        "startByte": 4864
+      },
+      {
+        "endByte": 8617,
+        "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+        "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+        "role": "event-binding",
+        "startByte": 8607
+      },
+      {
+        "endByte": 8588,
+        "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+        "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+        "role": "event-binding",
+        "startByte": 8574
+      },
+      {
+        "endByte": 10936,
+        "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+        "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+        "role": "event-binding",
+        "startByte": 10921
+      },
+      {
+        "endByte": 10914,
+        "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+        "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+        "role": "event-binding",
+        "startByte": 10894
+      },
+      {
+        "endByte": 11771,
+        "fileSha256": "cde98a15de10d7b817ceac1e87f1e89035991874670b4b4bfc14d62070bc41fa",
+        "path": "apps/narys/src/feature/architecture/ui/repository-onboarding.tsx",
+        "role": "event-binding",
+        "startByte": 11760
+      },
+      {
+        "endByte": 11487,
+        "fileSha256": "cde98a15de10d7b817ceac1e87f1e89035991874670b4b4bfc14d62070bc41fa",
+        "path": "apps/narys/src/feature/architecture/ui/repository-onboarding.tsx",
+        "role": "event-binding",
+        "startByte": 11481
+      },
+      {
+        "endByte": 2344,
+        "fileSha256": "258ba3c47301782cb25cad056d5e543f63812cf0742a565774b3cb8c3d17b087",
+        "path": "apps/narys/src/ui/primitives/button.tsx",
+        "role": "event-binding",
+        "startByte": 2334
+      },
+      {
+        "endByte": 2183,
+        "fileSha256": "258ba3c47301782cb25cad056d5e543f63812cf0742a565774b3cb8c3d17b087",
+        "path": "apps/narys/src/ui/primitives/button.tsx",
+        "role": "event-binding",
+        "startByte": 2179
+      },
+      {
+        "endByte": 5211,
+        "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+        "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+        "role": "browser-invocation",
+        "startByte": 5197
+      },
+      {
+        "endByte": 1752,
+        "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+        "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+        "role": "browser-invocation",
+        "startByte": 1696
+      },
+      {
+        "endByte": 3471,
+        "fileSha256": "c3f18c8a24ce673312793bfb6f9f2fd5f3169c11d75491e0aae723febfeb1b69",
+        "path": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+        "role": "browser-invocation",
+        "startByte": 3415
+      },
+      {
+        "endByte": 775,
+        "fileSha256": "deffd5ffaa3d727d867b2dbba9131ec500c1f5f2cbbc00cc4696fb748b47e5c0",
+        "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+        "role": "operation",
+        "startByte": 650
+      }
+    ],
+    "kind": "browser-api",
+    "module": "frontend_backend_bridge",
+    "predicate": "urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5",
+    "source": "Send POST /api/workspaces/[workspaceId]/setup",
+    "target": "POST /api/workspaces/[workspaceId]/setup"
+  },
+  "scipPostingsInsidePrimarySpans": [
+    {
+      "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+      "digest": "993c9fdaed84b5f19f784a9901b5c4cc59feb3b823bb492130bd4936a3c7a31a",
+      "postings": [
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/app/api/workspaces/`[workspaceId]`/setup/`route.ts`/POST().",
+          "kind": "definition",
+          "startByte": 672,
+          "endByte": 676
+        },
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/app/api/workspaces/`[workspaceId]`/setup/`route.ts`/POST().(request)",
+          "kind": "definition",
+          "startByte": 680,
+          "endByte": 687
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.dom.d.ts`/Request#",
+          "kind": "reference",
+          "startByte": 689,
+          "endByte": 696
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.dom.d.ts`/Request.",
+          "kind": "reference",
+          "startByte": 689,
+          "endByte": 696
+        },
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/app/api/workspaces/`[workspaceId]`/setup/`route.ts`/POST().(context)",
+          "kind": "definition",
+          "startByte": 700,
+          "endByte": 707
+        },
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/app/api/workspaces/`[workspaceId]`/setup/`route.ts`/POST().(context)typeLiteral2:params.",
+          "kind": "definition",
+          "startByte": 720,
+          "endByte": 726
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.es5.d.ts`/Promise#",
+          "kind": "reference",
+          "startByte": 728,
+          "endByte": 735
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.es2015.iterable.d.ts`/Promise#",
+          "kind": "reference",
+          "startByte": 728,
+          "endByte": 735
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.es2015.promise.d.ts`/Promise.",
+          "kind": "reference",
+          "startByte": 728,
+          "endByte": 735
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.es2015.symbol.wellknown.d.ts`/Promise#",
+          "kind": "reference",
+          "startByte": 728,
+          "endByte": 735
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.es2018.promise.d.ts`/Promise#",
+          "kind": "reference",
+          "startByte": 728,
+          "endByte": 735
+        },
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/app/api/workspaces/`[workspaceId]`/setup/`route.ts`/POST().(context)typeLiteral2:params.Promise:typeLiteral3:workspaceId.",
+          "kind": "definition",
+          "startByte": 747,
+          "endByte": 758
+        }
+      ]
+    },
+    {
+      "path": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+      "digest": "bece8a05fdee7db206a87dc800b9f583f91cc32d765712dbd73bfc6dd38e276f",
+      "postings": [
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.dom.d.ts`/fetch().",
+          "kind": "reference",
+          "startByte": 5053,
+          "endByte": 5058
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.es5.d.ts`/encodeURIComponent().",
+          "kind": "reference",
+          "startByte": 5080,
+          "endByte": 5098
+        },
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/feature/architecture/ui/`workspace-view-client.ts`/WorkspaceViewClient#submitSetup().(workspaceId)",
+          "kind": "reference",
+          "startByte": 5099,
+          "endByte": 5110
+        },
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/feature/architecture/ui/`workspace-view-client.ts`/method0:",
+          "kind": "definition",
+          "startByte": 5132,
+          "endByte": 5138
+        },
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/feature/architecture/ui/`workspace-view-client.ts`/headers0:",
+          "kind": "definition",
+          "startByte": 5154,
+          "endByte": 5161
+        },
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/feature/architecture/ui/`workspace-view-client.ts`/`'Content-Type'0`:",
+          "kind": "definition",
+          "startByte": 5165,
+          "endByte": 5179
+        },
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/feature/architecture/ui/`workspace-view-client.ts`/body0:",
+          "kind": "definition",
+          "startByte": 5209,
+          "endByte": 5213
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.es5.d.ts`/JSON#",
+          "kind": "reference",
+          "startByte": 5215,
+          "endByte": 5219
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.es5.d.ts`/JSON.",
+          "kind": "reference",
+          "startByte": 5215,
+          "endByte": 5219
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.es2015.symbol.wellknown.d.ts`/JSON#",
+          "kind": "reference",
+          "startByte": 5215,
+          "endByte": 5219
+        },
+        {
+          "symbol": "scip-typescript npm typescript 5.9.3 lib/`lib.es5.d.ts`/JSON#stringify().",
+          "kind": "reference",
+          "startByte": 5220,
+          "endByte": 5229
+        },
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/feature/architecture/ui/`workspace-view-client.ts`/WorkspaceViewClient#submitSetup().(input)",
+          "kind": "reference",
+          "startByte": 5230,
+          "endByte": 5235
+        },
+        {
+          "symbol": "scip-typescript npm @narys/app 0.0.0 src/feature/architecture/ui/`workspace-view-client.ts`/cache2:",
+          "kind": "definition",
+          "startByte": 5244,
+          "endByte": 5249
+        }
+      ]
+    }
+  ],
+  "registryDigest": "fe5871d229bdbdb72f377068c5bb29f35b0aa361ee3ff7754528a7b37e922620",
+  "selectionDigest": "c40bf1568d3b6623b24b393e2a210d09af32173dfcde59e57602c225e5e13955",
+  "selectedModules": {
+    "auth": {
+      "id": "auth",
+      "version": "urn:uuid:36fac54a-f48c-4ece-b23d-0993ba49cd1d",
+      "digest": "df27379c062c5bac730d97bab40702ea4ff93b82866b5b60a8517fc81f997de1"
+    },
+    "auth_backend_bridge": {
+      "id": "auth_backend_bridge",
+      "version": "urn:uuid:97541009-49ea-4dd9-8653-412aedb30a1a",
+      "digest": "fcfe4ba4dd41d5d21baf79bbe749be904c96217fbd0005685843557d226432a4"
+    },
+    "backend": {
+      "id": "backend",
+      "version": "urn:uuid:bff25178-6e00-4c49-a245-523dd5ba2ec5",
+      "digest": "a5a7965b5e7e38577c6ee31217503b97ed178e287174abba9d15aa8b4efa3e00"
+    },
+    "backend_sql_bridge": {
+      "id": "backend_sql_bridge",
+      "version": "urn:uuid:74f5d6aa-16ab-4465-8384-56cdaf3f04f4",
+      "digest": "c5960e1d5aafd9a02b640755bce12592a93989b6a36ff896227ba48a45ecdc25"
+    },
+    "background_work_and_events": {
+      "id": "background_work_and_events",
+      "version": "urn:uuid:db38cca1-e79e-4f9d-ae30-9e5008db8ea5",
+      "digest": "324c9fd87244720953ec797a80e1094a064ec8b592c32e17dd7d9b1a0395d489"
+    },
+    "frontend": {
+      "id": "frontend",
+      "version": "urn:uuid:00f35e94-60ed-4e6b-bfcc-a5a8debde21b",
+      "digest": "c9f5c5f22e8aee2ea34cb0997959de65c5367b4523dcf1e0277d0466f1731e14"
+    },
+    "frontend_backend_bridge": {
+      "id": "frontend_backend_bridge",
+      "version": "urn:uuid:4f6d4c9e-b806-43b1-acd0-2de042df058e",
+      "digest": "54b611e911fdf6c4e9a646523462ca3221a4d9789b9abd520219d75ae92f1c71"
+    },
+    "nextjs_app_router": {
+      "id": "nextjs_app_router",
+      "version": "urn:uuid:6c47e864-0721-4e73-9712-2898fc77edb4",
+      "digest": "fdb1a605d79c7afaedfaa07e935d1afe380d2c1c7986f2a28225247e560f1560"
+    },
+    "sql_database": {
+      "id": "sql_database",
+      "version": "urn:uuid:d6a75b59-0829-42e8-a137-61b1cde6bea1",
+      "digest": "d3cfd56c47bf01d0610bb246ac960049ff9b699481565998b9a4413b04a03509"
+    }
+  }
+}

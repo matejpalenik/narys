@@ -1,5 +1,11 @@
 import type { FlowRegion } from './narys-repository/Components/flow-types';
-import type { FlowState, FlowTransition, PostHogFlowDiagram } from './flow-diagram';
+import {
+  compactControlPointWidth,
+  flowCardWidth as cardWidth,
+  type FlowState,
+  type FlowTransition,
+  type PostHogFlowDiagram,
+} from './flow-diagram';
 
 export interface ExpandableState extends Omit<FlowState, 'x' | 'y'> {
   readonly row?: number | undefined;
@@ -26,7 +32,6 @@ interface FlowLayout {
   readonly bottom: number;
 }
 
-const cardWidth = 300;
 const cardHeight = 56;
 const columnGap = 382;
 const padding = 18;
@@ -61,7 +66,10 @@ function layoutFlow(
       const nodeX = x + (state.column ?? 0) * columnGap;
       const { body, region, ...card } = state;
       states.push({ ...card, x: nodeX, y });
-      right = Math.max(right, nodeX + cardWidth);
+      const overhang =
+        state.kind === 'entry' ? Math.max(0, (compactControlPointWidth(state) - cardWidth) / 2) : 0;
+      left = Math.min(left, nodeX - overhang);
+      right = Math.max(right, nodeX + cardWidth + overhang);
       bottom = Math.max(bottom, y + cardHeight);
       if (body) {
         controls.push(state);

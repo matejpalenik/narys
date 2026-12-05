@@ -1,0 +1,26 @@
+{
+  "id": "5a33ee6d-948c-48bb-9adb-4c736ff6e041",
+  "runId": "workflow-run",
+  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "graphDigest": "e6c47314ac682d6b89e9f1414b034fd8c8efc73d6633a33926e33d10e3c4bca9",
+  "coverageDigest": "b29ed61299e42a03c8815a3a2c21c6570dfc09e3fc1a62dc255ece92e0127d6b",
+  "payload": {
+    "workspaceId": "repository-workflow",
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "repositoryId": "fixture/workflows",
+    "path": ".",
+    "projectionRoot": "root",
+    "findingCount": 8,
+    "scopes": [
+      {
+        "id": "root",
+        "parentId": null,
+        "label": "Repository"
+      }
+    ],
+    "elements": [],
+    "relationships": [],
+    "observations": []
+  },
+  "createdAt": 1796410523317
+}

@@ -1,0 +1,15 @@
+{
+  "method": "Invoked ExtractionBundle.load with local Node.js v26.10.0 and tsx. Source and artifact interfaces were throwing proxies. The HEAD asset root was a temporary directory populated with git show HEAD bytes for the extraction skill and catalog-listed ontology files.",
+  "revision": "84f4d3eb95254e53902496a1d6b0a66125e66f71",
+  "observations": {
+    "workingTree": {
+      "kind": "failed",
+      "message": "Approved ontology bytes do not match the catalog."
+    },
+    "headAssetCopy": {
+      "kind": "loaded",
+      "registryDigest": "fe5871d229bdbdb72f377068c5bb29f35b0aa361ee3ff7754528a7b37e922620",
+      "modules": ["auth", "auth_backend_bridge", "backend", "backend_sql_bridge", "background_work_and_events", "frontend", "frontend_backend_bridge", "nextjs_app_router", "sql_database"]
+    }
+  }
+}

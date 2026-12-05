@@ -22,11 +22,22 @@ export const Overview: Story = {
   play: async ({ canvasElement, globals }) => {
     if (globals.locale !== "en") return;
     const graph = within(canvasElement).getByRole("region", { name: "Algorithm control flow" });
-    const endpoints = graph.querySelectorAll<HTMLElement>(".react-flow__handle");
-    await expect(endpoints).toHaveLength(10 * overview.diagram.states.length);
-    for (const endpoint of endpoints) {
-      await expect(endpoint.tabIndex).toBe(-1);
-      await expect(getComputedStyle(endpoint).pointerEvents).toBe("none");
+    const nodes = graph.querySelectorAll<HTMLElement>(".react-flow__node");
+    await expect(nodes).toHaveLength(overview.diagram.states.length);
+    for (const node of nodes) {
+      const endpoints = [...node.querySelectorAll<HTMLElement>(".react-flow__handle")];
+      await expect(endpoints.filter((endpoint) => endpoint.classList.contains("source"))
+        .map((endpoint) => endpoint.dataset.handleid).sort()).toEqual(
+        ["bottom", "cross-left", "cross-right", "left", "right", "top-out"],
+      );
+      await expect(endpoints.filter((endpoint) => endpoint.classList.contains("target"))
+        .map((endpoint) => endpoint.dataset.handleid).sort()).toEqual(
+        ["bottom-in", "cross-left-in", "cross-right-in", "left-in", "right-in", "top"],
+      );
+      for (const endpoint of endpoints) {
+        await expect(endpoint.tabIndex).toBe(-1);
+        await expect(getComputedStyle(endpoint).pointerEvents).toBe("none");
+      }
     }
   },
 };

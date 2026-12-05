@@ -1,0 +1,5 @@
+PREFIX ex: <urn:narys:auth:fixture:narys-f262cd016389:>
+
+ASK {
+  { ?gate a <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> } UNION { ?gate <urn:uuid:97a7b33c-a8c9-4cf6-9477-e0625434b70e> ?result }
+}

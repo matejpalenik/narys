@@ -112,10 +112,53 @@ export function routeMovedEdge(
   base: ReadonlyMap<string, FlowCardPosition>,
   placed: ReadonlyMap<string, FlowCardPosition>,
 ): FlowTransition {
-  if (base === placed) return edge;
   const from = placed.get(edge.from);
   const to = placed.get(edge.to);
   if (!from || !to) return edge;
+  if (edge.sideBranch) {
+    if (from.x + from.width < to.x)
+      return { ...edge, across: 'right', lane: (from.x + from.width + to.x) / 2 };
+    if (to.x + to.width < from.x)
+      return { ...edge, across: 'left', lane: (to.x + to.width + from.x) / 2 };
+    return { ...edge, route: 'skip', lane: Math.max(from.x + from.width, to.x + to.width) + 28 };
+  }
+  if (base === placed) return edge;
+  if (edge.laneScope && edge.lane !== undefined) {
+    const owner = placed.get(edge.laneScope);
+    const original = base.get(edge.laneScope);
+    const ownerShift = owner && original ? owner.x - original.x + expandedRegionPadding.inline : 0;
+    if (edge.across) {
+      const [left, right] = edge.across === 'right' ? [from, to] : [to, from];
+      const start = left.x + left.width;
+      if (start < right.x) {
+        return { ...edge, lane: Math.min(right.x, Math.max(start, edge.lane + ownerShift)) };
+      }
+      return {
+        ...edge,
+        across: undefined,
+        route: 'skip',
+        lane: Math.max(from.x + from.width, to.x + to.width) + 28,
+      };
+    }
+    if (edge.route === 'loop') {
+      return {
+        ...edge,
+        lane: Math.min(
+          edge.lane + ownerShift,
+          edge.headerEndpoint === 'source' ? Infinity : from.x - 12,
+          edge.headerEndpoint === 'target' ? Infinity : to.x - 12,
+        ),
+      };
+    }
+    return {
+      ...edge,
+      lane: Math.max(
+        edge.lane + ownerShift,
+        edge.headerEndpoint === 'source' ? from.x : from.x + from.width + 12,
+        edge.headerEndpoint === 'target' ? to.x : to.x + to.width + 12,
+      ),
+    };
+  }
   const fromShift = from.x - (base.get(edge.from)?.x ?? from.x);
   const toShift = to.x - (base.get(edge.to)?.x ?? to.x);
   if (Math.abs(fromShift - toShift) < 0.01)

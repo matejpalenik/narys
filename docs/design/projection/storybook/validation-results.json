@@ -1,0 +1,31 @@
+{
+  "status": "specification-and-reference-only",
+  "node": "22.16.0",
+  "typescript": "5.8.3",
+  "typecheck": "passed",
+  "manifestPinsVerified": 78,
+  "referenceChecksPassed": 39,
+  "sceneCount": 22,
+  "graphScenes": 21,
+  "listScenes": 1,
+  "nodeOccurrences": 209,
+  "edgeOccurrences": 276,
+  "semanticPortOccurrences": 548,
+  "inspectorBindingsChecked": 18,
+  "journeyTransitionsSpecified": 20,
+  "targetOnlyCallableBodyTransitions": 1,
+  "schemaValidationCases": 44,
+  "independentValidator": "jsonschema 4.26.0 Draft202012Validator",
+  "newSvgCount": 3,
+  "svgExactNodeReferences": 2,
+  "svgExactEdgeAndPortPairs": 3,
+  "svgValidation": "parsed, rendered, visually inspected; exact references matched",
+  "productionChecksNotRun": [
+    "React Flow and Storybook browser runtime",
+    "layout correctness and compound inline expansion",
+    "accessibility",
+    "production route and authorization",
+    "Ajv adapter",
+    "current live repository state"
+  ]
+}

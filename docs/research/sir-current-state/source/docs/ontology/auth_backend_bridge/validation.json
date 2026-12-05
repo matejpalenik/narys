@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "developmentRecord": "development.md",
+  "ontology": "validation-reports/composed-stage-5.ttl",
+  "shapes": "shapes.ttl",
+  "profile": "DL",
+  "reasoner": "hermit",
+  "requiredQuestions": [
+    "CQ-030",
+    "CQ-031",
+    "CQ-032"
+  ],
+  "fixtures": [
+    {
+      "id": "constraints-valid",
+      "data": "fixtures/constraints-valid.ttl",
+      "conforms": true
+    },
+    {
+      "id": "constraints-invalid",
+      "data": "fixtures/constraints-invalid.ttl",
+      "conforms": false,
+      "violationQuery": "queries/constraints-invalid-expected.rq"
+    },
+    {
+      "id": "narys",
+      "data": "fixtures/representative/narys.ttl",
+      "conforms": true
+    },
+    {
+      "id": "narys-unresolved",
+      "data": "fixtures/representative/narys-unresolved.ttl",
+      "conforms": true
+    },
+    {
+      "id": "narys-two-app",
+      "data": "fixtures/representative/narys-two-app.ttl",
+      "conforms": true
+    }
+  ],
+  "queries": [
+    {
+      "id": "cq-030-admitted",
+      "question": "CQ-030",
+      "fixture": "narys",
+      "query": "queries/cq-030-admitted.rq",
+      "expected": true
+    },
+    {
+      "id": "cq-031-guard-and-scenarios",
+      "question": "CQ-031",
+      "fixture": "narys",
+      "query": "queries/cq-031-guard-and-scenarios.rq",
+      "expected": true
+    },
+    {
+      "id": "cq-032-withheld",
+      "question": "CQ-032",
+      "fixture": "narys-unresolved",
+      "query": "queries/cq-032-withheld.rq",
+      "expected": true
+    },
+    {
+      "id": "has-assessed-gate",
+      "question": "CQ-032",
+      "fixture": "narys-unresolved",
+      "query": "queries/has-assessed-gate.rq",
+      "expected": false
+    },
+    {
+      "id": "cq-032-two-apps",
+      "question": "CQ-032",
+      "fixture": "narys-two-app",
+      "query": "queries/cq-032-two-apps.rq",
+      "expected": true
+    },
+    {
+      "id": "other-app-gate",
+      "question": "CQ-032",
+      "fixture": "narys-two-app",
+      "query": "queries/other-app-gate.rq",
+      "expected": false
+    }
+  ]
+}

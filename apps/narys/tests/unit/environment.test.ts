@@ -42,25 +42,23 @@ describe('Narys runtime settings', () => {
   });
 });
 
-it('starts the pinned repository worker with blank optional model and SCIP settings', () => {
+it('requires canonical worker settings and ignores retired model routes', () => {
+  const configuration = {
+    DATABASE_PATH: 'fixture.sqlite',
+    NARYS_WORKSPACE_ID: 'workspace',
+    GITHUB_APP_ID: '123',
+    GITHUB_INSTALLATION_ID: '456',
+    GITHUB_APP_PRIVATE_KEY: 'test-key',
+    NARYS_MANAGED_EXTRACTION_ROOT: '/narys/release',
+    NARYS_JENA_BIN: '/tools/jena/bin',
+    NARYS_MANAGED_EXTRACTION_LIMIT_CENTS: '25',
+    NARYS_MODEL_NAME: 'fixture-model',
+    OPENAI_API_KEY: 'fixture-credential',
+  };
   expect(
-    WorkerEnvironmentParser.parse({
-      DATABASE_PATH: 'fixture.sqlite',
-      NARYS_WORKSPACE_ID: 'workspace',
-      NARYS_REPOSITORY_ID: 'example/private',
-      NARYS_REPOSITORY_BRANCH: 'release/v1',
-      GITHUB_APP_ID: '123',
-      GITHUB_INSTALLATION_ID: '456',
-      GITHUB_APP_PRIVATE_KEY: 'test-key',
-      NARYS_MODEL_PROVIDER: '',
-      NARYS_MODEL_NAME: '',
-      OPENAI_API_KEY: '',
-      NARYS_SCIP_NODE: '',
-      NARYS_SCIP_TOOL_DIRECTORY: '',
-    }),
-  ).toMatchObject({
-    NARYS_REPOSITORY_BRANCH: 'release/v1',
-    NARYS_MODEL_PROVIDER: undefined,
-    NARYS_SCIP_NODE: undefined,
-  });
+    WorkerEnvironmentParser.parse({ ...configuration, NARYS_MODEL_PROVIDER: 'ollama' }),
+  ).toEqual({ ...configuration, NARYS_MANAGED_EXTRACTION_LIMIT_CENTS: 25 });
+  expect(() =>
+    WorkerEnvironmentParser.parse({ ...configuration, OPENAI_API_KEY: '', NARYS_JENA_BIN: '' }),
+  ).toThrow(/NARYS_JENA_BIN.*OPENAI_API_KEY/);
 });

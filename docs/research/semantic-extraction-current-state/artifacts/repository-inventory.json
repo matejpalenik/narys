@@ -1,0 +1,1532 @@
+[
+  {
+    "path": ".dockerignore",
+    "mode": "100644",
+    "objectId": "a58440a82de5f16ffb2b250646c066e24c5f1bb8"
+  },
+  {
+    "path": ".gitignore",
+    "mode": "100644",
+    "objectId": "71d9cf406bfaccc03bcc615c97db8295291aeb94"
+  },
+  {
+    "path": ".narysignore",
+    "mode": "100644",
+    "objectId": "966ba953e96c803aed0921efdea2651d89c45588"
+  },
+  {
+    "path": ".node-version",
+    "mode": "100644",
+    "objectId": "8a94b991271a7ecdee0e28e418eef0b92b472a33"
+  },
+  {
+    "path": ".prettierignore",
+    "mode": "100644",
+    "objectId": "52c642a026eb48eea87d5264ca2816ec8eae4290"
+  },
+  {
+    "path": ".prettierrc.json",
+    "mode": "100644",
+    "objectId": "554f2a3baa531082ce39a2c0710c6643d68749ef"
+  },
+  {
+    "path": "AGENTS.md",
+    "mode": "100644",
+    "objectId": "98edc4ee0c4397e7f2634e00c2abe40ef732cadb"
+  },
+  {
+    "path": "ARCHITECTURE.md",
+    "mode": "100644",
+    "objectId": "618d764e4b2790630c378f6726abb45500c56a8a"
+  },
+  {
+    "path": "BOOTSTRAP.md",
+    "mode": "100644",
+    "objectId": "fcb77e09434481c31276a5fbda82dd5c1f687185"
+  },
+  {
+    "path": "DESIGN.md",
+    "mode": "100644",
+    "objectId": "f12da38fe007285ea44047f66b3775fe74fb0833"
+  },
+  {
+    "path": "Dockerfile",
+    "mode": "100644",
+    "objectId": "8c8c096129ab11316260383dbf29fc532dfe136d"
+  },
+  {
+    "path": "EXPERIENCE.md",
+    "mode": "100644",
+    "objectId": "e624e662af919ffa059e2cc6602a5b606e3c3971"
+  },
+  {
+    "path": "GLOSSARY.md",
+    "mode": "100644",
+    "objectId": "bb6d3e846b3999d5780e9dc096e65d1d155905d9"
+  },
+  {
+    "path": "LICENSE",
+    "mode": "100644",
+    "objectId": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+  },
+  {
+    "path": "README.md",
+    "mode": "100644",
+    "objectId": "4922916d37fe95c3f9ff75565d87594c4eb5ffac"
+  },
+  {
+    "path": "REVIEW.md",
+    "mode": "100644",
+    "objectId": "17b01bb54fe53ae2600025f3d0bd0cb8808aa883"
+  },
+  {
+    "path": "SPEC.md",
+    "mode": "100644",
+    "objectId": "d23523f1164a18576c2a5ca0c6de23731a8b1b42"
+  },
+  {
+    "path": "apps/narys/.dependency-cruiser.cjs",
+    "mode": "100644",
+    "objectId": "4378f10f5b09a2fec812b7bdd3d5a39abf71392b"
+  },
+  {
+    "path": "apps/narys/.env.example",
+    "mode": "100644",
+    "objectId": "62937be13ad0043b22a2a8e8f419b0ccfabb1509"
+  },
+  {
+    "path": "apps/narys/drizzle.config.ts",
+    "mode": "100644",
+    "objectId": "624cea4ca527bedd17df99f618312957a57fc219"
+  },
+  {
+    "path": "apps/narys/eslint.config.mjs",
+    "mode": "100644",
+    "objectId": "8b4d6aa305968dc25c6d05e4945fc8acfb9d4272"
+  },
+  {
+    "path": "apps/narys/next.config.ts",
+    "mode": "100644",
+    "objectId": "166748b772bf039b7cf6b802ba51f0817f5f0e16"
+  },
+  {
+    "path": "apps/narys/package.json",
+    "mode": "100644",
+    "objectId": "53b6ece81d84c5cae073107fc01e9eae8d345fa5"
+  },
+  {
+    "path": "apps/narys/playwright.config.ts",
+    "mode": "100644",
+    "objectId": "fdf89ccf7bd512250b25ef5774337b4ea9854c1b"
+  },
+  {
+    "path": "apps/narys/postcss.config.mjs",
+    "mode": "100644",
+    "objectId": "a74275c21e1004cb07b6d22fae785de41fdf9db4"
+  },
+  {
+    "path": "apps/narys/scripts/auth-schema.config.ts",
+    "mode": "100644",
+    "objectId": "8af1f3cc7c21fd239375acf7b3c8748eab9dc5d6"
+  },
+  {
+    "path": "apps/narys/scripts/local-database.ts",
+    "mode": "100644",
+    "objectId": "c59657c740e9133f6c5a7b73acca80ff838dacb1"
+  },
+  {
+    "path": "apps/narys/scripts/migrate.ts",
+    "mode": "100644",
+    "objectId": "391bb9ba7e05c81f9f7d4b5ef62982e803a8ab48"
+  },
+  {
+    "path": "apps/narys/scripts/worker-once.ts",
+    "mode": "100644",
+    "objectId": "e079c6c67ebd191b0b448134866c1764a458c706"
+  },
+  {
+    "path": "apps/narys/scripts/workspace-role.ts",
+    "mode": "100644",
+    "objectId": "61db1349ba6e6c63a4ea4908cc2318dfc230c1de"
+  },
+  {
+    "path": "apps/narys/src/app/api/auth/[...all]/route.ts",
+    "mode": "100644",
+    "objectId": "a158aaa6b3f50e4dc8dbce95e1623f9156e106d0"
+  },
+  {
+    "path": "apps/narys/src/app/api/github/webhook/route.ts",
+    "mode": "100644",
+    "objectId": "7c512f5376e39696aaac168a7759f249ed828a2f"
+  },
+  {
+    "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/choices/route.ts",
+    "mode": "100644",
+    "objectId": "71d5800ce951f78ae773433acb353567066a733a"
+  },
+  {
+    "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+    "mode": "100644",
+    "objectId": "244a690965b3ae9dbffc5d0ad215dc50e8b41f7f"
+  },
+  {
+    "path": "apps/narys/src/app/api/workspaces/[workspaceId]/view/route.ts",
+    "mode": "100644",
+    "objectId": "e300a33bb5b771084aaffef6837b342765da6f52"
+  },
+  {
+    "path": "apps/narys/src/app/globals.css",
+    "mode": "100644",
+    "objectId": "83f362267f9df7989f40a104326b3bd104ed2b10"
+  },
+  {
+    "path": "apps/narys/src/app/layout.tsx",
+    "mode": "100644",
+    "objectId": "1a373b0ee872f5bb70d901fc7405f2b7012b9ff2"
+  },
+  {
+    "path": "apps/narys/src/app/page.tsx",
+    "mode": "100644",
+    "objectId": "db13eb8ef07bec1fc5c60edde4181ca6e6157e3b"
+  },
+  {
+    "path": "apps/narys/src/app/providers.tsx",
+    "mode": "100644",
+    "objectId": "fb014758b092c0a3bd38a1bc5990b06d46130e2d"
+  },
+  {
+    "path": "apps/narys/src/config/environment.ts",
+    "mode": "100644",
+    "objectId": "363ad4c5fcb85f103b346bf57d45d7766de23667"
+  },
+  {
+    "path": "apps/narys/src/config/worker-environment.ts",
+    "mode": "100644",
+    "objectId": "67a399115319369848e3d5ac86908bce5aa19a5e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/api/github-webhook.ts",
+    "mode": "100644",
+    "objectId": "17fd7eb2a347340946ead0db915e2717c4903bdd"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/analysis-worker.ts",
+    "mode": "100644",
+    "objectId": "9906d1b72e6316501204d9b76b3ff651936538a1"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/candidate-contract.ts",
+    "mode": "100644",
+    "objectId": "3acd611dee4fb0b903694b2203dc9d4c3957e55e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/extraction-admission.ts",
+    "mode": "100644",
+    "objectId": "f70bd07db1df6579502fa441248078c683aeefec"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/extraction-ports.ts",
+    "mode": "100644",
+    "objectId": "0e161f7e201f475ddadcb2c8947fb4c744532752"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/integration-candidate-contract.ts",
+    "mode": "100644",
+    "objectId": "1e061f7407eaaa99d71997c6dc6fbe2383639c91"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/integration-history-planner.ts",
+    "mode": "100644",
+    "objectId": "d180cd7916d3205ec608214e8d2143bae1a5e009"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/mapping-composition.ts",
+    "mode": "100644",
+    "objectId": "20bab86c46c12a4129c8020eeb2c563dbcdc000d"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/merge-analysis-worker.ts",
+    "mode": "100644",
+    "objectId": "a8d064f7281db8639c4b103a833b9f23088bdd57"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/merge-ports.ts",
+    "mode": "100644",
+    "objectId": "743a9673007f21913b7c234ef80aa448dda8d7fe"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/repository-analysis-contract.ts",
+    "mode": "100644",
+    "objectId": "d525a03f9b5769e81eea4b7e4ffd5e5fe2b96462"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/repository-analysis.ts",
+    "mode": "100644",
+    "objectId": "a858888c96440737b0f5b45df24ff353e81d9dc3"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/repository-reader.ts",
+    "mode": "100644",
+    "objectId": "1fc046c81d15aa417b0f9b986b4c4cd81d8611c8"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/workspace-access.ts",
+    "mode": "100644",
+    "objectId": "3e62f381b809090343d4636840963f397652b002"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/workspace-commands.ts",
+    "mode": "100644",
+    "objectId": "2f0f35e7f080f980cab1108d88575175556d7c96"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/workspace-ports.ts",
+    "mode": "100644",
+    "objectId": "736fa5fe56d83af8264aabdfd1a20dd1ba48a675"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/application/workspace-queries.ts",
+    "mode": "100644",
+    "objectId": "6e469a26b534cf68d05d2e0a446f4123c176db81"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/domain/architecture-workspace.ts",
+    "mode": "100644",
+    "objectId": "519988afd41dfa8361669bbdc0e6ab46e76c2296"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/domain/extraction-publication.ts",
+    "mode": "100644",
+    "objectId": "447b965242e6cae23b2faadef7942ae3a4f7b844"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/domain/git-tree-path.ts",
+    "mode": "100644",
+    "objectId": "2d86766389abbe4d758576464664da5bd17c9ff0"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/domain/identity.ts",
+    "mode": "100644",
+    "objectId": "3ef78c2ff37f6dea4d52448559afe0deaa1aaa02"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/domain/integration.ts",
+    "mode": "100644",
+    "objectId": "c29ea8161e0b352df16f8d63a9aa29877c4700f2"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/domain/observations.ts",
+    "mode": "100644",
+    "objectId": "2c5afd6879dfae9353eee1c061313c55636ddc93"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/domain/repository-analysis.ts",
+    "mode": "100644",
+    "objectId": "6df46c1d45cfac00b1bdbc2d16809f302a098c7a"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/domain/repository-mapping.ts",
+    "mode": "100644",
+    "objectId": "9f18b472efaee8017e723983f947e0643ff46293"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/access/access-store-better-auth-sqlite.ts",
+    "mode": "100644",
+    "objectId": "9abef585116023bb4bb28684e7e6a74d97f36d25"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/access/schema-auth-sqlite.ts",
+    "mode": "100644",
+    "objectId": "e312bb0b2ea58e362563e5bca3a2c123e9f7de9d"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/access/session-better-auth.ts",
+    "mode": "100644",
+    "objectId": "cc3082b81aa8144bd0ceb4b48d7fbbaef4ebdbae"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/adapters/sqlite/analysis-read-adapter-sqlite.ts",
+    "mode": "100644",
+    "objectId": "f85634a8a174e7091f7cb44bc12e15ab114b7fd5"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite.ts",
+    "mode": "100644",
+    "objectId": "3654ead18279cf6aa2b7f81cf5785b0fe171841e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/adapters/sqlite/read-adapter-sqlite.ts",
+    "mode": "100644",
+    "objectId": "71d82e66106e62f0deda130d45d74d60cfabbcff"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/adapters/sqlite/schema-sqlite.ts",
+    "mode": "100644",
+    "objectId": "bf9b5f41634f35eaa382a6f5ebda7a8011ffce7e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/ast-checker.ts",
+    "mode": "100644",
+    "objectId": "cdae9c3d2f9e00ea48108fe0280413edb5ac787e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/checked-source-map.ts",
+    "mode": "100644",
+    "objectId": "dc91e772599a67561045698a80fd82081dd34db6"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/cross-project-calls.ts",
+    "mode": "100644",
+    "objectId": "052e001c84e2d9998342763882a90d3d856183dd"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/declaration-continuity.ts",
+    "mode": "100644",
+    "objectId": "d74f955b3c768fffc5415592840f77f427f2b863"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/extraction-bundle.ts",
+    "mode": "100644",
+    "objectId": "0c08172e56bcf52b05cbb0f72639f8bdb1862e47"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/extraction-verifier.ts",
+    "mode": "100644",
+    "objectId": "f91897d5fbd013a4626db2f0fffb3107952a2a2b"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/integration-source-checker.ts",
+    "mode": "100644",
+    "objectId": "3e4cba2f21592b75ebe32f3ea63814837eaa9465"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/investigation-plan.ts",
+    "mode": "100644",
+    "objectId": "b82b3b605cd3a097d2111820f6032c39e4167f8b"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/local-extraction-artifacts.ts",
+    "mode": "100644",
+    "objectId": "ff78519257e80a03b1e9850b148139a84e1515df"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/onboarding-claim-rules.ts",
+    "mode": "100644",
+    "objectId": "c74b3a655d8f2f4632a4e303f1d8bf165b442bdb"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/onboarding-discovery.ts",
+    "mode": "100644",
+    "objectId": "2b184159d9eba97f8a11c3228dbd38d0ff8859e9"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/onboarding-evidence-rules.ts",
+    "mode": "100644",
+    "objectId": "df7251a58bb34eeb6e357bf4bbcad5cec2f2e7aa"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/onboarding-evidence.ts",
+    "mode": "100644",
+    "objectId": "d50a1a92e981161535403269f6bdb235a4bcaa08"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/onboarding-program.ts",
+    "mode": "100644",
+    "objectId": "ecb970af56c6bf36c2ab9edd9acd0a0e1d21b9fd"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/onboarding-storage-evidence.ts",
+    "mode": "100644",
+    "objectId": "590753987dba4051b92319cadc11d9aeb2dab0a5"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/onboarding-workflow-evidence.ts",
+    "mode": "100644",
+    "objectId": "9bfbbcbfc1ce71ed6a9aaef850b343c0ca7a686d"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/ontology-evidence-checker.ts",
+    "mode": "100644",
+    "objectId": "e40ab62498f59a2023b77d708524b9e68e976b94"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/pinned-git-source.ts",
+    "mode": "100644",
+    "objectId": "087ce5416ad09cc0fdef491ea7b522c2f6a64fd4"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/python-provider-binding.ts",
+    "mode": "100644",
+    "objectId": "e0d617df4dd1bd0c9f3dce3a17dd6a06d54a2ed9"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/python-syntax.ts",
+    "mode": "100644",
+    "objectId": "12e247f01fd39188af4a5756fa6b84139748481a"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/repository-analysis-policy.ts",
+    "mode": "100644",
+    "objectId": "4c047f591ea1626df680dfd3771f3a0794c8a196"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/repository-ignore.ts",
+    "mode": "100644",
+    "objectId": "b2a44d99e0afb6c32d06e7c265298869b7ba6a00"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/scip-repository-index.ts",
+    "mode": "100644",
+    "objectId": "c4fe1a6ed45342fd7673d934e9f38546ebe6c867"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/source-revision.ts",
+    "mode": "100644",
+    "objectId": "f5c86ba72facee8171e4669ddc79edc59ae4a9ab"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/source-syntax.ts",
+    "mode": "100644",
+    "objectId": "f9c93061701ddf89d83688f8cceec618b7684ded"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/analysis/sqlite-ddl-evidence.ts",
+    "mode": "100644",
+    "objectId": "10fbf909915395b5c95399f9e74c24d3e4d25f24"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/github/github-api.ts",
+    "mode": "100644",
+    "objectId": "ef741b4c0de73077603ee1a8b714bf4c8516095a"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/github/github-app-token.ts",
+    "mode": "100644",
+    "objectId": "e24d809cf6c76a02e9c302a4aa6d8ab69afd9029"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/github/github-integration-history.ts",
+    "mode": "100644",
+    "objectId": "f4d66c0dc30f41cf1e44078b6210046a83efffba"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/inference/managed-codex-adapter.ts",
+    "mode": "100644",
+    "objectId": "35c08f81bb744bf2f4697f4223c7ea42c2a50519"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/inference/tanstack-ai-adapter.ts",
+    "mode": "100644",
+    "objectId": "8b35bb468ebe15197a1a76ee0230f356fdb3e06e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/mappers/workspace-persistence-mapper-sqlite.ts",
+    "mode": "100644",
+    "objectId": "63f6dc4ff27fd6ef085b8d475d225f89f930ef2b"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/migrate-sqlite.ts",
+    "mode": "100644",
+    "objectId": "fc969dea8ed6dd8badf92c6b46126a750007e11d"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0000_auth_starter.sql",
+    "mode": "100644",
+    "objectId": "dc3063de8ddb9088809851fc78002dd65fd14db6"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0001_whole_brood.sql",
+    "mode": "100644",
+    "objectId": "f827e7b9a3770b17da33301e054ad2339baf35e6"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0002_furry_the_fallen.sql",
+    "mode": "100644",
+    "objectId": "928708cd8a88e69fffe7b3cfd8feb2e075569344"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0003_architecture-merge-review.sql",
+    "mode": "100644",
+    "objectId": "27e266dff89775378b6831812aba7ca4ecf05fd6"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0004_merge-attribution-cursor.sql",
+    "mode": "100644",
+    "objectId": "d668b47503fda3d54c4f215c0ed4ed78d9dbabc8"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0005_repository-inventory.sql",
+    "mode": "100644",
+    "objectId": "68249513929226ba5e2ef94433615b0e0c5cd512"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0006_repository_index_manifest.sql",
+    "mode": "100644",
+    "objectId": "1cb1d044ca1b300a38f437480ba5249286406bd1"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0007_recheck_project_coverage.sql",
+    "mode": "100644",
+    "objectId": "4c7f5a5879692c3a97cc03b82a8376788c1f15e5"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0008_reconcile_index_coverage.sql",
+    "mode": "100644",
+    "objectId": "f9a2ea39f12c9da6a17553608544d94ad73d9587"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0009_recheck_compiler_selection.sql",
+    "mode": "100644",
+    "objectId": "c8478bdddc18098cd49643ea336e2520b2b75534"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0010_recheck_inherited_tsconfig.sql",
+    "mode": "100644",
+    "objectId": "c24065f446710af1abba8b35dae3b0232417f254"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0011_repository_extraction.sql",
+    "mode": "100644",
+    "objectId": "be603e1e618099bbb8c5e2c7562e62b30cccba12"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0012_recheck_compiler_assignments.sql",
+    "mode": "100644",
+    "objectId": "5932a4782eeec74c46ca3efb7f53e096af42378b"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0013_repository_architecture_map.sql",
+    "mode": "100644",
+    "objectId": "254f0b4d582ef00e1cbe4ffd6480278fe51066bf"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0014_batched_repository_mapping.sql",
+    "mode": "100644",
+    "objectId": "999267245cc0b80060b854e2117b00c47c7e23e2"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0015_repository_mapping_progress.sql",
+    "mode": "100644",
+    "objectId": "de3cfb1790161acbc1f6427ad9a00081aef0aede"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/0016_single_session_onboarding.sql",
+    "mode": "100644",
+    "objectId": "53d0e5078785ab2c93abf9b174dd9fe901049dc8"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0000_snapshot.json",
+    "mode": "100644",
+    "objectId": "aba313f684677ff3a47f890478e74581d4a85cd1"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0001_snapshot.json",
+    "mode": "100644",
+    "objectId": "3413bc3c561cd55659c2fa5b6e057c1d614d65c3"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0002_snapshot.json",
+    "mode": "100644",
+    "objectId": "3ac07508559baab5d37c4118e75aa3f5414df889"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0003_snapshot.json",
+    "mode": "100644",
+    "objectId": "53827523367edd10641f6f86408e1d91140a5515"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0004_snapshot.json",
+    "mode": "100644",
+    "objectId": "3685bf0cbdfa9fbadf16eed6b8ad570abbd7ebcb"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0005_snapshot.json",
+    "mode": "100644",
+    "objectId": "7d62a5fd0d14c74df6f588ad23f2ef22f9af1e77"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0006_snapshot.json",
+    "mode": "100644",
+    "objectId": "074ad41a918c3c5e0bd51c5ee72501ed9165a5f3"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0007_snapshot.json",
+    "mode": "100644",
+    "objectId": "918ebc810bd5ab42aa3edab3f56982207cc2f924"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0008_snapshot.json",
+    "mode": "100644",
+    "objectId": "f846f4ce1cfb76a4d175157d16dec4013c14b8b8"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0009_snapshot.json",
+    "mode": "100644",
+    "objectId": "62954fc3c79ab06931a8dcacee350ddd567bde48"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0010_snapshot.json",
+    "mode": "100644",
+    "objectId": "9e92be459fc26924331a0970027a7a3b07d9079e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0011_snapshot.json",
+    "mode": "100644",
+    "objectId": "5883a01893832c9728d9889c68aecd659130e04f"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0012_snapshot.json",
+    "mode": "100644",
+    "objectId": "8d71120dfac42b21364a434baf50c0dc0cad5a7e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0013_snapshot.json",
+    "mode": "100644",
+    "objectId": "8b2fa7b1cb728b422876b0ee28aeea9367e8de61"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0014_snapshot.json",
+    "mode": "100644",
+    "objectId": "db0f0e2eb31cb36f6066a19d55a8b8c77529edd9"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0015_snapshot.json",
+    "mode": "100644",
+    "objectId": "4b2cf849fa0642dfdf8971d75fc46bb6f53ba7d9"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/0016_snapshot.json",
+    "mode": "100644",
+    "objectId": "469458fd08d87b8d28a0c6d6e986c01804840acf"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/meta/_journal.json",
+    "mode": "100644",
+    "objectId": "2e45d9f7ac9f61322e6c236ab1262079063f111d"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/repositories/workspace-repository-sqlite.ts",
+    "mode": "100644",
+    "objectId": "6a125f01427c141b23800b595d73b9e18732c1da"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+    "mode": "100644",
+    "objectId": "373db0fb35ad265b2c22f50e17caa444b572c578"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts",
+    "mode": "100644",
+    "objectId": "a24fd9b297fc9384dc237c1e0e495f3d34fdc1bd"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/stores/extraction-store-sqlite.ts",
+    "mode": "100644",
+    "objectId": "562ae968c52ed2c938da505326cc8a2342c26022"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/stores/job-store-sqlite.ts",
+    "mode": "100644",
+    "objectId": "9bd2707ca291ea22543cec2ba158eaa1f40b510a"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/stores/mapping-composition-sqlite.ts",
+    "mode": "100644",
+    "objectId": "0ee2957d6df16e43f66cc655c38b8632d3bb7823"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-listings-sqlite.ts",
+    "mode": "100644",
+    "objectId": "641621f48a33b9f71a7dcda2c393f71598097685"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/stores/merge-store-sqlite.ts",
+    "mode": "100644",
+    "objectId": "b1c3ef2c265d3d66e655ee48e8913cc957a3cdbc"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/stores/repository-analysis-store-sqlite.ts",
+    "mode": "100644",
+    "objectId": "b2feb7c5cbf7ef8b275a647384f95c78e36bc19d"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/stores/workspace-role-store-sqlite.ts",
+    "mode": "100644",
+    "objectId": "64056638d57e9864cbdd5906c81239cbca6dc4a6"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/writers/merge-publication-writer-sqlite.ts",
+    "mode": "100644",
+    "objectId": "49456b0427b96d72878df061416b09aa55ac5110"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/infrastructure/writers/workspace-publication-writer-sqlite.ts",
+    "mode": "100644",
+    "objectId": "eac489ffdca1912d94d49553eed6bca981bc2e9f"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/repository-selection-contract.ts",
+    "mode": "100644",
+    "objectId": "4859aafb398ce82bc3f921d2a8498c1dacb7563e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/analysis-coverage.tsx",
+    "mode": "100644",
+    "objectId": "30efd8515b3b79379e764177ef2d81577a356f65"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/architecture-design.css",
+    "mode": "100644",
+    "objectId": "f66d71ed26973640a9f009ed9d50267370bc7ffb"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/assets/LICENSE.plex",
+    "mode": "100644",
+    "objectId": "2ae8ef3cc4a742c2ac6046175e04704fc5e2b58e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/assets/LICENSE.plex-mono",
+    "mode": "100644",
+    "objectId": "83eac8278b2e427a72ce3622a53cdb7a56e55b05"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/assets/ibm-plex-mono-latin.woff2",
+    "mode": "100644",
+    "objectId": "0804aaff92260b5359330f63e05b9ac25ccabeee"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/assets/ibm-plex-sans-latin.woff2",
+    "mode": "100644",
+    "objectId": "b757bc5ca2d8845a5b8d5349c860553f1772dd69"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/canvas-controls.tsx",
+    "mode": "100644",
+    "objectId": "43725f8275224680ac1fdb306d5e9a5e592df49f"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/canvas-inspection.ts",
+    "mode": "100644",
+    "objectId": "ce31c98d9aaf700323e799cf94598a349bd7e8e3"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/canvas.tsx",
+    "mode": "100644",
+    "objectId": "2c30083d9274e82b14746afcee92e3605678795c"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/code-map.tsx",
+    "mode": "100644",
+    "objectId": "1a3beadab800b98cef8248f2d43d6a07bd9a758f"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/code-symbol-card.tsx",
+    "mode": "100644",
+    "objectId": "1f7179486316cafe8da540ebef62cef316e0e93b"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/evidence-panel.tsx",
+    "mode": "100644",
+    "objectId": "38fb461c7f079294718102b371cbc5d380c5cfe3"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/github-session-action.tsx",
+    "mode": "100644",
+    "objectId": "241d10786b9f815113c6380024763f140564f492"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/index.ts",
+    "mode": "100644",
+    "objectId": "f86bab60bd268ee723d042e537e4ec247105426b"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/inspector.tsx",
+    "mode": "100644",
+    "objectId": "478292840960ed19359a3c348989f6ed4dd365ef"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/map-observation-mark.tsx",
+    "mode": "100644",
+    "objectId": "64e70bf080b28fbc7a3d1cedaf4a0146d084fc1b"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/recent-merges.tsx",
+    "mode": "100644",
+    "objectId": "1825a9940463665d528c0b48e1c2831cb4621560"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/RepositoryDependencies.tsx",
+    "mode": "100644",
+    "objectId": "16c1d1e6c8491a5d49f609aacf76a145b0cdf61c"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/RevisionSwitch.tsx",
+    "mode": "100644",
+    "objectId": "b56a65904e7bec32f132a5f0ceb36d730508c4ef"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/WalkthroughNavigation.tsx",
+    "mode": "100644",
+    "objectId": "da00e7c2a9cedc7d15befff5088a8aae260e31ee"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/components/ui/cn.ts",
+    "mode": "100644",
+    "objectId": "fae125ebf82a845a8fb3b68ca0d51b168562b308"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/expandable-flow.ts",
+    "mode": "100644",
+    "objectId": "77d26adb85f7f49be05410975db78b8970cb2b6d"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/expandable-workflow.css",
+    "mode": "100644",
+    "objectId": "4f884350966f36f85efdaf5f2ed6dd5c0cdc1724"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/flow-diagram.ts",
+    "mode": "100644",
+    "objectId": "ff749a425216b6001efda01e7c3c5f487a9c231c"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/flow-node-positions.ts",
+    "mode": "100644",
+    "objectId": "5dc8e6ed58dceab5055dae934690db724688fc53"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/merge-reference.ts",
+    "mode": "100644",
+    "objectId": "4ee7f0f39bb5478b3a8597f12fe47df460db0f98"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/AlgorithmGraph.tsx",
+    "mode": "100644",
+    "objectId": "587247e24d945f159d63123855f42873c2c3c86c"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasBendEdge.tsx",
+    "mode": "100644",
+    "objectId": "a01a7402418865736c888c620676ca5c38d61f3d"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasComponentActions.tsx",
+    "mode": "100644",
+    "objectId": "bbc461a00a10eda406f158625bee559bb81b3df6"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasDirectionControls.tsx",
+    "mode": "100644",
+    "objectId": "854d7b1747288725d9a580bfecb64890b41b3ecb"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasHandoffEdge.tsx",
+    "mode": "100644",
+    "objectId": "179a34a3d049a03593eb04566d9ef40b0002acd6"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasNavigationActions.tsx",
+    "mode": "100644",
+    "objectId": "23862978e8c3ec6575e9d893224772f1240ab7c5"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasNode.tsx",
+    "mode": "100644",
+    "objectId": "4402b5a1a54f543c7049247cfb580a8db3bdc4f0"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasProjectBar.tsx",
+    "mode": "100644",
+    "objectId": "b144717cdbe3d20c76889ec49a36dc66922aae70"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasRegion.tsx",
+    "mode": "100644",
+    "objectId": "ec6ce2538e7684370c9b814643e181aa313a3ff6"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasRelatedSources.tsx",
+    "mode": "100644",
+    "objectId": "61ea3b6ec1b23d7de84a37f8c7709f4b249e49d7"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasSourceEvidence.tsx",
+    "mode": "100644",
+    "objectId": "6d5d23b13369c61d520cf0c6709e85d1df87429a"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasSourceInspector.tsx",
+    "mode": "100644",
+    "objectId": "f02c4de8b618fa87fdc7848e12b487c08d13b29e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CanvasToolbar.tsx",
+    "mode": "100644",
+    "objectId": "2f28387215c863b545eec86edd3ac7001d22a7c3"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CodeMapBranch.tsx",
+    "mode": "100644",
+    "objectId": "2a4ec80be142596f941ad10f9f02b7540b3c8d2a"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/CodeSourceSearch.tsx",
+    "mode": "100644",
+    "objectId": "4960cb84b4de3940b5f76c92b9ebe681bc9d8b0f"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/ExpandableCodeMap.tsx",
+    "mode": "100644",
+    "objectId": "3260843cf450a63f2b4783233da465f3f8e64f55"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/ExpandableWorkflowCanvas.tsx",
+    "mode": "100644",
+    "objectId": "ecd1112de72270547bac6f500afc6c7cf7fc264f"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/FlowHandles.tsx",
+    "mode": "100644",
+    "objectId": "6a7cb899dd3d96f8d47e07e2d903597d5d3ee313"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/RepositoryDirectory.tsx",
+    "mode": "100644",
+    "objectId": "5c9ffb304fc54a32fbab3ba7ed2502387d6f956e"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/RepositoryFileIndex.tsx",
+    "mode": "100644",
+    "objectId": "a41721441123556a4cc009619e62145d2f759642"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/RepositoryFileLink.tsx",
+    "mode": "100644",
+    "objectId": "2c1ed98c633ac949b0bb5ab1c17fa0ffc61648df"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/RepositoryFileTree.tsx",
+    "mode": "100644",
+    "objectId": "df28d15a7218b9e0f17db11a59a0fdde5bc15f28"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/SearchInput.tsx",
+    "mode": "100644",
+    "objectId": "4a4c47fad020514c068c66498fe3879666fcd998"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/flow-types.ts",
+    "mode": "100644",
+    "objectId": "6c62098e985355ee94b90a07997d00d876e82d11"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Components/repository-file-types.ts",
+    "mode": "100644",
+    "objectId": "2934ee4939dc2db515cc91c82fe6d45dccd9ae40"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Primitives/Button.tsx",
+    "mode": "100644",
+    "objectId": "d59d76284769c180db8ce352acf00c933f8fdd17"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Primitives/Collapsible.tsx",
+    "mode": "100644",
+    "objectId": "faf239df76500fbd0186276c869a11a367913c1d"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Primitives/Input.tsx",
+    "mode": "100644",
+    "objectId": "fd9d87db356d86ac62c25b2186325108095ee468"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Primitives/Link.tsx",
+    "mode": "100644",
+    "objectId": "2642fd54973ca2ef0cbcd11810789b818a116598"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Primitives/Popover.tsx",
+    "mode": "100644",
+    "objectId": "9cb813f998e8c30e54e767d796cd9fb70825aae8"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Primitives/SegmentedControl.tsx",
+    "mode": "100644",
+    "objectId": "f61496242ea4e1a260d5a67953184e89279fddd8"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Primitives/Tabs.tsx",
+    "mode": "100644",
+    "objectId": "d347e6bc5d84485826008b8528aa6069c00c13d8"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Primitives/Toggle.tsx",
+    "mode": "100644",
+    "objectId": "c13719927b0f9d52ab36d822f578c807f6a1e9df"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Primitives/Toolbar.tsx",
+    "mode": "100644",
+    "objectId": "619edddc93b5b78b897b9fe4e00d26a5a746e7cb"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Primitives/carbon.css",
+    "mode": "100644",
+    "objectId": "e6a26ecbcb76509c16c292ee5867cbf63e1a41cb"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/Primitives/primitives.css",
+    "mode": "100644",
+    "objectId": "b499be76fb031032cfb9d691ce58c7371da2c857"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/graph-terms.ts",
+    "mode": "100644",
+    "objectId": "0d7302d2456d090630e44ab5a53eb2da7410a504"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/messages.ts",
+    "mode": "100644",
+    "objectId": "fd5877413161146760c65bc43f46cd004ee07fe2"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/repository-intl.ts",
+    "mode": "100644",
+    "objectId": "9f80f02663e17ad9f3499ce33f74f682d7bb2c2d"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/narys-repository/use-canvas-pinch.ts",
+    "mode": "100644",
+    "objectId": "7756db35318cb054819b2a96119c752c3ec55600"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/posthog-purge-review.css",
+    "mode": "100644",
+    "objectId": "6ef02afb2bf177e7f50220f74d653f61d22954a3"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/publication-graph.ts",
+    "mode": "100644",
+    "objectId": "6ff6f2ba477e0472cd17719f45fe4b7d9f1de515"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/repository-design-direction.ts",
+    "mode": "100644",
+    "objectId": "dcab1e6bc5b3f49b0c0825a423ad7dbdff8016ad"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/repository-file-index.css",
+    "mode": "100644",
+    "objectId": "faef887fb8834f917199335a316edefd1e3e83c4"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/runtime-boundary-layout.ts",
+    "mode": "100644",
+    "objectId": "09d3348387d7b73f9a190e5e867ad7144838ed9d"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/source-navigation.ts",
+    "mode": "100644",
+    "objectId": "d31572de18a476a23ca3cdd345cf36eb458e928a"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/workflow-relationships.ts",
+    "mode": "100644",
+    "objectId": "40da5153df7c0b7bde097c9f2ceb4c7b556f73f8"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/workspace-trail.ts",
+    "mode": "100644",
+    "objectId": "704c856c7005c6ba611bda2954835994231aec3c"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-canvas/zipline-workflow-relationships.css",
+    "mode": "100644",
+    "objectId": "6ffee69c87a4f5bef872b035570a0a18a376200f"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+    "mode": "100644",
+    "objectId": "eb1cf852819a5213aba470b5372fd37c8bfb2987"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+    "mode": "100644",
+    "objectId": "e9047722d5ed7347b5a32b929531c01206c19c7f"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-onboarding.css",
+    "mode": "100644",
+    "objectId": "d2683d0e60989e0268ba5f50ada6a75d6d0beddf"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-onboarding.tsx",
+    "mode": "100644",
+    "objectId": "1009a5d116b63aec77a90d72133f074b77890ea3"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-picker-workspace.tsx",
+    "mode": "100644",
+    "objectId": "d8936b6e4ff1bdaa826b57759b06dae529b6b322"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/repository-selection.tsx",
+    "mode": "100644",
+    "objectId": "0e61f3d54620d634895b21f4d7403f65ff449318"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/revision-switch.tsx",
+    "mode": "100644",
+    "objectId": "72b5c60838638e94700c5ec0076519c0aebcac0b"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/workspace-entry.tsx",
+    "mode": "100644",
+    "objectId": "01eb7f5f7886b8cbb195a9d0eea7da405c25ea17"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/workspace-project-bar.tsx",
+    "mode": "100644",
+    "objectId": "0a03abf0b0051c2e87f25a09b0bf7721daa4997f"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/workspace-surface.tsx",
+    "mode": "100644",
+    "objectId": "f57b27120d9c983323c7b365e039e3ee738b12f1"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+    "mode": "100644",
+    "objectId": "a0d65efa330e00b5052c6b97069522bfc9e1a5f5"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/workspace.css",
+    "mode": "100644",
+    "objectId": "ec47387358aac6ea85699aa54e70daf7af36e243"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/ui/workspace.tsx",
+    "mode": "100644",
+    "objectId": "7e07cdfc720aeb229d7f0844b91781dc7671423f"
+  },
+  {
+    "path": "apps/narys/src/feature/architecture/view-contract.ts",
+    "mode": "100644",
+    "objectId": "4f7d0a665f7de13ae7f3983ba01f634548eb8c7e"
+  },
+  {
+    "path": "apps/narys/src/ui/primitives/LICENSE.shadcn",
+    "mode": "100644",
+    "objectId": "fad4d887a681dd49233e5ed01ee2c7a1513089a0"
+  },
+  {
+    "path": "apps/narys/src/ui/primitives/badge.tsx",
+    "mode": "100644",
+    "objectId": "9050d2f07f3be5a53ba239cc392bbe9d6d5cfffc"
+  },
+  {
+    "path": "apps/narys/src/ui/primitives/button.tsx",
+    "mode": "100644",
+    "objectId": "39f79448c9496d98784e495b805011a46c45b8ce"
+  },
+  {
+    "path": "apps/narys/src/ui/primitives/card.tsx",
+    "mode": "100644",
+    "objectId": "fc705afadac8ba13068a9949dcc6e5e6af512adb"
+  },
+  {
+    "path": "apps/narys/src/ui/primitives/class-names.ts",
+    "mode": "100644",
+    "objectId": "fae125ebf82a845a8fb3b68ca0d51b168562b308"
+  },
+  {
+    "path": "apps/narys/src/ui/primitives/collapsible.tsx",
+    "mode": "100644",
+    "objectId": "9db9930869744fce9eaaaf79c0771607066309f7"
+  },
+  {
+    "path": "apps/narys/src/ui/primitives/input.tsx",
+    "mode": "100644",
+    "objectId": "c0f22876a8336336fe8fe46857de58f27d2c2e6a"
+  },
+  {
+    "path": "apps/narys/src/ui/primitives/native-select.tsx",
+    "mode": "100644",
+    "objectId": "57ba6fe5c7c570e565098faf39ab3d76913fb60b"
+  },
+  {
+    "path": "apps/narys/tests/browser/full-repository.spec.ts",
+    "mode": "100644",
+    "objectId": "70f58a1a847b1435844b36e256e1ee6a1f8a7424"
+  },
+  {
+    "path": "apps/narys/tests/browser/managed-repository.spec.ts",
+    "mode": "100644",
+    "objectId": "65a5104e9e82b43f00859b8af19b8f9b938dcbf5"
+  },
+  {
+    "path": "apps/narys/tests/browser/server.ts",
+    "mode": "100644",
+    "objectId": "fd9458293461e086678c31acfa57c0004e683d20"
+  },
+  {
+    "path": "apps/narys/tests/browser/starter.spec.ts",
+    "mode": "100644",
+    "objectId": "58f7da5347057aee9d390c07207bb9e5e7bffbdc"
+  },
+  {
+    "path": "apps/narys/tests/browser/workspace-boundary.ts",
+    "mode": "100644",
+    "objectId": "205456f5c247212af6a392ae611b6ff834dab9f4"
+  },
+  {
+    "path": "apps/narys/tests/browser/workspace-fixture.ts",
+    "mode": "100644",
+    "objectId": "49e9561ef563609a7de18ebaed83f938338e5181"
+  },
+  {
+    "path": "apps/narys/tests/browser/workspace-merge-fixture.ts",
+    "mode": "100644",
+    "objectId": "8a1600106bc38b1d9ad6737e88a48e37de276562"
+  },
+  {
+    "path": "apps/narys/tests/browser/workspace.spec.ts",
+    "mode": "100644",
+    "objectId": "6353cc4c5c522f9d4962202c0d2f5249fc3a6664"
+  },
+  {
+    "path": "apps/narys/tests/fixtures/first-map.ts",
+    "mode": "100644",
+    "objectId": "70265c4dd830041d54ad61f78e5b18afc9591895"
+  },
+  {
+    "path": "apps/narys/tests/fixtures/flask-json-area.ts",
+    "mode": "100644",
+    "objectId": "1b741edb3d10db69209ef164a3ed2912197e47e0"
+  },
+  {
+    "path": "apps/narys/tests/fixtures/flask-json-comparison.ts",
+    "mode": "100644",
+    "objectId": "3ba9a7ebd61afb9d920b99535e6becae165388d4"
+  },
+  {
+    "path": "apps/narys/tests/fixtures/flask/LICENSE.rst",
+    "mode": "100644",
+    "objectId": "9d227a0cc43c3268d15722b763bd94ad298645a1"
+  },
+  {
+    "path": "apps/narys/tests/fixtures/flask/app-after.txt",
+    "mode": "100644",
+    "objectId": "da7bd32dc5ae368d95b81f508101ce8e5ec9ab62"
+  },
+  {
+    "path": "apps/narys/tests/fixtures/flask/globals-after.txt",
+    "mode": "100644",
+    "objectId": "b230ef7e06bbe037c2b29c3dd48e32d5898d6c42"
+  },
+  {
+    "path": "apps/narys/tests/fixtures/flask/json-after.txt",
+    "mode": "100644",
+    "objectId": "97a1e7b45dcbd6c5dc129d863fa7f7cc24e00910"
+  },
+  {
+    "path": "apps/narys/tests/fixtures/flask/json-before.txt",
+    "mode": "100644",
+    "objectId": "574e9e746ac36437ad84a6c7a243730d3bb6d657"
+  },
+  {
+    "path": "apps/narys/tests/fixtures/flask/provider-after.txt",
+    "mode": "100644",
+    "objectId": "025d9df57b0b35b89e1dc5de15692884ffad6126"
+  },
+  {
+    "path": "apps/narys/tests/fixtures/repository-workflow.ts",
+    "mode": "100644",
+    "objectId": "83380f9af9466f209f92f27bf348b2c022ec1786"
+  },
+  {
+    "path": "apps/narys/tests/fixtures/starter-settings.ts",
+    "mode": "100644",
+    "objectId": "39ce03353f9d14c0008b41737c16bd3c4c1b5d43"
+  },
+  {
+    "path": "apps/narys/tests/integration/ast-source-checker.test.ts",
+    "mode": "100644",
+    "objectId": "0ff238a1b7b505cb02ced56cadfc39d2f226fed6"
+  },
+  {
+    "path": "apps/narys/tests/integration/auth.test.ts",
+    "mode": "100644",
+    "objectId": "8e3949a382a389c85ea4adb4b3a918d21a802b0d"
+  },
+  {
+    "path": "apps/narys/tests/integration/github-delivery.test.ts",
+    "mode": "100644",
+    "objectId": "5bad191491bae54530c08b0928cfb37bda221729"
+  },
+  {
+    "path": "apps/narys/tests/integration/github-integration-history.test.ts",
+    "mode": "100644",
+    "objectId": "a43ef1d4e0e94e178ae20b1f2c594454e62b4ebd"
+  },
+  {
+    "path": "apps/narys/tests/integration/integration-source-checker.test.ts",
+    "mode": "100644",
+    "objectId": "08479e8ab2f9a4949d93a102deb9179c7065f680"
+  },
+  {
+    "path": "apps/narys/tests/integration/legacy-extraction-upgrade.test.ts",
+    "mode": "100644",
+    "objectId": "8119229d1062330aba48820a5176a8b72851568a"
+  },
+  {
+    "path": "apps/narys/tests/integration/local-database.test.ts",
+    "mode": "100644",
+    "objectId": "3521be2d57bfffaceaba9d4ff68aece83e931cb3"
+  },
+  {
+    "path": "apps/narys/tests/integration/managed-extraction-protocol.test.ts",
+    "mode": "100644",
+    "objectId": "1c7295327310477935390d849dc0d09ad9932853"
+  },
+  {
+    "path": "apps/narys/tests/integration/mapping-range-coverage.test.ts",
+    "mode": "100644",
+    "objectId": "114ac8344a65a2ec1df9f0236038bd59e9355c91"
+  },
+  {
+    "path": "apps/narys/tests/integration/merge-continuity-model.test.ts",
+    "mode": "100644",
+    "objectId": "4190a77c6fbe0a1b9b38df96d324019c5d6c1d34"
+  },
+  {
+    "path": "apps/narys/tests/integration/merge-publication.test.ts",
+    "mode": "100644",
+    "objectId": "fc658270c94482eb7af6a0be2b80bceecdb546cc"
+  },
+  {
+    "path": "apps/narys/tests/integration/merge-upgrade.test.ts",
+    "mode": "100644",
+    "objectId": "fb055fed0d91ba8e8fca7aac0b1b240db405602c"
+  },
+  {
+    "path": "apps/narys/tests/integration/migrations.test.ts",
+    "mode": "100644",
+    "objectId": "453821428a4cca39cbdc9ab5345b90be4ba4ebd1"
+  },
+  {
+    "path": "apps/narys/tests/integration/onboarding-source-evidence.test.ts",
+    "mode": "100644",
+    "objectId": "a9387b303e509b9a2e14c87dfb51b992b1c9dc17"
+  },
+  {
+    "path": "apps/narys/tests/integration/pinned-git-source.test.ts",
+    "mode": "100644",
+    "objectId": "c32eecba2860283f914f6b2f4993f4dc64a1b3a4"
+  },
+  {
+    "path": "apps/narys/tests/integration/pinned-onboarding-handoffs.test.ts",
+    "mode": "100644",
+    "objectId": "e61b1334e08e39980026c7daddebedb20eb79cc1"
+  },
+  {
+    "path": "apps/narys/tests/integration/repository-inventory.test.ts",
+    "mode": "100644",
+    "objectId": "e3d53f1e802f06018c1a3de28de0dfbfc6b94308"
+  },
+  {
+    "path": "apps/narys/tests/integration/starting-map.test.ts",
+    "mode": "100644",
+    "objectId": "76b613d32c72349c3e65226463d6eca7fd1e835f"
+  },
+  {
+    "path": "apps/narys/tests/integration/workspace-properties.test.ts",
+    "mode": "100644",
+    "objectId": "ec3da1a87dbfea0c3b2c91a5b1cc1d476cb51eee"
+  },
+  {
+    "path": "apps/narys/tests/unit/environment.test.ts",
+    "mode": "100644",
+    "objectId": "f7ca01eaf668ff581e820c6e3ee9c874e0b2a061"
+  },
+  {
+    "path": "apps/narys/tests/unit/integration-history.test.ts",
+    "mode": "100644",
+    "objectId": "4b49663f4f3963943e6f494e3137187719852011"
+  },
+  {
+    "path": "apps/narys/tests/unit/managed-codex-adapter.test.ts",
+    "mode": "100644",
+    "objectId": "9677a6551f0fa657f7f1917a7d0c8b4590f2ce5b"
+  },
+  {
+    "path": "apps/narys/tests/unit/managed-extraction.test.ts",
+    "mode": "100644",
+    "objectId": "98101ad7e9d07b52e25b1cb166e7ddf8cea4b583"
+  },
+  {
+    "path": "apps/narys/tests/unit/model-route.test.ts",
+    "mode": "100644",
+    "objectId": "070735cdb56a5266b4cc1247403d765588156c0b"
+  },
+  {
+    "path": "apps/narys/tests/unit/ontology-evidence-checker.test.ts",
+    "mode": "100644",
+    "objectId": "4753b25d99055b9b216c7f5c2788edca728f4aa1"
+  },
+  {
+    "path": "apps/narys/tests/unit/repository-extraction-recovery.test.ts",
+    "mode": "100644",
+    "objectId": "6f24e0f44070e394e4fea374ea02843f8f3e2677"
+  },
+  {
+    "path": "apps/narys/tsconfig.json",
+    "mode": "100644",
+    "objectId": "2d964672042b9b9e66d65403c842f90517e2f53f"
+  },
+  {
+    "path": "apps/narys/vitest.config.ts",
+    "mode": "100644",
+    "objectId": "e356b3b46650414558c4501c6cac8d8bf09ff1f4"
+  },
+  {
+    "path": "commitlint.config.mjs",
+    "mode": "100644",
+    "objectId": "0616fb937bb77b75355c94334276f9aa337b7c1f"
+  },
+  {
+    "path": "compose.yaml",
+    "mode": "100644",
+    "objectId": "d7aaee6a61ace2a7deebfcdab9cc14e2c2ad1557"
+  },
+  {
+    "path": "narys.toml",
+    "mode": "100644",
+    "objectId": "8b875139d3c642ffb60fe2bd11fe36ee4cc782ac"
+  },
+  {
+    "path": "package.json",
+    "mode": "100644",
+    "objectId": "f05332ad495f6f6d74cf851396c60f570481f324"
+  },
+  {
+    "path": "pnpm-lock.yaml",
+    "mode": "100644",
+    "objectId": "81c5c6648930db6c6b122c775217abe83ef22508"
+  },
+  {
+    "path": "pnpm-workspace.yaml",
+    "mode": "100644",
+    "objectId": "966270fae90f1f33dd121b7a4ba10a93fe9778d1"
+  },
+  {
+    "path": "skills-lock.json",
+    "mode": "100644",
+    "objectId": "9c9a8065cf13c700ac7ef8970e094274fc508e10"
+  },
+  {
+    "path": "turbo.json",
+    "mode": "100644",
+    "objectId": "d0cfca8d62e0f89a4cde771e5aff731fe135739e"
+  }
+]

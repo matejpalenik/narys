@@ -3,6 +3,7 @@ import {
   type GitHubSignal,
   type IntegrationAttribution,
   type IntegrationRecord,
+  type IntegrationRevisions,
   type TrackedIntegration,
 } from '../domain/integration';
 
@@ -23,6 +24,7 @@ export interface MergedPullRequest {
   readonly title: string;
   readonly body: string | null;
   readonly branch: string;
+  readonly comparisonRevisions?: IntegrationRevisions;
 }
 
 export interface PlanIntegrationHistory {
@@ -154,6 +156,9 @@ export class IntegrationHistoryPlanner {
     return {
       branch: input.branch,
       revisions: { before, after: last.sha },
+      ...(pull?.comparisonRevisions === undefined
+        ? {}
+        : { comparisonRevisions: pull.comparisonRevisions }),
       attribution,
       records,
       committedAt: last.committedAt,

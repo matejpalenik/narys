@@ -1,0 +1,1 @@
+PASS strict TypeScript compilation (5.8.3; local Node typings)

@@ -1,17 +1,22 @@
 import 'server-only';
 
+import { dirname, join } from 'node:path';
 import { Environment, type AppEnvironment } from '@/config/environment';
-import { WorkspaceAccess } from '../../application/workspace-access';
-import { WorkspaceCommands } from '../../application/workspace-commands';
-import { WorkspaceQueries } from '../../application/workspace-queries';
+import { SirWorkspaceReads } from '@/feature/semantic-model/application/projection/sir-workspace-reads';
+import { SqliteSirStore } from '@/feature/semantic-model/infrastructure/persistence/sqlite-sir-store';
+import { ProjectionWire } from '@/feature/semantic-model/infrastructure/serialization/projection-wire';
+import { SirSnapshotSchema } from '@/feature/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { WorkspaceAccess, type AccessGrant } from '../../application/workspace-access';
+import type { PinnedFilesPage, PinnedFilesRequest } from '../../repository-files-contract';
+import { ConfigureCanonicalWorkspace } from '../../application/configure-canonical-workspace';
 import { BetterAuthWorkspaceAccessStore } from '../access/access-store-better-auth-sqlite';
 import { GitHubAuth } from '../access/session-better-auth';
 import { SqliteDatabase } from '../adapters/sqlite/database-sqlite';
-import { SqliteWorkspaceReadAdapter } from '../adapters/sqlite/read-adapter-sqlite';
-import { SqliteWorkspaceRepository } from '../repositories/workspace-repository-sqlite';
-import { SqliteWorkspacePublicationWriter } from '../writers/workspace-publication-writer-sqlite';
+import { SqliteWorkspaceConfiguration } from '../repositories/workspace-configuration-sqlite';
 import { GitHubRepositoryReader, GitHubUserRepositoryAccess } from '../github/github-api';
 import { GitHubAppInstallationToken } from '../github/github-app-token';
+import { LocalExtractionArtifacts } from '../analysis/local-extraction-artifacts';
+import { PinnedInventoryFiles } from '../analysis/pinned-inventory-files';
 
 export type NarysAuth = ReturnType<typeof GitHubAuth.create>;
 export interface AuthenticatedWorkspaceUser {
@@ -25,9 +30,14 @@ export interface WorkspaceRequestServices {
   readonly auth: NarysAuth;
   readonly session: AuthenticatedWorkspaceUser | undefined;
   readonly access: WorkspaceAccess;
-  readonly commands: WorkspaceCommands;
-  readonly queries: WorkspaceQueries;
+  readonly commands: ConfigureCanonicalWorkspace;
   readonly repository: GitHubRepositoryReader;
+  readonly canonicalReads: SirWorkspaceReads;
+  readonly canonicalWire: ProjectionWire;
+  readonly files: (
+    grant: AccessGrant,
+    input: PinnedFilesRequest,
+  ) => Promise<PinnedFilesPage | undefined>;
   readonly workspaceId: string | undefined;
   readonly repositoryId: string | undefined;
   readonly branch: string | undefined;
@@ -37,7 +47,14 @@ export interface WorkspaceRequestServices {
 }
 
 let cached:
-  | { readonly path: string; readonly database: SqliteDatabase; readonly auth: NarysAuth }
+  | {
+      readonly path: string;
+      readonly database: SqliteDatabase;
+      readonly auth: NarysAuth;
+      readonly canonicalReads: SirWorkspaceReads;
+      readonly canonicalWire: ProjectionWire;
+      readonly files: WorkspaceRequestServices['files'];
+    }
   | undefined;
 
 /** Creates per-request authorization while reusing the process-owned SQLite connection. */
@@ -49,9 +66,35 @@ export async function createWorkspaceRequestServices(
   if (cached === undefined || cached.path !== path) {
     cached?.database.close();
     const database = SqliteDatabase.open(path);
-    cached = { path, database, auth: GitHubAuth.create({ environment, database: database.db }) };
+    const canonicalWire = new ProjectionWire();
+    const snapshots = new SqliteSirStore(database.db, new SirSnapshotSchema());
+    const inventories = new PinnedInventoryFiles(
+      new LocalExtractionArtifacts(join(dirname(path), 'repository-artifacts')),
+      environment.BETTER_AUTH_SECRET,
+    );
+    const canonicalReads = new SirWorkspaceReads(
+      canonicalWire,
+      snapshots,
+      environment.BETTER_AUTH_SECRET,
+      ({ workspaceId, repositoryId }, commit) =>
+        inventories.projectionInventory({ workspaceId, repositoryId, commit }),
+    );
+    cached = {
+      path,
+      database,
+      auth: GitHubAuth.create({ environment, database: database.db }),
+      canonicalWire,
+      canonicalReads,
+      files: (grant, input) => {
+        const { workspaceId, repositoryId } = grant;
+        const commit = snapshots.filesRevision(workspaceId, repositoryId, input.snapshotId);
+        return commit === undefined
+          ? Promise.resolve(undefined)
+          : inventories.page({ workspaceId, repositoryId, commit }, input);
+      },
+    };
   }
-  const { database, auth } = cached;
+  const { database, auth, canonicalReads, canonicalWire, files } = cached;
   let session: AuthenticatedWorkspaceUser | undefined;
   try {
     const result = await auth.api.getSession({ headers });
@@ -78,17 +121,13 @@ export async function createWorkspaceRequestServices(
     ),
     now: Date.now,
   });
-  const workspaces = new SqliteWorkspaceRepository(database.db);
-  const writer = new SqliteWorkspacePublicationWriter(
-    database.db,
-    environment.NARYS_ONBOARDING_MODE,
-  );
+  const workspaces = new SqliteWorkspaceConfiguration(database.db);
   const repository = new GitHubRepositoryReader({
     accessToken: async () =>
       session === undefined ? undefined : accessStore.accessToken(session.userId),
   });
   const workspaceId = environment.NARYS_WORKSPACE_ID;
-  const target = workspaceId === undefined ? undefined : workspaces.target(workspaceId);
+  const target = workspaceId === undefined ? undefined : workspaces.load(workspaceId);
   const configuredRepository = environment.NARYS_REPOSITORY_ID?.toLowerCase();
   const {
     GITHUB_APP_ID: appId,
@@ -103,20 +142,24 @@ export async function createWorkspaceRequestServices(
     session,
     access,
     repository,
+    canonicalReads,
+    canonicalWire,
+    files,
     workspaceId,
     repositoryId: target?.repositoryId ?? configuredRepository,
     branch:
-      target === undefined ? environment.NARYS_REPOSITORY_BRANCH : (target.branch ?? undefined),
+      target === undefined
+        ? environment.NARYS_REPOSITORY_BRANCH
+        : (target.trackedBranch ?? undefined),
     targetSaved: target !== undefined,
     usesRepositoryPicker: configuredRepository === undefined,
     installationId: pickerInstallationId,
-    commands: new WorkspaceCommands({
+    commands: new ConfigureCanonicalWorkspace({
       access,
       workspaces,
-      publicationWriter: writer,
-      repository,
       branchSource: repository,
       configuredBranch: environment.NARYS_REPOSITORY_BRANCH,
+      defaultRepositoryBranch: repository.defaultBranch.bind(repository),
       verifySelection: async (repositoryId, signal) => {
         if (appId === undefined || installationId === undefined || privateKey === undefined)
           return false;
@@ -130,10 +173,6 @@ export async function createWorkspaceRequestServices(
         }).refresh(signal);
         return true;
       },
-    }),
-    queries: new WorkspaceQueries({
-      access,
-      readPort: new SqliteWorkspaceReadAdapter(database.db),
     }),
   };
 }

@@ -1,0 +1,36 @@
+PASS exact mapping, navigation, relationship and SIR pins
+PASS seven typed fixture scenes satisfy cross-record checks
+PASS deterministic output for identical requests
+PASS stable scope identity across detail and budget changes
+PASS scope identity ignores support ordering but not route semantics
+PASS scope identity distinguishes context selection
+PASS whole body retains all 89 original transitions
+PASS continue destination survives collapse with exact semantic ports
+PASS opaque collapse retains original internal transition
+PASS cleanup token lanes remain distinct
+PASS unresolved save is annotated without a fabricated write edge
+PASS coverage remains partial and is not conflated with budget omissions
+PASS list fallback contains labelled members and accounts for all omitted flow
+PASS capability and implementation edges retain distinct canonical witnesses
+PASS reject relabelled architectural edge
+PASS reject missing architecture witness
+PASS reject changed snapshot
+PASS reject forged publication status
+PASS reject forged scene identity
+PASS reject missing mandatory edge
+PASS reject duplicate edge
+PASS reject missing port
+PASS reject unknown endpoint
+PASS reject incorrect guard/transfer kind
+PASS reject cleanup token substitution
+PASS reject promoted claim basis
+PASS reject removed uncertainty disclosure
+PASS reject context selection in contextless reference
+PASS reject changed budget with recomputed request key
+PASS reject unaccounted fallback omission
+PASS reject hidden crossing transition
+PASS reject made-up coverage
+PASS fixture files equal deterministic materialization
+PASS 33 checks; 7 fixture scenes
+PASS strict TypeScript compilation (5.8.3, local Node type roots)
+PASS byte-identical contract regeneration

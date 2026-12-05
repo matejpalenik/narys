@@ -1,0 +1,27 @@
+PASS pinned source schemas and types
+PASS invocation keeps written target and unresolved binding separate
+PASS fixture status and partial coverage remain independent
+PASS semantic claim retains its exact assertion and support count
+PASS claim basis and fixture provenance are not conflated
+PASS evidence uses exact source revision and span
+PASS source excerpt matches the immutable byte interval
+PASS record citation remains a separate route
+PASS contributing records retain independent identities
+PASS collapsed branch edge preserves canonical source and destination
+PASS port inspection retains the exact selected transition endpoint
+PASS all four pending cleanup tokens survive inspector projection
+PASS operation exposes actual input, outcome and implementation associations
+PASS association edge exposes the exact canonical witness
+PASS represented members paginate without duplicating canonical records
+PASS fallback member inspection retains scene disclosure separately
+PASS boundary alias identifies the same canonical callable
+PASS pagination is deterministic and bounded
+PASS request cannot select another scene or arbitrary canonical record
+PASS out-of-selection assertion, support and citation are rejected
+PASS unrelated evidence cannot be read even when the record exists
+PASS authorization precedes location disclosure and source read
+PASS missing or changed source never yields an excerpt
+PASS reject invalid page bounds
+PASS caller cannot mutate trusted snapshot through a response
+PASS reject altered snapshot digest and unsupported context
+PASS 26 checks; 18 serialized inspector request/response pairs

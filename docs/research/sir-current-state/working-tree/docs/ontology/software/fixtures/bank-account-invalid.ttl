@@ -1,0 +1,2303 @@
+@prefix bank: <urn:narys:fixture:bank:> .
+@prefix ns1: <urn:uuid:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+bank:badBranch a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "true" .
+
+bank:calleeGap a ns1:ab1e8f1d-426f-5721-bd15-e7f094511388 ;
+    ns1:00edbe59-2971-55ec-85fb-4ee9cc5a49c5 "Repository implementation is absent; no concrete target binding, write effect, table or transaction is established." ;
+    ns1:21dde8a8-0344-551e-879c-90eeb0646ec4 bank:save ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Repository implementation is absent; no concrete target binding, write effect, table or transaction is established." ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-73-73 .
+
+bank:constructorGap a ns1:ab1e8f1d-426f-5721-bd15-e7f094511388 ;
+    ns1:00edbe59-2971-55ec-85fb-4ee9cc5a49c5 "Constructor parameter-property initialization and binding semantics are outside execute-body analysis." ;
+    ns1:21dde8a8-0344-551e-879c-90eeb0646ec4 bank:constructor ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Constructor parameter-property initialization and binding semantics are outside execute-body analysis." ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-14-17 .
+
+bank:finallyGap a ns1:ab1e8f1d-426f-5721-bd15-e7f094511388 ;
+    ns1:00edbe59-2971-55ec-85fb-4ee9cc5a49c5 "Explicit logger exception route overrides pending cleanup completion; exceptional evaluation of implicit property accesses and template expressions is not exhaustively modeled." ;
+    ns1:21dde8a8-0344-551e-879c-90eeb0646ec4 bank:finally ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Explicit logger exception route overrides pending cleanup completion; exceptional evaluation of implicit property accesses and template expressions is not exhaustively modeled." ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-94-96 .
+
+bank:flow-1 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:constructor,
+        bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "entry -> maxAttempts" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:entry ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-20-20 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:maxAttempts .
+
+bank:flow-10 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "true" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:notFoundGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "notFoundTest -> constructMissingError" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:notFoundTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-31-31 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:constructMissingError .
+
+bank:flow-11 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "false" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:notFoundGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "notFoundTest -> processedInit" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:notFoundTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-31-31 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:processedInit .
+
+bank:flow-12 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "throw" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "throwMissing -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:throwMissing ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-32-32 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-13 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "processedInit -> skippedInit" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:processedInit ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-36-36 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:skippedInit .
+
+bank:flow-14 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "skippedInit -> iterationTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:skippedInit ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-38-38 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:iterationTest .
+
+bank:flow-15 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "iteration-next" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "iterationTest -> withdrawTypeTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:iterationTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-38-38 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:withdrawTypeTest .
+
+bank:flow-16 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "iteration-exhausted" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "iterationTest -> persistTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:iterationTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-38-38 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:persistTest .
+
+bank:flow-17 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "true" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:frozenOnlyGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "skipTest -> skipIncrement" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:skipTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-41-41 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:skipIncrement .
+
+bank:flow-18 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "false" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:frozenOnlyGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "skipTest -> switchDispatch" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:skipTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-41-41 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:switchDispatch .
+
+bank:flow-19 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "skipIncrement -> skipContinue" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:skipIncrement ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-44-44 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:skipContinue .
+
+bank:flow-2 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "maxAttempts -> initAttempt" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:maxAttempts ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-21-21 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:initAttempt .
+
+bank:flow-20 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "continue" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "skipContinue -> iterationTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:skipContinue ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-44-44 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:iterationTest .
+
+bank:flow-21 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "case" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "switchDispatch -> deposit" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:switchDispatch ;
+    ns1:b6eb9c11-8572-5d79-82b9-429392b78725 "\"DEPOSIT\"" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-48-48 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:deposit .
+
+bank:flow-22 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "deposit -> break-DEPOSIT" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:deposit ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-50-50 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:break-DEPOSIT .
+
+bank:flow-23 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "break" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "break-DEPOSIT -> switchJoin" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:break-DEPOSIT ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-50-50 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:switchJoin .
+
+bank:flow-24 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "case" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "switchDispatch -> withdraw" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:switchDispatch ;
+    ns1:b6eb9c11-8572-5d79-82b9-429392b78725 "\"WITHDRAW\"" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-52-52 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:withdraw .
+
+bank:flow-25 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "withdraw -> break-WITHDRAW" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:withdraw ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-54-54 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:break-WITHDRAW .
+
+bank:flow-26 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "break" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "break-WITHDRAW -> switchJoin" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:break-WITHDRAW ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-54-54 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:switchJoin .
+
+bank:flow-27 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "case" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "switchDispatch -> freeze" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:switchDispatch ;
+    ns1:b6eb9c11-8572-5d79-82b9-429392b78725 "\"FREEZE\"" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-56-56 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:freeze .
+
+bank:flow-28 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "freeze -> break-FREEZE" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:freeze ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-58-58 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:break-FREEZE .
+
+bank:flow-29 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "break" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "break-FREEZE -> switchJoin" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:break-FREEZE ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-58-58 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:switchJoin .
+
+bank:flow-3 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "initAttempt -> retryTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:initAttempt ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-23-23 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:retryTest .
+
+bank:flow-30 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "case" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "switchDispatch -> unfreeze" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:switchDispatch ;
+    ns1:b6eb9c11-8572-5d79-82b9-429392b78725 "\"UNFREEZE\"" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-60-60 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:unfreeze .
+
+bank:flow-31 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "unfreeze -> break-UNFREEZE" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:unfreeze ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-62-62 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:break-UNFREEZE .
+
+bank:flow-32 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "break" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "break-UNFREEZE -> switchJoin" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:break-UNFREEZE ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-62-62 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:switchJoin .
+
+bank:flow-33 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "case-unmatched" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "switchDispatch -> switchJoin" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:switchDispatch ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-47-47 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:switchJoin .
+
+bank:flow-34 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "switchJoin -> incrementProcessed" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:switchJoin ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-65-65 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:incrementProcessed .
+
+bank:flow-35 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "incrementProcessed -> iterationTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:incrementProcessed ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-38-38 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:iterationTest .
+
+bank:flow-36 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "true" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:persistGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "persistTest -> logNo" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:persistTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-68-68 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:logNo .
+
+bank:flow-37 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "false" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:persistGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "persistTest -> dryTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:persistTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-68-68 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:dryTest .
+
+bank:flow-38 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "true" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:dryGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "dryTest -> logDry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:dryTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-70-70 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:logDry .
+
+bank:flow-39 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "false" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:dryGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "dryTest -> save" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:dryTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-70-70 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:save .
+
+bank:flow-4 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "true" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:retryGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "retryTest -> incAttempt" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:retryTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-23-23 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:incAttempt .
+
+bank:flow-40 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "save -> awaitSave" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:save ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-73-73 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:awaitSave .
+
+bank:flow-41 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "logNo -> statusCheck" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:logNo ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-69-69 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:statusCheck .
+
+bank:flow-42 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "logDry -> statusCheck" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:logDry ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-71-71 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:statusCheck .
+
+bank:flow-43 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "awaitSave -> statusCheck" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:awaitSave ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-73-73 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:statusCheck .
+
+bank:flow-44 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "catchEntry -> concurrencyTypeTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:catchEntry ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-85-85 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:concurrencyTypeTest .
+
+bank:flow-45 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "true" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:retryBudgetGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "catchTest -> logRetry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:catchTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-86-86 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:logRetry .
+
+bank:flow-46 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "false" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:retryBudgetGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "catchTest -> logFailure" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:catchTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-86-86 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:logFailure .
+
+bank:flow-47 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "logRetry -> retryContinue" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:logRetry ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-89-89 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:retryContinue .
+
+bank:flow-48 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "logFailure -> rethrow" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:logFailure ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-93-93 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:rethrow .
+
+bank:flow-49 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:1b5387eb-7353-5edb-8803-a4415ba27f07 bank:exception ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "finally-enter" ;
+    ns1:605c0775-95c5-50e1-9f3d-934622e93776 "return" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "return -> finallyEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:return ;
+    ns1:7ad1ade0-f7be-5553-93e7-90614cb6eb9d "return-result" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-76-76 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:finallyEntry .
+
+bank:flow-5 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "false" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:retryGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "retryTest -> constructLimitError" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:retryTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-23-23 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:constructLimitError .
+
+bank:flow-50 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:1b5387eb-7353-5edb-8803-a4415ba27f07 bank:exception ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "finally-resume" ;
+    ns1:605c0775-95c5-50e1-9f3d-934622e93776 "return" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "finallyResume -> exit" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:finallyResume ;
+    ns1:7ad1ade0-f7be-5553-93e7-90614cb6eb9d "return-result" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-96-96 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:exit .
+
+bank:flow-51 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:1b5387eb-7353-5edb-8803-a4415ba27f07 bank:exception ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "finally-enter" ;
+    ns1:605c0775-95c5-50e1-9f3d-934622e93776 "continue" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "retryContinue -> finallyEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:retryContinue ;
+    ns1:7ad1ade0-f7be-5553-93e7-90614cb6eb9d "next-attempt" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-89-89 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:finallyEntry .
+
+bank:flow-52 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:1b5387eb-7353-5edb-8803-a4415ba27f07 bank:exception ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "finally-resume" ;
+    ns1:605c0775-95c5-50e1-9f3d-934622e93776 "continue" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "finallyResume -> retryTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:finallyResume ;
+    ns1:7ad1ade0-f7be-5553-93e7-90614cb6eb9d "next-attempt" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-96-96 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:retryTest .
+
+bank:flow-53 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:1b5387eb-7353-5edb-8803-a4415ba27f07 bank:exception ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "finally-enter" ;
+    ns1:605c0775-95c5-50e1-9f3d-934622e93776 "throw" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "rethrow -> finallyEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:rethrow ;
+    ns1:7ad1ade0-f7be-5553-93e7-90614cb6eb9d "propagate-error" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-93-93 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:finallyEntry .
+
+bank:flow-54 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:1b5387eb-7353-5edb-8803-a4415ba27f07 bank:exception ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "finally-resume" ;
+    ns1:605c0775-95c5-50e1-9f3d-934622e93776 "throw" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "finallyResume -> errorExit" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:finallyResume ;
+    ns1:7ad1ade0-f7be-5553-93e7-90614cb6eb9d "propagate-error" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-96-96 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:errorExit .
+
+bank:flow-55 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "finallyEntry -> logFinally" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:finallyEntry ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-95-95 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:logFinally .
+
+bank:flow-56 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "logFinally -> finallyResume" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:logFinally ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-96-96 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:finallyResume .
+
+bank:flow-57 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "throw" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "limit -> errorExit" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:limit ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-99-99 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:errorExit .
+
+bank:flow-58 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "find -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:find ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-27-27 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-59 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "awaitLoad -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:awaitLoad ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-27-27 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-6 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "incAttempt -> find" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:incAttempt ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-27-27 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:find .
+
+bank:flow-60 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "save -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:save ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-73-73 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-61 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "awaitSave -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:awaitSave ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-73-73 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-62 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "true" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:withdrawTypeGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "withdrawTypeTest -> frozenCheck" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:withdrawTypeTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-40-40 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:frozenCheck .
+
+bank:flow-63 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "false" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:withdrawTypeGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "withdrawTypeTest -> switchDispatch" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:withdrawTypeTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-40-40 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:switchDispatch .
+
+bank:flow-64 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "frozenCheck -> skipTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:frozenCheck ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-41-41 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:skipTest .
+
+bank:flow-65 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "true" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:concurrencyTypeGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "concurrencyTypeTest -> retryBudgetTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:concurrencyTypeTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-85-85 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:retryBudgetTest .
+
+bank:flow-66 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "false" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:concurrencyTypeGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "concurrencyTypeTest -> logFailure" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:concurrencyTypeTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-85-85 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:logFailure .
+
+bank:flow-67 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "retryBudgetTest -> catchTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:retryBudgetTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-86-86 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchTest .
+
+bank:flow-68 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "statusCheck -> statusTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:statusCheck ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:statusTest .
+
+bank:flow-69 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "true" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:statusGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "statusTest -> frozenStatus" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:statusTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:frozenStatus .
+
+bank:flow-7 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "find -> awaitLoad" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:find ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-27-27 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:awaitLoad .
+
+bank:flow-70 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "false" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:statusGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "statusTest -> activeStatus" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:statusTest ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:activeStatus .
+
+bank:flow-71 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "frozenStatus -> return" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:frozenStatus ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:return .
+
+bank:flow-72 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "activeStatus -> return" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:activeStatus ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:return .
+
+bank:flow-73 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "constructMissingError -> throwMissing" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:constructMissingError ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-32-32 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:throwMissing .
+
+bank:flow-74 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "constructLimitError -> limit" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:constructLimitError ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-99-99 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:limit .
+
+bank:flow-75 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "constructMissingError -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:constructMissingError ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-32-32 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-76 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "frozenCheck -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:frozenCheck ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-41-41 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-77 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "deposit -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:deposit ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-49-49 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-78 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "withdraw -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:withdraw ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-53-53 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-79 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "freeze -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:freeze ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-57-57 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-8 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "awaitLoad -> load" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:awaitLoad ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-27-27 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:load .
+
+bank:flow-80 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "unfreeze -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:unfreeze ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-61-61 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-81 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "logNo -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:logNo ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-69-69 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-82 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "logDry -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:logDry ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-71-71 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-83 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "statusCheck -> catchEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:statusCheck ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:catchEntry .
+
+bank:flow-84 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:1b5387eb-7353-5edb-8803-a4415ba27f07 bank:exception ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "finally-enter" ;
+    ns1:605c0775-95c5-50e1-9f3d-934622e93776 "throw" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "concurrencyTypeTest -> finallyEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:concurrencyTypeTest ;
+    ns1:7ad1ade0-f7be-5553-93e7-90614cb6eb9d "handler-exception" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-85-85 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:finallyEntry .
+
+bank:flow-85 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:1b5387eb-7353-5edb-8803-a4415ba27f07 bank:exception ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "finally-enter" ;
+    ns1:605c0775-95c5-50e1-9f3d-934622e93776 "throw" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "logRetry -> finallyEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:logRetry ;
+    ns1:7ad1ade0-f7be-5553-93e7-90614cb6eb9d "handler-exception" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-88-88 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:finallyEntry .
+
+bank:flow-86 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:1b5387eb-7353-5edb-8803-a4415ba27f07 bank:exception ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "finally-enter" ;
+    ns1:605c0775-95c5-50e1-9f3d-934622e93776 "throw" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "logFailure -> finallyEntry" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:logFailure ;
+    ns1:7ad1ade0-f7be-5553-93e7-90614cb6eb9d "handler-exception" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-92-92 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:finallyEntry .
+
+bank:flow-87 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:1b5387eb-7353-5edb-8803-a4415ba27f07 bank:exception ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "finally-resume" ;
+    ns1:605c0775-95c5-50e1-9f3d-934622e93776 "throw" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "finallyResume -> errorExit" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:finallyResume ;
+    ns1:7ad1ade0-f7be-5553-93e7-90614cb6eb9d "handler-exception" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-96-96 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:errorExit .
+
+bank:flow-88 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "logFinally -> errorExit" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:logFinally ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-95-95 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:errorExit .
+
+bank:flow-89 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "exception" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "constructLimitError -> errorExit" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:constructLimitError ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-99-99 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:errorExit .
+
+bank:flow-9 a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "normal" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "load -> notFoundTest" ;
+    ns1:6dc5323c-31b2-52f6-a3a4-8277f562a90e bank:load ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-31-31 ;
+    ns1:e9bcd7ec-7de3-588b-83fc-0fe19204bebc bank:notFoundTest .
+
+bank:flowGap a ns1:ab1e8f1d-426f-5721-bd15-e7f094511388 ;
+    ns1:00edbe59-2971-55ec-85fb-4ee9cc5a49c5 "Reference covers statement-level control flow and selected expression-level evaluation (both short-circuit conditions and return status). Implicit property/getter, argument, iterator protocol/IteratorClose, coercion and other expression evaluation/exception paths are not exhaustively represented; no path feasibility or unreachable-code proof." ;
+    ns1:21dde8a8-0344-551e-879c-90eeb0646ec4 bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Reference covers statement-level control flow and selected expression-level evaluation (both short-circuit conditions and return status). Implicit property/getter, argument, iterator protocol/IteratorClose, coercion and other expression evaluation/exception paths are not exhaustively represented; no path feasibility or unreachable-code proof." ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-19-100 .
+
+bank:loadSummary a ns1:77f144d3-543c-5b75-bdc6-dcf6c97325f1 ;
+    ns1:285e9d82-2ab8-54b9-8a42-0a8bcd89bc0d bank:try ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Load bank account" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-27-33 ;
+    ns1:fdba05dd-8094-5920-b65d-d9471e3adc06 bank:load,
+        bank:notFound .
+
+bank:logging-logDry a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Logging responsibility" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-71-71 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:7f2ef617-625e-5599-96b3-da315ec4d334 ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:logDry .
+
+bank:logging-logFailure a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Logging responsibility" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-92-92 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:7f2ef617-625e-5599-96b3-da315ec4d334 ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:logFailure .
+
+bank:logging-logFinally a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Logging responsibility" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-95-95 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:7f2ef617-625e-5599-96b3-da315ec4d334 ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:logFinally .
+
+bank:logging-logNo a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Logging responsibility" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-69-69 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:7f2ef617-625e-5599-96b3-da315ec4d334 ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:logNo .
+
+bank:logging-logRetry a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Logging responsibility" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-88-88 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:7f2ef617-625e-5599-96b3-da315ec4d334 ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:logRetry .
+
+bank:module a ns1:d9f35ca4-3d08-4456-ae6a-089aab0212eb ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Bank account example" ;
+    ns1:9da01149-af3d-592d-b417-a8dc6110fee4 bank:commandType,
+        bank:operationType,
+        bank:service ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-1-101 .
+
+bank:persistence-role a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Persistence responsibility" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-73-73 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:2bfe3822-856c-5f84-966c-8e7e5b7948e2 ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:save .
+
+bank:retry-role a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Retry on concurrency error" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-23-97 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:6609e827-fe27-56da-ac40-82a42e845bb6 ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:retry .
+
+bank:role-DEPOSIT a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Deposit funds" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-49-49 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:a35c41d9-941c-5603-a6ae-0a92a3bec43a ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:deposit .
+
+bank:role-FREEZE a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Freeze account" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-57-57 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:a35c41d9-941c-5603-a6ae-0a92a3bec43a ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:freeze .
+
+bank:role-UNFREEZE a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Unfreeze account" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-61-61 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:a35c41d9-941c-5603-a6ae-0a92a3bec43a ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:unfreeze .
+
+bank:role-WITHDRAW a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Withdraw funds" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-53-53 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:a35c41d9-941c-5603-a6ae-0a92a3bec43a ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:withdraw .
+
+bank:service-role a ns1:41637ff1-850c-543c-aa0d-ef1e71195483 ;
+    ns1:2c89ca73-9722-599e-9566-964d0ba1a732 "inferred" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Application service responsibility" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-13-101 ;
+    ns1:fbcf6095-92ce-500a-9914-52112e3707b2 ns1:7c5125dd-df1e-5f49-bebf-7c48760d42a3 ;
+    ns1:feea25d8-eb32-51c5-8623-ca348393dc10 bank:service .
+
+bank:span-39-39 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 39 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 39 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-84-84 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 84 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 84 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:targetResolutionGap a ns1:ab1e8f1d-426f-5721-bd15-e7f094511388 ;
+    ns1:00edbe59-2971-55ec-85fb-4ee9cc5a49c5 "The snippet omits BankAccountRepository, Logger, account type and error definitions. All invocation references are source-backed; target bindings and effects are not established." ;
+    ns1:21dde8a8-0344-551e-879c-90eeb0646ec4 bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Call targets lack declaration or implementation evidence in snippet" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-19-100 .
+
+bank:case-DEPOSIT a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "DEPOSIT" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "case" ;
+    ns1:b6eb9c11-8572-5d79-82b9-429392b78725 "\"DEPOSIT\"" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-48-50 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:break-DEPOSIT,
+        bank:deposit ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:case-FREEZE a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "FREEZE" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "case" ;
+    ns1:b6eb9c11-8572-5d79-82b9-429392b78725 "\"FREEZE\"" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-56-58 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:break-FREEZE,
+        bank:freeze ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 3 .
+
+bank:case-UNFREEZE a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "UNFREEZE" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "case" ;
+    ns1:b6eb9c11-8572-5d79-82b9-429392b78725 "\"UNFREEZE\"" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-60-62 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:break-UNFREEZE,
+        bank:unfreeze ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 4 .
+
+bank:case-WITHDRAW a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "WITHDRAW" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "case" ;
+    ns1:b6eb9c11-8572-5d79-82b9-429392b78725 "\"WITHDRAW\"" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-52-54 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:break-WITHDRAW,
+        bank:withdraw ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:concurrencyGuard a ns1:622fcae8-bcb4-48b9-a6d7-a505e32d64d3 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "error instanceof OptimisticConcurrencyError && attempt < maxAttempts" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-84-87 ;
+    ns1:fa0c9060-da75-4628-8100-7df596839de4 "error instanceof OptimisticConcurrencyError && attempt < maxAttempts" .
+
+bank:constructLimitError-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "RetryLimitExceededError" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "RetryLimitExceededError" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-99-99 .
+
+bank:constructMissingError-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "BankAccountNotFoundError" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "BankAccountNotFoundError" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-32-32 .
+
+bank:deposit-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "account.deposit" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "account.deposit" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-49-49 .
+
+bank:dry a ns1:68373f17-9f60-5869-bb76-d5400ada55ba ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:dryGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Dry run enabled?" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-70-74 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:dryNo,
+        bank:dryYes ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:dryTest ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:dryNo a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Save account" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "false" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-72-74 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:awaitSave ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:dryYes a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Dry run" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "true" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-70-72 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:logDry ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:evaluateSkip a ns1:af3dff05-45dc-53dc-87f4-277d75bb3761 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Evaluate withdrawal and account status" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-39-42 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:frozenCheck,
+        bank:withdrawTypeTest ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:field-accountId a ns1:2d932464-1075-5e3a-9b29-949ef15f85c4 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "accountId" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-8-8 .
+
+bank:field-dryRun a ns1:2d932464-1075-5e3a-9b29-949ef15f85c4 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "dryRun" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-10-10 .
+
+bank:field-operations a ns1:2d932464-1075-5e3a-9b29-949ef15f85c4 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "operations" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-9-9 .
+
+bank:find-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "this.repository.findById" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "this.repository.findById" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-27-29 .
+
+bank:freeze-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "account.freeze" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "account.freeze" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-57-57 .
+
+bank:frozenCheck-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "account.isFrozen" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "account.isFrozen" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-41-41 .
+
+bank:iterationBody a ns1:c21cd23b-6da0-571a-8055-befe9e67aaf9 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Process one operation" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-39-65 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:incrementProcessed,
+        bank:skip,
+        bank:switch ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:logDry-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "this.logger.info" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "this.logger.info" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-71-71 .
+
+bank:logFailure-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "this.logger.error" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "this.logger.error" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-92-92 .
+
+bank:logFinally-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "this.logger.info" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "this.logger.info" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-95-95 .
+
+bank:logNo-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "this.logger.info" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "this.logger.info" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-69-69 .
+
+bank:logRetry-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "this.logger.warn" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "this.logger.warn" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-88-88 .
+
+bank:missing a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Account missing" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "true" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-31-33 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:throwMissing ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:noops a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "No operations processed" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "true" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-68-70 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:logNo ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:operationType a ns1:e7d8ec60-6725-58c6-b636-64c976e402c7 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "BankAccountOperation" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-1-5 .
+
+bank:operations a ns1:50b96a40-60ee-56d1-9176-fe6522bd9f3f ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:46b42c6a-f0f4-53e3-b59f-5243bd28391b "collection" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Process requested operations" ;
+    ns1:6a8b9c54-f53b-5a8a-a05b-e0b0ac4668ad "command.operations" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-38-66 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:iterationBody ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:iterationTest ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 5 .
+
+bank:persistence a ns1:68373f17-9f60-5869-bb76-d5400ada55ba ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:persistGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Any operations processed?" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-68-74 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:noops,
+        bank:someOps ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:persistTest ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 6 .
+
+bank:process a ns1:d728308f-44c2-5299-be7b-c8102e7b4fba ;
+    ns1:598a60ba-7b8f-53a6-88c2-dc69d216e726 bank:result ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Process bank account" ;
+    ns1:93c59c73-844f-5b05-af61-bf559e6479da bank:execute ;
+    ns1:b9206bd9-f3f8-5f89-adf3-62c587f9eb84 bank:command ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-19-100 .
+
+bank:retryBody a ns1:c21cd23b-6da0-571a-8055-befe9e67aaf9 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Processing attempt" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-24-96 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:exception,
+        bank:incAttempt ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:retryDecision a ns1:68373f17-9f60-5869-bb76-d5400ada55ba ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:concurrencyGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Retryable concurrency error?" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-84-90 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:concurrencyTypeTest,
+        bank:retryBudgetTest,
+        bank:retryYes ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:catchTest ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:retryYes a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Retry processing" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "true" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-87-90 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:logRetry,
+        bank:retryContinue ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 3 .
+
+bank:save-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "this.repository.save" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "this.repository.save" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-73-73 .
+
+bank:skip a ns1:68373f17-9f60-5869-bb76-d5400ada55ba ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:skipGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Skip frozen-account withdrawal?" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-39-45 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:evaluateSkip,
+        bank:skipBranch ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:skipTest ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:skipBranch a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Skip this operation" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "true" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-42-45 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:skipContinue,
+        bank:skipIncrement ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:skipGuard a ns1:622fcae8-bcb4-48b9-a6d7-a505e32d64d3 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "operation.type === \"WITHDRAW\" && account.isFrozen()" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-39-42 ;
+    ns1:fa0c9060-da75-4628-8100-7df596839de4 "operation.type === \"WITHDRAW\" && account.isFrozen()" .
+
+bank:someOps a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Operations processed" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "false" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-70-74 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:dry ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:span-1-101 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 1 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 101 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-1-5 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 1 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 5 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-10-10 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 10 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 10 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-24-24 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 24 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 24 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-24-96 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 24 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 96 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-26-82 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 26 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 82 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-26-96 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 26 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 96 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-27-33 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 27 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 33 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-35-35 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 35 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 35 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-38-66 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 38 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 66 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-39-45 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 39 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 45 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-39-65 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 39 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 65 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-42-45 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 42 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 45 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-43-43 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 43 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 43 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-47-63 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 47 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 63 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-48-48 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 48 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 48 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-48-50 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 48 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 50 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-52-52 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 52 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 52 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-52-54 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 52 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 54 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-56-56 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 56 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 56 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-56-58 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 56 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 58 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-60-60 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 60 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 60 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-60-62 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 60 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 62 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-63-63 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 63 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 63 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-68-70 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 68 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 70 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-68-74 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 68 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 74 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-7-11 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 7 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 11 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-70-72 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 70 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 72 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-72-74 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 72 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 74 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-76-76 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 76 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 76 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-8-8 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 8 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 8 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-83-83 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 83 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 83 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-83-93 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 83 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 93 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-84-87 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 84 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 87 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-84-90 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 84 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 90 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-87-90 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 87 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 90 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-9-9 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 9 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 9 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-94-94 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 94 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 94 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:status a ns1:68373f17-9f60-5869-bb76-d5400ada55ba ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:statusGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Frozen or active status?" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:statusCheck,
+        bank:statusFalse,
+        bank:statusTrue ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:statusTest ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "account.isFrozen() ? \"FROZEN\" : \"ACTIVE\"" .
+
+bank:statusCheck-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "account.isFrozen" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "account.isFrozen" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 .
+
+bank:statusFalse a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Active status" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "false" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:activeStatus ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 3 .
+
+bank:statusTrue a ns1:67ad242c-a164-5de6-87eb-039567c2826c ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Frozen status" ;
+    ns1:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78 "true" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:frozenStatus ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:switch a ns1:cb2f9d7d-67fc-55f0-82c0-ffac9408c90d ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Select operation type" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-47-63 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:case-DEPOSIT,
+        bank:case-FREEZE,
+        bank:case-UNFREEZE,
+        bank:case-WITHDRAW ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:switchDispatch,
+        bank:switchJoin ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "operation.type" .
+
+bank:unfreeze-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "account.unfreeze" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "account.unfreeze" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-61-61 .
+
+bank:withdraw-reference a ns1:7a751fd7-59e8-423c-9689-ccea9c664d53 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "account.withdraw" ;
+    ns1:7d4680cb-9138-4e29-bd37-2a2870846e7a "account.withdraw" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-53-53 .
+
+bank:body a ns1:c21cd23b-6da0-571a-8055-befe9e67aaf9 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "execute body" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-19-100 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:body,
+        bank:initAttempt,
+        bank:limit,
+        bank:maxAttempts,
+        bank:retry ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:entry,
+        bank:errorExit,
+        bank:exit .
+
+bank:catch a ns1:d4daa12f-2a31-54e9-9e11-6577ad570c22 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Handle failure" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-83-93 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:logFailure,
+        bank:rethrow,
+        bank:retryDecision ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:catchEntry ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:command a ns1:ea555054-a41a-4cf6-8d16-8b7935b2170d ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "command" ;
+    ns1:932034aa-efd5-5105-a306-9f2f40c148e3 bank:commandType ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-19-19 ;
+    ns1:f5d6b840-62ec-44a3-8c3c-41659d9f7714 "command" .
+
+bank:commandType a ns1:9e7076f6-b7e4-58e1-8e3b-e7b4d26a257a ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "ProcessBankAccountCommand" ;
+    ns1:c01ecc74-8cee-5b46-ab8a-dd659208fb5e bank:field-accountId,
+        bank:field-dryRun,
+        bank:field-operations ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-7-11 .
+
+bank:concurrencyTypeGuard a ns1:622fcae8-bcb4-48b9-a6d7-a505e32d64d3 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "error instanceof OptimisticConcurrencyError" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-85-85 ;
+    ns1:fa0c9060-da75-4628-8100-7df596839de4 "error instanceof OptimisticConcurrencyError" .
+
+bank:entry a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "entry" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Callable entry" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-19-19 .
+
+bank:exit a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "exit" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Return result" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-100-100 .
+
+bank:frozenOnlyGuard a ns1:622fcae8-bcb4-48b9-a6d7-a505e32d64d3 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "account.isFrozen()" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-41-41 ;
+    ns1:fa0c9060-da75-4628-8100-7df596839de4 "account.isFrozen()" .
+
+bank:notFound a ns1:68373f17-9f60-5869-bb76-d5400ada55ba ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:notFoundGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Account not found?" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-31-33 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:missing ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:notFoundTest ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:result a ns1:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Account processing result" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-76-82 .
+
+bank:retry a ns1:85292381-ff7f-5bd6-9f60-1c0d0dc4c5c4 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:46b42c6a-f0f4-53e3-b59f-5243bd28391b "pre-test" ;
+    ns1:4ef867d2-cc4f-5404-adb7-56a5c9757634 bank:retryGuard ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Attempt account processing" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-23-97 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:retryBody ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:retryTest ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 3 .
+
+bank:retryBudgetGuard a ns1:622fcae8-bcb4-48b9-a6d7-a505e32d64d3 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "attempt < maxAttempts" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-86-86 ;
+    ns1:fa0c9060-da75-4628-8100-7df596839de4 "attempt < maxAttempts" .
+
+bank:service a ns1:6bc181cf-6a0e-5c70-8bbc-659e95f831bc ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "BankAccountApplicationService" ;
+    ns1:7e5ccce8-64de-5d83-b8e0-7040a385531b bank:constructor,
+        bank:execute ;
+    ns1:aa46c148-3f2d-5cdf-9409-10f4e61853c9 bank:process ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-13-101 .
+
+bank:span-100-100 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 100 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 100 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-13-101 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 13 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 101 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-14-17 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 14 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 17 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-19-19 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 19 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 19 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-20-20 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 20 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 20 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-21-21 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 21 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 21 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-23-97 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 23 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 97 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-31-33 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 31 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 33 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-36-36 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 36 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 36 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-39-42 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 39 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 42 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-47-47 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 47 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 47 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-65-65 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 65 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 65 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-70-74 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 70 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 74 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-76-82 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 76 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 82 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-94-96 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 94 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 96 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:withdrawTypeGuard a ns1:622fcae8-bcb4-48b9-a6d7-a505e32d64d3 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "operation.type === \"WITHDRAW\"" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-40-40 ;
+    ns1:fa0c9060-da75-4628-8100-7df596839de4 "operation.type === \"WITHDRAW\"" .
+
+bank:activeStatus a ns1:af3dff05-45dc-53dc-87f4-277d75bb3761 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "ACTIVE" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "\"ACTIVE\"" .
+
+bank:break-DEPOSIT a ns1:06088b2a-60d2-56e0-9e20-b6c6cedc048e ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Exit operation selection" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-50-50 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:break-FREEZE a ns1:06088b2a-60d2-56e0-9e20-b6c6cedc048e ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Exit operation selection" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-58-58 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:break-UNFREEZE a ns1:06088b2a-60d2-56e0-9e20-b6c6cedc048e ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Exit operation selection" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-62-62 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:break-WITHDRAW a ns1:06088b2a-60d2-56e0-9e20-b6c6cedc048e ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Exit operation selection" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-54-54 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:constructor a ns1:ccbcb801-8a62-46da-9ad1-02435b70ac16 ;
+    ns1:443157fb-c9e4-5925-97ef-dc887285e092 "constructor" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "constructor" ;
+    ns1:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7 "constructor" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-14-17 .
+
+bank:dryGuard a ns1:622fcae8-bcb4-48b9-a6d7-a505e32d64d3 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "command.dryRun" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-70-70 ;
+    ns1:fa0c9060-da75-4628-8100-7df596839de4 "command.dryRun" .
+
+bank:finally a ns1:a879b455-9a64-5c6b-bef5-46b7c713d9ad ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Log attempt completion" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-94-96 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:logFinally ;
+    ns1:e95cb083-8fa3-5acb-9c8e-e5471ffa698e bank:finallyEntry,
+        bank:finallyResume ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 3 .
+
+bank:frozenStatus a ns1:af3dff05-45dc-53dc-87f4-277d75bb3761 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "FROZEN" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "\"FROZEN\"" .
+
+bank:incAttempt a ns1:051c6028-e8b8-5fdb-aca2-26d7a50ce2e1 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Increment attempt" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-24-24 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "attempt++" .
+
+bank:incrementProcessed a ns1:051c6028-e8b8-5fdb-aca2-26d7a50ce2e1 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Increment processed count" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-65-65 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 3 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "processed++" .
+
+bank:initAttempt a ns1:051c6028-e8b8-5fdb-aca2-26d7a50ce2e1 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Initialize attempt" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-21-21 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "let attempt = 0" .
+
+bank:limit a ns1:4e231471-152d-56b5-bf91-21804a992377 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Raise retry limit exceeded" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-99-99 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:constructLimitError ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 4 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "new RetryLimitExceededError()" .
+
+bank:maxAttempts a ns1:051c6028-e8b8-5fdb-aca2-26d7a50ce2e1 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Set maximum attempts" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-20-20 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "const maxAttempts = 3" .
+
+bank:notFoundGuard a ns1:622fcae8-bcb4-48b9-a6d7-a505e32d64d3 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "!account" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-31-31 ;
+    ns1:fa0c9060-da75-4628-8100-7df596839de4 "!account" .
+
+bank:persistGuard a ns1:622fcae8-bcb4-48b9-a6d7-a505e32d64d3 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "processed === 0" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-68-68 ;
+    ns1:fa0c9060-da75-4628-8100-7df596839de4 "processed === 0" .
+
+bank:processedInit a ns1:051c6028-e8b8-5fdb-aca2-26d7a50ce2e1 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Initialize processed count" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-35-35 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 3 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "let processed = 0" .
+
+bank:rethrow a ns1:4e231471-152d-56b5-bf91-21804a992377 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Propagate original error" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-93-93 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 3 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "error" .
+
+bank:retryBudgetTest a ns1:af3dff05-45dc-53dc-87f4-277d75bb3761 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Are attempts remaining?" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-86-86 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "attempt < maxAttempts" .
+
+bank:retryContinue a ns1:614349b5-a656-5a8e-afda-caeabacd0799 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Start next attempt" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-89-89 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:retryGuard a ns1:622fcae8-bcb4-48b9-a6d7-a505e32d64d3 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "attempt < maxAttempts" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-23-23 ;
+    ns1:fa0c9060-da75-4628-8100-7df596839de4 "attempt < maxAttempts" .
+
+bank:skipContinue a ns1:614349b5-a656-5a8e-afda-caeabacd0799 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Advance to next operation" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-44-44 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:skipIncrement a ns1:051c6028-e8b8-5fdb-aca2-26d7a50ce2e1 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Increment skipped count" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-43-43 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "skipped++" .
+
+bank:skippedInit a ns1:051c6028-e8b8-5fdb-aca2-26d7a50ce2e1 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Initialize skipped count" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-36-36 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 4 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "let skipped = 0" .
+
+bank:span-44-44 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 44 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 44 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-50-50 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 50 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 50 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-54-54 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 54 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 54 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-58-58 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 58 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 58 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-62-62 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 62 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 62 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-89-89 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 89 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 89 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-93-93 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 93 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 93 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:statusGuard a ns1:622fcae8-bcb4-48b9-a6d7-a505e32d64d3 ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "account.isFrozen()" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:fa0c9060-da75-4628-8100-7df596839de4 "account.isFrozen()" .
+
+bank:throwMissing a ns1:4e231471-152d-56b5-bf91-21804a992377 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Raise account not found error" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-32-32 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:constructMissingError ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "new BankAccountNotFoundError(command.accountId)" .
+
+bank:try a ns1:c21cd23b-6da0-571a-8055-befe9e67aaf9 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Protected processing" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-26-82 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:load,
+        bank:notFound,
+        bank:operations,
+        bank:persistence,
+        bank:processedInit,
+        bank:return,
+        bank:skippedInit ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:awaitLoad a ns1:4378d405-4e01-540f-aa35-9ca3437cbe75 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Await account lookup" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-27-29 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:find ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:awaitSave a ns1:4378d405-4e01-540f-aa35-9ca3437cbe75 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Await save" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-73-73 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:save ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:catchTest a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "test" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Evaluate remaining attempts" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-86-86 .
+
+bank:constructLimitError a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Construct retry-limit error" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:constructLimitError-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-99-99 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:constructMissingError a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Construct missing-account error" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:constructMissingError-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-32-32 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:dryTest a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "test" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Check dry run flag" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-70-70 .
+
+bank:find a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Look up account" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:find-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-27-29 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:frozenCheck a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Check frozen state" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:frozenCheck-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-41-41 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:load a ns1:051c6028-e8b8-5fdb-aca2-26d7a50ce2e1 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Load account into local binding" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-27-29 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:awaitLoad ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:notFoundTest a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "test" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Evaluate account existence" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-31-31 .
+
+bank:persistTest a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "test" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Check processed count" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-68-68 .
+
+bank:return a ns1:39148f14-deec-5def-9ad1-f8c9c98c2db1 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Return account processing result" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-76-82 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:status ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 7 .
+
+bank:skipTest a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "test" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Evaluate frozen-state result" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-41-41 .
+
+bank:span-27-29 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 27 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 29 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-40-40 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 40 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 40 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-49-49 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 49 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 49 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-53-53 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 53 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 53 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-57-57 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 57 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 57 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-61-61 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 61 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 61 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-68-68 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 68 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 68 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-70-70 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 70 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 70 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-88-88 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 88 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 88 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-92-92 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 92 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 92 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:statusTest a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "test" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Evaluate frozen status" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 .
+
+bank:withdrawTypeTest a ns1:af3dff05-45dc-53dc-87f4-277d75bb3761 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Is requested operation a withdrawal?" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-40-40 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "operation.type === \"WITHDRAW\"" .
+
+bank:concurrencyTypeTest a ns1:af3dff05-45dc-53dc-87f4-277d75bb3761 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Is the error an optimistic concurrency error?" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-85-85 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 ;
+    ns1:f7b368f5-7f42-5639-8108-fc80706469fa "error instanceof OptimisticConcurrencyError" .
+
+bank:deposit a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Deposit funds" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:deposit-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-49-49 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:freeze a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Freeze account" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:freeze-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-57-57 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:logDry a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Log dry run completion" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:logDry-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-71-71 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:logFinally a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Log completed attempt" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:logFinally-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-95-95 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:logNo a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Log no operations processed" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:logNo-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-69-69 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:logRetry a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Log retry" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:logRetry-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-88-88 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:retryTest a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "test" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Attempt limit check" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-23-23 .
+
+bank:span-19-100 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 19 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 100 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-23-23 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 23 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 23 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-27-27 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 27 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 27 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-31-31 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 31 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 31 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-38-38 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 38 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 38 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-69-69 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 69 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 69 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-71-71 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 71 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 71 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-95-95 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 95 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 95 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:unfreeze a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Unfreeze account" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:unfreeze-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-61-61 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:withdraw a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Withdraw funds" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:withdraw-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-53-53 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:errorExit a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "exception-exit" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Propagate error" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-100-100 .
+
+bank:finallyResume a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "resume" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Resume pending completion" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-96-96 .
+
+bank:iterationTest a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "test" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Advance operations iterator" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-38-38 .
+
+bank:logFailure a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Log processing failure" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:logFailure-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-92-92 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:save a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Persist bank account" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:save-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-73-73 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:span-32-32 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 32 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 32 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-85-85 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 85 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 85 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-86-86 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 86 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 86 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-96-96 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 96 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 96 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:span-99-99 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 99 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 99 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:statusCheck a ns1:bbe5eaaf-513f-4f04-acac-224d898608cd ;
+    ns1:0ef5db93-f227-4a16-9ee0-595cbd82af9c bank:execute ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Read frozen state" ;
+    ns1:b832e734-4e17-478a-ade1-940b3b0fa226 bank:statusCheck-reference ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-79-79 ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 1 .
+
+bank:switchJoin a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "join" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "After operation selection" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-63-63 .
+
+bank:finallyEntry a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "entry" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Enter cleanup" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-94-94 .
+
+bank:span-41-41 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 41 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 41 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:switchDispatch a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "dispatch" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Dispatch operation type" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-47-47 .
+
+bank:span-73-73 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 73 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 73 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:exception a ns1:e98a212a-778e-5f60-b767-f2ec7ee867c6 ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:60a80cf3-90b2-598e-b14e-2bf4fb19a5b8 bank:catch ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Process and handle failure" ;
+    ns1:7997012f-da55-533e-82b9-635ac6c2ccef bank:try ;
+    ns1:bee47925-fa0c-5824-a126-b92524b09f8d bank:finally ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-26-96 ;
+    ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 bank:catch,
+        bank:finally,
+        bank:try ;
+    ns1:f66d683e-984f-5a16-96e1-17b8fd194ef2 2 .
+
+bank:span-79-79 a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 79 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "fixtures/bank-account.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 79 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 bank:revision .
+
+bank:catchEntry a ns1:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2 ;
+    ns1:193a3513-9535-5510-a6e1-e3da9f3b720e "entry" ;
+    ns1:255eb9ee-de0b-54a8-b5cf-5587210727df bank:execute ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "Caught exception" ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-83-83 .
+
+bank:revision a ns1:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2 ;
+    ns1:608fcc54-6f93-42c2-909b-8b9d0eb567ff "sha256:400c7565f2c15b017278a24e600b911ae4e1f155afdf8dd051517cb72e06cbe4" ;
+    ns1:b168aea5-1e31-4b8a-8542-50f23c517198 "synthetic:bank-account-example" .
+
+bank:execute a ns1:ccbcb801-8a62-46da-9ad1-02435b70ac16 ;
+    ns1:27e5cd9e-0c37-5c8f-a583-cb5937871784 bank:command ;
+    ns1:42420c21-c4b6-5ba9-b2df-903e23808571 bank:body ;
+    ns1:443157fb-c9e4-5925-97ef-dc887285e092 "method" ;
+    ns1:64119edf-b11c-538a-bed9-3a627b7e3262 "execute" ;
+    ns1:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7 "execute" ;
+    ns1:aa3e96c0-b961-56ea-b3a3-59a657560d9b bank:result ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 bank:span-19-100 .
+

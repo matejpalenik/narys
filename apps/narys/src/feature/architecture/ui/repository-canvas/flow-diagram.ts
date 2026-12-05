@@ -27,12 +27,25 @@ export type FlowState = {
   readonly opens?: 'workflow' | 'activity' | 'teams' | 'purge' | undefined;
 };
 
+export const flowCardWidth = 300;
+
+export function compactControlPointWidth(state: Pick<FlowState, 'title' | 'kindLabel'>) {
+  return Math.max(130, 56 + Math.max(state.title.length, state.kindLabel?.length ?? 0) * 8);
+}
+
 export interface FlowTransition {
   readonly from: string;
   readonly to: string;
   readonly label?: string | undefined;
   readonly route?: 'side' | 'skip' | 'loop' | 'merge' | undefined;
+  readonly straight?: boolean | undefined;
+  readonly forward?: boolean | undefined;
+  readonly sideBranch?: boolean | undefined;
+  readonly visibleDeparture?: string | undefined;
+  readonly quietLabel?: boolean | undefined;
+  readonly headerEndpoint?: 'source' | 'target' | undefined;
   readonly lane?: number | undefined;
+  readonly laneScope?: string | undefined;
   readonly across?: 'right' | 'left' | undefined;
   readonly relationship?: boolean | undefined;
   readonly handoff?:
@@ -42,7 +55,6 @@ export interface FlowTransition {
         readonly inspectEvidence?: boolean | undefined;
       }
     | undefined;
-  readonly relationshipIds?: readonly string[] | undefined;
 }
 
 export interface PostHogFlowDiagram {

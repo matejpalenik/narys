@@ -1,0 +1,145 @@
+ M docs/ontology/README.md
+ M docs/ontology/auth/development.md
+ M docs/ontology/auth/facets.md
+ M docs/ontology/auth/glossary.md
+ M docs/ontology/auth/ontology.ttl
+ M docs/ontology/auth/relationships.md
+ M docs/ontology/auth/shapes.ttl
+ M docs/ontology/auth/taxonomy.md
+ M docs/ontology/auth/validation.json
+ M docs/ontology/auth_backend_bridge/constraints.md
+ M docs/ontology/auth_backend_bridge/development.md
+ M docs/ontology/auth_backend_bridge/glossary.md
+ M docs/ontology/auth_backend_bridge/instances.md
+ M docs/ontology/auth_backend_bridge/ontology.ttl
+ M docs/ontology/auth_backend_bridge/relationships.md
+ M docs/ontology/auth_backend_bridge/schema-dependencies.sha256
+ M docs/ontology/auth_backend_bridge/taxonomy.md
+ M docs/ontology/auth_backend_bridge/validation.json
+ M docs/ontology/backend/constraints.md
+ M docs/ontology/backend/development.md
+ M docs/ontology/backend/glossary.md
+ M docs/ontology/backend/instances.md
+ M docs/ontology/backend/ontology.ttl
+ M docs/ontology/backend/relationships.md
+ M docs/ontology/backend/taxonomy.md
+ M docs/ontology/backend/validation.json
+ M docs/ontology/backend_sql_bridge/constraints.md
+ M docs/ontology/backend_sql_bridge/development.md
+ M docs/ontology/backend_sql_bridge/glossary.md
+ M docs/ontology/backend_sql_bridge/instances.md
+ M docs/ontology/backend_sql_bridge/ontology.ttl
+ M docs/ontology/backend_sql_bridge/relationships.md
+ M docs/ontology/backend_sql_bridge/schema-dependencies.sha256
+ M docs/ontology/backend_sql_bridge/taxonomy.md
+ M docs/ontology/backend_sql_bridge/validation.json
+ M docs/ontology/background_work_and_events/constraints.md
+ M docs/ontology/background_work_and_events/development.md
+ M docs/ontology/background_work_and_events/glossary.md
+ M docs/ontology/background_work_and_events/instances.md
+ M docs/ontology/background_work_and_events/ontology.ttl
+ M docs/ontology/background_work_and_events/relationships.md
+ M docs/ontology/background_work_and_events/shapes.ttl
+ M docs/ontology/background_work_and_events/taxonomy.md
+ M docs/ontology/background_work_and_events/validation.json
+ M docs/ontology/frontend/constraints.md
+ M docs/ontology/frontend/development.md
+ M docs/ontology/frontend/glossary.md
+ M docs/ontology/frontend/instances.md
+ M docs/ontology/frontend/ontology.ttl
+ M docs/ontology/frontend/relationships.md
+ M docs/ontology/frontend/taxonomy.md
+ M docs/ontology/frontend/validation.json
+ M docs/ontology/frontend_backend_bridge/constraints.md
+ M docs/ontology/frontend_backend_bridge/development.md
+ M docs/ontology/frontend_backend_bridge/glossary.md
+ M docs/ontology/frontend_backend_bridge/ontology.ttl
+ M docs/ontology/frontend_backend_bridge/relationships.md
+ M docs/ontology/frontend_backend_bridge/schema-dependencies.sha256
+ M docs/ontology/frontend_backend_bridge/taxonomy.md
+ M docs/ontology/frontend_backend_bridge/validation.json
+ M docs/ontology/nextjs_app_router/constraints.md
+ M docs/ontology/nextjs_app_router/development.md
+ M docs/ontology/nextjs_app_router/glossary.md
+ M docs/ontology/nextjs_app_router/ontology.ttl
+ M docs/ontology/nextjs_app_router/relationships.md
+ M docs/ontology/nextjs_app_router/schema-dependencies.sha256
+ M docs/ontology/nextjs_app_router/taxonomy.md
+ M docs/ontology/nextjs_app_router/validation.json
+ M docs/ontology/sql_database/constraints.md
+ M docs/ontology/sql_database/development.md
+ M docs/ontology/sql_database/glossary.md
+ M docs/ontology/sql_database/instances.md
+ M docs/ontology/sql_database/ontology.ttl
+ M docs/ontology/sql_database/relationships.md
+ M docs/ontology/sql_database/shapes.ttl
+ M docs/ontology/sql_database/taxonomy.md
+ M docs/ontology/sql_database/validation.json
+?? docs/design/ontology/projection-principles.md
+?? docs/ontology/auth/composed.ttl
+?? docs/ontology/auth/schema-dependencies.sha256
+?? docs/ontology/auth/software-integration.md
+?? docs/ontology/auth_backend_bridge/composed.ttl
+?? docs/ontology/auth_backend_bridge/software-integration.md
+?? docs/ontology/backend/composed.ttl
+?? docs/ontology/backend/schema-dependencies.sha256
+?? docs/ontology/backend/software-integration.md
+?? docs/ontology/backend_sql_bridge/composed.ttl
+?? docs/ontology/backend_sql_bridge/software-integration.md
+?? docs/ontology/background_work_and_events/composed.ttl
+?? docs/ontology/background_work_and_events/schema-dependencies.sha256
+?? docs/ontology/background_work_and_events/software-integration.md
+?? docs/ontology/federation-local-shape-checks.json
+?? docs/ontology/federation-validation-results.json
+?? docs/ontology/federation-validation.md
+?? docs/ontology/federation.json
+?? docs/ontology/frontend/composed.ttl
+?? docs/ontology/frontend/schema-dependencies.sha256
+?? docs/ontology/frontend/software-integration.md
+?? docs/ontology/frontend_backend_bridge/composed.ttl
+?? docs/ontology/frontend_backend_bridge/software-integration.md
+?? docs/ontology/nextjs_app_router/composed.ttl
+?? docs/ontology/nextjs_app_router/software-integration.md
+?? docs/ontology/ownership.json
+?? docs/ontology/software/README.md
+?? docs/ontology/software/constraints.md
+?? docs/ontology/software/development.md
+?? docs/ontology/software/fixtures/bank-account-invalid.ttl
+?? docs/ontology/software/fixtures/bank-account.ts
+?? docs/ontology/software/fixtures/bank-account.ttl
+?? docs/ontology/software/fixtures/invalid-overlay.ttl
+?? docs/ontology/software/fixtures/negative/caller-owner-mismatch.ttl
+?? docs/ontology/software/fixtures/negative/iteration-loop-kind.ttl
+?? docs/ontology/software/fixtures/negative/missing-loop-guard.ttl
+?? docs/ontology/software/fixtures/negative/multiple-point-regions.ttl
+?? docs/ontology/software/fixtures/negative/orphan-point.ttl
+?? docs/ontology/software/fixtures/source-construct-inventory.json
+?? docs/ontology/software/fixtures/source-evidence.json
+?? docs/ontology/software/glossary.md
+?? docs/ontology/software/instances.md
+?? docs/ontology/software/ontology.ttl
+?? docs/ontology/software/queries/constraint-violations.rq
+?? docs/ontology/software/queries/cq-037-structure.rq
+?? docs/ontology/software/queries/cq-038-control.rq
+?? docs/ontology/software/queries/cq-039-cleanup.rq
+?? docs/ontology/software/queries/cq-040-semantics.rq
+?? docs/ontology/software/queries/cq-041-partial.rq
+?? docs/ontology/software/queries/cq-042-group.rq
+?? docs/ontology/software/queries/golden-dry-run.rq
+?? docs/ontology/software/queries/golden-exception-cleanup.rq
+?? docs/ontology/software/queries/golden-short-circuit.rq
+?? docs/ontology/software/queries/golden-status-return.rq
+?? docs/ontology/software/queries/golden-switch-all-cases.rq
+?? docs/ontology/software/queries/relationship-integrity-violations.rq
+?? docs/ontology/software/reference-validation-results.json
+?? docs/ontology/software/reference-validation.json
+?? docs/ontology/software/relationships.md
+?? docs/ontology/software/reuse-map.tsv
+?? docs/ontology/software/shapes.ttl
+?? docs/ontology/software/taxonomy.md
+?? docs/ontology/software/term-identifiers.json
+?? docs/ontology/software/validation-report.md
+?? docs/ontology/software/validation.json
+?? docs/ontology/sql_database/composed.ttl
+?? docs/ontology/sql_database/schema-dependencies.sha256
+?? docs/ontology/sql_database/software-integration.md

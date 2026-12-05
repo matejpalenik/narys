@@ -1,11 +1,16 @@
 {
   "schemaVersion": 1,
   "developmentRecord": "development.md",
-  "ontology": "ontology.ttl",
+  "ontology": "composed.ttl",
   "shapes": "shapes.ttl",
   "profile": "DL",
   "reasoner": "hermit",
-  "requiredQuestions": ["CQ-013", "CQ-014", "CQ-015", "CQ-016"],
+  "requiredQuestions": [
+    "CQ-013",
+    "CQ-014",
+    "CQ-015",
+    "CQ-016"
+  ],
   "fixtures": [
     {
       "id": "resolved",
@@ -23,26 +28,26 @@
       "conforms": false,
       "violationQuery": "queries/constraint-violations.rq"
     },
-  {
-    "id": "flask",
-    "data": "fixtures/representative/flask.ttl",
-    "conforms": true
-  },
-  {
-    "id": "flask-partial",
-    "data": "fixtures/representative/flask-partial.ttl",
-    "conforms": true
-  },
-  {
-    "id": "fastify",
-    "data": "fixtures/representative/fastify.ttl",
-    "conforms": true
-  },
-  {
-    "id": "fastify-partial",
-    "data": "fixtures/representative/fastify-partial.ttl",
-    "conforms": true
-  }
+    {
+      "id": "flask",
+      "data": "fixtures/representative/flask.ttl",
+      "conforms": true
+    },
+    {
+      "id": "flask-partial",
+      "data": "fixtures/representative/flask-partial.ttl",
+      "conforms": true
+    },
+    {
+      "id": "fastify",
+      "data": "fixtures/representative/fastify.ttl",
+      "conforms": true
+    },
+    {
+      "id": "fastify-partial",
+      "data": "fixtures/representative/fastify-partial.ttl",
+      "conforms": true
+    }
   ],
   "queries": [
     {

@@ -1,0 +1,15 @@
+PREFIX ja: <urn:narys:frontend-backend-bridge:example:narys:>
+PREFIX nf: <urn:narys:frontend:example:narys-f262cd016389:>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX u: <urn:uuid:>
+
+ASK {
+  ja:assessment u:e81fc3e2-97e4-4a67-8a7d-11595532eb81 nf:request ;
+    u:4ae4197e-1f57-47fd-a16b-2acdbd2edad5 ja:operation ;
+    u:de0b2615-a17f-4a3b-8a24-f283ee6b0c10 ja:app ;
+    u:20277cd0-5c11-4be4-b6f9-09418c217327 "resolved" .
+  ja:app rdfs:label "@narys/app" .
+  ja:operation u:8798e322-3665-4e9a-bd44-78791a12a622 "POST" ;
+    u:9e4263cb-1986-4779-aec7-2766dddd7926 "/api/workspaces/{workspaceId}/setup" ;
+    u:bf861a2f-a2b0-4da6-8126-5fb634acb3ce/u:8381b6fe-d7c4-4021-967d-5c5536201000/u:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7 "POST" .
+}

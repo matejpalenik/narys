@@ -1,0 +1,73 @@
+TAP version 13
+# (node:9922) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:9922) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# fixture: records=320 associations=14 assertion-provenance=1974 evidence-spans=88; reference-index=861 class-index=541
+# sir_record_parent_idx: SEARCH sir_record USING INDEX sir_record_parent_idx (snapshot_pk=? AND parent_id=?)
+# sir_record_flow_source_idx: SEARCH sir_record USING INDEX sir_record_flow_source_idx (snapshot_pk=? AND flow_source_id=?)
+# sir_record_span_idx: SEARCH sir_record USING INDEX sir_record_span_idx (snapshot_pk=? AND evidence_origin_id=? AND evidence_path=?)
+# sir_reference_in_idx: SEARCH sir_reference_index USING COVERING INDEX sir_reference_in_idx (snapshot_pk=? AND target_id=? AND predicate_iri=?)
+# sir_association_out_idx: SEARCH sir_association USING COVERING INDEX sir_association_out_idx (snapshot_pk=? AND source_id=? AND kind=?)
+# Subtest: canonical bank-account snapshot round trip preserves complete normalized wire and digest
+ok 1 - canonical bank-account snapshot round trip preserves complete normalized wire and digest
+  ---
+  duration_ms: 419.59205
+  type: 'test'
+  ...
+# Subtest: same revision can have distinct snapshots; same digest in another workspace is isolated
+ok 2 - same revision can have distinct snapshots; same digest in another workspace is isolated
+  ---
+  duration_ms: 786.79503
+  type: 'test'
+  ...
+# Subtest: context-qualified supports do not duplicate association identity
+ok 3 - context-qualified supports do not duplicate association identity
+  ---
+  duration_ms: 280.210162
+  type: 'test'
+  ...
+# Subtest: published canonical payload rejects inserts, updates and deletes; indexes can be rebuilt
+ok 4 - published canonical payload rejects inserts, updates and deletes; indexes can be rebuilt
+  ---
+  duration_ms: 337.537854
+  type: 'test'
+  ...
+# Subtest: building payload is private; fixture cannot become active; production-mode fixture sealing rolls back
+ok 5 - building payload is private; fixture cannot become active; production-mode fixture sealing rolls back
+  ---
+  duration_ms: 424.024951
+  type: 'test'
+  ...
+# Subtest: missing support, incorrect coverage, duplicate association and dangling endpoints are rejected
+ok 6 - missing support, incorrect coverage, duplicate association and dangling endpoints are rejected
+  ---
+  duration_ms: 164.356266
+  type: 'test'
+  ...
+# Subtest: foreign keys reject records owned by a different snapshot
+ok 7 - foreign keys reject records owned by a different snapshot
+  ---
+  duration_ms: 185.791123
+  type: 'test'
+  ...
+# Subtest: stale materialization epoch and fence cannot seal a private candidate
+ok 8 - stale materialization epoch and fence cannot seal a private candidate
+  ---
+  duration_ms: 198.160367
+  type: 'test'
+  ...
+# Subtest: containment, flow, evidence and reference lookups use intended SQLite indexes
+ok 9 - containment, flow, evidence and reference lookups use intended SQLite indexes
+  ---
+  duration_ms: 237.769995
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3204.348472

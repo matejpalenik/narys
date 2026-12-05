@@ -1,0 +1,66 @@
+{
+  "turtleFilesParsed": 10,
+  "sourcePinMatches": true,
+  "sourceSpansWithinBounds": 88,
+  "positiveIntegrityViolations": 0,
+  "askResults": {
+    "queries/cq-037-structure.rq": true,
+    "queries/cq-038-control.rq": true,
+    "queries/cq-039-cleanup.rq": true,
+    "queries/cq-040-semantics.rq": true,
+    "queries/cq-041-partial.rq": true,
+    "queries/cq-042-group.rq": true,
+    "queries/golden-dry-run.rq": true,
+    "queries/golden-exception-cleanup.rq": true,
+    "queries/golden-short-circuit.rq": true,
+    "queries/golden-status-return.rq": true,
+    "queries/golden-switch-all-cases.rq": true
+  },
+  "negativeResults": [
+    {
+      "data": "fixtures/negative/orphan-point.ttl",
+      "expectedRule": "point-without-region",
+      "observedRules": [
+        "point-without-region"
+      ]
+    },
+    {
+      "data": "fixtures/negative/multiple-point-regions.ttl",
+      "expectedRule": "multiple-point-regions",
+      "observedRules": [
+        "multiple-point-regions"
+      ]
+    },
+    {
+      "data": "fixtures/negative/caller-owner-mismatch.ttl",
+      "expectedRule": "caller-owner-mismatch",
+      "observedRules": [
+        "caller-owner-mismatch"
+      ]
+    },
+    {
+      "data": "fixtures/negative/iteration-loop-kind.ttl",
+      "expectedRule": "iteration-loop-kind",
+      "observedRules": [
+        "iteration-loop-kind"
+      ]
+    },
+    {
+      "data": "fixtures/negative/missing-loop-guard.ttl",
+      "expectedRule": "missing-loop-guard",
+      "observedRules": [
+        "missing-loop-guard"
+      ]
+    }
+  ],
+  "originalNegativeRules": [
+    "body-contained",
+    "containment-cycle",
+    "missing-branch-guard",
+    "transition-owner"
+  ],
+  "astInventoryMatches": 47,
+  "fullShaclExecuted": false,
+  "owlReasonerExecuted": false,
+  "federationRegressionExecuted": false
+}

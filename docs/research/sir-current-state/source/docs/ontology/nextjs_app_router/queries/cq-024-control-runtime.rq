@@ -1,0 +1,6 @@
+PREFIX n: <urn:narys:next-app-router:example:narys:>
+
+ASK {
+    ?use a <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ; <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> "client" ;
+       <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc>/<urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62>/<urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> "Status" .
+}

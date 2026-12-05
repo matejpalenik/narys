@@ -24,14 +24,19 @@ const pullSchema = z.object({
   merged: z.boolean(),
   base: z.object({
     ref: z.string(),
+    sha: sha.optional(),
     repo: z.object({ full_name: z.string() }).nullable(),
   }),
+  head: z.object({ sha, repo: z.object({ full_name: z.string() }).nullable() }).optional(),
   title: z.string().min(1).max(500),
   body: z.string().nullable(),
   commits: z.number().int().positive(),
 });
+const comparisonSchema = z.object({
+  base_commit: z.object({ sha }),
+  merge_base_commit: z.object({ sha }),
+});
 const githubApi = 'https://api.github.com';
-const maxBranchCommits = 512;
 const reconciliationBatch = 100;
 const maxRevisitedIntervals = 12;
 
@@ -67,7 +72,7 @@ export class GitHubIntegrationHistory {
     const metadata = await this.read(context, '', metadataSchema);
     if (metadata.full_name.toLowerCase() !== lease.repositoryId)
       throw new Error('Tracked repository identity changed.');
-    const branch = metadata.default_branch;
+    const branch = lease.trackedBranch ?? metadata.default_branch;
     const tip = await this.read(context, `/commits/${encodeURIComponent(branch)}`, commitSchema);
     const lateBranch = this.revisitCoarseInterval(lease, branch);
     if (tip.sha === lease.frontier && lateBranch === undefined) {
@@ -124,8 +129,8 @@ export class GitHubIntegrationHistory {
       .filter(
         (entry) =>
           entry.branch === branch &&
-          entry.attribution.kind === 'branch' &&
-          mergeHints.has(entry.revisions.after),
+          ((entry.attribution.kind === 'branch' && mergeHints.has(entry.revisions.after)) ||
+            (entry.attribution.kind === 'pull-request' && entry.comparisonRevisions === undefined)),
       )
       .map(({ revisions }) => ({ revisions, key: `${revisions.after}/${revisions.before}` }))
       .sort((left, right) => right.key.localeCompare(left.key));
@@ -185,36 +190,64 @@ export class GitHubIntegrationHistory {
         ),
       ]),
     ];
-    if (numbers.length > maxBranchCommits * 2)
-      throw new Error('Too many overlapping branch associations.');
     const pulls = await this.inBatches(numbers, (number) =>
       this.read(context, `/pulls/${number}`, pullSchema),
     );
-    const eligible = pulls.flatMap((pull) =>
-      pull.merged &&
-      pull.merge_commit_sha !== null &&
-      pull.base.repo?.full_name.toLowerCase() === lease.repositoryId &&
-      pull.base.ref === branch
-        ? [
-            {
-              number: pull.number,
-              mergeCommit: pull.merge_commit_sha,
-              commitCount: pull.commits,
-              branch: pull.base.ref,
-              title: pull.title,
-              body: pull.body,
-            },
-          ]
-        : [],
-    );
+    const eligible = await this.inBatches(pulls, async (pull) => {
+      if (
+        !pull.merged ||
+        pull.merge_commit_sha === null ||
+        pull.base.repo?.full_name.toLowerCase() !== lease.repositoryId ||
+        pull.base.ref !== branch
+      )
+        return undefined;
+      const comparisonRevisions = await this.pullComparison(context, lease.repositoryId, pull);
+      return {
+        number: pull.number,
+        mergeCommit: pull.merge_commit_sha,
+        commitCount: pull.commits,
+        branch: pull.base.ref,
+        title: pull.title,
+        body: pull.body,
+        ...(comparisonRevisions === undefined ? {} : { comparisonRevisions }),
+      };
+    });
     return IntegrationHistoryPlanner.plan({
       repositoryId: lease.repositoryId,
       branch,
       previous: previousCommit,
       commits: branchCommits,
-      pulls: eligible,
+      pulls: eligible.filter((pull) => pull !== undefined),
       signals: lease.signals,
     });
+  }
+
+  private async pullComparison(
+    context: GitHubReadContext,
+    repository: string,
+    pull: z.infer<typeof pullSchema>,
+  ) {
+    const base = pull.base.sha;
+    const head = pull.head?.sha;
+    if (
+      base === undefined ||
+      head === undefined ||
+      pull.head?.repo?.full_name.toLowerCase() !== repository
+    )
+      return undefined;
+    try {
+      const verified = await this.read(
+        context,
+        `/compare/${base}...${head}?per_page=1`,
+        comparisonSchema,
+      );
+      if (verified.base_commit.sha !== base)
+        throw new Error('GitHub compared a different base revision.');
+      return { before: verified.merge_base_commit.sha, after: head };
+    } catch (error) {
+      if (error instanceof GitHubHistoryRequestError && error.status === 404) return undefined;
+      throw error;
+    }
   }
 
   private revisitCoarseInterval(lease: IntegrationScanLease, branch: string): string | undefined {
@@ -276,13 +309,15 @@ export class GitHubIntegrationHistory {
     const queue: GitHubCommit[] = [];
     let current = tip;
     const cached = new Map([[tip.sha, tip]]);
+    const visited = new Set<string>();
     for (;;) {
       if (current.sha === frontier) return { previous: current, commits: queue.reverse() };
       const predecessor: string | undefined = current.parents[0]?.sha;
-      if (predecessor === undefined || queue.length >= maxBranchCommits)
+      if (predecessor === undefined || visited.has(predecessor) || current.sha === predecessor)
         throw new UnverifiedBranchHistory(
-          'Could not establish a bounded first-parent history from the recorded revision.',
+          'Could not establish first-parent history from the recorded revision.',
         );
+      visited.add(current.sha);
       queue.push(current);
       if (!cached.has(predecessor)) {
         const batch = await this.read(

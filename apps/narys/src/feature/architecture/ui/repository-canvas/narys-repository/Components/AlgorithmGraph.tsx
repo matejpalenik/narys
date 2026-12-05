@@ -20,13 +20,19 @@ import {
   type ReactFlowInstance,
   type Viewport,
 } from '@xyflow/react';
+import { expandedRegionPadding } from '../../expandable-flow';
 import {
   placeWorkflowCards,
   routeMovedEdge,
   type FlowCardPosition,
   type FlowPoint,
 } from '../../flow-node-positions';
-import type { FlowState, PostHogFlowDiagram } from '../../flow-diagram';
+import {
+  compactControlPointWidth,
+  flowCardWidth,
+  type FlowState,
+  type PostHogFlowDiagram,
+} from '../../flow-diagram';
 import { CanvasBendEdge } from './CanvasBendEdge';
 import { CanvasComponentActions } from './CanvasComponentActions';
 import { CanvasHandoffEdge } from './CanvasHandoffEdge';
@@ -164,10 +170,17 @@ export function AlgorithmGraph({
       new Map(
         diagram.states.map((state) => {
           const width =
-            state.kind === 'entry' ? 110 : state.kind === 'return' && state.x !== 240 ? 190 : 300;
+            state.kind === 'entry'
+              ? compactControlPointWidth({
+                  title: state.title,
+                  kindLabel: term(state.kindLabel ?? 'Entry'),
+                })
+              : state.kind === 'return' && state.x !== 240
+                ? 190
+                : flowCardWidth;
           const card: FlowCardPosition = {
             id: state.id,
-            x: state.x + (300 - width) / 2,
+            x: state.x + (flowCardWidth - width) / 2,
             y: state.y + layout.offset(state.y),
             width,
             height: 56 + (layout.extraHeights.get(state.id) ?? 0),
@@ -175,7 +188,7 @@ export function AlgorithmGraph({
           return [state.id, card];
         }),
       ),
-    [diagram.states, layout],
+    [diagram.states, layout, term],
   );
   const attachGroupHeaders = Boolean(dragFromCard && movableParents && onFocusNode);
   const placement = useMemo(
@@ -376,8 +389,19 @@ export function AlgorithmGraph({
       const { clientWidth, clientHeight } = frame.current;
       const compact = Boolean(movableParents) && clientWidth <= 730;
       const zoomLimit = compact ? Math.max(graph.getZoom(), 0.9) : graph.getZoom();
-      const fit = getViewportForBounds(bounds, clientWidth, clientHeight, 0.25, zoomLimit, 0.12);
-      if (!compact || fit.zoom >= 0.85) {
+      const fit = getViewportForBounds(bounds, clientWidth, clientHeight, minZoom, zoomLimit, 0.12);
+      const card = placement.cards.get(viewportTarget.id);
+      const bottomInset = placement.regions.some(({ id }) => id === `expanded-${viewportTarget.id}`)
+        ? 0
+        : 64;
+      // Fitting a wide neighborhood can put the focused card behind the canvas controls.
+      const cardVisible =
+        !card ||
+        (fit.x + card.x * fit.zoom >= 0 &&
+          fit.y + card.y * fit.zoom >= 0 &&
+          fit.x + (card.x + card.width) * fit.zoom <= clientWidth &&
+          fit.y + (card.y + card.height) * fit.zoom <= clientHeight - bottomInset);
+      if (cardVisible && (!compact || fit.zoom >= 0.85)) {
         appliedTarget.current = viewportTarget;
         void graph.setViewport(fit);
         return;
@@ -438,104 +462,162 @@ export function AlgorithmGraph({
     layout.bounds,
     nodes,
     neighborhood,
+    placement.cards,
     placement.regions,
     showOverview,
     viewportTarget,
     movableParents,
   ]);
-  const edges = useMemo<FlowEdge[]>(
-    () =>
-      diagram.transitions.map((edge) => {
-        const transition = routeMovedEdge(edge, baseCards, placement.cards);
-        const loop = transition.route === 'loop';
-        const skip = transition.route === 'skip';
-        const sideExit = transition.route === 'side';
-        const merge = transition.route === 'merge';
-        const crossing = transition.across;
-        const handoff = onFollowHandoff ? transition.handoff : undefined;
-        const dimmed = Boolean(
-          neighborhood &&
-          !neighborhood.subjects.has(transition.from) &&
-          !neighborhood.subjects.has(transition.to),
-        );
-        const color =
-          loop || handoff || edge.across || transition.relationship
-            ? 'var(--scheme-action)'
-            : 'var(--edge)';
-        const label = transition.label && term(transition.label);
-        const from =
-          diagram.states.find((state) => state.id === transition.from)?.title ?? transition.from;
-        const to =
-          diagram.states.find((state) => state.id === transition.to)?.title ?? transition.to;
-        const common: Edge = {
-          id: transition.handoff?.id ?? `${transition.from}-${transition.to}`,
-          source: transition.from,
-          target: transition.to,
-          sourceHandle: crossing
-            ? `cross-${crossing}`
-            : loop
-              ? 'left'
-              : skip || sideExit
-                ? 'right'
-                : 'bottom',
-          targetHandle: crossing
-            ? `cross-${crossing === 'right' ? 'left' : 'right'}-in`
-            : loop || sideExit
-              ? 'left-in'
-              : skip || merge
-                ? 'right-in'
-                : 'top',
-          ...(label && { label }),
-          ariaLabel: label
-            ? t('graphLinkedEdge', { from, to, relation: label })
-            : t('graphEdge', { from, to }),
-          selectable: false,
-          ...(dimmed && { className: 'posthog-flow-dimmed' }),
-          style: {
-            stroke: color,
-            strokeWidth: loop ? 2.2 : 1.5,
-            strokeDasharray: transition.relationship ? '6 4' : undefined,
-          },
-          markerEnd: { type: MarkerType.ArrowClosed, color, width: 17, height: 17 },
-          labelStyle: { fill: 'var(--scheme-ink)', fontSize: 12 },
-          labelBgPadding: [5, 3],
-          labelBgStyle: { fill: 'var(--scheme-paper)', fillOpacity: 1 },
-        };
-        if (handoff && onFollowHandoff && !handoff.inspectEvidence)
-          return {
-            ...common,
-            type: 'handoff',
-            data: {
-              ...handoff,
-              onFollow: onFollowHandoff,
-              relationship: transition.relationship,
-              lane: transition.relationship ? transition.lane : undefined,
-              dimmed,
-            },
-          };
-        return loop || skip || merge || crossing
+  const edges = useMemo<FlowEdge[]>(() => {
+    const frames = new Map(placement.regions.map((region) => [region.id, region]));
+    return diagram.transitions.map((edge) => {
+      const transition = routeMovedEdge(edge, baseCards, placement.cards);
+      const loop = transition.route === 'loop';
+      const skip = transition.route === 'skip';
+      const sideExit = transition.route === 'side';
+      const merge = transition.route === 'merge';
+      const straight = Boolean(transition.straight);
+      const forward = transition.forward;
+      const fromFrame = forward && frames.get(`expanded-${transition.from}`);
+      const toFrame = forward && frames.get(`expanded-${transition.to}`);
+      const targetPoint =
+        toFrame && transition.headerEndpoint !== 'target'
           ? {
-              ...common,
-              type: 'bend',
-              data: {
-                lane: transition.lane ?? (loop ? 74 : 613),
-                loop,
-                crossing: Boolean(edge.across),
-                dimmed,
-                ...(handoff?.inspectEvidence &&
-                  onFollowHandoff && {
-                    inspection: {
-                      id: handoff.id,
-                      action: handoff.action,
-                      onInspect: onFollowHandoff,
-                    },
-                  }),
-              },
+              x: toFrame.x + expandedRegionPadding.inline + 150,
+              y: toFrame.y,
             }
-          : { ...common, type: 'smoothstep' };
-      }),
-    [diagram, onFollowHandoff, baseCards, placement.cards, neighborhood, t, term],
-  );
+          : undefined;
+      const entersFromHeader = transition.headerEndpoint === 'source';
+      const entryCard = entersFromHeader ? placement.cards.get(transition.to) : undefined;
+      const sourceCard = placement.cards.get(transition.from);
+      const departure =
+        transition.visibleDeparture && placement.cards.get(transition.visibleDeparture);
+      const frameBottom = fromFrame ? fromFrame.y + fromFrame.height : 0;
+      const departureBottom = departure ? departure.y + departure.height : 0;
+      const directDeparture =
+        fromFrame &&
+        departure &&
+        straight &&
+        !transition.headerEndpoint &&
+        frameBottom >= departureBottom &&
+        frameBottom - departureBottom <= expandedRegionPadding.bottom &&
+        Math.abs(
+          departure.x +
+            departure.width / 2 -
+            (fromFrame.x + expandedRegionPadding.inline + flowCardWidth / 2),
+        ) < 1;
+      const sourcePoint = directDeparture
+        ? { x: departure.x + departure.width / 2, y: departureBottom }
+        : fromFrame
+          ? {
+              x: entryCard
+                ? (targetPoint?.x ?? entryCard.x + entryCard.width / 2)
+                : fromFrame.x + expandedRegionPadding.inline + flowCardWidth / 2,
+              y:
+                entersFromHeader && sourceCard
+                  ? sourceCard.y + sourceCard.height
+                  : transition.headerEndpoint === 'target'
+                    ? fromFrame.y
+                    : frameBottom,
+            }
+          : undefined;
+      const crossing = transition.across;
+      const handoff = onFollowHandoff ? transition.handoff : undefined;
+      const dimmed = Boolean(
+        neighborhood &&
+        !neighborhood.subjects.has(transition.from) &&
+        !neighborhood.subjects.has(transition.to),
+      );
+      const color =
+        loop || handoff || edge.across || transition.relationship
+          ? 'var(--scheme-action)'
+          : 'var(--edge)';
+      const label = transition.label && term(transition.label);
+      const from =
+        diagram.states.find((state) => state.id === transition.from)?.title ?? transition.from;
+      const to = diagram.states.find((state) => state.id === transition.to)?.title ?? transition.to;
+      const common: Edge = {
+        id: transition.handoff?.id ?? `${transition.from}-${transition.to}`,
+        source: transition.from,
+        target: transition.to,
+        sourceHandle:
+          transition.headerEndpoint === 'source'
+            ? 'bottom'
+            : transition.headerEndpoint === 'target' && straight
+              ? 'top-out'
+              : crossing
+                ? `cross-${crossing}`
+                : loop
+                  ? 'left'
+                  : skip || sideExit
+                    ? 'right'
+                    : 'bottom',
+        targetHandle:
+          transition.headerEndpoint === 'target'
+            ? 'bottom-in'
+            : crossing
+              ? `cross-${crossing === 'right' ? 'left' : 'right'}-in`
+              : loop || sideExit
+                ? 'left-in'
+                : skip || merge
+                  ? 'right-in'
+                  : 'top',
+        ...(label && { label }),
+        ariaLabel: label
+          ? t('graphLinkedEdge', { from, to, relation: label })
+          : t('graphEdge', { from, to }),
+        selectable: false,
+        ...(dimmed && { className: 'posthog-flow-dimmed' }),
+        style: {
+          stroke: color,
+          strokeWidth: loop ? 2.2 : 1.5,
+          strokeDasharray: transition.relationship ? '6 4' : undefined,
+        },
+        markerEnd: { type: MarkerType.ArrowClosed, color, width: 17, height: 17 },
+        labelStyle: { fill: 'var(--scheme-ink)', fontSize: 12 },
+        labelBgPadding: [5, 3],
+        labelBgStyle: { fill: 'var(--scheme-paper)', fillOpacity: 1 },
+      };
+      if (handoff && onFollowHandoff && !handoff.inspectEvidence)
+        return {
+          ...common,
+          type: 'handoff',
+          data: {
+            ...handoff,
+            onFollow: onFollowHandoff,
+            relationship: transition.relationship,
+            lane: transition.relationship ? transition.lane : undefined,
+            dimmed,
+          },
+        };
+      return loop || skip || merge || crossing || straight || forward
+        ? {
+            ...common,
+            type: 'bend',
+            data: {
+              lane: transition.lane ?? (loop ? 74 : 613),
+              loop,
+              crossing: Boolean(edge.across),
+              straight,
+              forward,
+              quietLabel: transition.quietLabel,
+              sourcePoint,
+              targetPoint,
+              headerEndpoint: transition.headerEndpoint,
+              dimmed,
+              ...(handoff?.inspectEvidence &&
+                onFollowHandoff && {
+                  inspection: {
+                    id: handoff.id,
+                    action: handoff.action,
+                    onInspect: onFollowHandoff,
+                  },
+                }),
+            },
+          }
+        : { ...common, type: 'smoothstep' };
+    });
+  }, [diagram, onFollowHandoff, baseCards, placement, neighborhood, t, term]);
   function revealFocusedControl(event: FocusEvent<HTMLElement>) {
     const control = event.target;
     if (pointerFocus.current || control === focusRestoreTarget?.current) return;

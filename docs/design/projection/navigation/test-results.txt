@@ -1,0 +1,25 @@
+PASS registry pins and exact snapshot schema
+PASS module declaration membership
+PASS class membership excludes exposed operation
+PASS capability and implementation are reference lenses
+PASS callable body is root placement, not all owned occurrences
+PASS lexical child ordering
+PASS retry and nested exception placement
+PASS iteration and selection nesting
+PASS nested expressions not call targets
+PASS summary reuses and orders direct members
+PASS page completeness and stable identity across page size
+PASS cursor cannot be reused for another scope or budget
+PASS placement scoped by route, not a new record identity
+PASS input order does not change paging
+PASS skip continue exits skip branch to enclosing iteration test
+PASS iteration contains synthetic test and switch join; never includes external callables
+PASS finally cut preserves original cleanup token and completion records
+PASS raw cut partitions all incident transitions without loss
+PASS unknown focus and invalid budget fail closed
+PASS nonempty context selection is not silently merged
+
+20/20 checks passed. Fixture: urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83
+Scope membership and raw cut inventory only; no derived edge, layout, production context or scalability tests.
+
+Strict TypeScript compilation: PASS

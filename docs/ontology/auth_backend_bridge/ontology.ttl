@@ -2,8 +2,8 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 <urn:uuid:38f0f97d-545f-469f-aa25-fdaedfcc37ab> a owl:Ontology ;
-    owl:versionIRI <urn:uuid:97541009-49ea-4dd9-8653-412aedb30a1a> ;
-    owl:versionInfo "0.1.0-draft.2" ;
+    owl:versionIRI <urn:uuid:0fdfa50c-b121-5e38-a424-d3621ed6edfe> ;
+    owl:versionInfo "0.1.0-draft.3" ;
     rdfs:label "Narys auth–backend handoff bridge"@en ;
     rdfs:comment "Assessments of which request identity lookups and authorization gates a selected backend HTTP behavior path can reach in pinned source."@en .
 

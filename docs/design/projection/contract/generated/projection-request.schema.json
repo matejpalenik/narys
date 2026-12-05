@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:narys:projection:0.1.0-draft.1:ProjectionRequest",
+  "$ref": "#/$defs/ProjectionRequest",
+  "$defs": {
+    "ProjectionRequest": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "0.1.0-draft.1"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "detail": {
+          "$ref": "#/$defs/Detail"
+        },
+        "mode": {
+          "$ref": "#/$defs/SceneMode"
+        },
+        "budget": {
+          "$ref": "#/$defs/Budget"
+        },
+        "expandedNodeIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeId"
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "scope",
+        "detail",
+        "mode",
+        "budget",
+        "expandedNodeIds"
+      ],
+      "additionalProperties": false
+    },
+    "Scope": {
+      "type": "object",
+      "properties": {
+        "snapshotId": {
+          "$ref": "#/$defs/SnapshotId"
+        },
+        "anchor": {
+          "$ref": "#/$defs/Anchor"
+        },
+        "lens": {
+          "$ref": "#/$defs/Lens"
+        },
+        "perspective": {
+          "$ref": "#/$defs/Perspective"
+        },
+        "context": {
+          "$ref": "#/$defs/ContextSelection"
+        },
+        "route": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RouteStep"
+          },
+          "minItems": 0,
+          "maxItems": 64,
+          "uniqueItems": false
+        },
+        "policyVersion": {
+          "const": "0.1.0-draft.1"
+        },
+        "policyDigest": {
+          "const": "e10bcc5234e3460d312e945cdd19b7b7338af8e83bd188f5af8d87af5d290bcd"
+        }
+      },
+      "required": [
+        "snapshotId",
+        "anchor",
+        "lens",
+        "perspective",
+        "context",
+        "route",
+        "policyVersion",
+        "policyDigest"
+      ],
+      "additionalProperties": false
+    },
+    "SnapshotId": {
+      "type": "string",
+      "pattern": "^urn:narys:sir:snapshot:[a-f0-9]{64}$"
+    },
+    "Anchor": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "record"
+            },
+            "recordId": {
+              "$ref": "#/$defs/RecordId"
+            }
+          },
+          "required": [
+            "kind",
+            "recordId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "workspace-index"
+            },
+            "inventoryId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          "required": [
+            "kind",
+            "inventoryId"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "RecordId": {
+      "type": "string",
+      "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+    },
+    "Lens": {
+      "enum": [
+        "structure",
+        "capabilities",
+        "implementations",
+        "body",
+        "behaviour",
+        "summary",
+        "referenced-target",
+        "workspace-index"
+      ]
+    },
+    "Perspective": {
+      "enum": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ]
+    },
+    "ContextSelection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "contextless"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "selected"
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ContextId"
+              },
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "kind",
+            "ids"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ContextId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+    },
+    "RouteStep": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "structure",
+            "capabilities",
+            "implementations",
+            "body",
+            "behaviour",
+            "summary",
+            "referenced-target"
+          ]
+        },
+        "fromId": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "toId": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "supportIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SupportId"
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "kind",
+        "fromId",
+        "toId",
+        "supportIds"
+      ],
+      "additionalProperties": false
+    },
+    "SupportId": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RecordId"
+        },
+        {
+          "$ref": "#/$defs/AssociationId"
+        }
+      ]
+    },
+    "AssociationId": {
+      "type": "string",
+      "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+    },
+    "Detail": {
+      "enum": [
+        "overview",
+        "detailed",
+        "implementation"
+      ]
+    },
+    "SceneMode": {
+      "enum": [
+        "membership",
+        "architecture",
+        "control-flow"
+      ]
+    },
+    "Budget": {
+      "type": "object",
+      "properties": {
+        "maxPrimary": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256
+        },
+        "maxNodes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 512
+        },
+        "maxEdges": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1024
+        }
+      },
+      "required": [
+        "maxPrimary",
+        "maxNodes",
+        "maxEdges"
+      ],
+      "additionalProperties": false
+    },
+    "NodeId": {
+      "type": "string",
+      "pattern": "^node:[a-f0-9]{64}$"
+    }
+  }
+}

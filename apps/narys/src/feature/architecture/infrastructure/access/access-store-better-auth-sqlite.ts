@@ -11,7 +11,7 @@ import {
   architectureWorkspace,
   workspaceGrant,
   repositoryAccessVerification,
-} from '../adapters/sqlite/schema-sqlite';
+} from '../adapters/sqlite/canonical-schema-sqlite';
 
 /** Reads live Better Auth sessions, local workspace roles, and decrypted OAuth access tokens. */
 export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {

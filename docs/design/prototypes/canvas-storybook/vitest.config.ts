@@ -12,9 +12,13 @@ const chromium = (options?: Parameters<typeof playwright>[0]) => ({
 
 export default defineConfig({
   resolve: { dedupe: ["react", "react-dom", "react-intl", "@ui-sdk/react"] },
-  optimizeDeps: { include: ["@ui-sdk/react/popover"] },
+  optimizeDeps: { include: ["@ui-sdk/react/popover", "@ui-sdk/react/select", "../../../../apps/narys/node_modules/ajv/dist/2020.js"] },
   test: {
     projects: [
+      {
+        extends: true,
+        test: { name: "golden-contract", include: ["src/golden/*.test.ts"] },
+      },
       {
         extends: true,
         plugins: [storybookTest({ tags: { include: ["narys-catalog"] } })],

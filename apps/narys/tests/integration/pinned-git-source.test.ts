@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { LocalExtractionArtifacts } from '../../src/feature/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { PinnedGitSource } from '../../src/feature/architecture/infrastructure/analysis/pinned-git-source';
+import { PinnedInventoryFiles } from '../../src/feature/architecture/infrastructure/analysis/pinned-inventory-files';
 
 const transport = vi.hoisted(() => ({ remote: '' }));
 
@@ -55,6 +56,14 @@ it('matches a real pinned Git tree and refuses untracked, nonregular, and mismat
     await mkdir(join(checkout, 'tools'));
     await writeFile(join(checkout, 'app.ts'), 'export const original = true;\n');
     await writeFile(join(checkout, 'tools/run.py'), '# tool\n', { mode: 0o755 });
+    await Promise.all(
+      Array.from({ length: 65 }, (_, index) =>
+        writeFile(
+          join(checkout, 'tools', `sample-${String(index).padStart(2, '0')}.txt`),
+          'tracked',
+        ),
+      ),
+    );
     await writeFile(join(checkout, 'package.json'), '{"scripts":{"prepare":"exit 1"}}\n');
     await writeFile(join(checkout, 'image.bin'), new Uint8Array([0x00, 0xff]));
     const regionSource = Buffer.from('above\né\nexport const tail = true;\n');
@@ -101,6 +110,27 @@ it('matches a real pinned Git tree and refuses untracked, nonregular, and mismat
     };
     const inventory = await source.inventory(run, signal);
     const entries = await source.readInventory(run, inventory, signal);
+    const files = new PinnedInventoryFiles(new LocalExtractionArtifacts(artifactsPath), 'test-key');
+    const binding = { workspaceId: run.workspaceId, repositoryId: 'example/private', commit };
+    const firstPage = await files.page(binding, { search: 'run.py' });
+    expect(firstPage?.entries.map((entry) => entry.path)).toEqual(['tools/run.py']);
+    const root = await files.page(binding, {});
+    expect(root?.entries.map((entry) => entry.path)).toContain('submodule');
+    expect(root?.entries.map((entry) => entry.path)).not.toContain('scratch.txt');
+    expect(root?.revision).toBe(commit);
+    const directory = root?.entries.find((entry) => entry.path === 'tools')?.id;
+    if (directory === undefined) throw new Error('Tracked directory is missing.');
+    const more = await files.page(binding, { directory });
+    if (more === undefined || more.nextCursor === null)
+      throw new Error('Tracked directory must page.');
+    const cursor = more.nextCursor;
+    const continuation = await files.page(binding, { directory, cursor });
+    expect(more.entries).toHaveLength(64);
+    expect(continuation?.entries).toHaveLength(2);
+    expect(continuation?.nextCursor).toBeNull();
+    expect(await files.page(binding, { cursor })).toBeUndefined();
+    expect(await files.page(binding, { directory, cursor, search: 'sample' })).toBeUndefined();
+    expect(await files.page({ ...binding, workspaceId: 'another-workspace' }, {})).toBeUndefined();
     const tree = git('ls-tree', '-r', '-t', '--full-tree', '-z', commit).split('\0').slice(0, -1);
     expect(entries.map(({ mode, objectId, path }) => [mode, objectId, path])).toEqual(
       tree.map((line) => {
@@ -154,6 +184,7 @@ it('matches a real pinned Git tree and refuses untracked, nonregular, and mismat
       source.readInventory({ ...run, runId: 'different-run' }, inventory, signal),
     ).rejects.toThrow('accepted revision');
     await writeFile(join(artifactsPath, inventory), '{}');
+    await expect(files.page(binding, {})).rejects.toThrow('Artifact content changed');
     await expect(source.readInventory(run, inventory, signal)).rejects.toThrow(
       'Artifact content changed',
     );

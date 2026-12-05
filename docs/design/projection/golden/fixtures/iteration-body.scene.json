@@ -1,0 +1,685 @@
+{
+  "schemaVersion": "0.1.0-draft.1",
+  "request": {
+    "schemaVersion": "0.1.0-draft.1",
+    "scope": {
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "anchor": {
+        "kind": "record",
+        "recordId": "urn:narys:sir:record:5f3dbffb4ff8a0bae5ca75900d54fcdc737305cac725342260470b5e39e61472"
+      },
+      "lens": "behaviour",
+      "perspective": "behaviour",
+      "context": {
+        "kind": "contextless"
+      },
+      "route": [],
+      "policyVersion": "0.1.0-draft.1",
+      "policyDigest": "e10bcc5234e3460d312e945cdd19b7b7338af8e83bd188f5af8d87af5d290bcd"
+    },
+    "detail": "detailed",
+    "mode": "control-flow",
+    "budget": {
+      "maxPrimary": 24,
+      "maxNodes": 48,
+      "maxEdges": 80
+    },
+    "expandedNodeIds": []
+  },
+  "scopeId": "scope:814432b6d9767fbf83b1bfc1accb8a5f847f1b86c1ae5db05259ff7a3a415f2b",
+  "sceneId": "scene:acd68c9f807c18336a99a5f092ece06a0d98245a1c9b4f474753cf7418e9e1cb",
+  "sourceStatus": "fixture",
+  "scopeMembers": {
+    "kind": "inline",
+    "ids": [
+      "urn:narys:sir:record:02e628aab9545bfa234ce9d6d97c06f57384ea773f1a9fb0833185710a226368",
+      "urn:narys:sir:record:059fe866dffd5106ba3d40bd6aee05715f0924ecd37b6248796fc40f1e459391",
+      "urn:narys:sir:record:0aececc02141ea4f9f2b1bad60fd225570be600bd3352704618266537fbe52a0",
+      "urn:narys:sir:record:211ec8b0196643ad0353bc27d3ef087446c0bc829074608a0c8e3a89d1f6fa13",
+      "urn:narys:sir:record:217bcc608d15727a93be810c6b6f0a5a0d3467de5cc96053183be9bab111f52d",
+      "urn:narys:sir:record:2c63fe624261eaba1c4369d51e3a47ad7999f7dc21b24ddfda1f394b5c222e86",
+      "urn:narys:sir:record:396687f26294636229c28f00a760d66e260f842607e00257f93278818927e5b3",
+      "urn:narys:sir:record:399e0ed3c0c6fd0e37715f09ed71e8b876d99c6a26071b014ae3ee99994b45cb",
+      "urn:narys:sir:record:3e1facd9257aa635d042989359a7ad5292a67c4cd20ad8d98fab15566fb435c5",
+      "urn:narys:sir:record:406339b0d54205691c34f3bedc0e1cbcd7e44cff0547bb732734bc41c4eaa7d0",
+      "urn:narys:sir:record:52ff5e76bdb6cb1e5c1918431bd883c16656384918ef4cd12af9e42f2315d26b",
+      "urn:narys:sir:record:5f0455a942a9f3a8f73c5007a5fac4a2ecc91e2c2d171d69254115ae3888391b",
+      "urn:narys:sir:record:5f3dbffb4ff8a0bae5ca75900d54fcdc737305cac725342260470b5e39e61472",
+      "urn:narys:sir:record:6835773873f3184253f7629126858e6c4f2b35262d03bb177d374181c21b34d6",
+      "urn:narys:sir:record:749427df1a8ff0f969a6021a7cd827ef9a693dc3aebd8583113445617628c1f7",
+      "urn:narys:sir:record:7b14e2c90463acf301952c6f88bdd6679083e1ac19da988dc3385b8f0483de66",
+      "urn:narys:sir:record:7fc044b44830f1270b8572dbafd0bca94fc2b478bb404117ea000f96e176169d",
+      "urn:narys:sir:record:8bf4356541864e0734a095af999c57c71476de954a0da6089e5cf88d16bab94a",
+      "urn:narys:sir:record:943b161e565d3ae6d02256982be8870e321d3050b5d2afa20099833126f79526",
+      "urn:narys:sir:record:9950b28d711b9e37a61b92f9b9aacca32e3dd24808feb20ab07f350472fb0ac8",
+      "urn:narys:sir:record:a921e900ace2348f8706d02a59683c26d8aae9c915558b2b1c74c5865f04107c",
+      "urn:narys:sir:record:bd3e6b62a4706383b42570288ef7ffff50b680c679dfc6cae196f53f9b3d4923",
+      "urn:narys:sir:record:c3cde9804075a0456b35f190bd3f4b595735dfc4a932855f6dedbb1610b7fb5d",
+      "urn:narys:sir:record:c7a0728e0cd05592a6a134bddede6527e6bec787b6a17e9cd3f5607a1161aa15",
+      "urn:narys:sir:record:ceea789cea4c5fd21ac78902c55e880e2644e521d4f52d4b6a1b0fb702ac8bbd"
+    ]
+  },
+  "coverage": [
+    {
+      "subjectId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "analysis": "behavior",
+      "status": "partial",
+      "gapIds": [
+        "urn:narys:sir:record:94c1e523891c938d0ae6c802dad8b3b5befd41e69c632b8597605424cc322034",
+        "urn:narys:sir:record:d0c78b943f1256466518cb5b83870a838e17cb6b6bc2b073deef3d8a7e43dfdb"
+      ]
+    }
+  ],
+  "disclosures": [],
+  "kind": "graph",
+  "nodes": [
+    {
+      "id": "node:155049e6e4c6632c2bf9d60ee7e62eede038cef07794df635550e681df6528b0",
+      "identity": "primary",
+      "kind": "Decision",
+      "recordKind": "Decision",
+      "variant": "decision",
+      "primaryId": "urn:narys:sir:record:6835773873f3184253f7629126858e6c4f2b35262d03bb177d374181c21b34d6",
+      "label": "Skip frozen-account withdrawal?",
+      "labelBasis": "descriptive-name",
+      "mode": "collapsed",
+      "represented": {
+        "kind": "inline",
+        "ids": [
+          "urn:narys:sir:record:02e628aab9545bfa234ce9d6d97c06f57384ea773f1a9fb0833185710a226368",
+          "urn:narys:sir:record:217bcc608d15727a93be810c6b6f0a5a0d3467de5cc96053183be9bab111f52d",
+          "urn:narys:sir:record:396687f26294636229c28f00a760d66e260f842607e00257f93278818927e5b3",
+          "urn:narys:sir:record:3e1facd9257aa635d042989359a7ad5292a67c4cd20ad8d98fab15566fb435c5",
+          "urn:narys:sir:record:6835773873f3184253f7629126858e6c4f2b35262d03bb177d374181c21b34d6",
+          "urn:narys:sir:record:7fc044b44830f1270b8572dbafd0bca94fc2b478bb404117ea000f96e176169d",
+          "urn:narys:sir:record:8bf4356541864e0734a095af999c57c71476de954a0da6089e5cf88d16bab94a",
+          "urn:narys:sir:record:943b161e565d3ae6d02256982be8870e321d3050b5d2afa20099833126f79526"
+        ]
+      },
+      "endpointMembers": {
+        "kind": "inline",
+        "ids": [
+          "urn:narys:sir:record:02e628aab9545bfa234ce9d6d97c06f57384ea773f1a9fb0833185710a226368",
+          "urn:narys:sir:record:217bcc608d15727a93be810c6b6f0a5a0d3467de5cc96053183be9bab111f52d",
+          "urn:narys:sir:record:396687f26294636229c28f00a760d66e260f842607e00257f93278818927e5b3",
+          "urn:narys:sir:record:3e1facd9257aa635d042989359a7ad5292a67c4cd20ad8d98fab15566fb435c5",
+          "urn:narys:sir:record:6835773873f3184253f7629126858e6c4f2b35262d03bb177d374181c21b34d6",
+          "urn:narys:sir:record:7fc044b44830f1270b8572dbafd0bca94fc2b478bb404117ea000f96e176169d",
+          "urn:narys:sir:record:8bf4356541864e0734a095af999c57c71476de954a0da6089e5cf88d16bab94a",
+          "urn:narys:sir:record:943b161e565d3ae6d02256982be8870e321d3050b5d2afa20099833126f79526"
+        ]
+      },
+      "contributingRecordIds": [],
+      "membershipSupportIds": [],
+      "facets": [],
+      "supportBases": [
+        "fixture"
+      ],
+      "roles": [],
+      "navigation": [
+        {
+          "kind": "open-focus",
+          "anchorId": "urn:narys:sir:record:6835773873f3184253f7629126858e6c4f2b35262d03bb177d374181c21b34d6",
+          "lens": "behaviour",
+          "perspective": "behaviour",
+          "detail": "detailed"
+        }
+      ],
+      "disclosures": [
+        {
+          "reason": "opaque-interior",
+          "subjectId": "urn:narys:sir:record:6835773873f3184253f7629126858e6c4f2b35262d03bb177d374181c21b34d6"
+        }
+      ]
+    },
+    {
+      "id": "node:5974a8ae2b58a832b83c5d63f79fb042a3924a32e82b9d99713527a11623a780",
+      "identity": "alias",
+      "kind": "BoundaryReference",
+      "variant": "boundary-reference",
+      "canonicalId": "urn:narys:sir:record:49d578336892233f89013b65ec21c6f2948258abf478a73a66f62e00e38564ef",
+      "recordKind": "ControlPoint",
+      "label": "Caught exception",
+      "reason": "outside-scope",
+      "navigation": [],
+      "disclosures": []
+    },
+    {
+      "id": "node:663468c766166a581d21f861d80d674a3eec232c2652bd864683de75f01b0a35",
+      "identity": "primary",
+      "kind": "Action",
+      "recordKind": "Assignment",
+      "variant": "assignment",
+      "primaryId": "urn:narys:sir:record:7b14e2c90463acf301952c6f88bdd6679083e1ac19da988dc3385b8f0483de66",
+      "label": "Increment processed count",
+      "labelBasis": "descriptive-name",
+      "mode": "leaf",
+      "represented": {
+        "kind": "inline",
+        "ids": [
+          "urn:narys:sir:record:7b14e2c90463acf301952c6f88bdd6679083e1ac19da988dc3385b8f0483de66"
+        ]
+      },
+      "endpointMembers": {
+        "kind": "inline",
+        "ids": [
+          "urn:narys:sir:record:7b14e2c90463acf301952c6f88bdd6679083e1ac19da988dc3385b8f0483de66"
+        ]
+      },
+      "contributingRecordIds": [],
+      "membershipSupportIds": [],
+      "facets": [],
+      "supportBases": [
+        "fixture"
+      ],
+      "roles": [],
+      "navigation": [],
+      "disclosures": []
+    },
+    {
+      "id": "node:73c77ed64570ac62065572b08de6da088652271a72687837c05bd944bb20a855",
+      "identity": "alias",
+      "kind": "BoundaryReference",
+      "variant": "boundary-reference",
+      "canonicalId": "urn:narys:sir:record:61f44cadb79c5625fb27137f7e346a50b6fd7f2a254510c415adad083fbe4a21",
+      "recordKind": "ControlPoint",
+      "label": "Advance operations iterator",
+      "reason": "outside-scope",
+      "navigation": [],
+      "disclosures": []
+    },
+    {
+      "id": "node:c8b29f072255384a0b4fe208516576117ce4d9e3e813aa6c7a4093b197bcbfbc",
+      "identity": "primary",
+      "kind": "Selection",
+      "recordKind": "MultiWaySelection",
+      "variant": "selection",
+      "primaryId": "urn:narys:sir:record:059fe866dffd5106ba3d40bd6aee05715f0924ecd37b6248796fc40f1e459391",
+      "label": "Select operation type",
+      "labelBasis": "descriptive-name",
+      "mode": "collapsed",
+      "represented": {
+        "kind": "inline",
+        "ids": [
+          "urn:narys:sir:record:059fe866dffd5106ba3d40bd6aee05715f0924ecd37b6248796fc40f1e459391",
+          "urn:narys:sir:record:0aececc02141ea4f9f2b1bad60fd225570be600bd3352704618266537fbe52a0",
+          "urn:narys:sir:record:211ec8b0196643ad0353bc27d3ef087446c0bc829074608a0c8e3a89d1f6fa13",
+          "urn:narys:sir:record:2c63fe624261eaba1c4369d51e3a47ad7999f7dc21b24ddfda1f394b5c222e86",
+          "urn:narys:sir:record:399e0ed3c0c6fd0e37715f09ed71e8b876d99c6a26071b014ae3ee99994b45cb",
+          "urn:narys:sir:record:406339b0d54205691c34f3bedc0e1cbcd7e44cff0547bb732734bc41c4eaa7d0",
+          "urn:narys:sir:record:52ff5e76bdb6cb1e5c1918431bd883c16656384918ef4cd12af9e42f2315d26b",
+          "urn:narys:sir:record:5f0455a942a9f3a8f73c5007a5fac4a2ecc91e2c2d171d69254115ae3888391b",
+          "urn:narys:sir:record:749427df1a8ff0f969a6021a7cd827ef9a693dc3aebd8583113445617628c1f7",
+          "urn:narys:sir:record:9950b28d711b9e37a61b92f9b9aacca32e3dd24808feb20ab07f350472fb0ac8",
+          "urn:narys:sir:record:a921e900ace2348f8706d02a59683c26d8aae9c915558b2b1c74c5865f04107c",
+          "urn:narys:sir:record:bd3e6b62a4706383b42570288ef7ffff50b680c679dfc6cae196f53f9b3d4923",
+          "urn:narys:sir:record:c3cde9804075a0456b35f190bd3f4b595735dfc4a932855f6dedbb1610b7fb5d",
+          "urn:narys:sir:record:c7a0728e0cd05592a6a134bddede6527e6bec787b6a17e9cd3f5607a1161aa15",
+          "urn:narys:sir:record:ceea789cea4c5fd21ac78902c55e880e2644e521d4f52d4b6a1b0fb702ac8bbd"
+        ]
+      },
+      "endpointMembers": {
+        "kind": "inline",
+        "ids": [
+          "urn:narys:sir:record:059fe866dffd5106ba3d40bd6aee05715f0924ecd37b6248796fc40f1e459391",
+          "urn:narys:sir:record:0aececc02141ea4f9f2b1bad60fd225570be600bd3352704618266537fbe52a0",
+          "urn:narys:sir:record:211ec8b0196643ad0353bc27d3ef087446c0bc829074608a0c8e3a89d1f6fa13",
+          "urn:narys:sir:record:2c63fe624261eaba1c4369d51e3a47ad7999f7dc21b24ddfda1f394b5c222e86",
+          "urn:narys:sir:record:399e0ed3c0c6fd0e37715f09ed71e8b876d99c6a26071b014ae3ee99994b45cb",
+          "urn:narys:sir:record:406339b0d54205691c34f3bedc0e1cbcd7e44cff0547bb732734bc41c4eaa7d0",
+          "urn:narys:sir:record:52ff5e76bdb6cb1e5c1918431bd883c16656384918ef4cd12af9e42f2315d26b",
+          "urn:narys:sir:record:5f0455a942a9f3a8f73c5007a5fac4a2ecc91e2c2d171d69254115ae3888391b",
+          "urn:narys:sir:record:749427df1a8ff0f969a6021a7cd827ef9a693dc3aebd8583113445617628c1f7",
+          "urn:narys:sir:record:9950b28d711b9e37a61b92f9b9aacca32e3dd24808feb20ab07f350472fb0ac8",
+          "urn:narys:sir:record:a921e900ace2348f8706d02a59683c26d8aae9c915558b2b1c74c5865f04107c",
+          "urn:narys:sir:record:bd3e6b62a4706383b42570288ef7ffff50b680c679dfc6cae196f53f9b3d4923",
+          "urn:narys:sir:record:c3cde9804075a0456b35f190bd3f4b595735dfc4a932855f6dedbb1610b7fb5d",
+          "urn:narys:sir:record:c7a0728e0cd05592a6a134bddede6527e6bec787b6a17e9cd3f5607a1161aa15",
+          "urn:narys:sir:record:ceea789cea4c5fd21ac78902c55e880e2644e521d4f52d4b6a1b0fb702ac8bbd"
+        ]
+      },
+      "contributingRecordIds": [],
+      "membershipSupportIds": [],
+      "facets": [],
+      "supportBases": [
+        "fixture"
+      ],
+      "roles": [],
+      "navigation": [
+        {
+          "kind": "open-focus",
+          "anchorId": "urn:narys:sir:record:059fe866dffd5106ba3d40bd6aee05715f0924ecd37b6248796fc40f1e459391",
+          "lens": "behaviour",
+          "perspective": "behaviour",
+          "detail": "detailed"
+        }
+      ],
+      "disclosures": [
+        {
+          "reason": "opaque-interior",
+          "subjectId": "urn:narys:sir:record:059fe866dffd5106ba3d40bd6aee05715f0924ecd37b6248796fc40f1e459391"
+        }
+      ]
+    }
+  ],
+  "ports": [
+    {
+      "id": "port:04f816e824c2220de619427396f01616d3eed0e549a2504c9fad01364e3f7858",
+      "nodeId": "node:c8b29f072255384a0b4fe208516576117ce4d9e3e813aa6c7a4093b197bcbfbc",
+      "endpointId": "urn:narys:sir:record:211ec8b0196643ad0353bc27d3ef087446c0bc829074608a0c8e3a89d1f6fa13",
+      "direction": "in",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:ea4bc92d22b8fde3c393ac28e94fe19e025e5e2ac4a1b8e0f6e3609954d2000b"
+    },
+    {
+      "id": "port:0a74fb38367c8688f08124291decec1c8df86b9b9f127af10685a134a31ee3b7",
+      "nodeId": "node:73c77ed64570ac62065572b08de6da088652271a72687837c05bd944bb20a855",
+      "endpointId": "urn:narys:sir:record:61f44cadb79c5625fb27137f7e346a50b6fd7f2a254510c415adad083fbe4a21",
+      "direction": "in",
+      "reason": "outside-scope",
+      "transitionId": "urn:narys:sir:record:1b9dc29e76b35fd129d02a19b11a1eed7e99aadb27d7f8b81f8b0a6babe81ef8"
+    },
+    {
+      "id": "port:0e752da5a7d75c59a50665fe53b44db7297538574eae175e411efdfe61a2f682",
+      "nodeId": "node:5974a8ae2b58a832b83c5d63f79fb042a3924a32e82b9d99713527a11623a780",
+      "endpointId": "urn:narys:sir:record:49d578336892233f89013b65ec21c6f2948258abf478a73a66f62e00e38564ef",
+      "direction": "in",
+      "reason": "outside-scope",
+      "transitionId": "urn:narys:sir:record:3145e8b0fb1723555e4e84132e62e2635915e57258fc5095eb5d7105e24ac7b8"
+    },
+    {
+      "id": "port:130dc00562e6d2136e0b59b60e0e26c916673b64981bb525c4dd2fa1b1a1a421",
+      "nodeId": "node:c8b29f072255384a0b4fe208516576117ce4d9e3e813aa6c7a4093b197bcbfbc",
+      "endpointId": "urn:narys:sir:record:406339b0d54205691c34f3bedc0e1cbcd7e44cff0547bb732734bc41c4eaa7d0",
+      "direction": "out",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:01fa533c8df12ab09329d6a173993f4692506b4b06ab2fa47faabf92be6dbd19"
+    },
+    {
+      "id": "port:20132ef7094dc9893b1493fe98f26102b1d770d7ae57df7f26ce8de5226ac197",
+      "nodeId": "node:155049e6e4c6632c2bf9d60ee7e62eede038cef07794df635550e681df6528b0",
+      "endpointId": "urn:narys:sir:record:943b161e565d3ae6d02256982be8870e321d3050b5d2afa20099833126f79526",
+      "direction": "in",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:3a9fec1b82075284cba0dc7f2c652ec18aca9e5ee9a12d469298fd809a4c8191"
+    },
+    {
+      "id": "port:2c2c7c15ce2813edd08eb4cd3c2a3d7ce3961c6051e37293b079e5cbbb27809a",
+      "nodeId": "node:155049e6e4c6632c2bf9d60ee7e62eede038cef07794df635550e681df6528b0",
+      "endpointId": "urn:narys:sir:record:7fc044b44830f1270b8572dbafd0bca94fc2b478bb404117ea000f96e176169d",
+      "direction": "out",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:ea4bc92d22b8fde3c393ac28e94fe19e025e5e2ac4a1b8e0f6e3609954d2000b"
+    },
+    {
+      "id": "port:4508ff48fb75e914b39935c0f4686747d8c7e3e53556b0c6708b8c1cdd4eb0cb",
+      "nodeId": "node:5974a8ae2b58a832b83c5d63f79fb042a3924a32e82b9d99713527a11623a780",
+      "endpointId": "urn:narys:sir:record:49d578336892233f89013b65ec21c6f2948258abf478a73a66f62e00e38564ef",
+      "direction": "in",
+      "reason": "outside-scope",
+      "transitionId": "urn:narys:sir:record:01fa533c8df12ab09329d6a173993f4692506b4b06ab2fa47faabf92be6dbd19"
+    },
+    {
+      "id": "port:4871c407d5eda6846b3443b8ff4a2839140bb9ffe416e70659eae8e41786f05e",
+      "nodeId": "node:5974a8ae2b58a832b83c5d63f79fb042a3924a32e82b9d99713527a11623a780",
+      "endpointId": "urn:narys:sir:record:49d578336892233f89013b65ec21c6f2948258abf478a73a66f62e00e38564ef",
+      "direction": "in",
+      "reason": "outside-scope",
+      "transitionId": "urn:narys:sir:record:df9612df604615c53501de9ac41dd07603e19d2f72f15303568a2eeeb59a34b3"
+    },
+    {
+      "id": "port:5362553f15b255297912ab3498ecf0e2f04ccb3e5a60b026092c02600f2041e6",
+      "nodeId": "node:73c77ed64570ac62065572b08de6da088652271a72687837c05bd944bb20a855",
+      "endpointId": "urn:narys:sir:record:61f44cadb79c5625fb27137f7e346a50b6fd7f2a254510c415adad083fbe4a21",
+      "direction": "in",
+      "reason": "outside-scope",
+      "transitionId": "urn:narys:sir:record:c484a6379a9c1d62da750d53a486e3b19fa756caad0a7e80e0d0fdd61f4ed8cd"
+    },
+    {
+      "id": "port:5416d49a3d52a9883fe4d84d44c0c0653566aff2f1c81c5332637a8921d65fd0",
+      "nodeId": "node:663468c766166a581d21f861d80d674a3eec232c2652bd864683de75f01b0a35",
+      "endpointId": "urn:narys:sir:record:7b14e2c90463acf301952c6f88bdd6679083e1ac19da988dc3385b8f0483de66",
+      "direction": "out",
+      "reason": "visible",
+      "transitionId": "urn:narys:sir:record:c484a6379a9c1d62da750d53a486e3b19fa756caad0a7e80e0d0fdd61f4ed8cd"
+    },
+    {
+      "id": "port:56093a7e7754c310587ec4b60e634bfb7d78e5fb3c26fae0a5c8c7d1952c9515",
+      "nodeId": "node:5974a8ae2b58a832b83c5d63f79fb042a3924a32e82b9d99713527a11623a780",
+      "endpointId": "urn:narys:sir:record:49d578336892233f89013b65ec21c6f2948258abf478a73a66f62e00e38564ef",
+      "direction": "in",
+      "reason": "outside-scope",
+      "transitionId": "urn:narys:sir:record:385646288e57fae5f7810ae8003060ddba6c2e40ce8717c86931757fc1aba43b"
+    },
+    {
+      "id": "port:710241ffd636ab3311dcbdd26c8cc0961e6cc11b88d33192beb6aa2fdabbf8ad",
+      "nodeId": "node:155049e6e4c6632c2bf9d60ee7e62eede038cef07794df635550e681df6528b0",
+      "endpointId": "urn:narys:sir:record:8bf4356541864e0734a095af999c57c71476de954a0da6089e5cf88d16bab94a",
+      "direction": "out",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:1b9dc29e76b35fd129d02a19b11a1eed7e99aadb27d7f8b81f8b0a6babe81ef8"
+    },
+    {
+      "id": "port:8047ccd62372a49b5d1235d468cd64f38b098a1a8942539cfba98ee509fc17ee",
+      "nodeId": "node:155049e6e4c6632c2bf9d60ee7e62eede038cef07794df635550e681df6528b0",
+      "endpointId": "urn:narys:sir:record:943b161e565d3ae6d02256982be8870e321d3050b5d2afa20099833126f79526",
+      "direction": "out",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:847ce2bfeb591ba0e80bc28d3d8239fd9e7abf2be1c0d6a599c0040f2bbbd244"
+    },
+    {
+      "id": "port:95358bdf39acbe6665b08b202a6b01a3bb52457c7dd6c0c667f87211f5683064",
+      "nodeId": "node:c8b29f072255384a0b4fe208516576117ce4d9e3e813aa6c7a4093b197bcbfbc",
+      "endpointId": "urn:narys:sir:record:a921e900ace2348f8706d02a59683c26d8aae9c915558b2b1c74c5865f04107c",
+      "direction": "out",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:9286ca3e14529950c631adc60613a856defcd1e1cfffee9f629ffcb37eab7d4d"
+    },
+    {
+      "id": "port:a221d7b699e14b798855110f34c47c624fdc41f2d5acc588140a6e0f0a41025f",
+      "nodeId": "node:c8b29f072255384a0b4fe208516576117ce4d9e3e813aa6c7a4093b197bcbfbc",
+      "endpointId": "urn:narys:sir:record:9950b28d711b9e37a61b92f9b9aacca32e3dd24808feb20ab07f350472fb0ac8",
+      "direction": "out",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:df9612df604615c53501de9ac41dd07603e19d2f72f15303568a2eeeb59a34b3"
+    },
+    {
+      "id": "port:b10a57ba1ae9d71723d75bd8b20303388998960449c1e026ecdbcddae3964e8d",
+      "nodeId": "node:155049e6e4c6632c2bf9d60ee7e62eede038cef07794df635550e681df6528b0",
+      "endpointId": "urn:narys:sir:record:02e628aab9545bfa234ce9d6d97c06f57384ea773f1a9fb0833185710a226368",
+      "direction": "out",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:385646288e57fae5f7810ae8003060ddba6c2e40ce8717c86931757fc1aba43b"
+    },
+    {
+      "id": "port:b3b546e5253e5405c933efab3eae8d8e37680a0d3c60668a4b83847c08821e67",
+      "nodeId": "node:c8b29f072255384a0b4fe208516576117ce4d9e3e813aa6c7a4093b197bcbfbc",
+      "endpointId": "urn:narys:sir:record:211ec8b0196643ad0353bc27d3ef087446c0bc829074608a0c8e3a89d1f6fa13",
+      "direction": "in",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:847ce2bfeb591ba0e80bc28d3d8239fd9e7abf2be1c0d6a599c0040f2bbbd244"
+    },
+    {
+      "id": "port:be509882a8b5b0912a7452c504213eb3cf35533f82a5f5686943a73a79df8bff",
+      "nodeId": "node:c8b29f072255384a0b4fe208516576117ce4d9e3e813aa6c7a4093b197bcbfbc",
+      "endpointId": "urn:narys:sir:record:52ff5e76bdb6cb1e5c1918431bd883c16656384918ef4cd12af9e42f2315d26b",
+      "direction": "out",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:3145e8b0fb1723555e4e84132e62e2635915e57258fc5095eb5d7105e24ac7b8"
+    },
+    {
+      "id": "port:c8c3d8f3b2a75cde8dbe729d1c2d305e05d1d1b6535afc772bf4c8dcefc04e60",
+      "nodeId": "node:5974a8ae2b58a832b83c5d63f79fb042a3924a32e82b9d99713527a11623a780",
+      "endpointId": "urn:narys:sir:record:49d578336892233f89013b65ec21c6f2948258abf478a73a66f62e00e38564ef",
+      "direction": "in",
+      "reason": "outside-scope",
+      "transitionId": "urn:narys:sir:record:d58304852063b9426fe7968487ff160131255d0c91bf95e633587e11283aee8f"
+    },
+    {
+      "id": "port:e93f5fe5110ea1a9233dc54211d570968d95cdbd9de2d322dc0a0d71f309303e",
+      "nodeId": "node:c8b29f072255384a0b4fe208516576117ce4d9e3e813aa6c7a4093b197bcbfbc",
+      "endpointId": "urn:narys:sir:record:5f0455a942a9f3a8f73c5007a5fac4a2ecc91e2c2d171d69254115ae3888391b",
+      "direction": "out",
+      "reason": "collapsed",
+      "transitionId": "urn:narys:sir:record:d58304852063b9426fe7968487ff160131255d0c91bf95e633587e11283aee8f"
+    },
+    {
+      "id": "port:ee34b49c86460399f957e843fed767c6511078d31f0ea379861a336d7f0bb629",
+      "nodeId": "node:663468c766166a581d21f861d80d674a3eec232c2652bd864683de75f01b0a35",
+      "endpointId": "urn:narys:sir:record:7b14e2c90463acf301952c6f88bdd6679083e1ac19da988dc3385b8f0483de66",
+      "direction": "in",
+      "reason": "visible",
+      "transitionId": "urn:narys:sir:record:9286ca3e14529950c631adc60613a856defcd1e1cfffee9f629ffcb37eab7d4d"
+    },
+    {
+      "id": "port:f6e45356c2de1037bec60d6a15d62193c18f99b699d2e2dfb78d762d04bfa523",
+      "nodeId": "node:73c77ed64570ac62065572b08de6da088652271a72687837c05bd944bb20a855",
+      "endpointId": "urn:narys:sir:record:61f44cadb79c5625fb27137f7e346a50b6fd7f2a254510c415adad083fbe4a21",
+      "direction": "out",
+      "reason": "outside-scope",
+      "transitionId": "urn:narys:sir:record:3a9fec1b82075284cba0dc7f2c652ec18aca9e5ee9a12d469298fd809a4c8191"
+    }
+  ],
+  "edges": [
+    {
+      "kind": "control-flow",
+      "id": "edge:07e666d5b79e69a491ecff408b0d1e0eb6d62cd07b14653f64417be18babb688",
+      "derivation": "direct",
+      "scopeRelation": "outgoing",
+      "sourcePortId": "port:a221d7b699e14b798855110f34c47c624fdc41f2d5acc588140a6e0f0a41025f",
+      "targetPortId": "port:4871c407d5eda6846b3443b8ff4a2839140bb9ffe416e70659eae8e41786f05e",
+      "transitionId": "urn:narys:sir:record:df9612df604615c53501de9ac41dd07603e19d2f72f15303568a2eeeb59a34b3",
+      "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "qualifier": {
+        "transitionKind": "exception"
+      },
+      "supportBases": [
+        "fixture"
+      ]
+    },
+    {
+      "kind": "control-flow",
+      "id": "edge:28d85653ae632490f365ed65aaa758f399801d6bd82a58acd19e7a812fbcc5fc",
+      "derivation": "direct",
+      "scopeRelation": "internal",
+      "sourcePortId": "port:95358bdf39acbe6665b08b202a6b01a3bb52457c7dd6c0c667f87211f5683064",
+      "targetPortId": "port:ee34b49c86460399f957e843fed767c6511078d31f0ea379861a336d7f0bb629",
+      "transitionId": "urn:narys:sir:record:9286ca3e14529950c631adc60613a856defcd1e1cfffee9f629ffcb37eab7d4d",
+      "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "qualifier": {
+        "transitionKind": "normal"
+      },
+      "supportBases": [
+        "fixture"
+      ]
+    },
+    {
+      "kind": "control-flow",
+      "id": "edge:292d63f7e6f487a376d183331aa21f79843a7b5a25c2bd43fa00786e7fc440c3",
+      "derivation": "direct",
+      "scopeRelation": "outgoing",
+      "sourcePortId": "port:710241ffd636ab3311dcbdd26c8cc0961e6cc11b88d33192beb6aa2fdabbf8ad",
+      "targetPortId": "port:0a74fb38367c8688f08124291decec1c8df86b9b9f127af10685a134a31ee3b7",
+      "transitionId": "urn:narys:sir:record:1b9dc29e76b35fd129d02a19b11a1eed7e99aadb27d7f8b81f8b0a6babe81ef8",
+      "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "qualifier": {
+        "transitionKind": "continue"
+      },
+      "supportBases": [
+        "fixture"
+      ]
+    },
+    {
+      "kind": "control-flow",
+      "id": "edge:2bcc9b4012f946bfd677ee374692aaf6e2a6625f8086b6406eb23496b81c7ad1",
+      "derivation": "direct",
+      "scopeRelation": "outgoing",
+      "sourcePortId": "port:b10a57ba1ae9d71723d75bd8b20303388998960449c1e026ecdbcddae3964e8d",
+      "targetPortId": "port:56093a7e7754c310587ec4b60e634bfb7d78e5fb3c26fae0a5c8c7d1952c9515",
+      "transitionId": "urn:narys:sir:record:385646288e57fae5f7810ae8003060ddba6c2e40ce8717c86931757fc1aba43b",
+      "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "qualifier": {
+        "transitionKind": "exception"
+      },
+      "supportBases": [
+        "fixture"
+      ]
+    },
+    {
+      "kind": "control-flow",
+      "id": "edge:8be1bd36a2deffa83c41776a780edb53f25a77e9f2eb803abe1a6307a49b63db",
+      "derivation": "direct",
+      "scopeRelation": "incoming",
+      "sourcePortId": "port:f6e45356c2de1037bec60d6a15d62193c18f99b699d2e2dfb78d762d04bfa523",
+      "targetPortId": "port:20132ef7094dc9893b1493fe98f26102b1d770d7ae57df7f26ce8de5226ac197",
+      "transitionId": "urn:narys:sir:record:3a9fec1b82075284cba0dc7f2c652ec18aca9e5ee9a12d469298fd809a4c8191",
+      "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "qualifier": {
+        "transitionKind": "iteration-next"
+      },
+      "supportBases": [
+        "fixture"
+      ]
+    },
+    {
+      "kind": "control-flow",
+      "id": "edge:90946b41b29fe4d5cdbd68f4f8b3970d64eb110f0966d933a7b037ac27eaa1be",
+      "derivation": "direct",
+      "scopeRelation": "internal",
+      "sourcePortId": "port:8047ccd62372a49b5d1235d468cd64f38b098a1a8942539cfba98ee509fc17ee",
+      "targetPortId": "port:b3b546e5253e5405c933efab3eae8d8e37680a0d3c60668a4b83847c08821e67",
+      "transitionId": "urn:narys:sir:record:847ce2bfeb591ba0e80bc28d3d8239fd9e7abf2be1c0d6a599c0040f2bbbd244",
+      "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "qualifier": {
+        "transitionKind": "false",
+        "guardId": "urn:narys:sir:record:2703f07d7f815f39936d1d5708cab91f7298c0c0c796f88eba853c06b187627a"
+      },
+      "supportBases": [
+        "fixture"
+      ]
+    },
+    {
+      "kind": "control-flow",
+      "id": "edge:a7fa5e2d9060c45d7e6f9a779277f98f1f50b2dca11c540b579d8d14bf38db9d",
+      "derivation": "direct",
+      "scopeRelation": "internal",
+      "sourcePortId": "port:2c2c7c15ce2813edd08eb4cd3c2a3d7ce3961c6051e37293b079e5cbbb27809a",
+      "targetPortId": "port:04f816e824c2220de619427396f01616d3eed0e549a2504c9fad01364e3f7858",
+      "transitionId": "urn:narys:sir:record:ea4bc92d22b8fde3c393ac28e94fe19e025e5e2ac4a1b8e0f6e3609954d2000b",
+      "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "qualifier": {
+        "transitionKind": "false",
+        "guardId": "urn:narys:sir:record:57be42f4d84e6c9f11c19687c9773cba89636b8fcd6374c0d46c39e9e6483ddb"
+      },
+      "supportBases": [
+        "fixture"
+      ]
+    },
+    {
+      "kind": "control-flow",
+      "id": "edge:ebe2df146cc0d657549e44f8faeadb739672cda604fdf3606e45ad81a20dcb0e",
+      "derivation": "direct",
+      "scopeRelation": "outgoing",
+      "sourcePortId": "port:be509882a8b5b0912a7452c504213eb3cf35533f82a5f5686943a73a79df8bff",
+      "targetPortId": "port:0e752da5a7d75c59a50665fe53b44db7297538574eae175e411efdfe61a2f682",
+      "transitionId": "urn:narys:sir:record:3145e8b0fb1723555e4e84132e62e2635915e57258fc5095eb5d7105e24ac7b8",
+      "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "qualifier": {
+        "transitionKind": "exception"
+      },
+      "supportBases": [
+        "fixture"
+      ]
+    },
+    {
+      "kind": "control-flow",
+      "id": "edge:ec99114f8f0d91fb55a452934be2d0a3e0ecd93f83a0f6b4cdbcc1bb12d3a404",
+      "derivation": "direct",
+      "scopeRelation": "outgoing",
+      "sourcePortId": "port:e93f5fe5110ea1a9233dc54211d570968d95cdbd9de2d322dc0a0d71f309303e",
+      "targetPortId": "port:c8c3d8f3b2a75cde8dbe729d1c2d305e05d1d1b6535afc772bf4c8dcefc04e60",
+      "transitionId": "urn:narys:sir:record:d58304852063b9426fe7968487ff160131255d0c91bf95e633587e11283aee8f",
+      "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "qualifier": {
+        "transitionKind": "exception"
+      },
+      "supportBases": [
+        "fixture"
+      ]
+    },
+    {
+      "kind": "control-flow",
+      "id": "edge:f4f793a311a181181e13011adca6f5325707021e09d21069b36e5733c73836a8",
+      "derivation": "direct",
+      "scopeRelation": "outgoing",
+      "sourcePortId": "port:5416d49a3d52a9883fe4d84d44c0c0653566aff2f1c81c5332637a8921d65fd0",
+      "targetPortId": "port:5362553f15b255297912ab3498ecf0e2f04ccb3e5a60b026092c02600f2041e6",
+      "transitionId": "urn:narys:sir:record:c484a6379a9c1d62da750d53a486e3b19fa756caad0a7e80e0d0fdd61f4ed8cd",
+      "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "qualifier": {
+        "transitionKind": "normal"
+      },
+      "supportBases": [
+        "fixture"
+      ]
+    },
+    {
+      "kind": "control-flow",
+      "id": "edge:feeade71b62492f62f3537c5a1c8d86265572298b29e19750855d40325327ca4",
+      "derivation": "direct",
+      "scopeRelation": "outgoing",
+      "sourcePortId": "port:130dc00562e6d2136e0b59b60e0e26c916673b64981bb525c4dd2fa1b1a1a421",
+      "targetPortId": "port:4508ff48fb75e914b39935c0f4686747d8c7e3e53556b0c6708b8c1cdd4eb0cb",
+      "transitionId": "urn:narys:sir:record:01fa533c8df12ab09329d6a173993f4692506b4b06ab2fa47faabf92be6dbd19",
+      "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "qualifier": {
+        "transitionKind": "exception"
+      },
+      "supportBases": [
+        "fixture"
+      ]
+    }
+  ],
+  "flowInventory": {
+    "incident": {
+      "kind": "inline",
+      "ids": [
+        "urn:narys:sir:record:01fa533c8df12ab09329d6a173993f4692506b4b06ab2fa47faabf92be6dbd19",
+        "urn:narys:sir:record:1b9dc29e76b35fd129d02a19b11a1eed7e99aadb27d7f8b81f8b0a6babe81ef8",
+        "urn:narys:sir:record:2827aab78420d8ec67c7230f4573777ccd0090af5cfc41d05551bb2159512758",
+        "urn:narys:sir:record:3145e8b0fb1723555e4e84132e62e2635915e57258fc5095eb5d7105e24ac7b8",
+        "urn:narys:sir:record:385646288e57fae5f7810ae8003060ddba6c2e40ce8717c86931757fc1aba43b",
+        "urn:narys:sir:record:3a9fec1b82075284cba0dc7f2c652ec18aca9e5ee9a12d469298fd809a4c8191",
+        "urn:narys:sir:record:3d6e53999ed807700234792680e395c25fc33ed98743adcec90114293e2afc75",
+        "urn:narys:sir:record:44e2ef2174958c0d30382f7d8aa378e93b062d5dceb7ee39dfbd178f75899c64",
+        "urn:narys:sir:record:53363727bc15dca15bfcbf4ba7ebdd2c74f4660c210c630e3aebcecac5807925",
+        "urn:narys:sir:record:56880a7905b46be540f4394751349c8d96b0711ce4737228d4462e3d9ce20ac0",
+        "urn:narys:sir:record:5bc38efe7daaf61ab02e7d372ec44321e3e0a457dec02c5468d7c844399fdf10",
+        "urn:narys:sir:record:5eec571f8f2002ef899e6a4502600c982bab02719f7a6bdc7e827252e172e292",
+        "urn:narys:sir:record:6125633033101b1b19e18064c19f6dbb5dc597c4054ae7d95423f5020188edf6",
+        "urn:narys:sir:record:631655c1feb3d9e10b5b754c452fc5c6973988414e626b51775aa1c229435943",
+        "urn:narys:sir:record:6619970a02fb849a78875f86310420f2bef5caef1f6789151af6d4f82105c1ac",
+        "urn:narys:sir:record:80e292c4154474199993457a7017c7e2b2c9035c2d6a212397b59fb051e4f1fe",
+        "urn:narys:sir:record:847ce2bfeb591ba0e80bc28d3d8239fd9e7abf2be1c0d6a599c0040f2bbbd244",
+        "urn:narys:sir:record:849e1a58464f6958af1747c15117753a8a6d1546b1555f95ab68eed18d31cac1",
+        "urn:narys:sir:record:8d39465c333e5ee579772e921ef71fa7a4edd6ab788edda74b845834abea8ae5",
+        "urn:narys:sir:record:9286ca3e14529950c631adc60613a856defcd1e1cfffee9f629ffcb37eab7d4d",
+        "urn:narys:sir:record:af409b6f5d4924252d51af8b73c96e3b106e3193b95424e0c301877ca32fbbcb",
+        "urn:narys:sir:record:c484a6379a9c1d62da750d53a486e3b19fa756caad0a7e80e0d0fdd61f4ed8cd",
+        "urn:narys:sir:record:d0785851a855797096188b7ad0a15698cb74005d6c7104205fb45824d1d1e201",
+        "urn:narys:sir:record:d58304852063b9426fe7968487ff160131255d0c91bf95e633587e11283aee8f",
+        "urn:narys:sir:record:d82397f8bbf50334e4cd78d9f124e5e66b352eaff90a225947bb3b0c2e085fad",
+        "urn:narys:sir:record:df9612df604615c53501de9ac41dd07603e19d2f72f15303568a2eeeb59a34b3",
+        "urn:narys:sir:record:e2e7539b75a3d3176d039319deea2f5ec871fef31a04e29743b6359c72655302",
+        "urn:narys:sir:record:ea4bc92d22b8fde3c393ac28e94fe19e025e5e2ac4a1b8e0f6e3609954d2000b"
+      ]
+    },
+    "hiddenInternal": {
+      "kind": "inline",
+      "ids": [
+        "urn:narys:sir:record:2827aab78420d8ec67c7230f4573777ccd0090af5cfc41d05551bb2159512758",
+        "urn:narys:sir:record:3d6e53999ed807700234792680e395c25fc33ed98743adcec90114293e2afc75",
+        "urn:narys:sir:record:44e2ef2174958c0d30382f7d8aa378e93b062d5dceb7ee39dfbd178f75899c64",
+        "urn:narys:sir:record:53363727bc15dca15bfcbf4ba7ebdd2c74f4660c210c630e3aebcecac5807925",
+        "urn:narys:sir:record:56880a7905b46be540f4394751349c8d96b0711ce4737228d4462e3d9ce20ac0",
+        "urn:narys:sir:record:5bc38efe7daaf61ab02e7d372ec44321e3e0a457dec02c5468d7c844399fdf10",
+        "urn:narys:sir:record:5eec571f8f2002ef899e6a4502600c982bab02719f7a6bdc7e827252e172e292",
+        "urn:narys:sir:record:6125633033101b1b19e18064c19f6dbb5dc597c4054ae7d95423f5020188edf6",
+        "urn:narys:sir:record:631655c1feb3d9e10b5b754c452fc5c6973988414e626b51775aa1c229435943",
+        "urn:narys:sir:record:6619970a02fb849a78875f86310420f2bef5caef1f6789151af6d4f82105c1ac",
+        "urn:narys:sir:record:80e292c4154474199993457a7017c7e2b2c9035c2d6a212397b59fb051e4f1fe",
+        "urn:narys:sir:record:849e1a58464f6958af1747c15117753a8a6d1546b1555f95ab68eed18d31cac1",
+        "urn:narys:sir:record:8d39465c333e5ee579772e921ef71fa7a4edd6ab788edda74b845834abea8ae5",
+        "urn:narys:sir:record:af409b6f5d4924252d51af8b73c96e3b106e3193b95424e0c301877ca32fbbcb",
+        "urn:narys:sir:record:d0785851a855797096188b7ad0a15698cb74005d6c7104205fb45824d1d1e201",
+        "urn:narys:sir:record:d82397f8bbf50334e4cd78d9f124e5e66b352eaff90a225947bb3b0c2e085fad",
+        "urn:narys:sir:record:e2e7539b75a3d3176d039319deea2f5ec871fef31a04e29743b6359c72655302"
+      ]
+    },
+    "omitted": {
+      "kind": "inline",
+      "ids": []
+    },
+    "internalReachability": "not-projected"
+  }
+}

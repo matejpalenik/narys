@@ -1,0 +1,33 @@
+{
+  "status": "reference-only",
+  "node": "22.16.0",
+  "typescript": "5.8.3",
+  "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+  "referenceChecksPassed": 25,
+  "strictTypecheck": "passed",
+  "deterministicRegeneration": "passed",
+  "scenes": 22,
+  "newScenes": 15,
+  "existingScenes": 7,
+  "journeyTransitions": 20,
+  "transitionKinds": {
+    "target": 1,
+    "reference-focus": 16,
+    "reference-reprojection": 3
+  },
+  "inspectorPairsExactlyReproduced": 18,
+  "additionalRegeneratedInspectorViews": 2,
+  "draft202012Validations": 84,
+  "independentValidator": "jsonschema 4.26.0",
+  "ajv": "not executed locally",
+  "svgCount": 8,
+  "svgExactNodeReferences": 36,
+  "svgExactEdgeReferences": 35,
+  "svgChecks": "XML parsed; rendered; graph node and edge identifiers matched scenes; visual inspection",
+  "limitations": [
+    "production route validation and callable-body action not implemented",
+    "inline expansion and browser integration not tested",
+    "context selection, authorized pagination, specialist derivations and production source readers outstanding",
+    "static fixture partial; path feasibility and live execution not established"
+  ]
+}

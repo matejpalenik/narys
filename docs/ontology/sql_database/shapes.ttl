@@ -1032,3 +1032,36 @@
     sh:targetClass <urn:uuid:e99d465a-1112-4fad-a410-1aa12f12d52d> ;
     sh:message "A statement result identifies its own execution occurrence." ;
     sh:property [ sh:path [ sh:inversePath <urn:uuid:b1a09136-0fcc-4bf2-9711-0773a8580487> ] ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:narys:sql_database:shape:SoftwareLink-093f044f-166e-5dea-a33b-c10d756d2418> a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:or ( [ sh:class <urn:uuid:1c0b16db-c92b-4136-b690-27bdb6e9fa4e> ] [ sh:class <urn:uuid:4bbe34f4-98f2-46c3-a2dc-be2301ae8677> ] [ sh:class <urn:uuid:0d082704-d649-4d18-a2f5-fddd1272fd11> ] [ sh:class <urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb> ] [ sh:class <urn:uuid:d551bbb9-63a2-47da-9a3f-fc029d36895b> ] [ sh:class <urn:uuid:518443a1-61d6-4d7a-bcb8-d356baea8788> ] ) ;
+    sh:property [ sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ],
+        [ sh:class <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:093f044f-166e-5dea-a33b-c10d756d2418> ] ;
+    sh:targetSubjectsOf <urn:uuid:093f044f-166e-5dea-a33b-c10d756d2418> .
+
+
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:narys:sql_database:shape:SoftwareLink-73744c99-a534-50e8-a29a-9afb7cc8d931> a sh:NodeShape ;
+    sh:class <urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0> ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ],
+        [ sh:class <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:73744c99-a534-50e8-a29a-9afb7cc8d931> ] ;
+    sh:targetSubjectsOf <urn:uuid:73744c99-a534-50e8-a29a-9afb7cc8d931> .
+

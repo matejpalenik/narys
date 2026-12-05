@@ -6,7 +6,7 @@ import { useState } from 'react';
 import type { RepositorySetupSelection } from '../repository-selection-contract';
 import { GitHubSessionAction } from './github-session-action';
 import { RepositorySelection } from './repository-selection';
-import { WorkspaceViewClient } from './workspace-view-client';
+import { WorkspaceSetupClient } from './workspace-setup-client';
 
 /** Connects the picker to the current workspace's protected GitHub and setup endpoints. */
 export function RepositoryPickerWorkspace({ workspaceId }: { readonly workspaceId: string }) {
@@ -15,7 +15,7 @@ export function RepositoryPickerWorkspace({ workspaceId }: { readonly workspaceI
   const [branchChoice, setBranchChoice] = useState<string>();
   const repositoriesQuery = useQuery({
     queryKey: ['setup-repositories', workspaceId],
-    queryFn: ({ signal }) => WorkspaceViewClient.repositories(workspaceId, signal),
+    queryFn: ({ signal }) => WorkspaceSetupClient.repositories(workspaceId, signal),
     retry: false,
   });
   const repositories = repositoriesQuery.isError ? undefined : repositoriesQuery.data;
@@ -23,7 +23,7 @@ export function RepositoryPickerWorkspace({ workspaceId }: { readonly workspaceI
   const branchesQuery = useQuery({
     queryKey: ['setup-branches', workspaceId, repository?.repositoryId],
     enabled: repository !== undefined,
-    queryFn: ({ signal }) => WorkspaceViewClient.branches(workspaceId, repositoryId, signal),
+    queryFn: ({ signal }) => WorkspaceSetupClient.branches(workspaceId, repositoryId, signal),
     retry: false,
   });
   const branches =
@@ -31,7 +31,7 @@ export function RepositoryPickerWorkspace({ workspaceId }: { readonly workspaceI
   const branch = branchChoice ?? repository?.defaultBranch ?? '';
   const setup = useMutation({
     mutationFn: (selection: RepositorySetupSelection) =>
-      WorkspaceViewClient.setUpSelection(workspaceId, selection),
+      WorkspaceSetupClient.submit(workspaceId, selection),
     onSuccess: (result) => {
       if (
         result === 'queued' ||

@@ -2,8 +2,8 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 <urn:uuid:62ccf6f2-5969-4c4f-b73c-5e7966d8a883> a owl:Ontology ;
-    owl:versionIRI <urn:uuid:4f6d4c9e-b806-43b1-acd0-2de042df058e> ;
-    owl:versionInfo "0.1.0-draft.2" ;
+    owl:versionIRI <urn:uuid:ee1037dd-ad93-5a4a-ad04-c35f786a4010> ;
+    owl:versionInfo "0.1.0-draft.3" ;
     rdfs:label "Narys frontend–backend HTTP handoff bridge"@en ;
     rdfs:comment "Assessments of which registered backend HTTP operation can receive a source-defined browser request in a checked application context."@en .
 

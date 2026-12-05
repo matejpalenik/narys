@@ -1,0 +1,25 @@
+PREFIX has_column: <urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1>
+PREFIX has_index_key_term: <urn:uuid:63bc1f88-7593-4b98-9c0e-d5d99da9804c>
+PREFIX has_referenced_relation_reference: <urn:uuid:bf4beaf2-fbd2-4890-ac4f-97a5e76f85d4>
+PREFIX has_referencing_column_reference: <urn:uuid:2f5705b1-d1d3-4e7c-bf50-ce73088612f7>
+PREFIX has_resolved_counterpart_column: <urn:uuid:9ad8d30e-0c76-4e3a-93a8-4566579aa18d>
+PREFIX keys_on_column: <urn:uuid:ea3b7944-0f1d-4ee0-9d30-f29b6fe85d5b>
+PREFIX ordinal_position: <urn:uuid:8783c8ff-d30d-43ba-ae04-10c5ea44d6c8>
+PREFIX resolves_to: <urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf>
+PREFIX pg: <urn:narys:sql-example:pg:>
+
+# CQ-005
+ASK {
+  pg:files-index has_index_key_term: pg:index-owner, pg:index-created .
+  pg:index-owner ordinal_position: 1 ; keys_on_column: pg:owner-column .
+  pg:index-created ordinal_position: 2 ; keys_on_column: pg:created .
+  pg:files-fk has_referenced_relation_reference:/resolves_to: pg:users ;
+    has_referencing_column_reference: pg:team-slot, pg:owner-slot .
+  pg:team-slot ordinal_position: 1 ; resolves_to: pg:file-team ;
+    has_resolved_counterpart_column: pg:user-team .
+  pg:owner-slot ordinal_position: 2 ; resolves_to: pg:owner-column ;
+    has_resolved_counterpart_column: pg:user-id .
+  pg:users has_column: pg:user-team, pg:user-id .
+  FILTER NOT EXISTS { pg:files-index has_index_key_term: ?extra . FILTER (?extra NOT IN (pg:index-owner, pg:index-created)) }
+  FILTER NOT EXISTS { pg:files-fk has_referencing_column_reference: ?extra . FILTER (?extra NOT IN (pg:team-slot, pg:owner-slot)) }
+}

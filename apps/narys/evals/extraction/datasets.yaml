@@ -1,0 +1,18 @@
+- description: Bank-account executable structure
+  vars:
+    dataset: bank-account
+  assert:
+    - type: javascript
+      value: file://./assertions.ts
+- description: Integrated Next.js application
+  vars:
+    dataset: nextjs
+  assert:
+    - type: javascript
+      value: file://./assertions.ts
+- description: Narys repository
+  vars:
+    dataset: narys
+  assert:
+    - type: javascript
+      value: file://./assertions.ts

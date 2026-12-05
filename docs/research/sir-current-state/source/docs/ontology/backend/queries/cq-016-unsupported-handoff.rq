@@ -1,0 +1,6 @@
+# A segment with an unresolved selected implementation supplies no handoff.
+ASK {
+    ?step <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ?site ; <urn:uuid:c525bdbe-5235-4bba-a171-c54bfac3cd30> ?detail ;
+          <urn:uuid:fa0b7329-8da3-4e12-9a40-0988597689cf> ?handoff .
+    FILTER NOT EXISTS { ?step <urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a>/<urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "implementation" }
+}

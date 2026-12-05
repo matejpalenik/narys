@@ -1,0 +1,82 @@
+# Synthetic negative fixture; not source-derived.
+@prefix ns1: <urn:uuid:> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:narys:software:module-probe:reference-a> a ns1:d87a813a-ab83-4e5d-86aa-a6feff4c3439 ;
+    ns1:28e0e2a4-e33d-4cce-9710-1223f3682b27 "Local" ;
+    ns1:4a9948f0-0f20-40b7-bdfb-0c724535baa9 "./b" ;
+    ns1:53c88c4f-d17d-4832-bbdb-a7d397692d29 "import" ;
+    ns1:82ad2687-2e25-4a3b-9372-2b7d3f981128 <urn:narys:software:module-probe:module-a> ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 <urn:narys:software:module-probe:module-a-span> ;
+    ns1:cea162ed-f47a-48b6-adf0-c4723b53ff76 "Exported" .
+
+<urn:narys:software:module-probe:reference-b> a ns1:d87a813a-ab83-4e5d-86aa-a6feff4c3439 ;
+    ns1:28e0e2a4-e33d-4cce-9710-1223f3682b27 "Exported" ;
+    ns1:32725e61-c961-49ec-a7b5-46485dad3af5 "value" ;
+    ns1:4a9948f0-0f20-40b7-bdfb-0c724535baa9 "./c" ;
+    ns1:53c88c4f-d17d-4832-bbdb-a7d397692d29 "re-export" ;
+    ns1:82ad2687-2e25-4a3b-9372-2b7d3f981128 <urn:narys:software:module-probe:module-b> ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 <urn:narys:software:module-probe:module-b-span> ;
+    ns1:cea162ed-f47a-48b6-adf0-c4723b53ff76 "Original" .
+
+<urn:narys:software:module-probe:reference-c> a ns1:d87a813a-ab83-4e5d-86aa-a6feff4c3439 ;
+    ns1:28e0e2a4-e33d-4cce-9710-1223f3682b27 "Another" ;
+    ns1:32725e61-c961-49ec-a7b5-46485dad3af5 "type-only" ;
+    ns1:4a9948f0-0f20-40b7-bdfb-0c724535baa9 "./a" ;
+    ns1:53c88c4f-d17d-4832-bbdb-a7d397692d29 "import" ;
+    ns1:82ad2687-2e25-4a3b-9372-2b7d3f981128 <urn:narys:software:module-probe:module-c> ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 <urn:narys:software:module-probe:module-c-span> ;
+    ns1:cea162ed-f47a-48b6-adf0-c4723b53ff76 "Another" .
+
+<urn:narys:software:module-probe:resolution-a> a ns1:46a9fd73-19e9-450a-9de8-fb1804cd01df ;
+    ns1:208fd599-f04b-47db-847b-83e4509bdeb6 <urn:narys:software:module-probe:module-b> ;
+    ns1:27d917b8-98c1-4779-be9d-2165865278a7 "resolved" ;
+    ns1:668cee8a-ac01-4103-ab28-f16486d0c5e0 <urn:narys:software:module-probe:resolution-b> ;
+    ns1:c19dc550-9bb8-463c-8953-6a2024deef62 <urn:narys:software:module-probe:reference-a> ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 <urn:narys:software:module-probe:module-a-span> .
+
+<urn:narys:software:module-probe:resolution-b> a ns1:46a9fd73-19e9-450a-9de8-fb1804cd01df ;
+    ns1:208fd599-f04b-47db-847b-83e4509bdeb6 <urn:narys:software:module-probe:module-c> ;
+    ns1:27d917b8-98c1-4779-be9d-2165865278a7 "resolved" ;
+    ns1:668cee8a-ac01-4103-ab28-f16486d0c5e0 <urn:narys:software:module-probe:resolution-c> ;
+    ns1:c19dc550-9bb8-463c-8953-6a2024deef62 <urn:narys:software:module-probe:reference-b> ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 <urn:narys:software:module-probe:module-b-span> .
+
+<urn:narys:software:module-probe:resolution-c> a ns1:46a9fd73-19e9-450a-9de8-fb1804cd01df ;
+    ns1:208fd599-f04b-47db-847b-83e4509bdeb6 <urn:narys:software:module-probe:module-a> ;
+    ns1:27d917b8-98c1-4779-be9d-2165865278a7 "resolved" ;
+    ns1:668cee8a-ac01-4103-ab28-f16486d0c5e0 <urn:narys:software:module-probe:resolution-a> ;
+    ns1:c19dc550-9bb8-463c-8953-6a2024deef62 <urn:narys:software:module-probe:reference-c> ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 <urn:narys:software:module-probe:module-c-span> .
+
+<urn:narys:software:module-probe:module-a> a ns1:d9f35ca4-3d08-4456-ae6a-089aab0212eb ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 <urn:narys:software:module-probe:module-a-span> .
+
+<urn:narys:software:module-probe:module-b> a ns1:d9f35ca4-3d08-4456-ae6a-089aab0212eb ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 <urn:narys:software:module-probe:module-b-span> .
+
+<urn:narys:software:module-probe:module-c> a ns1:d9f35ca4-3d08-4456-ae6a-089aab0212eb ;
+    ns1:c4512662-4bdc-4721-971a-bb0540e210a4 <urn:narys:software:module-probe:module-c-span> .
+
+<urn:narys:software:module-probe:module-a-span> a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 1 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "src/a.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 1 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 <urn:narys:software:module-probe:revision> .
+
+<urn:narys:software:module-probe:module-b-span> a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 1 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "src/b.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 1 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 <urn:narys:software:module-probe:revision> .
+
+<urn:narys:software:module-probe:module-c-span> a ns1:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40 ;
+    ns1:20833dcf-0448-40d7-9148-6504c0a3132a 1 ;
+    ns1:32ea5358-8a10-4f3f-8d1e-ad8eac16e832 "src/c.ts" ;
+    ns1:386b7792-45c7-441c-8887-cf9471d53909 1 ;
+    ns1:d0027d36-d5e3-4158-a7a7-57a3d9971628 <urn:narys:software:module-probe:revision> .
+
+<urn:narys:software:module-probe:revision> a ns1:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2 ;
+    ns1:608fcc54-6f93-42c2-909b-8b9d0eb567ff "synthetic-revision" ;
+    ns1:b168aea5-1e31-4b8a-8542-50f23c517198 "synthetic-module-repo" .
+

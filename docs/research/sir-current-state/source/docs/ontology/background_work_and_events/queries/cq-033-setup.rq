@@ -1,0 +1,14 @@
+PREFIX f: <urn:narys:background-work:fixture:>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+ASK {
+  f:setup <urn:uuid:8b65a544-66ce-4e31-b227-aba1d2c65b5c> f:setupAdmission .
+  f:setupAdmission <urn:uuid:a36aa702-18e2-4366-9fba-8f23d5e44aea> f:startWork ;
+      <urn:uuid:aa4bb26d-d0eb-43bf-8adf-174645988aa6> "The writer rechecks bootstrap maintainer authority, an active session and the repository verification window", "The workspace is absent and expected version is zero", "Configuration, maintainer grant and one due starting-map job commit in one transaction" ; <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> f:setupWrite .
+  f:startWork <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> "workspace: authored-workspace", "repository: example/project", "selected-path: src", "initial-revision: authored-rev-a" .
+  f:startBinding <urn:uuid:adaa0c5c-9256-44a0-8d7c-1c274bc0ec51> f:startWork ; <urn:uuid:2370da36-174b-46bd-91ef-c63219661231> f:startHandler ; <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> f:runtime .
+  f:startHandler rdfs:label "AnalysisWorker.runDueWork" .
+  FILTER NOT EXISTS { f:setupAdmission <urn:uuid:a36aa702-18e2-4366-9fba-8f23d5e44aea> ?other . FILTER (?other != f:startWork) }
+  FILTER NOT EXISTS { f:startWork <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> ?extra .
+                        FILTER (?extra NOT IN ("workspace: authored-workspace", "repository: example/project", "selected-path: src", "initial-revision: authored-rev-a")) }
+}

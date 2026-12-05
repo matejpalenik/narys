@@ -2,22 +2,13 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 <urn:uuid:b4a493e1-d927-47ff-bd4d-590582baf35c> a owl:Ontology ;
-    owl:versionIRI <urn:uuid:6c47e864-0721-4e73-9712-2898fc77edb4> ;
-    owl:versionInfo "0.1.0-draft.2" ;
+    owl:versionIRI <urn:uuid:3a1547af-e62c-5da9-adf0-04dc9cb06ed2> ;
+    owl:versionInfo "0.1.0-draft.3" ;
     rdfs:label "Narys Next.js App Router extension"@en ;
     rdfs:comment "Source-defined module uses, client boundaries and evidence for App Router HTTP registrations."@en .
 
-<urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> a owl:Class ;
-    rdfs:label "Source module"@en ;
-    rdfs:comment "Source unit that participates in module resolution at an identified repository revision and path."@en .
 
-<urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> a owl:Class ;
-    rdfs:label "Written module reference"@en ;
-    rdfs:comment "Source occurrence of a static import or re-export binding with a written module specifier and applicable written names."@en .
 
-<urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> a owl:Class ;
-    rdfs:label "Module reference resolution"@en ;
-    rdfs:comment "Finding about what the available source establishes for the target of a written module reference in the checked application and configuration."@en .
 
 <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> a owl:Class ;
     rdfs:label "Module use in context"@en ;
@@ -120,59 +111,15 @@
 
 # Written references and resolution findings
 
-<urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
-    rdfs:range <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
-    rdfs:label "is written in module"@en ;
-    rdfs:comment "Identifies the source module in which the import or re-export binding is written."@en .
 
-<urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
-    rdfs:label "has module specifier"@en ;
-    rdfs:comment "Records the module specifier in the written import or re-export."@en .
 
-<urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
-    rdfs:label "has written local name"@en ;
-    rdfs:comment "Records the name introduced by an import or exposed by a re-export in the issuing module."@en .
 
-<urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
-    rdfs:label "has referenced export name"@en ;
-    rdfs:comment "Records the export name requested by the written binding from the referenced module."@en .
 
-<urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
-    rdfs:label "has module reference kind"@en ;
-    rdfs:comment "Records whether the written reference occurs in an import or a re-export."@en .
 
-<urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
-    rdfs:label "has module reference usage"@en ;
-    rdfs:comment "Records the supported use of the binding as a value or its explicit restriction to type use."@en .
 
-<urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
-    rdfs:range <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
-    rdfs:label "assesses module reference"@en ;
-    rdfs:comment "Identifies the written binding whose target the finding checks in the selected application."@en .
 
-<urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
-    rdfs:range <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
-    rdfs:label "has located module"@en ;
-    rdfs:comment "Identifies the immediate module that the checked source establishes for the written specifier."@en .
 
-<urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
-    rdfs:label "has module resolution outcome"@en ;
-    rdfs:comment "Records whether the finding establishes the referenced export at the immediate module hop."@en .
 
-<urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
-    rdfs:range <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
-    rdfs:label "continues with resolution"@en ;
-    rdfs:comment "Identifies the next checked binding in a supported path through the immediate module."@en .
 
 <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> a owl:ObjectProperty ;
     rdfs:domain [ a owl:Class ; owl:unionOf ( <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ) ] ;

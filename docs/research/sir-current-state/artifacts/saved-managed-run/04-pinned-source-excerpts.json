@@ -1,0 +1,196 @@
+{
+  "repository": "matejpalenik/narys",
+  "commit": "0c4ec008b730e607aa58bcb43212d422bc569111",
+  "source": [
+    {
+      "id": "ev-0001",
+      "path": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+      "fileSha256": "c3f18c8a24ce673312793bfb6f9f2fd5f3169c11d75491e0aae723febfeb1b69",
+      "startByte": 5053,
+      "endByte": 5269,
+      "startLine": 139,
+      "endLine": 144,
+      "excerpt": "fetch('/api/workspaces/' + encodeURIComponent(workspaceId) + '/setup', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n      cache: 'no-store',\n    })"
+    },
+    {
+      "id": "ev-0002",
+      "path": "apps/narys/src/app/page.tsx",
+      "fileSha256": "8542a18682a529d325ef623ca91a6013e7202ba28975f62d70f811933b1388e7",
+      "startByte": 3065,
+      "endByte": 3094,
+      "startLine": 88,
+      "endLine": 88,
+      "excerpt": "RepositoryOnboardingWorkspace"
+    },
+    {
+      "id": "ev-0003",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+      "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+      "startByte": 0,
+      "endByte": 13,
+      "startLine": 1,
+      "endLine": 1,
+      "excerpt": "'use client';"
+    },
+    {
+      "id": "ev-0004",
+      "path": "apps/narys/src/app/page.tsx",
+      "fileSha256": "8542a18682a529d325ef623ca91a6013e7202ba28975f62d70f811933b1388e7",
+      "startByte": 3103,
+      "endByte": 3128,
+      "startLine": 89,
+      "endLine": 89,
+      "excerpt": "workspaceId={workspaceId}"
+    },
+    {
+      "id": "ev-0005",
+      "path": "apps/narys/src/config/environment.ts",
+      "fileSha256": "c0cfd1c69a0aedcb54e7b111408eefa76c7ecb4b6b1a08bd78c9a8d1d27f7591",
+      "startByte": 778,
+      "endByte": 813,
+      "startLine": 23,
+      "endLine": 23,
+      "excerpt": "z.string().trim().min(1).optional()"
+    },
+    {
+      "id": "ev-0006",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+      "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+      "startByte": 5165,
+      "endByte": 5174,
+      "startLine": 148,
+      "endLine": 148,
+      "excerpt": "onConfirm"
+    },
+    {
+      "id": "ev-0007",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+      "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+      "startByte": 4864,
+      "endByte": 4882,
+      "startLine": 139,
+      "endLine": 139,
+      "excerpt": "RepositoryFirstMap"
+    },
+    {
+      "id": "ev-0008",
+      "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+      "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+      "startByte": 8607,
+      "endByte": 8617,
+      "startLine": 251,
+      "endLine": 251,
+      "excerpt": "{...props}"
+    },
+    {
+      "id": "ev-0009",
+      "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+      "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+      "startByte": 8574,
+      "endByte": 8588,
+      "startLine": 251,
+      "endLine": 251,
+      "excerpt": "LegacyFirstMap"
+    },
+    {
+      "id": "ev-0010",
+      "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+      "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+      "startByte": 10921,
+      "endByte": 10936,
+      "startLine": 310,
+      "endLine": 310,
+      "excerpt": "{...onboarding}"
+    },
+    {
+      "id": "ev-0011",
+      "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+      "fileSha256": "625ec289d23cde725e8d219d44bcffd8dfe42df4720279c01484a8b2df02d14d",
+      "startByte": 10894,
+      "endByte": 10914,
+      "startLine": 309,
+      "endLine": 309,
+      "excerpt": "RepositoryOnboarding"
+    },
+    {
+      "id": "ev-0012",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding.tsx",
+      "fileSha256": "cde98a15de10d7b817ceac1e87f1e89035991874670b4b4bfc14d62070bc41fa",
+      "startByte": 11760,
+      "endByte": 11771,
+      "startLine": 293,
+      "endLine": 293,
+      "excerpt": "onConfirm()"
+    },
+    {
+      "id": "ev-0013",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding.tsx",
+      "fileSha256": "cde98a15de10d7b817ceac1e87f1e89035991874670b4b4bfc14d62070bc41fa",
+      "startByte": 11481,
+      "endByte": 11487,
+      "startLine": 287,
+      "endLine": 287,
+      "excerpt": "Button"
+    },
+    {
+      "id": "ev-0014",
+      "path": "apps/narys/src/ui/primitives/button.tsx",
+      "fileSha256": "258ba3c47301782cb25cad056d5e543f63812cf0742a565774b3cb8c3d17b087",
+      "startByte": 2334,
+      "endByte": 2344,
+      "startLine": 56,
+      "endLine": 56,
+      "excerpt": "{...props}"
+    },
+    {
+      "id": "ev-0015",
+      "path": "apps/narys/src/ui/primitives/button.tsx",
+      "fileSha256": "258ba3c47301782cb25cad056d5e543f63812cf0742a565774b3cb8c3d17b087",
+      "startByte": 2179,
+      "endByte": 2183,
+      "startLine": 51,
+      "endLine": 51,
+      "excerpt": "Comp"
+    },
+    {
+      "id": "ev-0016",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+      "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+      "startByte": 5197,
+      "endByte": 5211,
+      "startLine": 148,
+      "endLine": 148,
+      "excerpt": "setup.mutate()"
+    },
+    {
+      "id": "ev-0017",
+      "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+      "fileSha256": "ef691c810efb3435836b477b18a10e3b549bb2a5094477922c797f8d0e8cb6e3",
+      "startByte": 1696,
+      "endByte": 1752,
+      "startLine": 48,
+      "endLine": 48,
+      "excerpt": "WorkspaceViewClient.setupRepository(workspaceId, branch)"
+    },
+    {
+      "id": "ev-0018",
+      "path": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+      "fileSha256": "c3f18c8a24ce673312793bfb6f9f2fd5f3169c11d75491e0aae723febfeb1b69",
+      "startByte": 3415,
+      "endByte": 3471,
+      "startLine": 100,
+      "endLine": 100,
+      "excerpt": "WorkspaceViewClient.submitSetup(workspaceId, { branch })"
+    },
+    {
+      "id": "ev-0019",
+      "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+      "fileSha256": "deffd5ffaa3d727d867b2dbba9131ec500c1f5f2cbbc00cc4696fb748b47e5c0",
+      "startByte": 650,
+      "endByte": 775,
+      "startLine": 14,
+      "endLine": 17,
+      "excerpt": "export async function POST(\n  request: Request,\n  context: { readonly params: Promise<{ readonly workspaceId: string }> },\n) "
+    }
+  ]
+}

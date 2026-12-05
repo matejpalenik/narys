@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "release": "software-foundation-integration-draft",
+  "modules": {
+    "software": {
+      "version": "0.1.0-draft.3",
+      "ontologyIri": "urn:uuid:9a49d109-c8b2-521a-a3cd-9a90a4e9475e",
+      "versionIri": "urn:uuid:353ef8d2-f1b9-5e58-866d-f3aa1efcb96d",
+      "authoredSchema": "software/ontology.ttl",
+      "validationSchema": "software/ontology.ttl",
+      "shapes": "software/shapes.ttl",
+      "dependencies": [],
+      "authoredSha256": "e85a7a8e575f4fd0f2a29b00b3bb73210e7828fba33c9db18bebf8e41263fdcc",
+      "validationSha256": "e85a7a8e575f4fd0f2a29b00b3bb73210e7828fba33c9db18bebf8e41263fdcc"
+    },
+    "backend": {
+      "version": "0.1.0-draft.3",
+      "ontologyIri": "urn:uuid:afe383bb-3b53-454b-b858-20fa1ce43349",
+      "versionIri": "urn:uuid:ea98d6b7-1c06-515a-9ab5-269bd29185f2",
+      "authoredSchema": "backend/ontology.ttl",
+      "validationSchema": "backend/composed.ttl",
+      "shapes": "backend/shapes.ttl",
+      "dependencies": [
+        "software"
+      ],
+      "authoredSha256": "8da0b84c08e88e8073db4e6ac60f9ef386da971f2e717d64b7c152d5cfcf27c7",
+      "validationSha256": "e297eda06b60e28eed96371d8918d23a81841bcc8ac970b66b8dde8ce6065766"
+    },
+    "frontend": {
+      "version": "0.1.0-draft.3",
+      "ontologyIri": "urn:uuid:bf0a7a31-16f9-445d-bcf6-b2090557c9ce",
+      "versionIri": "urn:uuid:4c9025a9-ef19-557a-983d-dbfe3bc98482",
+      "authoredSchema": "frontend/ontology.ttl",
+      "validationSchema": "frontend/composed.ttl",
+      "shapes": "frontend/shapes.ttl",
+      "dependencies": [
+        "software"
+      ],
+      "authoredSha256": "40c9db789c995e1f04ea26498c2ac0de9e9a8132394f1405d92aeee8209863b8",
+      "validationSha256": "9e7d9956f0ff0078467a7fade5e9d69ef8700f8bb53db2003a4327d01e859722"
+    },
+    "sql_database": {
+      "version": "0.1.0-draft.3",
+      "ontologyIri": "urn:uuid:119c0baf-c81f-4dce-a00a-5a231d2676b3",
+      "versionIri": "urn:uuid:1b564e15-2103-5b65-933e-eadebef13e00",
+      "authoredSchema": "sql_database/ontology.ttl",
+      "validationSchema": "sql_database/composed.ttl",
+      "shapes": "sql_database/shapes.ttl",
+      "dependencies": [
+        "software"
+      ],
+      "authoredSha256": "ccae782858a929cd32e7bf7e0044398a952a2bfee6e28bcf6e7f6e26f6f407d1",
+      "validationSha256": "df7b004bce47a86df064d9d97b72a2fe1b0b3f7edcfff0d288bbd669c31ba817"
+    },
+    "auth": {
+      "version": "0.1.0-draft.4",
+      "ontologyIri": "urn:uuid:a5832d3a-91df-4692-b0d8-494b2815a0b7",
+      "versionIri": "urn:uuid:d294a763-66e3-59e8-b594-dfda1daff60f",
+      "authoredSchema": "auth/ontology.ttl",
+      "validationSchema": "auth/composed.ttl",
+      "shapes": "auth/shapes.ttl",
+      "dependencies": [
+        "software"
+      ],
+      "authoredSha256": "b59a8f915cf273024268f61039c33fa21c4f26e66d96fa3d4146328109b63486",
+      "validationSha256": "e88666dbbbe7738021a480800d85c6146de26203e6594fad158289e4b1e67bcc"
+    },
+    "background_work_and_events": {
+      "version": "0.1.0-draft.3",
+      "ontologyIri": "urn:uuid:1ee28e33-84d8-4f5b-a621-3c8d4f522773",
+      "versionIri": "urn:uuid:8359af8b-3211-550c-8954-fb3bad2ec2f6",
+      "authoredSchema": "background_work_and_events/ontology.ttl",
+      "validationSchema": "background_work_and_events/composed.ttl",
+      "shapes": "background_work_and_events/shapes.ttl",
+      "dependencies": [
+        "software"
+      ],
+      "authoredSha256": "4dcc73dcdd4d9a4f44a0318441565990a9d20de88348ade6aa8f3a846e3c77a1",
+      "validationSha256": "f31dbcebc5a6d3e9936a3abbad0627c4361c18122c9ac09fbb0440b479282008"
+    },
+    "nextjs_app_router": {
+      "version": "0.1.0-draft.3",
+      "ontologyIri": "urn:uuid:b4a493e1-d927-47ff-bd4d-590582baf35c",
+      "versionIri": "urn:uuid:3a1547af-e62c-5da9-adf0-04dc9cb06ed2",
+      "authoredSchema": "nextjs_app_router/ontology.ttl",
+      "validationSchema": "nextjs_app_router/composed.ttl",
+      "shapes": "nextjs_app_router/shapes.ttl",
+      "dependencies": [
+        "software",
+        "backend"
+      ],
+      "authoredSha256": "5bae2d6f8199319c72f30af08be61a180ca499a165a6cb8f967e1648c19100bb",
+      "validationSha256": "9efbe28a7503bb3b8a305745869750ecf61a006647d8ecbcb9774afe194de960"
+    },
+    "backend_sql_bridge": {
+      "version": "0.1.0-draft.3",
+      "ontologyIri": "urn:uuid:b5ede115-b9f8-461c-9f1e-6f7292c79ba6",
+      "versionIri": "urn:uuid:4b3ff122-226b-57af-a089-8735ab2cffd5",
+      "authoredSchema": "backend_sql_bridge/ontology.ttl",
+      "validationSchema": "backend_sql_bridge/composed.ttl",
+      "shapes": "backend_sql_bridge/shapes.ttl",
+      "dependencies": [
+        "software",
+        "backend",
+        "sql_database"
+      ],
+      "authoredSha256": "302b7cca243082e8fe552f76f7eaf7505a6268ceda93aa57ac506cc0f052ccef",
+      "validationSha256": "951b16e408eece1e13b067890131b65adcfd512dd53858630222b155469d9805"
+    },
+    "frontend_backend_bridge": {
+      "version": "0.1.0-draft.3",
+      "ontologyIri": "urn:uuid:62ccf6f2-5969-4c4f-b73c-5e7966d8a883",
+      "versionIri": "urn:uuid:ee1037dd-ad93-5a4a-ad04-c35f786a4010",
+      "authoredSchema": "frontend_backend_bridge/ontology.ttl",
+      "validationSchema": "frontend_backend_bridge/composed.ttl",
+      "shapes": "frontend_backend_bridge/shapes.ttl",
+      "dependencies": [
+        "software",
+        "frontend",
+        "backend"
+      ],
+      "authoredSha256": "e0873f6d8022fa559c48e20362e82cfc3628932e28680edaaa0d9e9f723f69ca",
+      "validationSha256": "8ba529868ff811d7ab9a3b549255aaae35c14a187f9c51d3d20024b01aa54c96"
+    },
+    "auth_backend_bridge": {
+      "version": "0.1.0-draft.3",
+      "ontologyIri": "urn:uuid:38f0f97d-545f-469f-aa25-fdaedfcc37ab",
+      "versionIri": "urn:uuid:0fdfa50c-b121-5e38-a424-d3621ed6edfe",
+      "authoredSchema": "auth_backend_bridge/ontology.ttl",
+      "validationSchema": "auth_backend_bridge/composed.ttl",
+      "shapes": "auth_backend_bridge/shapes.ttl",
+      "dependencies": [
+        "software",
+        "auth",
+        "backend"
+      ],
+      "authoredSha256": "0f1d054421cd64b18fd443e0212cfe784d9949bcbc57385440a5a7e7b5b28f74",
+      "validationSha256": "e7ddc42fdb3736efbedd06e85e1326876bd1fb5bb601fafe3b666a7d7770697e"
+    }
+  },
+  "profiles": {
+    "compatibility": "Use each module validation.json with its composed schema and existing local shapes. Existing fixtures remain unchanged.",
+    "canonical": "Use the closure of authored ontology schemas; validate software shapes and all selected specialist shapes, and execute software relationship-integrity-violations.rq plus applicable domain checks. Legacy fixtures may require additional evidence and written references before passing this stricter profile."
+  },
+  "optionalIntegrationProperties": [
+    {
+      "module": "sql_database",
+      "label": "has data access implementation",
+      "iri": "urn:uuid:093f044f-166e-5dea-a33b-c10d756d2418",
+      "domains": [
+        "Data access layer",
+        "Repository",
+        "Object\u2013relational mapper (ORM)",
+        "Database client",
+        "Database driver",
+        "Migration runner"
+      ],
+      "range": "Software structural element",
+      "definition": "Identifies a source-defined structural element implementing or realizing a distinct data-access abstraction in the checked context. Reuse the same identity and assert both types when the participants are actually the same element. This relation does not establish a live connection or execution.",
+      "shape": "urn:narys:sql_database:shape:SoftwareLink-093f044f-166e-5dea-a33b-c10d756d2418",
+      "domainIris": [
+        "urn:uuid:1c0b16db-c92b-4136-b690-27bdb6e9fa4e",
+        "urn:uuid:4bbe34f4-98f2-46c3-a2dc-be2301ae8677",
+        "urn:uuid:0d082704-d649-4d18-a2f5-fddd1272fd11",
+        "urn:uuid:4cd53f56-912d-494c-8d50-80e94ce0a6eb",
+        "urn:uuid:d551bbb9-63a2-47da-9a3f-fc029d36895b",
+        "urn:uuid:518443a1-61d6-4d7a-bcb8-d356baea8788"
+      ],
+      "rangeIri": "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+    },
+    {
+      "module": "sql_database",
+      "label": "has statement invocation",
+      "iri": "urn:uuid:73744c99-a534-50e8-a29a-9afb7cc8d931",
+      "domains": [
+        "SQL statement definition"
+      ],
+      "range": "Call site",
+      "definition": "Identifies a source invocation supported as issuing or dispatching the statement definition in the checked context. Does not assert a runtime statement execution, a successful write, or a uniquely resolved driver implementation.",
+      "shape": "urn:narys:sql_database:shape:SoftwareLink-73744c99-a534-50e8-a29a-9afb7cc8d931",
+      "domainIris": [
+        "urn:uuid:dd3f7bcf-bcec-49e9-b9b5-b45f0c69adc0"
+      ],
+      "rangeIri": "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+    },
+    {
+      "module": "auth",
+      "label": "has gate behavior",
+      "iri": "urn:uuid:e40b64cb-a790-5599-9b91-cfc39f2a86a8",
+      "domains": [
+        "Authorization gate"
+      ],
+      "range": "Behavior element",
+      "definition": "Identifies the existing source occurrence or region that realizes the authorization check in the applicable context. Do not equate the contextual gate record with a decision or invocation.",
+      "shape": "urn:narys:auth:shape:SoftwareLink-e40b64cb-a790-5599-9b91-cfc39f2a86a8",
+      "domainIris": [
+        "urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11"
+      ],
+      "rangeIri": "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b"
+    },
+    {
+      "module": "auth",
+      "label": "has protected capability",
+      "iri": "urn:uuid:96560f20-6553-5b48-af1c-5c934207bb80",
+      "domains": [
+        "Protected operation"
+      ],
+      "range": "Operation",
+      "definition": "Identifies the canonical operation subject to the contextual authorization assessment. Does not imply that all contexts for the operation have the same authorization gate.",
+      "shape": "urn:narys:auth:shape:SoftwareLink-96560f20-6553-5b48-af1c-5c934207bb80",
+      "domainIris": [
+        "urn:uuid:45209650-ad36-4733-ae59-92d6d8cffb41"
+      ],
+      "rangeIri": "urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba"
+    },
+    {
+      "module": "auth",
+      "label": "has authorization guard",
+      "iri": "urn:uuid:f092c943-0901-5636-b9f8-797be2853862",
+      "domains": [
+        "Authorization condition"
+      ],
+      "range": "Guard condition",
+      "definition": "Identifies a corresponding source control predicate when its role in the authorization condition is established. Does not equate all authorization conditions with generic control-flow guards.",
+      "shape": "urn:narys:auth:shape:SoftwareLink-f092c943-0901-5636-b9f8-797be2853862",
+      "domainIris": [
+        "urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b"
+      ],
+      "rangeIri": "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+    },
+    {
+      "module": "background_work_and_events",
+      "label": "has work operation",
+      "iri": "urn:uuid:6cc80a3d-261a-5a4b-86ac-61e14ae2ffcb",
+      "domains": [
+        "Work definition"
+      ],
+      "range": "Operation",
+      "definition": "Identifies the source-described operation specified by this work definition when these have distinct identities. If they denote the same source-defined capability, reuse its identity and applicable types.",
+      "shape": "urn:narys:background_work_and_events:shape:SoftwareLink-6cc80a3d-261a-5a4b-86ac-61e14ae2ffcb",
+      "domainIris": [
+        "urn:uuid:d9273206-731a-4a22-86f1-ef4f21a5c718"
+      ],
+      "rangeIri": "urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba"
+    },
+    {
+      "module": "background_work_and_events",
+      "label": "has handler callable",
+      "iri": "urn:uuid:bd90b724-95c5-552e-b2b0-20dce59f1db3",
+      "domains": [
+        "Work handler"
+      ],
+      "range": "Callable",
+      "definition": "Identifies the callable that implements or serves as the entry to the contextual work handler. Do not infer invocation, dispatch, or runtime execution from this link alone.",
+      "shape": "urn:narys:background_work_and_events:shape:SoftwareLink-bd90b724-95c5-552e-b2b0-20dce59f1db3",
+      "domainIris": [
+        "urn:uuid:f90b9cdc-6b7a-4421-be3e-a81f7a53e441"
+      ],
+      "rangeIri": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+    },
+    {
+      "module": "background_work_and_events",
+      "label": "has admission call site",
+      "iri": "urn:uuid:925b4595-34d0-52e6-a716-9ebc724fa7d8",
+      "domains": [
+        "Work admission"
+      ],
+      "range": "Call site",
+      "definition": "Identifies the source invocation responsible for recording or scheduling work in the applicable admission path. Does not assert that work was admitted at runtime.",
+      "shape": "urn:narys:background_work_and_events:shape:SoftwareLink-925b4595-34d0-52e6-a716-9ebc724fa7d8",
+      "domainIris": [
+        "urn:uuid:a83e1a9e-d2f3-44fc-929c-02da6fc96339"
+      ],
+      "rangeIri": "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+    },
+    {
+      "module": "background_work_and_events",
+      "label": "has retry behavior",
+      "iri": "urn:uuid:a2f6412d-b9a4-5f07-830e-7bc864a06d2f",
+      "domains": [
+        "Retry policy"
+      ],
+      "range": "Behavior element",
+      "definition": "Identifies the existing source behavior that implements or enforces the retry policy when source establishes it. A retry policy does not by itself establish a syntactic loop.",
+      "shape": "urn:narys:background_work_and_events:shape:SoftwareLink-a2f6412d-b9a4-5f07-830e-7bc864a06d2f",
+      "domainIris": [
+        "urn:uuid:e41c047d-5446-4a1a-9279-9e0ed110af90"
+      ],
+      "rangeIri": "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b"
+    }
+  ],
+  "transferredDeclarationsRemoved": {
+    "software": 0,
+    "backend": 35,
+    "frontend": 20,
+    "sql_database": 0,
+    "auth": 9,
+    "background_work_and_events": 9,
+    "nextjs_app_router": 13,
+    "backend_sql_bridge": 0,
+    "frontend_backend_bridge": 0,
+    "auth_backend_bridge": 0
+  }
+}

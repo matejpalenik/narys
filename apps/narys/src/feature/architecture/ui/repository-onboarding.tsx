@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowLeft, ArrowRight, Check, FolderGit2, GitBranch, Layers3 } from 'lucide-react';
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { Badge } from '../../../ui/primitives/badge';
 import { Button } from '../../../ui/primitives/button';
 import {
@@ -12,30 +12,30 @@ import {
   CardHeader,
   CardTitle,
 } from '../../../ui/primitives/card';
-import {
-  AnalysisCoverage,
-  onboardingCoverageReason,
-  type ReadCoveragePaths,
-} from './analysis-coverage';
-import type { RepositoryAnalysisView } from '../view-contract';
-import { CodeMap, type FileNavigation, type ReadRepositoryFiles } from './code-map';
+import { CodeMap, type PinnedFileRevision, type ReadRepositoryFiles } from './code-map';
 import { WorkspaceProjectBar } from './workspace-project-bar';
+
+/** Progress shown while a repository inventory and compiler analysis are prepared. */
+export interface RepositoryOnboardingAnalysis extends PinnedFileRevision {
+  readonly branch: string;
+  readonly status: 'queued' | 'running' | 'checked' | 'failed';
+  readonly coverage: readonly {
+    readonly project: string;
+    readonly status: string;
+    readonly reason: string | null;
+  }[];
+}
 
 /** The approved repository onboarding states and their authorized actions. */
 export interface RepositoryOnboardingProps {
   readonly repository: string;
   readonly branch: string;
-  readonly analysis?: RepositoryAnalysisView | undefined;
+  readonly analysis?: RepositoryOnboardingAnalysis | undefined;
   readonly onConfirm?: (() => void) | undefined;
   readonly confirming?: boolean | undefined;
   readonly message?: string | undefined;
   readonly sessionAction?: ReactNode;
   readonly readFiles: ReadRepositoryFiles;
-  readonly readCoverage?: ReadCoveragePaths | undefined;
-  readonly fileNavigation?: FileNavigation | undefined;
-  readonly renderMap?:
-    | ((input: { readonly projectBar: ReactNode; readonly workspaceAnchor: string }) => ReactNode)
-    | undefined;
 }
 
 /** Renders confirmation, background progress, and the same pinned Files view on return. */
@@ -48,16 +48,12 @@ export function RepositoryOnboarding({
   message,
   sessionAction,
   readFiles,
-  readCoverage,
-  fileNavigation,
-  renderMap,
 }: RepositoryOnboardingProps) {
   const [away, setAway] = useState(false);
   const shouldFocus = useRef(false);
   const focusAfterConfirmation = useRef(false);
   const confirmationButton = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const workspaceAnchor = useId();
   const accepted = analysis !== undefined;
   const filesReady = Boolean(analysis?.filesReady);
   const revision = analysis?.commit.slice(0, 7);
@@ -67,19 +63,11 @@ export function RepositoryOnboarding({
       ? 'TypeScript indexing will retry'
       : 'Repository indexing will retry'
     : filesReady
-      ? analysis?.status === 'checked' && analysis.firstMap?.status !== 'pending'
+      ? analysis?.status === 'checked'
         ? 'Files ready'
         : 'Analyzing architecture'
       : 'Indexing repository';
-  const unavailable = analysis?.firstMap?.status === 'unavailable';
-  const mapAvailable = renderMap !== undefined && analysis?.firstMap?.publicationId != null;
-  const title = away
-    ? 'Workspaces'
-    : analysis === undefined
-      ? 'Confirm repository'
-      : unavailable
-        ? 'Architecture map unavailable'
-        : progress;
+  const title = away ? 'Workspaces' : analysis === undefined ? 'Confirm repository' : progress;
   const gaps = analysis?.coverage.filter(({ status }) => status !== 'checked').length ?? 0;
   let announcement = analysis === undefined ? '' : `${progress} at ${revision}.`;
   if (analysis?.status === 'checked') {
@@ -89,27 +77,17 @@ export function RepositoryOnboarding({
     announcement = `Files are ready at ${revision}. TypeScript indexing is in progress.`;
   }
 
-  if (analysis?.firstMap?.status === 'pending')
-    announcement = `Analyzing architecture at ${revision}.`;
-  if (analysis?.firstMap?.status === 'partial')
-    announcement = `Map available with partial coverage at ${revision}.`;
-  if (analysis?.firstMap?.status === 'available') announcement = `Map available at ${revision}.`;
-  if (unavailable)
-    announcement = `Architecture map unavailable at ${revision}. Files are available.`;
-
   useLayoutEffect(() => {
     if (shouldFocus.current) {
       shouldFocus.current = false;
-      const destination =
-        mapAvailable && !away ? document.getElementById(workspaceAnchor) : heading.current;
-      destination?.focus({ preventScroll: true });
+      heading.current?.focus({ preventScroll: true });
     }
     if (!focusAfterConfirmation.current) return;
     if (accepted && document.activeElement === document.body) {
       heading.current?.focus({ preventScroll: true });
     }
     if (accepted || (!confirming && message)) focusAfterConfirmation.current = false;
-  }, [accepted, away, confirming, mapAvailable, message, workspaceAnchor]);
+  }, [accepted, away, confirming, message]);
 
   function goToWorkspaces(next: boolean): void {
     shouldFocus.current = true;
@@ -133,7 +111,6 @@ export function RepositoryOnboarding({
                 >
                   <ArrowLeft size={15} aria-hidden="true" /> Workspaces
                 </Button>
-                <AnalysisCoverage analysis={analysis} readCoverage={readCoverage} />
                 <Button asChild variant="outline" size="sm" className="repository-pinned-source">
                   <a
                     href={`${analysis.sourceUrl}/tree/${analysis.commit}`}
@@ -154,24 +131,17 @@ export function RepositoryOnboarding({
       </p>
     </>
   );
-  if (!away && mapAvailable && renderMap) return renderMap({ projectBar, workspaceAnchor });
-
   return (
     <main
-      id={workspaceAnchor}
-      tabIndex={mapAvailable && !away ? -1 : undefined}
       className="narys repository-onboarding"
       data-direction="light"
       data-look="carbon"
       data-schematic
-      aria-labelledby={mapAvailable && !away ? undefined : 'repository-onboarding-title'}
-      aria-label={mapAvailable && !away ? 'Repository architecture' : undefined}
+      aria-labelledby="repository-onboarding-title"
     >
       {projectBar}
       <div className="repository-onboarding-layout" data-away={away || undefined}>
-        {!away && (
-          <CodeMap analysis={analysis} readFiles={readFiles} fileNavigation={fileNavigation} />
-        )}
+        {!away && <CodeMap analysis={analysis} readFiles={readFiles} />}
         <div className="repository-onboarding-stage">
           <Card className="repository-onboarding-card">
             <CardHeader>
@@ -187,15 +157,13 @@ export function RepositoryOnboarding({
                 <CardDescription>
                   {!analysis
                     ? 'Build an architecture map of the entire repository.'
-                    : unavailable
-                      ? `No architecture findings were verified at ${revision}. Use Files in the Code map to browse the repository.`
-                      : retrying
-                        ? filesReady
-                          ? 'Files are available at the accepted revision. TypeScript indexing will retry automatically.'
-                          : 'The inventory could not be completed. Narys will retry at the accepted revision.'
-                        : filesReady
-                          ? 'Browse the tracked files at the accepted revision.'
-                          : 'You can leave this workspace and return while Narys indexes the repository.'}
+                    : retrying
+                      ? filesReady
+                        ? 'Files are available at the accepted revision. TypeScript indexing will retry automatically.'
+                        : 'The inventory could not be completed. Narys will retry at the accepted revision.'
+                      : filesReady
+                        ? 'Browse the tracked files at the accepted revision.'
+                        : 'You can leave this workspace and return while Narys indexes the repository.'}
                 </CardDescription>
               )}
             </CardHeader>
@@ -254,11 +222,7 @@ export function RepositoryOnboarding({
                         <dt>Components</dt>
                         <dd>
                           <Badge variant="outline">
-                            {unavailable
-                              ? 'Unavailable'
-                              : filesReady
-                                ? 'Pending analysis'
-                                : 'Waiting for index'}
+                            {filesReady ? 'Pending analysis' : 'Waiting for index'}
                           </Badge>
                         </dd>
                       </div>
@@ -310,8 +274,6 @@ export function RepositoryOnboarding({
 }
 
 function coverageLabel(status: string, reason: string | null): string {
-  const configured = onboardingCoverageReason(reason);
-  if (configured) return configured.label;
   switch (reason ?? '') {
     case 'missing-build-context':
       return 'Missing build context';

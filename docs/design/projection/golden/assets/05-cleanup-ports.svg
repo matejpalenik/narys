@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="860" viewBox="0 0 1360 860" role="img"><title>Finally cleanup: token-qualified boundaries</title><desc>All 10 nodes and 11 edges of cleanup-collapsed scene.</desc>
+<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r=".8" fill="#d5dbe5"/></pattern>
+<marker id="arr-grey" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#657386" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-blue" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#2563eb" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-purple" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#7953be" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-red" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#b84b4b" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-teal" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#0d827c" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="1360" height="860" rx="0" fill="#eef1f6"/>
+<rect x="14" y="14" width="1332" height="832" rx="14" fill="#fff" stroke="#cbd3df"/>
+<text x="38" y="47" font-family="Inter,DejaVu Sans,sans-serif" font-size="16" font-weight="700" fill="#17212e" text-anchor="start">NARYS</text>
+<text x="116" y="47" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="400" fill="#657386" text-anchor="start">/  Golden reference</text>
+<text x="1322" y="47" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#657386" text-anchor="end">FIXTURE  ·  STATIC ANALYSIS</text>
+<path d="M14 62 L1346 62" stroke="#cbd3df" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="38" y="88" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#657386" text-anchor="start">execute  /  Exception boundary  /  Finally</text>
+<text x="38" y="118" font-family="Inter,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#17212e" text-anchor="start">Inspect exception cleanup</text>
+<text x="1322" y="115" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#657386" text-anchor="end">10 nodes  ·  11 transitions</text>
+<rect x="30" y="145" width="1300" height="655" rx="10" fill="#f7f8fb" stroke="#cbd3df"/>
+<rect x="31" y="146" width="1298" height="653" rx="9" fill="url(#dots)"/>
+<g data-edge-id="edge:01928fc657574037c77bf344daedea0777d7876e2d7b06faf0b95e3bb84710fa" data-transition-id="urn:narys:sir:record:0dc86b1419bf1dae4b7c144aa804071bc72a73761e58997052c7b73e71f2365f">
+<path d="M870 410 L925 410 L925 421 L1000 421" stroke="#7953be" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+<rect x="889.0" y="388" width="92.0" height="19" rx="4" fill="#fff"/>
+<text x="935" y="402" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#7953be" text-anchor="middle">next-attempt</text>
+</g>
+<g data-edge-id="edge:0657401a4518fb3344c41d99078ec64c7a873fed09436753f19e06c512cae50a" data-transition-id="urn:narys:sir:record:903afe749414d09653d01cb65666e96e9da2b7338451cbd8954a18cde1717d8f">
+<path d="M870 515 L925 515 L925 565 L1000 565" stroke="#7953be" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+<rect x="879.25" y="493" width="111.5" height="19" rx="4" fill="#fff"/>
+<text x="935" y="507" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#7953be" text-anchor="middle">propagate-error</text>
+</g>
+<g data-edge-id="edge:101b6563d42d306a9dc35da1fdeb2c296c211b45d55a8f1df82ed5ff53d58ac5" data-transition-id="urn:narys:sir:record:e9e5ebe054a59a73871ecc02088c47e8bba9c72d90c7f57cc8244363f85b12ea">
+<path d="M410 421 L470 421 L470 410 L570 410" stroke="#7953be" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+<rect x="464.25" y="391" width="111.5" height="19" rx="4" fill="#fff"/>
+<text x="520" y="405" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#7953be" text-anchor="middle">propagate-error</text>
+</g>
+<g data-edge-id="edge:35dd36d9eff7b21b0d31a6935c4c79820468d71a85e078f804e21dbd74fbba12" data-transition-id="urn:narys:sir:record:e89cb154a6dc7000d7712e030d525a5b66c6137ad84917afa3b1122a602bdfec">
+<path d="M410 241 L470 241 L470 290 L570 290" stroke="#7953be" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+<rect x="470.75" y="271" width="98.5" height="19" rx="4" fill="#fff"/>
+<text x="520" y="285" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#7953be" text-anchor="middle">return-result</text>
+</g>
+<g data-edge-id="edge:669681516d01a5460051799de72700a07ff67a79e9dddeadc568ad0fd9c88863" data-transition-id="urn:narys:sir:record:4cd812108d27a158fa93cb025f127bc7bf9de561e0d15f1af5cb62d44f62fe18">
+<path d="M410 331 L470 331 L470 350 L570 350" stroke="#7953be" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+<rect x="474.0" y="331" width="92.0" height="19" rx="4" fill="#fff"/>
+<text x="520" y="345" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#7953be" text-anchor="middle">next-attempt</text>
+</g>
+<g data-edge-id="edge:8470443b38f442ea4e5732a5a7af841d9c56805fb727d27c3413ac90c0fcc912" data-transition-id="urn:narys:sir:record:199587495765234c7f8daa4086a965f97c5c63c9c6c2e1027d6e62b631f8ce9f">
+<path d="M870 575 L925 575 L925 587 L1000 587" stroke="#7953be" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+<rect x="872.75" y="553" width="124.5" height="19" rx="4" fill="#fff"/>
+<text x="935" y="567" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#7953be" text-anchor="middle">handler-exception</text>
+</g>
+<g data-edge-id="edge:849038cee5897db148d039422bf4f7d7ad6509394232a456215e698c1885979b" data-transition-id="urn:narys:sir:record:8e92e28aa6b1ba94f269a6162ec8fddfc8da970ab5067e9303b7493be93f0aea">
+<path d="M410 601 L470 601 L470 530 L570 530" stroke="#7953be" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+<rect x="457.75" y="511" width="124.5" height="19" rx="4" fill="#fff"/>
+<text x="520" y="525" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#7953be" text-anchor="middle">handler-exception</text>
+</g>
+<g data-edge-id="edge:9da3d134d67a84c84216314d30af481e55ba8c0e57bbeb4b0337df40bd0af547" data-transition-id="urn:narys:sir:record:98723e22a071722419866f184c27802f0972ffeaad4170b58e90057dcbf97dce">
+<path d="M870 290 L925 290 L925 291 L1000 291" stroke="#7953be" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+<rect x="885.75" y="268" width="98.5" height="19" rx="4" fill="#fff"/>
+<text x="935" y="282" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#7953be" text-anchor="middle">return-result</text>
+</g>
+<g data-edge-id="edge:bac577aad400ebc40300ae8bee011180178a68d3f8641384fde0eb3a9688c065" data-transition-id="urn:narys:sir:record:e04a4a58a740e61c3b4403f1aec67a46fa53d99a0d24ca9e7dc6db0c81a33183">
+<path d="M870 650 L925 650 L925 607 L1000 607" stroke="#b84b4b" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arr-red)"/>
+<rect x="898.75" y="628" width="72.5" height="19" rx="4" fill="#fff"/>
+<text x="935" y="642" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#b84b4b" text-anchor="middle">exception</text>
+</g>
+<g data-edge-id="edge:bd394f7eca60f8d3b5840789690af3edfaa96dba512ffd703edf8040c4f90650" data-transition-id="urn:narys:sir:record:06a8c2f1499b488fa30032fb464a961009dbaf4f228face028d4180d85b1f7ec">
+<path d="M410 691 L470 691 L470 590 L570 590" stroke="#7953be" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+<rect x="457.75" y="571" width="124.5" height="19" rx="4" fill="#fff"/>
+<text x="520" y="585" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#7953be" text-anchor="middle">handler-exception</text>
+</g>
+<g data-edge-id="edge:edb68699c0988e6a6952952ae542ea8af7f37ad4a01d2498d4e3bda505018da8" data-transition-id="urn:narys:sir:record:6eedf3ea0118b53683e6965b7a1b9a4889fa7876ce089aab89ccce84e5f5cdb1">
+<path d="M410 511 L470 511 L470 470 L570 470" stroke="#7953be" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+<rect x="457.75" y="451" width="124.5" height="19" rx="4" fill="#fff"/>
+<text x="520" y="465" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#7953be" text-anchor="middle">handler-exception</text>
+</g>
+<g data-node-id="node:be15bc6df30d51a6aadc91c5ed05896e4c1bb3839e7ced8ae370675f3ef84afb" data-record-id="urn:narys:sir:record:21b5a8a952098cb932dc1267401af5d2f4539fbf9b29e9c5805c164b4a431e9f">
+<rect x="65" y="205" width="345" height="72" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="76" y="217" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="82" y="223" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="117" y="225" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · Return</text>
+<text x="117" y="244" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Return account processing result</text>
+</g>
+<g data-node-id="node:610184b7fb3215250191e34fb1e1a98eacb4032701b1b9d35d1a77e472559ed8" data-record-id="urn:narys:sir:record:a2cf31dd0b3d47ab4d170baa6df8a902a1728b6fcfb64508fd7b638057b8bfcc">
+<rect x="65" y="295" width="345" height="72" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="76" y="307" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="82" y="313" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="117" y="315" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · Continue</text>
+<text x="117" y="334" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Start next attempt</text>
+</g>
+<g data-node-id="node:72d67c5c248ada68b57d346a40ac1be1f08f311f7603fadb8de61747c538bd5d" data-record-id="urn:narys:sir:record:07369e91f74bc86af185609f1204006d92c24f6dcce20c0ec3fb77551af5e9f1">
+<rect x="65" y="385" width="345" height="72" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="76" y="397" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="82" y="403" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="117" y="405" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · Throw</text>
+<text x="117" y="424" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Propagate original error</text>
+</g>
+<g data-node-id="node:465582699e8169f0299ca134a020697b19a38bee26a16074a2463ef79eb1bc7d" data-record-id="urn:narys:sir:record:15dbf078974031a21a4bae2c2e42849b2f1a8c8502b46f77453dcd435dec5e9c">
+<rect x="65" y="475" width="345" height="72" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="76" y="487" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="82" y="493" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="117" y="495" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · Evaluation</text>
+<text x="117" y="514" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Is the error an optimistic concurrency</text>
+<text x="117" y="530" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">error?</text>
+</g>
+<g data-node-id="node:512874f3fedee2cd10f48c5b70175d13423c26740d5104fd5754c8ef41fbf719" data-record-id="urn:narys:sir:record:2e2163ad4c8d09170a12180f30a64912780f9c725e76c85ac1e01a6aec0a372a">
+<rect x="65" y="565" width="345" height="72" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="76" y="577" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="82" y="583" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="117" y="585" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · CallSite</text>
+<text x="117" y="604" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Log retry</text>
+</g>
+<g data-node-id="node:1d8e283fe2665216dbbd742bd1f550995ef94cf1a2fbe52101f94b0468630067" data-record-id="urn:narys:sir:record:b5a28357ba0af5dc8fabea6077c476314d4338346d53c3c31e6ca813693e73f7">
+<rect x="65" y="655" width="345" height="72" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="76" y="667" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="82" y="673" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="117" y="675" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · CallSite</text>
+<text x="117" y="694" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Log processing failure</text>
+</g>
+<g data-node-id="node:a4a87fdf5efcb0e90349e03db7ceabe0ad722a52c87a681ddee3d0530882b5a2" data-record-id="urn:narys:sir:record:f2c99ebb2e18e4d34d2f9c6ed8bfb99911a0d0fd442fcf2d535dbdca58aa58c5">
+<rect x="570" y="247" width="300" height="450" rx="8" fill="#fff" stroke="#2563eb"/>
+<rect x="567" y="244" width="306" height="456" rx="10" fill="none" stroke="#2563eb"/>
+<rect x="581" y="259" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="587" y="265" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7953be" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v5c0 3 2 5 7 5s7-2 7-5V3M12 13v8m-3-3 3 3 3-3"/></svg>
+<text x="622" y="267" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">FinallyClause</text>
+<text x="622" y="286" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Log attempt completion</text>
+<text x="856" y="687" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#7953be" text-anchor="end">Open ›</text>
+</g>
+<g data-node-id="node:63db610e47088df192fc514dba1acf128a1c0fc4145fcde6c5ada863176d2973" data-record-id="urn:narys:sir:record:fc11311e8d4b83bedda6e2a9849f05a788602d2a810cdcc93797b7f63a37872b">
+<rect x="1000" y="255" width="290" height="72" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="1011" y="267" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="1017" y="273" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="1052" y="275" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · ControlPoint</text>
+<text x="1052" y="294" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Return result</text>
+</g>
+<g data-node-id="node:11efe9a80d98d3b62755830341726072be2912a4cbfc87004867117eec142311" data-record-id="urn:narys:sir:record:a95e07cc5000025d2ff4e23532b49514ef22602935e7741fad0ed2e0b629bcb3">
+<rect x="1000" y="385" width="290" height="72" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="1011" y="397" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="1017" y="403" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="1052" y="405" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · ControlPoint</text>
+<text x="1052" y="424" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Attempt limit check</text>
+</g>
+<g data-node-id="node:0fe863442d4a45316ca9dcd096f99bb4de7c958119842df40075eca77d755338" data-record-id="urn:narys:sir:record:216030e2f2b81b6c94ba666866941cea14fa39c2dd5a7608069f3ebbc8d05696">
+<rect x="1000" y="550" width="290" height="72" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="1011" y="562" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="1017" y="568" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="1052" y="570" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · ControlPoint</text>
+<text x="1052" y="589" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Propagate error</text>
+</g>
+<circle cx="870" cy="410" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="1000" cy="421" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="870" cy="515" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="1000" cy="565" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="410" cy="421" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="570" cy="410" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="410" cy="241" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="570" cy="290" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="410" cy="331" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="570" cy="350" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="870" cy="575" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="1000" cy="587" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="410" cy="601" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="570" cy="530" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="870" cy="290" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="1000" cy="291" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="870" cy="650" r="3.5" fill="white" stroke="#b84b4b" stroke-width="1.4"/>
+<circle cx="1000" cy="607" r="3.5" fill="white" stroke="#b84b4b" stroke-width="1.4"/>
+<circle cx="410" cy="691" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="570" cy="590" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="410" cy="511" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="570" cy="470" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<text x="720" y="460" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="700" fill="#7953be" text-anchor="middle">OPAQUE INTERIOR</text>
+<text x="720" y="484" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="400" fill="#657386" text-anchor="middle">Pending completions stay distinct</text>
+<text x="720" y="507" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="400" fill="#657386" text-anchor="middle">No inferred reachability</text>
+<text x="38" y="824" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="400" fill="#657386" text-anchor="start">Parallel inputs preserve their own canonical transitions. Cleanup failure has an independent exit.</text>
+</svg>

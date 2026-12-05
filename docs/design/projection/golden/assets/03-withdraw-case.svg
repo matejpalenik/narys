@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="790" viewBox="0 0 1360 790" role="img"><title>Withdraw case: exact branch behaviour</title><desc>Exact case scene, with normal, break and exception edges.</desc>
+<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r=".8" fill="#d5dbe5"/></pattern>
+<marker id="arr-grey" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#657386" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-blue" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#2563eb" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-purple" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#7953be" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-red" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#b84b4b" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-teal" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#0d827c" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="1360" height="790" rx="0" fill="#eef1f6"/>
+<rect x="14" y="14" width="1332" height="762" rx="14" fill="#fff" stroke="#cbd3df"/>
+<text x="38" y="47" font-family="Inter,DejaVu Sans,sans-serif" font-size="16" font-weight="700" fill="#17212e" text-anchor="start">NARYS</text>
+<text x="116" y="47" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="400" fill="#657386" text-anchor="start">/  Golden reference</text>
+<text x="1322" y="47" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#657386" text-anchor="end">FIXTURE  ·  STATIC ANALYSIS</text>
+<path d="M14 62 L1346 62" stroke="#cbd3df" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="38" y="88" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#657386" text-anchor="start">execute  /  Process operations  /  Select operation type  /  WITHDRAW</text>
+<text x="38" y="118" font-family="Inter,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#17212e" text-anchor="start">Withdraw operation</text>
+<text x="1322" y="115" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#657386" text-anchor="end">5 nodes  ·  4 transitions</text>
+<rect x="30" y="145" width="1300" height="585" rx="10" fill="#f7f8fb" stroke="#cbd3df"/>
+<rect x="31" y="146" width="1298" height="583" rx="9" fill="url(#dots)"/>
+<g data-edge-id="edge:3c1e210930ffcb31be8849e8a232e81e9318b81cef48630429da38a0fd0fbe12" data-transition-id="urn:narys:sir:record:01fa533c8df12ab09329d6a173993f4692506b4b06ab2fa47faabf92be6dbd19">
+<path d="M640 396 L860 396" stroke="#b84b4b" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arr-red)"/>
+<rect x="713.75" y="372" width="72.5" height="19" rx="4" fill="#fff"/>
+<text x="750" y="386" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#b84b4b" text-anchor="middle">exception</text>
+</g>
+<g data-edge-id="edge:873dea65521de410a6e8345e1b2bc4512316d77dc8381d9a9b488fcb9fa6810a" data-transition-id="urn:narys:sir:record:8d39465c333e5ee579772e921ef71fa7a4edd6ab788edda74b845834abea8ae5">
+<path d="M470 277 L470 355" stroke="#657386" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-grey)"/>
+<rect x="498.0" y="305" width="66.0" height="19" rx="4" fill="#fff"/>
+<text x="531" y="319" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#657386" text-anchor="middle">WITHDRAW</text>
+</g>
+<g data-edge-id="edge:ef12840a00834479f78acdda19f168c22c0204b8456b54dca9090bf6100c4310" data-transition-id="urn:narys:sir:record:2827aab78420d8ec67c7230f4573777ccd0090af5cfc41d05551bb2159512758">
+<path d="M470 582 L470 632" stroke="#7953be" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-purple)"/>
+<rect x="484.75" y="598" width="46.5" height="19" rx="4" fill="#fff"/>
+<text x="508" y="612" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#7953be" text-anchor="middle">break</text>
+</g>
+<g data-edge-id="edge:fa7258b9fb8499b2c1fdd41c6e76e7b64343180da05ba88610da43457f5e6969" data-transition-id="urn:narys:sir:record:af409b6f5d4924252d51af8b73c96e3b106e3193b95424e0c301877ca32fbbcb">
+<path d="M470 437 L470 510" stroke="#657386" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arr-grey)"/>
+<rect x="488.5" y="464" width="53.0" height="19" rx="4" fill="#fff"/>
+<text x="515" y="478" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#657386" text-anchor="middle">normal</text>
+</g>
+<g data-node-id="node:a6a2c3aa6e9528464aa649bbf2028a596c11d3898175a9ef463a2c9bbf56c069" data-record-id="urn:narys:sir:record:211ec8b0196643ad0353bc27d3ef087446c0bc829074608a0c8e3a89d1f6fa13">
+<rect x="300" y="205" width="340" height="72" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="311" y="217" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="317" y="223" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="352" y="225" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · ControlPoint</text>
+<text x="352" y="244" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Dispatch operation type</text>
+</g>
+<g data-node-id="node:70a5204104337d165d27bf86f64b33ce883607e3e07e219daac41a0b5d021ab3" data-record-id="urn:narys:sir:record:406339b0d54205691c34f3bedc0e1cbcd7e44cff0547bb732734bc41c4eaa7d0">
+<rect x="300" y="355" width="340" height="82" rx="8" fill="#fff" stroke="#2563eb"/>
+<rect x="297" y="352" width="346" height="88" rx="10" fill="none" stroke="#2563eb"/>
+<rect x="311" y="367" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="317" y="373" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18L18 5m-8 0h8v8M4 10V4h6"/></svg>
+<text x="352" y="375" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">CallSite</text>
+<text x="352" y="394" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Withdraw funds</text>
+<text x="313" y="428" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#b77919" text-anchor="start">Target unresolved</text>
+</g>
+<g data-node-id="node:0f5a722e2209361b3619aaabf903b730444fbefe39ff7d65a7e77f24585377da" data-record-id="urn:narys:sir:record:c7a0728e0cd05592a6a134bddede6527e6bec787b6a17e9cd3f5607a1161aa15">
+<rect x="300" y="510" width="340" height="72" rx="8" fill="#fff" stroke="#cbd3df"/>
+<rect x="311" y="522" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="317" y="528" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5v8h10m-3-3 3 3-3 3M19 4v16"/></svg>
+<text x="352" y="530" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Break</text>
+<text x="352" y="549" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Exit operation selection</text>
+</g>
+<g data-node-id="node:956a53eb627978d1aaf871c0ea98b3180f771014c80d60605bef5fc30648e2eb" data-record-id="urn:narys:sir:record:a921e900ace2348f8706d02a59683c26d8aae9c915558b2b1c74c5865f04107c">
+<rect x="300" y="632" width="340" height="68" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="311" y="644" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="317" y="650" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="352" y="652" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · ControlPoint</text>
+<text x="352" y="671" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">After operation selection</text>
+</g>
+<g data-node-id="node:94c72bffc8a772990e6d9bf717531cf1c37a4b67f3470fba6c1ea562437a14ef" data-record-id="urn:narys:sir:record:49d578336892233f89013b65ec21c6f2948258abf478a73a66f62e00e38564ef">
+<rect x="860" y="355" width="340" height="82" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="871" y="367" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="877" y="373" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="912" y="375" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · ControlPoint</text>
+<text x="912" y="394" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Caught exception</text>
+</g>
+<circle cx="640" cy="396" r="3.5" fill="white" stroke="#b84b4b" stroke-width="1.4"/>
+<circle cx="860" cy="396" r="3.5" fill="white" stroke="#b84b4b" stroke-width="1.4"/>
+<circle cx="470" cy="277" r="3.5" fill="white" stroke="#657386" stroke-width="1.4"/>
+<circle cx="470" cy="355" r="3.5" fill="white" stroke="#657386" stroke-width="1.4"/>
+<circle cx="470" cy="582" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="470" cy="632" r="3.5" fill="white" stroke="#7953be" stroke-width="1.4"/>
+<circle cx="470" cy="437" r="3.5" fill="white" stroke="#657386" stroke-width="1.4"/>
+<circle cx="470" cy="510" r="3.5" fill="white" stroke="#657386" stroke-width="1.4"/>
+<text x="38" y="755" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="400" fill="#657386" text-anchor="start">Method invocation is not containment; unresolved targets do not receive invented navigation.</text>
+</svg>

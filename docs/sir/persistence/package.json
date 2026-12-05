@@ -1,0 +1,7 @@
+{
+  "name": "@narys/sir-persistence-reference",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "test": "node --test verify-persistence.ts" }
+}

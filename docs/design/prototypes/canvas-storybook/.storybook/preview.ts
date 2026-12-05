@@ -22,7 +22,7 @@ const preview: Preview = {
   parameters: {
     a11y: { test: "error" },
     layout: "fullscreen",
-    options: { storySort: { order: ["Narys", ["Architecture Canvas", "Primitives", "Components", "Illustrations", "Archive (deprecated)"]] } },
+    options: { storySort: { order: ["Narys", ["Architecture Canvas", "Primitives", "Components", "Illustrations"]] } },
   },
 };
 

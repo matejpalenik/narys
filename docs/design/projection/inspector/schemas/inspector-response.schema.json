@@ -1,0 +1,4905 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:narys:inspector:0.1.0-draft.1:InspectorResponse",
+  "$ref": "#/$defs/InspectorResponse",
+  "$defs": {
+    "InspectorResponse": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.1"
+            },
+            "snapshotId": {
+              "$ref": "#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "overview"
+            },
+            "data": {
+              "$ref": "#/$defs/Overview"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.1"
+            },
+            "snapshotId": {
+              "$ref": "#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "members"
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/RecordBrief"
+                  },
+                  "maxItems": 64
+                },
+                "totalKnown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "nextOffset": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "entries",
+                "totalKnown",
+                "offset",
+                "limit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "page"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.1"
+            },
+            "snapshotId": {
+              "$ref": "#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "subjects"
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/Subject"
+                  },
+                  "maxItems": 64
+                },
+                "totalKnown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "nextOffset": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "entries",
+                "totalKnown",
+                "offset",
+                "limit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "page"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.1"
+            },
+            "snapshotId": {
+              "$ref": "#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "assertions"
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/AssertionEntry"
+                  },
+                  "maxItems": 64
+                },
+                "totalKnown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "nextOffset": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "entries",
+                "totalKnown",
+                "offset",
+                "limit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "page"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.1"
+            },
+            "snapshotId": {
+              "$ref": "#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "supports"
+            },
+            "assertionId": {
+              "$ref": "#/$defs/AssertionId"
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/SupportEntry"
+                  },
+                  "maxItems": 64
+                },
+                "totalKnown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "nextOffset": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "entries",
+                "totalKnown",
+                "offset",
+                "limit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "assertionId",
+            "page"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.1"
+            },
+            "snapshotId": {
+              "$ref": "#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "evidence"
+            },
+            "citation": {
+              "$ref": "#/$defs/Citation"
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/EvidenceLocation"
+                  },
+                  "maxItems": 64
+                },
+                "totalKnown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "nextOffset": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "entries",
+                "totalKnown",
+                "offset",
+                "limit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "citation",
+            "page"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.1"
+            },
+            "snapshotId": {
+              "$ref": "#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "source"
+            },
+            "citation": {
+              "$ref": "#/$defs/Citation"
+            },
+            "data": {
+              "$ref": "#/$defs/SourceResult"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "citation",
+            "data"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "SnapshotId": {
+      "type": "string",
+      "pattern": "^urn:narys:sir:snapshot:[a-f0-9]{64}$"
+    },
+    "SceneId": {
+      "type": "string",
+      "pattern": "^scene:[a-f0-9]{64}$"
+    },
+    "Selection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "node"
+            },
+            "id": {
+              "$ref": "#/$defs/NodeId"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "edge"
+            },
+            "id": {
+              "$ref": "#/$defs/EdgeId"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "port"
+            },
+            "id": {
+              "$ref": "#/$defs/PortId"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "member"
+            },
+            "id": {
+              "$ref": "#/$defs/RecordId"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "NodeId": {
+      "type": "string",
+      "pattern": "^node:[a-f0-9]{64}$"
+    },
+    "EdgeId": {
+      "type": "string",
+      "pattern": "^edge:[a-f0-9]{64}$"
+    },
+    "PortId": {
+      "type": "string",
+      "pattern": "^port:[a-f0-9]{64}$"
+    },
+    "RecordId": {
+      "type": "string",
+      "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+    },
+    "ScopeId": {
+      "type": "string",
+      "pattern": "^scope:[a-f0-9]{64}$"
+    },
+    "ContextSelection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "contextless"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "selected"
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ContextId"
+              },
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "kind",
+            "ids"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ContextId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+    },
+    "Overview": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "primary": {
+          "$ref": "#/$defs/RecordBrief"
+        },
+        "placement": {
+          "type": "object",
+          "properties": {
+            "nodeId": {
+              "$ref": "#/$defs/NodeId"
+            },
+            "identity": {
+              "enum": [
+                "primary",
+                "alias"
+              ]
+            },
+            "projectionKind": {
+              "enum": [
+                "Action",
+                "BoundaryReference",
+                "BranchRegion",
+                "Callable",
+                "ControlPoint",
+                "ControlTransfer",
+                "Decision",
+                "ExceptionBoundary",
+                "Loop",
+                "Operation",
+                "Resource",
+                "Selection",
+                "Sequence",
+                "StructuralComponent",
+                "Summary"
+              ]
+            }
+          },
+          "required": [
+            "nodeId",
+            "identity",
+            "projectionKind"
+          ],
+          "additionalProperties": false
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RoleAnnotation"
+          },
+          "maxItems": 64
+        },
+        "navigation": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NavigationAction"
+          },
+          "maxItems": 128
+        },
+        "disclosures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Disclosure"
+          },
+          "maxItems": 128
+        },
+        "sceneDisclosures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Disclosure"
+          },
+          "maxItems": 128
+        },
+        "coverage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CoverageEntry"
+          },
+          "maxItems": 64
+        },
+        "gapRecords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "gapId": {
+                "$ref": "#/$defs/RecordId"
+              },
+              "subjectId": {
+                "$ref": "#/$defs/RecordId"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "gapId",
+              "subjectId",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 64
+        },
+        "detail": {
+          "$ref": "#/$defs/InspectorDetail"
+        },
+        "memberCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "subjectCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "assertionCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "label",
+        "roles",
+        "navigation",
+        "disclosures",
+        "sceneDisclosures",
+        "coverage",
+        "gapRecords",
+        "detail",
+        "memberCount",
+        "subjectCount",
+        "assertionCount"
+      ],
+      "additionalProperties": false
+    },
+    "RecordBrief": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "recordKind": {
+          "$ref": "#/$defs/RecordKind"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "recordKind",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "RecordKind": {
+      "enum": [
+        "System",
+        "Application",
+        "Component",
+        "Resource",
+        "DataResource",
+        "SourceModule",
+        "TypeDeclaration",
+        "ClassDeclaration",
+        "InterfaceDeclaration",
+        "Callable",
+        "Operation",
+        "OperationInput",
+        "DeclaredOutcome",
+        "DataField",
+        "Sequence",
+        "Loop",
+        "CollectionIteration",
+        "Decision",
+        "MultiWaySelection",
+        "BranchRegion",
+        "ExceptionBoundary",
+        "CatchClause",
+        "FinallyClause",
+        "CallSite",
+        "Assignment",
+        "Evaluation",
+        "Return",
+        "Throw",
+        "Break",
+        "Continue",
+        "Await",
+        "ControlPoint",
+        "ControlFlowTransition",
+        "GuardCondition",
+        "BehaviorPath",
+        "SemanticRoleClaim",
+        "EffectClaim",
+        "BehaviorGroup",
+        "WrittenCallableReference",
+        "WrittenCallTargetReference",
+        "TargetBinding",
+        "SourceRevision",
+        "SourceSpan",
+        "AnalysisGap",
+        "WrittenModuleReference",
+        "ModuleReferenceResolution",
+        "backend.DataAccessHandoff",
+        "backend.MountContext",
+        "backend.RouteDeclaration",
+        "backend.RouteRegistration",
+        "frontend.EventHandlerBinding",
+        "frontend.OutboundHttpRequest",
+        "frontend.OutboundRequestInput",
+        "frontend.ResolvedRequestDestination",
+        "frontend.UserAction",
+        "frontend.UserInterfaceElement",
+        "frontend.WrittenRequestDestination",
+        "sql_database.Column",
+        "sql_database.ConnectionConfiguration",
+        "sql_database.ConnectionPool",
+        "sql_database.ConnectionTarget",
+        "sql_database.DataAccessLayer",
+        "sql_database.DatabaseClient",
+        "sql_database.DatabaseConnection",
+        "sql_database.DatabaseDriver",
+        "sql_database.DatabasePrivilege",
+        "sql_database.DatabaseRole",
+        "sql_database.DatabaseServer",
+        "sql_database.DatabaseTransaction",
+        "sql_database.ForeignKey",
+        "sql_database.GuardCondition",
+        "sql_database.Index",
+        "sql_database.IndexKeyTerm",
+        "sql_database.IntegrityConstraint",
+        "sql_database.MigrationApplication",
+        "sql_database.MigrationDefinition",
+        "sql_database.MigrationRunner",
+        "sql_database.NamedRelation",
+        "sql_database.ObjectPrivilegeGrant",
+        "sql_database.Orm",
+        "sql_database.PrimaryKey",
+        "sql_database.RelationalSchemaObject",
+        "sql_database.Repository",
+        "sql_database.ResultShape",
+        "sql_database.Row",
+        "sql_database.SqlDataType",
+        "sql_database.SqlEngine",
+        "sql_database.SqlStatementDefinition",
+        "sql_database.SchemaChange",
+        "sql_database.SchemaDefinition",
+        "sql_database.SchemaNamespace",
+        "sql_database.StatementEffect",
+        "sql_database.StatementExecution",
+        "sql_database.StatementResult",
+        "sql_database.Table",
+        "sql_database.TargetReference",
+        "sql_database.TransactionScope",
+        "sql_database.Trigger",
+        "sql_database.UniqueConstraint",
+        "sql_database.View",
+        "auth.AccessRole",
+        "auth.ApplicationSession",
+        "auth.AuthenticationProvider",
+        "auth.AuthorizationCondition",
+        "auth.AuthorizationGate",
+        "auth.Credential",
+        "auth.CredentialIssuance",
+        "auth.CredentialUseBinding",
+        "auth.ExternalAccountBinding",
+        "auth.HumanPrincipal",
+        "auth.Principal",
+        "auth.ProtectedOperation",
+        "auth.ProtectedResource",
+        "auth.RequestIdentityBinding",
+        "auth.RoleAssignment",
+        "auth.ServicePrincipal",
+        "auth.SignInPath",
+        "background_work_and_events.Delivery",
+        "background_work_and_events.Event",
+        "background_work_and_events.ExecutionLease",
+        "background_work_and_events.PublishedEffect",
+        "background_work_and_events.Receipt",
+        "background_work_and_events.RetryPolicy",
+        "background_work_and_events.Trigger",
+        "background_work_and_events.WorkAdmission",
+        "background_work_and_events.WorkAttempt",
+        "background_work_and_events.WorkDefinition",
+        "background_work_and_events.WorkHandler",
+        "background_work_and_events.WorkItem",
+        "background_work_and_events.WorkOutput",
+        "background_work_and_events.WorkerBinding",
+        "nextjs_app_router.PageEntry",
+        "nextjs_app_router.ClientEntry",
+        "nextjs_app_router.ComponentUse",
+        "nextjs_app_router.FrameworkRegistrationEvidence",
+        "nextjs_app_router.ModuleUseInContext",
+        "nextjs_app_router.SuppliedProp",
+        "backend_sql_bridge.WriteClaim",
+        "frontend_backend_bridge.ReceiverAssessment",
+        "auth_backend_bridge.AuthHandoffAssessment"
+      ]
+    },
+    "RoleAnnotation": {
+      "type": "object",
+      "properties": {
+        "claimId": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "roleIri": {
+          "$ref": "#/$defs/SemanticRoleIri"
+        },
+        "basis": {
+          "enum": [
+            "source-supported",
+            "inferred"
+          ]
+        }
+      },
+      "required": [
+        "claimId",
+        "roleIri",
+        "basis"
+      ],
+      "additionalProperties": false
+    },
+    "SemanticRoleIri": {
+      "enum": [
+        "urn:uuid:2bfe3822-856c-5f84-966c-8e7e5b7948e2",
+        "urn:uuid:6609e827-fe27-56da-ac40-82a42e845bb6",
+        "urn:uuid:7c5125dd-df1e-5f49-bebf-7c48760d42a3",
+        "urn:uuid:7f2ef617-625e-5599-96b3-da315ec4d334",
+        "urn:uuid:9c30617c-1732-5456-8ad4-981d91a09513",
+        "urn:uuid:a35c41d9-941c-5603-a6ae-0a92a3bec43a"
+      ]
+    },
+    "NavigationAction": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "open-focus"
+            },
+            "anchorId": {
+              "$ref": "#/$defs/RecordId"
+            },
+            "lens": {
+              "$ref": "#/$defs/Lens"
+            },
+            "perspective": {
+              "$ref": "#/$defs/Perspective"
+            },
+            "detail": {
+              "$ref": "#/$defs/Detail"
+            }
+          },
+          "required": [
+            "kind",
+            "anchorId",
+            "lens",
+            "perspective",
+            "detail"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "expand-inline"
+            },
+            "anchorId": {
+              "$ref": "#/$defs/RecordId"
+            },
+            "lens": {
+              "$ref": "#/$defs/Lens"
+            }
+          },
+          "required": [
+            "kind",
+            "anchorId",
+            "lens"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "follow-reference"
+            },
+            "targetId": {
+              "$ref": "#/$defs/RecordId"
+            },
+            "lens": {
+              "$ref": "#/$defs/Lens"
+            },
+            "perspective": {
+              "$ref": "#/$defs/Perspective"
+            },
+            "detail": {
+              "$ref": "#/$defs/Detail"
+            },
+            "supportIds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/SupportId"
+              },
+              "minItems": 1,
+              "maxItems": 64,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "kind",
+            "targetId",
+            "lens",
+            "perspective",
+            "detail",
+            "supportIds"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Lens": {
+      "enum": [
+        "structure",
+        "capabilities",
+        "implementations",
+        "body",
+        "behaviour",
+        "summary",
+        "referenced-target",
+        "workspace-index"
+      ]
+    },
+    "Perspective": {
+      "enum": [
+        "architecture",
+        "behaviour",
+        "data",
+        "implementation"
+      ]
+    },
+    "Detail": {
+      "enum": [
+        "overview",
+        "detailed",
+        "implementation"
+      ]
+    },
+    "SupportId": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RecordId"
+        },
+        {
+          "$ref": "#/$defs/AssociationId"
+        }
+      ]
+    },
+    "AssociationId": {
+      "type": "string",
+      "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+    },
+    "Disclosure": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "enum": [
+            "analysis-gap",
+            "unresolved-target",
+            "unsupported-rule",
+            "context-excluded",
+            "view-filtered",
+            "budget-omission",
+            "unplaced-occurrence",
+            "opaque-interior",
+            "not-assessed"
+          ]
+        },
+        "subjectId": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "related": {
+          "$ref": "#/$defs/RecordSet"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "RecordSet": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "inline"
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RecordId"
+              },
+              "minItems": 0,
+              "maxItems": 256,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "kind",
+            "ids"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "manifest"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "digest": {
+              "$ref": "#/$defs/Digest"
+            },
+            "handle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "kind",
+            "count",
+            "digest",
+            "handle"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "CoverageEntry": {
+      "type": "object",
+      "properties": {
+        "subjectId": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "analysis": {
+          "enum": [
+            "structure",
+            "behavior",
+            "module-resolution",
+            "semantics",
+            "backend",
+            "frontend",
+            "sql_database",
+            "auth",
+            "background_work_and_events",
+            "nextjs_app_router",
+            "backend_sql_bridge",
+            "frontend_backend_bridge",
+            "auth_backend_bridge"
+          ]
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "not-assessed"
+          ]
+        },
+        "gapIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecordId"
+          },
+          "minItems": 0,
+          "maxItems": 128,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "subjectId",
+        "analysis",
+        "status",
+        "gapIds"
+      ],
+      "additionalProperties": false
+    },
+    "InspectorDetail": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "invocation"
+            },
+            "writtenReferenceId": {
+              "$ref": "#/$defs/RecordId"
+            },
+            "writtenReferenceText": {
+              "type": "string"
+            },
+            "resolution": {
+              "enum": [
+                "unresolved",
+                "declared-only",
+                "implementation-established"
+              ]
+            },
+            "bindings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "bindingId": {
+                    "$ref": "#/$defs/RecordId"
+                  },
+                  "callableId": {
+                    "$ref": "#/$defs/RecordId"
+                  },
+                  "level": {
+                    "enum": [
+                      "declared",
+                      "implementation"
+                    ]
+                  }
+                },
+                "required": [
+                  "bindingId",
+                  "callableId",
+                  "level"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 64
+            },
+            "effectAssessment": {
+              "const": "not-assessed-in-this-view"
+            }
+          },
+          "required": [
+            "kind",
+            "writtenReferenceId",
+            "writtenReferenceText",
+            "resolution",
+            "bindings",
+            "effectAssessment"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "contract"
+            },
+            "inputs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RecordBrief"
+              },
+              "maxItems": 64
+            },
+            "outcomes": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RecordBrief"
+              },
+              "maxItems": 64
+            },
+            "implementations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RecordBrief"
+              },
+              "maxItems": 64
+            },
+            "bodyId": {
+              "$ref": "#/$defs/RecordId"
+            }
+          },
+          "required": [
+            "kind",
+            "inputs",
+            "outcomes",
+            "implementations"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "summary"
+            },
+            "basis": {
+              "enum": [
+                "source-supported",
+                "inferred"
+              ]
+            },
+            "memberCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "internalReachability": {
+              "const": "not-projected"
+            }
+          },
+          "required": [
+            "kind",
+            "basis",
+            "memberCount",
+            "internalReachability"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "record"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "control-flow"
+            },
+            "transitionId": {
+              "$ref": "#/$defs/RecordId"
+            },
+            "source": {
+              "$ref": "#/$defs/RecordBrief"
+            },
+            "target": {
+              "$ref": "#/$defs/RecordBrief"
+            },
+            "ownerId": {
+              "$ref": "#/$defs/RecordId"
+            },
+            "qualifier": {
+              "$ref": "#/$defs/FlowQualifier"
+            },
+            "scopeRelation": {
+              "$ref": "#/$defs/ScopeRelation"
+            },
+            "guardExpression": {
+              "type": "string"
+            },
+            "selectedPort": {
+              "$ref": "#/$defs/Port"
+            }
+          },
+          "required": [
+            "kind",
+            "transitionId",
+            "source",
+            "target",
+            "ownerId",
+            "qualifier",
+            "scopeRelation"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "relation"
+            },
+            "family": {
+              "$ref": "#/$defs/RelationFamily"
+            },
+            "derivation": {
+              "enum": [
+                "direct",
+                "derived",
+                "aggregated"
+              ]
+            },
+            "contributions": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RelationContribution"
+              },
+              "maxItems": 1024
+            }
+          },
+          "required": [
+            "kind",
+            "family",
+            "derivation",
+            "contributions"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "FlowQualifier": {
+      "type": "object",
+      "properties": {
+        "transitionKind": {
+          "enum": [
+            "normal",
+            "true",
+            "false",
+            "case",
+            "default",
+            "case-unmatched",
+            "iteration-next",
+            "iteration-exhausted",
+            "exception",
+            "return",
+            "throw",
+            "break",
+            "continue",
+            "finally-enter",
+            "finally-resume"
+          ]
+        },
+        "guardId": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "caseExpression": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "cleanup": {
+          "type": "object",
+          "properties": {
+            "boundaryId": {
+              "$ref": "#/$defs/RecordId"
+            },
+            "completionKind": {
+              "enum": [
+                "normal",
+                "return",
+                "throw",
+                "break",
+                "continue"
+              ]
+            },
+            "token": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "boundaryId",
+            "completionKind",
+            "token"
+          ],
+          "additionalProperties": false
+        },
+        "contextId": {
+          "$ref": "#/$defs/ContextId"
+        }
+      },
+      "required": [
+        "transitionKind"
+      ],
+      "additionalProperties": false
+    },
+    "ScopeRelation": {
+      "enum": [
+        "internal",
+        "incoming",
+        "outgoing"
+      ]
+    },
+    "Port": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/PortId"
+        },
+        "nodeId": {
+          "$ref": "#/$defs/NodeId"
+        },
+        "endpointId": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "direction": {
+          "enum": [
+            "in",
+            "out"
+          ]
+        },
+        "reason": {
+          "enum": [
+            "visible",
+            "collapsed",
+            "unrepresented-in-scope",
+            "outside-scope"
+          ]
+        },
+        "transitionId": {
+          "$ref": "#/$defs/RecordId"
+        }
+      },
+      "required": [
+        "id",
+        "nodeId",
+        "endpointId",
+        "direction",
+        "reason",
+        "transitionId"
+      ],
+      "additionalProperties": false
+    },
+    "RelationFamily": {
+      "enum": [
+        "contract",
+        "declaration",
+        "dependency",
+        "capability",
+        "implementation",
+        "structural",
+        "auth-capability",
+        "authorization",
+        "registration",
+        "selected-trace",
+        "work-capability",
+        "retry-policy",
+        "request",
+        "event-binding",
+        "interface-membership",
+        "negative-finding",
+        "framework-reference",
+        "schema-reference",
+        "schema",
+        "scenario",
+        "invocation-definition",
+        "target-selection",
+        "effect",
+        "trigger",
+        "invocation",
+        "module-reference",
+        "communication"
+      ]
+    },
+    "RelationContribution": {
+      "type": "object",
+      "properties": {
+        "sourceId": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "targetId": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "scopeRelation": {
+          "$ref": "#/$defs/ScopeRelation"
+        },
+        "modality": {
+          "enum": [
+            "static-relation",
+            "declared-target",
+            "possible-implementation",
+            "potential-effect",
+            "configured"
+          ]
+        },
+        "witness": {
+          "$ref": "#/$defs/RelationWitness"
+        },
+        "supportBases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SupportBasis"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "contextIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContextId"
+          },
+          "minItems": 0,
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "qualifierIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RecordId"
+          },
+          "minItems": 0,
+          "maxItems": 128,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "sourceId",
+        "targetId",
+        "scopeRelation",
+        "modality",
+        "witness",
+        "supportBases",
+        "contextIds",
+        "qualifierIds"
+      ],
+      "additionalProperties": false
+    },
+    "RelationWitness": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "association"
+            },
+            "associationKind": {
+              "$ref": "#/$defs/AssociationKind"
+            },
+            "associationId": {
+              "$ref": "#/$defs/AssociationId"
+            }
+          },
+          "required": [
+            "kind",
+            "associationKind",
+            "associationId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "binding"
+            },
+            "callSiteId": {
+              "$ref": "#/$defs/RecordId"
+            },
+            "writtenReferenceId": {
+              "$ref": "#/$defs/RecordId"
+            },
+            "bindingIds": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RecordId"
+              },
+              "minItems": 1,
+              "maxItems": 128,
+              "uniqueItems": true
+            },
+            "level": {
+              "enum": [
+                "declared",
+                "implementation"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "callSiteId",
+            "writtenReferenceId",
+            "bindingIds",
+            "level"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "qualified"
+            },
+            "recordKind": {
+              "enum": [
+                "EffectClaim",
+                "ModuleReferenceResolution",
+                "backend.DataAccessHandoff",
+                "frontend.EventHandlerBinding",
+                "sql_database.ConnectionTarget",
+                "sql_database.ObjectPrivilegeGrant",
+                "sql_database.SchemaChange",
+                "sql_database.StatementEffect",
+                "sql_database.TargetReference",
+                "auth.CredentialIssuance",
+                "auth.CredentialUseBinding",
+                "auth.ExternalAccountBinding",
+                "auth.RequestIdentityBinding",
+                "auth.RoleAssignment",
+                "background_work_and_events.WorkerBinding",
+                "nextjs_app_router.ComponentUse",
+                "backend_sql_bridge.WriteClaim",
+                "frontend_backend_bridge.ReceiverAssessment",
+                "auth_backend_bridge.AuthHandoffAssessment"
+              ]
+            },
+            "recordId": {
+              "$ref": "#/$defs/RecordId"
+            },
+            "orderedWitness": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/SupportId"
+              },
+              "minItems": 1,
+              "maxItems": 128,
+              "uniqueItems": false
+            }
+          },
+          "required": [
+            "kind",
+            "recordKind",
+            "recordId",
+            "orderedWitness"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "AssociationKind": {
+      "enum": [
+        "CallableHasInput",
+        "CallableHasOutcome",
+        "Declares",
+        "DeclaresField",
+        "DependsOn",
+        "ExposesOperation",
+        "ImplementedBy",
+        "OperationHasInput",
+        "OperationHasOutcome",
+        "StructuralPart",
+        "auth.CanEstablishApplicationSession",
+        "auth.CanIssueCredential",
+        "auth.ChecksResource",
+        "auth.EvaluatesCondition",
+        "auth.EvaluatesRequestIdentity",
+        "auth.EvaluatesRoleAssignment",
+        "auth.GuardsOperation",
+        "auth.GuardsResource",
+        "auth.HasAuthorizationGuard",
+        "auth.HasGateBehavior",
+        "auth.HasProtectedCapability",
+        "auth.UsesEffectiveRole",
+        "auth.UsesVerificationCredentialBinding",
+        "backend.DeclaresHttpResponse",
+        "backend.ExposesHttpOperation",
+        "backend.HasBehaviorPath",
+        "backend.HasDataAccessHandoff",
+        "backend.HasHttpRequestInput",
+        "backend.HasRouteRegistration",
+        "backend.RegistersRoute",
+        "background_work_and_events.AllowsWorkAdmission",
+        "background_work_and_events.CanAdmitWorkItem",
+        "background_work_and_events.CanProduceOutput",
+        "background_work_and_events.CanPublishEffect",
+        "background_work_and_events.CanRetryUnderPolicy",
+        "background_work_and_events.ContributesToTrigger",
+        "background_work_and_events.HasAdmissionCallSite",
+        "background_work_and_events.HasHandlerCallable",
+        "background_work_and_events.HasRetryBehavior",
+        "background_work_and_events.HasRetryPolicy",
+        "background_work_and_events.HasWorkOperation",
+        "background_work_and_events.MakesWorkEligible",
+        "background_work_and_events.MakesWorkOutputAvailable",
+        "background_work_and_events.UsesDiscoveredOutput",
+        "frontend.CanInitiateOutboundRequest",
+        "frontend.HasBrowserBehaviorPath",
+        "frontend.HasEventHandlerBinding",
+        "frontend.HasInterfaceElement",
+        "frontend.HasOutboundRequestInput",
+        "frontend.OffersUserAction",
+        "frontend.SkipsOutboundRequest",
+        "nextjs_app_router.HasComponentUse",
+        "nextjs_app_router.HasSuppliedProp",
+        "nextjs_app_router.SupportsRegisteredOperation",
+        "nextjs_app_router.SupportsRouteRegistration",
+        "sql_database.ConstrainsColumn",
+        "sql_database.ContainsSchemaNamespace",
+        "sql_database.ContainsSchemaObject",
+        "sql_database.DefinesSchemaObject",
+        "sql_database.HasColumn",
+        "sql_database.HasDataAccessImplementation",
+        "sql_database.HasIndexKeyTerm",
+        "sql_database.HasIntegrityConstraint",
+        "sql_database.HasRepository",
+        "sql_database.HasRow",
+        "sql_database.HasStatementInvocation",
+        "sql_database.IncludesNonKeyColumn",
+        "sql_database.IndexesRelation",
+        "sql_database.ManagesConnection",
+        "sql_database.RunsSqlEngine",
+        "sql_database.SelectsDatabase",
+        "sql_database.SelectsMigrationDefinition",
+        "sql_database.SpecifiesSchemaChange",
+        "sql_database.SpecifiesStatementEffect",
+        "sql_database.TriggerInvokesStatement",
+        "sql_database.TriggerWatchesRelation",
+        "sql_database.UsesConnectionConfiguration",
+        "sql_database.UsesConnectionPool",
+        "sql_database.UsesDatabaseClient",
+        "sql_database.UsesDatabaseDriver",
+        "sql_database.UsesDatabaseServer",
+        "sql_database.UsesOrm",
+        "sql_database.UsesSqlEngine"
+      ]
+    },
+    "SupportBasis": {
+      "enum": [
+        "deterministic",
+        "source-supported",
+        "inferred",
+        "fixture"
+      ]
+    },
+    "Subject": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "record"
+            },
+            "record": {
+              "$ref": "#/$defs/RecordBrief"
+            }
+          },
+          "required": [
+            "kind",
+            "record"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "association"
+            },
+            "association": {
+              "$ref": "#/$defs/Association"
+            }
+          },
+          "required": [
+            "kind",
+            "association"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Association": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Association_StructuralPart"
+        },
+        {
+          "$ref": "#/$defs/Association_Declares"
+        },
+        {
+          "$ref": "#/$defs/Association_DependsOn"
+        },
+        {
+          "$ref": "#/$defs/Association_ExposesOperation"
+        },
+        {
+          "$ref": "#/$defs/Association_ImplementedBy"
+        },
+        {
+          "$ref": "#/$defs/Association_OperationHasInput"
+        },
+        {
+          "$ref": "#/$defs/Association_OperationHasOutcome"
+        },
+        {
+          "$ref": "#/$defs/Association_CallableHasInput"
+        },
+        {
+          "$ref": "#/$defs/Association_CallableHasOutcome"
+        },
+        {
+          "$ref": "#/$defs/Association_DeclaresField"
+        },
+        {
+          "$ref": "#/$defs/Association_backend_DeclaresHttpResponse"
+        },
+        {
+          "$ref": "#/$defs/Association_backend_ExposesHttpOperation"
+        },
+        {
+          "$ref": "#/$defs/Association_backend_HasHttpRequestInput"
+        },
+        {
+          "$ref": "#/$defs/Association_backend_HasBehaviorPath"
+        },
+        {
+          "$ref": "#/$defs/Association_backend_HasDataAccessHandoff"
+        },
+        {
+          "$ref": "#/$defs/Association_backend_HasRouteRegistration"
+        },
+        {
+          "$ref": "#/$defs/Association_backend_RegistersRoute"
+        },
+        {
+          "$ref": "#/$defs/Association_frontend_CanInitiateOutboundRequest"
+        },
+        {
+          "$ref": "#/$defs/Association_frontend_HasBrowserBehaviorPath"
+        },
+        {
+          "$ref": "#/$defs/Association_frontend_HasEventHandlerBinding"
+        },
+        {
+          "$ref": "#/$defs/Association_frontend_HasInterfaceElement"
+        },
+        {
+          "$ref": "#/$defs/Association_frontend_HasOutboundRequestInput"
+        },
+        {
+          "$ref": "#/$defs/Association_frontend_OffersUserAction"
+        },
+        {
+          "$ref": "#/$defs/Association_frontend_SkipsOutboundRequest"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_ConstrainsColumn"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_ContainsSchemaNamespace"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_ContainsSchemaObject"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_DefinesSchemaObject"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_HasColumn"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_HasDataAccessImplementation"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_HasIndexKeyTerm"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_HasIntegrityConstraint"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_HasRepository"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_HasRow"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_HasStatementInvocation"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_IncludesNonKeyColumn"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_IndexesRelation"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_ManagesConnection"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_RunsSqlEngine"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_SelectsDatabase"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_SelectsMigrationDefinition"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_SpecifiesSchemaChange"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_SpecifiesStatementEffect"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_TriggerInvokesStatement"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_TriggerWatchesRelation"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_UsesOrm"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_UsesSqlEngine"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_UsesConnectionConfiguration"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_UsesConnectionPool"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_UsesDatabaseClient"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_UsesDatabaseDriver"
+        },
+        {
+          "$ref": "#/$defs/Association_sql_database_UsesDatabaseServer"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_CanEstablishApplicationSession"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_CanIssueCredential"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_ChecksResource"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_EvaluatesCondition"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_EvaluatesRequestIdentity"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_EvaluatesRoleAssignment"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_GuardsOperation"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_GuardsResource"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_HasAuthorizationGuard"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_HasGateBehavior"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_HasProtectedCapability"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_UsesEffectiveRole"
+        },
+        {
+          "$ref": "#/$defs/Association_auth_UsesVerificationCredentialBinding"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_AllowsWorkAdmission"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_CanAdmitWorkItem"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_CanProduceOutput"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_CanPublishEffect"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_CanRetryUnderPolicy"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_ContributesToTrigger"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_HasAdmissionCallSite"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_HasHandlerCallable"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_HasRetryBehavior"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_HasRetryPolicy"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_HasWorkOperation"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_MakesWorkEligible"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_MakesWorkOutputAvailable"
+        },
+        {
+          "$ref": "#/$defs/Association_background_work_and_events_UsesDiscoveredOutput"
+        },
+        {
+          "$ref": "#/$defs/Association_nextjs_app_router_HasComponentUse"
+        },
+        {
+          "$ref": "#/$defs/Association_nextjs_app_router_HasSuppliedProp"
+        },
+        {
+          "$ref": "#/$defs/Association_nextjs_app_router_SupportsRegisteredOperation"
+        },
+        {
+          "$ref": "#/$defs/Association_nextjs_app_router_SupportsRouteRegistration"
+        }
+      ]
+    },
+    "Association_StructuralPart": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "StructuralPart"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_Declares": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "Declares"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_DependsOn": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "DependsOn"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_ExposesOperation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "ExposesOperation"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_ImplementedBy": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "ImplementedBy"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_OperationHasInput": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "OperationHasInput"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_OperationHasOutcome": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "OperationHasOutcome"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_CallableHasInput": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "CallableHasInput"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_CallableHasOutcome": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "CallableHasOutcome"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_DeclaresField": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "DeclaresField"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_backend_DeclaresHttpResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "backend.DeclaresHttpResponse"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_backend_ExposesHttpOperation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "backend.ExposesHttpOperation"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_backend_HasHttpRequestInput": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "backend.HasHttpRequestInput"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_backend_HasBehaviorPath": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "backend.HasBehaviorPath"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_backend_HasDataAccessHandoff": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "backend.HasDataAccessHandoff"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_backend_HasRouteRegistration": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "backend.HasRouteRegistration"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_backend_RegistersRoute": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "backend.RegistersRoute"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_frontend_CanInitiateOutboundRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "frontend.CanInitiateOutboundRequest"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_frontend_HasBrowserBehaviorPath": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "frontend.HasBrowserBehaviorPath"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_frontend_HasEventHandlerBinding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "frontend.HasEventHandlerBinding"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_frontend_HasInterfaceElement": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "frontend.HasInterfaceElement"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_frontend_HasOutboundRequestInput": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "frontend.HasOutboundRequestInput"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_frontend_OffersUserAction": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "frontend.OffersUserAction"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_frontend_SkipsOutboundRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "frontend.SkipsOutboundRequest"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_ConstrainsColumn": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.ConstrainsColumn"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_ContainsSchemaNamespace": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.ContainsSchemaNamespace"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_ContainsSchemaObject": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.ContainsSchemaObject"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_DefinesSchemaObject": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.DefinesSchemaObject"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_HasColumn": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.HasColumn"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_HasDataAccessImplementation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.HasDataAccessImplementation"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_HasIndexKeyTerm": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.HasIndexKeyTerm"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_HasIntegrityConstraint": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.HasIntegrityConstraint"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_HasRepository": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.HasRepository"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_HasRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.HasRow"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_HasStatementInvocation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.HasStatementInvocation"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_IncludesNonKeyColumn": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.IncludesNonKeyColumn"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_IndexesRelation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.IndexesRelation"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_ManagesConnection": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.ManagesConnection"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_RunsSqlEngine": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.RunsSqlEngine"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_SelectsDatabase": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.SelectsDatabase"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_SelectsMigrationDefinition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.SelectsMigrationDefinition"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_SpecifiesSchemaChange": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.SpecifiesSchemaChange"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_SpecifiesStatementEffect": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.SpecifiesStatementEffect"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_TriggerInvokesStatement": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.TriggerInvokesStatement"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_TriggerWatchesRelation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.TriggerWatchesRelation"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_UsesOrm": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.UsesOrm"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_UsesSqlEngine": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.UsesSqlEngine"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_UsesConnectionConfiguration": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.UsesConnectionConfiguration"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_UsesConnectionPool": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.UsesConnectionPool"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_UsesDatabaseClient": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.UsesDatabaseClient"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_UsesDatabaseDriver": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.UsesDatabaseDriver"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_sql_database_UsesDatabaseServer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "sql_database.UsesDatabaseServer"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_CanEstablishApplicationSession": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.CanEstablishApplicationSession"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_CanIssueCredential": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.CanIssueCredential"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_ChecksResource": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.ChecksResource"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_EvaluatesCondition": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.EvaluatesCondition"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_EvaluatesRequestIdentity": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.EvaluatesRequestIdentity"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_EvaluatesRoleAssignment": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.EvaluatesRoleAssignment"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_GuardsOperation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.GuardsOperation"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_GuardsResource": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.GuardsResource"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_HasAuthorizationGuard": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.HasAuthorizationGuard"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_HasGateBehavior": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.HasGateBehavior"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_HasProtectedCapability": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.HasProtectedCapability"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_UsesEffectiveRole": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.UsesEffectiveRole"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_auth_UsesVerificationCredentialBinding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "auth.UsesVerificationCredentialBinding"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_AllowsWorkAdmission": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.AllowsWorkAdmission"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_CanAdmitWorkItem": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.CanAdmitWorkItem"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_CanProduceOutput": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.CanProduceOutput"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_CanPublishEffect": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.CanPublishEffect"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_CanRetryUnderPolicy": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.CanRetryUnderPolicy"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_ContributesToTrigger": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.ContributesToTrigger"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_HasAdmissionCallSite": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.HasAdmissionCallSite"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_HasHandlerCallable": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.HasHandlerCallable"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_HasRetryBehavior": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.HasRetryBehavior"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_HasRetryPolicy": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.HasRetryPolicy"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_HasWorkOperation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.HasWorkOperation"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_MakesWorkEligible": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.MakesWorkEligible"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_MakesWorkOutputAvailable": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.MakesWorkOutputAvailable"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_background_work_and_events_UsesDiscoveredOutput": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "background_work_and_events.UsesDiscoveredOutput"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_nextjs_app_router_HasComponentUse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "nextjs_app_router.HasComponentUse"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_nextjs_app_router_HasSuppliedProp": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "nextjs_app_router.HasSuppliedProp"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_nextjs_app_router_SupportsRegisteredOperation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "nextjs_app_router.SupportsRegisteredOperation"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "Association_nextjs_app_router_SupportsRouteRegistration": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^urn:narys:sir:association:[a-f0-9]{64}$"
+        },
+        "kind": {
+          "const": "nextjs_app_router.SupportsRouteRegistration"
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        },
+        "targetId": {
+          "type": "string",
+          "pattern": "^urn:narys:sir:record:[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "sourceId",
+        "targetId"
+      ],
+      "additionalProperties": false
+    },
+    "AssertionEntry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/AssertionId"
+            },
+            "supportCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "fact"
+            },
+            "subjectId": {
+              "$ref": "#/$defs/RecordId"
+            },
+            "predicateIri": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:"
+            },
+            "object": {
+              "$ref": "#/$defs/FactObject"
+            }
+          },
+          "required": [
+            "id",
+            "supportCount",
+            "kind",
+            "subjectId",
+            "predicateIri",
+            "object"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/AssertionId"
+            },
+            "supportCount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "association"
+            },
+            "association": {
+              "$ref": "#/$defs/Association"
+            }
+          },
+          "required": [
+            "id",
+            "supportCount",
+            "kind",
+            "association"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "AssertionId": {
+      "type": "string",
+      "pattern": "^assertion:[a-f0-9]{64}$"
+    },
+    "FactObject": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "iri"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "literal"
+            },
+            "datatype": {
+              "const": "http://www.w3.org/2001/XMLSchema#string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "datatype",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "literal"
+            },
+            "datatype": {
+              "const": "http://www.w3.org/2001/XMLSchema#integer"
+            },
+            "value": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "kind",
+            "datatype",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "literal"
+            },
+            "datatype": {
+              "const": "http://www.w3.org/2001/XMLSchema#boolean"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "kind",
+            "datatype",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "SupportEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/SupportEntryId"
+        },
+        "run": {
+          "$ref": "#/$defs/AnalysisRun"
+        },
+        "basis": {
+          "$ref": "#/$defs/SupportBasis"
+        },
+        "contextId": {
+          "$ref": "#/$defs/ContextId"
+        },
+        "evidenceCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "id",
+        "run",
+        "basis",
+        "evidenceCount"
+      ],
+      "additionalProperties": false
+    },
+    "SupportEntryId": {
+      "type": "string",
+      "pattern": "^support:[a-f0-9]{64}$"
+    },
+    "AnalysisRun": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+        },
+        "producer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "producerVersion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputSha256": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "startedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "producer",
+        "producerVersion",
+        "inputSha256",
+        "startedAt"
+      ],
+      "additionalProperties": false
+    },
+    "Citation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "record"
+            },
+            "recordId": {
+              "$ref": "#/$defs/RecordId"
+            }
+          },
+          "required": [
+            "kind",
+            "recordId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "support"
+            },
+            "assertionId": {
+              "$ref": "#/$defs/AssertionId"
+            },
+            "supportId": {
+              "$ref": "#/$defs/SupportEntryId"
+            }
+          },
+          "required": [
+            "kind",
+            "assertionId",
+            "supportId"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "EvidenceLocation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "revisionId": {
+          "$ref": "#/$defs/RecordId"
+        },
+        "repositoryIdentifier": {
+          "type": "string"
+        },
+        "revisionIdentifier": {
+          "type": "string"
+        },
+        "origin": {
+          "enum": [
+            "primary",
+            "external"
+          ]
+        },
+        "path": {
+          "type": "string"
+        },
+        "fileSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "startByte": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "endByteExclusive": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "startLine": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "startColumn": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "endColumn": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "granularity": {
+          "enum": [
+            "line",
+            "column"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "revisionId",
+        "repositoryIdentifier",
+        "revisionIdentifier",
+        "origin",
+        "path",
+        "fileSha256",
+        "startByte",
+        "endByteExclusive",
+        "startLine",
+        "endLine",
+        "granularity"
+      ],
+      "additionalProperties": false
+    },
+    "SourceResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "location": {
+              "$ref": "#/$defs/EvidenceLocation"
+            },
+            "status": {
+              "const": "verified"
+            },
+            "excerpt": {
+              "type": "string",
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "location",
+            "status",
+            "excerpt"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "location": {
+              "$ref": "#/$defs/EvidenceLocation"
+            },
+            "status": {
+              "enum": [
+                "unavailable",
+                "integrity-failure",
+                "too-large"
+              ]
+            }
+          },
+          "required": [
+            "location",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

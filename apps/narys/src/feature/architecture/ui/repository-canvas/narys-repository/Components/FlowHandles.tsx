@@ -24,6 +24,8 @@ export function FlowHandles({
         isConnectable={false}
       />
       <Handle type="source" position={Position.Bottom} id="bottom" isConnectable={false} />
+      <Handle type="target" position={Position.Bottom} id="bottom-in" isConnectable={false} />
+      <Handle type="source" position={Position.Top} id="top-out" isConnectable={false} />
       <Handle
         type="source"
         position={Position.Right}

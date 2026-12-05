@@ -1,0 +1,24 @@
+{
+  "status": "reference-verification-passed",
+  "sourcePins": {
+    "mapping-registry.json": "b1093cd718578145f00fb8bedb41d89bc532c6fa81ada81c6a4062ea904169b9",
+    "bank-account.sir.json": "cdbcd770227eca7e39a4758892bbeac1f2a65d644d098944808cbf156b20d158"
+  },
+  "runtime": "Node 22.16.0",
+  "typescript": "strict typecheck passed",
+  "checksPassed": 20,
+  "checksFailed": 0,
+  "svgDocuments": 4,
+  "svgValidation": "parsed, rendered via CairoSVG 2.8.2 and visually inspected",
+  "scope": "contextless bank account reference membership, identity and raw flow-cut inventories",
+  "notVerified": [
+    "contextual support selection",
+    "production cursor authentication and route validation",
+    "cross-revision identity",
+    "derived edge correctness",
+    "coverage of specialist navigation",
+    "React Flow and Storybook integration",
+    "production authorization and database performance",
+    "full SIR admission gates"
+  ]
+}

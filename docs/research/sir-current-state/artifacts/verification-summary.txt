@@ -1,0 +1,37 @@
+Study HEAD 84f4d3eb95254e53902496a1d6b0a66125e66f71
+
+pnpm --filter @narys/app test
+Observed working tree. Seven test files and 61 tests passed.
+
+pnpm --filter @narys/app test:integration
+Observed working tree. 16 test files passed, two failed and one was skipped.
+125 tests passed, 27 failed and six were skipped. The failures shared the
+runtime catalog exact-byte rejection: Approved ontology bytes do not match the catalog.
+
+pnpm --filter @narys/app test:integration
+Clean committed file bytes exported with git archive. Installed dependencies
+were reused and original Git metadata was available read-only for pinned-source
+fixtures. 18 test files passed and one was skipped. 152 tests passed, six
+were skipped. The optional external checkout and SCIP fixture variables were
+unset. An initial run without Git metadata failed three pinned-source tests;
+the rerun with metadata resolved them.
+
+pnpm --filter @narys/app exec next build --webpack
+Clean committed archive. Production build and TypeScript check passed.
+
+pnpm --filter @narys/app test:browser
+Clean build, in local Chromium with disposable databases and mocked provider
+boundaries. Five tests passed. The Full Repository case passed at 1440 px
+and 390 px. The separate Storybook comparison was disabled. An initial
+sandboxed attempt could not open the fixture process's local socket. A
+subsequent local run with socket access passed.
+
+pnpm --filter @narys/app exec vitest run tests/integration/sir-capture.test.ts -t 'follow-up clears only its checked binding'
+Temporary copy of the existing recorder test with added read-only captures
+and an inserted disposable viewer grant. One selected test passed; remaining
+cases filtered by name. The capture code was moved out before the build.
+No application source was altered.
+
+Mermaid CLI with local Chromium rendered the five report diagrams into a
+temporary directory. The report retains the original Mermaid text. Build
+and rendering outputs are outside the archive.

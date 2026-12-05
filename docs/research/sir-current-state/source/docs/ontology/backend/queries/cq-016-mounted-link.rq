@@ -1,0 +1,2 @@
+# The withheld-mount Flask case supplies no mounted operation.
+ASK { ?registration <urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> ?operation }

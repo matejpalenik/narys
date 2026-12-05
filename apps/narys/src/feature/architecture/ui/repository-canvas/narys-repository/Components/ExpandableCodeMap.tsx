@@ -1,5 +1,5 @@
 import { useRepositoryIntl } from '../repository-intl';
-import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '../Primitives/Collapsible';
 import { SegmentedControl, SegmentedControlItem } from '../Primitives/SegmentedControl';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
@@ -21,11 +21,6 @@ export function ExpandableCodeMap({
   sourceNavigation,
   onOpenSource,
   defaultOpen,
-  files,
-  initiallyFiles,
-  onFilesView,
-  search,
-  footer,
   ...branch
 }: CodeMapBranchProps & {
   readonly states: readonly ExpandableState[];
@@ -35,21 +30,12 @@ export function ExpandableCodeMap({
   readonly sourceNavigation?: InlineSourceNavigation | undefined;
   readonly onOpenSource?: ((id: string) => void) | undefined;
   readonly defaultOpen?: boolean | undefined;
-  readonly files?: ReactNode;
-  readonly initiallyFiles?: boolean | undefined;
-  readonly onFilesView?: ((files: boolean) => void) | undefined;
-  readonly search?: ReactNode;
-  readonly footer?: ReactNode;
 }) {
   const { t } = useRepositoryIntl();
   const direction = useContext(RepositoryDesignContext);
   const [visible, setVisible] = useState(defaultOpen ?? direction !== 'canvas-studio');
-  const [showFiles, setShowFiles] = useState(initiallyFiles ?? false);
-  const selectFiles = (files: boolean) => {
-    setShowFiles(files);
-    onFilesView?.(files);
-  };
-  const hasFiles = Boolean(repository || files);
+  const [showFiles, setShowFiles] = useState(false);
+  const hasFiles = Boolean(repository);
   const filesSelected = inventoryOnly ? hasFiles : showFiles;
   const list = useRef<HTMLDivElement>(null);
   const Icon = visible ? PanelLeftClose : PanelLeftOpen;
@@ -80,7 +66,7 @@ export function ExpandableCodeMap({
           className="repository-code-map-modes"
           value={filesSelected ? 'files' : 'components'}
           onValueChange={(value) => {
-            if (value) selectFiles(value === 'files');
+            if (value) setShowFiles(value === 'files');
           }}
         >
           <SegmentedControlItem value="components" disabled={inventoryOnly}>
@@ -98,27 +84,22 @@ export function ExpandableCodeMap({
           size="sm"
           className="repository-overview"
           onClick={() => {
-            selectFiles(false);
+            setShowFiles(false);
             onOverview();
           }}
         >
           {t('mapOverview')}
         </Button>
       )}
-      {visible &&
-        !filesSelected &&
-        (search ??
-          (sourceNavigation && onOpenSource && (
-            <CodeSourceSearch
-              entries={sourceNavigation.search}
-              label={sourceNavigation.searchLabel}
-              onOpen={onOpenSource}
-            />
-          )))}
+      {visible && !filesSelected && sourceNavigation && onOpenSource && (
+        <CodeSourceSearch
+          entries={sourceNavigation.search}
+          label={sourceNavigation.searchLabel}
+          onOpen={onOpenSource}
+        />
+      )}
       <CollapsiblePanel ref={list} className="code-map-scroll" keepMounted>
-        {filesSelected && files ? (
-          files
-        ) : filesSelected && repository ? (
+        {filesSelected && repository ? (
           <RepositoryFileIndex
             index={repository}
             active={branch.active}
@@ -130,7 +111,7 @@ export function ExpandableCodeMap({
                     open(path) {
                       const id = sourceNavigation.fileIds.get(path);
                       if (id) {
-                        selectFiles(false);
+                        setShowFiles(false);
                         onOpenSource(id);
                       }
                     },
@@ -147,7 +128,6 @@ export function ExpandableCodeMap({
             </ul>
           )
         )}
-        {!filesSelected && footer}
       </CollapsiblePanel>
     </Collapsible>
   );

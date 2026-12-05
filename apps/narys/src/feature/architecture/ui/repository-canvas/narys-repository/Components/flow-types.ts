@@ -1,6 +1,6 @@
 import type { Edge, Node, NodeProps, Viewport } from '@xyflow/react';
 import type { ComponentType } from 'react';
-import type { FlowState } from '../../flow-diagram';
+import type { FlowState, FlowTransition } from '../../flow-diagram';
 
 export interface FlowChildPreview {
   readonly id: string;
@@ -52,6 +52,12 @@ export type BendEdge = Edge<
     lane: number;
     loop: boolean;
     crossing?: boolean | undefined;
+    straight?: boolean | undefined;
+    forward?: boolean | undefined;
+    quietLabel?: boolean | undefined;
+    sourcePoint?: { x: number; y: number } | undefined;
+    targetPoint?: { x: number; y: number } | undefined;
+    headerEndpoint?: FlowTransition['headerEndpoint'];
     dimmed?: boolean | undefined;
     inspection?:
       | {

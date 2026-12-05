@@ -1,11 +1,15 @@
 import type { ExpandableLayout } from './expandable-flow';
 import type { FlowTransition } from './flow-diagram';
 import type { InlineSourceNavigation } from './source-navigation';
-import type {
-  ComponentPathStep,
-  RelationshipEndpointPaths,
-  RelationshipPresentation,
-} from '../../view-contract';
+
+type RelationshipPresentation =
+  | { readonly kind: 'dependency' }
+  | { readonly kind: 'flow-entry' }
+  | {
+      readonly kind: 'flow-step';
+      readonly condition?: string | undefined;
+      readonly route?: 'side' | undefined;
+    };
 
 export interface WorkflowRelationship {
   readonly id: string;
@@ -17,7 +21,6 @@ export interface WorkflowRelationship {
   readonly action?: string | undefined;
   readonly fromGroup?: string | undefined;
   readonly toGroup?: string | undefined;
-  readonly endpointPaths?: RelationshipEndpointPaths | undefined;
   readonly presentation?: RelationshipPresentation | undefined;
 }
 
@@ -30,32 +33,21 @@ export function drawRelationships(
   diagram: ExpandableLayout['diagram'],
   items: readonly WorkflowRelationship[],
   navigation: InlineSourceNavigation,
-  groupCollapsed = false,
 ): ExpandableLayout['diagram'] {
   const visible = new Map(diagram.states.map((state) => [state.id, state]));
   const grouped = new Map<string, { from: string; to: string; items: WorkflowRelationship[] }>();
-  const endpoint = (
-    id: string,
-    group: string | undefined,
-    path: readonly ComponentPathStep[] | undefined,
-  ) =>
-    path?.findLast(({ elementId }) => visible.has(elementId))?.elementId ??
+  const endpoint = (id: string, group: string | undefined) =>
     navigation
       .pathTo(id)
       .filter((state) => visible.has(state.id))
-      .at(-1)?.id ??
-    (visible.has(id) ? id : group);
+      .at(-1)?.id ?? (visible.has(id) ? id : group);
   for (const relation of items) {
     const direct =
-      relation.presentation?.kind === 'flow-step' || relation.presentation?.kind === 'flow-entry';
-    const from = direct
-      ? relation.from
-      : endpoint(relation.from, relation.fromGroup, relation.endpointPaths?.sourcePath);
-    const to = direct
-      ? relation.to
-      : endpoint(relation.to, relation.toGroup, relation.endpointPaths?.targetPath);
+      relation.presentation?.kind === 'flow-entry' || relation.presentation?.kind === 'flow-step';
+    const from = direct ? relation.from : endpoint(relation.from, relation.fromGroup);
+    const to = direct ? relation.to : endpoint(relation.to, relation.toGroup);
     if (!from || !to || from === to || !visible.has(from) || !visible.has(to)) continue;
-    const key = groupCollapsed && !direct ? JSON.stringify([from, to]) : relation.id;
+    const key = relation.id;
     const group = grouped.get(key);
     if (group) group.items.push(relation);
     else grouped.set(key, { from, to, items: [relation] });
@@ -97,12 +89,8 @@ export function drawRelationships(
       route: right || left ? undefined : 'skip',
       handoff: {
         id: relation.id,
-        inspectEvidence: groupCollapsed || undefined,
-        action: groupCollapsed
-          ? `Inspect ${relation.label.toLowerCase()} from ${from.title} to ${to.title}`
-          : (relation.action ?? `${relation.label} ${relation.destination}`),
+        action: relation.action ?? `${relation.label} ${relation.destination}`,
       },
-      ...(group.items.length > 1 && { relationshipIds: group.items.map((item) => item.id) }),
     });
   }
   return { ...diagram, transitions: [...diagram.transitions, ...arrows] };

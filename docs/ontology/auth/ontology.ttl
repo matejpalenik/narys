@@ -2,8 +2,8 @@
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 <urn:uuid:a5832d3a-91df-4692-b0d8-494b2815a0b7> a owl:Ontology ;
-    owl:versionIRI <urn:uuid:36fac54a-f48c-4ece-b23d-0993ba49cd1d> ;
-    owl:versionInfo "0.1.0-draft.3" ;
+    owl:versionIRI <urn:uuid:d294a763-66e3-59e8-b594-dfda1daff60f> ;
+    owl:versionInfo "0.1.0-draft.4" ;
     rdfs:label "Narys standalone authentication and authorization module"@en ;
     rdfs:comment "Source-defined authentication and authorization across a web application and its background services at a pinned repository revision."@en .
 
@@ -85,13 +85,7 @@
 
 # Source evidence
 
-<urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> a owl:Class ;
-    rdfs:label "Source revision"@en ;
-    rdfs:comment "Exact repository source version used as evidence for an analysis."@en .
 
-<urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> a owl:Class ;
-    rdfs:label "Source span"@en ;
-    rdfs:comment "Identified portion of a source file at a particular revision."@en .
 
 # Authentication and authorization object properties
 
@@ -238,16 +232,7 @@
     rdfs:label "uses verification credential binding"@en ;
     rdfs:comment "Identifies the credential use used by an external access verification on this condition branch."@en .
 
-<urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> a owl:ObjectProperty ;
-    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has source evidence"@en ;
-    rdfs:comment "Identifies a pinned source span used to support a recorded element or relationship occurrence."@en .
 
-<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> a owl:ObjectProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:range <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
-    rdfs:label "is at source revision"@en ;
-    rdfs:comment "Identifies the exact repository revision to which the source span belongs."@en .
 
 <urn:uuid:6883e5f3-396a-4586-8ee9-45d87c36df92> a owl:ObjectProperty ;
     rdfs:domain <urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b> ;
@@ -316,28 +301,32 @@
     rdfs:label "has authorization reason"@en ;
     rdfs:comment "Records the reason given by the source for the outcome on this gate path."@en .
 
-<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
-    rdfs:label "has repository identifier"@en ;
-    rdfs:comment "Repository identifier that scopes the checked revision."@en .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> ;
-    rdfs:label "has revision identifier"@en ;
-    rdfs:comment "Immutable repository revision identifier used for the evidence."@en .
+<urn:uuid:e40b64cb-a790-5599-9b91-cfc39f2a86a8> a owl:ObjectProperty ;
+    rdfs:label "has gate behavior"@en ;
+    rdfs:comment "Identifies the existing source occurrence or region that realizes the authorization check in the applicable context. Do not equate the contextual gate record with a decision or invocation."@en ;
+    rdfs:domain <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:range <urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b> .
 
-<urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has source path"@en ;
-    rdfs:comment "Path in the source revision for the cited span."@en .
 
-<urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has start line"@en ;
-    rdfs:comment "Starting source line of the cited span."@en .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-<urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> a owl:DatatypeProperty ;
-    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
-    rdfs:label "has end line"@en ;
-    rdfs:comment "Ending source line of the cited span."@en .
+<urn:uuid:96560f20-6553-5b48-af1c-5c934207bb80> a owl:ObjectProperty ;
+    rdfs:label "has protected capability"@en ;
+    rdfs:comment "Identifies the canonical operation subject to the contextual authorization assessment. Does not imply that all contexts for the operation have the same authorization gate."@en ;
+    rdfs:domain <urn:uuid:45209650-ad36-4733-ae59-92d6d8cffb41> ;
+    rdfs:range <urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba> .
+
+
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:f092c943-0901-5636-b9f8-797be2853862> a owl:ObjectProperty ;
+    rdfs:label "has authorization guard"@en ;
+    rdfs:comment "Identifies a corresponding source control predicate when its role in the authorization condition is established. Does not equate all authorization conditions with generic control-flow guards."@en ;
+    rdfs:domain <urn:uuid:eb6a2b86-25de-4191-b8f5-14dfa1549c8b> ;
+    rdfs:range <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> .
 

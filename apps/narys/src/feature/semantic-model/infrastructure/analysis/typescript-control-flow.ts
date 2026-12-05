@@ -1,0 +1,656 @@
+import ts from 'typescript';
+import type {
+  Cleanup,
+  Record_ControlFlowTransition,
+  Record_ControlPoint,
+  RecordId,
+} from '../../../../../../../docs/sir/executable/generated/model';
+import type { SourceOrigin } from '../../domain/canonical-identity';
+import { CanonicalIdentity } from '../../domain/canonical-identity';
+import type { StructuralKnowledge } from '../../domain/structural-knowledge';
+import { TypeScriptFlowExpressions } from './typescript-flow-expressions';
+
+type Endpoint = Record_ControlFlowTransition['sourceId'];
+type Region = Record_ControlPoint['regionId'];
+type StepKind = Extract<
+  Record_ControlFlowTransition['transitionKind'],
+  | 'normal'
+  | 'true'
+  | 'false'
+  | 'return'
+  | 'throw'
+  | 'break'
+  | 'continue'
+  | 'case'
+  | 'default'
+  | 'case-unmatched'
+  | 'iteration-next'
+  | 'iteration-exhausted'
+  | 'exception'
+  | 'finally-enter'
+  | 'finally-resume'
+>;
+
+interface TestRegion {
+  readonly id: RecordId<'Decision' | 'Loop'>;
+  readonly guard: RecordId<'GuardCondition'>;
+  readonly whenTrue?: RecordId<'BranchRegion'>;
+  readonly whenFalse?: RecordId<'BranchRegion'>;
+}
+
+/** Lexically established parts of one exception boundary. */
+export interface ExceptionRegion {
+  readonly id: RecordId<'ExceptionBoundary'>;
+  readonly protectedId: RecordId<'Sequence'>;
+  readonly catchId?: RecordId<'CatchClause'>;
+  readonly finallyId?: RecordId<'FinallyClause'>;
+}
+
+interface FlowKnowledge {
+  readonly origin: SourceOrigin;
+  readonly knowledge: StructuralKnowledge;
+  readonly owner: RecordId<'Callable'>;
+  readonly source: (node: ts.Node) => RecordId<'SourceSpan'>;
+  readonly tests: ReadonlyMap<ts.Statement, TestRegion>;
+  readonly terminals: ReadonlyMap<ts.Statement, Endpoint>;
+  readonly occurrences: ReadonlyMap<ts.Node, Endpoint>;
+  readonly alternatives: ReadonlyMap<ts.ConditionalExpression, RecordId<'Decision'>>;
+  readonly iterations: ReadonlyMap<ts.ForOfStatement, RecordId<'CollectionIteration'>>;
+  readonly guard: (expression: ts.Expression) => RecordId<'GuardCondition'>;
+  readonly exceptions: ReadonlyMap<ts.TryStatement, ExceptionRegion>;
+  readonly switches: ReadonlyMap<
+    ts.SwitchStatement,
+    {
+      readonly id: RecordId<'MultiWaySelection'>;
+      readonly branches: readonly RecordId<'BranchRegion'>[];
+    }
+  >;
+}
+
+interface PlannedTransfer {
+  readonly from: Endpoint;
+  readonly to: Endpoint;
+  readonly kind: StepKind;
+  readonly source: ts.Node;
+  readonly guard?: RecordId<'GuardCondition'>;
+  readonly caseExpression?: string;
+  readonly cleanup?: Cleanup;
+  readonly discard?: readonly Cleanup['boundaryId'][];
+}
+
+interface CompletionTarget {
+  readonly to: Endpoint;
+  readonly kind: StepKind;
+  readonly cleanup?: Cleanup;
+  readonly discard?: readonly Cleanup['boundaryId'][];
+}
+
+interface CompletionTargets {
+  readonly return: CompletionTarget;
+  readonly throw: CompletionTarget;
+  readonly exception: CompletionTarget;
+  readonly break?: CompletionTarget;
+  readonly continue?: CompletionTarget;
+}
+
+/** Composes checked intraprocedural control flow from immutable TypeScript syntax. */
+export class TypeScriptControlFlow {
+  private readonly transfers = new Map<Endpoint, PlannedTransfer[]>();
+  private readonly root: RecordId<'Sequence'>;
+  private readonly body: ts.Block;
+  private readonly input: FlowKnowledge;
+
+  constructor(body: ts.Block, root: RecordId<'Sequence'>, input: FlowKnowledge) {
+    this.body = body;
+    this.root = root;
+    this.input = input;
+  }
+
+  /** Establishes all reachable edges of the supported body, or leaves coverage to the caller. */
+  establish(): 'complete' | 'partial' | 'unavailable' {
+    if (!this.supports(this.body, false, false)) return 'unavailable';
+    const entry = this.point(this.root, 'entry', this.body);
+    const exit = this.point(this.root, 'exit', this.body);
+    const exceptionalExit = this.point(this.root, 'exception-exit', this.body);
+    const start = this.sequence(this.body.statements, exit, {
+      return: { kind: 'return', to: exit },
+      throw: { kind: 'throw', to: exceptionalExit },
+      exception: { kind: 'exception', to: exceptionalExit },
+    });
+    this.link(entry, start, 'normal', this.firstSource(start));
+    this.reachable(entry);
+    return this.input.iterations.size === 0 ? 'complete' : 'partial';
+  }
+
+  private supports(statement: ts.Statement, breakable: boolean, continuable: boolean): boolean {
+    if (ts.isBlock(statement))
+      return statement.statements.every((child) => this.supports(child, breakable, continuable));
+    if (ts.isEmptyStatement(statement)) return true;
+    if (ts.isReturnStatement(statement) || ts.isThrowStatement(statement))
+      return statement.expression === undefined || this.supportedValue(statement.expression);
+    if (ts.isExpressionStatement(statement)) return this.supportedValue(statement.expression);
+    if (ts.isVariableStatement(statement))
+      return statement.declarationList.declarations.every(
+        ({ name, initializer }) =>
+          ts.isIdentifier(name) && (initializer === undefined || this.supportedValue(initializer)),
+      );
+    if (ts.isIfStatement(statement)) {
+      return (
+        this.safeGuard(statement.expression) &&
+        this.supports(statement.thenStatement, breakable, continuable) &&
+        (statement.elseStatement === undefined ||
+          this.supports(statement.elseStatement, breakable, continuable))
+      );
+    }
+    if (ts.isWhileStatement(statement))
+      return this.safeGuard(statement.expression) && this.supports(statement.statement, true, true);
+    if (ts.isForOfStatement(statement))
+      return (
+        statement.awaitModifier === undefined &&
+        ts.isVariableDeclarationList(statement.initializer) &&
+        statement.initializer.declarations.length === 1 &&
+        statement.initializer.declarations.every(({ name }) => ts.isIdentifier(name)) &&
+        this.supportedValue(statement.expression) &&
+        this.supports(statement.statement, true, true)
+      );
+    if (ts.isTryStatement(statement)) {
+      const { tryBlock, catchClause, finallyBlock } = statement;
+      const variable = catchClause?.variableDeclaration;
+      return (
+        this.supports(tryBlock, breakable, continuable) &&
+        (catchClause === undefined ||
+          ((variable === undefined || ts.isIdentifier(variable.name)) &&
+            this.supports(catchClause.block, breakable, continuable))) &&
+        (finallyBlock === undefined || this.supports(finallyBlock, breakable, continuable))
+      );
+    }
+    if (ts.isSwitchStatement(statement)) {
+      const keys = new Set<string>();
+      return (
+        this.supportedValue(statement.expression) &&
+        statement.caseBlock.clauses.every((clause) => {
+          const key = ts.isDefaultClause(clause) ? 'default' : this.caseKey(clause.expression);
+          if (key === undefined || keys.has(key)) return false;
+          keys.add(key);
+          return clause.statements.every((child) => this.supports(child, true, continuable));
+        })
+      );
+    }
+    if (ts.isBreakStatement(statement)) return breakable && statement.label === undefined;
+    return ts.isContinueStatement(statement) && continuable && statement.label === undefined;
+  }
+
+  private supportedValue(expression: ts.Expression): boolean {
+    const node = TypeScriptFlowExpressions.unwrap(expression);
+    if (ts.isConditionalExpression(node))
+      return (
+        this.safeGuard(node.condition) &&
+        this.supportedValue(node.whenTrue) &&
+        this.supportedValue(node.whenFalse)
+      );
+    return (
+      TypeScriptFlowExpressions.operands(node)?.every((operand) => this.supportedValue(operand)) ??
+      false
+    );
+  }
+
+  private caseKey(expression: ts.Expression): string | undefined {
+    const node = TypeScriptFlowExpressions.unwrap(expression);
+    if (ts.isStringLiteralLike(node)) return 'string:' + node.text;
+    if (ts.isNumericLiteral(node)) return 'number:' + Number(node.text.replaceAll('_', ''));
+    if (
+      node.kind === ts.SyntaxKind.NullKeyword ||
+      node.kind === ts.SyntaxKind.TrueKeyword ||
+      node.kind === ts.SyntaxKind.FalseKeyword
+    )
+      return 'keyword:' + node.kind;
+    return undefined;
+  }
+
+  private logical(expression: ts.Expression): ts.BinaryExpression | undefined {
+    const node = TypeScriptFlowExpressions.unwrap(expression);
+    return ts.isBinaryExpression(node) &&
+      (node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken ||
+        node.operatorToken.kind === ts.SyntaxKind.BarBarToken)
+      ? node
+      : undefined;
+  }
+
+  private safeGuard(expression: ts.Expression): boolean {
+    const logical = this.logical(expression);
+    if (logical !== undefined) return this.safeGuard(logical.left) && this.safeGuard(logical.right);
+    const node = TypeScriptFlowExpressions.unwrap(expression);
+    return (
+      !(ts.isCallExpression(node) && ts.isIdentifier(node.expression)) && this.supportedValue(node)
+    );
+  }
+
+  private guardEntry(region: Region, expression: ts.Expression): Endpoint {
+    const logical = this.logical(expression);
+    return logical === undefined
+      ? this.point(region, 'test', expression)
+      : this.guardEntry(region, logical.left);
+  }
+
+  private condition(
+    region: Region,
+    expression: ts.Expression,
+    whenTrue: Endpoint,
+    whenFalse: Endpoint,
+    targets: CompletionTargets,
+  ): Endpoint {
+    const logical = this.logical(expression);
+    if (logical !== undefined) {
+      const right = this.condition(region, logical.right, whenTrue, whenFalse, targets);
+      return logical.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+        ? this.condition(region, logical.left, right, whenFalse, targets)
+        : this.condition(region, logical.left, whenTrue, right, targets);
+    }
+    const test = this.guardEntry(region, expression);
+    const guard = this.input.guard(expression);
+    this.link(test, whenTrue, 'true', expression, { guard });
+    this.link(test, whenFalse, 'false', expression, { guard });
+    return this.expression(expression, test, targets);
+  }
+
+  private expression(
+    expression: ts.Expression,
+    next: Endpoint,
+    targets: CompletionTargets,
+  ): Endpoint {
+    const node = TypeScriptFlowExpressions.unwrap(expression);
+    if (ts.isConditionalExpression(node)) {
+      const region = this.input.alternatives.get(node);
+      if (region === undefined) throw new Error('Checked alternative has no canonical region.');
+      return this.condition(
+        region,
+        node.condition,
+        this.expression(node.whenTrue, next, targets),
+        this.expression(node.whenFalse, next, targets),
+        targets,
+      );
+    }
+    let start = next;
+    const occurrence = this.input.occurrences.get(node);
+    if (occurrence !== undefined) {
+      this.link(occurrence, next, 'normal', node);
+      if (TypeScriptFlowExpressions.mayThrow(node))
+        this.transfer(occurrence, targets.exception, node);
+      start = occurrence;
+    }
+    const operands = TypeScriptFlowExpressions.operands(node);
+    if (operands === undefined) throw new Error('Checked expression has no evaluation rule.');
+    for (const operand of operands.toReversed()) start = this.expression(operand, start, targets);
+    return start;
+  }
+
+  private guardHasOccurrences(expression: ts.Expression): boolean {
+    const logical = this.logical(expression);
+    return logical === undefined
+      ? this.hasOccurrences(expression)
+      : this.guardHasOccurrences(logical.left) || this.guardHasOccurrences(logical.right);
+  }
+
+  private hasOccurrences(expression: ts.Expression): boolean {
+    const node = TypeScriptFlowExpressions.unwrap(expression);
+    return (
+      this.input.occurrences.has(node) ||
+      ts.isConditionalExpression(node) ||
+      (TypeScriptFlowExpressions.operands(node)?.some((operand) => this.hasOccurrences(operand)) ??
+        false)
+    );
+  }
+
+  private sequence(
+    statements: readonly ts.Statement[],
+    next: Endpoint,
+    targets: CompletionTargets,
+  ): Endpoint {
+    let entry = next;
+    for (const statement of statements.toReversed()) {
+      entry = this.statement(statement, entry, targets);
+    }
+    return entry;
+  }
+
+  private statement(statement: ts.Statement, next: Endpoint, targets: CompletionTargets): Endpoint {
+    if (ts.isBlock(statement)) return this.sequence(statement.statements, next, targets);
+    if (ts.isEmptyStatement(statement)) return next;
+    if (ts.isIfStatement(statement)) {
+      const test = this.test(statement);
+      const consequent = this.branch(statement.thenStatement, test.whenTrue, next, targets);
+      const alternative =
+        statement.elseStatement === undefined
+          ? next
+          : this.branch(statement.elseStatement, test.whenFalse, next, targets);
+      return this.condition(test.id, statement.expression, consequent, alternative, targets);
+    }
+    if (ts.isWhileStatement(statement)) {
+      const test = this.test(statement);
+      const hasEffects = this.guardHasOccurrences(statement.expression);
+      const entry = hasEffects
+        ? this.point(test.id, 'entry', statement.expression)
+        : this.guardEntry(test.id, statement.expression);
+      const body = this.statement(statement.statement, entry, {
+        ...targets,
+        continue: { kind: 'continue', to: entry },
+        break: { kind: 'break', to: next },
+      });
+      const first = this.condition(test.id, statement.expression, body, next, targets);
+      if (entry !== first) this.link(entry, first, 'normal', statement.expression);
+      return entry;
+    }
+    if (ts.isForOfStatement(statement)) return this.iteration(statement, next, targets);
+    if (ts.isSwitchStatement(statement)) {
+      return this.selection(statement, next, targets);
+    }
+    if (ts.isTryStatement(statement)) return this.exception(statement, next, targets);
+    if (ts.isExpressionStatement(statement))
+      return this.expression(statement.expression, next, targets);
+    if (ts.isVariableStatement(statement)) {
+      let first = next;
+      for (const declaration of statement.declarationList.declarations.toReversed()) {
+        if (declaration.initializer === undefined) continue;
+        const write = this.input.occurrences.get(declaration);
+        if (write === undefined)
+          throw new Error('Checked initializer has no canonical occurrence.');
+        this.link(write, first, 'normal', declaration);
+        first = this.expression(declaration.initializer, write, targets);
+      }
+      return first;
+    }
+    const terminal = this.input.terminals.get(statement);
+    if (terminal === undefined) throw new Error('Checked statement has no canonical occurrence.');
+    const destination = ts.isReturnStatement(statement)
+      ? targets.return
+      : ts.isThrowStatement(statement)
+        ? targets.throw
+        : ts.isBreakStatement(statement)
+          ? targets.break
+          : targets.continue;
+    if (destination === undefined) throw new Error('Unexpected checked completion.');
+    this.transfer(terminal, destination, statement);
+    if (
+      (ts.isReturnStatement(statement) || ts.isThrowStatement(statement)) &&
+      statement.expression !== undefined
+    )
+      return this.expression(statement.expression, terminal, targets);
+    return terminal;
+  }
+
+  private iteration(
+    statement: ts.ForOfStatement,
+    next: Endpoint,
+    targets: CompletionTargets,
+  ): Endpoint {
+    const region = this.input.iterations.get(statement);
+    if (region === undefined) throw new Error('Checked iteration has no canonical region.');
+    const dispatch = this.point(region, 'dispatch', statement.expression);
+    const body = this.statement(statement.statement, dispatch, {
+      ...targets,
+      continue: { kind: 'continue', to: dispatch },
+      break: { kind: 'break', to: next },
+    });
+    this.link(dispatch, body, 'iteration-next', statement.expression);
+    this.link(dispatch, next, 'iteration-exhausted', statement.expression);
+    this.transfer(dispatch, targets.exception, statement.expression);
+    return this.expression(statement.expression, dispatch, targets);
+  }
+
+  private exception(
+    statement: ts.TryStatement,
+    next: Endpoint,
+    outer: CompletionTargets,
+  ): Endpoint {
+    const region = this.input.exceptions.get(statement);
+    if (region === undefined)
+      throw new Error('Checked exception boundary has no canonical region.');
+    const { tryBlock, catchClause, finallyBlock } = statement;
+    let normal = next;
+    let targets = outer;
+    if (finallyBlock !== undefined && region.finallyId !== undefined) {
+      const entry = this.point(region.finallyId, 'entry', finallyBlock);
+      const exit = this.point(region.finallyId, 'exit', finallyBlock);
+      const body = this.statement(finallyBlock, exit, this.overrides(outer, region.id));
+      this.link(entry, body, 'normal', finallyBlock);
+      const through = (completion: Cleanup['completionKind'], destination: CompletionTarget) =>
+        this.throughCleanup(region, finallyBlock, entry, exit, completion, destination);
+      normal = this.point(region.id, 'exit', statement);
+      this.transfer(normal, through('normal', { kind: 'normal', to: next }), statement);
+      targets = {
+        return: through('return', outer.return),
+        throw: through('throw', outer.throw),
+        exception: through('throw', outer.exception),
+        ...(outer.break === undefined ? {} : { break: through('break', outer.break) }),
+        ...(outer.continue === undefined ? {} : { continue: through('continue', outer.continue) }),
+      };
+    }
+    if (catchClause !== undefined && region.catchId !== undefined) {
+      const caught = this.point(region.catchId, 'entry', catchClause);
+      const handler = this.statement(catchClause.block, normal, targets);
+      this.link(caught, handler, 'normal', catchClause);
+      targets = {
+        ...targets,
+        throw: { kind: 'throw', to: caught },
+        exception: { kind: 'exception', to: caught },
+      };
+    }
+    const start = this.point(region.protectedId, 'entry', tryBlock);
+    this.link(start, this.statement(tryBlock, normal, targets), 'normal', tryBlock);
+    return start;
+  }
+
+  private overrides(
+    targets: CompletionTargets,
+    boundaryId: Cleanup['boundaryId'],
+  ): CompletionTargets {
+    const replace = (target: CompletionTarget): CompletionTarget => ({
+      ...target,
+      discard: [...(target.discard ?? []), boundaryId],
+    });
+    return {
+      return: replace(targets.return),
+      throw: replace(targets.throw),
+      exception: replace(targets.exception),
+      ...(targets.break === undefined ? {} : { break: replace(targets.break) }),
+      ...(targets.continue === undefined ? {} : { continue: replace(targets.continue) }),
+    };
+  }
+
+  private throughCleanup(
+    region: ExceptionRegion,
+    source: ts.Block,
+    entry: Endpoint,
+    exit: Endpoint,
+    completionKind: Cleanup['completionKind'],
+    destination: CompletionTarget,
+  ): CompletionTarget {
+    const cleanup = {
+      boundaryId: region.id,
+      completionKind,
+      token: CanonicalIdentity.sha256(
+        CanonicalIdentity.tuple([
+          region.id,
+          completionKind,
+          destination.kind,
+          destination.to,
+          destination.cleanup?.token ?? null,
+        ]),
+      ),
+    };
+    const next =
+      destination.cleanup === undefined
+        ? destination.to
+        : this.point(region.id, 'resume', source, cleanup.token);
+    this.link(exit, next, 'finally-resume', source, {
+      cleanup,
+      ...(destination.cleanup === undefined && destination.discard !== undefined
+        ? { discard: destination.discard }
+        : {}),
+    });
+    if (destination.cleanup !== undefined) this.transfer(next, destination, source);
+    return { kind: 'finally-enter', to: entry, cleanup };
+  }
+
+  private transfer(source: Endpoint, target: CompletionTarget, evidence: ts.Node): void {
+    this.link(source, target.to, target.kind, evidence, {
+      ...(target.cleanup === undefined ? {} : { cleanup: target.cleanup }),
+      ...(target.discard === undefined ? {} : { discard: target.discard }),
+    });
+  }
+
+  private selection(
+    statement: ts.SwitchStatement,
+    next: Endpoint,
+    outer: CompletionTargets,
+  ): Endpoint {
+    const selection = this.input.switches.get(statement);
+    if (selection === undefined) throw new Error('Checked switch has no canonical region.');
+    const dispatch = this.point(selection.id, 'dispatch', statement.expression);
+    const clauses = statement.caseBlock.clauses.map((clause, index) => {
+      const region = selection.branches[index];
+      if (region === undefined) throw new Error('Checked case has no canonical region.');
+      return { clause, entry: this.point(region, 'entry', clause) };
+    });
+    let continuation = next;
+    for (const { clause, entry } of clauses.toReversed()) {
+      const body = this.sequence(clause.statements, continuation, {
+        ...outer,
+        break: { kind: 'break', to: next },
+      });
+      this.link(entry, body, 'normal', clause);
+      continuation = entry;
+    }
+    for (const { clause, entry } of clauses) {
+      if (ts.isDefaultClause(clause)) this.link(dispatch, entry, 'default', clause);
+      else
+        this.link(dispatch, entry, 'case', clause.expression, {
+          caseExpression: clause.expression.getText(),
+        });
+    }
+    if (!clauses.some(({ clause }) => ts.isDefaultClause(clause)))
+      this.link(dispatch, next, 'case-unmatched', statement.expression);
+    return this.expression(statement.expression, dispatch, outer);
+  }
+
+  private branch(
+    statement: ts.Statement,
+    region: RecordId<'BranchRegion'> | undefined,
+    next: Endpoint,
+    targets: CompletionTargets,
+  ): Endpoint {
+    if (region === undefined) throw new Error('Checked branch has no canonical region.');
+    const entry = this.point(region, 'entry', statement);
+    const body = this.statement(statement, next, targets);
+    this.link(entry, body, 'normal', statement);
+    return entry;
+  }
+
+  private test(statement: ts.Statement): TestRegion {
+    const test = this.input.tests.get(statement);
+    if (test === undefined) throw new Error('Checked guard has no canonical region.');
+    return test;
+  }
+
+  private point(
+    regionId: Region,
+    pointKind: Record_ControlPoint['pointKind'],
+    source: ts.Node,
+    discriminator?: string,
+  ): RecordId<'ControlPoint'> {
+    const identity = {
+      policy: 'synthetic-control' as const,
+      key: CanonicalIdentity.tuple(
+        pointKind === 'test'
+          ? [regionId, pointKind, this.input.source(source)]
+          : discriminator === undefined
+            ? [regionId, pointKind]
+            : [regionId, pointKind, discriminator],
+      ),
+    };
+    const id = CanonicalIdentity.recordId<'ControlPoint'>(this.input.origin, identity);
+    this.input.knowledge.establish({
+      id,
+      kind: 'ControlPoint',
+      identity,
+      evidenceIds: [this.input.source(source)],
+      regionId,
+      ownerId: this.input.owner,
+      pointKind,
+    });
+    return id;
+  }
+
+  private firstSource(start: Endpoint): ts.Node {
+    return this.transfers.get(start)?.[0]?.source ?? this.body;
+  }
+
+  private link(
+    from: Endpoint,
+    to: Endpoint,
+    kind: StepKind,
+    source: ts.Node,
+    qualifiers: Pick<PlannedTransfer, 'guard' | 'caseExpression' | 'cleanup' | 'discard'> = {},
+  ): void {
+    const outgoing = this.transfers.get(from) ?? [];
+    outgoing.push({ from, to, kind, source, ...qualifiers });
+    this.transfers.set(from, outgoing);
+  }
+
+  private reachable(entry: Endpoint): void {
+    const visited = new Set<string>();
+    const pending: { readonly from: Endpoint; readonly completions: readonly Cleanup[] }[] = [
+      { from: entry, completions: [] },
+    ];
+    for (const { from, completions } of pending) {
+      const key = CanonicalIdentity.tuple([from, ...completions.map(({ token }) => token)]);
+      if (visited.has(key)) continue;
+      visited.add(key);
+      for (const transfer of this.transfers.get(from) ?? []) {
+        let next = completions;
+        if (transfer.kind === 'finally-enter' && transfer.cleanup !== undefined) {
+          next = [...completions, transfer.cleanup];
+        } else if (transfer.kind === 'finally-resume') {
+          if (completions.at(-1)?.token !== transfer.cleanup?.token) continue;
+          next = completions.slice(0, -1);
+        }
+        if (transfer.discard !== undefined)
+          next = next.filter(({ boundaryId }) => !transfer.discard?.includes(boundaryId));
+        this.establishTransfer(transfer);
+        pending.push({ from: transfer.to, completions: next });
+      }
+    }
+  }
+
+  private establishTransfer({
+    from,
+    to,
+    kind,
+    source,
+    guard,
+    caseExpression,
+    cleanup,
+  }: PlannedTransfer): void {
+    const identity = {
+      policy: 'synthetic-control' as const,
+      key: CanonicalIdentity.tuple(
+        cleanup === undefined
+          ? [this.input.owner, from, to, kind]
+          : [this.input.owner, from, to, kind, cleanup.token],
+      ),
+    };
+    this.input.knowledge.establish({
+      kind: 'ControlFlowTransition',
+      id: CanonicalIdentity.recordId<'ControlFlowTransition'>(this.input.origin, identity),
+      identity,
+      evidenceIds: [this.input.source(source)],
+      ownerId: this.input.owner,
+      sourceId: from,
+      targetId: to,
+      transitionKind: kind,
+      ...(guard === undefined ? {} : { guardId: guard }),
+      ...(caseExpression === undefined ? {} : { caseExpression }),
+      ...(cleanup === undefined ? {} : { cleanup }),
+    });
+  }
+}

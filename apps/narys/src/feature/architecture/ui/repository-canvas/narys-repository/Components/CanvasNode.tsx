@@ -1,7 +1,7 @@
 import { Popover, PopoverTrigger } from '../Primitives/Popover';
 import { CanvasDirectionControls } from './CanvasDirectionControls';
 import { useRepositoryIntl } from '../repository-intl';
-import { memo, type KeyboardEvent } from 'react';
+import { memo, type KeyboardEvent, type ReactNode } from 'react';
 import {
   ArrowDownRight,
   ArrowRight,
@@ -58,7 +58,17 @@ export function moveFlowCardWithKey(
   onMove(dx, dy);
 }
 
+type CanvasNodeCardProps = Omit<FlowCard['data'], 'state'> & {
+  readonly state: Pick<FlowCard['data']['state'], 'kind' | 'kindLabel' | 'title' | 'id'>;
+  readonly glyph?: ReactNode;
+  readonly handles?: ReactNode;
+};
+
 export const CanvasNode = memo(function CanvasNode({ data }: NodeProps<FlowCard>) {
+  return <CanvasNodeCard {...data} />;
+});
+
+export function CanvasNodeCard({ glyph, handles, ...data }: CanvasNodeCardProps) {
   const { t, term } = useRepositoryIntl();
   const {
     state,
@@ -77,7 +87,9 @@ export const CanvasNode = memo(function CanvasNode({ data }: NodeProps<FlowCard>
   const hasChildren = Boolean(children?.length);
   const toggle = drilldown?.expanded;
   const isGroupHeader = Boolean(dragFromCard && onMove && onFocus && toggle);
-  const icon = <Icon size={18} className={onMove ? 'size-[18px]' : undefined} aria-hidden="true" />;
+  const icon = glyph ?? (
+    <Icon size={18} className={onMove ? 'size-[18px]' : undefined} aria-hidden="true" />
+  );
   const badge = (
     <span className="posthog-flow-icon" aria-hidden="true">
       {icon}
@@ -216,7 +228,7 @@ export const CanvasNode = memo(function CanvasNode({ data }: NodeProps<FlowCard>
       data-canvas-focus={Boolean(onFocus) || undefined}
       data-drag-from-card={dragFromCard || undefined}
     >
-      <FlowHandles childPreviews={hasChildren} />
+      {handles === undefined ? <FlowHandles childPreviews={hasChildren} /> : handles}
       {drilldown ? (
         <div
           className="posthog-flow-target-card"
@@ -323,4 +335,4 @@ export const CanvasNode = memo(function CanvasNode({ data }: NodeProps<FlowCard>
       )}
     </div>
   );
-});
+}

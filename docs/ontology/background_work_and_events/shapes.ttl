@@ -296,3 +296,67 @@ shape:CitedRevision a sh:NodeShape ;
 shape:NonblankText a sh:NodeShape ;
     sh:datatype xsd:string ;
     sh:pattern "\\S" .
+
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:narys:background_work_and_events:shape:SoftwareLink-6cc80a3d-261a-5a4b-86ac-61e14ae2ffcb> a sh:NodeShape ;
+    sh:class <urn:uuid:d9273206-731a-4a22-86f1-ef4f21a5c718> ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:class <urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba> ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:6cc80a3d-261a-5a4b-86ac-61e14ae2ffcb> ],
+        [ sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ] ;
+    sh:targetSubjectsOf <urn:uuid:6cc80a3d-261a-5a4b-86ac-61e14ae2ffcb> .
+
+
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:narys:background_work_and_events:shape:SoftwareLink-bd90b724-95c5-552e-b2b0-20dce59f1db3> a sh:NodeShape ;
+    sh:class <urn:uuid:f90b9cdc-6b7a-4421-be3e-a81f7a53e441> ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:class <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:bd90b724-95c5-552e-b2b0-20dce59f1db3> ],
+        [ sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ] ;
+    sh:targetSubjectsOf <urn:uuid:bd90b724-95c5-552e-b2b0-20dce59f1db3> .
+
+
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:narys:background_work_and_events:shape:SoftwareLink-925b4595-34d0-52e6-a716-9ebc724fa7d8> a sh:NodeShape ;
+    sh:class <urn:uuid:a83e1a9e-d2f3-44fc-929c-02da6fc96339> ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:class <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:925b4595-34d0-52e6-a716-9ebc724fa7d8> ],
+        [ sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ] ;
+    sh:targetSubjectsOf <urn:uuid:925b4595-34d0-52e6-a716-9ebc724fa7d8> .
+
+
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:narys:background_work_and_events:shape:SoftwareLink-a2f6412d-b9a4-5f07-830e-7bc864a06d2f> a sh:NodeShape ;
+    sh:class <urn:uuid:e41c047d-5446-4a1a-9279-9e0ed110af90> ;
+    sh:nodeKind sh:IRI ;
+    sh:property [ sh:class <urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b> ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:a2f6412d-b9a4-5f07-830e-7bc864a06d2f> ],
+        [ sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+            sh:minCount 1 ;
+            sh:nodeKind sh:IRI ;
+            sh:path <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ] ;
+    sh:targetSubjectsOf <urn:uuid:a2f6412d-b9a4-5f07-830e-7bc864a06d2f> .
+

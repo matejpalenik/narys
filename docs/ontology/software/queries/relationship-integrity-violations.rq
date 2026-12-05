@@ -1,0 +1,51 @@
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+SELECT DISTINCT ?focus ?rule WHERE {
+  { ?focus <urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7>+ ?focus . BIND("containment-cycle" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:7e5ccce8-64de-5d83-b8e0-7040a385531b>+ ?focus . BIND("structure-cycle" AS ?rule) }
+ UNION
+  { ?a <urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7> ?focus . ?b <urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7> ?focus . FILTER(?a != ?b) BIND("multiple-region-parents" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7> ?a, ?b . ?a <urn:uuid:f66d683e-984f-5a16-96e1-17b8fd194ef2> ?n . ?b <urn:uuid:f66d683e-984f-5a16-96e1-17b8fd194ef2> ?n . FILTER(?a != ?b) BIND("duplicate-source-order" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7> ?child ; <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ?o . FILTER NOT EXISTS { ?child <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ?o } BIND("child-owner" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:42420c21-c4b6-5ba9-b2df-903e23808571> ?body . FILTER NOT EXISTS { ?body <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ?focus } BIND("body-owner" AS ?rule) }
+ UNION
+  { ?owner <urn:uuid:42420c21-c4b6-5ba9-b2df-903e23808571> ?focus . ?parent <urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7> ?focus . BIND("body-contained" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:e95cb083-8fa3-5acb-9c8e-e5471ffa698e> ?p ; <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ?o . FILTER NOT EXISTS { ?p <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ?o } BIND("point-owner" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> ?a ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> ?b ; <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ?o . FILTER(!EXISTS { ?a <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ?o } || !EXISTS { ?b <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ?o }) BIND("transition-owner" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> ?k . FILTER(?k IN ("true","false")) FILTER NOT EXISTS { ?focus <urn:uuid:4ef867d2-cc4f-5404-adb7-56a5c9757634> ?g } BIND("missing-branch-guard" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "case" . FILTER NOT EXISTS { ?focus <urn:uuid:b6eb9c11-8572-5d79-82b9-429392b78725> ?e } BIND("missing-case-expression" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> ?k . FILTER(?k IN ("finally-enter","finally-resume")) FILTER(!EXISTS { ?focus <urn:uuid:7ad1ade0-f7be-5553-93e7-90614cb6eb9d> ?c } || !EXISTS { ?focus <urn:uuid:605c0775-95c5-50e1-9f3d-934622e93776> ?t } || !EXISTS { ?focus <urn:uuid:1b5387eb-7353-5edb-8803-a4415ba27f07> ?b }) BIND("missing-cleanup-context" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "finally-resume" ; <urn:uuid:7ad1ade0-f7be-5553-93e7-90614cb6eb9d> ?c ; <urn:uuid:605c0775-95c5-50e1-9f3d-934622e93776> ?k ; <urn:uuid:1b5387eb-7353-5edb-8803-a4415ba27f07> ?b ; <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ?o . FILTER NOT EXISTS { ?entry <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "finally-enter" ; <urn:uuid:7ad1ade0-f7be-5553-93e7-90614cb6eb9d> ?c ; <urn:uuid:605c0775-95c5-50e1-9f3d-934622e93776> ?k ; <urn:uuid:1b5387eb-7353-5edb-8803-a4415ba27f07> ?b ; <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ?o } BIND("cleanup-resumption-context" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78> "case" . FILTER NOT EXISTS { ?focus <urn:uuid:b6eb9c11-8572-5d79-82b9-429392b78725> ?e } BIND("case-branch-expression" AS ?rule) }
+ UNION
+  { { ?focus <urn:uuid:7997012f-da55-533e-82b9-635ac6c2ccef> ?r } UNION { ?focus <urn:uuid:60a80cf3-90b2-598e-b14e-2bf4fb19a5b8> ?r } UNION { ?focus <urn:uuid:bee47925-fa0c-5824-a126-b92524b09f8d> ?r } FILTER NOT EXISTS { ?focus <urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7> ?r } BIND("exception-region-not-child" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:285e9d82-2ab8-54b9-8a42-0a8bcd89bc0d> ?r ; <urn:uuid:fdba05dd-8094-5920-b65d-d9471e3adc06> ?m . FILTER NOT EXISTS { ?r <urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7>+ ?m } BIND("group-outside-region" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:7d734eec-fe27-5126-8589-545d44c4a72a> ?b ; <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> ?r . FILTER NOT EXISTS { ?b <urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> ?r } BIND("call-binding-reference" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5>+ ?focus . BIND("selected-trace-cycle" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> ?g ; <urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> ?g . BIND("guard-polarity" AS ?rule) }
+
+ UNION
+  { ?focus a/rdfs:subClassOf* <urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2> . FILTER NOT EXISTS { ?r <urn:uuid:e95cb083-8fa3-5acb-9c8e-e5471ffa698e> ?focus } BIND("point-without-region" AS ?rule) }
+ UNION
+  { ?a <urn:uuid:e95cb083-8fa3-5acb-9c8e-e5471ffa698e> ?focus . ?b <urn:uuid:e95cb083-8fa3-5acb-9c8e-e5471ffa698e> ?focus . FILTER(?a != ?b) BIND("multiple-point-regions" AS ?rule) }
+ UNION
+  { ?focus <urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> ?a ; <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ?b . FILTER(?a != ?b) BIND("caller-owner-mismatch" AS ?rule) }
+ UNION
+  { ?focus a/rdfs:subClassOf* <urn:uuid:50b96a40-60ee-56d1-9176-fe6522bd9f3f> . FILTER(!EXISTS { ?focus <urn:uuid:46b42c6a-f0f4-53e3-b59f-5243bd28391b> "collection" } || EXISTS { ?focus <urn:uuid:46b42c6a-f0f4-53e3-b59f-5243bd28391b> ?k . FILTER(?k != "collection") }) BIND("iteration-loop-kind" AS ?rule) }
+ UNION
+  { ?focus a/rdfs:subClassOf* <urn:uuid:85292381-ff7f-5bd6-9f60-1c0d0dc4c5c4> ; <urn:uuid:46b42c6a-f0f4-53e3-b59f-5243bd28391b> ?k . FILTER(?k IN ("pre-test", "post-test")) FILTER NOT EXISTS { ?focus <urn:uuid:4ef867d2-cc4f-5404-adb7-56a5c9757634> ?g } BIND("missing-loop-guard" AS ?rule) }
+} ORDER BY ?rule ?focus

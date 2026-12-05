@@ -4,7 +4,6 @@ import { useRepositoryIntl } from '../repository-intl';
 import {
   useCallback,
   useContext,
-  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -31,11 +30,10 @@ import type { FlowChildPreview, FlowGraphPresentation, FlowViewportTarget } from
 import { RepositoryDesignContext } from '../../repository-design-direction';
 import { RepositoryDependencies } from '../../RepositoryDependencies';
 import type { MergeReference } from '../../merge-reference';
-import type { FlowState, FlowTransition } from '../../flow-diagram';
+import type { FlowTransition } from '../../flow-diagram';
 import type { RepositoryIndex } from './RepositoryFileIndex';
 import type { RevisionSide } from '../../RevisionSwitch';
 import type { InlineSourceNavigation } from '../../source-navigation';
-import type { ComponentPathStep } from '../../../../view-contract';
 import { WalkthroughNavigation } from '../../WalkthroughNavigation';
 import {
   drawRelationships,
@@ -46,27 +44,6 @@ import '../../expandable-workflow.css';
 import '../../zipline-workflow-relationships.css';
 import '../Primitives/primitives.css';
 import '../Primitives/carbon.css';
-
-/** Provides asynchronous published data to the same canvas rendered in Storybook. */
-export interface PublishedCanvasControls {
-  readonly projectBar: ReactNode;
-  readonly files: ReactNode;
-  readonly initiallyFiles: boolean;
-  readonly onFilesView: (files: boolean) => void;
-  readonly search: ReactNode;
-  readonly footer: ReactNode;
-  readonly location: { readonly id: string } | undefined;
-  readonly workspaceAnchor: string;
-  readonly requestScope: (id: string) => void;
-  readonly loadRelationshipDestination: (
-    path: readonly ComponentPathStep[],
-    signal: AbortSignal,
-  ) => Promise<{ readonly id: string } | undefined>;
-  readonly readEvidence: (
-    id: string,
-    signal: AbortSignal,
-  ) => Promise<Pick<FlowState, 'detail' | 'sources'> | undefined>;
-}
 
 export interface WorkflowCanvasPresentation {
   readonly className: string;
@@ -103,7 +80,6 @@ interface ExpandableWorkflowCanvasProps {
   readonly sourceNavigation?: InlineSourceNavigation | undefined;
   readonly relationships?: WorkflowRelationships | undefined;
   readonly presentation?: WorkflowCanvasPresentation | undefined;
-  readonly publication?: PublishedCanvasControls | undefined;
 }
 
 interface HandoffReturn {
@@ -159,7 +135,6 @@ export function ExpandableWorkflowCanvas({
   sourceNavigation,
   relationships,
   presentation,
-  publication,
 }: ExpandableWorkflowCanvasProps) {
   const { t } = useRepositoryIntl();
   const graphAnchor = useId();
@@ -172,7 +147,6 @@ export function ExpandableWorkflowCanvas({
   const [viewportTarget, setViewportTarget] = useState<FlowViewportTarget>();
   const [returns, setReturns] = useState<readonly HandoffReturn[]>([]);
   const workspace = useRef<HTMLElement>(null);
-  const appliedLocation = useRef<PublishedCanvasControls['location']>(undefined);
   const viewportReader = useRef<(() => Viewport) | null>(null);
   const registerViewportReader = useCallback((getViewport: () => Viewport) => {
     viewportReader.current = getViewport;
@@ -181,9 +155,6 @@ export function ExpandableWorkflowCanvas({
   const inspectTrigger = useRef<HTMLElement | null>(null);
   const inspectFocusReturn = useRef<HTMLElement | null>(null);
   const handoffFocus = useRef<string | null>(null);
-  const destinationRequest = useRef<AbortController | null>(null);
-  const [destinationStatus, setDestinationStatus] = useState<{ id: string; label: string }>();
-  useEffect(() => () => destinationRequest.current?.abort(), []);
   const flow = useMemo(() => workflow(side), [side, workflow]);
   const movableParents = useMemo(() => {
     if (!movableNodes) return undefined;
@@ -201,52 +172,20 @@ export function ExpandableWorkflowCanvas({
     () => (handoffNavigation ? collectHandoffs(flow) : []),
     [flow, handoffNavigation],
   );
-  const { diagram, regions, controls } = useMemo(
+  const layout = useMemo(
     () => canvasLayout(flow, expanded, title),
     [canvasLayout, expanded, flow, title],
   );
-  const graphDiagram = useMemo(
-    () =>
-      relationships?.mode === 'arrows' && sourceNavigation
-        ? drawRelationships(diagram, relationships.items, sourceNavigation, Boolean(publication))
-        : diagram,
-    [diagram, relationships, sourceNavigation, publication],
-  );
-  const focused = focus && graphDiagram.states.some((state) => state.id === focus) ? focus : null;
-  const relation = publication && relationships?.items.find((item) => item.id === selection);
-  const relationshipIds =
-    selection &&
-    graphDiagram.transitions.find((edge) => edge.relationshipIds?.includes(selection))
-      ?.relationshipIds;
-  const evidence = useMemo(
-    () =>
-      diagram.states.find((state) => state.id === selection) ??
-      (relation && {
-        id: relation.id,
-        kind: 'call' as const,
-        title: `${relation.label} ${relation.destination}`,
-        detail: '',
-        sources: [],
-        x: 0,
-        y: 0,
-      }),
-    [diagram.states, relation, selection],
-  );
-  const readEvidence = publication?.readEvidence;
-  const [inspection, setInspection] = useState<{
-    id: string;
-    value: Pick<FlowState, 'detail' | 'sources'> | undefined;
-  }>();
-  const activeInspection = inspection?.id === selection ? inspection : undefined;
-  useEffect(() => {
-    if (!selection || !readEvidence) return;
-    const request = new AbortController();
-    const receive = (value: Pick<FlowState, 'detail' | 'sources'> | undefined) => {
-      if (!request.signal.aborted) setInspection({ id: selection, value });
+  const { diagram: graphDiagram, regions } = useMemo(() => {
+    if (relationships?.mode !== 'arrows' || !sourceNavigation) return layout;
+    return {
+      ...layout,
+      diagram: drawRelationships(layout.diagram, relationships.items, sourceNavigation),
     };
-    void readEvidence(selection, request.signal).then(receive, () => receive(undefined));
-    return () => request.abort();
-  }, [selection, readEvidence]);
+  }, [layout, relationships, sourceNavigation]);
+  const { diagram, controls } = layout;
+  const focused = focus && graphDiagram.states.some((state) => state.id === focus) ? focus : null;
+  const evidence = diagram.states.find((state) => state.id === selection);
   const revision = merge?.commits[side] ?? snapshot?.revision;
   const path = location
     ? (sourceNavigation?.pathTo(location) ??
@@ -276,7 +215,6 @@ export function ExpandableWorkflowCanvas({
   );
   const toggle = useCallback(
     (id: string, jump: boolean) => {
-      if (!expanded.has(id)) publication?.requestScope(id);
       if (sourceNavigation && !jump && !preserveViewportOnToggle) {
         const position = diagram.states.find((state) => state.id === id);
         const viewport = viewportReader.current?.();
@@ -311,12 +249,10 @@ export function ExpandableWorkflowCanvas({
     [
       codeMap,
       diagram,
-      expanded,
       flow.states,
       keepOverviewOnComponentToggle,
       markLocation,
       preserveViewportOnToggle,
-      publication,
       sourceNavigation,
     ],
   );
@@ -414,7 +350,6 @@ export function ExpandableWorkflowCanvas({
     const destination = sourceNavigation?.pathTo(id);
     if (!destination?.length) return;
     const viewport = viewportReader.current?.();
-    for (const step of destination) if (step.body) publication?.requestScope(step.id);
     if (fromLink && viewport) {
       setReturns((current) => [
         ...current,
@@ -438,57 +373,9 @@ export function ExpandableWorkflowCanvas({
     locate(id);
   }
 
-  const publishedLocation = publication?.location;
-  useEffect(() => {
-    if (!publishedLocation || appliedLocation.current === publishedLocation) return;
-    const target = sourceNavigation?.pathTo(publishedLocation.id);
-    if (!target?.length) return;
-    const frame = requestAnimationFrame(() => {
-      appliedLocation.current = publishedLocation;
-      setExpanded(
-        (current) =>
-          new Set([...current, ...target.filter((step) => step.body).map((step) => step.id)]),
-      );
-      setFocus(publishedLocation.id);
-      setLocation(publishedLocation.id);
-      setSelection(null);
-      setViewportTarget({ id: publishedLocation.id, neighborhood: true, keepZoom: true });
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [publishedLocation, sourceNavigation]);
-
   function followRelationship(relation: WorkflowRelationship, from: 'inline' | 'edge') {
-    const target = relation.endpointPaths?.targetPath;
     const control = `${from}-${relation.id}`;
     const label = sourceNavigation?.pathTo(relation.from).at(-1)?.title ?? 'source';
-    destinationRequest.current?.abort();
-    setDestinationStatus(undefined);
-    if (target && publication && !sourceNavigation?.pathTo(relation.open).length) {
-      const request = new AbortController();
-      destinationRequest.current = request;
-      const viewport = viewportReader.current?.();
-      const previous = { side, expanded, selection, location, focus, viewport, control, label };
-      setDestinationStatus({ id: relation.id, label: 'Loading destination…' });
-      void publication
-        .loadRelationshipDestination(target, request.signal)
-        .then((result) => {
-          if (request.signal.aborted) return;
-          if (!result) {
-            setDestinationStatus({ id: relation.id, label: 'Destination unavailable' });
-            return;
-          }
-          setDestinationStatus(undefined);
-          if (viewport) setReturns((current) => [...current, { ...previous, viewport }]);
-          handoffFocus.current = `[data-flow-step="${CSS.escape(result.id)}"]`;
-        })
-        .catch(() => {
-          if (!request.signal.aborted)
-            setDestinationStatus({ id: relation.id, label: 'Destination unavailable' });
-        });
-      return;
-    }
     openSource(relation.open, true, control, label);
   }
 
@@ -526,40 +413,6 @@ export function ExpandableWorkflowCanvas({
       });
     }
   }
-  if (publication && relationships?.mode === 'arrows') {
-    const outgoing = new Map<string, WorkflowRelationship | undefined>();
-    for (const relation of relationships.items) {
-      if (
-        !relation.endpointPaths ||
-        relation.presentation?.kind === 'flow-step' ||
-        relation.presentation?.kind === 'flow-entry'
-      )
-        continue;
-      outgoing.set(relation.from, outgoing.has(relation.from) ? undefined : relation);
-    }
-    for (const [from, relation] of outgoing) {
-      if (!relation) continue;
-      const destination = sourceNavigation?.pathTo(relation.open).at(-1);
-      const targetGroup =
-        destination?.body && diagram.states.some((state) => state.id === destination.id)
-          ? destination.id
-          : undefined;
-      // The reference reads the viewport and request controller only when activated.
-      // eslint-disable-next-line react-hooks/refs
-      inlineReferences.set(from, {
-        id: relation.id,
-        label:
-          destinationStatus?.id === relation.id ? destinationStatus.label : relation.destination,
-        condition: relation.label,
-        control: `inline-${relation.id}`,
-        expanded: targetGroup ? expanded.has(targetGroup) : undefined,
-        onOpen: targetGroup
-          ? () => toggle(targetGroup, false)
-          : () => followRelationship(relation, 'inline'),
-      });
-    }
-  }
-
   function followHandoff(id: string, source: 'edge' | 'path') {
     const handoff = handoffs.find((edge) => edge.handoff?.id === id);
     const viewport = viewportReader.current?.();
@@ -616,7 +469,6 @@ export function ExpandableWorkflowCanvas({
           ? active
           : null;
       focusOnInspect.current = true;
-      setInspection(undefined);
       setSelection(id);
     }
   }
@@ -717,13 +569,7 @@ export function ExpandableWorkflowCanvas({
             handoffNavigation || relationships?.mode === 'arrows'
               ? (id) => {
                   const relation = relationships?.items.find((item) => item.id === id);
-                  if (relation && publication) {
-                    const origin = workspace.current?.ownerDocument.activeElement;
-                    inspectTrigger.current = origin instanceof HTMLElement ? origin : null;
-                    focusOnInspect.current = true;
-                    setInspection(undefined);
-                    setSelection(id);
-                  } else if (relation) followRelationship(relation, 'edge');
+                  if (relation) followRelationship(relation, 'edge');
                   else if (handoffNavigation) followHandoff(id, 'edge');
                 }
               : undefined
@@ -741,36 +587,7 @@ export function ExpandableWorkflowCanvas({
           />
         ) : (
           <CanvasSourceInspector
-            evidence={{ ...evidence, ...activeInspection?.value }}
-            loading={Boolean(readEvidence) && !activeInspection}
-            relationshipOptions={
-              relationshipIds && (
-                <div
-                  className="detail-section"
-                  role="group"
-                  aria-label="Relationships on this edge"
-                >
-                  {relationships?.items
-                    .filter((item) => relationshipIds.includes(item.id))
-                    .map((item) => (
-                      <Button
-                        key={item.id}
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        aria-pressed={selection === item.id}
-                        onClick={() => {
-                          if (selection === item.id) return;
-                          setInspection(undefined);
-                          setSelection(item.id);
-                        }}
-                      >
-                        {item.action ?? `${item.label} ${item.destination}`}
-                      </Button>
-                    ))}
-                </div>
-              )
-            }
+            evidence={evidence}
             links={inspectedLinks}
             revision={revision}
             onNavigate={(id) => openSource(id, true)}
@@ -803,11 +620,8 @@ export function ExpandableWorkflowCanvas({
       data-repository-design={direction}
       data-schematic
       data-source-navigation={Boolean(sourceNavigation) || undefined}
-      data-publication={Boolean(publication) || undefined}
       ref={workspace}
-      id={publication?.workspaceAnchor}
-      tabIndex={publication ? -1 : undefined}
-      aria-label={publication ? 'Repository architecture' : t('canvasTitle', { title })}
+      aria-label={t('canvasTitle', { title })}
       onKeyDown={(event) => {
         if (event.defaultPrevented || event.key !== 'Escape') return;
         if (evidence) closeSource();
@@ -826,7 +640,7 @@ export function ExpandableWorkflowCanvas({
           {t('canvasSkipToGraph')}
         </a>
       )}
-      {publication?.projectBar ?? presentation?.projectBar ?? (
+      {presentation?.projectBar ?? (
         <CanvasProjectBar merge={merge} snapshot={snapshot} actions={projectActions} />
       )}
       {merge && (
@@ -856,14 +670,7 @@ export function ExpandableWorkflowCanvas({
             defaultOpen={presentation?.codeMapInitiallyOpen}
             focused={nodeFocus ? focused : undefined}
             onLocate={nodeFocus ? (id) => focusNode(id, { id, neighborhood: true }) : locate}
-            onOverview={
-              (repositoryIndex || publication) && !emptyState ? returnToOverview : undefined
-            }
-            files={publication?.files}
-            initiallyFiles={publication?.initiallyFiles}
-            onFilesView={publication?.onFilesView}
-            search={publication?.search}
-            footer={publication?.footer}
+            onOverview={repositoryIndex && !emptyState ? returnToOverview : undefined}
             sourceNavigation={sourceNavigation}
             onOpenSource={sourceNavigation ? openSource : undefined}
           />

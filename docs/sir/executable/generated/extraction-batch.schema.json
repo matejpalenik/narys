@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SIR extraction task classifyHttpOperation",
+  "type": "object",
+  "properties": {
+    "taskId": {
+      "const": "classifyHttpOperation"
+    },
+    "proposals": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "attachFacet"
+              },
+              "facetKind": {
+                "const": "backend.HttpOperation"
+              },
+              "subjectHandle": {
+                "type": "string",
+                "enum": [
+                  "operation",
+                  "input"
+                ]
+              },
+              "contextHandle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "applicationContext"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "evidenceHandles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "routeDeclaration",
+                    "requestInput"
+                  ]
+                },
+                "uniqueItems": true,
+                "minItems": 1,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "kind",
+              "facetKind",
+              "subjectHandle",
+              "contextHandle",
+              "evidenceHandles"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "attachFacet"
+              },
+              "facetKind": {
+                "const": "backend.HttpRequestInput"
+              },
+              "subjectHandle": {
+                "type": "string",
+                "enum": [
+                  "operation",
+                  "input"
+                ]
+              },
+              "contextHandle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "applicationContext"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "evidenceHandles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "routeDeclaration",
+                    "requestInput"
+                  ]
+                },
+                "uniqueItems": true,
+                "minItems": 1,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "kind",
+              "facetKind",
+              "subjectHandle",
+              "contextHandle",
+              "evidenceHandles"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "assertLiteral"
+              },
+              "predicateIri": {
+                "const": "urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622"
+              },
+              "subjectHandle": {
+                "type": "string",
+                "enum": [
+                  "operation",
+                  "input"
+                ]
+              },
+              "value": {
+                "type": "string"
+              },
+              "contextHandle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "applicationContext"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "evidenceHandles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "routeDeclaration",
+                    "requestInput"
+                  ]
+                },
+                "uniqueItems": true,
+                "minItems": 1,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "kind",
+              "predicateIri",
+              "subjectHandle",
+              "value",
+              "contextHandle",
+              "evidenceHandles"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "assertAssociation"
+              },
+              "associationKind": {
+                "const": "backend.HasHttpRequestInput"
+              },
+              "sourceHandle": {
+                "type": "string",
+                "enum": [
+                  "operation",
+                  "input"
+                ]
+              },
+              "targetHandle": {
+                "type": "string",
+                "enum": [
+                  "operation",
+                  "input"
+                ]
+              },
+              "contextHandle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "applicationContext"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "evidenceHandles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "routeDeclaration",
+                    "requestInput"
+                  ]
+                },
+                "uniqueItems": true,
+                "minItems": 1,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "kind",
+              "associationKind",
+              "sourceHandle",
+              "targetHandle",
+              "contextHandle",
+              "evidenceHandles"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "const": "withhold"
+              },
+              "subjectHandle": {
+                "type": "string",
+                "enum": [
+                  "operation",
+                  "input"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "\\S"
+              },
+              "contextHandle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "applicationContext"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "evidenceHandles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "routeDeclaration",
+                    "requestInput"
+                  ]
+                },
+                "uniqueItems": true,
+                "minItems": 1,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "kind",
+              "subjectHandle",
+              "reason",
+              "contextHandle",
+              "evidenceHandles"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "uniqueItems": true,
+      "minItems": 0,
+      "maxItems": 6
+    }
+  },
+  "required": [
+    "taskId",
+    "proposals"
+  ],
+  "additionalProperties": false
+}

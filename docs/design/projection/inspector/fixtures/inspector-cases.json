@@ -1,0 +1,1490 @@
+{
+  "save-overview": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "section": "overview"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "scopeId": "scope:673b4330722d1e713686d84c525d2091252d45f48aa1fb0a341705d9763ba80f",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "overview",
+      "data": {
+        "label": "Persist bank account",
+        "primary": {
+          "id": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+          "recordKind": "CallSite",
+          "label": "Persist bank account"
+        },
+        "placement": {
+          "nodeId": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7",
+          "identity": "primary",
+          "projectionKind": "Action"
+        },
+        "roles": [
+          {
+            "claimId": "urn:narys:sir:record:5ce64f2ae73b36010c3f016257a035bb55c54694e6362a422b9286e96ddf9402",
+            "roleIri": "urn:uuid:2bfe3822-856c-5f84-966c-8e7e5b7948e2",
+            "basis": "inferred"
+          }
+        ],
+        "navigation": [],
+        "disclosures": [
+          {
+            "reason": "analysis-gap",
+            "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "related": {
+              "kind": "inline",
+              "ids": [
+                "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9"
+              ]
+            }
+          },
+          {
+            "reason": "unresolved-target",
+            "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "related": {
+              "kind": "inline",
+              "ids": [
+                "urn:narys:sir:record:5b806e30d7af93e1f4cf46c7f544569ca8038cca64dc848c090b78d4776c631f"
+              ]
+            }
+          }
+        ],
+        "sceneDisclosures": [],
+        "coverage": [
+          {
+            "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "analysis": "behavior",
+            "status": "partial",
+            "gapIds": [
+              "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9"
+            ]
+          }
+        ],
+        "gapRecords": [
+          {
+            "gapId": "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9",
+            "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "reason": "Repository implementation is absent; no concrete target binding, write effect, table or transaction is established."
+          }
+        ],
+        "detail": {
+          "kind": "invocation",
+          "writtenReferenceId": "urn:narys:sir:record:5b806e30d7af93e1f4cf46c7f544569ca8038cca64dc848c090b78d4776c631f",
+          "writtenReferenceText": "this.repository.save",
+          "resolution": "unresolved",
+          "bindings": [],
+          "effectAssessment": "not-assessed-in-this-view"
+        },
+        "memberCount": 0,
+        "subjectCount": 5,
+        "assertionCount": 28
+      }
+    }
+  },
+  "save-assertions": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "section": "assertions",
+      "page": {
+        "offset": 0,
+        "limit": 64
+      }
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "scopeId": "scope:673b4330722d1e713686d84c525d2091252d45f48aa1fb0a341705d9763ba80f",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "assertions",
+      "page": {
+        "entries": [
+          {
+            "kind": "fact",
+            "id": "assertion:039ed8a6b3a9e86059b63a56b5296cc25c51cbc26aec87982849238929bb2ea8",
+            "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:294a785852784e0824a72c657364be7787f3110959bbf3e6daa8846feb2503e7"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:14887cdf9cf6860adf445b1b8c9d543e0746c91f768235787ac517af8760fced",
+            "subjectId": "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9",
+            "predicateIri": "urn:uuid:64119edf-b11c-538a-bed9-3a627b7e3262",
+            "object": {
+              "kind": "literal",
+              "datatype": "http://www.w3.org/2001/XMLSchema#string",
+              "value": "Repository implementation is absent; no concrete target binding, write effect, table or transaction is established."
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:14c5767f5f73ca64c704d13b54b9124989d7bbf29859b16c6746685b65c841bd",
+            "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+            "object": {
+              "kind": "iri",
+              "value": "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:1d0604a2399c071d4751a69479c0d7610a68f6438ad32a8cf6644bbfbc226f1c",
+            "subjectId": "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9",
+            "predicateIri": "urn:uuid:00edbe59-2971-55ec-85fb-4ee9cc5a49c5",
+            "object": {
+              "kind": "literal",
+              "datatype": "http://www.w3.org/2001/XMLSchema#string",
+              "value": "Repository implementation is absent; no concrete target binding, write effect, table or transaction is established."
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:2fadc18e525d393cd804bec560ef09c282204d4e992e1f2c5244d036238ee280",
+            "subjectId": "urn:narys:sir:record:98e0e7cba3ad6895cf1552e97adcd10eafb028174fbf9d546ab36429831cbe9f",
+            "predicateIri": "urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:35fc51027a6e29a1b232726006bf97da8745a7c6d1a73123ca995bd0d06ff161",
+            "subjectId": "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9",
+            "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+            "object": {
+              "kind": "iri",
+              "value": "urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:37be507acc5fcb9f6e8981bba3d882c18c8a4cc682cd93521e34278a6b668390",
+            "subjectId": "urn:narys:sir:record:98e0e7cba3ad6895cf1552e97adcd10eafb028174fbf9d546ab36429831cbe9f",
+            "predicateIri": "urn:uuid:64119edf-b11c-538a-bed9-3a627b7e3262",
+            "object": {
+              "kind": "literal",
+              "datatype": "http://www.w3.org/2001/XMLSchema#string",
+              "value": "Await save"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:386920ad17fd1085c4761894b341ce2befbeea96d50811deb6d86e22e208e2c8",
+            "subjectId": "urn:narys:sir:record:5b806e30d7af93e1f4cf46c7f544569ca8038cca64dc848c090b78d4776c631f",
+            "predicateIri": "urn:uuid:64119edf-b11c-538a-bed9-3a627b7e3262",
+            "object": {
+              "kind": "literal",
+              "datatype": "http://www.w3.org/2001/XMLSchema#string",
+              "value": "this.repository.save"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:3c858daf94cc07c20eb0728657d8da9dba3c0976be61c4dcf5aa2257ba1090dd",
+            "subjectId": "urn:narys:sir:record:5ce64f2ae73b36010c3f016257a035bb55c54694e6362a422b9286e96ddf9402",
+            "predicateIri": "urn:uuid:64119edf-b11c-538a-bed9-3a627b7e3262",
+            "object": {
+              "kind": "literal",
+              "datatype": "http://www.w3.org/2001/XMLSchema#string",
+              "value": "Persistence responsibility"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:3e18e587a957aab76c7dcdf032d41c3f72aec98c598e94bb2a454a807685923a",
+            "subjectId": "urn:narys:sir:record:98e0e7cba3ad6895cf1552e97adcd10eafb028174fbf9d546ab36429831cbe9f",
+            "predicateIri": "urn:uuid:f66d683e-984f-5a16-96e1-17b8fd194ef2",
+            "object": {
+              "kind": "literal",
+              "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+              "value": 1
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:45eb0778ccb6d025ab72307271b022abd5d879971631e3df96226e5eb239fdaf",
+            "subjectId": "urn:narys:sir:record:98e0e7cba3ad6895cf1552e97adcd10eafb028174fbf9d546ab36429831cbe9f",
+            "predicateIri": "urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:4d2ef454043a1735244fd28045c72127394f08f124f9fb3e09f580c96634a408",
+            "subjectId": "urn:narys:sir:record:5ce64f2ae73b36010c3f016257a035bb55c54694e6362a422b9286e96ddf9402",
+            "predicateIri": "urn:uuid:2c89ca73-9722-599e-9566-964d0ba1a732",
+            "object": {
+              "kind": "literal",
+              "datatype": "http://www.w3.org/2001/XMLSchema#string",
+              "value": "inferred"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:65c92834c74f0d7ab9ed6c4431ca38ca01bffa1da00d9be14b4f899e6bf1faa8",
+            "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "predicateIri": "urn:uuid:f66d683e-984f-5a16-96e1-17b8fd194ef2",
+            "object": {
+              "kind": "literal",
+              "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+              "value": 1
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:66825338bbea8fdf423f47d394fc8b19b5a9b23414650c38ce39ade1f2992c3a",
+            "subjectId": "urn:narys:sir:record:98e0e7cba3ad6895cf1552e97adcd10eafb028174fbf9d546ab36429831cbe9f",
+            "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:294a785852784e0824a72c657364be7787f3110959bbf3e6daa8846feb2503e7"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:681c39b5c64f36eb1b55e349a1ca9ffed27e2077f917e5aa7481e39cd4aa7922",
+            "subjectId": "urn:narys:sir:record:5ce64f2ae73b36010c3f016257a035bb55c54694e6362a422b9286e96ddf9402",
+            "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:294a785852784e0824a72c657364be7787f3110959bbf3e6daa8846feb2503e7"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:6af156c8f8375319c7492de6130128655c2cae3daea5b6f7f9eb9a5eed550a76",
+            "subjectId": "urn:narys:sir:record:5b806e30d7af93e1f4cf46c7f544569ca8038cca64dc848c090b78d4776c631f",
+            "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:294a785852784e0824a72c657364be7787f3110959bbf3e6daa8846feb2503e7"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:6f3dc64a46552fdb1dc20cbdfc30fcc7782f6fbf6a51555ace30e3a28ddd4398",
+            "subjectId": "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9",
+            "predicateIri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:294a785852784e0824a72c657364be7787f3110959bbf3e6daa8846feb2503e7"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:82482a0c692b058f05f16a7699a5822a8b4dd6e4628b84a802ebcd322e2cc3c7",
+            "subjectId": "urn:narys:sir:record:98e0e7cba3ad6895cf1552e97adcd10eafb028174fbf9d546ab36429831cbe9f",
+            "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+            "object": {
+              "kind": "iri",
+              "value": "urn:uuid:4378d405-4e01-540f-aa35-9ca3437cbe75"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:8ff3ff5deef09b337df50a63744b05087a16b90d22c6052706ac202132d558b0",
+            "subjectId": "urn:narys:sir:record:5b806e30d7af93e1f4cf46c7f544569ca8038cca64dc848c090b78d4776c631f",
+            "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+            "object": {
+              "kind": "iri",
+              "value": "urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:a7e2fef398b2c44db3d348fe4fc928df55c16add151afef68c747da4ea246c97",
+            "subjectId": "urn:narys:sir:record:5ce64f2ae73b36010c3f016257a035bb55c54694e6362a422b9286e96ddf9402",
+            "predicateIri": "urn:uuid:feea25d8-eb32-51c5-8623-ca348393dc10",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:ad2292d090d3907c3ea01ed211137ec06a31fabc59d43470e8bdcd96e3acf277",
+            "subjectId": "urn:narys:sir:record:5ce64f2ae73b36010c3f016257a035bb55c54694e6362a422b9286e96ddf9402",
+            "predicateIri": "urn:uuid:fbcf6095-92ce-500a-9914-52112e3707b2",
+            "object": {
+              "kind": "iri",
+              "value": "urn:uuid:2bfe3822-856c-5f84-966c-8e7e5b7948e2"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:bd9005b7852b17f74dca42056bfd6203d4096d3c3dfe3be1c978b3b4e3d299c2",
+            "subjectId": "urn:narys:sir:record:5ce64f2ae73b36010c3f016257a035bb55c54694e6362a422b9286e96ddf9402",
+            "predicateIri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+            "object": {
+              "kind": "iri",
+              "value": "urn:uuid:41637ff1-850c-543c-aa0d-ef1e71195483"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:c22b9b2ff5a0891fadf519ecca44aa0b535c964b0b6b45f5126e914398557735",
+            "subjectId": "urn:narys:sir:record:5b806e30d7af93e1f4cf46c7f544569ca8038cca64dc848c090b78d4776c631f",
+            "predicateIri": "urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a",
+            "object": {
+              "kind": "literal",
+              "datatype": "http://www.w3.org/2001/XMLSchema#string",
+              "value": "this.repository.save"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:c5402b365ab37e37399639b7526a83a01be427255cb4d25f06eec8d07f5f3ae2",
+            "subjectId": "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9",
+            "predicateIri": "urn:uuid:21dde8a8-0344-551e-879c-90eeb0646ec4",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:da765ecfbf21b159de6407090bc689dbca0894f69eaf4993ffc65a5056b8cce4",
+            "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "predicateIri": "urn:uuid:64119edf-b11c-538a-bed9-3a627b7e3262",
+            "object": {
+              "kind": "literal",
+              "datatype": "http://www.w3.org/2001/XMLSchema#string",
+              "value": "Persist bank account"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:f1edd0fb463a2be46c8cad5bad0033a16a0e1c3bee523f3bc8bdc5cfc08c69c8",
+            "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "predicateIri": "urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:5b806e30d7af93e1f4cf46c7f544569ca8038cca64dc848c090b78d4776c631f"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:fc1bad9033afebaa77b9c26603fe489542565c84477682b5b97dcaf17fab22d6",
+            "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "predicateIri": "urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a"
+            },
+            "supportCount": 1
+          },
+          {
+            "kind": "fact",
+            "id": "assertion:fce26f79eea8b74bdff84bd251901067b7bb10f0ab9f6adea29c8007a64f4899",
+            "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "predicateIri": "urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df",
+            "object": {
+              "kind": "iri",
+              "value": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a"
+            },
+            "supportCount": 1
+          }
+        ],
+        "totalKnown": 28,
+        "offset": 0,
+        "limit": 64
+      }
+    }
+  },
+  "claim-support": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "section": "supports",
+      "assertionId": "assertion:4d2ef454043a1735244fd28045c72127394f08f124f9fb3e09f580c96634a408",
+      "page": {
+        "offset": 0,
+        "limit": 10
+      }
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "scopeId": "scope:673b4330722d1e713686d84c525d2091252d45f48aa1fb0a341705d9763ba80f",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "supports",
+      "assertionId": "assertion:4d2ef454043a1735244fd28045c72127394f08f124f9fb3e09f580c96634a408",
+      "page": {
+        "entries": [
+          {
+            "id": "support:1dcf71fb62d6f199b57968625691af5b3c7c9c115a701c8496522db748507668",
+            "run": {
+              "id": "fixtureImport",
+              "producer": "bank-account-golden-fixture",
+              "producerVersion": "0.1.0-draft.3",
+              "inputSha256": "6a91a0f3da514a2fe22247f909b9dc9251f6434423462464f610642ae99fda7d",
+              "startedAt": "2026-12-04T00:00:00Z"
+            },
+            "basis": "fixture",
+            "evidenceCount": 1
+          }
+        ],
+        "totalKnown": 1,
+        "offset": 0,
+        "limit": 10
+      }
+    }
+  },
+  "claim-evidence": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "section": "evidence",
+      "citation": {
+        "kind": "support",
+        "assertionId": "assertion:4d2ef454043a1735244fd28045c72127394f08f124f9fb3e09f580c96634a408",
+        "supportId": "support:1dcf71fb62d6f199b57968625691af5b3c7c9c115a701c8496522db748507668"
+      },
+      "page": {
+        "offset": 0,
+        "limit": 10
+      }
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "scopeId": "scope:673b4330722d1e713686d84c525d2091252d45f48aa1fb0a341705d9763ba80f",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "evidence",
+      "citation": {
+        "kind": "support",
+        "assertionId": "assertion:4d2ef454043a1735244fd28045c72127394f08f124f9fb3e09f580c96634a408",
+        "supportId": "support:1dcf71fb62d6f199b57968625691af5b3c7c9c115a701c8496522db748507668"
+      },
+      "page": {
+        "entries": [
+          {
+            "id": "urn:narys:sir:record:294a785852784e0824a72c657364be7787f3110959bbf3e6daa8846feb2503e7",
+            "revisionId": "urn:narys:sir:record:aa8be7d782457d0d8a5a7744dbda93c44f63685836b14e20e3e28eac17a14c45",
+            "repositoryIdentifier": "synthetic:bank-account-example",
+            "revisionIdentifier": "sha256:400c7565f2c15b017278a24e600b911ae4e1f155afdf8dd051517cb72e06cbe4",
+            "origin": "primary",
+            "path": "fixtures/bank-account.ts",
+            "fileSha256": "400c7565f2c15b017278a24e600b911ae4e1f155afdf8dd051517cb72e06cbe4",
+            "startByte": 1719,
+            "endByteExclusive": 1766,
+            "startLine": 73,
+            "endLine": 73,
+            "granularity": "line"
+          }
+        ],
+        "totalKnown": 1,
+        "offset": 0,
+        "limit": 10
+      }
+    }
+  },
+  "claim-source": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "section": "source",
+      "citation": {
+        "kind": "support",
+        "assertionId": "assertion:4d2ef454043a1735244fd28045c72127394f08f124f9fb3e09f580c96634a408",
+        "supportId": "support:1dcf71fb62d6f199b57968625691af5b3c7c9c115a701c8496522db748507668"
+      },
+      "evidenceId": "urn:narys:sir:record:294a785852784e0824a72c657364be7787f3110959bbf3e6daa8846feb2503e7"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "scopeId": "scope:673b4330722d1e713686d84c525d2091252d45f48aa1fb0a341705d9763ba80f",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "source",
+      "citation": {
+        "kind": "support",
+        "assertionId": "assertion:4d2ef454043a1735244fd28045c72127394f08f124f9fb3e09f580c96634a408",
+        "supportId": "support:1dcf71fb62d6f199b57968625691af5b3c7c9c115a701c8496522db748507668"
+      },
+      "data": {
+        "status": "verified",
+        "location": {
+          "id": "urn:narys:sir:record:294a785852784e0824a72c657364be7787f3110959bbf3e6daa8846feb2503e7",
+          "revisionId": "urn:narys:sir:record:aa8be7d782457d0d8a5a7744dbda93c44f63685836b14e20e3e28eac17a14c45",
+          "repositoryIdentifier": "synthetic:bank-account-example",
+          "revisionIdentifier": "sha256:400c7565f2c15b017278a24e600b911ae4e1f155afdf8dd051517cb72e06cbe4",
+          "origin": "primary",
+          "path": "fixtures/bank-account.ts",
+          "fileSha256": "400c7565f2c15b017278a24e600b911ae4e1f155afdf8dd051517cb72e06cbe4",
+          "startByte": 1719,
+          "endByteExclusive": 1766,
+          "startLine": 73,
+          "endLine": 73,
+          "granularity": "line"
+        },
+        "excerpt": "          await this.repository.save(account);\n"
+      }
+    }
+  },
+  "record-evidence": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "section": "evidence",
+      "citation": {
+        "kind": "record",
+        "recordId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc"
+      },
+      "page": {
+        "offset": 0,
+        "limit": 10
+      }
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "scopeId": "scope:673b4330722d1e713686d84c525d2091252d45f48aa1fb0a341705d9763ba80f",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "evidence",
+      "citation": {
+        "kind": "record",
+        "recordId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc"
+      },
+      "page": {
+        "entries": [
+          {
+            "id": "urn:narys:sir:record:294a785852784e0824a72c657364be7787f3110959bbf3e6daa8846feb2503e7",
+            "revisionId": "urn:narys:sir:record:aa8be7d782457d0d8a5a7744dbda93c44f63685836b14e20e3e28eac17a14c45",
+            "repositoryIdentifier": "synthetic:bank-account-example",
+            "revisionIdentifier": "sha256:400c7565f2c15b017278a24e600b911ae4e1f155afdf8dd051517cb72e06cbe4",
+            "origin": "primary",
+            "path": "fixtures/bank-account.ts",
+            "fileSha256": "400c7565f2c15b017278a24e600b911ae4e1f155afdf8dd051517cb72e06cbe4",
+            "startByte": 1719,
+            "endByteExclusive": 1766,
+            "startLine": 73,
+            "endLine": 73,
+            "granularity": "line"
+          }
+        ],
+        "totalKnown": 1,
+        "offset": 0,
+        "limit": 10
+      }
+    }
+  },
+  "save-subjects": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "section": "subjects",
+      "page": {
+        "offset": 0,
+        "limit": 64
+      }
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:c4662f0b3e943345e9952af0704c63afb84deb16988db0be33e85689bd85b0ad",
+      "selection": {
+        "kind": "node",
+        "id": "node:a030cdf2a06f344103a22f31362c7d57a4ef62458a7794d0a79ae53e686f85f7"
+      },
+      "scopeId": "scope:673b4330722d1e713686d84c525d2091252d45f48aa1fb0a341705d9763ba80f",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "subjects",
+      "page": {
+        "entries": [
+          {
+            "kind": "record",
+            "record": {
+              "id": "urn:narys:sir:record:5b806e30d7af93e1f4cf46c7f544569ca8038cca64dc848c090b78d4776c631f",
+              "recordKind": "WrittenCallTargetReference",
+              "label": "this.repository.save"
+            }
+          },
+          {
+            "kind": "record",
+            "record": {
+              "id": "urn:narys:sir:record:5ce64f2ae73b36010c3f016257a035bb55c54694e6362a422b9286e96ddf9402",
+              "recordKind": "SemanticRoleClaim",
+              "label": "Persistence responsibility"
+            }
+          },
+          {
+            "kind": "record",
+            "record": {
+              "id": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+              "recordKind": "CallSite",
+              "label": "Persist bank account"
+            }
+          },
+          {
+            "kind": "record",
+            "record": {
+              "id": "urn:narys:sir:record:98e0e7cba3ad6895cf1552e97adcd10eafb028174fbf9d546ab36429831cbe9f",
+              "recordKind": "Await",
+              "label": "Await save"
+            }
+          },
+          {
+            "kind": "record",
+            "record": {
+              "id": "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9",
+              "recordKind": "AnalysisGap",
+              "label": "Repository implementation is absent; no concrete target binding, write effect, table or transaction is established."
+            }
+          }
+        ],
+        "totalKnown": 5,
+        "offset": 0,
+        "limit": 64
+      }
+    }
+  },
+  "continue-edge": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:e19092ccbc43a4829b20c73bc1d228564ab0615ff392740849fcdd915443160c",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:ad524e2983b96c4425a5cb62e9c3c51965508497809654cacde509e65f58f8b5"
+      },
+      "section": "overview"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:e19092ccbc43a4829b20c73bc1d228564ab0615ff392740849fcdd915443160c",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:ad524e2983b96c4425a5cb62e9c3c51965508497809654cacde509e65f58f8b5"
+      },
+      "scopeId": "scope:d36f031e7eaf6a83843f01b6d6b44d89e7ae8bd6d6cae7aad9512e10e269b031",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "overview",
+      "data": {
+        "label": "skipContinue -> iterationTest",
+        "roles": [],
+        "navigation": [],
+        "disclosures": [],
+        "sceneDisclosures": [],
+        "coverage": [],
+        "gapRecords": [],
+        "detail": {
+          "kind": "control-flow",
+          "transitionId": "urn:narys:sir:record:1b9dc29e76b35fd129d02a19b11a1eed7e99aadb27d7f8b81f8b0a6babe81ef8",
+          "source": {
+            "id": "urn:narys:sir:record:8bf4356541864e0734a095af999c57c71476de954a0da6089e5cf88d16bab94a",
+            "recordKind": "Continue",
+            "label": "Advance to next operation"
+          },
+          "target": {
+            "id": "urn:narys:sir:record:61f44cadb79c5625fb27137f7e346a50b6fd7f2a254510c415adad083fbe4a21",
+            "recordKind": "ControlPoint",
+            "label": "Advance operations iterator"
+          },
+          "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+          "qualifier": {
+            "transitionKind": "continue"
+          },
+          "scopeRelation": "outgoing"
+        },
+        "memberCount": 0,
+        "subjectCount": 1,
+        "assertionCount": 7
+      }
+    }
+  },
+  "continue-port": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:e19092ccbc43a4829b20c73bc1d228564ab0615ff392740849fcdd915443160c",
+      "selection": {
+        "kind": "port",
+        "id": "port:d632495f2793b3ddf369f3aea2d1ec9ced0193a320c92dd01db08699d26d5904"
+      },
+      "section": "overview"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:e19092ccbc43a4829b20c73bc1d228564ab0615ff392740849fcdd915443160c",
+      "selection": {
+        "kind": "port",
+        "id": "port:d632495f2793b3ddf369f3aea2d1ec9ced0193a320c92dd01db08699d26d5904"
+      },
+      "scopeId": "scope:d36f031e7eaf6a83843f01b6d6b44d89e7ae8bd6d6cae7aad9512e10e269b031",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "overview",
+      "data": {
+        "label": "skipContinue -> iterationTest",
+        "roles": [],
+        "navigation": [],
+        "disclosures": [],
+        "sceneDisclosures": [],
+        "coverage": [],
+        "gapRecords": [],
+        "detail": {
+          "kind": "control-flow",
+          "transitionId": "urn:narys:sir:record:1b9dc29e76b35fd129d02a19b11a1eed7e99aadb27d7f8b81f8b0a6babe81ef8",
+          "source": {
+            "id": "urn:narys:sir:record:8bf4356541864e0734a095af999c57c71476de954a0da6089e5cf88d16bab94a",
+            "recordKind": "Continue",
+            "label": "Advance to next operation"
+          },
+          "target": {
+            "id": "urn:narys:sir:record:61f44cadb79c5625fb27137f7e346a50b6fd7f2a254510c415adad083fbe4a21",
+            "recordKind": "ControlPoint",
+            "label": "Advance operations iterator"
+          },
+          "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+          "qualifier": {
+            "transitionKind": "continue"
+          },
+          "scopeRelation": "outgoing",
+          "selectedPort": {
+            "id": "port:d632495f2793b3ddf369f3aea2d1ec9ced0193a320c92dd01db08699d26d5904",
+            "nodeId": "node:300ead48b3e2671ba59e87688483a51f766e104b7aa485e931dccf36c77e5685",
+            "endpointId": "urn:narys:sir:record:8bf4356541864e0734a095af999c57c71476de954a0da6089e5cf88d16bab94a",
+            "direction": "out",
+            "reason": "collapsed",
+            "transitionId": "urn:narys:sir:record:1b9dc29e76b35fd129d02a19b11a1eed7e99aadb27d7f8b81f8b0a6babe81ef8"
+          }
+        },
+        "memberCount": 0,
+        "subjectCount": 1,
+        "assertionCount": 7
+      }
+    }
+  },
+  "cleanup-next-attempt": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:ba9678855ad789b33165825d6f3909f72d080a9e87fccfa684460e6381d3381a",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:01928fc657574037c77bf344daedea0777d7876e2d7b06faf0b95e3bb84710fa"
+      },
+      "section": "overview"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:ba9678855ad789b33165825d6f3909f72d080a9e87fccfa684460e6381d3381a",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:01928fc657574037c77bf344daedea0777d7876e2d7b06faf0b95e3bb84710fa"
+      },
+      "scopeId": "scope:05e50e8fc97966d867a5ab224dc5ee7d3e307690ace89e52683f84835f604cdb",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "overview",
+      "data": {
+        "label": "finallyResume -> retryTest",
+        "roles": [],
+        "navigation": [],
+        "disclosures": [],
+        "sceneDisclosures": [],
+        "coverage": [],
+        "gapRecords": [],
+        "detail": {
+          "kind": "control-flow",
+          "transitionId": "urn:narys:sir:record:0dc86b1419bf1dae4b7c144aa804071bc72a73761e58997052c7b73e71f2365f",
+          "source": {
+            "id": "urn:narys:sir:record:ab95317df63423f31212074f503b8f0b3951bd37c0b1561bfa55d673e9cf935b",
+            "recordKind": "ControlPoint",
+            "label": "Resume pending completion"
+          },
+          "target": {
+            "id": "urn:narys:sir:record:a95e07cc5000025d2ff4e23532b49514ef22602935e7741fad0ed2e0b629bcb3",
+            "recordKind": "ControlPoint",
+            "label": "Attempt limit check"
+          },
+          "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+          "qualifier": {
+            "transitionKind": "finally-resume",
+            "cleanup": {
+              "completionKind": "continue",
+              "token": "next-attempt",
+              "boundaryId": "urn:narys:sir:record:16bc5986e0f226836227083b9cc1d6259baab2f49e876891867a730d0d2f8065"
+            }
+          },
+          "scopeRelation": "outgoing"
+        },
+        "memberCount": 0,
+        "subjectCount": 2,
+        "assertionCount": 21
+      }
+    }
+  },
+  "cleanup-propagate-error": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:ba9678855ad789b33165825d6f3909f72d080a9e87fccfa684460e6381d3381a",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:0657401a4518fb3344c41d99078ec64c7a873fed09436753f19e06c512cae50a"
+      },
+      "section": "overview"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:ba9678855ad789b33165825d6f3909f72d080a9e87fccfa684460e6381d3381a",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:0657401a4518fb3344c41d99078ec64c7a873fed09436753f19e06c512cae50a"
+      },
+      "scopeId": "scope:05e50e8fc97966d867a5ab224dc5ee7d3e307690ace89e52683f84835f604cdb",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "overview",
+      "data": {
+        "label": "finallyResume -> errorExit",
+        "roles": [],
+        "navigation": [],
+        "disclosures": [],
+        "sceneDisclosures": [],
+        "coverage": [],
+        "gapRecords": [],
+        "detail": {
+          "kind": "control-flow",
+          "transitionId": "urn:narys:sir:record:903afe749414d09653d01cb65666e96e9da2b7338451cbd8954a18cde1717d8f",
+          "source": {
+            "id": "urn:narys:sir:record:ab95317df63423f31212074f503b8f0b3951bd37c0b1561bfa55d673e9cf935b",
+            "recordKind": "ControlPoint",
+            "label": "Resume pending completion"
+          },
+          "target": {
+            "id": "urn:narys:sir:record:216030e2f2b81b6c94ba666866941cea14fa39c2dd5a7608069f3ebbc8d05696",
+            "recordKind": "ControlPoint",
+            "label": "Propagate error"
+          },
+          "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+          "qualifier": {
+            "transitionKind": "finally-resume",
+            "cleanup": {
+              "token": "propagate-error",
+              "completionKind": "throw",
+              "boundaryId": "urn:narys:sir:record:16bc5986e0f226836227083b9cc1d6259baab2f49e876891867a730d0d2f8065"
+            }
+          },
+          "scopeRelation": "outgoing"
+        },
+        "memberCount": 0,
+        "subjectCount": 2,
+        "assertionCount": 21
+      }
+    }
+  },
+  "cleanup-handler-exception": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:ba9678855ad789b33165825d6f3909f72d080a9e87fccfa684460e6381d3381a",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:8470443b38f442ea4e5732a5a7af841d9c56805fb727d27c3413ac90c0fcc912"
+      },
+      "section": "overview"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:ba9678855ad789b33165825d6f3909f72d080a9e87fccfa684460e6381d3381a",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:8470443b38f442ea4e5732a5a7af841d9c56805fb727d27c3413ac90c0fcc912"
+      },
+      "scopeId": "scope:05e50e8fc97966d867a5ab224dc5ee7d3e307690ace89e52683f84835f604cdb",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "overview",
+      "data": {
+        "label": "finallyResume -> errorExit",
+        "roles": [],
+        "navigation": [],
+        "disclosures": [],
+        "sceneDisclosures": [],
+        "coverage": [],
+        "gapRecords": [],
+        "detail": {
+          "kind": "control-flow",
+          "transitionId": "urn:narys:sir:record:199587495765234c7f8daa4086a965f97c5c63c9c6c2e1027d6e62b631f8ce9f",
+          "source": {
+            "id": "urn:narys:sir:record:ab95317df63423f31212074f503b8f0b3951bd37c0b1561bfa55d673e9cf935b",
+            "recordKind": "ControlPoint",
+            "label": "Resume pending completion"
+          },
+          "target": {
+            "id": "urn:narys:sir:record:216030e2f2b81b6c94ba666866941cea14fa39c2dd5a7608069f3ebbc8d05696",
+            "recordKind": "ControlPoint",
+            "label": "Propagate error"
+          },
+          "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+          "qualifier": {
+            "transitionKind": "finally-resume",
+            "cleanup": {
+              "token": "handler-exception",
+              "completionKind": "throw",
+              "boundaryId": "urn:narys:sir:record:16bc5986e0f226836227083b9cc1d6259baab2f49e876891867a730d0d2f8065"
+            }
+          },
+          "scopeRelation": "outgoing"
+        },
+        "memberCount": 0,
+        "subjectCount": 2,
+        "assertionCount": 21
+      }
+    }
+  },
+  "cleanup-return-result": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:ba9678855ad789b33165825d6f3909f72d080a9e87fccfa684460e6381d3381a",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:9da3d134d67a84c84216314d30af481e55ba8c0e57bbeb4b0337df40bd0af547"
+      },
+      "section": "overview"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:ba9678855ad789b33165825d6f3909f72d080a9e87fccfa684460e6381d3381a",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:9da3d134d67a84c84216314d30af481e55ba8c0e57bbeb4b0337df40bd0af547"
+      },
+      "scopeId": "scope:05e50e8fc97966d867a5ab224dc5ee7d3e307690ace89e52683f84835f604cdb",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "overview",
+      "data": {
+        "label": "finallyResume -> exit",
+        "roles": [],
+        "navigation": [],
+        "disclosures": [],
+        "sceneDisclosures": [],
+        "coverage": [],
+        "gapRecords": [],
+        "detail": {
+          "kind": "control-flow",
+          "transitionId": "urn:narys:sir:record:98723e22a071722419866f184c27802f0972ffeaad4170b58e90057dcbf97dce",
+          "source": {
+            "id": "urn:narys:sir:record:ab95317df63423f31212074f503b8f0b3951bd37c0b1561bfa55d673e9cf935b",
+            "recordKind": "ControlPoint",
+            "label": "Resume pending completion"
+          },
+          "target": {
+            "id": "urn:narys:sir:record:fc11311e8d4b83bedda6e2a9849f05a788602d2a810cdcc93797b7f63a37872b",
+            "recordKind": "ControlPoint",
+            "label": "Return result"
+          },
+          "ownerId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+          "qualifier": {
+            "transitionKind": "finally-resume",
+            "cleanup": {
+              "token": "return-result",
+              "completionKind": "return",
+              "boundaryId": "urn:narys:sir:record:16bc5986e0f226836227083b9cc1d6259baab2f49e876891867a730d0d2f8065"
+            }
+          },
+          "scopeRelation": "outgoing"
+        },
+        "memberCount": 0,
+        "subjectCount": 2,
+        "assertionCount": 21
+      }
+    }
+  },
+  "operation-contract": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:3e4581812937492719c796831c6e09761c8289bf3b89c9f723ec555c3c909c92",
+      "selection": {
+        "kind": "node",
+        "id": "node:23ccba2b7c1e68b434ffb143ccfe126f3a42e9e0491d4f91ff9fab16f95ac12e"
+      },
+      "section": "overview"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:3e4581812937492719c796831c6e09761c8289bf3b89c9f723ec555c3c909c92",
+      "selection": {
+        "kind": "node",
+        "id": "node:23ccba2b7c1e68b434ffb143ccfe126f3a42e9e0491d4f91ff9fab16f95ac12e"
+      },
+      "scopeId": "scope:82d09dee28eeccf636edddf4727ef75678f50a565b070b6d307bcf850b63d801",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "overview",
+      "data": {
+        "label": "Process bank account",
+        "primary": {
+          "id": "urn:narys:sir:record:21659d88b345f197e2cd19c160a51a0c1d89e3fe476e3d96b48b9b84613ef8f7",
+          "recordKind": "Operation",
+          "label": "Process bank account"
+        },
+        "placement": {
+          "nodeId": "node:23ccba2b7c1e68b434ffb143ccfe126f3a42e9e0491d4f91ff9fab16f95ac12e",
+          "identity": "primary",
+          "projectionKind": "Operation"
+        },
+        "roles": [],
+        "navigation": [
+          {
+            "kind": "open-focus",
+            "anchorId": "urn:narys:sir:record:21659d88b345f197e2cd19c160a51a0c1d89e3fe476e3d96b48b9b84613ef8f7",
+            "lens": "implementations",
+            "perspective": "architecture",
+            "detail": "detailed"
+          }
+        ],
+        "disclosures": [],
+        "sceneDisclosures": [],
+        "coverage": [
+          {
+            "subjectId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+            "analysis": "behavior",
+            "status": "partial",
+            "gapIds": [
+              "urn:narys:sir:record:94c1e523891c938d0ae6c802dad8b3b5befd41e69c632b8597605424cc322034",
+              "urn:narys:sir:record:d0c78b943f1256466518cb5b83870a838e17cb6b6bc2b073deef3d8a7e43dfdb"
+            ]
+          }
+        ],
+        "gapRecords": [
+          {
+            "gapId": "urn:narys:sir:record:94c1e523891c938d0ae6c802dad8b3b5befd41e69c632b8597605424cc322034",
+            "subjectId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+            "reason": "Reference covers statement-level control flow and selected expression-level evaluation (both short-circuit conditions and return status). Implicit property/getter, argument, iterator protocol/IteratorClose, coercion and other expression evaluation/exception paths are not exhaustively represented; no path feasibility or unreachable-code proof."
+          },
+          {
+            "gapId": "urn:narys:sir:record:d0c78b943f1256466518cb5b83870a838e17cb6b6bc2b073deef3d8a7e43dfdb",
+            "subjectId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+            "reason": "The snippet omits BankAccountRepository, Logger, account type and error definitions. All invocation references are source-backed; target bindings and effects are not established."
+          }
+        ],
+        "detail": {
+          "kind": "contract",
+          "inputs": [
+            {
+              "id": "urn:narys:sir:record:d3b9eaee26385fe0016799f2c3a6412558f9950f331ed172a2d231c35ed69e3a",
+              "recordKind": "OperationInput",
+              "label": "command"
+            }
+          ],
+          "outcomes": [
+            {
+              "id": "urn:narys:sir:record:d5294bac3aea6d9e7efacbfeca9dfd205deddaac02b11963f8b1913f651c3e4f",
+              "recordKind": "DeclaredOutcome",
+              "label": "Account processing result"
+            }
+          ],
+          "implementations": [
+            {
+              "id": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+              "recordKind": "Callable",
+              "label": "execute"
+            }
+          ]
+        },
+        "memberCount": 0,
+        "subjectCount": 10,
+        "assertionCount": 31
+      }
+    }
+  },
+  "implementation-edge": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:3e4581812937492719c796831c6e09761c8289bf3b89c9f723ec555c3c909c92",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:cf388bc6657ee23716673f4dab1900c1315c0f8a98c3e1c09e3ef4c20df4f110"
+      },
+      "section": "overview"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:3e4581812937492719c796831c6e09761c8289bf3b89c9f723ec555c3c909c92",
+      "selection": {
+        "kind": "edge",
+        "id": "edge:cf388bc6657ee23716673f4dab1900c1315c0f8a98c3e1c09e3ef4c20df4f110"
+      },
+      "scopeId": "scope:82d09dee28eeccf636edddf4727ef75678f50a565b070b6d307bcf850b63d801",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "overview",
+      "data": {
+        "label": "implementation",
+        "roles": [],
+        "navigation": [],
+        "disclosures": [],
+        "sceneDisclosures": [],
+        "coverage": [],
+        "gapRecords": [],
+        "detail": {
+          "kind": "relation",
+          "family": "implementation",
+          "derivation": "direct",
+          "contributions": [
+            {
+              "sourceId": "urn:narys:sir:record:21659d88b345f197e2cd19c160a51a0c1d89e3fe476e3d96b48b9b84613ef8f7",
+              "targetId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+              "scopeRelation": "outgoing",
+              "modality": "static-relation",
+              "witness": {
+                "kind": "association",
+                "associationKind": "ImplementedBy",
+                "associationId": "urn:narys:sir:association:5caab603036f3e98e54f101355a2c10e9f441475f934924dd02d11b983b48309"
+              },
+              "supportBases": [
+                "fixture"
+              ],
+              "contextIds": [],
+              "qualifierIds": []
+            }
+          ]
+        },
+        "memberCount": 0,
+        "subjectCount": 1,
+        "assertionCount": 1
+      }
+    }
+  },
+  "collapsed-members": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:e19092ccbc43a4829b20c73bc1d228564ab0615ff392740849fcdd915443160c",
+      "selection": {
+        "kind": "node",
+        "id": "node:300ead48b3e2671ba59e87688483a51f766e104b7aa485e931dccf36c77e5685"
+      },
+      "section": "members",
+      "page": {
+        "offset": 0,
+        "limit": 1
+      }
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:e19092ccbc43a4829b20c73bc1d228564ab0615ff392740849fcdd915443160c",
+      "selection": {
+        "kind": "node",
+        "id": "node:300ead48b3e2671ba59e87688483a51f766e104b7aa485e931dccf36c77e5685"
+      },
+      "scopeId": "scope:d36f031e7eaf6a83843f01b6d6b44d89e7ae8bd6d6cae7aad9512e10e269b031",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "members",
+      "page": {
+        "entries": [
+          {
+            "id": "urn:narys:sir:record:3e1facd9257aa635d042989359a7ad5292a67c4cd20ad8d98fab15566fb435c5",
+            "recordKind": "Assignment",
+            "label": "Increment skipped count"
+          }
+        ],
+        "totalKnown": 2,
+        "offset": 0,
+        "limit": 1,
+        "nextOffset": 1
+      }
+    }
+  },
+  "fallback-member": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:1ca98e98f97bfaec8ff84cfd0b62aa29bc082efc0a56dda5b8f2fb851720bb17",
+      "selection": {
+        "kind": "member",
+        "id": "urn:narys:sir:record:3e1facd9257aa635d042989359a7ad5292a67c4cd20ad8d98fab15566fb435c5"
+      },
+      "section": "overview"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:1ca98e98f97bfaec8ff84cfd0b62aa29bc082efc0a56dda5b8f2fb851720bb17",
+      "selection": {
+        "kind": "member",
+        "id": "urn:narys:sir:record:3e1facd9257aa635d042989359a7ad5292a67c4cd20ad8d98fab15566fb435c5"
+      },
+      "scopeId": "scope:d36f031e7eaf6a83843f01b6d6b44d89e7ae8bd6d6cae7aad9512e10e269b031",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "overview",
+      "data": {
+        "label": "Increment skipped count",
+        "primary": {
+          "id": "urn:narys:sir:record:3e1facd9257aa635d042989359a7ad5292a67c4cd20ad8d98fab15566fb435c5",
+          "recordKind": "Assignment",
+          "label": "Increment skipped count"
+        },
+        "roles": [],
+        "navigation": [],
+        "disclosures": [],
+        "sceneDisclosures": [
+          {
+            "reason": "budget-omission",
+            "subjectId": "urn:narys:sir:record:396687f26294636229c28f00a760d66e260f842607e00257f93278818927e5b3"
+          }
+        ],
+        "coverage": [],
+        "gapRecords": [],
+        "detail": {
+          "kind": "record"
+        },
+        "memberCount": 0,
+        "subjectCount": 1,
+        "assertionCount": 6
+      }
+    }
+  },
+  "boundary-callable": {
+    "request": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:3e4581812937492719c796831c6e09761c8289bf3b89c9f723ec555c3c909c92",
+      "selection": {
+        "kind": "node",
+        "id": "node:bacaf17598c572d9a2fc42684ced8bce27a6588ca53e396041c8129c4840a772"
+      },
+      "section": "overview"
+    },
+    "response": {
+      "schemaVersion": "0.1.0-draft.1",
+      "snapshotId": "urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83",
+      "sceneId": "scene:3e4581812937492719c796831c6e09761c8289bf3b89c9f723ec555c3c909c92",
+      "selection": {
+        "kind": "node",
+        "id": "node:bacaf17598c572d9a2fc42684ced8bce27a6588ca53e396041c8129c4840a772"
+      },
+      "scopeId": "scope:82d09dee28eeccf636edddf4727ef75678f50a565b070b6d307bcf850b63d801",
+      "context": {
+        "kind": "contextless"
+      },
+      "sourceStatus": "fixture",
+      "section": "overview",
+      "data": {
+        "label": "execute",
+        "primary": {
+          "id": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+          "recordKind": "Callable",
+          "label": "execute"
+        },
+        "placement": {
+          "nodeId": "node:bacaf17598c572d9a2fc42684ced8bce27a6588ca53e396041c8129c4840a772",
+          "identity": "alias",
+          "projectionKind": "BoundaryReference"
+        },
+        "roles": [],
+        "navigation": [],
+        "disclosures": [],
+        "sceneDisclosures": [],
+        "coverage": [
+          {
+            "subjectId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+            "analysis": "behavior",
+            "status": "partial",
+            "gapIds": [
+              "urn:narys:sir:record:94c1e523891c938d0ae6c802dad8b3b5befd41e69c632b8597605424cc322034",
+              "urn:narys:sir:record:d0c78b943f1256466518cb5b83870a838e17cb6b6bc2b073deef3d8a7e43dfdb"
+            ]
+          }
+        ],
+        "gapRecords": [
+          {
+            "gapId": "urn:narys:sir:record:94c1e523891c938d0ae6c802dad8b3b5befd41e69c632b8597605424cc322034",
+            "subjectId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+            "reason": "Reference covers statement-level control flow and selected expression-level evaluation (both short-circuit conditions and return status). Implicit property/getter, argument, iterator protocol/IteratorClose, coercion and other expression evaluation/exception paths are not exhaustively represented; no path feasibility or unreachable-code proof."
+          },
+          {
+            "gapId": "urn:narys:sir:record:d0c78b943f1256466518cb5b83870a838e17cb6b6bc2b073deef3d8a7e43dfdb",
+            "subjectId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+            "reason": "The snippet omits BankAccountRepository, Logger, account type and error definitions. All invocation references are source-backed; target bindings and effects are not established."
+          }
+        ],
+        "detail": {
+          "kind": "contract",
+          "inputs": [
+            {
+              "id": "urn:narys:sir:record:d3b9eaee26385fe0016799f2c3a6412558f9950f331ed172a2d231c35ed69e3a",
+              "recordKind": "OperationInput",
+              "label": "command"
+            }
+          ],
+          "outcomes": [
+            {
+              "id": "urn:narys:sir:record:d5294bac3aea6d9e7efacbfeca9dfd205deddaac02b11963f8b1913f651c3e4f",
+              "recordKind": "DeclaredOutcome",
+              "label": "Account processing result"
+            }
+          ],
+          "implementations": [],
+          "bodyId": "urn:narys:sir:record:fdd5cc218bd6f4afbfa761c9b7f2685151dcdfdf7b1c0f3240bd94158f6ed570"
+        },
+        "memberCount": 0,
+        "subjectCount": 8,
+        "assertionCount": 37
+      }
+    }
+  }
+}

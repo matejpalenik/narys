@@ -1,31 +1,7 @@
-/** Identifies the pipeline phase associated with a scope outcome. */
-export enum AnalysisPhase {
-  Inventory = 'inventory',
-  Index = 'index',
-  Selection = 'selection',
-  Extraction = 'extraction',
-  Verification = 'verification',
-}
-
-/** Describes work progress or the evidence coverage established for a scope. */
-export enum AnalysisScopeStatus {
-  Queued = 'queued',
-  Running = 'running',
-  Checked = 'checked',
-  Unresolved = 'unresolved',
-  Unsupported = 'unsupported',
-  Unexamined = 'unexamined',
-  Failed = 'failed',
-}
-
-/** Identifies a terminal onboarding policy or configured directory outcome. */
+/** Identifies why the worker cannot apply the pinned repository analysis policy. */
 export enum RepositoryPolicyCoverageReason {
   Unreadable = 'policy-unreadable',
   Invalid = 'configuration-invalid',
-  DirectoryUnavailable = 'configured-directory-unavailable',
-  NoSupportedProject = 'no-supported-project',
-  NoEligibleProjects = 'no-eligible-projects',
-  ReindexRequired = 'policy-reindex-required',
 }
 
 /** Identifies a branch name that can be resolved as an exact GitHub branch ref. */
@@ -60,45 +36,4 @@ export interface TrackedRepositoryEntry {
   readonly path: string;
   readonly mode: '040000' | '100644' | '100755' | '120000' | '160000';
   readonly objectId: string;
-}
-
-/** Reports the index outcome independently for one planned project or unsupported scope. */
-export interface ProjectIndexCoverage {
-  readonly project: string;
-  readonly status: AnalysisScopeStatus;
-  readonly reason:
-    | 'missing-build-context'
-    | 'unsupported-language'
-    | 'outside-typescript-project'
-    | 'excluded-by-narysignore'
-    | 'index-unavailable'
-    | RepositoryPolicyCoverageReason
-    | null;
-  readonly index: string | null;
-  /** Tracked inventory keys associated with this specific index outcome. */
-  readonly affectedPaths?: readonly string[];
-}
-
-/** Derives the stable identity shared by an index manifest and its durable run. */
-export function projectIndexScopeId({ project, status, reason }: ProjectIndexCoverage): string {
-  if (
-    reason === RepositoryPolicyCoverageReason.Unreadable ||
-    reason === RepositoryPolicyCoverageReason.Invalid
-  )
-    return `policy:${project}`;
-  if (
-    reason === RepositoryPolicyCoverageReason.DirectoryUnavailable ||
-    reason === RepositoryPolicyCoverageReason.NoSupportedProject ||
-    reason === RepositoryPolicyCoverageReason.NoEligibleProjects
-  )
-    return `${reason}:${project}`;
-  if (status === AnalysisScopeStatus.Unsupported) return `unsupported:${project}`;
-  if (reason === 'outside-typescript-project') return `unindexed-source:${project}`;
-  if (reason === 'excluded-by-narysignore') return `excluded:${project}`;
-  return `typescript:${project}`;
-}
-/** Selects the initial extraction workflow when a workspace accepts its first revision. */
-export enum OnboardingMode {
-  Batched = 'batched',
-  SingleSession = 'single-session',
 }

@@ -3,6 +3,10 @@ import type { NodeProps } from '@xyflow/react';
 import type { TransactionBox } from './flow-types';
 
 export const CanvasRegion = memo(function CanvasRegion({ data }: NodeProps<TransactionBox>) {
+  return <CanvasRegionFrame {...data} />;
+});
+
+export function CanvasRegionFrame(data: TransactionBox['data']) {
   return (
     <div
       className="posthog-transaction"
@@ -14,4 +18,4 @@ export const CanvasRegion = memo(function CanvasRegion({ data }: NodeProps<Trans
       {!data.headerAttached && data.label}
     </div>
   );
-});
+}

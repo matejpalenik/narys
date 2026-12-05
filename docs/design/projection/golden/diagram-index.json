@@ -1,0 +1,73 @@
+{
+  "01-service-capability": {
+    "file": "assets/01-service-capability.svg",
+    "scenes": [
+      "service-capabilities"
+    ],
+    "nodeCount": 3,
+    "edgeCount": 2,
+    "purpose": "exact scene specimens; manually selected geometry"
+  },
+  "02-branch-collapse": {
+    "file": "assets/02-branch-collapse.svg",
+    "scenes": [
+      "skip-expanded",
+      "skip-collapsed"
+    ],
+    "nodeCount": 7,
+    "edgeCount": 5,
+    "purpose": "exact scene specimens; manually selected geometry"
+  },
+  "03-withdraw-case": {
+    "file": "assets/03-withdraw-case.svg",
+    "scenes": [
+      "withdraw-case"
+    ],
+    "nodeCount": 5,
+    "edgeCount": 4,
+    "purpose": "exact scene specimens; manually selected geometry"
+  },
+  "04-save-inspector": {
+    "file": "assets/04-save-inspector.svg",
+    "scenes": [
+      "save-await"
+    ],
+    "nodeCount": 5,
+    "edgeCount": 5,
+    "purpose": "exact scene specimens; manually selected geometry"
+  },
+  "05-cleanup-ports": {
+    "file": "assets/05-cleanup-ports.svg",
+    "scenes": [
+      "cleanup-collapsed"
+    ],
+    "nodeCount": 10,
+    "edgeCount": 11,
+    "purpose": "exact scene specimens; manually selected geometry"
+  },
+  "06-budget-fallback": {
+    "file": "assets/06-budget-fallback.svg",
+    "scenes": [
+      "budget-fallback"
+    ],
+    "nodeCount": 0,
+    "edgeCount": 0,
+    "purpose": "exact scene specimens; manually selected geometry"
+  },
+  "07-retry-loop": {
+    "file": "assets/07-retry-loop.svg",
+    "scenes": [
+      "retry-detailed"
+    ],
+    "nodeCount": 6,
+    "edgeCount": 8,
+    "purpose": "exact scene specimens; manually selected geometry"
+  },
+  "00-journey-overview": {
+    "file": "assets/00-journey-overview.svg",
+    "scenes": [],
+    "nodeCount": 0,
+    "edgeCount": 0,
+    "purpose": "navigation overview"
+  }
+}

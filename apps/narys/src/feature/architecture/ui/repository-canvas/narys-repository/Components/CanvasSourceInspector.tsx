@@ -13,7 +13,6 @@ export interface CanvasInspectorProps {
   readonly links: readonly CanvasSourceLink[];
   readonly onNavigate: (id: string) => void;
   readonly onDismiss: () => void;
-  readonly loading?: boolean | undefined;
 }
 
 export function CanvasSourceInspector({
@@ -23,19 +22,14 @@ export function CanvasSourceInspector({
   dependencies,
   onNavigate,
   onDismiss,
-  loading,
-  relationshipOptions,
 }: CanvasInspectorProps & {
   readonly revision?: string | undefined;
   readonly dependencies?: ReactNode | undefined;
-  readonly relationshipOptions?: ReactNode;
 }) {
   const { t } = useRepositoryIntl();
   const relatedSources = <CanvasRelatedSources links={links} onNavigate={onNavigate} />;
   const [first, ...others] = evidence.sources;
-  const source = loading ? (
-    <p role="status">Checking this observation…</p>
-  ) : (
+  const source = (
     <CanvasSourceEvidence
       key={`${revision}-${evidence.id}`}
       revision={revision}
@@ -71,7 +65,6 @@ export function CanvasSourceInspector({
         </>
       }
     >
-      {relationshipOptions}
       <div className="detail-section">
         <p>{evidence.detail}</p>
       </div>

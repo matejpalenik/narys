@@ -1,0 +1,37 @@
+[
+  {
+    "path": "docs/ontology/frontend_backend_bridge/ontology.ttl",
+    "sha256": "6329424f8650d0b39985d593ed7b26c5c4cd04eab1c00e61fd0c6a4090a2f654",
+    "moduleVersion": "urn:uuid:4f6d4c9e-b806-43b1-acd0-2de042df058e",
+    "excerpts": [
+      {
+        "lines": [
+          10,
+          15
+        ],
+        "text": "<urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> a owl:Class ;\n    rdfs:label \"Receiver assessment\"@en ;\n    rdfs:comment \"Source-scoped finding about whether the available evidence identifies a registered HTTP operation that can receive a particular outbound HTTP request.\"@en .\n\n\n# Assessment participants, evidence, and outcome."
+      },
+      {
+        "lines": [
+          35,
+          40
+        ],
+        "text": "<urn:uuid:4ae4197e-1f57-47fd-a16b-2acdbd2edad5> a owl:ObjectProperty ;\n    rdfs:domain <urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6> ;\n    rdfs:range <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;\n    rdfs:label \"has receiving operation\"@en ;\n    rdfs:comment \"Identifies an HTTP operation that the assessed request can reach in the supported receiving application context.\"@en .\n"
+      }
+    ]
+  },
+  {
+    "path": "docs/ontology/backend/ontology.ttl",
+    "sha256": "e7422e58d96ae6d241e424c6de678446446df509cc5a1731865b15ff3cc7cb56",
+    "moduleVersion": "urn:uuid:bff25178-6e00-4c49-a245-523dd5ba2ec5",
+    "excerpts": [
+      {
+        "lines": [
+          28,
+          32
+        ],
+        "text": "<urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> a owl:Class ;\n    rdfs:label \"HTTP operation\"@en ;\n    rdfs:comment \"Method-specific request handling exposed by a route in an application and registration context.\"@en .\n\n<urn:uuid:f972d371-82b9-4e8f-b7a2-e94b979f0fd1> a owl:Class ;"
+      }
+    ]
+  }
+]

@@ -1,0 +1,359 @@
+{
+  "workspaceId": "narys-private",
+  "repositoryId": "matejpalenik/narys",
+  "commit": "0c4ec008b730e607aa58bcb43212d422bc569111",
+  "path": ".",
+  "scopes": [
+    {
+      "id": "scope-51c71d51093e4fbd9895",
+      "label": "apps/narys",
+      "parentId": "root"
+    },
+    {
+      "id": "component-188177bcb53b3d2b539a4ccf",
+      "label": "Browser",
+      "parentId": "root"
+    },
+    {
+      "id": "component-45c55576f129ea6748fb3039",
+      "label": "Web server",
+      "parentId": "root"
+    },
+    {
+      "id": "component-7e7b701b5fbc8f488792bc39",
+      "label": "SQLite",
+      "parentId": "root"
+    },
+    {
+      "id": "component-4783cdbed13ed0f9a97afc34",
+      "label": "Worker",
+      "parentId": "root"
+    },
+    {
+      "id": "component-454b5c8a0dbc50f0eec27b11",
+      "label": "GitHub",
+      "parentId": "root"
+    }
+  ],
+  "elements": [
+    {
+      "id": "group-component-188177bcb53b3d2b539a4ccf",
+      "scopeId": "root",
+      "name": "Browser",
+      "expandableScopeId": "component-188177bcb53b3d2b539a4ccf",
+      "responsibility": "Browser",
+      "evidenceClaimId": "claim-element-7a4eb4cfb784b549e9be2fab"
+    },
+    {
+      "id": "element-7a4eb4cfb784b549e9be2fab",
+      "scopeId": "component-188177bcb53b3d2b539a4ccf",
+      "name": "Send POST /api/workspaces/[workspaceId]/setup",
+      "responsibility": "Send POST /api/workspaces/[workspaceId]/setup",
+      "evidenceClaimId": "claim-element-7a4eb4cfb784b549e9be2fab"
+    },
+    {
+      "id": "group-component-45c55576f129ea6748fb3039",
+      "scopeId": "root",
+      "name": "Web server",
+      "expandableScopeId": "component-45c55576f129ea6748fb3039",
+      "responsibility": "Web server",
+      "evidenceClaimId": "claim-element-55b1ff446975883662d491b3"
+    },
+    {
+      "id": "element-55b1ff446975883662d491b3",
+      "scopeId": "component-45c55576f129ea6748fb3039",
+      "name": "POST /api/workspaces/[workspaceId]/setup",
+      "responsibility": "POST /api/workspaces/[workspaceId]/setup",
+      "evidenceClaimId": "claim-element-55b1ff446975883662d491b3"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "handoff-2d9ab502f7688eaf24b8b2b0",
+      "scopeId": "root",
+      "kind": "Can reach",
+      "evidenceClaimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+      "sourceElementId": "element-7a4eb4cfb784b549e9be2fab",
+      "targetElementId": "element-55b1ff446975883662d491b3",
+      "sourceGroupElementId": "group-component-188177bcb53b3d2b539a4ccf",
+      "targetGroupElementId": "group-component-45c55576f129ea6748fb3039"
+    }
+  ],
+  "observations": [
+    {
+      "id": "handoff-2d9ab502f7688eaf24b8b2b0",
+      "scopeId": "root",
+      "title": "Send POST /api/workspaces/[workspaceId]/setup → POST /api/workspaces/[workspaceId]/setup",
+      "status": "supported",
+      "description": "The rendered client can send this request to the registered operation in the same application.",
+      "evidence": {
+        "workspaceId": "narys-private",
+        "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+        "path": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+        "startByte": 5053,
+        "endByte": 5269,
+        "startLine": 139,
+        "endLine": 144,
+        "excerpt": "fetch('/api/workspaces/' + encodeURIComponent(workspaceId) + '/setup', {\n      method: 'POST',\n      headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify(input),\n      cache: 'no-store',\n    })",
+        "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/workspace-view-client.ts#L139-L144",
+        "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+        "scopeId": "root",
+        "role": "Source"
+      },
+      "targetEvidence": {
+        "workspaceId": "narys-private",
+        "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+        "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+        "startByte": 650,
+        "endByte": 775,
+        "startLine": 14,
+        "endLine": 17,
+        "excerpt": "export async function POST(\n  request: Request,\n  context: { readonly params: Promise<{ readonly workspaceId: string }> },\n) ",
+        "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/app/api/workspaces/%5BworkspaceId%5D/setup/route.ts#L14-L17",
+        "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+        "scopeId": "root",
+        "role": "Target"
+      },
+      "additionalEvidence": [
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/app/page.tsx",
+          "startByte": 3065,
+          "endByte": 3094,
+          "startLine": 88,
+          "endLine": 88,
+          "excerpt": "RepositoryOnboardingWorkspace",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/app/page.tsx#L88-L88",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "application-context"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+          "startByte": 0,
+          "endByte": 13,
+          "startLine": 1,
+          "endLine": 1,
+          "excerpt": "'use client';",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx#L1-L1",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "client-boundary"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/app/page.tsx",
+          "startByte": 3103,
+          "endByte": 3128,
+          "startLine": 89,
+          "endLine": 89,
+          "excerpt": "workspaceId={workspaceId}",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/app/page.tsx#L89-L89",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "application-context"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/config/environment.ts",
+          "startByte": 778,
+          "endByte": 813,
+          "startLine": 23,
+          "endLine": 23,
+          "excerpt": "z.string().trim().min(1).optional()",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/config/environment.ts#L23-L23",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "application-context"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+          "startByte": 5165,
+          "endByte": 5174,
+          "startLine": 148,
+          "endLine": 148,
+          "excerpt": "onConfirm",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx#L148-L148",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "event-binding"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+          "startByte": 4864,
+          "endByte": 4882,
+          "startLine": 139,
+          "endLine": 139,
+          "excerpt": "RepositoryFirstMap",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx#L139-L139",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "event-binding"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+          "startByte": 8607,
+          "endByte": 8617,
+          "startLine": 251,
+          "endLine": 251,
+          "excerpt": "{...props}",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/repository-first-map.tsx#L251-L251",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "event-binding"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+          "startByte": 8574,
+          "endByte": 8588,
+          "startLine": 251,
+          "endLine": 251,
+          "excerpt": "LegacyFirstMap",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/repository-first-map.tsx#L251-L251",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "event-binding"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+          "startByte": 10921,
+          "endByte": 10936,
+          "startLine": 310,
+          "endLine": 310,
+          "excerpt": "{...onboarding}",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/repository-first-map.tsx#L310-L310",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "event-binding"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-first-map.tsx",
+          "startByte": 10894,
+          "endByte": 10914,
+          "startLine": 309,
+          "endLine": 309,
+          "excerpt": "RepositoryOnboarding",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/repository-first-map.tsx#L309-L309",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "event-binding"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-onboarding.tsx",
+          "startByte": 11760,
+          "endByte": 11771,
+          "startLine": 293,
+          "endLine": 293,
+          "excerpt": "onConfirm()",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/repository-onboarding.tsx#L293-L293",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "event-binding"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-onboarding.tsx",
+          "startByte": 11481,
+          "endByte": 11487,
+          "startLine": 287,
+          "endLine": 287,
+          "excerpt": "Button",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/repository-onboarding.tsx#L287-L287",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "event-binding"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/ui/primitives/button.tsx",
+          "startByte": 2334,
+          "endByte": 2344,
+          "startLine": 56,
+          "endLine": 56,
+          "excerpt": "{...props}",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/ui/primitives/button.tsx#L56-L56",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "event-binding"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/ui/primitives/button.tsx",
+          "startByte": 2179,
+          "endByte": 2183,
+          "startLine": 51,
+          "endLine": 51,
+          "excerpt": "Comp",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/ui/primitives/button.tsx#L51-L51",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "event-binding"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+          "startByte": 5197,
+          "endByte": 5211,
+          "startLine": 148,
+          "endLine": 148,
+          "excerpt": "setup.mutate()",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx#L148-L148",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "browser-invocation"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx",
+          "startByte": 1696,
+          "endByte": 1752,
+          "startLine": 48,
+          "endLine": 48,
+          "excerpt": "WorkspaceViewClient.setupRepository(workspaceId, branch)",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/repository-onboarding-workspace.tsx#L48-L48",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "browser-invocation"
+        },
+        {
+          "workspaceId": "narys-private",
+          "revision": "0c4ec008b730e607aa58bcb43212d422bc569111",
+          "path": "apps/narys/src/feature/architecture/ui/workspace-view-client.ts",
+          "startByte": 3415,
+          "endByte": 3471,
+          "startLine": 100,
+          "endLine": 100,
+          "excerpt": "WorkspaceViewClient.submitSetup(workspaceId, { branch })",
+          "url": "https://github.com/matejpalenik/narys/blob/0c4ec008b730e607aa58bcb43212d422bc569111/apps/narys/src/feature/architecture/ui/workspace-view-client.ts#L100-L100",
+          "claimId": "handoff-2d9ab502f7688eaf24b8b2b0",
+          "scopeId": "root",
+          "role": "browser-invocation"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+@prefix ns1: <urn:uuid:> .
+
+<urn:narys:fixture:bank:badBranch> a ns1:b813eb0e-5469-5ea3-b5f5-1904b613aee4 ;
+    ns1:3648d3e6-f6c4-5d51-b781-7e4841e69fd9 "true" .
+
+<urn:narys:fixture:bank:flow-1> ns1:255eb9ee-de0b-54a8-b5cf-5587210727df <urn:narys:fixture:bank:constructor> .
+
+<urn:narys:fixture:bank:body> ns1:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7 <urn:narys:fixture:bank:body> .
+

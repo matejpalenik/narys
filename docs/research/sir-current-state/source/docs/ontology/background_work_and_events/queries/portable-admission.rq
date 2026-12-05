@@ -1,0 +1,10 @@
+PREFIX f: <urn:narys:background-work:fixture:>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+ASK {
+  ?trigger <urn:uuid:8b65a544-66ce-4e31-b227-aba1d2c65b5c> ?admission .
+  ?admission <urn:uuid:a36aa702-18e2-4366-9fba-8f23d5e44aea> ?work ; <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> ?input ;
+      <urn:uuid:33d75351-ddd6-4162-b4fa-44d5bf55576f> ?scheduleEvidence .
+  ?binding <urn:uuid:adaa0c5c-9256-44a0-8d7c-1c274bc0ec51> ?work ; <urn:uuid:2370da36-174b-46bd-91ef-c63219661231> ?handler ; <urn:uuid:f71359b6-4f2b-4a94-9ce0-2de3b00d40a6> ?bindingEvidence .
+  ?handler a <urn:uuid:f90b9cdc-6b7a-4421-be3e-a81f7a53e441> .
+}

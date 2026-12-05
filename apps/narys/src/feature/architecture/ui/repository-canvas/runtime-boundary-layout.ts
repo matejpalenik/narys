@@ -56,10 +56,15 @@ function bottom(layout: ExpandableLayout): number {
   );
 }
 
-function arrangeColumns(columns: readonly (readonly ExpandableLayout[])[]) {
+function arrangeColumns(
+  columns: readonly (readonly ExpandableLayout[])[],
+  stableRootAnchors = false,
+) {
   let x = 0;
   return columns.map((pieces) => {
-    const left = Math.min(...pieces.map((part) => part.diagram.bounds.x - cardX));
+    const left = stableRootAnchors
+      ? -regionPadding
+      : Math.min(...pieces.map((part) => part.diagram.bounds.x - cardX));
     const right = Math.max(
       ...pieces.map((part) => part.diagram.bounds.x + part.diagram.bounds.width - cardX),
     );
@@ -217,6 +222,7 @@ export function layoutSystemMap(
   expanded: ReadonlySet<string>,
   title: string,
   stableGroupWidths = false,
+  options?: { readonly stableRootAnchors?: boolean },
 ): ExpandableLayout {
   const groups = new Map<number, ExpandableState[]>();
   for (const [index, state] of flow.states.entries()) {
@@ -237,7 +243,10 @@ export function layoutSystemMap(
         };
       }),
     );
-  const columns = arrangeColumns(parts.map((column) => column.map((part) => part.layout)));
+  const columns = arrangeColumns(
+    parts.map((column) => column.map((part) => part.layout)),
+    options?.stableRootAnchors,
+  );
   const locations = new Map<string, Column>();
   const result = compose(title, flow);
   let height = cardHeight;

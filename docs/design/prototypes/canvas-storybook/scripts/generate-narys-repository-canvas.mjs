@@ -9,7 +9,10 @@ const json = (path) => JSON.parse(read(path));
 const ontology = "docs/ontology/";
 const appRouter = ontology + "nextjs_app_router/";
 const pins = json(appRouter + "fixtures/representative/source-evidence.json").sources.narys;
-const answers = json(appRouter + "validation-reports/run-Hant7I/instance-check.json");
+const instanceCheck = process.env.NARYS_ONTOLOGY_INSTANCE_CHECK;
+const answers = instanceCheck
+  ? JSON.parse(readFileSync(instanceCheck, "utf8"))
+  : json(appRouter + "validation-reports/run-Hant7I/instance-check.json");
 const expected = json(appRouter + "fixtures/representative/expected-answers.json");
 const { repository, revision } = pins;
 const sourceRoot = "https://github.com/" + repository + "/blob/" + revision + "/";
@@ -308,19 +311,6 @@ connect("uses", "history", "receive-hints", [infra("github/github-integration-hi
 connect("writes", "compare", "merge_integration", [compare, infra("writers/merge-publication-writer-sqlite.ts", 61, 93)]);
 connect("verifies", "verify", "server", [source(".github/workflows/verify.yml", 35, 43), source(app + "tests/browser/workspace.spec.ts", 1, 14)]);
 
-const sqlOntology = read(ontology + "sql_database/ontology.ttl");
-const sqlTerms = Object.fromEntries([...sqlOntology.matchAll(/^<(urn:uuid:[^>]+)> a owl:Class ;\n(?:(?!\n\n)[\s\S])*?rdfs:label "([^"]+)"@en/gm)]
-  .map(([, iri, label]) => [label, iri])
-  .filter(([label]) => ["Table", "Column", "Foreign key", "Index", "Statement effect", "Transaction scope", "Migration definition", "Migration runner"].includes(label)));
-assert.equal(Object.keys(sqlTerms).length, 8);
-const facts = [
-  { label: "CQ-023 · Workspace client entry", title: pageName + " renders " + workspaceName,
-    ids: [workspaceUse, workspaceEntry] },
-  { label: "CQ-024 · Shared contract", title: clientExport + " and " + serverExport + " use one module",
-    ids: [clientUse, serverUse, contractId, viewOperation, typeImport] },
-  { label: "CQ-025 · Setup request and handler", title: method + " " + path + " · " + runtime,
-    ids: [assessment, request, application, registration, operation, handler] },
-];
 const fileTargets = {
   [workspaceEdge[0].path]: "page",
   [workspaceEdge[2].path]: "browser",
@@ -334,9 +324,14 @@ const fileTargets = {
 for (const [file, id] of Object.entries(fileTargets)) {
   assert(nodes.some(node => node.id === id && node.sources.some(span => span.path === file)), file + " has no evidence in " + id);
 }
-const artifact = { repository, revision, paths, facts, sqlTerms, fileTargets, nodes, relationships };
-const output = new URL("../src/narys-repository-canvas.json", import.meta.url);
-const serialized = JSON.stringify(artifact) + "\n";
-if (process.argv.includes("--check")) assert.equal(readFileSync(output, "utf8"), serialized);
-else writeFileSync(output, serialized);
+const artifacts = [
+  ["narys-repository-inventory.fixture.json", { repository, revision, paths }],
+  ["narys-component-fixture.json", { fileTargets, nodes, relationships }],
+];
+for (const [file, value] of artifacts) {
+  const output = new URL("../src/" + file, import.meta.url);
+  const serialized = JSON.stringify(value, null, 2) + "\n";
+  if (process.argv.includes("--check")) assert.equal(readFileSync(output, "utf8"), serialized, file);
+  else writeFileSync(output, serialized);
+}
 console.log(paths.length + " pinned paths, " + nodes.length + " semantic nodes, " + relationships.length + " relationships");

@@ -1,2 +1,1 @@
-export { RevisionSwitch } from '../revision-switch';
-export type { RevisionSide } from '../../view-contract';
+export { RevisionSwitch, type RevisionSide } from '../revision-switch';

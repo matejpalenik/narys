@@ -31,9 +31,8 @@
     "eval:view": "pnpm --filter @narys/evals run cli view",
     "db:generate": "pnpm --filter @narys/app db:generate",
     "db:migrate": "pnpm --filter @narys/app db:migrate",
-    "db:drop": "pnpm --filter @narys/app db:drop",
-    "db:reset": "pnpm --filter @narys/app db:reset",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:import:sqlite": "pnpm --filter @narys/app db:import:sqlite"
   },
   "devDependencies": {
     "turbo": "2.11.13",

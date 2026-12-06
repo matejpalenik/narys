@@ -125,10 +125,12 @@ Production acceptance before release:
 
 ## Verification and use
 
-`schema.sql` is an executable SQLite design prototype, not a production migration. `verify-persistence.ts` is an isolated fixture storage/reload test using Node's built-in SQLite adapter so it can be run without adding a database dependency. It imports the existing draft.3 SIR executable package, including its generated fixture and RDF codec. Run it from this directory after installing draft.3:
+The checked-in `schema.sql` and `test-results.txt` record the historical SQLite prototype. The original [SQLite verifier](https://github.com/matejpalenik/narys/blob/4e2da6da252470ffaba307c0e14216fa85a7284b/packages/semantic-model/persistence/verify-persistence.ts) remains available at its recorded revision.
+
+The supported persistence tests run against the actual PostgreSQL migrations. Set `NARYS_TEST_DATABASE_URL` and run the following command from the repository root.
 
 ```sh
-npm test
+pnpm --filter @narys/semantic-model test:persistence
 ```
 
-The package targets Node 24 (same as the SIR reference). In the available environment, Node 22.16.0 and SQLite 3.49.1 executed the tests with `node --experimental-strip-types --test verify-persistence.ts`. All nine passed in a single run (see `test-results.txt`). The bank account fixture contains 320 records, 14 associations, 1,974 assertion-provenance entries (1,960 fact entries + 14 association entries), and 88 SourceSpan records. The derived reference and class indexes contain 861 and 541 entries. Exact normalized SIR content, not only RDF assertions, is preserved. The tests verify same-revision snapshot distinction/workspace scoping, contextual support identity, immutable sealed content/rebuildable indexes, fixture activation denial, local relational constraints, cross-snapshot reference rejection, stale materialization epoch/fence CAS, and five intended lookup plans after ANALYZE. The prototype was not executed via Drizzle or better-sqlite3, nor typechecked against Node 24 types. No real production admission, migration, multi-transaction lease or live access-control integration has been run. No performance guarantee is implied by the tiny fixture.
+The tests verify exact normalized SIR and hash preservation, 320 records, 14 associations, 1,974 assertion-provenance entries, and 88 source spans. They also cover workspace isolation, contextual support identity, sealed payload guards, database-enforced reference safety, a stale build fence, and lookup index eligibility. [PostgreSQL constraints](../../../apps/narys/tests/integration/sir-postgres-integrity.test.ts) · [Database setup](../../../docs/how-to/postgresql.md)

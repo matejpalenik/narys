@@ -69,6 +69,7 @@ interface CanonicalAnalysisDependencies {
   readonly jobs: CanonicalAnalysisJobs;
   readonly model: string;
   readonly accessDenied?: (error: unknown) => boolean;
+  readonly persistenceUnavailable?: (error: unknown) => boolean;
 }
 
 type TerminalDiscovery = Exclude<ManagedSemanticOutcome, { kind: 'waiting' }>;
@@ -103,7 +104,7 @@ export class CanonicalAnalysisRunner {
       if (receipt !== undefined && !receipt.stageBeforeTurn) {
         const observed = await this.observe(receipt, authorize, signal);
         if (observed.kind === 'waiting') {
-          this.deps.jobs.defer(job, null, Date.now());
+          await this.deps.jobs.defer(job, null, Date.now());
           return;
         }
         terminal = observed;
@@ -150,7 +151,7 @@ export class CanonicalAnalysisRunner {
       if (receipt?.stageBeforeTurn) {
         const staged = await this.discover(() => this.deps.sessions.stage(receipt, input, signal));
         if (typeof staged === 'string') {
-          this.deps.jobs.defer(
+          await this.deps.jobs.defer(
             job,
             staged === 'submitted' ? JSON.stringify({ ...receipt, stageBeforeTurn: false }) : null,
             Date.now(),
@@ -177,7 +178,7 @@ export class CanonicalAnalysisRunner {
       if (receipt === undefined) {
         const opened = await this.discover(() => this.deps.sessions.start(input, signal));
         if ('sessionId' in opened) {
-          this.deps.jobs.defer(job, JSON.stringify(opened), Date.now());
+          await this.deps.jobs.defer(job, JSON.stringify(opened), Date.now());
           return;
         }
         terminal = { kind: 'unavailable', diagnostic: opened };
@@ -204,7 +205,7 @@ export class CanonicalAnalysisRunner {
       );
       await authorize(signal);
       signal.throwIfAborted();
-      this.deps.jobs.publish(
+      await this.deps.jobs.publish(
         job,
         snapshot,
         SirRevisionDeclarations.collect(snapshot.serialize(), prepared.source),
@@ -213,17 +214,17 @@ export class CanonicalAnalysisRunner {
         evidence,
       );
     } catch (error) {
-      if (signal.aborted) throw error;
+      if (signal.aborted || this.deps.persistenceUnavailable?.(error)) throw error;
       if (
         error instanceof PinnedSourceTemporarilyUnavailable ||
         (error instanceof ManagedSemanticFailure && error.diagnostic.certainty === 'uncertain')
       ) {
-        this.deps.jobs.defer(job, null, Date.now());
+        await this.deps.jobs.defer(job, null, Date.now());
         return;
       }
       const failure = this.failure(error, extraction.status().phase);
       extraction.fail(failure);
-      this.deps.jobs.fail(job, failure.code, Date.now(), {
+      await this.deps.jobs.fail(job, failure.code, Date.now(), {
         extraction: extraction.status(),
         evidence,
       });

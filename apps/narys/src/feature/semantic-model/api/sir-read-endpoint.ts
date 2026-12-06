@@ -57,7 +57,7 @@ export class SirReadEndpoint {
         return this.json(scene);
       }
       if (snapshotId === null && services.targetSaved) {
-        const status = services.canonicalReads.initialStatus(grant);
+        const status = await services.canonicalReads.initialStatus(grant);
         if (status === 'queued') return this.json({ status: 'pending' }, 202);
         if (status === 'failed') return this.json({ error: 'analysis-unavailable' }, 409);
       }
@@ -71,7 +71,7 @@ export class SirReadEndpoint {
   static async comparisons(request: Request, workspaceId: string): Promise<NextResponse> {
     const authorized = await this.authorized(request, workspaceId);
     if (authorized === undefined) return this.json({ error: 'unavailable' }, 404);
-    const comparisons = authorized.services.canonicalReads.comparisons(authorized.grant);
+    const comparisons = await authorized.services.canonicalReads.comparisons(authorized.grant);
     return comparisons === undefined
       ? this.json({ error: 'unavailable' }, 404)
       : this.json(comparisons);

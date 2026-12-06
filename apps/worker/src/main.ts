@@ -1,4 +1,6 @@
 import { runWorkspaceWorkerOnce } from './feature/architecture/infrastructure/runtime/analysis-worker-runtime';
+import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import { WorkerEnvironmentParser } from './config/worker-environment';
 import { useLocalNarysEnvironment } from './local-environment';
 
 if (process.argv.includes('--local')) useLocalNarysEnvironment();
@@ -28,10 +30,17 @@ async function wait(milliseconds: number): Promise<void> {
   });
 }
 
+const environment = WorkerEnvironmentParser.parse(process.env);
+const database = PostgresDatabase.open(environment.DATABASE_URL);
 try {
+  await database.verify();
   do {
     try {
-      const result = await runWorkspaceWorkerOnce({ signal: controller.signal });
+      const result = await runWorkspaceWorkerOnce({
+        environment,
+        database,
+        signal: controller.signal,
+      });
       if (!watch) {
         process.stdout.write(`${result.kind}\n`);
         break;
@@ -45,6 +54,7 @@ try {
     }
   } while (watch && !controller.signal.aborted);
 } finally {
+  await database.close();
   process.removeListener('SIGTERM', stop);
   process.removeListener('SIGINT', stop);
 }

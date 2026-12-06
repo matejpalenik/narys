@@ -1,11 +1,11 @@
 import { defineConfig } from 'drizzle-kit';
 
 export default defineConfig({
-  dialect: 'sqlite',
+  dialect: 'postgresql',
   schema: [
-    '../../packages/shared/src/feature/architecture/infrastructure/access/schema-auth-sqlite.ts',
-    '../../packages/shared/src/feature/architecture/infrastructure/adapters/sqlite/canonical-schema-sqlite.ts',
+    '../../packages/shared/src/feature/architecture/infrastructure/access/schema-auth-postgres.ts',
+    '../../packages/shared/src/feature/architecture/infrastructure/adapters/postgres/canonical-schema-postgres.ts',
   ],
-  out: '../../packages/shared/src/feature/architecture/infrastructure/migrations/sqlite',
+  out: '../../packages/shared/src/feature/architecture/infrastructure/migrations/postgresql',
   strict: true,
 });

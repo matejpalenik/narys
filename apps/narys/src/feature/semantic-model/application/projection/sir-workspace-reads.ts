@@ -19,15 +19,23 @@ import { type ProjectionInventory, SirProjection } from '@narys/projection/engin
 
 /** Queries an immutable snapshot and resolves only server-issued requests within its workspace. */
 export interface SirSceneReader {
-  active?(workspaceId: string): ReadableSirSnapshot | undefined;
-  initialStatus?(workspaceId: string, repositoryId: string): 'queued' | 'failed' | undefined;
-  find(workspaceId: string, id: SnapshotId): ReadableSirSnapshot | undefined;
+  active?(
+    workspaceId: string,
+  ): ReadableSirSnapshot | undefined | Promise<ReadableSirSnapshot | undefined>;
+  initialStatus?(
+    workspaceId: string,
+    repositoryId: string,
+  ): 'queued' | 'failed' | undefined | Promise<'queued' | 'failed' | undefined>;
+  find(
+    workspaceId: string,
+    id: SnapshotId,
+  ): ReadableSirSnapshot | undefined | Promise<ReadableSirSnapshot | undefined>;
   rememberScene(
     workspaceId: string,
     id: SnapshotId,
     sceneId: string,
     request: ProjectionRequest,
-  ): void;
+  ): void | Promise<void>;
   sceneRequest(workspaceId: string, id: SnapshotId, sceneId: string): unknown;
   comparisons?(workspaceId: string): unknown;
 }
@@ -60,7 +68,7 @@ export class SirWorkspaceReads {
     request: ProjectionRequest,
     dependencyRead?: DependencyReadGrant,
   ): Promise<ProjectionScene | undefined> {
-    const snapshot = this.snapshot(access, request.scope.snapshotId);
+    const snapshot = await this.snapshot(access, request.scope.snapshotId);
     if (snapshot === undefined) return undefined;
     if (!(await this.authorizedDependencies(snapshot, dependencyRead))) return undefined;
     return this.materialize(
@@ -79,8 +87,8 @@ export class SirWorkspaceReads {
   ): Promise<ProjectionScene | undefined> {
     const snapshot =
       snapshotId === undefined
-        ? this.reader.active?.(access.workspaceId)
-        : this.snapshot(access, snapshotId);
+        ? await this.reader.active?.(access.workspaceId)
+        : await this.snapshot(access, snapshotId);
     if (
       snapshot === undefined ||
       !this.canReadPrimary(snapshot, access) ||
@@ -173,13 +181,13 @@ export class SirWorkspaceReads {
   }
 
   /** Reports pending or failed initial work without disclosing worker diagnostics. */
-  initialStatus(access: AccessGrant): 'queued' | 'failed' | undefined {
+  async initialStatus(access: AccessGrant): Promise<'queued' | 'failed' | undefined> {
     return this.reader.initialStatus?.(access.workspaceId, access.repositoryId);
   }
 
   /** Reads comparison results only for an authorized workspace with an active canonical model. */
-  comparisons(access: AccessGrant): unknown {
-    const active = this.reader.active?.(access.workspaceId);
+  async comparisons(access: AccessGrant): Promise<unknown> {
+    const active = await this.reader.active?.(access.workspaceId);
     return active !== undefined &&
       this.canReadPrimary(active, access) &&
       this.dependencies(active).length === 0
@@ -187,14 +195,19 @@ export class SirWorkspaceReads {
       : undefined;
   }
 
-  private materialize(
+  private async materialize(
     access: AccessGrant,
     snapshot: ReadableSirSnapshot,
     request: ProjectionRequest,
     inventory?: ProjectionInventory,
-  ): ProjectionScene {
+  ): Promise<ProjectionScene> {
     const scene = this.contract.scene(this.projector(access, snapshot, inventory).scene(request));
-    this.reader.rememberScene(access.workspaceId, snapshot.snapshotId, scene.sceneId, request);
+    await this.reader.rememberScene(
+      access.workspaceId,
+      snapshot.snapshotId,
+      scene.sceneId,
+      request,
+    );
     return scene;
   }
 
@@ -205,10 +218,10 @@ export class SirWorkspaceReads {
     read: (location: EvidenceLocation) => Promise<Uint8Array | undefined>,
     dependencyRead?: DependencyReadGrant,
   ): Promise<InspectorResponse | undefined> {
-    const snapshot = this.snapshot(access, request.snapshotId);
+    const snapshot = await this.snapshot(access, request.snapshotId);
     if (snapshot === undefined) return undefined;
     if (!(await this.authorizedDependencies(snapshot, dependencyRead))) return undefined;
-    const associated = this.reader.sceneRequest(
+    const associated = await this.reader.sceneRequest(
       access.workspaceId,
       snapshot.snapshotId,
       request.sceneId,
@@ -279,8 +292,14 @@ export class SirWorkspaceReads {
     );
   }
 
-  private snapshot(access: AccessGrant, id: string): ReadableSirSnapshot | undefined {
-    const snapshot = this.reader.find(access.workspaceId, CanonicalIdentity.decodeSnapshotId(id));
+  private async snapshot(
+    access: AccessGrant,
+    id: string,
+  ): Promise<ReadableSirSnapshot | undefined> {
+    const snapshot = await this.reader.find(
+      access.workspaceId,
+      CanonicalIdentity.decodeSnapshotId(id),
+    );
     return snapshot !== undefined && this.canReadPrimary(snapshot, access) ? snapshot : undefined;
   }
 

@@ -1,6 +1,6 @@
+import { PostgresTestDatabase } from '../support/postgres-test-database';
+import { sql } from 'drizzle-orm';
 import { readFileSync } from 'node:fs';
-import Database from 'better-sqlite3';
-import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { describe, expect, it } from 'vitest';
 import type { ProjectionScene } from '@narys/projection/model';
 import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
@@ -13,7 +13,7 @@ import { JenaSirOntology } from '../../../worker/src/feature/semantic-model/infr
 import { PinnedOntologyRelease } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/pinned-ontology-release';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { TypeScriptSqlHandoffs } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
-import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { ProjectionWire } from '@narys/projection/wire';
 import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
@@ -299,7 +299,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     expect(result.dispositions.every(({ status }) => status === 'bound')).toBe(true);
   }, 30_000);
 
-  it('admits a conditional durable handoff and reloads the exact qualified workflow from SQLite', async () => {
+  it('admits a conditional durable handoff and reloads the exact qualified workflow from PostgreSQL', async () => {
     if (!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)
       throw new Error('Missing Jena verification paths');
     const path = WorkHandoffFixture.path;
@@ -369,30 +369,21 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     const handoff = admitted.record(transition.witnessId);
     expect(handoff?.kind).toBe('background_work_and_events.StaticWorkHandoff');
 
-    const database = new Database(':memory:');
+    const database = await PostgresTestDatabase.create();
     try {
-      database.exec(
-        'CREATE TABLE architecture_workspace (id TEXT PRIMARY KEY, repository_id TEXT NOT NULL) STRICT',
-      );
-      database
-        .prepare('INSERT INTO architecture_workspace VALUES (?, ?)')
-        .run('jobs', primary.repository);
-      database.exec(
-        readFileSync(
-          new URL(
-            import.meta
-              .resolve('@narys/shared/sqlite-migrations/0001_canonical_semantic_model.sql'),
-          ),
-          'utf8',
-        ),
-      );
-      const store = new SqliteSirStore(drizzle(database), schema);
-      store.publish(store.request('jobs', primary), admitted);
-      const reloaded = store.active('jobs');
+      await database.db.execute(sql`INSERT INTO architecture_workspace
+        (id, repository_id, repository_owner, repository_name, repository_url, selected_path, initial_revision, configured_by, created_at)
+        VALUES ('jobs', ${primary.repository}, 'sample', 'repository',
+          'https://github.com/sample/repository', '.', ${primary.revision}, 'owner', 1)`);
+      const store = new PostgresSirStore(database.db, schema);
+      await store.publish(await store.request('jobs', primary), admitted);
+      const reloaded = await store.active('jobs');
       expect(CanonicalIdentity.serialize(reloaded)).toBe(
         CanonicalIdentity.serialize(admitted.serialize()),
       );
-      expect(store.record('jobs', candidate.snapshotId, transition.witnessId)).toEqual(handoff);
+      expect(await store.record('jobs', candidate.snapshotId, transition.witnessId)).toEqual(
+        handoff,
+      );
       expect(reloaded?.coverage).toContainEqual({
         subjectId: transition.witnessId,
         analysis: 'background_work_and_events',
@@ -409,7 +400,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
         ),
       ).toBe(true);
     } finally {
-      database.close();
+      await database.close();
     }
   }, 30_000);
 
@@ -571,24 +562,14 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
         'utf8',
       ),
     ) as ProjectionScene;
-    const database = new Database(':memory:');
+    const database = await PostgresTestDatabase.create();
     try {
-      database.exec(
-        'CREATE TABLE architecture_workspace (id TEXT PRIMARY KEY, repository_id TEXT NOT NULL) STRICT',
-      );
-      database
-        .prepare('INSERT INTO architecture_workspace VALUES (?, ?)')
-        .run('bank-workspace', primary.repository);
-      const migration = readFileSync(
-        new URL(
-          import.meta.resolve('@narys/shared/sqlite-migrations/0001_canonical_semantic_model.sql'),
-        ),
-        'utf8',
-      );
-      database.exec('PRAGMA foreign_keys = ON; PRAGMA recursive_triggers = ON;');
-      database.exec(migration);
-      const store = new SqliteSirStore(drizzle(database), schema);
-      store.publish(store.request('bank-workspace', primary), snapshot);
+      await database.db.execute(sql`INSERT INTO architecture_workspace
+        (id, repository_id, repository_owner, repository_name, repository_url, selected_path, initial_revision, configured_by, created_at)
+        VALUES ('bank-workspace', ${primary.repository}, 'sample', 'repository',
+          'https://github.com/sample/repository', '.', ${primary.revision}, 'owner', 1)`);
+      const store = new PostgresSirStore(database.db, schema);
+      await store.publish(await store.request('bank-workspace', primary), snapshot);
       const reads = new SirWorkspaceReads(new ProjectionWire(), store);
       const access = {
         workspaceId: 'bank-workspace',
@@ -635,7 +616,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
         data: { status: 'verified', excerpt: 'this.repository.save(account)' },
       });
     } finally {
-      database.close();
+      await database.close();
     }
   }, 30_000);
 });

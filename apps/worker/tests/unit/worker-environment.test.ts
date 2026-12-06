@@ -3,7 +3,8 @@ import { WorkerEnvironmentParser } from '../../src/config/worker-environment';
 
 it('requires canonical worker settings and ignores retired model routes', () => {
   const configuration = {
-    DATABASE_PATH: 'fixture.sqlite',
+    DATABASE_URL: 'postgresql://narys@127.0.0.1/narys_test',
+    NARYS_REPOSITORY_ARTIFACTS_DIR: '.data/repository-artifacts',
     NARYS_WORKSPACE_ID: 'workspace',
     GITHUB_APP_ID: '123',
     GITHUB_INSTALLATION_ID: '456',

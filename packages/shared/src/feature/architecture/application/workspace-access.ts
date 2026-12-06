@@ -20,24 +20,24 @@ export interface ActiveWorkspaceSession {
 }
 
 export interface WorkspaceAccessStore {
-  activeSession(sessionId: string): ActiveWorkspaceSession | undefined;
+  activeSession(sessionId: string): Promise<ActiveWorkspaceSession | undefined>;
   localRole(input: {
     readonly workspaceId: string;
     readonly userId: string;
-  }): WorkspaceRole | undefined;
+  }): Promise<WorkspaceRole | undefined>;
   /** Allows bootstrap access only until the workspace has been configured. */
-  workspaceExists(workspaceId: string): boolean;
-  githubAccountId(userId: string): string | undefined;
-  accessToken(userId: string): string | undefined | Promise<string | undefined>;
+  workspaceExists(workspaceId: string): Promise<boolean>;
+  githubAccountId(userId: string): Promise<string | undefined>;
+  accessToken(userId: string): Promise<string | undefined>;
   lastVerifiedAt(input: {
     readonly sessionId: string;
     readonly repositoryId: string;
-  }): number | undefined;
+  }): Promise<number | undefined>;
   rememberVerification(input: {
     readonly sessionId: string;
     readonly repositoryId: string;
     readonly verifiedAt: number;
-  }): void;
+  }): Promise<void>;
 }
 
 export type RepositoryAccessResult = 'allowed' | 'denied' | 'unavailable';
@@ -82,12 +82,14 @@ export class WorkspaceAccess implements WorkspaceAccessPort {
   ) {}
 
   /** Checks the current maintainer or bootstrap role before repository selection. */
-  canSelectRepository(workspaceId: string, sessionId: string): boolean {
+  async canSelectRepository(workspaceId: string, sessionId: string): Promise<boolean> {
     return (
-      this.localAccess(
-        { workspaceId, permission: WorkspacePermission.configure },
-        sessionId,
-        this.deps.now(),
+      (
+        await this.localAccess(
+          { workspaceId, permission: WorkspacePermission.configure },
+          sessionId,
+          this.deps.now(),
+        )
       ).kind === 'allow'
     );
   }
@@ -97,11 +99,11 @@ export class WorkspaceAccess implements WorkspaceAccessPort {
     const sessionId = input.sessionId;
     if (sessionId === null) return { kind: 'denied', reason: 'session' };
     const now = this.deps.now();
-    const before = this.localAccess(input, sessionId, now);
+    const before = await this.localAccess(input, sessionId, now);
     if (before.kind === 'denied') return before;
     let current = before;
     if (input.repositoryId === undefined) return { kind: 'denied', reason: 'repo-access' };
-    const lastVerifiedAt = this.deps.store.lastVerifiedAt({
+    const lastVerifiedAt = await this.deps.store.lastVerifiedAt({
       sessionId,
       repositoryId: input.repositoryId,
     });
@@ -119,12 +121,12 @@ export class WorkspaceAccess implements WorkspaceAccessPort {
       if (result === 'denied') return { kind: 'denied', reason: 'repo-access' };
       repositoryVerifiedAt = this.deps.now();
       // The verification request may have outlived the local session or workspace grant.
-      const after = this.localAccess(input, sessionId, repositoryVerifiedAt);
+      const after = await this.localAccess(input, sessionId, repositoryVerifiedAt);
       if (after.kind === 'denied') return after;
       if (after.session.userId !== before.session.userId)
         return { kind: 'denied', reason: 'session' };
       current = after;
-      this.deps.store.rememberVerification({
+      await this.deps.store.rememberVerification({
         sessionId,
         repositoryId: input.repositoryId,
         verifiedAt: repositoryVerifiedAt,
@@ -145,29 +147,32 @@ export class WorkspaceAccess implements WorkspaceAccessPort {
     };
   }
 
-  private localAccess(
+  private async localAccess(
     input: Pick<AuthorizeWorkspaceOperation, 'workspaceId' | 'permission'>,
     sessionId: string,
     now: number,
-  ):
+  ): Promise<
     | {
         readonly kind: 'allow';
         readonly session: ActiveWorkspaceSession;
         readonly role: WorkspaceRole;
         readonly bootstrapMaintainer: boolean;
       }
-    | Extract<AccessDecision, { kind: 'denied' }> {
-    const session = this.deps.store.activeSession(sessionId);
+    | Extract<AccessDecision, { kind: 'denied' }>
+  > {
+    const session = await this.deps.store.activeSession(sessionId);
     if (session === undefined || session.expiresAt <= now)
       return { kind: 'denied', reason: 'session' };
-    const role = this.deps.store.localRole({
+    const role = await this.deps.store.localRole({
       workspaceId: input.workspaceId,
       userId: session.userId,
     });
     const bootstrapMaintainer =
       role === undefined &&
-      !this.deps.store.workspaceExists(input.workspaceId) &&
-      this.deps.bootstrapGitHubIds.has(this.deps.store.githubAccountId(session.userId) ?? '');
+      !(await this.deps.store.workspaceExists(input.workspaceId)) &&
+      this.deps.bootstrapGitHubIds.has(
+        (await this.deps.store.githubAccountId(session.userId)) ?? '',
+      );
     const effectiveRole = role ?? (bootstrapMaintainer ? WorkspaceRole.maintainer : undefined);
     if (
       effectiveRole === undefined ||

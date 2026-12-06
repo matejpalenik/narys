@@ -1,33 +1,36 @@
-import { dirname, join } from 'node:path';
-import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
-import { SqliteIntegrationDiscoveryStore } from '@narys/shared/architecture/infrastructure/stores/integration-discovery-sqlite';
+import { PostgresIntegrationDiscoveryStore } from '@narys/shared/architecture/infrastructure/stores/integration-discovery-postgres';
 import { SirRevisionDeclarations } from '../../../worker/src/feature/semantic-model/domain/sir-revision-declarations';
 import { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { SqliteSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { PostgresSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/postgres-sir-jobs';
+import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { CanonicalPublicationFixture } from '../support/canonical-publication-fixture';
 import { browserWorkspace } from './workspace-data';
 
 /** Publishes compiler-generated browser fixtures through the real canonical job and snapshot stores. */
-export async function publishBrowserWorkspace(path: string, merge: boolean): Promise<void> {
+export async function publishBrowserWorkspace(
+  databaseUrl: string,
+  artifactsDirectory: string,
+  merge: boolean,
+): Promise<void> {
   const fixture = browserWorkspace;
-  const database = SqliteDatabase.open(path);
+  const database = PostgresDatabase.open(databaseUrl);
   try {
     const now = Date.now();
-    const store = new SqliteSirStore(database.db, new SirSnapshotSchema());
-    const jobs = new SqliteSirJobs(database.db, store);
+    const store = new PostgresSirStore(database.db, new SirSnapshotSchema());
+    const jobs = new PostgresSirJobs(database.db, store);
     const origin = {
       repository: fixture.repository,
       revision: merge ? fixture.mergeRevision : fixture.initialRevision,
     };
     if (merge) {
-      const discovery = new SqliteIntegrationDiscoveryStore(database.db);
-      const lease = discovery.claimScan(fixture.id, now);
+      const discovery = new PostgresIntegrationDiscoveryStore(database.db);
+      const lease = await discovery.claimScan(fixture.id, now);
       if (lease === undefined) throw new Error('Expected to claim the fixture branch frontier.');
-      const complete = discovery.finishScan(
+      const complete = await discovery.finishScan(
         lease,
         {
           frontier: fixture.mergeRevision,
@@ -45,14 +48,14 @@ export async function publishBrowserWorkspace(path: string, merge: boolean): Pro
       );
       if (!complete) throw new Error('Unable to verify the fixture merge.');
     }
-    jobs.synchronize(
+    await jobs.synchronize(
       { id: fixture.id, repository: fixture.repository, revision: fixture.initialRevision },
       now,
     );
-    const job = jobs.claim(fixture.id, now);
+    const job = await jobs.claim(fixture.id, now);
     if (job?.revision !== origin.revision) throw new Error('Unexpected canonical browser job.');
     const bytes = Buffer.from(merge ? fixture.changedSource : fixture.source);
-    const artifacts = new LocalExtractionArtifacts(join(dirname(path), 'repository-artifacts'));
+    const artifacts = new LocalExtractionArtifacts(artifactsDirectory);
     const binding = {
       workspaceId: fixture.id,
       repositoryId: fixture.repository,
@@ -109,7 +112,7 @@ export async function publishBrowserWorkspace(path: string, merge: boolean): Pro
       inventory,
       2,
     );
-    jobs.publish(
+    await jobs.publish(
       job,
       snapshot,
       SirRevisionDeclarations.collect(snapshot.serialize(), new Map([[fixture.path, bytes]])),
@@ -117,9 +120,9 @@ export async function publishBrowserWorkspace(path: string, merge: boolean): Pro
       extraction,
       evidence,
     );
-    if (merge && !jobs.compareNext(fixture.id))
+    if (merge && !(await jobs.compareNext(fixture.id)))
       throw new Error('Fixture comparison was not published.');
   } finally {
-    database.close();
+    await database.close();
   }
 }

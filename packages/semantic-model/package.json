@@ -18,18 +18,17 @@
     "./fixtures/bank-account.rdf.json": "./executable/generated/bank-account.rdf.json",
     "./fixtures/bank-account.ts": "./executable/fixtures/bank-account.ts",
     "./reference/bank-account-fixture": "./executable/tests/fixture-source.ts",
-    "./reference/identity": "./executable/src/identity.ts",
-    "./reference/persistence-schema.sql": "./persistence/schema.sql"
+    "./reference/identity": "./executable/src/identity.ts"
   },
   "scripts": {
     "generate": "node executable/src/compiler.ts && pnpm generate:extraction-examples && pnpm generate:fixtures && node executable/src/generate-admission-mapping.ts",
     "generate:extraction-examples": "node executable/src/extraction.ts",
     "generate:fixtures": "node executable/tests/fixture-source.ts",
-    "test": "pnpm verify:inputs && pnpm verify:admission-mapping && pnpm generate:fixtures && node --test executable/tests/contract.test.ts persistence/verify-persistence.ts",
+    "test": "pnpm verify:inputs && pnpm verify:admission-mapping && pnpm generate:fixtures && node --test executable/tests/contract.test.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p executable/tsconfig.json",
     "verify:inputs": "node executable/src/verify-inputs.ts",
     "test:federation": "node executable/tests/federation-equivalence.ts",
-    "test:persistence": "pnpm generate:fixtures && node --test persistence/verify-persistence.ts",
+    "test:persistence": "pnpm generate:fixtures && pnpm --filter @narys/app exec vitest run tests/integration/sir-postgres-integrity.test.ts tests/integration/sir-postgres-rows.test.ts --maxWorkers=2 --testTimeout=15000",
     "lint": "eslint src --max-warnings 0",
     "verify:admission-mapping": "node executable/src/generate-admission-mapping.ts --check"
   },

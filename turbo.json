@@ -18,7 +18,8 @@
         "BETTER_AUTH_URL",
         "GITHUB_CLIENT_ID",
         "GITHUB_CLIENT_SECRET",
-        "DATABASE_PATH"
+        "DATABASE_URL",
+        "NARYS_REPOSITORY_ARTIFACTS_DIR"
       ]
     },
     "lint": {
@@ -63,10 +64,17 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/worker/src/**"]
     },
     "test:integration": {
+      "passThroughEnv": [
+        "NARYS_TEST_DATABASE_URL",
+        "NARYS_JENA_BIN",
+        "NARYS_SIR_ONTOLOGY_DIR",
+        "JAVA_HOME"
+      ],
       "cache": false
     },
     "test:browser": {
       "dependsOn": ["build"],
+      "passThroughEnv": ["NARYS_TEST_DATABASE_URL"],
       "cache": false
     }
   }

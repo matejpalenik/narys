@@ -1,5 +1,5 @@
 FROM node:26.10.0-trixie-slim AS build
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl python3 make g++ \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 RUN npm install --global pnpm@10.32.1
 WORKDIR /app
@@ -12,14 +12,8 @@ COPY packages/semantic-model/package.json packages/semantic-model/package.json
 COPY packages/shared/package.json packages/shared/package.json
 RUN pnpm --filter @narys/worker... install --frozen-lockfile
 
-RUN (curl --fail --silent --show-error --location \
-       https://downloads.apache.org/jena/binaries/apache-jena-6.3.0.tar.gz -o /tmp/jena.tar.gz \
-     || curl --fail --silent --show-error --location \
-       https://archive.apache.org/dist/jena/binaries/apache-jena-6.3.0.tar.gz -o /tmp/jena.tar.gz) \
-    && echo '828ac4bc3b377eacbadd888de5558039688a28eb5357fc741c2eb833582447f53455f75857bd1c832114c9d58beb671d581bad84ea5f0f31d3aff74fe805f0ce  /tmp/jena.tar.gz' | sha512sum -c - \
-    && mkdir -p /opt/jena \
-    && tar -xzf /tmp/jena.tar.gz --strip-components=1 -C /opt/jena \
-    && rm /tmp/jena.tar.gz
+COPY apps/worker/scripts/install-jena.sh /tmp/install-jena.sh
+RUN sh /tmp/install-jena.sh /opt/jena
 
 COPY apps/worker apps/worker
 COPY packages/ontology packages/ontology

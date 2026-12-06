@@ -1,11 +1,11 @@
 import type { ServerResponse } from 'node:http';
-import { SqliteWorkspaceRoles } from '../../src/feature/architecture/infrastructure/stores/workspace-role-store-sqlite';
-import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { PostgresWorkspaceRoles } from '../../src/feature/architecture/infrastructure/stores/workspace-role-store-postgres';
+import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { browserWorkspace } from './workspace-data';
 
 /** Exercises the real OAuth callback and controls local test grants. */
 export class WorkspaceAuthFixture {
-  constructor(private readonly options: { readonly origin: URL; readonly databasePath: string }) {}
+  constructor(private readonly options: { readonly origin: URL; readonly databaseUrl: string }) {}
 
   async signIn(identity: string, response: ServerResponse): Promise<void> {
     const appOrigin = this.options.origin.origin;
@@ -46,21 +46,21 @@ export class WorkspaceAuthFixture {
     if (!cookies.some((value) => /^better-auth\.session_token=.+;/i.test(value))) {
       throw new Error(`Local OAuth callback returned HTTP ${callback.status} without a session.`);
     }
-    if (identity === 'viewer') this.changeViewerAccess('viewer');
+    if (identity === 'viewer') await this.changeViewerAccess('viewer');
     response.writeHead(303, { 'Set-Cookie': cookies, Location: appOrigin }).end();
   }
 
-  changeViewerAccess(role: 'viewer' | 'none'): void {
-    const database = SqliteDatabase.open(this.options.databasePath);
+  async changeViewerAccess(role: 'viewer' | 'none'): Promise<void> {
+    const database = PostgresDatabase.open(this.options.databaseUrl);
     try {
-      const result = new SqliteWorkspaceRoles(database.db).change({
+      const result = await new PostgresWorkspaceRoles(database.db).change({
         workspaceId: browserWorkspace.id,
         githubAccountId: '402',
         role,
       });
       if (result !== 'saved') throw new Error(`Could not change the fixture role: ${result}.`);
     } finally {
-      database.close();
+      await database.close();
     }
   }
 }

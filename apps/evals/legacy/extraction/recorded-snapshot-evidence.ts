@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import type { ArtifactDigest } from '@narys/shared/architecture/application/repository-analysis-contract';
 import { CommitSha } from '@narys/shared/architecture/domain/identity';
 import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
@@ -7,14 +8,13 @@ import {
   SemanticFindingsContract,
   type SemanticFindingsIdentity,
 } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
-import { SqliteSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { PostgresSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/postgres-sir-jobs';
+import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
-import { resolve } from 'node:path';
 import { z } from 'zod';
 import { ExtractionEvidence } from './extraction-evidence';
 
-import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 
 const jobOutcomeSchema = z.object({
   extraction: z.object({ phase: z.string() }).optional(),
@@ -52,39 +52,39 @@ const jobOutcomeSchema = z.object({
     .optional(),
 });
 
-/** Reads the previous evaluator's sealed SQLite inputs without scheduling workspace work. */
+/** Reads the previous evaluator's sealed PostgreSQL inputs without scheduling workspace work. */
 export class RecordedSnapshotEvidence {
   async read(input: {
     readonly workspaceId: string;
-    readonly databasePath: string;
+    readonly databaseUrl: string;
     readonly revision: string;
     readonly artifactDirectory?: string;
   }) {
-    const { workspaceId, databasePath, artifactDirectory } = input;
+    const { workspaceId, databaseUrl, artifactDirectory } = input;
     const revision = CommitSha.decode(input.revision)?.value;
     if (revision === undefined) throw new Error('Expected a pinned revision.');
     const started = performance.now();
-    const connection = SqliteDatabase.openReadOnly(resolve(databasePath));
+    const connection = PostgresDatabase.open(databaseUrl);
     try {
+      await connection.verify();
       const { db } = connection;
-      const snapshots = new SqliteSirStore(db, new SirSnapshotSchema());
-      const jobs = new SqliteSirJobs(db, snapshots);
-      const id = jobs.snapshot(workspaceId, revision);
-      const snapshot = id === undefined ? undefined : snapshots.find(workspaceId, id);
+      const snapshots = new PostgresSirStore(db, new SirSnapshotSchema());
+      const jobs = new PostgresSirJobs(db, snapshots);
+      const id = await jobs.snapshot(workspaceId, revision);
+      const snapshot = id === undefined ? undefined : await snapshots.find(workspaceId, id);
       if (snapshot === undefined)
         return { error: 'No admitted recorded snapshot exists for this revision.' };
       const origin = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
       if (origin?.kind !== 'SourceRevision' || origin.revisionIdentifier !== revision)
         return { error: 'The stored snapshot does not match the pinned evaluation revision.' };
-      const row = db.$client
-        .prepare<[string, string, string], { outcome: string | null; submission: string | null }>(
-          `
-        SELECT outcome_json AS outcome, submission_digest AS submission FROM sir_worker_job
-        WHERE workspace_id = ? AND revision_identifier = ? AND snapshot_id = ? AND state = 'complete'
-      `,
-        )
-        .get(workspaceId, revision, snapshot.snapshotId);
-      const outcome = jobOutcomeSchema.safeParse(JSON.parse(row?.outcome ?? 'null'));
+      const {
+        rows: [row],
+      } = await db.$client.query<{ outcome: unknown; submission: string | null }>(
+        `SELECT outcome_json AS outcome, submission_digest AS submission FROM sir_worker_job
+        WHERE workspace_id = $1 AND revision_identifier = $2 AND snapshot_id = $3 AND state = 'complete'`,
+        [workspaceId, revision, snapshot.snapshotId],
+      );
+      const outcome = jobOutcomeSchema.safeParse(row?.outcome);
       const findings = outcome.success ? outcome.data.evidence?.findings : undefined;
       let proposals;
       if (artifactDirectory !== undefined) {
@@ -104,15 +104,14 @@ export class RecordedSnapshotEvidence {
       }
       const hostedSubmission = findings === undefined ? undefined : (row?.submission ?? undefined);
       const published =
-        db.$client
-          .prepare(
-            `
-        SELECT h.active_snapshot_pk FROM sir_workspace_head h JOIN sir_snapshot s
+        (
+          await db.$client.query(
+            `SELECT h.active_snapshot_pk FROM sir_workspace_head h JOIN sir_snapshot s
           ON s.snapshot_pk = h.active_snapshot_pk AND s.workspace_id = h.workspace_id
-        WHERE h.workspace_id = ? AND s.snapshot_id = ?
-      `,
+        WHERE h.workspace_id = $1 AND s.snapshot_id = $2`,
+            [workspaceId, id],
           )
-          .get(workspaceId, id) !== undefined;
+        ).rowCount === 1;
       const byAnalysis = new Map<
         string,
         { complete: number; partial: number; 'not-assessed': number }
@@ -152,7 +151,7 @@ export class RecordedSnapshotEvidence {
         metadata: { evaluationDurationMs: Math.round(performance.now() - started) },
       };
     } finally {
-      connection.close();
+      await connection.close();
     }
   }
 

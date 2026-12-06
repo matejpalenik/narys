@@ -16,6 +16,8 @@ superseded_by: ""
 
 Under [ADR-0018](adr-0018-automated-map-publication.md), the maintainer manages workspace setup and the worker publishes map revisions automatically. The original map correction and confirmation actions below are superseded for V1.
 
+[ADR-0025](adr-0025-postgresql-persistence.md) replaces the SQLite storage choice recorded here.
+
 ## Context
 
 Engineers inspect the map and source evidence. A maintainer can also correct and confirm the starting map. A pilot can contain private repository material and receives GitHub webhooks at a reachable endpoint. The workspace needs explicit access decisions for browsing and confirmation, with a separate identity from background GitHub ingestion. Compare operator setup, reliance on another service, and how permissions are granted and removed. [V1 experience](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md) · [Repository access](adr-0012-github-repository-access.md)

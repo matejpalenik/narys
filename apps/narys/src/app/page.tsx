@@ -38,7 +38,7 @@ export default async function HomePage() {
     !services.targetSaved &&
     services.installationId !== undefined
   ) {
-    return services.access.canSelectRepository(workspaceId, services.session.sessionId) ? (
+    return (await services.access.canSelectRepository(workspaceId, services.session.sessionId)) ? (
       <RepositoryPickerScreen workspaceId={workspaceId} />
     ) : (
       <WorkspaceEntry

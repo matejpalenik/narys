@@ -28,10 +28,12 @@ next-env.d.ts
 # Documentation kept locally
 /docs/approvals/
 /docs/epics/
-/docs/how-to/
+/docs/how-to/*
+!/docs/how-to/postgresql.md
 /docs/implementation/
 /docs/requirements/
-/docs/research/
+/docs/research/*
+!/docs/research/2026-12-06-postgresql-persistence.md
 /docs/verification/
 /docs/goals
 

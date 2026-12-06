@@ -2,10 +2,10 @@ import 'server-only';
 
 import { Environment } from '@/config/environment';
 import { GitHubAuth } from '@/feature/architecture/infrastructure/access/session-better-auth';
-import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { appDatabase } from '@/feature/architecture/infrastructure/runtime/app-database';
 import { toNextJsHandler } from 'better-auth/next-js';
 
-/** The starter mounts Better Auth on the Node.js runtime for native SQLite access. */
+/** The starter mounts Better Auth on the Node.js runtime for PostgreSQL connections. */
 export const runtime = 'nodejs';
 
 let auth: ReturnType<typeof GitHubAuth.create> | undefined;
@@ -14,7 +14,7 @@ let auth: ReturnType<typeof GitHubAuth.create> | undefined;
 export const { GET, POST } = toNextJsHandler((request: Request) => {
   if (!auth) {
     const environment = Environment.parse(process.env);
-    const database = SqliteDatabase.open(environment.DATABASE_PATH);
+    const database = appDatabase(environment.DATABASE_URL);
     auth = GitHubAuth.create({ environment, database: database.db });
   }
   return auth.handler(request);

@@ -1,10 +1,10 @@
 import { linkSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
-import { SqliteSirJobs } from '../src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { PostgresSirJobs } from '../src/feature/semantic-model/infrastructure/persistence/postgres-sir-jobs';
+import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { useLocalNarysEnvironment } from '../src/local-environment';
 
@@ -16,17 +16,18 @@ const { revision, output } = values;
 if (!revision || !/^[0-9a-f]{40}$/.test(revision) || !output || !isAbsolute(output))
   throw new Error('Use --revision <full Git commit SHA> --output <absolute path>.');
 
-const databasePath = process.env.DATABASE_PATH?.trim();
+const databaseUrl = process.env.DATABASE_URL?.trim();
 const workspaceId = process.env.NARYS_WORKSPACE_ID?.trim();
-if (!databasePath || !workspaceId)
-  throw new Error('Set DATABASE_PATH and NARYS_WORKSPACE_ID for this export.');
+if (!databaseUrl || !workspaceId)
+  throw new Error('Set DATABASE_URL and NARYS_WORKSPACE_ID for this export.');
 
-const database = SqliteDatabase.openReadOnly(databasePath);
+const database = PostgresDatabase.open(databaseUrl);
 try {
-  const store = new SqliteSirStore(database.db, new SirSnapshotSchema());
-  const snapshotId = new SqliteSirJobs(database.db, store).snapshot(workspaceId, revision);
+  await database.verify();
+  const store = new PostgresSirStore(database.db, new SirSnapshotSchema());
+  const snapshotId = await new PostgresSirJobs(database.db, store).snapshot(workspaceId, revision);
   if (!snapshotId) throw new Error('No completed extraction for this workspace and revision.');
-  const snapshot = store.find(workspaceId, snapshotId);
+  const snapshot = await store.find(workspaceId, snapshotId);
   const origin = snapshot?.records.find((record) => record.id === snapshot.sourceRevisionId);
   if (!snapshot || origin?.kind !== 'SourceRevision' || origin.revisionIdentifier !== revision)
     throw new Error(
@@ -45,5 +46,5 @@ try {
     `Exported ${snapshotId} (${snapshot.records.length} records) to ${output}\n`,
   );
 } finally {
-  database.close();
+  await database.close();
 }

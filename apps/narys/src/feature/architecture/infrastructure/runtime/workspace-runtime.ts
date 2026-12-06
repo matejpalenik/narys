@@ -1,9 +1,9 @@
 import 'server-only';
 
-import { dirname, join } from 'node:path';
+import { resolve } from 'node:path';
 import { Environment, type AppEnvironment } from '@/config/environment';
 import { SirWorkspaceReads } from '@/feature/semantic-model/application/projection/sir-workspace-reads';
-import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { ProjectionWire } from '@narys/projection/wire';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import {
@@ -12,10 +12,10 @@ import {
 } from '@narys/shared/architecture/application/workspace-access';
 import type { PinnedFilesPage, PinnedFilesRequest } from '../../repository-files-contract';
 import { ConfigureCanonicalWorkspace } from '../../application/configure-canonical-workspace';
-import { BetterAuthWorkspaceAccessStore } from '../access/access-store-better-auth-sqlite';
+import { BetterAuthWorkspaceAccessStore } from '../access/access-store-better-auth';
 import { GitHubAuth } from '../access/session-better-auth';
-import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { SqliteWorkspaceConfiguration } from '../repositories/workspace-configuration-sqlite';
+import { appDatabase } from './app-database';
+import { PostgresWorkspaceConfiguration } from '../repositories/workspace-configuration-postgres';
 import {
   GitHubRepositoryReader,
   GitHubUserRepositoryAccess,
@@ -54,8 +54,6 @@ export interface WorkspaceRequestServices {
 
 let cached:
   | {
-      readonly path: string;
-      readonly database: SqliteDatabase;
       readonly auth: NarysAuth;
       readonly canonicalReads: SirWorkspaceReads;
       readonly canonicalWire: ProjectionWire;
@@ -63,19 +61,17 @@ let cached:
     }
   | undefined;
 
-/** Creates per-request authorization while reusing the process-owned SQLite connection. */
+/** Creates per-request authorization while reusing the process-owned PostgreSQL pool. */
 export async function createWorkspaceRequestServices(
   headers: Headers,
 ): Promise<WorkspaceRequestServices> {
   const environment = Environment.parse(process.env);
-  const path = environment.DATABASE_PATH;
-  if (cached === undefined || cached.path !== path) {
-    cached?.database.close();
-    const database = SqliteDatabase.open(path);
+  const { db } = appDatabase(environment.DATABASE_URL);
+  if (cached === undefined) {
     const canonicalWire = new ProjectionWire();
-    const snapshots = new SqliteSirStore(database.db, new SirSnapshotSchema());
+    const snapshots = new PostgresSirStore(db, new SirSnapshotSchema());
     const inventories = new PinnedInventoryFiles(
-      new LocalExtractionArtifacts(join(dirname(path), 'repository-artifacts')),
+      new LocalExtractionArtifacts(resolve(environment.NARYS_REPOSITORY_ARTIFACTS_DIR)),
       environment.BETTER_AUTH_SECRET,
     );
     const canonicalReads = new SirWorkspaceReads(
@@ -86,21 +82,19 @@ export async function createWorkspaceRequestServices(
         inventories.projectionInventory({ workspaceId, repositoryId, commit }),
     );
     cached = {
-      path,
-      database,
-      auth: GitHubAuth.create({ environment, database: database.db }),
+      auth: GitHubAuth.create({ environment, database: db }),
       canonicalWire,
       canonicalReads,
-      files: (grant, input) => {
+      files: async (grant, input) => {
         const { workspaceId, repositoryId } = grant;
-        const commit = snapshots.filesRevision(workspaceId, repositoryId, input.snapshotId);
+        const commit = await snapshots.filesRevision(workspaceId, repositoryId, input.snapshotId);
         return commit === undefined
-          ? Promise.resolve(undefined)
+          ? undefined
           : inventories.page({ workspaceId, repositoryId, commit }, input);
       },
     };
   }
-  const { database, auth, canonicalReads, canonicalWire, files } = cached;
+  const { auth, canonicalReads, canonicalWire, files } = cached;
   let session: AuthenticatedWorkspaceUser | undefined;
   try {
     const result = await auth.api.getSession({ headers });
@@ -115,7 +109,7 @@ export async function createWorkspaceRequestServices(
     session = undefined;
   }
 
-  const accessStore = new BetterAuthWorkspaceAccessStore({ database: database.db, auth, headers });
+  const accessStore = new BetterAuthWorkspaceAccessStore({ database: db, auth, headers });
   const access = new WorkspaceAccess({
     store: accessStore,
     github: new GitHubUserRepositoryAccess(),
@@ -127,13 +121,13 @@ export async function createWorkspaceRequestServices(
     ),
     now: Date.now,
   });
-  const workspaces = new SqliteWorkspaceConfiguration(database.db);
+  const workspaces = new PostgresWorkspaceConfiguration(db);
   const repository = new GitHubRepositoryReader({
     accessToken: async () =>
       session === undefined ? undefined : accessStore.accessToken(session.userId),
   });
   const workspaceId = environment.NARYS_WORKSPACE_ID;
-  const target = workspaceId === undefined ? undefined : workspaces.load(workspaceId);
+  const target = workspaceId === undefined ? undefined : await workspaces.load(workspaceId);
   const configuredRepository = environment.NARYS_REPOSITORY_ID?.toLowerCase();
   const {
     GITHUB_APP_ID: appId,

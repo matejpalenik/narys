@@ -29,7 +29,7 @@ it('uses production preparation, scoped bytes, returned artifacts and canonical 
   const captured: string[] = [];
   const verified = vi.fn(() => Promise.resolve());
   const transport: IsolatedManagedSemanticDiscovery = {
-    start: (input) => {
+    start: async (input) => {
       const expected = [...input.files.keys()];
       expect(expected).toContain('source/src/input.ts');
       expect(expected).toContain('inputs/semantic-findings.schema.json');
@@ -44,7 +44,7 @@ it('uses production preparation, scoped bytes, returned artifacts and canonical 
       captured.push(input.identity.runId);
       calls.push('start');
       const fingerprint = CanonicalIdentity.sha256(input.identity.runId);
-      input.rememberSubmission?.(fingerprint);
+      await input.rememberSubmission?.(fingerprint);
       return Promise.resolve({
         version: SEMANTIC_FINDINGS_VERSION,
         sessionId: input.identity.runId,

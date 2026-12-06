@@ -6,14 +6,31 @@ import { Environment } from '../../src/config/environment';
 import { StarterSettings } from '../fixtures/starter-settings';
 
 describe('Narys runtime settings', () => {
+  it('requires a standard PostgreSQL database URL and redacts malformed values', () => {
+    const url = 'postgresql://narys@127.0.0.1/narys_test';
+    const settings = {
+      ...StarterSettings.create('postgresql://narys@127.0.0.1/narys_test'),
+      DATABASE_URL: url,
+    };
+    expect(Environment.parse(settings)).toMatchObject({ DATABASE_URL: url });
+    for (const invalid of [undefined, 'sqlite:///private-state.sqlite', 'postgresql://host']) {
+      expect(() => Environment.parse({ ...settings, DATABASE_URL: invalid })).toThrow(
+        /DATABASE_URL/,
+      );
+      expect(() => Environment.parse({ ...settings, DATABASE_URL: invalid })).not.toThrow(
+        /private-state/,
+      );
+    }
+  });
+
   it('parses valid server settings and drops unrelated variables', () => {
-    const env = StarterSettings.create('.data/test.sqlite');
+    const env = StarterSettings.create('postgresql://narys@127.0.0.1/narys_test');
     expect(Environment.parse({ ...env, UNRELATED: 'ignored' })).toEqual(env);
   });
 
   it('lists missing settings without printing credential values', () => {
     expect(() => Environment.parse({ GITHUB_CLIENT_SECRET: 'fixture-value' })).toThrow(
-      /BETTER_AUTH_URL.*BETTER_AUTH_SECRET.*GITHUB_CLIENT_ID.*DATABASE_PATH/,
+      /BETTER_AUTH_URL.*BETTER_AUTH_SECRET.*GITHUB_CLIENT_ID.*DATABASE_URL/,
     );
     expect(() => Environment.parse({ BETTER_AUTH_SECRET: 'fixture-value' })).not.toThrow(
       /fixture-value/,
@@ -23,9 +40,11 @@ describe('Narys runtime settings', () => {
   it.each(['http://narys.example', 'https://narys.example/app', 'https://narys.example/?test=1'])(
     'rejects an invalid authentication origin %s',
     (origin) => {
-      expect(() => Environment.parse(StarterSettings.create('test.sqlite', origin))).toThrow(
-        /BETTER_AUTH_URL/,
-      );
+      expect(() =>
+        Environment.parse(
+          StarterSettings.create('postgresql://narys@127.0.0.1/narys_test', origin),
+        ),
+      ).toThrow(/BETTER_AUTH_URL/);
     },
   );
 

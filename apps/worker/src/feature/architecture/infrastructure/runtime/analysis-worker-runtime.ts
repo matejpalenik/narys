@@ -1,19 +1,19 @@
 import OpenAI from 'openai';
-import { dirname, join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import {
   WorkerEnvironmentParser,
   type WorkerEnvironment,
 } from '../../../../config/worker-environment';
 import { ManagedSemanticSession } from '../../../semantic-model/infrastructure/inference/managed-semantic-session';
-import { SqliteSirJobs } from '../../../semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { PostgresSirJobs } from '../../../semantic-model/infrastructure/persistence/postgres-sir-jobs';
+import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { CanonicalAnalysisRunner } from '../../application/canonical-analysis-runner';
 import { WorkerRunKind, type WorkerRunResult } from '../../application/worker-result';
 import type { AnalysisRunReference } from '@narys/shared/architecture/application/repository-analysis-contract';
-import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { architectureWorkspace } from '@narys/shared/architecture/infrastructure/adapters/sqlite/canonical-schema-sqlite';
+import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import { architectureWorkspace } from '@narys/shared/architecture/infrastructure/adapters/postgres/canonical-schema-postgres';
 import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { PinnedGitSource } from '../analysis/pinned-git-source';
 import { CanonicalExtractionComponents } from '../analysis/canonical-extraction-components';
@@ -22,29 +22,30 @@ import {
   GitHubRepositoryAccessDenied,
 } from '@narys/shared/architecture/infrastructure/github/github-app-token';
 import { GitHubIntegrationHistory } from '../github/github-integration-history';
-import { SqliteIntegrationDiscoveryStore } from '@narys/shared/architecture/infrastructure/stores/integration-discovery-sqlite';
+import { PostgresIntegrationDiscoveryStore } from '@narys/shared/architecture/infrastructure/stores/integration-discovery-postgres';
 
 /** Runs one canonical workspace operation without an interactive user session. */
 export async function runWorkspaceWorkerOnce(
   input: {
     readonly environment?: WorkerEnvironment;
+    readonly database?: PostgresDatabase;
     readonly signal?: AbortSignal;
     readonly now?: number;
   } = {},
 ): Promise<WorkerRunResult> {
   const environment = input.environment ?? WorkerEnvironmentParser.parse(process.env);
-  const path = resolve(process.cwd(), environment.DATABASE_PATH);
-  const database = SqliteDatabase.open(path);
+  const database = input.database ?? PostgresDatabase.open(environment.DATABASE_URL);
   const signal = input.signal ?? new AbortController().signal;
   const now = input.now ?? Date.now();
   const workspaceId = environment.NARYS_WORKSPACE_ID;
   try {
+    if (input.database === undefined) await database.verify();
     const db = database.db;
-    const target = db
+    const [target] = await db
       .select()
       .from(architectureWorkspace)
       .where(eq(architectureWorkspace.id, workspaceId))
-      .get();
+      .limit(1);
     if (target === undefined || target.selectedPath !== '.') return { kind: WorkerRunKind.idle };
     const {
       OPENAI_API_KEY: apiKey,
@@ -60,34 +61,36 @@ export async function runWorkspaceWorkerOnce(
       privateKey: environment.GITHUB_APP_PRIVATE_KEY,
     });
     const schema = new SirSnapshotSchema();
-    const snapshots = new SqliteSirStore(db, schema);
-    const jobs = new SqliteSirJobs(db, snapshots);
-    jobs.synchronize(
+    const snapshots = new PostgresSirStore(db, schema);
+    const jobs = new PostgresSirJobs(db, snapshots);
+    await jobs.synchronize(
       { id: workspaceId, repository: target.repositoryId, revision: target.initialRevision },
       now,
     );
-    if (jobs.compareNext(workspaceId)) return { kind: WorkerRunKind.processed };
-    const job = jobs.claim(workspaceId, now);
+    if (await jobs.compareNext(workspaceId)) return { kind: WorkerRunKind.processed };
+    const job = await jobs.claim(workspaceId, now);
     if (job === undefined) {
-      if (jobs.snapshot(workspaceId, target.initialRevision) === undefined)
+      if ((await jobs.snapshot(workspaceId, target.initialRevision)) === undefined)
         return { kind: WorkerRunKind.idle };
-      const merges = new SqliteIntegrationDiscoveryStore(db);
-      const scan = merges.claimScan(workspaceId, now);
+      const merges = new PostgresIntegrationDiscoveryStore(db);
+      const scan = await merges.claimScan(workspaceId, now);
       if (scan === undefined) return { kind: WorkerRunKind.idle };
       try {
         const discovery = await new GitHubIntegrationHistory({
           accessToken: () => installation.refresh(signal),
         }).discover(scan, signal);
-        merges.finishScan(scan, discovery, Date.now());
+        await merges.finishScan(scan, discovery, Date.now());
       } catch {
-        merges.failScan(scan, Date.now());
+        await merges.failScan(scan, Date.now());
       }
       return { kind: WorkerRunKind.processed };
     }
-    const artifacts = new LocalExtractionArtifacts(join(dirname(path), 'repository-artifacts'));
+    const artifacts = new LocalExtractionArtifacts(
+      resolve(environment.NARYS_REPOSITORY_ARTIFACTS_DIR),
+    );
     const branch = target.trackedBranch ?? 'HEAD';
     const authorize = async (run: AnalysisRunReference, requestSignal: AbortSignal) => {
-      const saved = db
+      const [saved] = await db
         .select({ id: architectureWorkspace.id })
         .from(architectureWorkspace)
         .where(
@@ -96,7 +99,7 @@ export async function runWorkspaceWorkerOnce(
             eq(architectureWorkspace.repositoryId, target.repositoryId),
           ),
         )
-        .get();
+        .limit(1);
       if (
         saved === undefined ||
         run.workspaceId !== saved.id ||
@@ -134,6 +137,7 @@ export async function runWorkspaceWorkerOnce(
         source,
         authorize,
         accessDenied: (error) => error instanceof GitHubRepositoryAccessDenied,
+        persistenceUnavailable: PostgresDatabase.retryable,
         jobs,
         model,
         investigation: components.investigation(source),
@@ -141,14 +145,16 @@ export async function runWorkspaceWorkerOnce(
         sessions: ManagedSemanticSession.connect(apiKey, { model, spendLimitCents }),
       }).advance(job, run, signal);
     } catch (error) {
+      // A connection can fail after commit. Let the next lease recover the durable outcome.
+      if (PostgresDatabase.retryable(error)) throw error;
       if (
         signal.aborted ||
         error instanceof OpenAI.APIConnectionError ||
         (error instanceof OpenAI.APIError && (error.status === 429 || (error.status ?? 0) >= 500))
       ) {
-        jobs.defer(job, null, Date.now());
+        await jobs.defer(job, null, Date.now());
       } else {
-        jobs.fail(
+        await jobs.fail(
           job,
           error instanceof GitHubRepositoryAccessDenied
             ? 'source-access-denied'
@@ -161,6 +167,6 @@ export async function runWorkspaceWorkerOnce(
     }
     return { kind: WorkerRunKind.processed };
   } finally {
-    database.close();
+    if (input.database === undefined) await database.close();
   }
 }

@@ -1,7 +1,12 @@
 import { z } from 'zod';
+import { databaseUrl } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-settings';
 
 const workerEnvironmentSchema = z.object({
-  DATABASE_PATH: z.string().trim().min(1),
+  DATABASE_URL: databaseUrl,
+  NARYS_REPOSITORY_ARTIFACTS_DIR: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().trim().min(1).default('.data/repository-artifacts'),
+  ),
   NARYS_WORKSPACE_ID: z.string().trim().min(1),
   NARYS_MANAGED_EXTRACTION_LIMIT_CENTS: z.coerce.number().int().positive(),
   NARYS_MANAGED_EXTRACTION_ROOT: z.string().startsWith('/'),

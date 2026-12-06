@@ -11,17 +11,16 @@
     "typecheck": "next typegen && tsc --noEmit",
     "check:boundaries": "depcruise src ../evals/src ../worker/src ../../packages/projection/src ../../packages/shared/src ../../packages/semantic-model/src ../../packages/ui/src --config .dependency-cruiser.cjs",
     "test": "pnpm --filter @narys/semantic-model generate:fixtures && vitest run tests/unit --maxWorkers=1",
-    "test:integration": "pnpm --filter @narys/semantic-model generate:fixtures && vitest run tests/integration",
+    "test:integration": "pnpm --filter @narys/semantic-model generate:fixtures && vitest run tests/integration --maxWorkers=2 --testTimeout=15000",
     "test:browser": "playwright test",
-    "db:generate:auth": "auth generate --config ./scripts/auth-schema.config.ts --adapter drizzle --dialect sqlite --output ../../packages/shared/src/feature/architecture/infrastructure/access/schema-auth-sqlite.ts --yes",
+    "db:generate:auth": "auth generate --config ./scripts/auth-schema.config.ts --adapter drizzle --dialect postgresql --output ../../packages/shared/src/feature/architecture/infrastructure/access/schema-auth-postgres.ts --yes",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --import tsx scripts/migrate.ts",
-    "db:drop": "node --import tsx scripts/local-database.ts drop",
-    "db:reset": "node --import tsx scripts/local-database.ts reset",
     "sir:export": "pnpm --filter @narys/worker sir:export --local",
     "workspace:role": "tsx scripts/workspace-role.ts",
     "worker:once": "pnpm --filter @narys/worker once --local",
-    "worker": "pnpm --filter @narys/worker dev"
+    "worker": "pnpm --filter @narys/worker dev",
+    "db:import:sqlite": "node --import tsx scripts/sqlite-cutover/main.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.29",
@@ -31,7 +30,6 @@
     "@narys/shared": "workspace:*",
     "@tanstack/react-query": "5.108.4",
     "better-auth": "1.7.29",
-    "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4",
     "next": "16.4.6",
     "nuqs": "2.10.3",
@@ -46,7 +44,6 @@
     "@next/env": "16.4.6",
     "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "4.3.5",
-    "@types/better-sqlite3": "9.6.0",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
@@ -59,6 +56,8 @@
     "tailwindcss": "4.3.5",
     "tsx": "4.23.15",
     "typescript-eslint": "8.74.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "pg": "8.23.1",
+    "@types/pg": "8.23.1"
   }
 }

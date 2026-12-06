@@ -151,8 +151,9 @@ describe('canonical workflow binding', () => {
       const remembered = new Map<string, ProjectionRequest>();
       const reads = new SirWorkspaceReads(wire, {
         find: (workspace) => (workspace === access.workspaceId ? snapshot : undefined),
-        rememberScene: (_workspace, _snapshot, sceneId, request) =>
-          remembered.set(sceneId, request),
+        rememberScene: (_workspace, _snapshot, sceneId, request) => {
+          remembered.set(sceneId, request);
+        },
         sceneRequest: (_workspace, _snapshot, sceneId) => remembered.get(sceneId),
       });
       const request = wire.projectionRequest({

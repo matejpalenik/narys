@@ -292,7 +292,7 @@ The authoritative release requirements are defined in [SPEC.md](SPEC.md) and its
 
 Narys is designed as a self-hosted application with a small operational footprint.
 
-The V1 deployment builds the Next.js app and the Node.js analysis worker as separate images from the same TypeScript monorepo. They share a local SQLite database. The worker submits source investigations to managed Codex and checks the findings locally before publishing the canonical software model. [Worker setup](apps/worker/README.md)
+The V1 deployment builds the Next.js app and the Node.js analysis worker as separate images from the same TypeScript monorepo. They share one PostgreSQL database and a repository artifact directory. The worker submits source investigations to managed Codex and checks the findings locally before publishing the canonical software model. [Worker setup](apps/worker/README.md)
 
 ```mermaid
 flowchart LR
@@ -301,7 +301,7 @@ flowchart LR
     subgraph Narys["Narys installation"]
         Web["Web application<br/>Next.js + React"]
         Worker["Analysis worker<br/>Node.js, Git, and Apache Jena"]
-        Store[("Architecture and evidence<br/>SQLite")]
+        Store[("Architecture and evidence<br/>PostgreSQL 19 + pgvector")]
 
         Web --> Store
         Worker --> Store
@@ -316,13 +316,13 @@ flowchart LR
     Worker -->|Bounded analysis request| Model
 ```
 
-| Layer | Planned technology |
+| Layer | Technology |
 | --- | --- |
 | Application | TypeScript, Next.js |
 | Frontend | React, React Flow, shadcn/ui, TanStack Query for server data, nuqs for URL state |
 | Design system | Storybook, Carbon-inspired visual language |
 | Background analysis | Node.js |
-| Persistence | SQLite, Drizzle ORM, `better-sqlite3`, Drizzle Kit migrations |
+| Persistence | PostgreSQL 19, pgvector 0.8.7, Drizzle ORM, `pg`, Drizzle Kit migrations |
 | Inference | Managed Codex sessions via the OpenAI SDK |
 | Authentication | Better Auth on Next.js with its Drizzle adapter |
 | Validation | Zod at application boundaries |
@@ -354,12 +354,15 @@ See [ADR-0021](docs/adr/adr-0021-direct-model-inference.md), [ADR-0012](docs/adr
 
 ### Run the application starter
 
-Use Node.js from [`.node-version`](.node-version) and the pnpm version in [`package.json`](package.json). On macOS, `better-sqlite3` may need the Xcode command-line tools and Python to build its native module.
+Use Docker Compose, Node.js from [`.node-version`](.node-version), and the pnpm version in [`package.json`](package.json).
 
 ```bash
 pnpm install --frozen-lockfile
 cp apps/narys/.env.example apps/narys/.env.local
+docker compose up -d --wait db
 ```
+
+Set `DATABASE_URL` in `apps/narys/.env.local` to the `narys` database on `127.0.0.1` and the published Compose port. Use the local role and development password from [Compose](compose.yaml). Set `NARYS_POSTGRES_PORT` before starting Compose if the default port `5432` is in use.
 
 Fill in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` for your GitHub App. Give the app read-only access to email addresses and register `http://localhost:3000/api/auth/callback/github` as its user authorization callback. Generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32`. Set `BETTER_AUTH_URL` to the origin you will open in the browser.
 
@@ -368,18 +371,24 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and validates required values with Zod before serving requests. In deployment, inject those same settings as environment variables. Apply the checked-in Drizzle migrations as an operator step before starting the server. `pnpm db:generate` generates SQL under `apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/` when schema definitions change. Review and check in that SQL and its metadata.
+Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and checks PostgreSQL before serving requests. Use an empty PostgreSQL database for a fresh onboarding exercise. Before switching an existing installation, use the [database operations and cutover guide](docs/how-to/postgresql.md).
 
-To try onboarding from scratch, stop the app and worker, then run `pnpm db:reset` from the repository root. This backs up the default database at `apps/narys/.data/narys.sqlite` and replaces it with an empty, migrated database. Use `pnpm db:drop` to back up the database and leave it absent until you run `pnpm db:migrate`. Both commands print the backup location and require the default local database path. After a reset, start `pnpm dev` and `pnpm worker` in separate terminals and sign in again.
+Create the test database once on your local Compose cluster.
+
+```bash
+docker compose exec -T db createdb -U narys narys_test
+```
+
+Set `NARYS_TEST_DATABASE_URL` in the shell to the `narys_test` database on `127.0.0.1` and the explicit published port. Use the same local role. The integration and browser suites generate separate databases for their own fixtures.
 
 | Root command | What it runs |
 | --- | --- |
 | `pnpm test` | Vitest unit tests |
-| `pnpm test:integration` | Vitest tests against a temporary SQLite database and Better Auth |
+| `pnpm test:integration` | Vitest tests against isolated PostgreSQL databases with pgvector and Better Auth |
 | `pnpm eval:self-test` | Run the extraction evaluation harness offline |
 | `pnpm eval:validate` | Validate evaluation case registration |
 | `pnpm test:browser:install` | Install Chromium for Playwright |
-| `pnpm test:browser` | Build and exercise the starter in Chromium with an isolated database and GitHub authorization fixture |
+| `pnpm test:browser` | Build and exercise the starter in Chromium with isolated PostgreSQL and a GitHub authorization fixture |
 | `pnpm build` | Next.js production build |
 | `pnpm lint`, `pnpm typecheck`, `pnpm check:boundaries`, `pnpm format:check` | Source quality checks used by CI |
 
@@ -395,15 +404,13 @@ Grant the GitHub App installation read access to Contents for the repositories y
 
 Sign in as the bootstrap maintainer, choose a repository and branch, and start analysis. Narys pins the exact Git revision and runs one managed Codex session for that revision in the default hosted environment. The canvas opens when a canonical snapshot passes schema, source, and ontology admission. The inspector resolves citations at their exact commit. Later verified branch intervals have before and after snapshots. The last admitted map stays available while a new revision is analyzed.
 
-For a local database from before the canonical baseline, stop the app and worker, run `pnpm db:drop`, then run `pnpm db:migrate`. The drop command backs up the old database. The two baseline migrations initialize an empty workspace, so sign in and configure the repository again. [Cutover and verification evidence](packages/semantic-model/backend-implementation.md)
-
 #### Export an ingested revision
 
-The worker publishes to SQLite before the canvas reads the model. Check the jobs for the commit you selected. With the default local database path, run this from the repository root.
+The worker publishes to PostgreSQL before the canvas reads the model. Check the jobs for the commit you selected. With the local Compose database, run this from the repository root.
 
 ```sh
-sqlite3 -readonly -header -column "$PWD/apps/narys/.data/narys.sqlite" \
-  "SELECT revision_identifier, state, failure, snapshot_id FROM sir_worker_job ORDER BY created_at DESC"
+docker compose exec -T db psql -U narys -d narys \
+  -c "SELECT revision_identifier, state, failure, snapshot_id FROM sir_worker_job ORDER BY created_at DESC;"
 ```
 
 Once that revision is `complete`, set `REVISION` to its full commit SHA and run the export. An existing output file is preserved.
@@ -412,7 +419,7 @@ Once that revision is `complete`, set `REVISION` to its full commit SHA and run 
 pnpm --filter @narys/app sir:export --revision "$REVISION" --output "$PWD/narys.sir.json"
 ```
 
-The command uses the configured database and workspace from `apps/narys/.env.local`. It reads the exact sealed snapshot and checks its schema and digest. The JSON contains the canonical records, associations, evidence references, coverage and provenance. SQLite account data and separate source artifacts stay in their original stores.
+The command uses the configured database and workspace from `apps/narys/.env.local`. It reads the exact sealed snapshot and checks its schema and digest. The JSON contains the canonical records, associations, evidence references, coverage and provenance. Account data and source artifacts stay in their configured stores.
 
 #### Configure analysis scope
 

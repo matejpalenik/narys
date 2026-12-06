@@ -35,9 +35,11 @@ const pullRequest = z.object({
 /** Checks the raw signature and validates the configured GitHub target before accepting a signal. */
 export class GitHubDeliveryReceiver {
   constructor(
-    private readonly target: GitHubIntakeTarget | (() => GitHubIntakeTarget | undefined),
+    private readonly target:
+      | GitHubIntakeTarget
+      | (() => GitHubIntakeTarget | undefined | Promise<GitHubIntakeTarget | undefined>),
     private readonly secret: string,
-    private readonly write: (signal: GitHubSignal) => void,
+    private readonly write: (signal: GitHubSignal) => void | Promise<void>,
   ) {}
 
   /** Acknowledges a qualifying delivery only after its durable writer returns. */
@@ -62,7 +64,7 @@ export class GitHubDeliveryReceiver {
     const payload = envelope.safeParse(rawPayload);
     if (!payload.success) return 400;
     const { installation, repository } = payload.data;
-    const target = typeof this.target === 'function' ? this.target() : this.target;
+    const target = typeof this.target === 'function' ? await this.target() : this.target;
     if (
       target === undefined ||
       installation === undefined ||
@@ -109,7 +111,7 @@ export class GitHubDeliveryReceiver {
       };
     }
     try {
-      this.write(signal);
+      await this.write(signal);
       return 202;
     } catch {
       return 503;

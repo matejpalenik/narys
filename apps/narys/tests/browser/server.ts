@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SqliteMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-sqlite';
+import { PostgresTestDatabase } from '../support/postgres-test-database';
 import { StarterSettings } from '../fixtures/starter-settings';
 import { publishBrowserWorkspace } from './publish-workspace';
 import { WorkspaceAuthFixture } from './workspace-auth';
@@ -12,8 +12,10 @@ import { browserWorkspace } from './workspace-data';
 
 const origin = new URL(process.argv[2] ?? 'http://127.0.0.1:4318');
 const directory = mkdtempSync(join(tmpdir(), 'narys-browser-test-'));
-const databasePath = join(directory, 'auth.sqlite');
-const auth = new WorkspaceAuthFixture({ origin, databasePath });
+const fixture = await PostgresTestDatabase.create();
+const { connectionString: databaseUrl } = fixture;
+const artifactsDirectory = join(directory, 'repository-artifacts');
+const auth = new WorkspaceAuthFixture({ origin, databaseUrl });
 const controlPort = Number(origin.port) + 1;
 const controlOrigin = `http://${origin.hostname}:${controlPort}`;
 const control = createServer((request, response) => {
@@ -29,8 +31,8 @@ const control = createServer((request, response) => {
     }
     const route = request.url;
     if (route === '/publish' || route === '/merge')
-      await publishBrowserWorkspace(databasePath, route === '/merge');
-    else if (route === '/revoke-viewer') auth.changeViewerAccess('none');
+      await publishBrowserWorkspace(databaseUrl, artifactsDirectory, route === '/merge');
+    else if (route === '/revoke-viewer') await auth.changeViewerAccess('none');
     else {
       response.writeHead(404).end();
       return;
@@ -43,7 +45,6 @@ const control = createServer((request, response) => {
 });
 
 try {
-  SqliteMigrations.apply(databasePath);
   await new Promise<void>((resolve, reject) => {
     control.once('error', reject);
     control.listen(controlPort, origin.hostname, resolve);
@@ -65,7 +66,8 @@ try {
     {
       env: {
         ...process.env,
-        ...StarterSettings.create(databasePath, origin.origin),
+        ...StarterSettings.create(databaseUrl, origin.origin),
+        NARYS_REPOSITORY_ARTIFACTS_DIR: artifactsDirectory,
         NARYS_WORKSPACE_ID: browserWorkspace.id,
         NARYS_REPOSITORY_ID: browserWorkspace.repository,
         NARYS_REPOSITORY_BRANCH: 'main',
@@ -89,5 +91,6 @@ try {
   }
 } finally {
   control.close();
+  await fixture.close();
   rmSync(directory, { recursive: true, force: true });
 }

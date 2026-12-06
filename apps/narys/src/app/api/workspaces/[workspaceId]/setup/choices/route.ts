@@ -19,7 +19,7 @@ export async function GET(
     !services.usesRepositoryPicker ||
     services.targetSaved ||
     installationId === undefined ||
-    !services.access.canSelectRepository(workspaceId, session.sessionId)
+    !(await services.access.canSelectRepository(workspaceId, session.sessionId))
   )
     return privateJson({}, 404);
 
@@ -33,14 +33,14 @@ export async function GET(
       installationId,
       request.signal,
     );
-    if (!services.access.canSelectRepository(workspaceId, session.sessionId))
+    if (!(await services.access.canSelectRepository(workspaceId, session.sessionId)))
       return privateJson({}, 404);
     if (selected === undefined) return privateJson({ repositories });
     if (!repositories.some((choice) => choice.repositoryId === selected.data))
       return privateJson({}, 404);
 
     const branches = await services.repository.listBranchChoices(selected.data, request.signal);
-    if (!services.access.canSelectRepository(workspaceId, session.sessionId))
+    if (!(await services.access.canSelectRepository(workspaceId, session.sessionId)))
       return privateJson({}, 404);
     return privateJson({ branches });
   } catch {

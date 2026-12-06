@@ -1,24 +1,9 @@
-# Apply the SIR persistence design
+# Verify the SIR persistence design
 
-The reference schema and verifier live in `packages/semantic-model/persistence/`. Run `pnpm --filter @narys/semantic-model test:persistence` from the repository root. The verifier loads the canonical fixture from the same package and runs against an isolated SQLite database.
+The authoritative application schema and migration history are in the [PostgreSQL migration directory](../../shared/src/feature/architecture/infrastructure/migrations/postgresql/). Set `NARYS_TEST_DATABASE_URL` as described in the [PostgreSQL operations guide](../../../docs/how-to/postgresql.md) and run the storage checks from the repository root.
 
-```text
-packages/semantic-model/
-├── sir-record-catalogue.md
-├── ontology-mapping.json
-├── extension-contract.md
-├── extension-registry.json
-├── executable-contract.md
-├── implementation-brief.md
-├── federation-equivalence.md
-├── executable/
-└── persistence/
-    ├── README.md
-    ├── README-APPLY.md
-    ├── schema.sql
-    ├── verify-persistence.ts
-    ├── package.json
-    └── test-results.txt
+```sh
+pnpm --filter @narys/semantic-model test:persistence
 ```
 
-Review `README.md` first. The SQL prototype is **not** to be applied to an existing application database. The test creates a stub workspace table in an isolated in-memory database. On approval, use the specification to guide a Drizzle implementation through the normal migration journal. No ontology, executable SIR, or application source file is replaced. Do not implement the projection, agent or revision matcher as part of this design step.
+`schema.sql` is a historical SQLite design reference. Apply the PostgreSQL migrations to initialize the application. [SIR persistence](README.md)

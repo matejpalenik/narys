@@ -109,7 +109,7 @@ export class ManagedSemanticSession implements IsolatedManagedSemanticDiscovery 
       }
       const setup = stageBeforeTurn ? [] : [{ command: await archive.restoreCommand(workspace) }];
       await input.authorize(signal);
-      input.rememberSubmission?.(fingerprint);
+      await input.rememberSubmission?.(fingerprint);
       const created = await this.request('session-creation', () =>
         this.client.beta.agents.sessions.create(
           {

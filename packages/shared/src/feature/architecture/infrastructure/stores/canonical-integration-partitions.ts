@@ -1,7 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { IntegrationRevisions, TrackedIntegration } from '../../domain/integration';
-import type { NarysTransaction } from '../adapters/sqlite/database-sqlite';
-import { mergeIntegration } from '../adapters/sqlite/canonical-schema-sqlite';
+import type { NarysTransaction } from '../adapters/postgres/database-postgres';
+import { mergeIntegration } from '../adapters/postgres/canonical-schema-postgres';
 
 interface PartitionInterval {
   readonly revisions: IntegrationRevisions;
@@ -12,19 +12,22 @@ interface PartitionInterval {
 export class CanonicalIntegrationPartitions {
   private constructor() {}
 
-  static replacementParents(
+  static async replacementParents(
     tx: Pick<NarysTransaction, 'select' | 'update'>,
     workspaceId: string,
     proposed: readonly TrackedIntegration[],
-  ): ReadonlyMap<string, string> {
-    const branchRows = tx
-      .select()
-      .from(mergeIntegration)
-      .where(
-        and(eq(mergeIntegration.workspaceId, workspaceId), eq(mergeIntegration.superseded, false)),
-      )
-      .all()
-      .filter(({ integration }) => integration.attribution.kind === 'branch');
+  ): Promise<ReadonlyMap<string, string>> {
+    const branchRows = (
+      await tx
+        .select()
+        .from(mergeIntegration)
+        .where(
+          and(
+            eq(mergeIntegration.workspaceId, workspaceId),
+            eq(mergeIntegration.superseded, false),
+          ),
+        )
+    ).filter(({ integration }) => integration.attribution.kind === 'branch');
     const intervals = proposed.map(({ revisions, attribution }) => ({
       revisions,
       attributed: attribution.kind === 'pull-request',
@@ -39,13 +42,14 @@ export class CanonicalIntegrationPartitions {
   }
 
   /** Cancels overlapping provisional work before it can publish when its exact partition is known. */
-  static discardUnpublished(
+  static async discardUnpublished(
     tx: Pick<NarysTransaction, 'select' | 'update'>,
     workspaceId: string,
     ids: readonly string[],
-  ): void {
+  ): Promise<void> {
     if (ids.length === 0) return;
-    tx.update(mergeIntegration)
+    await tx
+      .update(mergeIntegration)
       .set({ superseded: true })
       .where(
         and(
@@ -54,29 +58,30 @@ export class CanonicalIntegrationPartitions {
           sql`NOT EXISTS (SELECT 1 FROM sir_comparison c
             WHERE c.workspace_id = ${mergeIntegration.workspaceId} AND c.integration_id = ${mergeIntegration.id})`,
         ),
-      )
-      .run();
+      );
   }
 
-  static replaceReady(tx: Pick<NarysTransaction, 'select' | 'update'>, workspaceId: string): void {
-    const rows = tx
+  static async replaceReady(
+    tx: Pick<NarysTransaction, 'select' | 'update'>,
+    workspaceId: string,
+  ): Promise<void> {
+    const rows = await tx
       .select({
         id: mergeIntegration.id,
         before: mergeIntegration.before,
         after: mergeIntegration.after,
         integration: mergeIntegration.integration,
-        compared: sql<number>`EXISTS (SELECT 1 FROM sir_comparison c
+        compared: sql<boolean>`EXISTS (SELECT 1 FROM sir_comparison c
           WHERE c.workspace_id = ${mergeIntegration.workspaceId} AND c.integration_id = ${mergeIntegration.id})`,
       })
       .from(mergeIntegration)
       .where(
         and(eq(mergeIntegration.workspaceId, workspaceId), eq(mergeIntegration.superseded, false)),
-      )
-      .all();
+      );
     const parts = new Map<string, typeof rows>();
     for (const row of rows) {
       const parent = row.integration.replaces;
-      if (row.compared !== 1 || parent === undefined) continue;
+      if (!row.compared || parent === undefined) continue;
       const group = parts.get(parent) ?? [];
       group.push(row);
       parts.set(parent, group);
@@ -89,12 +94,12 @@ export class CanonicalIntegrationPartitions {
         attributed: integration.attribution.kind === 'pull-request',
       }));
       if (this.completePartition(intervals, coarse.before, coarse.after).length > 1) {
-        tx.update(mergeIntegration)
+        await tx
+          .update(mergeIntegration)
           .set({ superseded: true })
           .where(
             and(eq(mergeIntegration.workspaceId, workspaceId), eq(mergeIntegration.id, coarse.id)),
-          )
-          .run();
+          );
       }
     }
   }

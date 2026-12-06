@@ -1,22 +1,18 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { GitHubAuth } from '../../src/feature/architecture/infrastructure/access/session-better-auth';
-import { verification } from '@narys/shared/architecture/infrastructure/access/schema-auth-sqlite';
-import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { SqliteMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-sqlite';
+import { verification } from '@narys/shared/architecture/infrastructure/access/schema-auth-postgres';
+import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import { PostgresTestDatabase } from '../support/postgres-test-database';
 import { StarterSettings } from '../fixtures/starter-settings';
 
-it('starts GitHub OAuth and persists its verification state in the migrated SQLite database', async () => {
-  const directory = mkdtempSync(join(tmpdir(), 'narys-auth-test-'));
-  const databasePath = join(directory, 'auth.sqlite');
+it('starts GitHub OAuth and persists its verification state in the migrated PostgreSQL database', async () => {
+  const fixture = await PostgresTestDatabase.create();
+  const databaseUrl = fixture.connectionString;
   try {
-    const environment = StarterSettings.create(databasePath);
+    const environment = StarterSettings.create(databaseUrl);
     const origin = environment.BETTER_AUTH_URL;
-    SqliteMigrations.apply(databasePath);
-    const database = SqliteDatabase.open(databasePath);
+    const database = PostgresDatabase.open(databaseUrl);
     try {
       const auth = GitHubAuth.create({ environment, database: database.db });
       const session = await auth.handler(new Request(`${origin}/api/auth/get-session`));
@@ -40,7 +36,7 @@ it('starts GitHub OAuth and persists its verification state in the migrated SQLi
       expect(redirect.searchParams.get('redirect_uri')).toBe(`${origin}/api/auth/callback/github`);
       expect(redirect.searchParams.get('scope') ?? '').toBe('');
       expect(redirect.searchParams.get('state')).toBeTruthy();
-      expect(database.db.select().from(verification).all()).toHaveLength(1);
+      expect(await database.db.select().from(verification)).toHaveLength(1);
 
       const unsafe = await auth.handler(
         new Request(`${origin}/api/auth/sign-in/social`, {
@@ -53,19 +49,18 @@ it('starts GitHub OAuth and persists its verification state in the migrated SQLi
         }),
       );
       expect(unsafe.status).toBe(403);
-      expect(database.db.select().from(verification).all()).toHaveLength(1);
+      expect(await database.db.select().from(verification)).toHaveLength(1);
     } finally {
-      database.close();
+      await database.close();
     }
 
-    SqliteMigrations.apply(databasePath);
-    const reopened = SqliteDatabase.open(databasePath);
+    const reopened = PostgresDatabase.open(databaseUrl);
     try {
-      expect(reopened.db.select().from(verification).all()).toHaveLength(1);
+      expect(await reopened.db.select().from(verification)).toHaveLength(1);
     } finally {
-      reopened.close();
+      await reopened.close();
     }
   } finally {
-    rmSync(directory, { recursive: true, force: true });
+    await fixture.close();
   }
 });

@@ -14,6 +14,8 @@ superseded_by: ""
 
 **Accepted** on November 28, 2026. The product owner chose to retain short checked excerpts in SQLite with their pinned GitHub links. The reviewed proposal had SHA-256 `8090c1742402dee563a0969e82e5b085491139c9fa18a030df72ace9be1597ea`.
 
+[ADR-0025](adr-0025-postgresql-persistence.md) replaces the SQLite storage choice recorded here.
+
 ## Context
 
 The accepted persistence design uses SQLite for the worker and web process. An open canvas may show the last supported area map while the inspector compares a later integration whose change has independent support. The inspector needs exact evidence for the selected claim, and historical evidence must remain addressable. Compare the availability of source in the inspector, the amount of repository data retained, and the effect on access checks. [Persistence](adr-0011-v1-persistence.md) · [SPEC-007, SPEC-021, and SPEC-023](../../SPEC.md#3-observable-behavior)

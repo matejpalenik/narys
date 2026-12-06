@@ -1,3 +1,6 @@
+import { PostgresTestDatabase } from '../support/postgres-test-database';
+import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import { PostgresQuery } from '@narys/shared/architecture/infrastructure/adapters/postgres/postgres-query';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,15 +14,14 @@ import type {
   AnalysisRunReference,
   ArtifactDigest,
 } from '@narys/shared/architecture/application/repository-analysis-contract';
-import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { SqliteMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-sqlite';
+
 import { CanonicalAnalysisRunner } from '../../../worker/src/feature/architecture/application/canonical-analysis-runner';
 import {
   PinnedSourceTemporarilyUnavailable,
   type PinnedSourceCodeRepositorySource,
 } from '@narys/shared/architecture/application/pinned-repository-source';
 import { PinnedRepositoryInvestigation } from '../../../worker/src/feature/architecture/infrastructure/analysis/pinned-repository-investigation';
-import { SqliteIntegrationDiscoveryStore } from '@narys/shared/architecture/infrastructure/stores/integration-discovery-sqlite';
+import { PostgresIntegrationDiscoveryStore } from '@narys/shared/architecture/infrastructure/stores/integration-discovery-postgres';
 import {
   CanonicalIdentity,
   type SourceOrigin,
@@ -38,8 +40,8 @@ import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/
 import { JenaSirOntology } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/jena-sir-ontology';
 import { PinnedOntologyRelease } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/pinned-ontology-release';
 import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
-import { SqliteSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { PostgresSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/postgres-sir-jobs';
+import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { ProjectionWire } from '@narys/projection/wire';
 
@@ -178,20 +180,18 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
   it('resumes one hosted session per revision, seals real source, and compares verified merge endpoints', async () => {
     if (jena === undefined) throw new Error('Apache Jena is required');
     const directory = mkdtempSync(join(tmpdir(), 'narys-cutover-'));
-    const file = join(directory, 'narys.sqlite');
-    SqliteMigrations.apply(file);
-    const connection = SqliteDatabase.open(file);
+    const connection = await PostgresTestDatabase.create();
     try {
       const { db } = connection;
-      db.run(sql`INSERT INTO architecture_workspace
+      await db.execute(sql`INSERT INTO architecture_workspace
         (id, repository_id, repository_owner, repository_name, repository_url, selected_path,
          tracked_branch, initial_revision, configured_by, created_at)
         VALUES ('workspace', 'demo/project', 'demo', 'project', 'https://github.com/demo/project',
           '.', 'main', ${old}, 'owner', 1)`);
       const schema = new SirSnapshotSchema();
-      const snapshots = new SqliteSirStore(db, schema);
-      const jobs = new SqliteSirJobs(db, snapshots);
-      const discovery = new SqliteIntegrationDiscoveryStore(db);
+      const snapshots = new PostgresSirStore(db, schema);
+      const jobs = new PostgresSirJobs(db, snapshots);
+      const discovery = new PostgresIntegrationDiscoveryStore(db);
       const workspace = { id: 'workspace', repository: 'demo/project', revision: old };
       const stored = new Map<
         string,
@@ -244,7 +244,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
           expect(input.recoverSubmission).toBe(fingerprint);
           return existing.receipt;
         }
-        input.rememberSubmission?.(fingerprint);
+        await input.rememberSubmission?.(fingerprint);
         const receipt = {
           version: SEMANTIC_FINDINGS_VERSION,
           sessionId: input.identity.runId,
@@ -275,6 +275,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
             ? Promise.reject(accessDenied)
             : Promise.resolve(),
         accessDenied: (error) => error === accessDenied,
+        persistenceUnavailable: PostgresDatabase.retryable,
         sessions: {
           start,
           stage: () => Promise.resolve('submitted'),
@@ -299,7 +300,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       });
       const signal = new AbortController().signal;
       const advance = async (now: number, workspaceId = workspace.id) => {
-        const job = jobs.claim(workspaceId, now);
+        const job = await jobs.claim(workspaceId, now);
         if (job === undefined) throw new Error('Expected a due canonical job');
         const run: AnalysisRunReference = {
           workspaceId,
@@ -317,18 +318,35 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
         };
         await runner.advance(job, run, signal);
       };
-      jobs.synchronize(workspace, Date.now());
+      await jobs.synchronize(workspace, Date.now());
       await advance(Date.now());
-      expect(snapshots.active(workspace.id)).toBeUndefined();
-      const pendingScope = db.get<{ digest: ArtifactDigest | null }>(
-        sql`SELECT json_extract(outcome_json, '$.evidence.sourceScope.digest') AS digest
+      expect(await snapshots.active(workspace.id)).toBeUndefined();
+      const pendingScope = await PostgresQuery.first<{ digest: ArtifactDigest | null }>(
+        db,
+        sql`SELECT outcome_json#>>'{evidence,sourceScope,digest}' AS digest
           FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${old}`,
       );
       if (pendingScope?.digest == null)
         throw new Error('Missing source scope during session recovery');
       await advance(Date.now() + 6_000);
-      await advance(Date.now() + 6_000);
-      const initial = snapshots.active(workspace.id);
+      await db.execute(sql`CREATE FUNCTION refuse_job_write() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'fixture lock timeout' USING ERRCODE = '55P03'; END; $$`);
+      await db.execute(sql`CREATE TRIGGER refuse_job_write BEFORE UPDATE OF state ON sir_worker_job
+        FOR EACH ROW WHEN (NEW.state = 'complete') EXECUTE FUNCTION refuse_job_write()`);
+      await expect(advance(Date.now() + 6_000)).rejects.toMatchObject({ cause: { code: '55P03' } });
+      const retry = await PostgresQuery.first<{ due: number; state: string }>(
+        db,
+        sql`
+        SELECT lease_expires_at::float8 AS due, state FROM sir_worker_job
+        WHERE workspace_id = ${workspace.id} AND revision_identifier = ${old}`,
+      );
+      if (retry === undefined)
+        throw new Error('Missing work after the transient database failure.');
+      expect(retry.state).toBe('queued');
+      expect(await snapshots.active(workspace.id)).toBeUndefined();
+      await db.execute(sql`DROP TRIGGER refuse_job_write ON sir_worker_job`);
+      await advance(retry.due);
+      const initial = await snapshots.active(workspace.id);
       expect(initial?.records.some(({ kind }) => kind === 'Callable')).toBe(true);
       expect(initial?.records).toEqual(
         expect.arrayContaining([
@@ -346,14 +364,15 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       expect(initial?.associations).toContainEqual(
         expect.objectContaining({ kind: 'ExposesOperation' }),
       );
-      const sourceScope = db.get<{
+      const sourceScope = await PostgresQuery.first<{
         digest: ArtifactDigest | null;
         included: number;
         excluded: number;
       }>(
-        sql`SELECT json_extract(outcome_json, '$.evidence.sourceScope.digest') AS digest,
-          json_extract(outcome_json, '$.evidence.sourceScope.includedFiles') AS included,
-          json_extract(outcome_json, '$.evidence.sourceScope.excludedEntries') AS excluded
+        db,
+        sql`SELECT outcome_json#>>'{evidence,sourceScope,digest}' AS digest,
+          (outcome_json#>>'{evidence,sourceScope,includedFiles}')::int AS included,
+          (outcome_json#>>'{evidence,sourceScope,excludedEntries}')::int AS excluded
           FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${old}`,
       );
       if (sourceScope?.digest == null) throw new Error('Missing retained source scope');
@@ -390,10 +409,10 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
           excluded: [{ inventoryPath: 'ignored.ts', reason: 'ignored' }],
         },
       });
-      const scan = discovery.claimScan(workspace.id, Date.now());
+      const scan = await discovery.claimScan(workspace.id, Date.now());
       if (scan === undefined) throw new Error('Canonical snapshot must permit GitHub discovery');
       expect(
-        discovery.finishScan(
+        await discovery.finishScan(
           scan,
           {
             frontier: next,
@@ -413,12 +432,15 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
           Date.now(),
         ),
       ).toBe(true);
-      jobs.synchronize(workspace, Date.now());
+      await jobs.synchronize(workspace, Date.now());
       await advance(Date.now());
-      expect(snapshots.active(workspace.id)?.snapshotId).toBe(initial?.snapshotId);
+      expect((await snapshots.active(workspace.id))?.snapshotId).toBe(initial?.snapshotId);
       expect(
-        db.get(sql`SELECT state, receipt_json AS receipt, lease_token AS lease
-        FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${next}`),
+        await PostgresQuery.first(
+          db,
+          sql`SELECT state, receipt_json::text AS receipt, lease_token AS lease
+        FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${next}`,
+        ),
       ).toEqual({
         state: 'queued',
         receipt: null,
@@ -426,39 +448,48 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       });
       expect(start).toHaveBeenCalledTimes(2);
       await advance(Date.now() + 6_000);
-      expect(snapshots.active(workspace.id)?.snapshotId).toBe(initial?.snapshotId);
+      expect((await snapshots.active(workspace.id))?.snapshotId).toBe(initial?.snapshotId);
       // The session checkpoint uses the time of its write.
       await advance(Date.now() + 6_000);
-      const retainedId = jobs.snapshot(workspace.id, next);
+      const retainedId = await jobs.snapshot(workspace.id, next);
       if (retainedId === undefined) {
-        const job = db.get(sql`SELECT state, failure, outcome_json FROM sir_worker_job
-          WHERE workspace_id = ${workspace.id} AND revision_identifier = ${next}`);
+        const job = await PostgresQuery.first(
+          db,
+          sql`SELECT state, failure, outcome_json FROM sir_worker_job
+          WHERE workspace_id = ${workspace.id} AND revision_identifier = ${next}`,
+        );
         throw new Error(`Expected the admitted comparison endpoint: ${JSON.stringify(job)}`);
       }
-      const retained = snapshots.find(workspace.id, retainedId);
+      const retained = await snapshots.find(workspace.id, retainedId);
       expect(
         retained?.records.some(
           (record) =>
             record.kind === 'AnalysisGap' && record.reason.includes('Semantic artifact validation'),
         ),
       ).toBe(true);
-      expect(snapshots.active(workspace.id)?.snapshotId).toBe(initial?.snapshotId);
-      jobs.synchronize(workspace, Date.now());
-      expect(snapshots.active(workspace.id)?.snapshotId).toBe(initial?.snapshotId);
-      expect(jobs.compareNext(workspace.id)).toBe(true);
-      expect(jobs.compareNext(workspace.id)).toBe(false);
-      const comparison = db.get<{ result: string }>(
-        sql`SELECT result_json AS result FROM sir_comparison`,
+      expect((await snapshots.active(workspace.id))?.snapshotId).toBe(initial?.snapshotId);
+      await jobs.synchronize(workspace, Date.now());
+      expect((await snapshots.active(workspace.id))?.snapshotId).toBe(initial?.snapshotId);
+      expect(await jobs.compareNext(workspace.id)).toBe(true);
+      expect(await jobs.compareNext(workspace.id)).toBe(false);
+      const comparison = await PostgresQuery.first<{ result: string }>(
+        db,
+        sql`SELECT result_json::text AS result FROM sir_comparison`,
       );
       expect(JSON.parse(comparison?.result ?? 'null')).toMatchObject({
         baseline: initial?.snapshotId,
         target: retainedId,
         changes: [{ kind: 'modified' }],
       });
-      const completion = db.get<{ phase: string; recordedSnapshot: string; artifact: string }>(
-        sql`SELECT json_extract(outcome_json, '$.extraction.phase') AS phase,
-          json_extract(outcome_json, '$.extraction.candidateId') AS recordedSnapshot,
-          json_extract(outcome_json, '$.evidence.findings.digest') AS artifact
+      const completion = await PostgresQuery.first<{
+        phase: string;
+        recordedSnapshot: string;
+        artifact: string;
+      }>(
+        db,
+        sql`SELECT outcome_json#>>'{extraction,phase}' AS phase,
+          outcome_json#>>'{extraction,candidateId}' AS "recordedSnapshot",
+          outcome_json#>>'{evidence,findings,digest}' AS artifact
           FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${next}`,
       );
       expect(completion).toEqual({
@@ -487,17 +518,16 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       await expect(
         read.initial({ ...access, repositoryId: 'unrelated/private' }),
       ).resolves.toBeUndefined();
-      expect(read.comparisons(access)).toHaveLength(1);
+      expect(await read.comparisons(access)).toHaveLength(1);
       const prComparison = { before: old, after: prHead };
-      db.run(sql`UPDATE merge_integration SET integration = json_set(integration,
-        '$.attribution.kind', 'pull-request', '$.comparisonRevisions', json(${JSON.stringify(prComparison)})
-      ) WHERE workspace_id = ${workspace.id}`);
-      expect(read.comparisons(access)).toHaveLength(0);
-      jobs.synchronize(workspace, Date.now());
+      await db.execute(sql`UPDATE merge_integration SET integration = jsonb_set(jsonb_set(integration, '{attribution,kind}', '"pull-request"'),
+        '{comparisonRevisions}', ${JSON.stringify(prComparison)}::jsonb) WHERE workspace_id = ${workspace.id}`);
+      expect(await read.comparisons(access)).toHaveLength(0);
+      await jobs.synchronize(workspace, Date.now());
       await advance(Date.now());
-      const historicalId = jobs.snapshot(workspace.id, prHead);
+      const historicalId = await jobs.snapshot(workspace.id, prHead);
       if (historicalId === undefined) throw new Error('Expected admitted partial PR head');
-      expect(snapshots.find(workspace.id, historicalId)?.records).toEqual(
+      expect((await snapshots.find(workspace.id, historicalId))?.records).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             kind: 'AnalysisGap',
@@ -505,52 +535,67 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
           }),
         ]),
       );
-      expect(jobs.compareNext(workspace.id)).toBe(true);
-      expect(read.comparisons(access)).toMatchObject([
-        { comparison: { target: jobs.snapshot(workspace.id, prHead) } },
+      expect(await jobs.compareNext(workspace.id)).toBe(true);
+      expect(await read.comparisons(access)).toMatchObject([
+        { comparison: { target: await jobs.snapshot(workspace.id, prHead) } },
       ]);
-      expect(snapshots.active(workspace.id)?.snapshotId).toBe(initial?.snapshotId);
+      expect((await snapshots.active(workspace.id))?.snapshotId).toBe(initial?.snapshotId);
       expect(
-        db.get(sql`SELECT receipt_json AS receipt, submission_digest AS submission,
-        json_extract(outcome_json, '$.evidence.provider.code') AS diagnostic
-        FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${prHead}`),
+        await PostgresQuery.first(
+          db,
+          sql`SELECT receipt_json::text AS receipt, submission_digest AS submission,
+        outcome_json#>>'{evidence,provider,code}' AS diagnostic
+        FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${prHead}`,
+        ),
       ).toEqual({ receipt: null, submission: null, diagnostic: 'upload-rejected' });
       const withoutArchitecture = 'without-architecture';
-      const initialInvestigation = (id: string, revision: string) => {
-        db.run(sql`INSERT INTO architecture_workspace
+      const initialInvestigation = async (id: string, revision: string) => {
+        await db.execute(sql`INSERT INTO architecture_workspace
           (id, repository_id, repository_owner, repository_name, repository_url, selected_path,
            tracked_branch, initial_revision, configured_by, created_at)
           VALUES (${id}, 'demo/project', 'demo', 'project', 'https://github.com/demo/project',
             '.', 'main', ${revision}, 'owner', 1)`);
-        jobs.synchronize({ ...workspace, id, revision }, Date.now());
+        await jobs.synchronize({ ...workspace, id, revision }, Date.now());
       };
-      initialInvestigation(withoutArchitecture, empty);
+      await initialInvestigation(withoutArchitecture, empty);
       await advance(Date.now(), withoutArchitecture);
       await advance(Date.now() + 6_000, withoutArchitecture);
-      expect(snapshots.active(withoutArchitecture)).toBeUndefined();
-      expect(snapshots.initialStatus(withoutArchitecture, workspace.repository)).toBe('failed');
-      jobs.synchronize({ ...workspace, id: withoutArchitecture, revision: empty }, Date.now());
-      expect(snapshots.active(withoutArchitecture)).toBeUndefined();
-      initialInvestigation('denied', deniedRevision);
+      expect(await snapshots.active(withoutArchitecture)).toBeUndefined();
+      expect(await snapshots.initialStatus(withoutArchitecture, workspace.repository)).toBe(
+        'failed',
+      );
+      await jobs.synchronize(
+        { ...workspace, id: withoutArchitecture, revision: empty },
+        Date.now(),
+      );
+      expect(await snapshots.active(withoutArchitecture)).toBeUndefined();
+      await initialInvestigation('denied', deniedRevision);
       const beforeDenial = start.mock.calls.length;
       await advance(Date.now(), 'denied');
       expect(start).toHaveBeenCalledTimes(beforeDenial);
-      expect(db.get(sql`SELECT failure FROM sir_worker_job WHERE workspace_id = 'denied'`)).toEqual(
-        { failure: 'source-access-denied' },
-      );
-      initialInvestigation('no-eligible-source', noSourceRevision);
+      expect(
+        await PostgresQuery.first(
+          db,
+          sql`SELECT failure FROM sir_worker_job WHERE workspace_id = 'denied'`,
+        ),
+      ).toEqual({ failure: 'source-access-denied' });
+      await initialInvestigation('no-eligible-source', noSourceRevision);
       await advance(Date.now(), 'no-eligible-source');
       expect(start).toHaveBeenCalledTimes(beforeDenial);
       expect(
-        db.get(sql`SELECT failure,
-          json_extract(outcome_json, '$.evidence.sourceScope.includedFiles') AS included,
-          json_extract(outcome_json, '$.evidence.sourceScope.excludedEntries') AS excluded
-          FROM sir_worker_job WHERE workspace_id = 'no-eligible-source'`),
+        await PostgresQuery.first(
+          db,
+          sql`SELECT failure,
+          (outcome_json#>>'{evidence,sourceScope,includedFiles}')::int AS included,
+          (outcome_json#>>'{evidence,sourceScope,excludedEntries}')::int AS excluded
+          FROM sir_worker_job WHERE workspace_id = 'no-eligible-source'`,
+        ),
       ).toEqual({ failure: 'no-eligible-source', included: 0, excluded: 3 });
-      initialInvestigation('revoked', revokedRevision);
+      await initialInvestigation('revoked', revokedRevision);
       await advance(Date.now(), 'revoked');
-      const revokedScope = db.get<{ digest: ArtifactDigest | null }>(
-        sql`SELECT json_extract(outcome_json, '$.evidence.sourceScope.digest') AS digest
+      const revokedScope = await PostgresQuery.first<{ digest: ArtifactDigest | null }>(
+        db,
+        sql`SELECT outcome_json#>>'{evidence,sourceScope,digest}' AS digest
           FROM sir_worker_job WHERE workspace_id = 'revoked'`,
       );
       if (revokedScope?.digest == null) throw new Error('Missing submitted source scope');
@@ -558,35 +603,41 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       await advance(Date.now() + 6_000, 'revoked');
       expect(start).toHaveBeenCalledTimes(beforeDenial + 1);
       expect(
-        db.get(sql`SELECT failure,
-          json_extract(outcome_json, '$.evidence.sourceScope.digest') AS digest
-          FROM sir_worker_job WHERE workspace_id = 'revoked'`),
+        await PostgresQuery.first(
+          db,
+          sql`SELECT failure,
+          outcome_json#>>'{evidence,sourceScope,digest}' AS digest
+          FROM sir_worker_job WHERE workspace_id = 'revoked'`,
+        ),
       ).toEqual({ failure: 'source-access-denied', digest: revokedScope.digest });
-      initialInvestigation('unadmitted', rejectedRevision);
+      await initialInvestigation('unadmitted', rejectedRevision);
       await advance(Date.now(), 'unadmitted');
       rejectAdmission = true;
       await advance(Date.now() + 6_000, 'unadmitted');
-      expect(snapshots.active('unadmitted')).toBeUndefined();
-      expect(jobs.snapshot('unadmitted', rejectedRevision)).toBeUndefined();
+      expect(await snapshots.active('unadmitted')).toBeUndefined();
+      expect(await jobs.snapshot('unadmitted', rejectedRevision)).toBeUndefined();
       expect(
-        db.get(sql`SELECT failure FROM sir_worker_job WHERE workspace_id = 'unadmitted'`),
+        await PostgresQuery.first(
+          db,
+          sql`SELECT failure FROM sir_worker_job WHERE workspace_id = 'unadmitted'`,
+        ),
       ).toEqual({ failure: 'mandatory-admission-failed' });
       await expect(
         new RecordedSnapshotEvidence().read({
           workspaceId: workspace.id,
-          databasePath: file,
+          databaseUrl: connection.connectionString,
           revision: prHead,
         }),
       ).resolves.toMatchObject({
         output: {
           revision: prHead,
-          snapshotId: jobs.snapshot(workspace.id, prHead),
+          snapshotId: await jobs.snapshot(workspace.id, prHead),
           outcome: { evidence: { sourceScope: { includedFiles: 2, excludedEntries: 1 } } },
           coverage: { byAnalysis: { semantics: { partial: 1 } } },
         },
       });
     } finally {
-      connection.close();
+      await connection.close();
       rmSync(directory, { recursive: true, force: true });
     }
   }, 60_000);
@@ -594,23 +645,21 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
   it('resumes an earlier source failure while an independent merge stays readable at its exact pins', async () => {
     if (jena === undefined) throw new Error('Apache Jena is required');
     const directory = mkdtempSync(join(tmpdir(), 'narys-cutover-continuity-'));
-    const file = join(directory, 'narys.sqlite');
-    SqliteMigrations.apply(file);
-    const connection = SqliteDatabase.open(file);
+    const connection = await PostgresTestDatabase.create();
     let now = Date.parse('2026-12-05T00:00:00Z');
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
     try {
       const { db } = connection;
       const workspace = { id: 'workspace', repository: 'demo/project', revision: old };
-      db.run(sql`INSERT INTO architecture_workspace
+      await db.execute(sql`INSERT INTO architecture_workspace
         (id, repository_id, repository_owner, repository_name, repository_url, selected_path,
          tracked_branch, initial_revision, configured_by, created_at)
         VALUES ('workspace', 'demo/project', 'demo', 'project', 'https://github.com/demo/project',
           '.', 'main', ${old}, 'owner', ${now})`);
       const schema = new SirSnapshotSchema();
-      const snapshots = new SqliteSirStore(db, schema);
-      const jobs = new SqliteSirJobs(db, snapshots);
-      const discovery = new SqliteIntegrationDiscoveryStore(db);
+      const snapshots = new PostgresSirStore(db, schema);
+      const jobs = new PostgresSirJobs(db, snapshots);
+      const discovery = new PostgresIntegrationDiscoveryStore(db);
       const earlier = next;
       const dependent = 'c'.repeat(40);
       const later = 'd'.repeat(40);
@@ -631,7 +680,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
           await input.authorize(signal);
           const fingerprint = CanonicalIdentity.sha256(input.identity.runId);
           expect(sessions.has(fingerprint)).toBe(false);
-          input.rememberSubmission?.(fingerprint);
+          await input.rememberSubmission?.(fingerprint);
           sessions.set(fingerprint, input.identity);
           return {
             version: SEMANTIC_FINDINGS_VERSION,
@@ -666,9 +715,9 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       });
       const signal = new AbortController().signal;
       const tick = async () => {
-        jobs.synchronize(workspace, now);
-        if (jobs.compareNext(workspace.id)) return 'comparison';
-        const job = jobs.claim(workspace.id, now);
+        await jobs.synchronize(workspace, now);
+        if (await jobs.compareNext(workspace.id)) return 'comparison';
+        const job = await jobs.claim(workspace.id, now);
         if (job === undefined) return undefined;
         await runner.advance(
           job,
@@ -696,12 +745,20 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
           advanced.push(operation);
         return advanced.sort();
       };
-      const initialRead = () => snapshots.active(workspace.id)?.snapshotId;
-      const status = () =>
-        db.get<{ state: string; receipt: string | null; due: number; lease: string | null }>(sql`
-          SELECT state, receipt_json AS receipt, next_attempt_at AS due, lease_token AS lease
+      const initialRead = async () => (await snapshots.active(workspace.id))?.snapshotId;
+      const status = async () =>
+        await PostgresQuery.first<{
+          state: string;
+          receipt: string | null;
+          due: number;
+          lease: string | null;
+        }>(
+          db,
+          sql`
+          SELECT state, receipt_json::text AS receipt, next_attempt_at::float8 AS due, lease_token AS lease
           FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${earlier}
-        `);
+        `,
+        );
       const read = new SirWorkspaceReads(new ProjectionWire(), snapshots);
       const access = {
         workspaceId: workspace.id,
@@ -729,31 +786,37 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       expect(await tick()).toBe(old);
       now += 5_000;
       expect(await tick()).toBe(old);
-      const initial = initialRead();
+      const initial = await initialRead();
       if (initial === undefined) throw new Error('Missing initial admitted SIR');
-      const firstScan = discovery.claimScan(workspace.id, now);
+      const firstScan = await discovery.claimScan(workspace.id, now);
       if (firstScan === undefined) throw new Error('Missing earlier branch scan');
       expect(
-        discovery.finishScan(
+        await discovery.finishScan(
           firstScan,
           { frontier: earlier, integrations: [interval(old, earlier)] },
           now,
         ),
       ).toBe(true);
 
-      const nextScan = db.get<{ at: number }>(
-        sql`SELECT next_scan_at AS at FROM merge_scan WHERE workspace_id = ${workspace.id}`,
+      const nextScan = await PostgresQuery.first<{ at: number }>(
+        db,
+        sql`SELECT next_scan_at::float8 AS at FROM merge_scan WHERE workspace_id = ${workspace.id}`,
       );
       if (nextScan === undefined) throw new Error('Missing next branch scan time');
       now = nextScan.at;
       expect(await tick()).toBe(earlier);
-      expect(status()).toEqual({ state: 'queued', receipt: null, due: now + 5_000, lease: null });
+      expect(await status()).toEqual({
+        state: 'queued',
+        receipt: null,
+        due: now + 5_000,
+        lease: null,
+      });
       expect(sessions.size).toBe(1);
 
-      const secondScan = discovery.claimScan(workspace.id, now);
+      const secondScan = await discovery.claimScan(workspace.id, now);
       if (secondScan === undefined) throw new Error('Missing later branch scan');
       expect(
-        discovery.finishScan(
+        await discovery.finishScan(
           secondScan,
           {
             frontier: later,
@@ -777,26 +840,31 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
 
       const laterJobs = [dependent, later, independent.before, independent.after];
       expect(await drain()).toEqual(laterJobs.toSorted());
-      expect(read.comparisons(access)).toEqual([]);
+      expect(await read.comparisons(access)).toEqual([]);
       now += 5_000;
       expect(await tick()).toBe(later);
-      const future = jobs.snapshot(workspace.id, later);
+      const future = await jobs.snapshot(workspace.id, later);
       if (future === undefined) throw new Error('Missing later admitted SIR');
-      expect(initialRead()).toBe(initial);
+      expect(await initialRead()).toBe(initial);
       expect(await drain()).toEqual(
         [...laterJobs.filter((revision) => revision !== later), earlier, 'comparison'].sort(),
       );
-      expect(status()).toEqual({ state: 'queued', receipt: null, due: now + 5_000, lease: null });
-      expect(jobs.snapshot(workspace.id, earlier)).toBeUndefined();
+      expect(await status()).toEqual({
+        state: 'queued',
+        receipt: null,
+        due: now + 5_000,
+        lease: null,
+      });
+      expect(await jobs.snapshot(workspace.id, earlier)).toBeUndefined();
       expect(sessions.size).toBe(5);
-      const beforeRecovery = read.comparisons(access);
+      const beforeRecovery = await read.comparisons(access);
       if (!Array.isArray(beforeRecovery)) throw new Error('Missing published comparison');
       const independentComparison: unknown = beforeRecovery[0];
       expect(beforeRecovery).toMatchObject([
         {
           comparison: {
-            baseline: jobs.snapshot(workspace.id, independent.before),
-            target: jobs.snapshot(workspace.id, independent.after),
+            baseline: await jobs.snapshot(workspace.id, independent.before),
+            target: await jobs.snapshot(workspace.id, independent.after),
             changes: [{ kind: 'modified' }],
           },
         },
@@ -808,17 +876,17 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       expect(await tick()).toBe(earlier);
       now += 5_000;
       expect(await tick()).toBe(earlier);
-      expect(initialRead()).toBe(initial);
-      const recovered = jobs.snapshot(workspace.id, earlier);
+      expect(await initialRead()).toBe(initial);
+      const recovered = await jobs.snapshot(workspace.id, earlier);
       if (recovered === undefined) throw new Error('Missing recovered admitted SIR');
       expect(await tick()).toBe('comparison');
-      expect(initialRead()).toBe(initial);
+      expect(await initialRead()).toBe(initial);
       expect(await tick()).toBe('comparison');
-      expect(initialRead()).toBe(initial);
+      expect(await initialRead()).toBe(initial);
       expect(await tick()).toBeUndefined();
       expect((await read.initial(access))?.request.scope.snapshotId).toBe(future);
-      expect(snapshots.find(workspace.id, initial)?.snapshotId).toBe(initial);
-      const comparisons = read.comparisons(access);
+      expect((await snapshots.find(workspace.id, initial))?.snapshotId).toBe(initial);
+      const comparisons = await read.comparisons(access);
       expect(comparisons).toHaveLength(3);
       expect(comparisons).toContainEqual(independentComparison);
       const recoveredInterval: unknown = expect.objectContaining({
@@ -827,7 +895,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       });
       const dependentInterval: unknown = expect.objectContaining({
         baseline: recovered,
-        target: jobs.snapshot(workspace.id, dependent),
+        target: await jobs.snapshot(workspace.id, dependent),
       });
       expect(comparisons).toContainEqual(
         expect.objectContaining({ comparison: recoveredInterval }),
@@ -839,7 +907,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       expect(await drain()).toEqual([]);
     } finally {
       clock.mockRestore();
-      connection.close();
+      await connection.close();
       rmSync(directory, { recursive: true, force: true });
     }
   }, 60_000);

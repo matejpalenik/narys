@@ -10,8 +10,11 @@ import type { RepositoryBranchSource } from '@narys/shared/architecture/applicat
 import { TrackedBranch } from '@narys/shared/architecture/domain/repository-analysis';
 
 export interface WorkspaceConfigurationStore {
-  load(workspaceId: string): ConfigureWorkspaceState | undefined;
-  save(state: ConfigureWorkspaceState, actor: AccessGrant): 'saved' | 'conflict' | 'denied';
+  load(workspaceId: string): Promise<ConfigureWorkspaceState | undefined>;
+  save(
+    state: ConfigureWorkspaceState,
+    actor: AccessGrant,
+  ): Promise<'saved' | 'conflict' | 'denied'>;
 }
 
 interface ConfigureWorkspaceContext {
@@ -64,7 +67,7 @@ export class ConfigureCanonicalWorkspace {
     }
     if ('branch' in input) return this.configureBranch(input, permission.grant);
     if (input.path !== '.') return { kind: 'invalid-path' };
-    const prior = this.deps.workspaces.load(input.workspaceId);
+    const prior = await this.deps.workspaces.load(input.workspaceId);
     if (prior !== undefined && prior.trackedBranch !== undefined)
       return this.configuredBranch(prior, permission.grant, prior.trackedBranch);
     try {
@@ -95,7 +98,7 @@ export class ConfigureCanonicalWorkspace {
       )
         return { kind: 'denied' };
       if (input.signal.aborted) return { kind: 'temporarily-unavailable' };
-      const prior = this.deps.workspaces.load(input.workspaceId);
+      const prior = await this.deps.workspaces.load(input.workspaceId);
       if (prior !== undefined) return this.configuredBranch(prior, actor, branch.value);
       const pin = await this.deps.branchSource.resolveBranch({
         repositoryId: input.repositoryId,
@@ -116,10 +119,10 @@ export class ConfigureCanonicalWorkspace {
         configuredBy: actor.userId,
       });
       if (aggregate === undefined) return { kind: 'temporarily-unavailable' };
-      const saved = this.deps.workspaces.save(aggregate, actor);
+      const saved = await this.deps.workspaces.save(aggregate, actor);
       if (saved === 'saved') return { kind: 'queued', revision: aggregate.initialRevision };
       if (saved === 'denied') return { kind: 'denied' };
-      const winner = this.deps.workspaces.load(input.workspaceId);
+      const winner = await this.deps.workspaces.load(input.workspaceId);
       return winner === undefined
         ? { kind: 'temporarily-unavailable' }
         : this.configuredBranch(winner, actor, branch.value);

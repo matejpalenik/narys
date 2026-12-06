@@ -16,6 +16,8 @@ superseded_by: ""
 
 [ADR-0021](adr-0021-direct-model-inference.md) superseded the bundled gateway detail. [ADR-0022](adr-0022-managed-codex-extraction.md) records the current managed extraction design.
 
+[ADR-0025](adr-0025-postgresql-persistence.md) replaces the SQLite storage choice recorded here.
+
 The December 6, 2026 packaging update gives the web app and analysis worker separate images built from the same monorepo revision. They share the workspace package and local SQLite volume. [Worker setup](../../apps/worker/README.md) · [Persistence](adr-0011-v1-persistence.md)
 
 ## Context

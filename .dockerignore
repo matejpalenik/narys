@@ -22,3 +22,5 @@ apps/worker/tests/
 **/playwright-report
 **/test-results
 **/*.tsbuildinfo
+
+apps/narys/scripts/sqlite-cutover

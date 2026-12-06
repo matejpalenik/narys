@@ -95,9 +95,14 @@ export class FirstMapEligibility {
 
 /** Stores durable work, session receipts and fenced publication results. */
 export interface CanonicalAnalysisJobs {
-  submitting(job: SirJob, digest: string, now: number, evidence?: CanonicalJobEvidence): void;
-  defer(job: SirJob, receipt: string | null, now: number): void;
-  fail(job: SirJob, code: string, now: number, outcome?: CanonicalJobOutcome): void;
+  submitting(
+    job: SirJob,
+    digest: string,
+    now: number,
+    evidence?: CanonicalJobEvidence,
+  ): void | Promise<void>;
+  defer(job: SirJob, receipt: string | null, now: number): void | Promise<void>;
+  fail(job: SirJob, code: string, now: number, outcome?: CanonicalJobOutcome): void | Promise<void>;
   publish(
     job: SirJob,
     snapshot: SirSnapshot,
@@ -105,5 +110,5 @@ export interface CanonicalAnalysisJobs {
     now: number,
     extraction: ExtractionRun,
     evidence: CanonicalJobEvidence,
-  ): void;
+  ): void | Promise<void>;
 }

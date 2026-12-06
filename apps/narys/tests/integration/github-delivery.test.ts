@@ -88,8 +88,9 @@ describe('GitHub App webhook receipt', () => {
   });
 
   it('reports storage failure as a retryable error instead of acknowledging the event', async () => {
-    const receiver = new GitHubDeliveryReceiver(target, secret, () => {
-      throw new Error('SQLite unavailable');
+    const receiver = new GitHubDeliveryReceiver(target, secret, async () => {
+      await Promise.resolve();
+      throw new Error('PostgreSQL unavailable');
     });
     expect(await receiver.receive(signed('push', push))).toBe(503);
   });

@@ -6,7 +6,7 @@
   "exports": {
     "./architecture/*": "./src/feature/architecture/*.ts",
     "./workspace-publication/*": "./src/feature/workspace-publication/*.ts",
-    "./sqlite-migrations/*": "./src/feature/architecture/infrastructure/migrations/sqlite/*"
+    "./postgres-migrations/*": "./src/feature/architecture/infrastructure/migrations/postgresql/*"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -14,16 +14,16 @@
   },
   "dependencies": {
     "@narys/semantic-model": "workspace:*",
-    "better-sqlite3": "13.2.0",
     "drizzle-orm": "0.45.4",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "pg": "8.23.1"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "9.6.0",
     "@types/node": "26.6.11",
     "eslint": "9.39.5",
     "eslint-plugin-tsdoc": "0.5.4",
     "typescript": "5.9.3",
-    "typescript-eslint": "8.74.0"
+    "typescript-eslint": "8.74.0",
+    "@types/pg": "8.23.1"
   }
 }

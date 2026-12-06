@@ -1,7 +1,18 @@
 import nextEnv from '@next/env';
-import { Environment } from '../src/config/environment';
-import { SqliteMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-sqlite';
+import pg from 'pg';
+import { DatabaseSettings } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-settings';
+import { PostgresMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-postgres';
 
 nextEnv.loadEnvConfig(process.cwd(), process.env.NODE_ENV !== 'production');
-SqliteMigrations.apply(Environment.parse(process.env).DATABASE_PATH);
-process.stdout.write('Narys SQLite migrations are current.\n');
+const url = DatabaseSettings.migrationUrl(process.env);
+try {
+  await PostgresMigrations.apply(url);
+  process.stdout.write('Narys PostgreSQL migrations are current.\n');
+} catch (error) {
+  const cause = error instanceof Error ? error.cause : undefined;
+  const databaseError = cause instanceof pg.DatabaseError ? cause : error;
+  const code =
+    databaseError instanceof pg.DatabaseError ? ` PostgreSQL error ${databaseError.code}.` : '';
+  process.stderr.write(`Narys could not apply the PostgreSQL migrations.${code}\n`);
+  process.exitCode = 1;
+}

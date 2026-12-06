@@ -9,7 +9,7 @@ export interface ManagedSemanticInputs {
   readonly files: ReadonlyMap<string, Uint8Array>;
   readonly authorize: (signal: AbortSignal) => Promise<void>;
   readonly recoverSubmission?: string;
-  readonly rememberSubmission?: (fingerprint: string) => void;
+  readonly rememberSubmission?: (fingerprint: string) => void | Promise<void>;
 }
 
 /** Durable identity of one investigation and its staging requirement. */

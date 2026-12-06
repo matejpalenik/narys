@@ -21,6 +21,20 @@ jobs:
     env:
       HUSKY: 0
       NEXT_TELEMETRY_DISABLED: 1
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg19-trixie@sha256:ace863afa68a13560603dc7366fad0adb4f5ddd0a21c8f06418195f32e03fa08
+        env:
+          POSTGRES_DB: narys_test
+          POSTGRES_USER: narys_test
+          POSTGRES_PASSWORD: narys_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd 'pg_isready -h 127.0.0.1 -U narys_test -d narys_test'
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
@@ -38,10 +52,22 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm check:boundaries
       - run: pnpm test
-      - run: pnpm test:integration
+      - name: Install Apache Jena for worker integration checks
+        run: sh apps/worker/scripts/install-jena.sh "$RUNNER_TEMP/narys-jena"
+      - name: Verify integration workflows against PostgreSQL
+        run: |
+          export JAVA_HOME="${JAVA_HOME_21_X64:?Java 21 is required for Jena}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          export NARYS_JENA_BIN="$RUNNER_TEMP/narys-jena/bin"
+          export NARYS_SIR_ONTOLOGY_DIR="$GITHUB_WORKSPACE/packages/ontology"
+          pnpm test:integration
+        env:
+          NARYS_TEST_DATABASE_URL: postgresql://narys_test:narys_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/narys_test
       - run: pnpm eval:validate
       - run: pnpm --filter @narys/app exec playwright install --with-deps chromium
       - run: pnpm test:browser
+        env:
+          NARYS_TEST_DATABASE_URL: postgresql://narys_test:narys_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/narys_test
       - name: Install Chromium for Storybook tests
         run: pnpm --filter @narys/storybook exec playwright install chromium
       - name: Verify the shared design components in Storybook

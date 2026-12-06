@@ -1,6 +1,6 @@
 # Canonical SIR backend implementation report
 
-This report records the draft.3 baseline. For the current draft.4 worker, findings contract, and acceptance evidence, see the [source-first implementation](../../docs/extraction/README.md) and its [progress record](../../docs/implementation/source-first-semantic-extraction/PROGRESS.md).
+This report records the draft.3 baseline. For the current draft.4 worker, findings contract, and acceptance evidence, see the [source-first implementation](../../docs/extraction/README.md) and its [progress record](https://github.com/matejpalenik/narys/blob/57d69f7b881cd81b4bb93add5c90f47ecee50ed2/docs/implementation/source-first-semantic-extraction/PROGRESS.md).
 
 The production worker schedules canonical SIR revisions for onboarding and verified GitHub merge intervals. It uses one default hosted Codex session per revision. The application reads scenes, citations and comparisons through the canonical APIs. Local checks admitted and published partial structural models from the bank-account source and a pinned Narys checkout. An integration test replays hosted artifacts and provider outcomes to verify onboarding, head continuity, publication, and comparison.
 

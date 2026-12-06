@@ -9,6 +9,7 @@ docs/
 apps/evals/
 apps/narys/tests/
 apps/storybook/
+apps/worker/tests/
 **/validation-reports/
 **/.env*
 **/.data

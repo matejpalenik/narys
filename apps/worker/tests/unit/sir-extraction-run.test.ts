@@ -3,7 +3,7 @@ import {
   ExtractionPhase,
   ExtractionRun,
   ExtractionStateError,
-} from '../../../worker/src/feature/semantic-model/domain/extraction-run';
+} from '../../src/feature/semantic-model/domain/extraction-run';
 
 const target = {
   runId: 'run-1',

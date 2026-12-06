@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
+import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 
 const file = new URL(
   '../../../../packages/sir/executable/fixtures/bank-account.ts',

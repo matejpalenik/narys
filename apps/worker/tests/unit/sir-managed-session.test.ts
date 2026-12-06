@@ -8,10 +8,10 @@ import { gzipSync } from 'node:zlib';
 import OpenAI from 'openai';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { RepositoryAnalysisPolicyKind } from '../../../worker/src/feature/architecture/infrastructure/analysis/repository-analysis-policy';
-import { SemanticInvestigationPackage } from '../../../worker/src/feature/architecture/infrastructure/analysis/semantic-investigation-package';
-import { ManagedSemanticSession } from '../../../worker/src/feature/semantic-model/infrastructure/inference/managed-semantic-session';
-import { SemanticInvestigationArchive } from '../../../worker/src/feature/semantic-model/infrastructure/inference/semantic-investigation-archive';
+import { RepositoryAnalysisPolicyKind } from '../../src/feature/architecture/infrastructure/analysis/repository-analysis-policy';
+import { SemanticInvestigationPackage } from '../../src/feature/architecture/infrastructure/analysis/semantic-investigation-package';
+import { ManagedSemanticSession } from '../../src/feature/semantic-model/infrastructure/inference/managed-semantic-session';
+import { SemanticInvestigationArchive } from '../../src/feature/semantic-model/infrastructure/inference/semantic-investigation-archive';
 
 const state = {
   id: 'sess_test',

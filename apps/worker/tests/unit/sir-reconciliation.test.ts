@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AssertionSupport, FactProvenance } from '@narys/sir';
 import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { SirFactReconciliation } from '../../../worker/src/feature/semantic-model/domain/sir-fact-reconciliation';
+import { SirFactReconciliation } from '../../src/feature/semantic-model/domain/sir-fact-reconciliation';
 
 const origin = { repository: 'sample/repository', revision: 'git:aaaa' };
 const subjectId = CanonicalIdentity.recordId<'Operation'>(origin, {

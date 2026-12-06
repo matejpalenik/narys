@@ -3,7 +3,7 @@ import {
   IntegrationHistoryPlanner,
   type BranchCommit,
   type MergedPullRequest,
-} from '../../../worker/src/feature/architecture/application/integration-history-planner';
+} from '../../src/feature/architecture/application/integration-history-planner';
 import {
   GitHubSignalKind,
   type GitHubSignal,

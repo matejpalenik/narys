@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
+import { SemanticBindingService } from '../../src/feature/semantic-model/application/semantic-binding';
 import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
 import { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
-import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
+import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
+import { SemanticFindingsContract } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
 import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 const origin = { repository: 'fixture:service', revision: 'fixed-source' };

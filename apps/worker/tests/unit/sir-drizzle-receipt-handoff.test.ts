@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
-import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
+import { SemanticBindingService } from '../../src/feature/semantic-model/application/semantic-binding';
+import { SemanticFindingsContract } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
 import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
 import { SirGraphIntegrity } from '@narys/workspace/semantic-model/domain/sir-graph-integrity';
 import {
   EvidenceRevisions,
   PinnedEvidence,
 } from '@narys/workspace/semantic-model/domain/source-evidence';
-import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { TypeScriptSqlHandoffs } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
+import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
+import { TypeScriptSqlHandoffs } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 const origin = { repository: 'fixture:receipts', revision: 'fixed' };

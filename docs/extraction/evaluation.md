@@ -29,4 +29,4 @@ A deterministic failure cannot be overridden by a favorable LLM judge. Measure p
 
 The evaluation application lives in `apps/evals`. Use its commands to validate cases, inspect a dry run, replay retained outputs or compare compatible variants. Ordinary CI verifies the harness offline. [Developer guide](../../apps/evals/README.md) · [Case authoring](../../apps/evals/datasets/extraction/README.md)
 
-The historical source-first evaluation used four pinned cases and read sealed SQLite snapshots. Its archived assets and results remain available. The current registry starts empty. [Historical grader](../../apps/evals/legacy/extraction/README.md) · [Evaluation record](../implementation/source-first-semantic-extraction/EVALUATION.md)
+The historical source-first evaluation used four pinned cases and read sealed SQLite snapshots. Its archived assets and results remain available. The current registry starts empty. [Historical grader](../../apps/evals/legacy/extraction/README.md) · [Evaluation record](https://github.com/matejpalenik/narys/blob/57d69f7b881cd81b4bb93add5c90f47ecee50ed2/docs/implementation/source-first-semantic-extraction/EVALUATION.md)

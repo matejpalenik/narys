@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { RevisionComparison } from '../../../worker/src/feature/semantic-model/domain/revision-comparison';
+import { RevisionComparison } from '../../src/feature/semantic-model/domain/revision-comparison';
 
 const repository = 'sample/repo';
 const previous = { repository, revision: 'git:aaaa' };

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import expectations from '../../../../docs/implementation/source-first-semantic-extraction/evaluation-expectations.json';
+import expectations from './evaluation-expectations.json';
 
 const sourceRange = z.object({
   path: z.string(),

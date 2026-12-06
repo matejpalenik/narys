@@ -1,71 +1,214 @@
 # Narys evaluations
 
-Use this private workspace to develop and compare evaluations of agentic features. The initial feature measures source-first extraction. New semantic benchmark cases and golden answers are intentionally absent. The offline checks verify the harness and production integration with deterministic inputs.
+Narys follows evaluation-driven development (EDD) to establish, measure and improve the reliability of its agentic capabilities. Evaluations form an executable specification of the capabilities that Narys is expected to provide.
 
-## Run locally
+The initial evaluation target is source-first semantic extraction performed by the managed Codex harness. Promptfoo executes evaluations and presents results. The production worker remains the authoritative extraction implementation. The evaluation feature owns execution policies and provenance; the extraction evaluation feature owns semantic assertions and scoring.
 
-From the repository root, install the pinned workspace dependencies with `pnpm install --frozen-lockfile`. Use the Node and pnpm versions specified by the repository.
+The evaluation infrastructure is not the product. Prefer simple, reliable tooling and invest primarily in the quality of evaluation datasets, ground truth and experimental methodology.
 
-| Command                                                  | Behavior                                                                                                                                                                            |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm eval --help`                                       | Show filters, execution controls, and exit codes.                                                                                                                                   |
-| `pnpm eval:list`                                         | List registered cases. Filters include profile, classification, tier, capability, and case ID.                                                                                      |
-| `pnpm eval:validate`                                     | Validate the registry without starting the provider. An empty registry is explicit and valid.                                                                                       |
-| `pnpm eval`, `pnpm eval:regression`                      | Select the regression profile with three repetitions per case and variant.                                                                                                          |
-| `pnpm eval:smoke`                                        | Select fast targeted cases with one repetition.                                                                                                                                     |
-| `pnpm eval:full`                                         | Select cases registered for comprehensive development with five repetitions.                                                                                                        |
-| `pnpm eval:benchmark`                                    | Select cases registered for expensive repository-scale evaluation with five repetitions.                                                                                            |
-| `pnpm eval:replay --run RUN_ID`                          | Score saved compatible outputs through Promptfoo without a hosted session.                                                                                                          |
-| `pnpm eval:compare --baseline RUN_ID --candidate RUN_ID` | Compare complete runs with compatible cases, effective scopes, scorer, mode, and repetitions. Use `--baseline-variant` and `--candidate-variant` to choose among multiple variants. |
-| `pnpm eval:self-test`                                    | Run offline unit and integration checks.                                                                                                                                            |
-| `pnpm eval:view`                                         | Open Promptfoo's local viewer using this project's results database. Use `--no-open` to keep browser launch manual.                                                                 |
+## Documentation
 
-Pass options directly after the pnpm script name. For example, use `pnpm eval:regression --tier 3 --dry-run`. A dry run reports the validated plan and limits before provider construction. A run or dry run with an empty selection exits with code 2. Choose holdout cases with `--classification holdout`.
+| Document                                                                | Purpose                                                                                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [Quickstart](#quickstart)                                               | Install, configure, run and inspect evaluations.                                                             |
+| [Methodology](docs/METHODOLOGY.md)                                      | Evaluation principles, objectives, dimensions, complexity tiers and capability coverage.                     |
+| [Datasets](docs/DATASETS.md)                                            | Dataset partitions, fixture design, ground truth, review, governance and security.                           |
+| [Measurement](docs/MEASUREMENT.md)                                      | Graders, metrics, statistical methodology and reproducibility.                                               |
+| [Workflow](docs/WORKFLOW.md)                                            | Evaluation-driven development, failure analysis, release acceptance and the initial implementation strategy. |
+| [Extraction dataset authoring reference](datasets/extraction/README.md) | Executable case and ground-truth configuration contracts.                                                    |
 
-| Exit code | Meaning                                                     |
-| --------- | ----------------------------------------------------------- |
-| 0         | Requested operation succeeded                               |
-| 1         | Run finished with an assertion or quality-policy failure    |
-| 2         | Invalid configuration, incomplete run, or execution failure |
-| 130       | Cancelled                                                   |
+## Quickstart
 
-## Configure a future live run
+All commands run from the repository root. Use the Node.js and pnpm versions specified by the repository.
 
-Set `NARYS_MODEL_NAME` and `NARYS_MANAGED_EXTRACTION_LIMIT_CENTS` with the worker's intended model and per-session model spend control. Supply `OPENAI_API_KEY` through the local environment when deliberately running live. Production mode also uses the absolute `NARYS_JENA_BIN` path to the worker's pinned Apache Jena tools. Set `NARYS_EVAL_GITHUB_TOKEN` only when the source acquisition requires it. Follow the [worker setup guide](../worker/README.md) for Jena.
+### 1. Install and verify
 
-Live execution requires `--live` or an explicit local `NARYS_EVAL_ALLOW_LIVE=1` setting. An API key alone leaves live execution disabled. A run uses one isolated session per logical execution. The worker may make multiple API requests to upload, start, observe, retrieve, and clean it up. It uses no implicit SDK retries for billable operations. Discovery mode retrieves the source-only finding artifact. Production mode also runs structural analysis, binding, reconciliation, and canonical admission without publishing a workspace.
+```bash
+pnpm install --frozen-lockfile
+pnpm eval:self-test
+```
 
-The built-in `baseline` variant uses worker defaults and the checked-out extraction skill. Use `--variants FILE` for a version 1 JSON object with a `variants` array. Each entry has an `id` and optional `mode`, `model`, `reasoningEffort`, `spendLimitCents`, `skill`, and `federationSha256`. Candidate skill resources go in `apps/evals/skills/ID/` with the worker's three production resource paths. A variant may pin the checked-out federation digest. A different ontology release requires a compatible production checkout. Repeat `--variant ID` to plan several variants against the same cases. Configuration paths resolve under `apps/evals`.
+The self-test executes deterministic offline unit and integration tests. It does not require OpenAI credentials or incur model execution costs. It verifies the evaluation infrastructure, not semantic extraction accuracy.
 
-Use `--profiles FILE` for a version 1 JSON object with a `profiles` object keyed by profile name. Each entry can set `limits` and `policy`. The built-in profile supplies defaults, file limits override the defaults, and CLI limits override the file. A case policy takes precedence for that case. Policy options are `maxCriticalViolations`, `requireConclusive`, and `minimumMetrics`. The defaults require critical checks and failing asserted conditions to be resolved, with zero permitted critical violations.
+### 2. Configure live evaluation
 
-| Limit                                   | Setting                              |
-| --------------------------------------- | ------------------------------------ |
-| Repetitions and concurrency             | `--repetitions`, `--concurrency`     |
-| Per-execution and run deadlines         | `--execution-ms`, `--run-ms`         |
-| Planned logical executions and sessions | `--max-executions`, `--max-sessions` |
-| Planned model spend reservation         | `--max-model-cents`                  |
+Configure the following environment variables before executing live semantic evaluations.
 
-The reservation accounts for all planned sessions at their configured model spend limits, including concurrent sessions. This reservation excludes hosted-environment charges. The client requests cancellation and deletion for interrupted sessions on a short independent deadline. Uploaded input parts expire after one hour. A lost provider acknowledgement can leave session cleanup unconfirmed. Saved session and submission identifiers help reconcile this outcome. Node deadlines apply across cooperative operations. A synchronous compiler or scoring call can finish after a deadline, and cleanup can add time after cancellation.
+| Variable                               | Purpose                                                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`                       | Authentication with the OpenAI Agents API.                                                   |
+| `NARYS_MODEL_NAME`                     | Model used by the managed Codex extraction harness.                                          |
+| `NARYS_MANAGED_EXTRACTION_LIMIT_CENTS` | Model spending limit per managed session, expressed in cents.                                |
+| `NARYS_JENA_BIN`                       | Absolute path to the configured Apache Jena tools. Required for production-mode evaluations. |
+| `NARYS_EVAL_GITHUB_TOKEN`              | Optional credential for repository acquisition when required.                                |
 
-## Inspect and replay results
+Supply credentials through the approved local environment configuration. Never commit credentials to version control.
 
-Promptfoo schedules rows, invokes the deterministic assertion adapter, records named scores, and persists the viewer's local database. The Narys evaluator holds case annotations and matches semantic findings. The worker exposes source preparation, hosted lifecycle, and canonical admission through `@narys/worker/extraction`. The scoring code consumes production contracts from `@narys/worker/findings`. The evaluation application has no dependency on the web runtime or a production database. [Promptfoo Node API](https://www.promptfoo.dev/docs/usage/node-api-reference/) · [Local viewer](https://www.promptfoo.dev/docs/usage/web-ui/)
+Live evaluation requires explicit authorization through `--live` or the local `NARYS_EVAL_ALLOW_LIVE=1` environment variable. An API key alone does not enable live execution.
 
-Artifacts live in `apps/evals/.artifacts/`. The `runs/RUN_ID/` directory contains the versioned manifest, summary, Promptfoo export, and one result and provider artifact per completed execution when available. Provenance includes the repository revision, effective code and skill digests, pinned contracts, dataset and fixture identities, model and reasoning settings, and execution limits. A crash can leave a running manifest with individual completed results. Treat its status as open until a terminal manifest exists.
+### 3. Discover and validate cases
 
-The viewer uses the pinned Promptfoo CLI on loopback. Its database and reports stay in the local artifact directory. Telemetry, external result sharing, version checks, and remote grading are disabled. The hosted sandbox receives the scoped production input package. It has no evaluator files, annotations, credentials, repository history or network access. The managed provider artifacts and the local reports can contain source-derived information. The artifact writer redacts recognized credentials and does not retain opaque malformed UTF-8 bytes.
+```bash
+pnpm eval:list
+pnpm eval:validate
+pnpm eval:smoke --dry-run
+```
 
-The persisted result includes assertion outcomes, numerators and denominators, and observed diagnostics. Required recall measures matched required findings. Assessed precision excludes unreviewed findings. F1 requires exhaustive annotations and a common true-positive set for precision and recall. Reference validity checks exact pinned bytes. Evidence support depends on explicitly reviewed citations. Admission records the canonical result and which findings bound or were withheld. Run summaries micro-aggregate ratios and report the mean and range for measured scalar values. Unavailable results remain explicit.
+A dry run previews the execution plan without initiating managed Codex sessions. An empty dataset registry is valid. However, an evaluation or dry run with no selected cases returns exit code `2`.
 
-Configuration, provider, timeout, cancellation, contract, evidence, missing, forbidden, incorrect, unreviewed, admission, and evaluator failures have separate diagnostic categories. No semantic accuracy threshold is set by default. Hosted usage and consumed model cents are reported only when supplied. Provider request count and total hosted charges are currently unavailable.
+### 4. Execute evaluations
 
-Replay uses the original verified source-reference observations, raw output, and admission outcome. It reapplies the current assertions. The replay verifies artifact digests and case, fixture, ground-truth, and contract compatibility before scoring. It records both scorer identities when the scorer changes and attributes the original extraction cost separately. Compare runs scored with the same definitions. Use replay to align scorer versions.
+Start with the smoke profile.
 
-## Extend the harness
+```bash
+pnpm eval:smoke --live
+```
 
-Add a feature implementation and register it in the composition root. The feature supplies case validation, a provider, its output contract, and deterministic assertions. Case-specific interpretation stays in the feature. Execution planning, persistence, replay, and the Promptfoo adapter stay reusable. Add the first real extraction case using the [dataset authoring reference](datasets/extraction/README.md).
+Execute the standard regression suite:
 
-The worker currently derives ontology applicability from the hosted artifact and checks it during binding. The harness can assert required and forbidden selections. A predetermined selection is unavailable under the current production interface.
+```bash
+pnpm eval --live
+```
 
-The [historical grader](legacy/extraction/README.md) retains the source-first configurations, evidence reader, and regression tests. Those datasets require a separate compatibility review before they can enter the current registry. Offline CI runs the normal workspace lint, type, boundary, unit, integration, and dataset validation commands without credentials.
+| Command                       | Purpose                              | Default repetitions |
+| ----------------------------- | ------------------------------------ | ------------------: |
+| `pnpm eval --live`            | Default regression evaluation        |                   3 |
+| `pnpm eval:smoke --live`      | Fast, targeted evaluation            |                   1 |
+| `pnpm eval:regression --live` | Standard regression evaluation       |                   3 |
+| `pnpm eval:full --live`       | Comprehensive development evaluation |                   5 |
+| `pnpm eval:benchmark --live`  | Repository-scale evaluation          |                   5 |
+
+Each repetition uses an independent managed session. These repetition counts are operational defaults, not statistical guarantees. See [Measurement](docs/MEASUREMENT.md#statistical-methodology).
+
+Always inspect the execution plan and applicable cost limits before running expensive evaluation profiles. Do not execute protected holdout cases as part of ordinary development.
+
+### 5. Execute targeted evaluations
+
+```bash
+# Evaluate an individual case
+pnpm eval:smoke --case CASE_ID --live
+
+# Evaluate a semantic complexity tier
+pnpm eval:regression --tier 3 --live
+
+# Override repetitions and concurrency
+pnpm eval:smoke --case CASE_ID --repetitions 3 --concurrency 1 --live
+
+# Limit executions, sessions and planned model spending
+pnpm eval:smoke --max-executions 3 --max-sessions 3 --max-model-cents 100 --live
+
+# Inspect all supported options
+pnpm eval --help
+```
+
+The monetary limit in this example is an illustrative model spend reservation of 100 cents. Set limits appropriate to the selected model, cases and experimental budget. Model spending reservations do not include all hosted-environment charges.
+
+### 6. Inspect results
+
+Open the local Promptfoo evaluation viewer:
+
+```bash
+pnpm eval:view
+```
+
+Evaluation artifacts are stored under:
+
+```text
+apps/evals/.artifacts/
+  runs/
+    RUN_ID/
+```
+
+Use the recorded run manifests, individual execution results and assertion diagnostics to investigate failures.
+
+### 7. Replay recorded evaluations
+
+```bash
+pnpm eval:replay --run RUN_ID
+```
+
+Replay re-evaluates previously recorded extraction outputs using the current compatible scoring implementation. It does not initiate managed Codex sessions or incur additional model inference costs.
+
+Use replay when developing assertions, correcting scoring behaviour or aligning scorer versions before comparing historical results. Replay does not constitute a new independent model execution.
+
+### 8. Compare baseline and candidate variants
+
+Evaluate the current baseline configuration:
+
+```bash
+pnpm eval:regression --variant baseline --live
+```
+
+After defining a candidate in a variants configuration file, evaluate both variants against equivalent inputs:
+
+```bash
+pnpm eval:regression \
+  --variants variants.json \
+  --variant baseline \
+  --variant candidate \
+  --live
+```
+
+Configuration paths resolve relative to `apps/evals/`.
+
+Compare compatible recorded runs:
+
+```bash
+pnpm eval:compare \
+  --baseline BASELINE_RUN_ID \
+  --candidate CANDIDATE_RUN_ID
+```
+
+When both variants were evaluated within the same run, select their identities explicitly:
+
+```bash
+pnpm eval:compare \
+  --baseline RUN_ID \
+  --baseline-variant baseline \
+  --candidate RUN_ID \
+  --candidate-variant candidate
+```
+
+See [Controlled experiments](docs/MEASUREMENT.md#controlled-experiments) before interpreting differences between variants.
+
+### 9. Exit codes
+
+| Exit code | Meaning                                                           |
+| --------: | ----------------------------------------------------------------- |
+|         0 | Requested operation succeeded.                                    |
+|         1 | Evaluation completed with an assertion or quality-policy failure. |
+|         2 | Invalid configuration, incomplete execution or execution failure. |
+|       130 | Execution cancelled.                                              |
+
+## Recommended development workflow
+
+```bash
+# Verify the infrastructure when changing the harness
+pnpm eval:self-test
+
+# Validate the dataset and inspect the execution plan
+pnpm eval:validate
+pnpm eval:smoke --dry-run
+
+# Execute targeted evaluations and inspect results
+pnpm eval:smoke --live
+pnpm eval:view
+
+# After implementing an improvement
+pnpm eval:regression --live
+
+# Compare compatible baseline and candidate results
+pnpm eval:compare --baseline BASELINE_RUN_ID --candidate CANDIDATE_RUN_ID
+```
+
+Keep ordinary CI verification deterministic and offline. Run live evaluations deliberately, with explicit execution budgets. Use offline replay when developing assertions and inspecting recorded outputs.
+
+The [evaluation-driven development workflow](docs/WORKFLOW.md) defines how to select datasets, investigate failures, conduct experiments and accept changes.
+
+## Implementation status
+
+The harness is implemented. Its infrastructure has been verified offline; live semantic extraction accuracy remains unmeasured until benchmark cases are registered and executed. The methodology documents define the intended evaluation practice, not a claim that every dataset, reporting capability or governance mechanism is already implemented. Verify support for independent validation classification, fixture-family metadata and protected dataset access before relying on them.
+
+Do not introduce additional orchestration services, reporting platforms or evaluation engines unless an observed requirement cannot be satisfied by the existing harness.
+
+**The objective is not to maximize benchmark scores. The objective is to build a system that accurately understands previously unseen software, grounds its conclusions in evidence and communicates uncertainty when that understanding is incomplete.**

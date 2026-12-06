@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OntologySelection } from '../../../worker/src/feature/semantic-model/domain/ontology-selection';
+import { OntologySelection } from '../../src/feature/semantic-model/domain/ontology-selection';
 
 describe('repository ontology selection', () => {
   it('resolves imports without treating a dependency as applicable software knowledge', () => {

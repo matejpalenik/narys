@@ -20,9 +20,11 @@ next-env.d.ts
 /docs/approvals/
 /docs/epics/
 /docs/how-to/
+/docs/implementation/
 /docs/requirements/
 /docs/research/
 /docs/verification/
+/docs/goals
 
 # Local evaluation runs and Promptfoo results
 /apps/evals/.artifacts/

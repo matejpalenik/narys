@@ -7,9 +7,9 @@ import type { TrackedRepositoryEntry } from '@narys/workspace/architecture/domai
 import {
   RepositoryAnalysisPolicy,
   RepositoryAnalysisPolicyKind,
-} from '../../../worker/src/feature/architecture/infrastructure/analysis/repository-analysis-policy';
-import { SemanticInvestigationPackage } from '../../../worker/src/feature/architecture/infrastructure/analysis/semantic-investigation-package';
-import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
+} from '../../src/feature/architecture/infrastructure/analysis/repository-analysis-policy';
+import { SemanticInvestigationPackage } from '../../src/feature/architecture/infrastructure/analysis/semantic-investigation-package';
+import { SemanticFindingsContract } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
 
 const identity = { runId: 'offline/findings', federationSha256: 'a'.repeat(64) };
 const range = { kind: 'lines', startLine: 3, endLine: 8 };

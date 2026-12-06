@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SourceAnchorResolver } from '../../../worker/src/feature/semantic-model/domain/source-anchor-resolver';
-import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
+import { SourceAnchorResolver } from '../../src/feature/semantic-model/domain/source-anchor-resolver';
+import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 
 const path = 'queue.ts';
 const lines = [

@@ -3,7 +3,7 @@ import {
   EvidenceRevisions,
   PinnedEvidence,
 } from '@narys/workspace/semantic-model/domain/source-evidence';
-import { TypeScriptSqlHandoffs } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
+import { TypeScriptSqlHandoffs } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 
 const origin = { repository: 'fixture:conditional-claim', revision: 'fixed' };
 const schema = `import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';

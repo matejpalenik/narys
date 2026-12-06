@@ -13,6 +13,10 @@ pnpm worker
 
 Run one cycle with `pnpm --filter @narys/worker once --local`.
 
+## Test the worker
+
+Run `pnpm --filter @narys/worker test` from the repository root to run the worker unit tests. Root `pnpm test` also runs the Narys unit suite.
+
 ## Run in a container
 
 Build the image from the repository root. It includes Node.js, Git, and Apache Jena.

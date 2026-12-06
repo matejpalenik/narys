@@ -31,12 +31,12 @@
     "@narys/projection#test": {
       "dependsOn": ["transit"]
     },
-    "@narys/evals#test": {
+    "@narys/worker#test": {
       "dependsOn": ["transit"],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/docs/implementation/source-first-semantic-extraction/evaluation-expectations.json"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.narysignore", "$TURBO_ROOT$/narys.toml"]
+    },
+    "@narys/evals#test": {
+      "dependsOn": ["transit"]
     },
     "@narys/app#typecheck": {
       "dependsOn": ["transit"],

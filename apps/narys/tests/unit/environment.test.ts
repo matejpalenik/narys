@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Environment } from '../../src/config/environment';
-import { WorkerEnvironmentParser } from '../../../worker/src/config/worker-environment';
 import { StarterSettings } from '../fixtures/starter-settings';
 
 describe('Narys runtime settings', () => {
@@ -40,25 +39,4 @@ describe('Narys runtime settings', () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
-});
-
-it('requires canonical worker settings and ignores retired model routes', () => {
-  const configuration = {
-    DATABASE_PATH: 'fixture.sqlite',
-    NARYS_WORKSPACE_ID: 'workspace',
-    GITHUB_APP_ID: '123',
-    GITHUB_INSTALLATION_ID: '456',
-    GITHUB_APP_PRIVATE_KEY: 'test-key',
-    NARYS_MANAGED_EXTRACTION_ROOT: '/narys/release',
-    NARYS_JENA_BIN: '/tools/jena/bin',
-    NARYS_MANAGED_EXTRACTION_LIMIT_CENTS: '25',
-    NARYS_MODEL_NAME: 'fixture-model',
-    OPENAI_API_KEY: 'fixture-credential',
-  };
-  expect(
-    WorkerEnvironmentParser.parse({ ...configuration, NARYS_MODEL_PROVIDER: 'ollama' }),
-  ).toEqual({ ...configuration, NARYS_MANAGED_EXTRACTION_LIMIT_CENTS: 25 });
-  expect(() =>
-    WorkerEnvironmentParser.parse({ ...configuration, OPENAI_API_KEY: '', NARYS_JENA_BIN: '' }),
-  ).toThrow(/NARYS_JENA_BIN.*OPENAI_API_KEY/);
 });

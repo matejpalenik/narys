@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
-import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
+import { SemanticBindingService } from '../../src/feature/semantic-model/application/semantic-binding';
+import { SemanticFindingsContract } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
 import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
+import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 const manifest = '{"name":"transport-example","dependencies":{"next":"16.0.0"}}';

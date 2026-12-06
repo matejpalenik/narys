@@ -11,7 +11,7 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import nextEnv from '@next/env';
 import Database from 'better-sqlite3';
-import { SqliteMigrations } from '@narys/workspace/architecture/infrastructure/migrations/migrate-sqlite';
+import { SqliteMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-sqlite';
 
 function replaceDatabase(databasePath: string, replacementPath?: string): void {
   const current = lstatSync(databasePath, { throwIfNoEntry: false });

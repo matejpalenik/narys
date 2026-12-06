@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { sirPins } from '@narys/workspace/semantic-model/domain/generated/sir-pins';
+import { sirPins } from '@narys/semantic-model/domain/generated/sir-pins';
 import type { PinnedOntologyRelease } from '../../../semantic-model/infrastructure/ontology/pinned-ontology-release';
-import type { PinnedSourceCodeRepositorySource } from '@narys/workspace/architecture/application/pinned-repository-source';
+import type { PinnedSourceCodeRepositorySource } from '@narys/shared/architecture/application/pinned-repository-source';
 import type { RepositoryInvestigation } from '../../application/repository-investigation';
 import {
   RepositoryAnalysisPolicy,

@@ -6,7 +6,7 @@ import {
   type FindingSourceAnchor,
   type SemanticFindingsArtifact,
 } from '@narys/worker/findings';
-import { sirPins } from '@narys/workspace/semantic-model/domain/generated/sir-pins';
+import { sirPins } from '@narys/semantic-model/domain/generated/sir-pins';
 import { caseManifest } from '../../src/feature/evaluation/domain/model';
 
 export const anchor: FindingSourceAnchor = {

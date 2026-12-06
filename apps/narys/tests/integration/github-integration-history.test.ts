@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import type { IntegrationScanLease } from '@narys/workspace/architecture/application/merge-ports';
-import { GitHubSignalKind } from '@narys/workspace/architecture/domain/integration';
+import type { IntegrationScanLease } from '@narys/shared/architecture/application/merge-ports';
+import { GitHubSignalKind } from '@narys/shared/architecture/domain/integration';
 import { GitHubIntegrationHistory } from '../../../worker/src/feature/architecture/infrastructure/github/github-integration-history';
 
 it('revisits an older branch comparison when a late push establishes an interior boundary', async () => {

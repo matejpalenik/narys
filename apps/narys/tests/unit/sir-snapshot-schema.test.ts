@@ -1,15 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { JsonSchemaUniqueItems } from '@narys/workspace/semantic-model/infrastructure/serialization/json-schema-unique-items';
+import { JsonSchemaUniqueItems } from '@narys/semantic-model/infrastructure/serialization/json-schema-unique-items';
 import {
   SirSchemaError,
   SirSnapshotSchema,
-} from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+} from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 const fixtureUrl = new URL(
-  '../../../../packages/sir/executable/generated/bank-account.sir.json',
-  import.meta.url,
+  import.meta.resolve('@narys/semantic-model/fixtures/bank-account.sir.json'),
 );
 
 describe('canonical SIR transport boundary', () => {

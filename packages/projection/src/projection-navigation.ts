@@ -1,7 +1,7 @@
 import type { Lens, NavigationAction, Perspective, RouteStep } from '../contract/generated/model';
 import registry from '../mapping-registry.json';
-import type { Association, SirRecord } from '@narys/sir';
-import type { ReadableSirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import type { Association, SirRecord } from '@narys/semantic-model';
+import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 
 /** The request does not select a scope supported by the admitted snapshot. */
 export class ProjectionScopeError extends Error {

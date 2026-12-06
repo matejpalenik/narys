@@ -5,11 +5,8 @@ import {
   PinnedRepositoryInvestigation,
 } from '@narys/worker/extraction';
 import { SEMANTIC_FINDINGS_VERSION, SemanticFindingsContract } from '@narys/worker/findings';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import {
-  sirPins,
-  sirSchemaVersion,
-} from '@narys/workspace/semantic-model/domain/generated/sir-pins';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { sirPins, sirSchemaVersion } from '@narys/semantic-model/domain/generated/sir-pins';
 import type { EvaluationFeature, ResolvedVariant } from '../../evaluation/application/contracts';
 import { identifier, digest, type CaseManifest } from '../../evaluation/domain/model';
 import { SafeFiles } from '../../evaluation/infrastructure/safe-files';

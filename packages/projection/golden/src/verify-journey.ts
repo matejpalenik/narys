@@ -3,11 +3,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Snapshot, SirRecord } from '@narys/sir';
+import type { Snapshot, SirRecord } from '@narys/semantic-model';
 import type { ProjectionRequest, ProjectionScene, GraphScene, Node } from '../../contract/generated/model.ts';
 import type { InspectorRequest, InspectorResponse } from '../../inspector/src/model.ts';
 import { ProjectionReference, type PolicyPins } from '../../contract/src/reference.ts';
 import { InspectorReference } from '../../inspector/src/reference.ts';
+import { SirReferenceFiles } from '../../reference-sir-files.ts';
 
 // A fixture-only journey. Navigation expectations are separate from transport DTOs.
 // This does not implement route validation or mutate the approved projection contract.
@@ -20,7 +21,7 @@ class ReturnFrames {
 }
 class Journey {
   private readonly dir=fileURLToPath(new URL('../',import.meta.url));
-  private readonly snapshot=this.read<Snapshot>('../../sir/executable/generated/bank-account.sir.json');
+  private readonly snapshot=this.read<Snapshot>('@narys/semantic-model/fixtures/bank-account.sir.json');
   private readonly pins=this.read<PolicyPins>('../contract/generated/policy-pins.json');
   private readonly registry=this.read<ConstructorParameters<typeof ProjectionReference>[1]>('../mapping-registry.json');
   private readonly projector=new ProjectionReference(this.snapshot,this.registry,this.pins);
@@ -29,8 +30,9 @@ class Journey {
   private readonly inspections:Record<string,{request:InspectorRequest;response:InspectorResponse}>={};
   private readonly steps:Step[]=[];
   private count=0;
-  private read<T>(path:string):T {return JSON.parse(readFileSync(resolve(this.dir,path),'utf8')) as T;}
-  private digest(path:string):string {return createHash('sha256').update(readFileSync(resolve(this.dir,path))).digest('hex');}
+  private file(path:string):string|URL {return path.startsWith('@narys/semantic-model/') ? new URL(import.meta.resolve(path)) : resolve(this.dir,path);}
+  private read<T>(path:string):T {return JSON.parse(readFileSync(this.file(path),'utf8')) as T;}
+  private digest(path:string):string {return createHash('sha256').update(readFileSync(this.file(path))).digest('hex');}
   private id(key:string):string {const id=this.keys.get(key);assert(id,`Missing ${key}`);return id;}
   private record(key:string):SirRecord {return this.projector.record(this.id(key));}
   private scene(name:string):ProjectionScene {const s=this.scenes[name];assert(s,name);return s;}
@@ -50,7 +52,7 @@ class Journey {
   }
   private inspector(scene:ProjectionScene):InspectorReference {
     const revision=this.snapshot.records.find(r=>r.id===this.snapshot.sourceRevisionId);assert(revision?.kind==='SourceRevision');
-    const bytes=readFileSync(resolve(this.dir,'../../sir/executable/fixtures/bank-account.ts'));
+    const bytes=readFileSync(this.file('@narys/semantic-model/fixtures/bank-account.ts'));
     return new InspectorReference(this.snapshot,scene,{read:(repo,rev,path)=>{assert.equal(repo,revision.repositoryIdentifier);assert.equal(rev,revision.revisionIdentifier);assert.equal(path,'fixtures/bank-account.ts');return bytes;}},{canRead:r=>r.id===revision.id});
   }
   private overview(name:string,sceneName:string,selection:InspectorRequest['selection']):InspectorResponse {
@@ -83,7 +85,7 @@ class Journey {
     this.test('all four cleanup tokens and independent cleanup error preserved',()=>{const g=this.graph('cleanup-collapsed');const tokens=g.edges.flatMap(e=>e.kind==='control-flow'&&e.qualifier.transitionKind==='finally-resume'&&e.qualifier.cleanup?[e.qualifier.cleanup.token]:[]).sort();assert.deepEqual(tokens,['handler-exception','next-attempt','propagate-error','return-result']);assert(g.edges.some(e=>e.kind==='control-flow'&&e.qualifier.transitionKind==='exception'));});
     this.test('save inspector remains unresolved without effect edge',()=>{const s=this.graph('save-await'),n=this.node('save-await','save');const view=this.overview('save-overview','save-await',{kind:'node',id:n.id});assert(view.section==='overview'&&view.data.detail.kind==='invocation');assert.equal(view.data.detail.resolution,'unresolved');assert(view.data.roles.some(r=>r.basis==='inferred'));assert(s.edges.every(e=>e.kind==='control-flow'));});
     this.test('all 18 original inspector cases reproduce exactly against their pinned scenes',()=>{const cases=this.read<Record<string,{request:InspectorRequest;response:InspectorResponse}>>('../inspector/fixtures/inspector-cases.json');for(const [key,c] of Object.entries(cases)){const s=Object.values(this.scenes).find(s=>s.sceneId===c.request.sceneId);assert(s,key);assert.equal(c.request.snapshotId,this.snapshot.snapshotId);assert.equal(c.response.sceneId,s.sceneId);assert.deepEqual(c.request.selection,c.response.selection);assert.deepEqual(this.inspector(s).inspect(c.request),c.response,`inspector regression: ${key}`);}const source=cases['claim-source']?.response;assert(source?.section==='source'&&source.data.status==='verified');assert.match(source.data.excerpt,/await this\.repository\.save\(account\)/);});
-    const inputPaths=['../../sir/executable/generated/bank-account.sir.json','../../sir/executable/fixtures/bank-account.ts','../mapping-registry.json','../contract/generated/policy-pins.json','../contract/generated/projection-scene.schema.json','../contract/generated/projection-request.schema.json','../inspector/schemas/inspector-request.schema.json','../inspector/schemas/inspector-response.schema.json','../inspector/fixtures/inspector-cases.json','../contract/src/reference.ts','../inspector/src/reference.ts',...originals.map(n=>`../contract/fixtures/${n}.scene.json`)];
+    const inputPaths=['@narys/semantic-model/fixtures/bank-account.sir.json','@narys/semantic-model/fixtures/bank-account.ts','../mapping-registry.json','../contract/generated/policy-pins.json','../contract/generated/projection-scene.schema.json','../contract/generated/projection-request.schema.json','../inspector/schemas/inspector-request.schema.json','../inspector/schemas/inspector-response.schema.json','../inspector/fixtures/inspector-cases.json','../contract/src/reference.ts','../inspector/src/reference.ts',...originals.map(n=>`../contract/fixtures/${n}.scene.json`)];
     const manifest={version:this.scene('service-capabilities').schemaVersion,snapshotId:this.snapshot.snapshotId,sourceStatus:'fixture',routePolicy:'direct-anchor-reference; production route and inline expansion pending',inputs:Object.fromEntries(inputPaths.map(p=>[p,this.digest(p)])),scenes:Object.fromEntries(Object.entries(this.scenes).map(([name,s])=>[name,{file:originals.includes(name)?`../contract/fixtures/${name}.scene.json`:`fixtures/${name}.scene.json`,sceneId:s.sceneId,scopeId:s.scopeId,kind:s.kind, ...(s.kind==='graph'?{nodes:s.nodes.length,edges:s.edges.length}:{members:s.page.totalKnown})}])),steps:this.steps,inspections:this.inspections};
     const generate=process.argv.includes('--generate');
     for(const [name,s] of Object.entries(this.scenes))if(!originals.includes(name)){const path=`fixtures/${name}.scene.json`;if(generate)writeFileSync(resolve(this.dir,path),JSON.stringify(s,null,2)+'\n');else assert.deepEqual(this.read<ProjectionScene>(path),s);}
@@ -91,4 +93,5 @@ class Journey {
     console.log(`PASS ${this.count} checks; ${Object.keys(this.scenes).length} scenes; ${this.steps.length} journey transitions; ${Object.keys(this.inspections).length} regenerated inspector views`);
   }
 }
+await SirReferenceFiles.prepare();
 new Journey().run();

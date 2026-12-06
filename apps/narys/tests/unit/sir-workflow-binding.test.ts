@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { ProjectionRequest } from '@narys/projection/model';
 import pins from '@narys/projection/policy-pins.json';
-import type { AccessGrant } from '@narys/workspace/architecture/application/workspace-access';
+import type { AccessGrant } from '@narys/shared/architecture/application/workspace-access';
 import { SirProjection } from '@narys/projection/engine';
 import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
 import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { TypeScriptSqlHandoffs } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 import { ProjectionWire } from '@narys/projection/wire';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { WorkHandoffFixture } from '../support/work-handoff-fixture';
 
 const path = WorkHandoffFixture.path;

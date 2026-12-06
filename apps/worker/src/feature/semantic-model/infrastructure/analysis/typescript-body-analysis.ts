@@ -5,11 +5,11 @@ import type {
   RecordId,
   RecordKind,
   Record_ControlFlowTransition,
-} from '@narys/sir';
+} from '@narys/semantic-model';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
+} from '@narys/semantic-model/domain/canonical-identity';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import { type ExceptionRegion, TypeScriptControlFlow } from './typescript-control-flow';
 import { TypeScriptFlowExpressions } from './typescript-flow-expressions';

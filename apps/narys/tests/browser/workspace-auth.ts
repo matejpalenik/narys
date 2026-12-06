@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { SqliteWorkspaceRoles } from '../../src/feature/architecture/infrastructure/stores/workspace-role-store-sqlite';
-import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
 import { browserWorkspace } from './workspace-data';
 
 /** Exercises the real OAuth callback and controls local test grants. */

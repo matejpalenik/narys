@@ -1,8 +1,8 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { sirPins } from '@narys/workspace/semantic-model/domain/generated/sir-pins';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { sirPins } from '@narys/semantic-model/domain/generated/sir-pins';
 import { OntologySelection, type OntologyModule } from '../../domain/ontology-selection';
 import {
   type PinnedOntologyAsset,

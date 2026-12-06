@@ -12,7 +12,7 @@ Pending cutover contract: [Section 6](#6-managed-extraction-amendment) proposes 
 
 [Section 7](#7-configured-onboarding-scope-amendment) records the approved configured scope for #12.
 
-Implementation evidence for the canonical backend, including differences from this V1 specification, is maintained in the [SIR backend implementation report](packages/sir/backend-implementation.md).
+Implementation evidence for the canonical backend, including differences from this V1 specification, is maintained in the [SIR backend implementation report](packages/semantic-model/backend-implementation.md).
 
 ## 1. Purpose and sources
 

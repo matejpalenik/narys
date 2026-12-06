@@ -4,18 +4,17 @@ import type { ProjectionScene } from '@narys/projection/model';
 import type { InspectorRequest, InspectorResponse } from '@narys/projection/inspector-model';
 import { SirInspector } from '@narys/projection/inspector';
 import { SirProjection } from '@narys/projection/engine';
-import {
-  EvidenceRevisions,
-  PinnedEvidence,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { ProjectionWire } from '@narys/projection/wire';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 const journey = new URL(import.meta.resolve('@narys/projection/fixtures/golden-journey.json'));
 const cases = new URL(import.meta.resolve('@narys/projection/fixtures/inspector-cases.json'));
-const sir = new URL('../../../../packages/sir/executable/', import.meta.url);
 const snapshot = new SirSnapshotSchema().decode(
-  readFileSync(new URL('generated/bank-account.sir.json', sir), 'utf8'),
+  readFileSync(
+    new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.sir.json')),
+    'utf8',
+  ),
 );
 const input = JSON.parse(readFileSync(cases, 'utf8')) as Readonly<
   Record<string, { readonly request: InspectorRequest; readonly response: InspectorResponse }>
@@ -35,7 +34,7 @@ const sourceOrigin = {
   repository: origin.repositoryIdentifier,
   revision: origin.revisionIdentifier,
 };
-const sourceFile = new URL('fixtures/bank-account.ts', sir);
+const sourceFile = new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.ts'));
 const wire = new ProjectionWire();
 
 describe('selection-bound inspector', () => {

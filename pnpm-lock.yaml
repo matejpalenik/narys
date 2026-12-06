@@ -30,15 +30,15 @@ importers:
 
   apps/evals:
     dependencies:
-      '@narys/sir':
+      '@narys/semantic-model':
         specifier: workspace:*
-        version: link:../../packages/sir
+        version: link:../../packages/semantic-model
+      '@narys/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@narys/worker':
         specifier: workspace:*
         version: link:../worker
-      '@narys/workspace':
-        specifier: workspace:*
-        version: link:../../packages/workspace
       tsx:
         specifier: 4.23.15
         version: 4.23.15
@@ -73,15 +73,15 @@ importers:
       '@narys/projection':
         specifier: workspace:*
         version: link:../../packages/projection
-      '@narys/sir':
+      '@narys/semantic-model':
         specifier: workspace:*
-        version: link:../../packages/sir
+        version: link:../../packages/semantic-model
+      '@narys/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       '@narys/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@narys/workspace':
-        specifier: workspace:*
-        version: link:../../packages/workspace
       '@tanstack/react-query':
         specifier: 5.108.4
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -179,9 +179,9 @@ importers:
       '@narys/projection':
         specifier: workspace:*
         version: link:../../packages/projection
-      '@narys/sir':
+      '@narys/semantic-model':
         specifier: workspace:*
-        version: link:../../packages/sir
+        version: link:../../packages/semantic-model
       '@narys/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -204,9 +204,6 @@ importers:
         specifier: 12.1.0
         version: 12.1.0(@types/react@19.3.3)(react@19.3.1)
     devDependencies:
-      '@narys/workspace':
-        specifier: workspace:*
-        version: link:../../packages/workspace
       '@storybook/addon-a11y':
         specifier: 10.6.9
         version: 10.6.9(storybook@10.6.9(@types/react@19.3.3)(prettier@3.10.1)(react@19.3.1))
@@ -258,12 +255,12 @@ importers:
       '@narys/ontology':
         specifier: workspace:*
         version: link:../../packages/ontology
-      '@narys/sir':
+      '@narys/semantic-model':
         specifier: workspace:*
-        version: link:../../packages/sir
-      '@narys/workspace':
+        version: link:../../packages/semantic-model
+      '@narys/shared':
         specifier: workspace:*
-        version: link:../../packages/workspace
+        version: link:../../packages/shared
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@opentelemetry/api@1.10.0)(@types/better-sqlite3@9.6.0)(better-sqlite3@13.2.0)(kysely@0.29.9)
@@ -309,12 +306,9 @@ importers:
 
   packages/projection:
     dependencies:
-      '@narys/sir':
+      '@narys/semantic-model':
         specifier: workspace:*
-        version: link:../sir
-      '@narys/workspace':
-        specifier: workspace:*
-        version: link:../workspace
+        version: link:../semantic-model
       ajv:
         specifier: 8.20.0
         version: 8.20.0
@@ -335,7 +329,7 @@ importers:
         specifier: 8.74.0
         version: 8.74.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
 
-  packages/sir:
+  packages/semantic-model:
     dependencies:
       ajv:
         specifier: 8.20.0
@@ -350,9 +344,55 @@ importers:
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5(jiti@2.7.0)
+      eslint-plugin-tsdoc:
+        specifier: 0.5.4
+        version: 0.5.4(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      prettier:
+        specifier: 3.10.1
+        version: 3.10.1
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+      typescript-eslint:
+        specifier: 8.74.0
+        version: 8.74.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+
+  packages/shared:
+    dependencies:
+      '@narys/semantic-model':
+        specifier: workspace:*
+        version: link:../semantic-model
+      better-sqlite3:
+        specifier: 13.2.0
+        version: 13.2.0
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/better-sqlite3@9.6.0)(better-sqlite3@13.2.0)(kysely@0.29.9)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/better-sqlite3':
+        specifier: 9.6.0
+        version: 9.6.0
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5(jiti@2.7.0)
+      eslint-plugin-tsdoc:
+        specifier: 0.5.4
+        version: 0.5.4(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      typescript-eslint:
+        specifier: 8.74.0
+        version: 8.74.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
 
   packages/ui:
     dependencies:
@@ -438,46 +478,6 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
-
-  packages/workspace:
-    dependencies:
-      '@narys/sir':
-        specifier: workspace:*
-        version: link:../sir
-      ajv:
-        specifier: 8.20.0
-        version: 8.20.0
-      ajv-formats:
-        specifier: 3.0.1
-        version: 3.0.1(ajv@8.20.0)
-      better-sqlite3:
-        specifier: 13.2.0
-        version: 13.2.0
-      drizzle-orm:
-        specifier: 0.45.4
-        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/better-sqlite3@9.6.0)(better-sqlite3@13.2.0)(kysely@0.29.9)
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@types/better-sqlite3':
-        specifier: 9.6.0
-        version: 9.6.0
-      '@types/node':
-        specifier: 26.6.11
-        version: 26.6.11
-      eslint:
-        specifier: 9.39.5
-        version: 9.39.5(jiti@2.7.0)
-      eslint-plugin-tsdoc:
-        specifier: 0.5.4
-        version: 0.5.4(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
-      typescript:
-        specifier: 5.9.3
-        version: 5.9.3
-      typescript-eslint:
-        specifier: 8.74.0
-        version: 8.74.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
 
 packages:
 

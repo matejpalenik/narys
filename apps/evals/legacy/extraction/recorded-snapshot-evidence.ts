@@ -1,6 +1,6 @@
-import type { ArtifactDigest } from '@narys/workspace/architecture/application/repository-analysis-contract';
-import { CommitSha } from '@narys/workspace/architecture/domain/identity';
-import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
+import type { ArtifactDigest } from '@narys/shared/architecture/application/repository-analysis-contract';
+import { CommitSha } from '@narys/shared/architecture/domain/identity';
+import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import {
   type FindingEvidenceAnchor,
   type FindingSourceAnchor,
@@ -8,13 +8,13 @@ import {
   type SemanticFindingsIdentity,
 } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
 import { SqliteSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { resolve } from 'node:path';
 import { z } from 'zod';
 import { ExtractionEvidence } from './extraction-evidence';
 
-import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
 
 const jobOutcomeSchema = z.object({
   extraction: z.object({ phase: z.string() }).optional(),

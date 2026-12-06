@@ -1,12 +1,12 @@
 import { setTimeout } from 'node:timers/promises';
-import type { Snapshot } from '@narys/sir';
-import type { PinnedSourceCodeRepositorySource } from '@narys/workspace/architecture/application/pinned-repository-source';
+import type { Snapshot } from '@narys/semantic-model';
+import type { PinnedSourceCodeRepositorySource } from '@narys/shared/architecture/application/pinned-repository-source';
 import type {
   AnalysisRunReference,
   ArtifactDigest,
-} from '@narys/workspace/architecture/application/repository-analysis-contract';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import type { SirOntologyAdmission } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+} from '@narys/shared/architecture/application/repository-analysis-contract';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import type { SirOntologyAdmission } from '@narys/semantic-model/domain/sir-snapshot';
 import type { CanonicalJobEvidence } from '../../../semantic-model/application/canonical-analysis-jobs';
 import {
   ManagedSemanticFailure,

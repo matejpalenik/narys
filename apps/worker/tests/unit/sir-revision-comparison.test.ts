@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { RevisionComparison } from '../../src/feature/semantic-model/domain/revision-comparison';
 
 const repository = 'sample/repo';

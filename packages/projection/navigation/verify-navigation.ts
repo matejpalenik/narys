@@ -6,7 +6,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Snapshot, SirRecord, Record_ControlFlowTransition } from '@narys/sir';
+import type { Snapshot, SirRecord, Record_ControlFlowTransition } from '@narys/semantic-model';
+import { SirReferenceFiles } from '../reference-sir-files.ts';
 
 type Lens = 'structure' | 'capabilities' | 'implementations' | 'body' | 'behavior' | 'summary';
 type Scope = Readonly<{ anchorId: string; lens: Lens; route: readonly string[] }>;
@@ -152,11 +153,12 @@ class NavigationReference {
 class NavigationVerification {
   static read<T>(path:string):T { return JSON.parse(readFileSync(path,'utf8')) as T; }
   static run(root:string):void {
-    const executable=resolve(root,'packages/sir/executable');
     const directory=resolve(root,'packages/projection');
     const registry=this.read<Registry>(resolve(directory,'mapping-registry.json'));
-    for(const [path,digest] of Object.entries(registry.sourcePins)) assert.equal(createHash('sha256').update(readFileSync(resolve(executable,path))).digest('hex'),digest,path);
-    const snapshot=this.read<Snapshot>(resolve(executable,'generated/bank-account.sir.json'));
+    for (const [path, digest] of Object.entries(registry.sourcePins)) {
+      assert.equal(createHash('sha256').update(readFileSync(SirReferenceFiles.path(path))).digest('hex'), digest, path);
+    }
+    const snapshot=this.read<Snapshot>(SirReferenceFiles.path('generated/bank-account.sir.json'));
     const keys=new Map(snapshot.records.map(r=>[r.identity.key.split(':').at(-1)!,r.id]));
     const id=(key:string):string=>{const value=keys.get(key);assert(value,key);return value;};
     const name=(value:string):string=>snapshot.records.find(r=>r.id===value)!.identity.key.split(':').at(-1)!;
@@ -189,4 +191,5 @@ class NavigationVerification {
     console.log('Scope membership and raw cut inventory only; no derived edge, layout, production context or scalability tests.');
   }
 }
+await SirReferenceFiles.prepare();
 NavigationVerification.run(process.argv[2] === undefined ? fileURLToPath(new URL('../../../', import.meta.url)) : resolve(process.argv[2]));

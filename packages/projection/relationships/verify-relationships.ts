@@ -4,16 +4,16 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RelationshipReference, type Registry, type Placement, type FlowResult } from './reference.ts';
-import type { Snapshot, SirRecord, Record_TargetBinding, Record_CallSite, Record_ControlFlowTransition } from '@narys/sir';
+import type { Snapshot, SirRecord, Record_TargetBinding, Record_CallSite, Record_ControlFlowTransition } from '@narys/semantic-model';
+import { SirReferenceFiles } from '../reference-sir-files.ts';
 
 class RelationshipVerification {
   static read<T>(path:string):T {return JSON.parse(readFileSync(path,'utf8')) as T;}
   static run(root:string):void {
-    const executable=resolve(root,'packages/sir/executable');
     const directory=resolve(root,'packages/projection');
     const registry=this.read<Registry>(resolve(directory,'mapping-registry.json'));
     const policy=this.read<{pins:Record<string,string>;associations:Record<string,{status:string}>;records:Record<string,{status:string}>}>(resolve(directory,'relationships/edge-policy.json'));
-    const snapshot=this.read<Snapshot>(resolve(executable,'generated/bank-account.sir.json'));
+    const snapshot=this.read<Snapshot>(SirReferenceFiles.path('generated/bank-account.sir.json'));
     const digest=(file:string)=>createHash('sha256').update(readFileSync(file)).digest('hex');
     const reference=new RelationshipReference(snapshot,registry);
     const keys=new Map(snapshot.records.map(r=>[r.identity.key.split(':').at(-1)!,r.id]));
@@ -27,7 +27,9 @@ class RelationshipVerification {
     let passed=0;
     const test=(label:string,fn:()=>void):void=>{fn();passed++;console.log(`PASS ${label}`);};
     test('exact source pins and mapping policy coverage',()=>{
-      for(const [path,hash] of Object.entries(registry.sourcePins))assert.equal(digest(resolve(executable,path)),hash,path);
+      for (const [path, hash] of Object.entries(registry.sourcePins)) {
+        assert.equal(digest(SirReferenceFiles.path(path)), hash, path);
+      }
       for(const [path,hash] of Object.entries(policy.pins))assert.equal(digest(resolve(directory,path)),hash,path);
       assert.deepEqual(Object.keys(policy.associations).sort(),Object.keys(registry.associations).sort());
       assert.deepEqual(Object.keys(policy.records).sort(),Object.keys(registry.recordKinds).filter(k=>registry.recordKinds[k]!.disposition==='relationship').sort());
@@ -131,4 +133,5 @@ class RelationshipVerification {
     console.log('Contextless reference only; synthetic bindings are test inputs, not source evidence. No production admission, transitive reachability or specialist derivation tests.');
   }
 }
+await SirReferenceFiles.prepare();
 RelationshipVerification.run(process.argv[2] === undefined ? fileURLToPath(new URL('../../../', import.meta.url)) : resolve(process.argv[2]));

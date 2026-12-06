@@ -1,7 +1,7 @@
-import type { Association, RecordId, SirRecord } from '@narys/sir';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import mapping from '@narys/workspace/semantic-model/admission-mapping.json';
-import type { ReadableSirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import type { Association, RecordId, SirRecord } from '@narys/semantic-model';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import mapping from '@narys/semantic-model/admission-mapping.json';
+import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 
 interface TextSupport {
   readonly label: Set<RecordId<'SourceSpan'>>;

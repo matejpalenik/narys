@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SirReferenceFiles } from './reference-sir-files.ts';
 
 type Json = Record<string, any>;
 
@@ -16,11 +17,11 @@ class ProjectionRegistryVerifier {
   static verify(directory: string, executable: string): void {
     const registry = this.json(resolve(directory, 'mapping-registry.json'));
     for (const [path, expected] of Object.entries(registry.sourcePins)) {
-      assert.equal(createHash('sha256').update(readFileSync(resolve(executable, path))).digest('hex'), expected, `source pin: ${path}`);
+      assert.equal(createHash('sha256').update(readFileSync(SirReferenceFiles.path(path, executable))).digest('hex'), expected, `source pin: ${path}`);
     }
     const model = readFileSync(resolve(executable, 'generated/model.ts'), 'utf8');
-    const mapping = this.json(resolve(executable, 'inputs/ontology-mapping.json'));
-    const extensions = this.json(resolve(executable, 'inputs/extension-registry.json'));
+    const mapping = this.json(SirReferenceFiles.path('inputs/ontology-mapping.json', executable));
+    const extensions = this.json(SirReferenceFiles.path('inputs/extension-registry.json', executable));
     const snapshot = this.json(resolve(executable, 'generated/bank-account.sir.json'));
     assert.equal(registry.sirSchemaVersion, snapshot.schemaVersion);
     const lines = model.split('\n');
@@ -117,4 +118,6 @@ class ProjectionRegistryVerifier {
   }
 }
 const directory = dirname(fileURLToPath(import.meta.url));
-ProjectionRegistryVerifier.verify(directory, process.argv[2] ? resolve(process.argv[2]) : resolve(directory, '../sir/executable'));
+const executable = process.argv[2] ? resolve(process.argv[2]) : SirReferenceFiles.executable;
+await SirReferenceFiles.prepare(executable);
+ProjectionRegistryVerifier.verify(directory, executable);

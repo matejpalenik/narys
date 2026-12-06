@@ -2,7 +2,7 @@ import 'server-only';
 
 import { Environment } from '@/config/environment';
 import { GitHubAuth } from '@/feature/architecture/infrastructure/access/session-better-auth';
-import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
 import { toNextJsHandler } from 'better-auth/next-js';
 
 /** The starter mounts Better Auth on the Node.js runtime for native SQLite access. */

@@ -106,7 +106,7 @@ A bridge finding does not automatically produce an edge. Require matching scope,
 
 ## 4. Worked visual references
 
-All bank-account diagrams below are curated design specimens based on `packages/sir/executable/generated/bank-account.sir.json` and its source fixture. The fixture has deliberately partial control-flow coverage and no concrete repository target. The specimens illustrate the expected UI, not executable output of a completed projection engine. They are editable SVG documents, and their record/transition references are in `diagram-index.json`.
+All bank-account diagrams below are curated design specimens based on the generated SIR and its source fixture. Run `pnpm --filter @narys/semantic-model generate:fixtures` to produce the SIR for inspection. The fixture has deliberately partial control-flow coverage and no concrete repository target. The specimens illustrate the expected UI, not executable output of a completed projection engine. They are editable SVG documents, and their record/transition references are in `diagram-index.json`.
 
 ### 4.1. Recursive decomposition
 

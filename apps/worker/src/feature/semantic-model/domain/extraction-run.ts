@@ -1,7 +1,7 @@
-import type { SnapshotId } from '@narys/sir';
-import type { SourceOrigin } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import type { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
-import type { SirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import type { SnapshotId } from '@narys/semantic-model';
+import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
+import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 
 /** Durable semantic analysis milestones, independent of job lease mechanics. */
 export enum ExtractionPhase {

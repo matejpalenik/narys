@@ -1,8 +1,8 @@
-import type { RecordKind, Record_SourceSpan, SirRecord, Snapshot } from '@narys/sir';
+import type { RecordKind, Record_SourceSpan, SirRecord, Snapshot } from '@narys/semantic-model';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
+} from '@narys/semantic-model/domain/canonical-identity';
 import {
   SOURCE_REFERENT_KINDS,
   SourceAnchor,
@@ -16,7 +16,7 @@ import {
   PinnedEvidence,
   type EvidenceSpan,
   type PinnedSourceReader,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+} from '@narys/semantic-model/domain/source-evidence';
 
 /** How pinned source or available structural analysis limited a finding. */
 type AnchorIssue = { readonly kind: 'unresolved' | 'invalid' | 'unauthorized' | 'unsupported' };

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Snapshot } from '@narys/sir';
+import type { Snapshot } from '@narys/semantic-model';
 import type {
   CanonicalAnalysisJobs,
   CanonicalJobEvidence,
@@ -16,26 +16,26 @@ import { SEMANTIC_FINDINGS_VERSION } from '../../semantic-model/contract/semanti
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
+} from '@narys/semantic-model/domain/canonical-identity';
 import {
   ExtractionPhase,
   ExtractionRun,
   type AnalysisLimitation,
 } from '../../semantic-model/domain/extraction-run';
 import type { OntologyModule } from '../../semantic-model/domain/ontology-selection';
-import type { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
+import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirRevisionDeclarations } from '../../semantic-model/domain/sir-revision-declarations';
-import type { SirOntologyAdmission } from '@narys/workspace/semantic-model/domain/sir-snapshot';
-import type { PinnedSourceReader } from '@narys/workspace/semantic-model/domain/source-evidence';
+import type { SirOntologyAdmission } from '@narys/semantic-model/domain/sir-snapshot';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
 import type { WorkflowEvidencePolicy } from '../../semantic-model/domain/workflow-evidence-policy';
 import {
   PinnedSourceTemporarilyUnavailable,
   type PinnedSourceCodeRepositorySource,
-} from '@narys/workspace/architecture/application/pinned-repository-source';
+} from '@narys/shared/architecture/application/pinned-repository-source';
 import type {
   AnalysisRunReference,
   ArtifactDigest,
-} from '@narys/workspace/architecture/application/repository-analysis-contract';
+} from '@narys/shared/architecture/application/repository-analysis-contract';
 import type { RepositoryInvestigation } from './repository-investigation';
 import { CanonicalSemanticAdmission } from './canonical-semantic-admission';
 

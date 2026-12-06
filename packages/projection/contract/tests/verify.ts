@@ -3,15 +3,16 @@ import { createHash } from 'node:crypto';
 import { readFileSync,writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Snapshot } from '@narys/sir';
+import type { Snapshot } from '@narys/semantic-model';
 import type { ProjectionRequest,ProjectionScene,GraphScene,FlowEdge,MemberListScene } from '../generated/model.ts';
 import { ProjectionReference, type PolicyPins } from '../src/reference.ts';
 import { ProjectionIdentity as Identity } from '../src/identity.ts';
+import { SirReferenceFiles } from '../../reference-sir-files.ts';
 
 class Verification {
   static read<T>(path:string):T {return JSON.parse(readFileSync(path,'utf8')) as T;}
   static run():void {
-    const dir=fileURLToPath(new URL('../',import.meta.url)),projection=resolve(dir,'..'),sir=resolve(dir,'../../sir/executable');
+    const dir=fileURLToPath(new URL('../',import.meta.url)),projection=resolve(dir,'..'),sir=fileURLToPath(new URL('../', import.meta.resolve('@narys/semantic-model/snapshot.schema.json')));
     const pins=this.read<PolicyPins>(resolve(dir,'generated/policy-pins.json'));
     const snapshot=this.read<Snapshot>(resolve(sir,'generated/bank-account.sir.json'));
     const registry=this.read<ConstructorParameters<typeof ProjectionReference>[1]>(resolve(projection,'mapping-registry.json'));
@@ -72,4 +73,5 @@ class Verification {
     console.log(`PASS ${passed} checks; ${Object.keys(cases).length} fixture scenes`);
   }
 }
+await SirReferenceFiles.prepare();
 Verification.run();

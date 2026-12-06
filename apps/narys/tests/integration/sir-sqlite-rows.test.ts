@@ -2,14 +2,16 @@ import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import legacySchema from '@narys/sir/snapshot.draft3.schema.json';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { SqliteSirRows } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-rows';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import legacySchema from '@narys/semantic-model/snapshot.draft3.schema.json';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { SqliteSirRows } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-rows';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
-const root = new URL('../../../../packages/sir/', import.meta.url);
 const golden = new SirSnapshotSchema().decode(
-  readFileSync(new URL('executable/generated/bank-account.sir.json', root), 'utf8'),
+  readFileSync(
+    new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.sir.json')),
+    'utf8',
+  ),
 );
 
 describe('canonical SQLite SIR rows', () => {
@@ -19,7 +21,12 @@ describe('canonical SQLite SIR rows', () => {
       const connection = new Database(':memory:');
       try {
         connection.exec('CREATE TABLE architecture_workspace(id TEXT PRIMARY KEY) STRICT');
-        connection.exec(readFileSync(new URL('persistence/schema.sql', root), 'utf8'));
+        connection.exec(
+          readFileSync(
+            new URL(import.meta.resolve('@narys/semantic-model/reference/persistence-schema.sql')),
+            'utf8',
+          ),
+        );
         connection.exec("INSERT INTO architecture_workspace(id) VALUES ('workspace')");
         const source = golden.records.find((record) => record.id === golden.sourceRevisionId);
         if (source?.kind !== 'SourceRevision') throw new Error('Missing fixture origin');

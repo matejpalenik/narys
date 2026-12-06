@@ -1,11 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 
-const source = new URL(
-  '../../../../packages/sir/executable/generated/bank-account.sir.json',
-  import.meta.url,
-);
+const source = new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.sir.json'));
 
 it('hashes the complete canonical snapshot without building a single snapshot string', () => {
   const snapshot = JSON.parse(readFileSync(source, 'utf8')) as Record<string, unknown>;

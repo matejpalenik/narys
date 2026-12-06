@@ -1,5 +1,5 @@
-import { CommitSha, RepositoryPath } from '@narys/workspace/architecture/domain/identity';
-import { TrackedBranch } from '@narys/workspace/architecture/domain/repository-analysis';
+import { CommitSha, RepositoryPath } from '@narys/shared/architecture/domain/identity';
+import { TrackedBranch } from '@narys/shared/architecture/domain/repository-analysis';
 
 export interface ConfigureWorkspaceState {
   readonly id: string;

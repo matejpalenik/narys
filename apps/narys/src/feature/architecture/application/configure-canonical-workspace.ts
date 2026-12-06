@@ -5,9 +5,9 @@ import {
 import type {
   AccessGrant,
   WorkspaceAccessPort,
-} from '@narys/workspace/architecture/application/workspace-access';
-import type { RepositoryBranchSource } from '@narys/workspace/architecture/application/repository-reader';
-import { TrackedBranch } from '@narys/workspace/architecture/domain/repository-analysis';
+} from '@narys/shared/architecture/application/workspace-access';
+import type { RepositoryBranchSource } from '@narys/shared/architecture/application/repository-reader';
+import { TrackedBranch } from '@narys/shared/architecture/domain/repository-analysis';
 
 export interface WorkspaceConfigurationStore {
   load(workspaceId: string): ConfigureWorkspaceState | undefined;

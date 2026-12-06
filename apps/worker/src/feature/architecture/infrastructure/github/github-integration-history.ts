@@ -6,12 +6,12 @@ import {
 import type {
   IntegrationDiscovery,
   IntegrationScanLease,
-} from '@narys/workspace/architecture/application/merge-ports';
+} from '@narys/shared/architecture/application/merge-ports';
 import {
   GitHubSignalKind,
   type TrackedIntegration,
-} from '@narys/workspace/architecture/domain/integration';
-import type { GitHubRepositoryReaderOptions } from '@narys/workspace/architecture/infrastructure/github/github-api';
+} from '@narys/shared/architecture/domain/integration';
+import type { GitHubRepositoryReaderOptions } from '@narys/shared/architecture/infrastructure/github/github-api';
 
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
 const metadataSchema = z.object({ full_name: z.string(), default_branch: z.string().min(1) });

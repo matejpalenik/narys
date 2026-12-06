@@ -7,13 +7,13 @@ import { PinnedGitSource } from '@narys/worker/extraction';
 import type {
   AnalysisRunReference,
   ArtifactDigest,
-} from '@narys/workspace/architecture/application/repository-analysis-contract';
-import type { PinnedSourceCodeRepositorySource } from '@narys/workspace/architecture/application/pinned-repository-source';
-import type { TrackedRepositoryEntry } from '@narys/workspace/architecture/domain/repository-analysis';
-import { GitTreePath } from '@narys/workspace/architecture/domain/git-tree-path';
-import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { PinnedEvidence } from '@narys/workspace/semantic-model/domain/source-evidence';
+} from '@narys/shared/architecture/application/repository-analysis-contract';
+import type { PinnedSourceCodeRepositorySource } from '@narys/shared/architecture/application/pinned-repository-source';
+import type { TrackedRepositoryEntry } from '@narys/shared/architecture/domain/repository-analysis';
+import { GitTreePath } from '@narys/shared/architecture/domain/git-tree-path';
+import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { SafeFiles } from '../../evaluation/infrastructure/safe-files';
 import type { Secrets } from '../../evaluation/infrastructure/secrets';
 

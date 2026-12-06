@@ -3,7 +3,7 @@
  */
 import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
-import type { Snapshot, SirRecord, Record_ControlFlowTransition } from '@narys/sir';
+import type { Snapshot, SirRecord, Record_ControlFlowTransition } from '@narys/semantic-model';
 
 type Transition = Record_ControlFlowTransition;
 export type Registry = Readonly<{

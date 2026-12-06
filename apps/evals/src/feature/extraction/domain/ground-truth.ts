@@ -7,7 +7,7 @@ import {
   findingEvidenceSchema,
   type SemanticFinding,
 } from '@narys/worker/findings';
-import { PinnedEvidence } from '@narys/workspace/semantic-model/domain/source-evidence';
+import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { identifier } from '../../evaluation/domain/model';
 
 const moduleName = z

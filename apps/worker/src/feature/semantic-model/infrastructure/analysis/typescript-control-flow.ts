@@ -4,9 +4,9 @@ import type {
   Record_ControlFlowTransition,
   Record_ControlPoint,
   RecordId,
-} from '@narys/sir';
-import type { SourceOrigin } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+} from '@narys/semantic-model';
+import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import { TypeScriptFlowExpressions } from './typescript-flow-expressions';
 

@@ -7,22 +7,22 @@ import {
 } from '../../../../config/worker-environment';
 import { ManagedSemanticSession } from '../../../semantic-model/infrastructure/inference/managed-semantic-session';
 import { SqliteSirJobs } from '../../../semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { CanonicalAnalysisRunner } from '../../application/canonical-analysis-runner';
 import { WorkerRunKind, type WorkerRunResult } from '../../application/worker-result';
-import type { AnalysisRunReference } from '@narys/workspace/architecture/application/repository-analysis-contract';
-import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { architectureWorkspace } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/canonical-schema-sqlite';
-import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
+import type { AnalysisRunReference } from '@narys/shared/architecture/application/repository-analysis-contract';
+import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { architectureWorkspace } from '@narys/shared/architecture/infrastructure/adapters/sqlite/canonical-schema-sqlite';
+import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { PinnedGitSource } from '../analysis/pinned-git-source';
 import { CanonicalExtractionComponents } from '../analysis/canonical-extraction-components';
 import {
   GitHubAppInstallationToken,
   GitHubRepositoryAccessDenied,
-} from '@narys/workspace/architecture/infrastructure/github/github-app-token';
+} from '@narys/shared/architecture/infrastructure/github/github-app-token';
 import { GitHubIntegrationHistory } from '../github/github-integration-history';
-import { SqliteIntegrationDiscoveryStore } from '@narys/workspace/architecture/infrastructure/stores/integration-discovery-sqlite';
+import { SqliteIntegrationDiscoveryStore } from '@narys/shared/architecture/infrastructure/stores/integration-discovery-sqlite';
 
 /** Runs one canonical workspace operation without an interactive user session. */
 export async function runWorkspaceWorkerOnce(

@@ -3,9 +3,9 @@ import verifyExtraction from '../../../legacy/extraction/assertions';
 import { ExtractionEvidence } from '../../../legacy/extraction/extraction-evidence';
 import { SemanticBindingService } from '../../../../worker/src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { TypeScriptSirAnalysis } from '../../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 const setup = { path: 'apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts' };
 const commands = { path: 'apps/narys/src/feature/architecture/application/workspace-commands.ts' };

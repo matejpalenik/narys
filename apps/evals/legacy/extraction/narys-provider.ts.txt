@@ -1,6 +1,6 @@
-import type { ArtifactDigest } from '@narys/workspace/architecture/application/repository-analysis-contract';
-import { CommitSha } from '@narys/workspace/architecture/domain/identity';
-import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
+import type { ArtifactDigest } from '@narys/shared/architecture/application/repository-analysis-contract';
+import { CommitSha } from '@narys/shared/architecture/domain/identity';
+import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { runWorkspaceWorkerOnce } from '../../../worker/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime';
 import { WorkerEnvironmentParser } from '../../../worker/src/config/worker-environment';
 import {
@@ -10,8 +10,8 @@ import {
   type SemanticFindingsIdentity,
 } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
 import { SqliteSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import Database from 'better-sqlite3';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';

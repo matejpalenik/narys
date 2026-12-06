@@ -1,10 +1,10 @@
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
-import type { Snapshot } from '@narys/sir';
-import type { PinnedSourceCodeRepositorySource } from '@narys/workspace/architecture/application/pinned-repository-source';
-import type { SourceOrigin } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import type { PinnedSourceReader } from '@narys/workspace/semantic-model/domain/source-evidence';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import type { Snapshot } from '@narys/semantic-model';
+import type { PinnedSourceCodeRepositorySource } from '@narys/shared/architecture/application/pinned-repository-source';
+import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { TypeScriptSirAnalysis } from '../../../semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { TypeScriptSqlHandoffs } from '../../../semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 import { JenaSirOntology } from '../../../semantic-model/infrastructure/ontology/jena-sir-ontology';

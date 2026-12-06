@@ -5,7 +5,7 @@ import {
   type IntegrationRecord,
   type IntegrationRevisions,
   type TrackedIntegration,
-} from '@narys/workspace/architecture/domain/integration';
+} from '@narys/shared/architecture/domain/integration';
 
 /** A checked first-parent commit and the pull requests GitHub associates with it. */
 export interface BranchCommit {

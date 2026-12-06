@@ -143,7 +143,7 @@ Storybook is the working catalog for the Narys design system and component libra
 
 The pnpm and Turborepo workspace contains the Next.js application at `apps/narys`, Storybook at `apps/storybook`, and their shared UI at `packages/ui`. The shadcn UI SDK Lyra preset owns new components in `packages/ui/src/components`. Existing components live under `packages/ui/src/legacy`. Both apps consume UI through the `@narys/ui` package exports. Run `pnpm --filter @narys/storybook dev` to open the catalog.
 
-The analysis service lives in `apps/worker` with its own image. It shares workspace contracts and SQLite persistence with the web application through `packages/workspace`. [Worker setup](apps/worker/README.md)
+The analysis service lives in `apps/worker` with its own image. It shares workspace contracts and SQLite persistence with the web application through `packages/shared`. [Worker setup](apps/worker/README.md)
 
 The projection engine, wire schemas, and reference verification live in `packages/projection`. Run `pnpm --filter @narys/projection test` to verify its pinned contracts and fixtures. [Projection package](packages/projection/README.md)
 

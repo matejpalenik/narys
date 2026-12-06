@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import coreMapping from '@narys/sir/ontology-mapping.json';
-import admissionMapping from '@narys/workspace/semantic-model/admission-mapping.json';
+import coreMapping from '@narys/semantic-model/ontology-mapping.json';
+import admissionMapping from '@narys/semantic-model/admission-mapping.json';
 import { OntologySelection } from '../domain/ontology-selection';
 
 /** Version of the repository-independent findings contract. */

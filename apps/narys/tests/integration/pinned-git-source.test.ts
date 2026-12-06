@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
-import { PinnedSourceTemporarilyUnavailable } from '@narys/workspace/architecture/application/pinned-repository-source';
-import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { PinnedSourceTemporarilyUnavailable } from '@narys/shared/architecture/application/pinned-repository-source';
+import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { PinnedGitSource } from '../../../worker/src/feature/architecture/infrastructure/analysis/pinned-git-source';
 import { PinnedInventoryFiles } from '../../src/feature/architecture/infrastructure/analysis/pinned-inventory-files';
 

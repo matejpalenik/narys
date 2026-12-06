@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import snapshotJson from '../../../../packages/sir/executable/generated/bank-account.sir.json';
+import snapshotJson from '@narys/semantic-model/fixtures/bank-account.sir.json';
 import { toReactFlow } from '@narys/ui/legacy/workspace/projection-canvas/react-flow-adapter';
 import { WorkspaceProjectionProvider } from '@narys/ui/legacy/workspace/projection-canvas/workspace-provider';
 import { SirProjection } from '@narys/projection/engine';
 import { ProjectionWire } from '@narys/projection/wire';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { canonicalLocation } from './canonical-provider';
 
 describe('Canonical projector to Storybook canvas', () => {

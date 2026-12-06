@@ -2,12 +2,12 @@ import ts from 'typescript';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
+} from '@narys/semantic-model/domain/canonical-identity';
 import type { SourceLocation } from '../../domain/source-anchor';
 import type {
   EvidenceSpan,
   PinnedSourceReader,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+} from '@narys/semantic-model/domain/source-evidence';
 import type {
   WorkflowEvidencePolicy,
   WorkHandoffEvidence,

@@ -1,9 +1,9 @@
-import type { RecordKind } from '@narys/sir';
+import type { RecordKind } from '@narys/semantic-model';
 import {
   EvidenceIssue,
   EvidenceVerificationError,
   PinnedEvidence,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+} from '@narys/semantic-model/domain/source-evidence';
 
 /** Computational kinds an agent can name using source coordinates. */
 export const SOURCE_REFERENT_KINDS = Object.freeze({

@@ -11,16 +11,16 @@ COPY eslint.typescript.config.mjs ./
 COPY apps/narys/package.json apps/narys/package.json
 COPY packages/ontology/package.json packages/ontology/package.json
 COPY packages/projection/package.json packages/projection/package.json
-COPY packages/sir/package.json packages/sir/package.json
+COPY packages/semantic-model/package.json packages/semantic-model/package.json
 COPY packages/ui/package.json packages/ui/package.json
-COPY packages/workspace/package.json packages/workspace/package.json
+COPY packages/shared/package.json packages/shared/package.json
 RUN pnpm --filter @narys/app... install --frozen-lockfile
 COPY apps/narys apps/narys
 COPY packages/ontology packages/ontology
 COPY packages/projection packages/projection
-COPY packages/sir packages/sir
+COPY packages/semantic-model packages/semantic-model
 COPY packages/ui packages/ui
-COPY packages/workspace packages/workspace
+COPY packages/shared packages/shared
 RUN pnpm build --filter=@narys/app
 
 FROM base AS runtime

@@ -395,7 +395,7 @@ Grant the GitHub App installation read access to Contents for the repositories y
 
 Sign in as the bootstrap maintainer, choose a repository and branch, and start analysis. Narys pins the exact Git revision and runs one managed Codex session for that revision in the default hosted environment. The canvas opens when a canonical snapshot passes schema, source, and ontology admission. The inspector resolves citations at their exact commit. Later verified branch intervals have before and after snapshots. The last admitted map stays available while a new revision is analyzed.
 
-For a local database from before the canonical baseline, stop the app and worker, run `pnpm db:drop`, then run `pnpm db:migrate`. The drop command backs up the old database. The two baseline migrations initialize an empty workspace, so sign in and configure the repository again. [Cutover and verification evidence](packages/sir/backend-implementation.md)
+For a local database from before the canonical baseline, stop the app and worker, run `pnpm db:drop`, then run `pnpm db:migrate`. The drop command backs up the old database. The two baseline migrations initialize an empty workspace, so sign in and configure the repository again. [Cutover and verification evidence](packages/semantic-model/backend-implementation.md)
 
 #### Export an ingested revision
 
@@ -424,7 +424,7 @@ projects = ["apps/"]
 
 Omit `projects` to discover projects across the repository. An empty list selects no projects. Required first-party dependencies outside the selected folders can provide local compiler context. Hosted extraction receives the source selected for the pinned analysis.
 
-Commit a `.narysignore` file at the repository root to exclude paths from analysis using `.gitignore` patterns. Its exclusions apply to configured projects and compiler context. Narys selects `apps/narys`, `apps/worker`, `packages/projection`, `packages/workspace`, and `packages/ui`. Its exclusions cover Storybook and projection verification fixtures.
+Commit a `.narysignore` file at the repository root to exclude paths from analysis using `.gitignore` patterns. Its exclusions apply to configured projects and compiler context. Narys selects `apps/narys`, `apps/worker`, `packages/projection`, `packages/shared`, `packages/semantic-model`, and `packages/ui`. Its exclusions cover Storybook and the projection and semantic-model reference fixtures.
 
 ```gitignore
 /apps/storybook/
@@ -531,7 +531,7 @@ These outcomes are product hypotheses to validate through real use.
 | [SPEC.md](SPEC.md) | Normative V1 behaviour and conformance cases |
 | [Architecture decisions](docs/adr/) | Architectural decisions and their rationale |
 | [Ontology federation](packages/ontology/README.md) | Authored modules and release validation |
-| [SIR contract](packages/sir/executable/README.md) | Canonical schemas, types, and reference tests |
+| [SIR contract](packages/semantic-model/executable/README.md) | Canonical schemas, types, and reference tests |
 | [Projection package](packages/projection/README.md) | SIR-to-canvas engine, inspector schemas, and verification |
 | [AGENTS.md](AGENTS.md) | Engineering and agent contribution conventions |
 | [REVIEW.md](REVIEW.md) | Verification and review requirements |

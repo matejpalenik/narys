@@ -17,7 +17,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "check:boundaries": "turbo run check:boundaries",
-    "format:check": "prettier --check apps/narys apps/worker apps/evals packages/projection/src packages/projection/package.json packages/projection/tsconfig.json packages/projection/eslint.config.mjs packages/workspace package.json pnpm-workspace.yaml turbo.json commitlint.config.mjs eslint.typescript.config.mjs .github/workflows",
+    "format:check": "prettier --check apps/narys apps/worker apps/evals packages/projection/src packages/projection/package.json packages/projection/tsconfig.json packages/projection/eslint.config.mjs packages/shared packages/semantic-model/src packages/semantic-model/package.json packages/semantic-model/tsconfig.json packages/semantic-model/eslint.config.mjs package.json pnpm-workspace.yaml turbo.json commitlint.config.mjs eslint.typescript.config.mjs .github/workflows",
     "eval": "pnpm --filter @narys/evals run cli run",
     "eval:smoke": "pnpm --filter @narys/evals run cli run --profile smoke",
     "eval:regression": "pnpm --filter @narys/evals run cli run --profile regression",

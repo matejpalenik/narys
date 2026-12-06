@@ -1,19 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import pins from '@narys/projection/policy-pins.json';
-import type { Snapshot } from '@narys/sir';
+import type { Snapshot } from '@narys/semantic-model';
 import { SirInspector } from '@narys/projection/inspector';
 import { SirProjection } from '@narys/projection/engine';
 import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { HttpRequestWitnesses } from '@narys/workspace/semantic-model/domain/http-request-witnesses';
-import {
-  EvidenceRevisions,
-  PinnedEvidence,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { HttpRequestWitnesses } from '@narys/semantic-model/domain/http-request-witnesses';
+import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { ProjectionWire } from '@narys/projection/wire';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 const fixture = {
   'package.json': '{"dependencies":{"next":"16.0.0"}}',

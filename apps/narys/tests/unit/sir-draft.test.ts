@@ -1,17 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import type { Snapshot } from '@narys/sir';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
-import { SirIntegrityError } from '@narys/workspace/semantic-model/domain/sir-integrity-error';
-import { SirRdfStatements } from '@narys/workspace/semantic-model/domain/sir-rdf-statements';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import type { Snapshot } from '@narys/semantic-model';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
+import { SirRdfStatements } from '@narys/semantic-model/domain/sir-rdf-statements';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
-const root = new URL('../../../../packages/sir/executable/', import.meta.url);
-const read = vi.fn(() => readFileSync(new URL('fixtures/bank-account.ts', root)));
+const read = vi.fn(() =>
+  readFileSync(new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.ts'))),
+);
 const schema = new SirSnapshotSchema();
 const golden = schema.decode(
-  readFileSync(new URL('generated/bank-account.sir.json', root), 'utf8'),
+  readFileSync(
+    new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.sir.json')),
+    'utf8',
+  ),
 );
 const { snapshotId: goldenId, ...body } = golden;
 const origin = {

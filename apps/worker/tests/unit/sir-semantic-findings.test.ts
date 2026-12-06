@@ -2,8 +2,8 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import type { ArtifactDigest } from '@narys/workspace/architecture/application/repository-analysis-contract';
-import type { TrackedRepositoryEntry } from '@narys/workspace/architecture/domain/repository-analysis';
+import type { ArtifactDigest } from '@narys/shared/architecture/application/repository-analysis-contract';
+import type { TrackedRepositoryEntry } from '@narys/shared/architecture/domain/repository-analysis';
 import {
   RepositoryAnalysisPolicy,
   RepositoryAnalysisPolicyKind,
@@ -192,22 +192,28 @@ function tracked(path: string, bytes: Uint8Array, mode: TrackedRepositoryEntry['
 }
 
 describe('source-only investigation package', () => {
-  it('keeps Narys evaluation answers in inventory and stages the application source', async () => {
+  it('stages Narys runtime source and keeps evaluation and reference fixtures in inventory', async () => {
     const root = new URL('../../../../', import.meta.url);
     const controls = await Promise.all(
       ['.narysignore', 'narys.toml'].map(
         async (path) => [path, await readFile(new URL(path, root))] as const,
       ),
     );
-    const sourcePath = 'apps/narys/src/example.ts';
-    const evaluationPaths = [
+    const sourcePaths = [
+      'apps/narys/src/example.ts',
+      'packages/semantic-model/src/domain/sir-snapshot.ts',
+      'packages/shared/src/feature/workspace-publication/domain/workspace-model-head.ts',
+    ];
+    const excludedPaths = [
       'apps/narys/evals/extraction/assertions.ts',
       'apps/narys/tests/unit/sir-extraction-evaluation.test.ts',
+      'packages/semantic-model/executable/generated/bank-account.sir.json',
+      'packages/semantic-model/persistence/schema.sql',
     ];
     const input = new Map([
       ...controls,
-      [sourcePath, Buffer.from('export const source = true;')],
-      ...evaluationPaths.map((path) => [path, Buffer.from('Expected results')] as const),
+      ...sourcePaths.map((path) => [path, Buffer.from('export const source = true;')] as const),
+      ...excludedPaths.map((path) => [path, Buffer.from('Expected results')] as const),
     ]);
     const entries = [...input].map(([path, bytes]) => tracked(path, bytes));
     const pinnedPolicy = await RepositoryAnalysisPolicy.read({
@@ -225,8 +231,10 @@ describe('source-only investigation package', () => {
       read: ({ path }) => Promise.resolve(input.get(path)),
     });
     if (prepared.kind !== 'ready') throw new Error('Expected authorized source');
-    expect(prepared.files.get(`source/${sourcePath}`)).toEqual(input.get(sourcePath));
-    for (const path of evaluationPaths) {
+    for (const path of sourcePaths) {
+      expect(prepared.files.get(`source/${path}`)).toEqual(input.get(path));
+    }
+    for (const path of excludedPaths) {
       expect(prepared.scope.excluded).toContainEqual({ inventoryPath: path, reason: 'ignored' });
       expect(prepared.files.has(`source/${path}`)).toBe(false);
       expect(prepared.scope.included.some((entry) => entry.path === path)).toBe(false);

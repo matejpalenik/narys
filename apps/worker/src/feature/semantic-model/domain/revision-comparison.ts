@@ -1,5 +1,5 @@
-import type { RecordId, Sha256, SnapshotId } from '@narys/sir';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import type { RecordId, Sha256, SnapshotId } from '@narys/semantic-model';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 
 /** Source-backed declaration identity and content for one revision. */
 export interface RevisionDeclaration {

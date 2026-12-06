@@ -6,16 +6,16 @@ import {
   type FindingEvidenceAnchor,
   type SemanticFindingsArtifact,
 } from '@narys/worker/findings';
-import type { Snapshot } from '@narys/sir';
+import type { Snapshot } from '@narys/semantic-model';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
+} from '@narys/semantic-model/domain/canonical-identity';
 import {
   EvidenceRevisions,
   EvidenceVerificationError,
   PinnedEvidence,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+} from '@narys/semantic-model/domain/source-evidence';
 import type { ReferenceCheck } from './extraction-output';
 
 /** Verifies references against the original revision without inferring semantic support. */

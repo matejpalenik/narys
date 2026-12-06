@@ -18,8 +18,8 @@
   },
   "dependencies": {
     "@narys/ontology": "workspace:*",
-    "@narys/sir": "workspace:*",
-    "@narys/workspace": "workspace:*",
+    "@narys/semantic-model": "workspace:*",
+    "@narys/shared": "workspace:*",
     "drizzle-orm": "0.45.4",
     "ignore": "7.0.17",
     "openai": "7.65.0",

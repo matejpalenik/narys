@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SemanticBindingService } from '../../src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { SirGraphIntegrity } from '@narys/workspace/semantic-model/domain/sir-graph-integrity';
-import {
-  EvidenceRevisions,
-  PinnedEvidence,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { SirGraphIntegrity } from '@narys/semantic-model/domain/sir-graph-integrity';
+import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { TypeScriptSqlHandoffs } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 const origin = { repository: 'fixture:receipts', revision: 'fixed' };
 const schema = `import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';

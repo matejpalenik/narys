@@ -2,13 +2,13 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, open, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
-import type { Snapshot } from '@narys/sir';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import mapping from '@narys/workspace/semantic-model/admission-mapping.json';
+import type { Snapshot } from '@narys/semantic-model';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import mapping from '@narys/semantic-model/admission-mapping.json';
 import {
   type SirRdfStatement,
   SirRdfStatements,
-} from '@narys/workspace/semantic-model/domain/sir-rdf-statements';
+} from '@narys/semantic-model/domain/sir-rdf-statements';
 
 /** An immutable asset from the locally authorized ontology release. */
 export interface PinnedOntologyAsset {

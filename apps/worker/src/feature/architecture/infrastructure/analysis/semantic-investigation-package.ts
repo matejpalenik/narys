@@ -1,20 +1,20 @@
 import { createHash } from 'node:crypto';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { OntologyModule } from '../../../semantic-model/domain/ontology-selection';
-import { PinnedEvidence } from '@narys/workspace/semantic-model/domain/source-evidence';
+import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import {
   SEMANTIC_FINDINGS_ARTIFACT,
   SEMANTIC_FINDINGS_VERSION,
   SEMANTIC_INVESTIGATION_ROOT,
   SemanticFindingsContract,
 } from '../../../semantic-model/contract/semantic-findings-contract';
-import type { AnalysisRunReference } from '@narys/workspace/architecture/application/repository-analysis-contract';
+import type { AnalysisRunReference } from '@narys/shared/architecture/application/repository-analysis-contract';
 import type {
   InvestigationPreparation,
   InvestigationScope,
 } from '../../application/repository-investigation';
-import { GitTreePath } from '@narys/workspace/architecture/domain/git-tree-path';
-import type { TrackedRepositoryEntry } from '@narys/workspace/architecture/domain/repository-analysis';
+import { GitTreePath } from '@narys/shared/architecture/domain/git-tree-path';
+import type { TrackedRepositoryEntry } from '@narys/shared/architecture/domain/repository-analysis';
 import {
   RepositoryAnalysisPolicyKind,
   type RepositoryAnalysisPolicyResult,

@@ -8,20 +8,20 @@ import type {
   Record_SourceRevision,
   SirRecord,
   Snapshot,
-} from '@narys/sir';
+} from '@narys/semantic-model';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
+} from '@narys/semantic-model/domain/canonical-identity';
 import {
   sirPins,
   sirPredicates,
   sirSchemaVersion,
-} from '@narys/workspace/semantic-model/domain/generated/sir-pins';
+} from '@narys/semantic-model/domain/generated/sir-pins';
 import { OntologySelection, type OntologyModule } from './ontology-selection';
-import { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
-import { SirIntegrityError } from '@narys/workspace/semantic-model/domain/sir-integrity-error';
-import { SirRdfStatements } from '@narys/workspace/semantic-model/domain/sir-rdf-statements';
+import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
+import { SirRdfStatements } from '@narys/semantic-model/domain/sir-rdf-statements';
 
 type AssociationEndpoints = {
   [Kind in Association['kind']]: Omit<Extract<Association, { kind: Kind }>, 'id'>;

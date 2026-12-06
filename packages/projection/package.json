@@ -37,8 +37,7 @@
     "lint": "eslint src --max-warnings 0"
   },
   "dependencies": {
-    "@narys/sir": "workspace:*",
-    "@narys/workspace": "workspace:*",
+    "@narys/semantic-model": "workspace:*",
     "ajv": "8.20.0"
   },
   "devDependencies": {

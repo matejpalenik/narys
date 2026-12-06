@@ -7,10 +7,10 @@ import { SEMANTIC_FINDINGS_VERSION } from '../../../worker/src/feature/semantic-
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
+} from '@narys/semantic-model/domain/canonical-identity';
 import { ExtractionRun } from '../../../worker/src/feature/semantic-model/domain/extraction-run';
-import { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
-import type { SirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 
 /** Provides one checked architecture finding for tests of the real first-map gate. */
 export class CanonicalPublicationFixture {

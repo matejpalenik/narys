@@ -15,28 +15,28 @@ import type {
   Record_WorkflowTransition,
   SirRecord,
   Snapshot,
-} from '@narys/sir';
-import coreMapping from '@narys/sir/ontology-mapping.json';
+} from '@narys/semantic-model';
+import coreMapping from '@narys/semantic-model/ontology-mapping.json';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { HttpRequestWitnesses } from '@narys/workspace/semantic-model/domain/http-request-witnesses';
+} from '@narys/semantic-model/domain/canonical-identity';
+import { HttpRequestWitnesses } from '@narys/semantic-model/domain/http-request-witnesses';
 import { OntologySelection, type OntologyModule } from '../domain/ontology-selection';
 import { SemanticContributions, type SemanticSupport } from '../domain/semantic-contributions';
-import { SirControlFlow } from '@narys/workspace/semantic-model/domain/sir-control-flow';
-import type { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
+import { SirControlFlow } from '@narys/semantic-model/domain/sir-control-flow';
+import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SourceAnchorResolver } from '../domain/source-anchor-resolver';
 import type {
   EvidenceSpan,
   PinnedSourceReader,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+} from '@narys/semantic-model/domain/source-evidence';
 import type {
   HandoffCallback,
   WorkflowEvidencePolicy,
   WorkHandoffProof,
 } from '../domain/workflow-evidence-policy';
-import { WorkflowWitnesses } from '@narys/workspace/semantic-model/domain/workflow-witnesses';
+import { WorkflowWitnesses } from '@narys/semantic-model/domain/workflow-witnesses';
 import type {
   FindingEvidenceAnchor,
   FindingReference,

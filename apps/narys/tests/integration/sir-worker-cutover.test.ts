@@ -5,26 +5,26 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
-import type { Snapshot } from '@narys/sir';
+import type { Snapshot } from '@narys/semantic-model';
 import { RecordedSnapshotEvidence } from '../../../evals/legacy/extraction/recorded-snapshot-evidence';
 import type {
   AnalysisRunReference,
   ArtifactDigest,
-} from '@narys/workspace/architecture/application/repository-analysis-contract';
-import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { SqliteMigrations } from '@narys/workspace/architecture/infrastructure/migrations/migrate-sqlite';
+} from '@narys/shared/architecture/application/repository-analysis-contract';
+import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { SqliteMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-sqlite';
 import { CanonicalAnalysisRunner } from '../../../worker/src/feature/architecture/application/canonical-analysis-runner';
 import {
   PinnedSourceTemporarilyUnavailable,
   type PinnedSourceCodeRepositorySource,
-} from '@narys/workspace/architecture/application/pinned-repository-source';
+} from '@narys/shared/architecture/application/pinned-repository-source';
 import { PinnedRepositoryInvestigation } from '../../../worker/src/feature/architecture/infrastructure/analysis/pinned-repository-investigation';
-import { SqliteIntegrationDiscoveryStore } from '@narys/workspace/architecture/infrastructure/stores/integration-discovery-sqlite';
+import { SqliteIntegrationDiscoveryStore } from '@narys/shared/architecture/infrastructure/stores/integration-discovery-sqlite';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
-import type { PinnedSourceReader } from '@narys/workspace/semantic-model/domain/source-evidence';
+} from '@narys/semantic-model/domain/canonical-identity';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
 import {
   ManagedSemanticFailure,
   type ManagedSemanticDiscovery,
@@ -37,10 +37,10 @@ import { TypeScriptSqlHandoffs } from '../../../worker/src/feature/semantic-mode
 import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
 import { JenaSirOntology } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/jena-sir-ontology';
 import { PinnedOntologyRelease } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/pinned-ontology-release';
-import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { SqliteSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { ProjectionWire } from '@narys/projection/wire';
 
 const root = fileURLToPath(new URL('../../../..', import.meta.url));

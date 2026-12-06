@@ -4,8 +4,8 @@ import type {
   Record_BehaviorPath,
   Record_frontend_backend_bridge_ReceiverAssessment,
   SirRecord,
-} from '@narys/sir';
-import type { ReadableSirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+} from '@narys/semantic-model';
+import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import type {
   Edge,
   GraphScene,
@@ -33,12 +33,12 @@ import type {
   SupportEntry,
   WorkflowProgressionDetail,
 } from '../inspector/src/model';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import {
   EvidenceIssue,
   EvidenceVerificationError,
   type PinnedEvidence,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+} from '@narys/semantic-model/domain/source-evidence';
 import { ProjectionKeys } from './projection-keys';
 import { ProjectionPaging } from './projection-paging';
 import { ProjectionScopeError } from './sir-projection';

@@ -1,11 +1,9 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync, writeFileSync } from 'node:fs';
-import {
-  ProjectionReference,
-  type PolicyPins,
-} from '@narys/projection/reference';
+import { ProjectionReference, type PolicyPins } from '@narys/projection/reference';
 import type { ProjectionScene } from '@narys/projection/model';
-import type { Snapshot } from '@narys/sir';
+import type { Snapshot } from '@narys/semantic-model';
+import { BankAccountFixture } from '@narys/semantic-model/reference/bank-account-fixture';
 
 const journey = new URL(import.meta.resolve('@narys/projection/fixtures/golden-journey.json'));
 const projection = new URL('../', journey);
@@ -14,9 +12,10 @@ function read<T>(path: string): T {
   return JSON.parse(readFileSync(new URL(path, projection), 'utf8')) as T;
 }
 
+BankAccountFixture.writeGeneratedFiles();
 const manifest = read<{ scenes: Record<string, { file: string }> }>('golden/journey.json');
 const projector = new ProjectionReference(
-  read<Snapshot>('../sir/executable/generated/bank-account.sir.json'),
+  read<Snapshot>(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.sir.json')),
   read<ConstructorParameters<typeof ProjectionReference>[1]>('mapping-registry.json'),
   read<PolicyPins>('contract/generated/policy-pins.json'),
 );

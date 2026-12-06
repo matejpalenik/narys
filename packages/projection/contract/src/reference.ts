@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import type { Snapshot, SirRecord, Record_ControlFlowTransition } from '@narys/sir';
+import type { Snapshot, SirRecord, Record_ControlFlowTransition } from '@narys/semantic-model';
 import { RelationshipReference, type Registry, type Placement, type FlowResult } from '../../relationships/reference.ts';
 import type { ProjectionRequest, ProjectionScene, GraphScene, Scope, RecordSet, PrimaryNode, BoundaryNode, Port, Node, FlowEdge, RelationEdge, SupportBasis, Disclosure, CoverageEntry, RoleAnnotation, NodeId, ScopeId, FlowQualifier, MemberEntry } from '../generated/model.ts';
 import { ProjectionIdentity as Identity } from './identity.ts';

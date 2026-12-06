@@ -20,7 +20,7 @@ import type {
   SirRecord,
   Association,
   Record_CallSite,
-} from '../../../../packages/sir/executable/generated/model';
+} from '@narys/semantic-model';
 import {
   readRequest,
   readScene,

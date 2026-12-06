@@ -5,25 +5,22 @@ import { describe, expect, it } from 'vitest';
 import type { ProjectionScene } from '@narys/projection/model';
 import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
 import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
-import { SirRdfStatements } from '@narys/workspace/semantic-model/domain/sir-rdf-statements';
-import { SirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import { SirRdfStatements } from '@narys/semantic-model/domain/sir-rdf-statements';
+import { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import { JenaSirOntology } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/jena-sir-ontology';
 import { PinnedOntologyRelease } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/pinned-ontology-release';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { TypeScriptSqlHandoffs } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
-import { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
+import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
 import { ProjectionWire } from '@narys/projection/wire';
 import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { WorkHandoffFixture } from '../support/work-handoff-fixture';
 
 const { NARYS_JENA_BIN, NARYS_SIR_ONTOLOGY_DIR } = process.env;
-const golden = new URL(
-  '../../../../packages/sir/executable/generated/bank-account.sir.json',
-  import.meta.url,
-);
+const golden = new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.sir.json'));
 const fixture = new SirSnapshotSchema().decode(readFileSync(golden, 'utf8'));
 describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology admission', () => {
   it('admits a browser action, mutation dispatch and receiving registration in one source-backed snapshot', async () => {
@@ -383,8 +380,8 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
       database.exec(
         readFileSync(
           new URL(
-            '../../../../packages/workspace/src/feature/architecture/infrastructure/migrations/sqlite/0001_canonical_semantic_model.sql',
-            import.meta.url,
+            import.meta
+              .resolve('@narys/shared/sqlite-migrations/0001_canonical_semantic_model.sql'),
           ),
           'utf8',
         ),
@@ -436,7 +433,9 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     const ontology = new JenaSirOntology(NARYS_JENA_BIN, NARYS_SIR_ONTOLOGY_DIR, release.admission);
     const origin = fixture.records.find((record) => record.id === fixture.sourceRevisionId);
     if (origin?.kind !== 'SourceRevision') throw new Error('Missing fixture origin');
-    const sourceFile = new URL('../fixtures/bank-account.ts', golden);
+    const sourceFile = new URL(
+      import.meta.resolve('@narys/semantic-model/fixtures/bank-account.ts'),
+    );
     const acquired = {
       primary: { repository: origin.repositoryIdentifier, revision: origin.revisionIdentifier },
       dependencies: [],
@@ -512,7 +511,9 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
   it('admits a partial snapshot extracted from bank-account.ts and retrieves the exact save citation', async () => {
     if (!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)
       throw new Error('Missing Jena verification paths');
-    const bytes = readFileSync(new URL('../fixtures/bank-account.ts', golden));
+    const bytes = readFileSync(
+      new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.ts')),
+    );
     const primary = {
       repository: 'sample/bank-account',
       revision: `sha256:${CanonicalIdentity.sha256(bytes)}`,
@@ -580,8 +581,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
         .run('bank-workspace', primary.repository);
       const migration = readFileSync(
         new URL(
-          '../../../../packages/workspace/src/feature/architecture/infrastructure/migrations/sqlite/0001_canonical_semantic_model.sql',
-          import.meta.url,
+          import.meta.resolve('@narys/shared/sqlite-migrations/0001_canonical_semantic_model.sql'),
         ),
         'utf8',
       );

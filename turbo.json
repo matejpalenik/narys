@@ -28,6 +28,9 @@
     "typecheck": { "dependsOn": ["transit"] },
     "check:boundaries": { "dependsOn": ["transit"] },
     "test": {},
+    "@narys/semantic-model#test": {
+      "dependsOn": ["transit"]
+    },
     "@narys/projection#test": {
       "dependsOn": ["transit"]
     },

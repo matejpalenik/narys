@@ -1,15 +1,12 @@
-import type { AnalysisRun, RecordId, SirRecord, Snapshot } from '@narys/sir';
-import type { ArtifactDigest } from '@narys/workspace/architecture/application/repository-analysis-contract';
+import type { AnalysisRun, RecordId, SirRecord, Snapshot } from '@narys/semantic-model';
+import type { ArtifactDigest } from '@narys/shared/architecture/application/repository-analysis-contract';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
-import type { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
-import {
-  SirSnapshot,
-  type SirOntologyAdmission,
-} from '@narys/workspace/semantic-model/domain/sir-snapshot';
-import type { PinnedSourceReader } from '@narys/workspace/semantic-model/domain/source-evidence';
+} from '@narys/semantic-model/domain/canonical-identity';
+import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import { SirSnapshot, type SirOntologyAdmission } from '@narys/semantic-model/domain/sir-snapshot';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
 import type { CanonicalJobEvidence } from '../../semantic-model/application/canonical-analysis-jobs';
 import type { ManagedSemanticOutcome } from '../../semantic-model/application/managed-semantic-discovery';
 import {

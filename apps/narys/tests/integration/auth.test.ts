@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { GitHubAuth } from '../../src/feature/architecture/infrastructure/access/session-better-auth';
-import { verification } from '@narys/workspace/architecture/infrastructure/access/schema-auth-sqlite';
-import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { SqliteMigrations } from '@narys/workspace/architecture/infrastructure/migrations/migrate-sqlite';
+import { verification } from '@narys/shared/architecture/infrastructure/access/schema-auth-sqlite';
+import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { SqliteMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-sqlite';
 import { StarterSettings } from '../fixtures/starter-settings';
 
 it('starts GitHub OAuth and persists its verification state in the migrated SQLite database', async () => {

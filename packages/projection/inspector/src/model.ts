@@ -1,4 +1,4 @@
-import type { AnalysisRun, AssertionSupport, Association, Coverage, FactObject, Record_SourceSpan, Record_WorkflowTransition } from '@narys/sir';
+import type { AnalysisRun, AssertionSupport, Association, Coverage, FactObject, Record_SourceSpan, Record_WorkflowTransition } from '@narys/semantic-model';
 import type { ContextSelection, Disclosure, Edge, FlowQualifier, NavigationAction, Node, Port, ProjectionRequest, RecordKind, RelationContribution, RelationFamily, RoleAnnotation, ScopeRelation } from '../../contract/generated/model.ts';
 
 export type Selection = { readonly kind:'node'|'edge'|'port'|'member'; readonly id:string };

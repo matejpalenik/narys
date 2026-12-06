@@ -6,8 +6,8 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { PinnedEvidence } from '@narys/workspace/semantic-model/domain/source-evidence';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 
 /** One range of the single gzip stream, sized for a provider file transfer. */
 export interface SemanticArchivePart {

@@ -8,8 +8,8 @@ ENV HUSKY=0
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/worker/package.json apps/worker/package.json
 COPY packages/ontology/package.json packages/ontology/package.json
-COPY packages/sir/package.json packages/sir/package.json
-COPY packages/workspace/package.json packages/workspace/package.json
+COPY packages/semantic-model/package.json packages/semantic-model/package.json
+COPY packages/shared/package.json packages/shared/package.json
 RUN pnpm --filter @narys/worker... install --frozen-lockfile
 
 RUN (curl --fail --silent --show-error --location \
@@ -23,8 +23,8 @@ RUN (curl --fail --silent --show-error --location \
 
 COPY apps/worker apps/worker
 COPY packages/ontology packages/ontology
-COPY packages/sir packages/sir
-COPY packages/workspace packages/workspace
+COPY packages/semantic-model packages/semantic-model
+COPY packages/shared packages/shared
 COPY .agents/skills/extract-semantic-model .agents/skills/extract-semantic-model
 
 FROM node:26.10.0-trixie-slim AS runtime

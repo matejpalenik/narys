@@ -1,6 +1,6 @@
-import type { AssertionSupport, FactProvenance, RecordId } from '@narys/sir';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { SirIntegrityError } from '@narys/workspace/semantic-model/domain/sir-integrity-error';
+import type { AssertionSupport, FactProvenance, RecordId } from '@narys/semantic-model';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
 
 /** A disputed semantic value that did not become part of canonical knowledge. */
 export interface WithheldFact {

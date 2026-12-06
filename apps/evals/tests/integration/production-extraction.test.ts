@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { SEMANTIC_FINDINGS_VERSION } from '@narys/worker/findings';
 import type { IsolatedManagedSemanticDiscovery } from '@narys/worker/extraction';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { Secrets } from '../../src/feature/evaluation/infrastructure/secrets';
 import { ExtractionProvider } from '../../src/feature/extraction/infrastructure/extraction-provider';
 import { ExtractionVariants } from '../../src/feature/extraction/infrastructure/extraction-feature';

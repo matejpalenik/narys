@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import {
   StaleSnapshotPublication,
   WorkspaceModelHead,
-} from '@narys/workspace/semantic-model/domain/workspace-model-head';
+} from '@narys/shared/workspace-publication/domain/workspace-model-head';
 
 const first = { repository: 'example/repo', revision: 'git:aaaa' };
 const second = { repository: 'example/repo', revision: 'git:bbbb' };

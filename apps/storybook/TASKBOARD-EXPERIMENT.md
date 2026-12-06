@@ -47,7 +47,7 @@ NARYS_JENA_BIN=/path/to/jena/bin pnpm --filter @narys/app exec node --import tsx
 pnpm --filter @narys/app exec node --import tsx ../storybook/scripts/verify-taskboard-source.mts
 pnpm --filter @narys/storybook exec tsc -p taskboard/tsconfig.json
 pnpm --filter @narys/storybook typecheck
-pnpm --filter @narys/storybook exec vitest run --project golden-contract
+pnpm --filter @narys/storybook test:storybook --project golden-contract
 pnpm --filter @narys/storybook build
 ```
 

@@ -1,10 +1,10 @@
-import { CanonicalIntegrationPartitions } from '@narys/workspace/architecture/infrastructure/stores/canonical-integration-partitions';
+import { CanonicalIntegrationPartitions } from '@narys/shared/architecture/infrastructure/stores/canonical-integration-partitions';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { z } from 'zod';
-import type { SnapshotId } from '@narys/sir';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import type { SnapshotId } from '@narys/semantic-model';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import {
   type CanonicalAnalysisJobs,
   type CanonicalJobEvidence,
@@ -14,13 +14,13 @@ import {
 } from '../../application/canonical-analysis-jobs';
 import { ExtractionPhase, type ExtractionRun } from '../../domain/extraction-run';
 import { RevisionComparison, type RevisionComparisonInput } from '../../domain/revision-comparison';
-import type { SirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import {
   type BranchIntervalCoverage,
   WorkspaceModelHead,
-} from '@narys/workspace/semantic-model/domain/workspace-model-head';
-import type { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
-import { SqliteComparisonIntervals } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-comparison-intervals';
+} from '@narys/shared/workspace-publication/domain/workspace-model-head';
+import type { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
+import { SqliteComparisonIntervals } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-comparison-intervals';
 
 /** The accepted initial branch and repository associated with this workspace. */
 export interface SirJobTarget {

@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  EvidenceRevisions,
-  PinnedEvidence,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { TypeScriptSqlHandoffs } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 
 const origin = { repository: 'fixture:conditional-claim', revision: 'fixed' };

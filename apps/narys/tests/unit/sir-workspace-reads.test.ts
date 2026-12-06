@@ -2,17 +2,19 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProjectionScene } from '@narys/projection/model';
 import type { InspectorRequest } from '@narys/projection/inspector-model';
-import type { AccessGrant } from '@narys/workspace/architecture/application/workspace-access';
+import type { AccessGrant } from '@narys/shared/architecture/application/workspace-access';
 import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { ProjectionWire } from '@narys/projection/wire';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
-const sir = new URL('../../../../packages/sir/executable/', import.meta.url);
-const sourceFile = new URL('fixtures/bank-account.ts', sir);
+const sourceFile = new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.ts'));
 const snapshot = new SirSnapshotSchema().decode(
-  readFileSync(new URL('generated/bank-account.sir.json', sir), 'utf8'),
+  readFileSync(
+    new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.sir.json')),
+    'utf8',
+  ),
 );
 const scene = JSON.parse(
   readFileSync(

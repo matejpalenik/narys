@@ -3,10 +3,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { strict as assert } from 'node:assert';
 import { TypeScriptSirAnalysis } from '../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
-import { SirRdfStatements } from '@narys/workspace/semantic-model/domain/sir-rdf-statements';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import { SirRdfStatements } from '@narys/semantic-model/domain/sir-rdf-statements';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { JenaSirOntology } from '../../worker/src/feature/semantic-model/infrastructure/ontology/jena-sir-ontology';
 import type {
   Snapshot,
@@ -17,7 +17,7 @@ import type {
   IdentityKey,
   FactProvenance,
   Record_ControlFlowTransition,
-} from '../../../packages/sir/executable/generated/model';
+} from '@narys/semantic-model';
 
 const sourceRoot = fileURLToPath(new URL('../taskboard/', import.meta.url));
 const ontologyRoot = fileURLToPath(new URL('../../../packages/ontology/', import.meta.url));

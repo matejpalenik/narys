@@ -13,9 +13,9 @@
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
-    "@narys/sir": "workspace:*",
+    "@narys/semantic-model": "workspace:*",
     "@narys/worker": "workspace:*",
-    "@narys/workspace": "workspace:*",
+    "@narys/shared": "workspace:*",
     "tsx": "4.23.15",
     "zod": "4.6.7"
   },

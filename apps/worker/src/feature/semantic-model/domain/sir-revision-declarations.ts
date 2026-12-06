@@ -1,7 +1,7 @@
-import type { SirRecord, Snapshot } from '@narys/sir';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import type { SirRecord, Snapshot } from '@narys/semantic-model';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { RevisionComparisonInput, RevisionDeclaration } from './revision-comparison';
-import { SirIntegrityError } from '@narys/workspace/semantic-model/domain/sir-integrity-error';
+import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
 
 /** Builds conservative correspondence descriptors from verified source and canonical declarations. */
 export class SirRevisionDeclarations {

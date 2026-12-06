@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import { expect, it } from 'vitest';
-import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { SqliteMigrations } from '@narys/workspace/architecture/infrastructure/migrations/migrate-sqlite';
-import journal from '../../../../packages/workspace/src/feature/architecture/infrastructure/migrations/sqlite/meta/_journal.json';
+import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { SqliteMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-sqlite';
+import journal from '@narys/shared/sqlite-migrations/meta/_journal.json';
 
 it('accepts only a database at the checked-in migration version', () => {
   const directory = mkdtempSync(join(tmpdir(), 'narys-sqlite-history-'));
@@ -68,10 +68,7 @@ it('preserves the previous migration while submitted legacy jobs still need reco
   if (cutoff < 1) throw new Error('Missing source-first migration');
   const previous = journal.entries.slice(0, cutoff);
   const source = fileURLToPath(
-    new URL(
-      '../../../../packages/workspace/src/feature/architecture/infrastructure/migrations/sqlite/',
-      import.meta.url,
-    ),
+    new URL('../', import.meta.resolve('@narys/shared/sqlite-migrations/meta/_journal.json')),
   );
   const receiptRevision = 'a'.repeat(40);
   const intentRevision = 'b'.repeat(40);

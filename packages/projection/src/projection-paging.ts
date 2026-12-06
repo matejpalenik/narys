@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { MemberEntry, MemberPage, ProjectionRequest } from '../contract/generated/model';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { ProjectionKeys } from './projection-keys';
 import { ProjectionScopeError } from './projection-navigation';
 

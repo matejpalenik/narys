@@ -15,10 +15,10 @@ import type {
 } from '../contract/generated/model';
 import pins from '../contract/generated/policy-pins.json';
 import registry from '../mapping-registry.json';
-import type { Record_ControlFlowTransition, SirRecord } from '@narys/sir';
-import type { ReadableSirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import type { Record_ControlFlowTransition, SirRecord } from '@narys/semantic-model';
+import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import { ProjectionKeys } from './projection-keys';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { ProjectionPaging, type ProjectionPagingContext } from './projection-paging';
 import {
   type ArchitectureLens,

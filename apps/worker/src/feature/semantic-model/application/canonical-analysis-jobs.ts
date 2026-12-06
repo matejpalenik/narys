@@ -1,7 +1,7 @@
-import type { RecordId, Snapshot } from '@narys/sir';
+import type { RecordId, Snapshot } from '@narys/semantic-model';
 import type { ExtractionRun, ExtractionStatus } from '../domain/extraction-run';
 import type { RevisionComparisonInput } from '../domain/revision-comparison';
-import type { SirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import type {
   ManagedSemanticDiagnostic,
   ManagedSemanticOutcome,

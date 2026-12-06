@@ -10,18 +10,18 @@ import type {
   Record_SourceSpan,
   SirRecord,
   Snapshot,
-} from '@narys/sir';
+} from '@narys/semantic-model';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
-import mapping from '@narys/workspace/semantic-model/admission-mapping.json';
-import { sirPredicates } from '@narys/workspace/semantic-model/domain/generated/sir-pins';
-import { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
+} from '@narys/semantic-model/domain/canonical-identity';
+import mapping from '@narys/semantic-model/admission-mapping.json';
+import { sirPredicates } from '@narys/semantic-model/domain/generated/sir-pins';
+import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirFactReconciliation } from './sir-fact-reconciliation';
-import { SirIntegrityError } from '@narys/workspace/semantic-model/domain/sir-integrity-error';
-import { SirRdfStatements } from '@narys/workspace/semantic-model/domain/sir-rdf-statements';
-import type { EvidenceSpan } from '@narys/workspace/semantic-model/domain/source-evidence';
+import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
+import { SirRdfStatements } from '@narys/semantic-model/domain/sir-rdf-statements';
+import type { EvidenceSpan } from '@narys/semantic-model/domain/source-evidence';
 
 /** Assertion basis and citations for a checked semantic contribution. */
 export type SemanticSupport = Pick<AssertionSupport, 'evidenceIds' | 'contextId'> & {

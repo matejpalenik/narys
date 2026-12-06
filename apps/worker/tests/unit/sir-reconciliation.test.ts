@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { AssertionSupport, FactProvenance } from '@narys/sir';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import type { AssertionSupport, FactProvenance } from '@narys/semantic-model';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { SirFactReconciliation } from '../../src/feature/semantic-model/domain/sir-fact-reconciliation';
 
 const origin = { repository: 'sample/repository', revision: 'git:aaaa' };

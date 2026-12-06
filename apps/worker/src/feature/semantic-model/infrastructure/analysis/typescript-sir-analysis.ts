@@ -8,13 +8,13 @@ import type {
   Record_Callable,
   Record_SourceModule,
   Record_SourceSpan,
-} from '@narys/sir';
+} from '@narys/semantic-model';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
-import type { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
-import { PinnedEvidence } from '@narys/workspace/semantic-model/domain/source-evidence';
+} from '@narys/semantic-model/domain/canonical-identity';
+import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { StructuralKnowledge } from '../../domain/structural-knowledge';
 import { type ImplementationTarget, TypeScriptBodyAnalysis } from './typescript-body-analysis';
 import { TypeScriptCallbackTargets } from './typescript-callback-targets';

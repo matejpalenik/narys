@@ -7,26 +7,25 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { SqliteMigrations } from '@narys/workspace/architecture/infrastructure/migrations/migrate-sqlite';
-import { SqliteIntegrationDiscoveryStore } from '@narys/workspace/architecture/infrastructure/stores/integration-discovery-sqlite';
+import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { SqliteMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-sqlite';
+import { SqliteIntegrationDiscoveryStore } from '@narys/shared/architecture/infrastructure/stores/integration-discovery-sqlite';
 import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
+} from '@narys/semantic-model/domain/canonical-identity';
 import { ExtractionPhase } from '../../../worker/src/feature/semantic-model/domain/extraction-run';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { CanonicalPublicationFixture } from '../support/canonical-publication-fixture';
-import { SirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import { SirRevisionDeclarations } from '../../../worker/src/feature/semantic-model/domain/sir-revision-declarations';
-import { StaleSnapshotPublication } from '@narys/workspace/semantic-model/domain/workspace-model-head';
+import { StaleSnapshotPublication } from '@narys/shared/workspace-publication/domain/workspace-model-head';
 import { SqliteSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
+import { SqliteSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/sqlite-sir-store';
 import { ProjectionWire } from '@narys/projection/wire';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
-const root = new URL('../../../../packages/sir/', import.meta.url);
 const schema = new SirSnapshotSchema();
 const inventory = CanonicalIdentity.sha256('publication fixture inventory');
 
@@ -286,16 +285,17 @@ describe('SQLite canonical snapshot publication', () => {
     };
     const sqlite = new Database(':memory:');
     try {
-      const migrations = new URL(
-        '../../../../packages/workspace/src/feature/architecture/infrastructure/migrations/sqlite/',
-        import.meta.url,
-      );
       for (const migration of [
         '0000_workspace.sql',
         '0001_canonical_semantic_model.sql',
         '0002_canonical_job_outcome.sql',
       ])
-        sqlite.exec(readFileSync(new URL(migration, migrations), 'utf8'));
+        sqlite.exec(
+          readFileSync(
+            new URL(import.meta.resolve(`@narys/shared/sqlite-migrations/${migration}`)),
+            'utf8',
+          ),
+        );
       sqlite
         .prepare(
           `
@@ -392,7 +392,12 @@ describe('SQLite canonical snapshot publication', () => {
       sqlite.exec(
         "INSERT INTO architecture_workspace VALUES ('workspace-1','repository-1'),('workspace-2','repository-1')",
       );
-      sqlite.exec(readFileSync(new URL('persistence/schema.sql', root), 'utf8'));
+      sqlite.exec(
+        readFileSync(
+          new URL(import.meta.resolve('@narys/semantic-model/reference/persistence-schema.sql')),
+          'utf8',
+        ),
+      );
       const store = new SqliteSirStore(drizzle(sqlite), schema);
       const initial = store.request('workspace-1', first);
       expect(store.active('workspace-1')).toBeUndefined();

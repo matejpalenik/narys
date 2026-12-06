@@ -3,7 +3,7 @@ import {
   WorkspaceSetupOutcomeSchema,
   type WorkspaceSetup,
 } from '@narys/ui/legacy/workspace/workspace-setup';
-import { RepositoryChoiceSchema } from '@narys/workspace/architecture/repository-selection-contract';
+import { RepositoryChoiceSchema } from '@narys/shared/architecture/repository-selection-contract';
 
 const setupResult = z.object({ kind: WorkspaceSetupOutcomeSchema });
 

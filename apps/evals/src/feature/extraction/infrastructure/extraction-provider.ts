@@ -9,8 +9,8 @@ import {
   ExtractionMode,
 } from '@narys/worker/extraction';
 import { SemanticFindingBatch } from '@narys/worker/findings';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import type { SirOntologyAdmission } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import type { SirOntologyAdmission } from '@narys/semantic-model/domain/sir-snapshot';
 import type { ProviderResult } from '../../evaluation/application/contracts';
 import { Failure, type ExecutionIdentity, type Resources } from '../../evaluation/domain/model';
 import type { Secrets } from '../../evaluation/infrastructure/secrets';

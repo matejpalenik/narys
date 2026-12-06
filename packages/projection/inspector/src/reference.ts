@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
-import type { Snapshot, SirRecord, Association, AssertionSupport, Record_SourceSpan, Record_SourceRevision } from '@narys/sir';
-import { CanonicalJson, IdentityAllocator, SourceCoordinates } from '../../../sir/executable/src/identity.ts';
-import type { SourceReader } from '../../../sir/executable/src/identity.ts';
+import type { Snapshot, SirRecord, Association, AssertionSupport, Record_SourceSpan, Record_SourceRevision } from '@narys/semantic-model';
+import { CanonicalJson, IdentityAllocator, SourceCoordinates } from '@narys/semantic-model/reference/identity';
+import type { SourceReader } from '@narys/semantic-model/reference/identity';
 import type { ProjectionScene, GraphScene, Edge, Port, Node, Disclosure, NavigationAction, RoleAnnotation, RecordSet } from '../../contract/generated/model.ts';
 import { ProjectionIdentity } from '../../contract/src/identity.ts';
 import type { InspectorRequest, InspectorResponse, Binding, ResponseBinding, Overview, RecordBrief, Detail, Subject, AssertionEntry, SupportEntry, Page, PageRequest, Citation, EvidenceLocation, SourceResult } from './model.ts';

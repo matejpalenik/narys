@@ -4,7 +4,7 @@ import type {
   RelationEdge,
   Scope,
 } from '../contract/generated/model';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 
 /** Allocates the versioned projection identities independently of labels or presentation. */
 export class ProjectionKeys {

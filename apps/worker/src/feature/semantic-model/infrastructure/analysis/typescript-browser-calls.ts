@@ -4,11 +4,11 @@ import type {
   Record_Callable,
   Record_GuardCondition,
   Record_TargetBinding,
-} from '@narys/sir';
+} from '@narys/semantic-model';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
+} from '@narys/semantic-model/domain/canonical-identity';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import { TypeScriptBodyAnalysis } from './typescript-body-analysis';
 import { TypeScriptFlowExpressions } from './typescript-flow-expressions';

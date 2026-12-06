@@ -1,4 +1,4 @@
-import type { EvidenceSpan } from '@narys/workspace/semantic-model/domain/source-evidence';
+import type { EvidenceSpan } from '@narys/semantic-model/domain/source-evidence';
 import type { SourceLocation } from './source-anchor';
 
 /** Source anchors whose bytes, revision and access are verified before recognition. */

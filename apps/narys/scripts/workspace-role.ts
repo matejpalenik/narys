@@ -1,8 +1,8 @@
 import nextEnv from '@next/env';
 import { z } from 'zod';
 import { Environment } from '../src/config/environment';
-import { WorkspaceRole } from '@narys/workspace/architecture/application/workspace-access';
-import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { WorkspaceRole } from '@narys/shared/architecture/application/workspace-access';
+import { SqliteDatabase } from '@narys/shared/architecture/infrastructure/adapters/sqlite/database-sqlite';
 import { SqliteWorkspaceRoles } from '../src/feature/architecture/infrastructure/stores/workspace-role-store-sqlite';
 
 const command = z

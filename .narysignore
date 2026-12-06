@@ -23,3 +23,10 @@
 /packages/projection/relationships/
 /packages/projection/storybook/
 /packages/projection/verify-registry.ts
+
+# Keep reference model inputs and fixtures out of analysis.
+/packages/semantic-model/executable/
+/packages/semantic-model/persistence/
+/packages/semantic-model/*.md
+/packages/semantic-model/ontology-mapping.json
+/packages/semantic-model/extension-registry.json

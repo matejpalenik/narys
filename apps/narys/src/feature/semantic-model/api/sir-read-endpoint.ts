@@ -3,7 +3,7 @@ import { createWorkspaceRequestServices } from '../../architecture/infrastructur
 import { PinnedFilesRequestSchema } from '../../architecture/repository-files-contract';
 import { ProjectionScopeError } from '@narys/projection/engine';
 import type { DependencyReadGrant } from '../application/projection/sir-workspace-reads';
-import { EvidenceVerificationError } from '@narys/workspace/semantic-model/domain/source-evidence';
+import { EvidenceVerificationError } from '@narys/semantic-model/domain/source-evidence';
 import { ProjectionWireError } from '@narys/projection/wire';
 
 /** Serves the pinned projection and inspector contracts through current workspace authorization. */

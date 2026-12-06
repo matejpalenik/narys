@@ -1,4 +1,4 @@
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { SemanticFinding } from '@narys/worker/findings';
 import type { Json } from '../../evaluation/domain/model';
 import type { Expectation } from './ground-truth';

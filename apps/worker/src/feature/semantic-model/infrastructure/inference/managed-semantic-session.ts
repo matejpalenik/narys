@@ -13,7 +13,7 @@ import {
   type ManagedSemanticOutcome,
   type ManagedSemanticReceipt,
 } from '../../application/managed-semantic-discovery';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import {
   SEMANTIC_FINDINGS_ARTIFACT,
   SEMANTIC_FINDINGS_VERSION,

@@ -5,22 +5,22 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { GitInventory } from '@narys/workspace/architecture/infrastructure/analysis/git-inventory';
-import type { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { GitInventory } from '@narys/shared/architecture/infrastructure/analysis/git-inventory';
+import type { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import {
   PinnedSourceTemporarilyUnavailable,
   RepositoryInventory,
   type PinnedSourceCodeRepositorySource,
   type PinnedSourceWindow,
   type ReadPinnedSourceWindow,
-} from '@narys/workspace/architecture/application/pinned-repository-source';
+} from '@narys/shared/architecture/application/pinned-repository-source';
 import type {
   ArtifactDigest,
   AnalysisRunReference,
-} from '@narys/workspace/architecture/application/repository-analysis-contract';
-import { GitTreePath } from '@narys/workspace/architecture/domain/git-tree-path';
-import { CommitSha } from '@narys/workspace/architecture/domain/identity';
-import type { TrackedRepositoryEntry } from '@narys/workspace/architecture/domain/repository-analysis';
+} from '@narys/shared/architecture/application/repository-analysis-contract';
+import { GitTreePath } from '@narys/shared/architecture/domain/git-tree-path';
+import { CommitSha } from '@narys/shared/architecture/domain/identity';
+import type { TrackedRepositoryEntry } from '@narys/shared/architecture/domain/repository-analysis';
 
 const runFile = promisify(execFile);
 const regularModes = new Set(['100644', '100755']);

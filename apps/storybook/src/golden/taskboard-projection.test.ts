@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Snapshot } from '../../../../packages/sir/executable/generated/model';
+import type { Snapshot } from '@narys/semantic-model';
 import type { ProjectionRequest } from '@narys/projection/model';
 import { freezeSnapshot, digest, RecursiveProjection } from '../taskboard/recursive-projection';
 
 import taskboard from '../taskboard/taskboard.sir.json';
-import bankAccount from '../../../../packages/sir/executable/generated/bank-account.sir.json';
+import bankAccount from '@narys/semantic-model/fixtures/bank-account.sir.json';
 
 const snapshot = freezeSnapshot(taskboard as unknown as Snapshot);
 const provider = new RecursiveProjection(snapshot);

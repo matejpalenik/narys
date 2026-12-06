@@ -3,12 +3,12 @@ import { z } from 'zod';
 import type {
   AnalysisRunReference,
   ArtifactDigest,
-} from '@narys/workspace/architecture/application/repository-analysis-contract';
-import type { PinnedSourceCodeRepositorySource } from '@narys/workspace/architecture/application/pinned-repository-source';
+} from '@narys/shared/architecture/application/repository-analysis-contract';
+import type { PinnedSourceCodeRepositorySource } from '@narys/shared/architecture/application/pinned-repository-source';
 import {
   RepositoryPolicyCoverageReason,
   type TrackedRepositoryEntry,
-} from '@narys/workspace/architecture/domain/repository-analysis';
+} from '@narys/shared/architecture/domain/repository-analysis';
 import { repositoryIgnore } from './repository-ignore';
 
 /** Supplies the pinned inventory and source reader for both policy files. */

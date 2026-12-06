@@ -6,17 +6,14 @@ import type {
   InspectorRequest,
   InspectorResponse,
 } from '@narys/projection/inspector-model';
-import type { SnapshotId } from '@narys/sir';
-import type { ReadableSirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
-import type { AccessGrant } from '@narys/workspace/architecture/application/workspace-access';
+import type { SnapshotId } from '@narys/semantic-model';
+import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import type { AccessGrant } from '@narys/shared/architecture/application/workspace-access';
 import {
   CanonicalIdentity,
   type SourceOrigin,
-} from '@narys/workspace/semantic-model/domain/canonical-identity';
-import {
-  EvidenceRevisions,
-  PinnedEvidence,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+} from '@narys/semantic-model/domain/canonical-identity';
+import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { SirInspector } from '@narys/projection/inspector';
 import { type ProjectionInventory, SirProjection } from '@narys/projection/engine';
 

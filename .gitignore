@@ -6,6 +6,10 @@ coverage/
 playwright-report/
 test-results/
 /packages/ontology/**/validation-reports/
+/packages/semantic-model/executable/generated/bank-account.sir.json
+/packages/semantic-model/executable/generated/bank-account.rdf.json
+/packages/semantic-model/executable/generated/bank-account-iri-map.json
+/packages/semantic-model/executable/generated/.bank-account-*/
 *.tsbuildinfo
 next-env.d.ts
 .env

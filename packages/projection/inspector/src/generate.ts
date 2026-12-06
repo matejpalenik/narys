@@ -23,7 +23,7 @@ class InspectorSchemaGenerator {
   }
   static run():void {
     const dir=fileURLToPath(new URL('../',import.meta.url));
-    const projectionPath=resolve(dir,'../contract/generated/projection-scene.schema.json'),sirPath=resolve(dir,'../../sir/executable/generated/snapshot.schema.json');
+    const projectionPath=resolve(dir,'../contract/generated/projection-scene.schema.json'),sirPath=fileURLToPath(import.meta.resolve('@narys/semantic-model/snapshot.schema.json'));
     const read=(path:string)=>JSON.parse(readFileSync(path,'utf8')) as {$defs:Record<string,Schema>};
     const defs:Record<string,Schema>={};
     const copy=(source:Record<string,Schema>,name:string):void=>{if(defs[name])return;const raw=source[name];if(!raw)throw Error(`Missing upstream schema: ${name}`);defs[name]=this.clean(raw) as Schema;for(const m of JSON.stringify(defs[name]).matchAll(/"\$ref":"#\/\$defs\/([^"/]+)"/g))copy(source,m[1]!);};
@@ -68,7 +68,7 @@ class InspectorSchemaGenerator {
     defs.InspectorResponse=u(res('overview',{data:r('Overview')}),res('members',{page:this.page(r('RecordBrief'))}),res('subjects',{page:this.page(r('Subject'))}),res('assertions',{page:this.page(r('AssertionEntry'))}),res('supports',{assertionId:r('AssertionId'),page:this.page(r('SupportEntry'))}),res('evidence',{citation:r('Citation'),page:this.page(r('EvidenceLocation'))}),res('source',{citation:r('Citation'),data:r('SourceResult')}));
     const schema=(name:string)=>{const selected:Record<string,Schema>={};const visit=(key:string):void=>{if(selected[key])return;const d=defs[key];if(!d)throw Error(`Unresolved schema ${key}`);selected[key]=d;for(const m of JSON.stringify(d).matchAll(/"\$ref":"#\/\$defs\/([^"/]+)"/g))visit(m[1]!);};visit(name);return {$schema:'https://json-schema.org/draft/2020-12/schema',$id:`urn:narys:inspector:${this.version}:${name}`,$ref:`#/$defs/${name}`,$defs:selected};};
     for(const [name,file] of [['InspectorRequest','inspector-request.schema.json'],['InspectorResponse','inspector-response.schema.json']] as const)writeFileSync(resolve(dir,'schemas',file),JSON.stringify(schema(name),null,2)+'\n');
-    const pins=Object.fromEntries([['projectionSchema',projectionPath],['sirSchema',sirPath],['projectionTypes',resolve(dir,'../contract/generated/model.ts')],['sirTypes',resolve(dir,'../../sir/executable/generated/model.ts')]].map(([k,path])=>[k,createHash('sha256').update(readFileSync(path!)).digest('hex')]));
+    const pins=Object.fromEntries([['projectionSchema',projectionPath],['sirSchema',sirPath],['projectionTypes',resolve(dir,'../contract/generated/model.ts')],['sirTypes',fileURLToPath(import.meta.resolve('@narys/semantic-model'))]].map(([k,path])=>[k,createHash('sha256').update(readFileSync(path!)).digest('hex')]));
     writeFileSync(resolve(dir,'schemas/pins.json'),JSON.stringify(pins,null,2)+'\n');
   }
 }

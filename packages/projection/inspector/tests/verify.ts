@@ -3,19 +3,21 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import type { Snapshot, Record_SourceRevision } from '@narys/sir';
+import type { Snapshot, Record_SourceRevision } from '@narys/semantic-model';
 import type { ProjectionScene, GraphScene } from '../../contract/generated/model.ts';
 import type { Binding, InspectorRequest, InspectorResponse, Selection } from '../src/model.ts';
 import { InspectorReference } from '../src/reference.ts';
-import { IdentityAllocator } from '../../../sir/executable/src/identity.ts';
+import { IdentityAllocator } from '@narys/semantic-model/reference/identity';
+import { SirReferenceFiles } from '../../reference-sir-files.ts';
 
 class Verification {
   static run():void {
     const dir=fileURLToPath(new URL('../',import.meta.url));
-    const read=<T>(path:string):T=>JSON.parse(readFileSync(resolve(dir,path),'utf8')) as T;
-    const snapshot=read<Snapshot>('../../sir/executable/generated/bank-account.sir.json');
+    const file=(path:string):string|URL=>path.startsWith('@narys/semantic-model') ? new URL(import.meta.resolve(path)) : resolve(dir,path);
+    const read=<T>(path:string):T=>JSON.parse(readFileSync(file(path),'utf8')) as T;
+    const snapshot=read<Snapshot>('@narys/semantic-model/fixtures/bank-account.sir.json');
     const revision=snapshot.records.find(r=>r.id===snapshot.sourceRevisionId);assert(revision?.kind==='SourceRevision');
-    const bytes=readFileSync(resolve(dir,'../../sir/executable/fixtures/bank-account.ts'));
+    const bytes=readFileSync(new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.ts')));
     const scenes=new Map<string,ProjectionScene>();for(const f of readdirSync(resolve(dir,'../contract/fixtures')).filter(f=>f.endsWith('.scene.json')))scenes.set(f.replace('.scene.json',''),read<ProjectionScene>(`../contract/fixtures/${f}`));
     const scene=(name:string):ProjectionScene=>{const s=scenes.get(name);assert(s);return s;};
     const graph=(name:string):GraphScene=>{const s=scene(name);assert(s.kind==='graph');return s;};
@@ -32,7 +34,7 @@ class Verification {
     const save=graph('save-await'),saveSel=node(save,'Persist bank account'),saveBind=bind(save,saveSel);
     const skip=graph('skip-collapsed'),cleanup=graph('cleanup-collapsed'),service=graph('service-capabilities');
     let passed=0;const test=(name:string,fn:()=>void):void=>{fn();passed++;console.log(`PASS ${name}`);};
-    test('pinned source schemas and types',()=>{const pins=read<Record<string,string>>('schemas/pins.json');const paths:Record<string,string>={projectionSchema:'../contract/generated/projection-scene.schema.json',sirSchema:'../../sir/executable/generated/snapshot.schema.json',projectionTypes:'../contract/generated/model.ts',sirTypes:'../../sir/executable/generated/model.ts'};for(const [k,path] of Object.entries(paths))assert.equal(createHash('sha256').update(readFileSync(resolve(dir,path))).digest('hex'),pins[k]);});
+    test('pinned source schemas and types',()=>{const pins=read<Record<string,string>>('schemas/pins.json');const paths:Record<string,string>={projectionSchema:'../contract/generated/projection-scene.schema.json',sirSchema:'@narys/semantic-model/snapshot.schema.json',projectionTypes:'../contract/generated/model.ts',sirTypes:'@narys/semantic-model'};for(const [k,path] of Object.entries(paths))assert.equal(createHash('sha256').update(readFileSync(file(path))).digest('hex'),pins[k]);});
     const overview=getOverview('save-overview',save,saveSel);assert(overview.primary);const saveId=overview.primary.id;
     test('invocation keeps written target and unresolved binding separate',()=>{assert(overview.detail.kind==='invocation');assert.equal(overview.detail.writtenReferenceText,'this.repository.save');assert.equal(overview.detail.resolution,'unresolved');assert.deepEqual(overview.detail.bindings,[]);assert.equal(overview.detail.effectAssessment,'not-assessed-in-this-view');assert(overview.roles.some(r=>r.basis==='inferred'));assert(overview.gapRecords.some(g=>g.reason.includes('no concrete target binding, write effect')));});
     test('fixture status and partial coverage remain independent',()=>{assert.equal(fixtures['save-overview']!.response.sourceStatus,'fixture');assert(overview.coverage.some(c=>c.status==='partial'&&c.subjectId===saveId));assert(overview.disclosures.some(d=>d.reason==='unresolved-target'));});
@@ -87,4 +89,5 @@ class Verification {
     console.log(`PASS ${passed} checks; ${Object.keys(fixtures).length} serialized inspector request/response pairs`);
   }
 }
+await SirReferenceFiles.prepare();
 Verification.run();

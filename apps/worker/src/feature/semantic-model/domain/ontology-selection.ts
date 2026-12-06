@@ -1,4 +1,4 @@
-import mapping from '@narys/workspace/semantic-model/admission-mapping.json';
+import mapping from '@narys/semantic-model/admission-mapping.json';
 
 const dependencies = { software: [], ...mapping.dependencies };
 

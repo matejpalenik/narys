@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { SemanticFinding, SemanticFindingsArtifact } from '@narys/worker/findings';
 import { Metrics } from '../../src/feature/evaluation/domain/model';
 import { ExtractionScorer } from '../../src/feature/extraction/domain/extraction-scorer';

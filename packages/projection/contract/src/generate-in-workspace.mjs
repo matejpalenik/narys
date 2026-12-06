@@ -3,20 +3,24 @@ import { copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } fro
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SirReferenceFiles } from '../../reference-sir-files.ts';
 
 const contract = fileURLToPath(new URL('../', import.meta.url));
 const projection = resolve(contract, '..');
-const sir = resolve(projection, '../sir/executable');
+await SirReferenceFiles.prepare();
 const workspace = mkdtempSync(join(tmpdir(), 'narys-projection-contract-'));
 
 try {
   // The published policy pins the generator bytes. Give that generator its reviewed input layout.
   const stagedProjection = join(workspace, 'docs/design/projection');
   const stagedContract = join(stagedProjection, 'contract');
-  const stagedSir = join(workspace, 'docs/sir');
+  const stagedExecutable = join(workspace, 'docs/sir/executable');
   mkdirSync(join(stagedContract, 'src'), { recursive: true });
-  mkdirSync(stagedSir, { recursive: true });
-  symlinkSync(sir, join(stagedSir, 'executable'), 'dir');
+  mkdirSync(join(stagedExecutable, 'inputs'), { recursive: true });
+  symlinkSync(SirReferenceFiles.path('generated'), join(stagedExecutable, 'generated'), 'dir');
+  for (const path of SirReferenceFiles.workspaceInputs.keys()) {
+    symlinkSync(SirReferenceFiles.path(path), join(stagedExecutable, path), 'file');
+  }
   for (const path of [
     'mapping-registry.json',
     'navigation/README.md',

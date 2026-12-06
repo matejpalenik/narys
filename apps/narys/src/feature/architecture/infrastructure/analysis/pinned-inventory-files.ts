@@ -1,5 +1,5 @@
 import { createHash, createHmac } from 'node:crypto';
-import { GitTreePath } from '@narys/workspace/architecture/domain/git-tree-path';
+import { GitTreePath } from '@narys/shared/architecture/domain/git-tree-path';
 import {
   PinnedFilesPageSchema,
   type PinnedFilesPage,
@@ -8,8 +8,8 @@ import {
 import {
   GitInventory,
   type GitInventoryOrigin,
-} from '@narys/workspace/architecture/infrastructure/analysis/git-inventory';
-import type { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
+} from '@narys/shared/architecture/infrastructure/analysis/git-inventory';
+import type { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 
 /** Provides one authorized page of exact tracked entries independent of semantic coverage. */
 export class PinnedInventoryFiles {

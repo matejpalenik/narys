@@ -5,14 +5,11 @@ import { SirInspector } from '@narys/projection/inspector';
 import { ProjectionScopeError, SirProjection } from '@narys/projection/engine';
 import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
-import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import {
-  EvidenceRevisions,
-  PinnedEvidence,
-} from '@narys/workspace/semantic-model/domain/source-evidence';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { ProjectionWire } from '@narys/projection/wire';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 const journey = new URL(import.meta.resolve('@narys/projection/fixtures/golden-journey.json'));
 const serviceCapabilities = new URL(
@@ -20,7 +17,7 @@ const serviceCapabilities = new URL(
 );
 const snapshot = new SirSnapshotSchema().decode(
   readFileSync(
-    new URL('../../../../packages/sir/executable/generated/bank-account.sir.json', import.meta.url),
+    new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.sir.json')),
     'utf8',
   ),
 );

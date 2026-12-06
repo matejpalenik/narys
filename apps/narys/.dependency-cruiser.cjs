@@ -1,10 +1,11 @@
 const web = '^src/';
 const evaluation = /^\.\.\/evals\/src\//.source;
 const worker = '^\\.\\./worker/src/';
-const workspace = '^\\.\\./\\.\\./packages/workspace/src/';
+const shared = '^\\.\\./\\.\\./packages/shared/src/';
+const semanticModel = '^\\.\\./\\.\\./packages/semantic-model/';
 const projection = '^\\.\\./\\.\\./packages/projection/';
-const architecture = `(?:${web}|${worker}|${workspace})feature/architecture/`;
-const server = `(?:^src/config/|${worker}|${projection}src/|${architecture}(?:infrastructure|application|domain)/)`;
+const architecture = `(?:${web}|${worker}|${shared})feature/architecture/`;
+const server = `(?:^src/config/|${worker}|${projection}src/|${architecture}(?:infrastructure|application|domain)/|${shared}feature/workspace-publication/|${semanticModel}src/)`;
 const sharedUi = '^\\.\\./\\.\\./packages/ui/src/';
 const apps = /^(?:src\/|\.\.\/(?:storybook|worker|evals)\/|\.\.\/\.\.\/apps\/)/.source;
 
@@ -13,7 +14,7 @@ module.exports = {
     {
       name: 'production-does-not-depend-on-evaluation',
       severity: 'error',
-      from: { path: `(?:${web}|${worker}|${workspace}|${projection}|${sharedUi})` },
+      from: { path: `(?:${web}|${worker}|${shared}|${semanticModel}|${projection}|${sharedUi})` },
       to: { path: `(?:${evaluation}|/promptfoo(?:/|$))`, reachable: true },
     },
     {
@@ -66,21 +67,27 @@ module.exports = {
       to: { path: web, reachable: true },
     },
     {
-      name: 'workspace-does-not-depend-on-an-app',
+      name: 'shared-does-not-depend-on-an-app',
       severity: 'error',
-      from: { path: workspace },
-      to: { path: `(?:${web}|${worker})`, reachable: true },
+      from: { path: shared },
+      to: { path: apps, reachable: true },
     },
     {
-      name: 'projection-does-not-depend-on-apps-or-ui',
+      name: 'semantic-model-does-not-depend-on-consumers',
+      severity: 'error',
+      from: { path: semanticModel },
+      to: { path: `(?:${apps}|${shared}|${projection}|${sharedUi})`, reachable: true },
+    },
+    {
+      name: 'projection-does-not-depend-on-apps-shared-or-ui',
       severity: 'error',
       from: { path: projection },
-      to: { path: `(?:${apps}|${sharedUi})`, reachable: true },
+      to: { path: `(?:${apps}|${shared}|${sharedUi})`, reachable: true },
     },
     {
-      name: 'workspace-does-not-depend-on-projection',
+      name: 'shared-does-not-depend-on-projection',
       severity: 'error',
-      from: { path: workspace },
+      from: { path: shared },
       to: { path: projection, reachable: true },
     },
     {

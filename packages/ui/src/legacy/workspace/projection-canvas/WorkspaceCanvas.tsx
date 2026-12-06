@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '../../components/button';
 import type { SceneLocation } from './contracts';
-import { ProjectionCanvas } from './ProjectionCanvas';
+import { ProjectionCanvas, type ProjectionThemeControl } from './ProjectionCanvas';
 import { WorkspaceInspection } from './WorkspaceInspection';
 import { projectionIcons } from './workspace-icons';
 import type { WorkspaceProjectionProvider } from './workspace-provider';
@@ -24,6 +24,7 @@ interface WorkspaceCanvasProps {
   readonly provider: WorkspaceProjectionProvider;
   readonly comparison?: WorkspaceComparisonControls | undefined;
   readonly sessionAction?: ReactNode;
+  readonly themeControl?: ProjectionThemeControl;
 }
 
 /** Composes the same authorized projection, inspector and controls in the app and Storybook. */
@@ -33,10 +34,12 @@ export function WorkspaceCanvas({
   provider,
   comparison,
   sessionAction,
+  themeControl,
 }: WorkspaceCanvasProps) {
   return (
     <ProjectionCanvas
       initial={initial}
+      themeControl={themeControl}
       projectLabel={projectLabel}
       provider={provider}
       icons={projectionIcons}

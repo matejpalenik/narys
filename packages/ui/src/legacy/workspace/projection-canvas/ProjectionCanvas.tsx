@@ -38,6 +38,11 @@ import type { CanvasEdge, CanvasNode } from './react-flow-adapter';
 import { useProjectionSession } from './session';
 import './projection-canvas.css';
 
+export interface ProjectionThemeControl {
+  readonly value: 'light' | 'dark';
+  readonly onChange: (value: 'light' | 'dark') => void;
+}
+
 interface CanvasProps {
   readonly projectLabel: string;
   readonly provider: ProjectionProvider;
@@ -46,6 +51,7 @@ interface CanvasProps {
   readonly shortcuts?: readonly SceneAction[];
   readonly inspection?: (context: InspectionContext) => ReactNode;
   readonly initialTheme?: 'light' | 'dark';
+  readonly themeControl?: ProjectionThemeControl | undefined;
   readonly extraControls?: ReactNode;
 }
 
@@ -188,6 +194,7 @@ export function ProjectionCanvas({
   shortcuts = [],
   inspection,
   initialTheme = 'light',
+  themeControl,
   extraControls,
 }: CanvasProps) {
   const session = useProjectionSession(provider, initial);
@@ -198,7 +205,9 @@ export function ProjectionCanvas({
   const trigger = useRef<HTMLElement | null>(null);
   const workspace = useRef<HTMLElement>(null);
   const [outline, setOutline] = useState(false);
-  const [theme, setTheme] = useState(initialTheme);
+  const [localTheme, setLocalTheme] = useState(initialTheme);
+  const theme = themeControl?.value ?? localTheme;
+  const setTheme = themeControl?.onChange ?? setLocalTheme;
   const [zoom, setZoom] = useState(1);
   const { current, revision } = session;
   const activeSelection = current?.selection;

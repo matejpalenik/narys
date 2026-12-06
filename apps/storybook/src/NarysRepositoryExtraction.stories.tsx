@@ -1,30 +1,38 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useGlobals } from 'storybook/preview-api';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { WorkspaceCanvas } from '@narys/ui/legacy/workspace/projection-canvas/WorkspaceCanvas';
 import { GitHubSessionControl, WorkspaceEntry } from '@narys/ui/legacy/workspace/workspace-entry';
+import { useCatalogColorScheme } from '../.storybook/preview-theme';
+import type { ColorScheme } from '../.storybook/theme';
 import { canonicalFixture, canonicalLocation } from './golden/canonical-provider';
 
 const overview = canonicalLocation('service-capabilities', 'Bank account repository');
 const saveBranch = canonicalLocation('save-branch', 'Save account');
 
+type RepositoryCanvasArgs = {
+  readonly initial: typeof overview;
+  readonly showComparison?: boolean;
+};
+
 function RepositoryCanvas({
   initial,
   showComparison = false,
-}: {
-  readonly initial: typeof overview;
-  readonly showComparison?: boolean;
-}) {
+  setTheme,
+}: RepositoryCanvasArgs & { readonly setTheme: (theme: ColorScheme) => void }) {
   const [provider] = useState(canonicalFixture);
   const [client] = useState(() => new QueryClient());
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const [comparisonSelection, setComparisonSelection] = useState<string>();
+  const theme = useCatalogColorScheme();
   return (
     <QueryClientProvider client={client}>
       <WorkspaceCanvas
         initial={initial}
         provider={provider}
+        themeControl={{ value: theme, onChange: setTheme }}
         projectLabel="Bank account repository"
         sessionAction={<GitHubSessionControl signedIn onAction={() => undefined} />}
         comparison={
@@ -46,11 +54,14 @@ function RepositoryCanvas({
 
 const meta = {
   title: 'Narys/Architecture Canvas',
-  component: RepositoryCanvas,
   tags: ['narys-catalog'],
   parameters: { layout: 'fullscreen', controls: { disable: true } },
   args: { initial: overview },
-} satisfies Meta<typeof RepositoryCanvas>;
+  render: function Render(args) {
+    const [, updateGlobals] = useGlobals();
+    return <RepositoryCanvas {...args} setTheme={(theme) => updateGlobals({ theme })} />;
+  },
+} satisfies Meta<RepositoryCanvasArgs>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

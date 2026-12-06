@@ -105,6 +105,12 @@ export const KeyboardFocusContrast: Story = {
   },
 };
 
+export const KeyboardFocusContrastDark: Story = {
+  ...KeyboardFocusContrast,
+  tags: ['!dev'],
+  globals: { theme: 'dark' },
+};
+
 export const RightToLeft: Story = {
   tags: ['!dev'],
   parameters: { verifyRtl: true },

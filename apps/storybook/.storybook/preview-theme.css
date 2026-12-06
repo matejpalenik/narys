@@ -1,0 +1,79 @@
+html[data-storybook-theme='light'] {
+  color-scheme: light;
+}
+
+html[data-storybook-theme='dark'] {
+  color-scheme: dark;
+  --preview-background: var(--background);
+  --preview-panel: var(--card);
+  --preview-surface: var(--muted);
+  --preview-text: var(--foreground);
+  --preview-muted: var(--muted-foreground);
+  --preview-line: color-mix(in oklch, var(--foreground) 25%, var(--background));
+  --preview-focus: var(--chart-1);
+  --preview-accent-surface: color-mix(in oklch, var(--chart-1) 18%, var(--card));
+  --preview-warning: var(--chart-4);
+}
+
+/* The older catalog uses these tokens for both canvas surfaces and portaled popovers. */
+html[data-storybook-theme='dark'] :is(.narys:not(.projection-workspace), .narys-ui-popover) {
+  color-scheme: dark;
+  --canvas: var(--preview-background);
+  --chrome: var(--preview-panel);
+  --panel: var(--preview-panel);
+  --node: var(--preview-panel);
+  --surface: var(--preview-surface);
+  --text: var(--preview-text);
+  --muted: var(--preview-muted);
+  --subtle: var(--preview-muted);
+  --border: var(--preview-line);
+  --edge: var(--preview-muted);
+  --grid: var(--preview-line);
+  --narys-accent: var(--preview-focus);
+  --accent-surface: var(--preview-accent-surface);
+  --outline: var(--preview-focus);
+  --draft-line: var(--preview-muted);
+  --warning: var(--preview-warning);
+  --warning-marker: var(--preview-warning);
+  --warning-surface: color-mix(in oklch, var(--preview-warning) 18%, var(--preview-panel));
+  --scheme-action: var(--preview-focus);
+  --scheme-ink: var(--preview-text);
+  --scheme-light-ink: var(--preview-muted);
+  --scheme-paper: var(--preview-panel);
+  --scheme-rule: var(--preview-line);
+  --scheme-quiet: var(--preview-muted);
+  --scheme-tint: var(--preview-accent-surface);
+  --scheme-attention: var(--warning-surface);
+  --carbon-background: var(--preview-panel);
+  --carbon-layer: var(--preview-surface);
+  --carbon-layer-hover: var(--preview-accent-surface);
+  --carbon-layer-active: var(--preview-line);
+  --carbon-layer-selected: var(--preview-line);
+  --carbon-layer-selected-accent: var(--preview-accent-surface);
+  --carbon-text: var(--preview-text);
+  --carbon-text-secondary: var(--preview-muted);
+  --carbon-text-placeholder: var(--preview-muted);
+  --carbon-text-disabled: var(--preview-muted);
+  --carbon-border: var(--preview-muted);
+  --carbon-border-subtle: var(--preview-line);
+  --carbon-focus: var(--preview-focus);
+  --carbon-button-disabled: var(--preview-surface);
+  --carbon-link: var(--preview-focus);
+  --carbon-link-hover: var(--preview-text);
+  --carbon-link-visited: var(--preview-focus);
+}
+
+html[data-storybook-theme='dark'] :is(.narys[data-look='carbon'], .narys-ui-popover)
+  .narys-ui-button[data-variant='outline']:where(:not(:disabled, [aria-disabled='true'])) {
+  border-color: var(--carbon-focus);
+}
+
+html[data-storybook-theme='dark'] :is(.narys[data-look='carbon'], .narys-ui-popover)
+  .narys-ui-button:is([data-variant='outline'], [data-variant='ghost']):where(
+    :not(:disabled, [aria-disabled='true'], :hover, :active)
+  ),
+html[data-storybook-theme='dark'] .narys[data-look='carbon']
+  :is(.narys-ui-segmented-control, .narys-ui-tabs-list)
+  .narys-ui-button:is([data-checked], [data-selected]):where(:not([aria-disabled='true'])) {
+  color: var(--carbon-link);
+}

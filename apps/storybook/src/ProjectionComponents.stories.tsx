@@ -12,12 +12,14 @@ import {
   humanize,
 } from '@narys/ui/legacy/workspace/projection-canvas/presentation';
 import { projectionIcons } from '@narys/ui/legacy/workspace/projection-canvas/workspace-icons';
+import { useCatalogColorScheme } from '../.storybook/preview-theme';
 import './golden/story.css';
 
 const icons: Readonly<Record<string, string>> = projectionIcons;
 
 function Components() {
   const [selected, setSelected] = useState<string>();
+  const theme = useCatalogColorScheme();
   const visualRecords = Object.values(mapping.recordKinds).flatMap((record) =>
     'icon' in record && record.icon && record.projectionKind
       ? [{ ...record, icon: record.icon }]
@@ -26,8 +28,9 @@ function Components() {
   return (
     <main
       className="narys projection-workspace golden-atlas"
-      data-look="carbon"
-      data-direction="light"
+      data-look={theme === 'light' ? 'carbon' : 'graphite'}
+      data-direction={theme}
+      data-theme={theme}
       data-schematic
     >
       <div className="golden-atlas-header">

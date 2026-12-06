@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 const config: StorybookConfig = {
   stories: [
     "../src/Primitives/*.stories.tsx",
+    "../src/better-auth-ui/**/*.stories.tsx",
     "../src/shadcn/sidebar-07/*.stories.tsx",
     "../src/{NarysRepositoryExtraction,ManagedRepositoryWorkspace,RepositorySelection}.stories.tsx",
     "../src/narys-repository/{Components,Primitives}/**/*.stories.tsx",

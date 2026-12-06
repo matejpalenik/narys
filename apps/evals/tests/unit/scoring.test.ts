@@ -18,7 +18,10 @@ import {
 } from '../support/extraction-input';
 
 const source = { repository: 'fixture/source', revision: 'r' };
-function output(value: SemanticFindingsArtifact): ExtractionOutput {
+function output(
+  value: SemanticFindingsArtifact,
+  content = 'export const probe = 1;\n',
+): ExtractionOutput {
   const text = JSON.stringify(value);
   return {
     version: 1,
@@ -34,7 +37,7 @@ function output(value: SemanticFindingsArtifact): ExtractionOutput {
     admission: { kind: 'not-run' },
     references: new ReferenceEvidence(
       source,
-      new Map([[anchor.path, Buffer.from('export const probe = 1;\n')]]),
+      new Map([[anchor.path, Buffer.from(content)]]),
     ).inspect(value),
   };
 }
@@ -51,6 +54,94 @@ function truth(expectations: readonly unknown[], completeness = 'partial') {
 }
 
 describe('extraction scoring', () => {
+  it('accepts reviewed anchor and evidence encodings while rejecting forbidden and duplicate claims', () => {
+    const lines = (startLine: number, endLine: number = startLine) => ({
+      path: anchor.path,
+      range: { kind: 'lines' as const, startLine, endLine },
+    });
+    const reviewedAnchor = { ...lines(1, 3), kind: 'callable' as const };
+    const alternativeRange = {
+      kind: 'columns' as const,
+      startLine: 1,
+      startColumn: 1,
+      endLine: 3,
+      endColumn: 1,
+    };
+    const review = [lines(1, 2)];
+    const split = [lines(1), lines(2)];
+    const required: Extract<SemanticFinding, { kind: 'interpretation' }> = {
+      id: 'check-label',
+      kind: 'interpretation',
+      basis: 'source-supported',
+      subject: { kind: 'source', anchor: reviewedAnchor },
+      role: 'urn:uuid:9c30617c-1732-5456-8ad4-981d91a09513',
+      description: 'Check the input label.',
+      evidence: review,
+    };
+    const forbidden = {
+      ...required,
+      id: 'durable-label',
+      role: 'urn:uuid:2bfe3822-856c-5f84-966c-8e7e5b7948e2',
+    };
+    const truth = GroundTruthContract.parse(
+      {
+        version: 1,
+        completeness: 'partial',
+        scope: { paths: ['src'] },
+        expectations: [
+          { id: 'validation', category: 'required', finding: required, reviewedEvidence: review },
+          { id: 'persistence', category: 'forbidden', finding: forbidden },
+        ],
+      },
+      {
+        version: 1,
+        fixtureDigest: 'a'.repeat(64),
+        truthDigest: 'b'.repeat(64),
+        anchors: [{ anchor: reviewedAnchor, alternativeRanges: [alternativeRange] }],
+        citations: { validation: [split] },
+      },
+    );
+    const subject = {
+      kind: 'source' as const,
+      anchor: { ...reviewedAnchor, range: alternativeRange },
+    };
+    const equivalent = { ...required, id: 'observed-check', subject, evidence: split };
+    const score = (findings: SemanticFinding[]) =>
+      new ExtractionScorer()
+        .assess(
+          manifest('offline'),
+          truth,
+          output(
+            artifact(findings),
+            'export function check(label: string) {\n  return label.length > 0;\n}\n',
+          ),
+        )
+        .assertions.map(({ id, status }) => [id, status]);
+
+    expect(score([equivalent])).toContainEqual(['required-findings', 'passed']);
+    expect(score([equivalent])).toContainEqual(['evidence-support', 'passed']);
+    expect(score([{ ...equivalent, evidence: [lines(2)] }])).toContainEqual([
+      'evidence-support',
+      'failed',
+    ]);
+    expect(
+      score([{ ...equivalent, evidence: [lines(1), { ...lines(2), excerpt: 'Wrong source' }] }]),
+    ).toContainEqual(['evidence-support', 'failed']);
+    expect(score([equivalent, { ...forbidden, subject }])).toContainEqual([
+      'forbidden-findings',
+      'failed',
+    ]);
+    expect(score([equivalent, required])).toContainEqual(['semantic-correctness', 'failed']);
+    expect(
+      score([
+        {
+          ...equivalent,
+          subject: { ...subject, anchor: { ...subject.anchor, range: lines(1, 2).range } },
+        },
+      ]),
+    ).toContainEqual(['required-findings', 'failed']);
+  });
+
   it('counts recall once per distinct observation and keeps incomplete scopes explicit', () => {
     const data = artifact([
       responsibility('duplicate1'),

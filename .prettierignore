@@ -6,4 +6,5 @@
 **/next-env.d.ts
 **/infrastructure/migrations/sqlite/
 apps/evals/.artifacts/
+apps/evals/datasets/holdout/
 apps/evals/vendor/promptfoo/pnpm-lock.yaml

@@ -3,12 +3,13 @@ import {
   SEMANTIC_FINDINGS_VERSION,
   OntologySelection,
   SemanticFindingBatch,
-  SemanticFindingsContract,
-  findingEvidenceSchema,
   type SemanticFinding,
 } from '@narys/worker/findings';
 import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
-import { identifier } from '../../evaluation/domain/model';
+import { expectation } from './expectation';
+import { ReviewedEquivalents } from './reviewed-equivalents';
+
+export type { Expectation } from './expectation';
 
 const moduleName = z
   .string()
@@ -16,24 +17,6 @@ const moduleName = z
     (value) => new Set<string>(OntologySelection.registeredModules()).has(value),
     'Unknown ontology module',
   );
-const expected = {
-  id: identifier,
-  finding: SemanticFindingsContract.findings.element,
-  matchText: z.boolean().default(true),
-  reviewedEvidence: z.array(findingEvidenceSchema).default([]),
-};
-const expectation = z.discriminatedUnion('category', [
-  z.strictObject({ ...expected, category: z.literal('required') }),
-  z.strictObject({ ...expected, category: z.literal('forbidden') }),
-  z.strictObject({ ...expected, category: z.literal('optional') }),
-  z.strictObject({
-    ...expected,
-    category: z.literal('unresolved'),
-    behavior: z.enum(['omit', 'limitation', 'either']),
-    limitation: SemanticFindingsContract.findings.element.optional(),
-  }),
-]);
-
 export const groundTruth = z.strictObject({
   version: z.literal(1),
   completeness: z.enum(['partial', 'exhaustive']),
@@ -47,12 +30,13 @@ export const groundTruth = z.strictObject({
     .optional(),
 });
 
-export type GroundTruth = z.output<typeof groundTruth>;
-export type Expectation = GroundTruth['expectations'][number];
+export type GroundTruth = z.output<typeof groundTruth> & {
+  readonly reviewedEquivalents?: ReviewedEquivalents;
+};
 
 /** Validates evaluator annotations against production finding and vocabulary contracts. */
 export class GroundTruthContract {
-  static parse(value: unknown): GroundTruth {
+  static parse(value: unknown, equivalents?: unknown): GroundTruth {
     const truth = groundTruth.parse(value);
     this.unique(truth.scope.paths, 'annotation path');
     for (const path of truth.scope.paths) if (path !== '.') PinnedEvidence.assertPath(path);
@@ -92,7 +76,12 @@ export class GroundTruthContract {
     )
       throw new Error('Expected finding aliases must resolve without cycles.');
     for (const finding of findings) this.workflowAliases(finding, aliases);
-    return truth;
+    return equivalents === undefined
+      ? truth
+      : {
+          ...truth,
+          reviewedEquivalents: ReviewedEquivalents.parse(equivalents, truth.expectations),
+        };
   }
 
   private static workflowAliases(finding: SemanticFinding, aliases: ReadonlySet<string>): void {

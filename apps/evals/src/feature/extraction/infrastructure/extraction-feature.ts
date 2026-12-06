@@ -8,10 +8,12 @@ import { SEMANTIC_FINDINGS_VERSION, SemanticFindingsContract } from '@narys/work
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { sirPins, sirSchemaVersion } from '@narys/semantic-model/domain/generated/sir-pins';
 import type { EvaluationFeature, ResolvedVariant } from '../../evaluation/application/contracts';
+import { Fingerprint } from '../../evaluation/domain/fingerprint';
 import { identifier, digest, type CaseManifest } from '../../evaluation/domain/model';
 import { SafeFiles } from '../../evaluation/infrastructure/safe-files';
 import type { Secrets } from '../../evaluation/infrastructure/secrets';
 import { GroundTruthContract, type GroundTruth } from '../domain/ground-truth';
+import { REVIEWED_EQUIVALENTS_FILE } from '../domain/reviewed-equivalents';
 import {
   ExtractionAssertion,
   ExtractionScorer,
@@ -55,7 +57,7 @@ export class ExtractionFeature implements EvaluationFeature<
     'repository-understanding',
   ]);
   readonly metrics = extractionMetrics;
-  readonly scoringVersion = '1';
+  readonly scoringVersion = '2';
   readonly contract = [
     SEMANTIC_FINDINGS_VERSION,
     CanonicalIdentity.sha256(CanonicalIdentity.jsonBytes(SemanticFindingsContract.jsonSchema())),
@@ -73,9 +75,22 @@ export class ExtractionFeature implements EvaluationFeature<
   async loadCase(manifest: CaseManifest, directory: string, value: unknown) {
     if (!manifest.assertions.includes(ExtractionAssertion.Contract))
       throw new Error('Every extraction case must assess the production contract.');
-    const input = await SourceFixture.load(directory, manifest.input, this.secrets);
-    const truth = GroundTruthContract.parse(value);
-    return { input, truth, fixture: input.digest, truthVersion: truth.version };
+    const entries = await SafeFiles.entries(directory);
+    const [input, reviewed] = await Promise.all([
+      SourceFixture.load(directory, manifest.input, this.secrets),
+      entries.some(({ name }) => name === REVIEWED_EQUIVALENTS_FILE)
+        ? SafeFiles.json(directory, REVIEWED_EQUIVALENTS_FILE)
+        : undefined,
+    ]);
+    const truth = GroundTruthContract.parse(value, reviewed);
+    truth.reviewedEquivalents?.verifyIdentity(input.digest, Fingerprint.json(value));
+    return {
+      input,
+      truth,
+      fixture: input.digest,
+      truthVersion: truth.version,
+      ...(reviewed === undefined ? {} : { scoringInputsDigest: Fingerprint.json(reviewed) }),
+    };
   }
 
   execute(...args: Parameters<ExtractionProvider['execute']>) {

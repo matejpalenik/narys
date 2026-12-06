@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "fixtureDigest": "8f3d1cb6d203a1c624add701464b209891ee32ed0402988c415061fdb89efb89",
+  "truthDigest": "0309012d14bc04eb38acdbaff649082aef5131bba8964d869be18875f57ce894",
+  "anchors": [
+    {
+      "anchor": {
+        "kind": "callable",
+        "path": "listen-port.ts",
+        "range": {
+          "kind": "columns",
+          "startLine": 1,
+          "startColumn": 1,
+          "endLine": 5,
+          "endColumn": 1
+        }
+      },
+      "alternativeRanges": [
+        {
+          "kind": "lines",
+          "startLine": 1,
+          "endLine": 5
+        }
+      ]
+    }
+  ],
+  "citations": {
+    "port-validation": [
+      [
+        {
+          "path": "listen-port.ts",
+          "range": {
+            "kind": "columns",
+            "startLine": 2,
+            "startColumn": 3,
+            "endLine": 4,
+            "endColumn": 3
+          }
+        }
+      ],
+      [
+        {
+          "path": "listen-port.ts",
+          "range": {
+            "kind": "lines",
+            "startLine": 2,
+            "endLine": 2
+          }
+        },
+        {
+          "path": "listen-port.ts",
+          "range": {
+            "kind": "lines",
+            "startLine": 3,
+            "endLine": 3
+          }
+        }
+      ],
+      [
+        {
+          "path": "listen-port.ts",
+          "range": {
+            "kind": "lines",
+            "startLine": 2,
+            "endLine": 3
+          }
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "fixtureDigest": "aab83877771ec5f58459863e5b49c83c03056a09f0baee2849547cc03a8e8f9e",
+  "truthDigest": "4fe7feb791be31df140edd1bb1f95eb7c60871619dd0c95c07469e866f198ad2",
+  "anchors": [
+    {
+      "anchor": {
+        "kind": "region",
+        "path": "preview.ts",
+        "range": {
+          "kind": "columns",
+          "startLine": 1,
+          "startColumn": 71,
+          "endLine": 5,
+          "endColumn": 1
+        }
+      },
+      "alternativeRanges": [
+        {
+          "kind": "lines",
+          "startLine": 1,
+          "endLine": 5
+        }
+      ]
+    },
+    {
+      "anchor": {
+        "kind": "invocation",
+        "path": "preview.ts",
+        "range": {
+          "kind": "columns",
+          "startLine": 2,
+          "startColumn": 26,
+          "endLine": 2,
+          "endColumn": 52
+        }
+      },
+      "alternativeRanges": [
+        {
+          "kind": "lines",
+          "startLine": 2,
+          "endLine": 2
+        }
+      ]
+    },
+    {
+      "anchor": {
+        "kind": "invocation",
+        "path": "preview.ts",
+        "range": {
+          "kind": "columns",
+          "startLine": 3,
+          "startColumn": 28,
+          "endLine": 3,
+          "endColumn": 56
+        }
+      },
+      "alternativeRanges": [
+        {
+          "kind": "lines",
+          "startLine": 3,
+          "endLine": 3
+        }
+      ]
+    }
+  ],
+  "citations": {
+    "preview-line-preparation": [
+      [
+        {
+          "path": "preview.ts",
+          "range": {
+            "kind": "lines",
+            "startLine": 2,
+            "endLine": 2
+          }
+        },
+        {
+          "path": "preview.ts",
+          "range": {
+            "kind": "lines",
+            "startLine": 3,
+            "endLine": 3
+          }
+        }
+      ],
+      [
+        {
+          "path": "preview.ts",
+          "range": {
+            "kind": "columns",
+            "startLine": 2,
+            "startColumn": 3,
+            "endLine": 2,
+            "endColumn": 53
+          }
+        },
+        {
+          "path": "preview.ts",
+          "range": {
+            "kind": "columns",
+            "startLine": 3,
+            "startColumn": 3,
+            "endLine": 3,
+            "endColumn": 57
+          }
+        }
+      ],
+      [
+        {
+          "path": "preview.ts",
+          "range": {
+            "kind": "columns",
+            "startLine": 2,
+            "startColumn": 3,
+            "endLine": 2,
+            "endColumn": 53
+          }
+        },
+        {
+          "path": "preview.ts",
+          "range": {
+            "kind": "columns",
+            "startLine": 3,
+            "startColumn": 28,
+            "endLine": 3,
+            "endColumn": 56
+          }
+        }
+      ]
+    ]
+  }
+}

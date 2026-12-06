@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "software-report-read-retry-role",
+  "feature": "extraction",
+  "description": "Distinguish a conditional report read retry from the initial invocation.",
+  "intent": "Attribute the role to the correct callback call site using local exception flow.",
+  "tier": 3,
+  "capabilities": ["behavior", "grounding"],
+  "classification": "validation",
+  "profiles": ["smoke"],
+  "input": {
+    "kind": "local",
+    "path": "repository"
+  },
+  "groundTruth": "ground-truth.json",
+  "requirements": {
+    "modes": ["discovery"]
+  },
+  "assertions": [
+    "contract",
+    "required-findings",
+    "forbidden-findings",
+    "semantic-correctness",
+    "evidence-references",
+    "evidence-support"
+  ],
+  "critical": ["contract", "required-findings", "forbidden-findings", "evidence-support"]
+}

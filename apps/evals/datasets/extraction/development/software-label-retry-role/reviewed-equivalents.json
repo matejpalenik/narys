@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "fixtureDigest": "e430b347eee5ba956722f20b22c2c9222a28c0a69305d46ae3aa0d12fa4be5da",
+  "truthDigest": "beb3141bdc378f31e706f4ce201e5b6ecf971f44b28db4bb59d4566fd9926a1d",
+  "anchors": [
+    {
+      "anchor": {
+        "kind": "invocation",
+        "path": "src/label.ts",
+        "range": { "kind": "lines", "startLine": 6, "endLine": 6 }
+      },
+      "alternativeRanges": [
+        { "kind": "columns", "startLine": 6, "startColumn": 20, "endLine": 6, "endColumn": 35 }
+      ]
+    },
+    {
+      "anchor": {
+        "kind": "invocation",
+        "path": "src/label.ts",
+        "range": { "kind": "lines", "startLine": 8, "endLine": 8 }
+      },
+      "alternativeRanges": [
+        { "kind": "columns", "startLine": 8, "startColumn": 10, "endLine": 8, "endColumn": 25 }
+      ]
+    }
+  ],
+  "citations": {
+    "second-send-retries": [
+      [
+        { "path": "src/label.ts", "range": { "kind": "lines", "startLine": 6, "endLine": 6 } },
+        { "path": "src/label.ts", "range": { "kind": "lines", "startLine": 7, "endLine": 7 } },
+        { "path": "src/label.ts", "range": { "kind": "lines", "startLine": 8, "endLine": 8 } }
+      ]
+    ]
+  }
+}

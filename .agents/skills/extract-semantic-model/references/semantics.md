@@ -8,13 +8,21 @@ Express a capability through the operation it offers, where it is exposed, and t
 
 ## Implementation meaning
 
-A behavior group gives one purpose to related occurrences in one executable region. Cite the enclosing region and each member. For example, several initializations can prepare one collection for processing. Preserve conditions that govern different members.
+A behavior group gives one purpose to related occurrences in one executable region. Choose the smallest set of occurrences that directly perform that purpose. Cite the enclosing region and each member. Cite prerequisites and branch conditions as evidence when they only determine whether a member runs. For example, several initializations can prepare one collection for processing.
 
 A semantic interpretation explains the role of an existing source occurrence or finding. Cite the occurrence and the source that establishes its meaning. For example, a loop can drain pending entries when its body consumes each entry and its condition checks that work remains. Prioritize interpretations that help the reader follow how the software works.
 
 ## Workflows
 
 Choose a concrete software objective, one or more entry occurrences, and the software that participates in achieving it. Give separate step identifiers to distinct occurrences of the same callable. Establish each progression through its own witness and preserve relevant conditions. Steps can branch, repeat, fail, proceed asynchronously, or lead to different outcomes.
+
+A step's `occurrence` and optional `outcome` use a citation with `path`, `range`, and an optional `excerpt`. This object is a valid `occurrence`.
+
+```json
+{ "path": "src/processing.ts", "range": { "kind": "lines", "startLine": 8, "endLine": 8 } }
+```
+
+Use a typed anchor with `kind` and optional `qualifiedSymbol` for a source `participant.anchor` and for a local or invocation `progression.witness`.
 
 For invocation, cite the caller's exact call site and the source establishing the target. For a request, trace the client operation, route selection and handler. For local control flow, show the progression through the relevant source construct. Cite the source implementing an effect where the step has a supported outcome.
 

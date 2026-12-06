@@ -8,6 +8,7 @@ export const Profile = {
 } as const;
 export const Classification = {
   Development: 'development',
+  Validation: 'validation',
   Regression: 'regression',
   Holdout: 'holdout',
 } as const;

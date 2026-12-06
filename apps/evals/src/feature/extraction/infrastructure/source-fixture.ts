@@ -16,6 +16,7 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { SafeFiles } from '../../evaluation/infrastructure/safe-files';
 import type { Secrets } from '../../evaluation/infrastructure/secrets';
+import { REVIEWED_EQUIVALENTS_FILE } from '../domain/reviewed-equivalents';
 
 const gitRepository = z.string().regex(/^[A-Za-z0-9-]+\/[A-Za-z0-9_][A-Za-z0-9_.-]*$/u);
 const sourceInput = z.discriminatedUnion('kind', [
@@ -247,6 +248,7 @@ export class SourceFixture {
             'evals',
             'holdout',
             'ground-truth.json',
+            REVIEWED_EQUIVALENTS_FILE,
             'evaluation-expectations.json',
             'sir-extraction-evaluation.test.ts',
             'node_modules',

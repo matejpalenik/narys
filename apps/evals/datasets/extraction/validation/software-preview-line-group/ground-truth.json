@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "completeness": "partial",
+  "scope": { "paths": ["preview.ts"] },
+  "expectations": [
+    {
+      "id": "preview-line-preparation",
+      "category": "required",
+      "matchText": false,
+      "finding": {
+        "id": "preview-line-preparation",
+        "kind": "behavior-group",
+        "name": "Prepare the first preview line",
+        "region": {
+          "kind": "region",
+          "path": "preview.ts",
+          "range": {
+            "kind": "columns",
+            "startLine": 1,
+            "startColumn": 71,
+            "endLine": 5,
+            "endColumn": 1
+          }
+        },
+        "members": [
+          {
+            "kind": "invocation",
+            "path": "preview.ts",
+            "range": {
+              "kind": "columns",
+              "startLine": 2,
+              "startColumn": 26,
+              "endLine": 2,
+              "endColumn": 52
+            }
+          },
+          {
+            "kind": "invocation",
+            "path": "preview.ts",
+            "range": {
+              "kind": "columns",
+              "startLine": 3,
+              "startColumn": 28,
+              "endLine": 3,
+              "endColumn": 56
+            }
+          }
+        ],
+        "purpose": "Normalizes CRLF endings and takes the first line of the normalized text for display.",
+        "basis": "source-supported",
+        "evidence": [
+          { "path": "preview.ts", "range": { "kind": "lines", "startLine": 2, "endLine": 3 } }
+        ]
+      },
+      "reviewedEvidence": [
+        { "path": "preview.ts", "range": { "kind": "lines", "startLine": 2, "endLine": 3 } }
+      ]
+    }
+  ]
+}

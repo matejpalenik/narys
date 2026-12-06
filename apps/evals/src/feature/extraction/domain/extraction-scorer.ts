@@ -146,7 +146,7 @@ export class ExtractionScorer {
     diagnostics: Diagnostic[],
   ): void {
     const actual = artifact.findings.filter((finding) => this.inScope(finding, truth));
-    const matcher = new SemanticMatcher(actual, truth.expectations);
+    const matcher = new SemanticMatcher(actual, truth.expectations, truth.reviewedEquivalents);
     const required = truth.expectations.filter(({ category }) => category === 'required');
     const optional = truth.expectations.filter(({ category }) => category === 'optional');
     const forbidden = new Set<string>();
@@ -302,14 +302,19 @@ export class ExtractionScorer {
         const finding = matches.find(({ expectation }) => expectation.id === entry.id)?.finding;
         return (
           finding === undefined ||
-          entry.reviewedEvidence.some(
-            (expected) =>
-              !output.references.some(
+          !matcher.matchingCitationSets(finding, entry).some((set) =>
+            set.every((expected) => {
+              const citation = ReferenceEvidence.citation(expected);
+              const references = output.references.filter(
                 (reference) =>
                   reference.owner === finding.id &&
-                  reference.citation === ReferenceEvidence.citation(expected) &&
-                  reference.validity === 'verified',
-              ),
+                  reference.citation === citation &&
+                  reference.resolution === 'not-applicable',
+              );
+              return (
+                references.length > 0 && references.every(({ validity }) => validity === 'verified')
+              );
+            }),
           )
         );
       });

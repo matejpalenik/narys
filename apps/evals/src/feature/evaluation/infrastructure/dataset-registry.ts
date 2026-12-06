@@ -28,9 +28,18 @@ export class DatasetRegistry<Input, GroundTruth> {
         this.validate(manifest);
         if (found.has(manifest.id)) throw new Error(`Duplicate case ${manifest.id}.`);
         const truth = await SafeFiles.json(directory, manifest.groundTruth);
-        const loaded = await this.feature.loadCase(manifest, directory, truth);
+        const { scoringInputsDigest, ...loaded } = await this.feature.loadCase(
+          manifest,
+          directory,
+          truth,
+        );
         const truthDigest = Fingerprint.json(truth);
-        const fingerprint = Fingerprint.json({ manifest, fixture: loaded.fixture, truthDigest });
+        const fingerprint = Fingerprint.json({
+          manifest,
+          fixture: loaded.fixture,
+          truthDigest,
+          ...(scoringInputsDigest === undefined ? {} : { scoringInputsDigest }),
+        });
         found.set(manifest.id, { manifest, ...loaded, fingerprint, truthDigest });
       } catch (error) {
         throw new Error(

@@ -4,7 +4,9 @@ The run manifest lives at `/workspace/investigation/inputs/run.json`. It identif
 
 Use static source reads and search throughout the investigation. The runtime keeps the repository within the hosted workspace. Write only the requested output artifacts.
 
-Use paths relative to the manifest's source directory. Use one-based inclusive line ranges. Supply one-based Unicode scalar columns when a line has multiple candidates or a span needs exact disambiguation. Match excerpts exactly when supplied. For declarations and calls, anchor the full occurrence and use its enclosing scope or qualified symbol when needed. Use the verified evidence range on both sides of a relationship. Keep finding and step references local to the output.
+Use paths relative to the manifest's source directory. Use one-based inclusive line ranges. Supply one-based Unicode scalar columns when a line has multiple candidates or a span needs exact disambiguation. For declarations and calls, anchor the full occurrence and use its enclosing scope or qualified symbol when needed. Use the verified evidence range on both sides of a relationship. Keep finding and step references local to the output.
+
+For whole-line citations, omit `excerpt` by default. When you supply an excerpt, copy the exact cited span, including its final line ending when present.
 
 Copy the manifest's run ID and federation digest into the artifact. Use the schema's closed fields and categories. A source location is a proposed citation. Narys checks the source bytes and canonical binding separately.
 

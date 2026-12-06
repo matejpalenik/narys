@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "software-port-validation-role",
+  "feature": "extraction",
+  "description": "Identify the role of an exception-throwing fixed-port check.",
+  "intent": "Apply the foundational software ontology to the callable using reviewed source evidence.",
+  "tier": 2,
+  "capabilities": ["atomic-semantics", "grounding"],
+  "classification": "validation",
+  "profiles": ["smoke"],
+  "input": {
+    "kind": "local",
+    "path": "repository"
+  },
+  "groundTruth": "ground-truth.json",
+  "requirements": {
+    "modes": ["discovery"]
+  },
+  "assertions": [
+    "contract",
+    "required-findings",
+    "forbidden-findings",
+    "semantic-correctness",
+    "evidence-references",
+    "evidence-support"
+  ],
+  "critical": ["contract", "required-findings", "forbidden-findings", "evidence-support"]
+}

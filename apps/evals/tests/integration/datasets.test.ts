@@ -92,6 +92,49 @@ it('rejects evaluator material and filesystem escapes before opening a provider'
   }
 });
 
+it('pins reviewed encodings separately from the approved fixture and golden answer', async () => {
+  const path = await mkdtemp(join(tmpdir(), 'eval-reviewed-equivalents-'));
+  const secrets = new Secrets({});
+  const feature = new ExtractionFeature(new ExtractionProvider(root, {}, secrets), secrets);
+  const registry = new DatasetRegistry(path, feature);
+  try {
+    const item = await temporaryCase(path, 'offline');
+    const [approved] = await registry.discover();
+    if (approved === undefined) throw new Error('Expected the approved case');
+    const equivalents = {
+      version: 1,
+      fixtureDigest: approved.fixture,
+      truthDigest: approved.truthDigest,
+      anchors: [
+        {
+          anchor: item.truth.expectations[0]?.finding.members[0]?.anchor,
+          alternativeRanges: [
+            { kind: 'columns', startLine: 1, startColumn: 1, endLine: 1, endColumn: 23 },
+          ],
+        },
+      ],
+    };
+    const filename = 'reviewed-equivalents.json';
+    await writeFile(join(item.directory, filename), JSON.stringify(equivalents));
+    const [registered] = await registry.discover();
+    expect(registered?.fixture).toBe(approved.fixture);
+    expect(registered?.truthDigest).toBe(approved.truthDigest);
+    expect(registered?.fingerprint).not.toBe(approved.fingerprint);
+
+    const misplaced = join(item.directory, 'repository', filename);
+    await writeFile(misplaced, JSON.stringify(equivalents));
+    await expect(registry.discover()).rejects.toThrow('evaluation-only');
+    await rm(misplaced);
+    await writeFile(
+      join(item.directory, 'repository', 'src', 'input.ts'),
+      'export const probe = 2;\n',
+    );
+    await expect(registry.discover()).rejects.toThrow('does not match the reviewed fixture');
+  } finally {
+    await rm(path, { recursive: true, force: true });
+  }
+});
+
 it('plans a nonempty dry run and applies profile limits without creating a provider', async () => {
   const { Arguments } = await import('../../src/feature/evaluation/api/arguments');
   const { EvaluationCommands } =

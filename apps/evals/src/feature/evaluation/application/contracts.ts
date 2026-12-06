@@ -61,6 +61,7 @@ export interface EvaluationFeature<Input, GroundTruth, Settings, Output> {
     readonly truth: GroundTruth;
     readonly fixture: string;
     readonly truthVersion: number;
+    readonly scoringInputsDigest?: string;
   }>;
   execute(
     input: Input,

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "software-label-validation-role",
+  "feature": "extraction",
+  "description": "Identify the semantic role of a label predicate.",
+  "intent": "Identify Validation on the callable and ground that role in the predicate.",
+  "tier": 2,
+  "capabilities": ["atomic-semantics", "grounding"],
+  "classification": "development",
+  "profiles": ["smoke"],
+  "input": { "kind": "local", "path": "repository" },
+  "groundTruth": "ground-truth.json",
+  "requirements": { "modes": ["discovery"] },
+  "assertions": [
+    "contract",
+    "required-findings",
+    "forbidden-findings",
+    "semantic-correctness",
+    "evidence-references",
+    "evidence-support"
+  ],
+  "critical": ["contract", "required-findings", "forbidden-findings", "evidence-support"]
+}

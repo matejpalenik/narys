@@ -87,11 +87,17 @@ export interface VariantIdentity {
 /** Selects metadata and binds every independent call to a case, variant, mode and repetition. */
 export class ExecutionPlan {
   static select<Case extends Selectable>(cases: readonly Case[], selection: Selection): Case[] {
+    const classifications =
+      selection.classification === undefined
+        ? [
+            Classification.Development,
+            Classification.Regression,
+            ...(selection.id === undefined ? [] : [Classification.Validation]),
+          ]
+        : [selection.classification];
     return cases.filter(
       (entry) =>
-        (selection.classification === undefined
-          ? entry.classification !== Classification.Holdout
-          : entry.classification === selection.classification) &&
+        classifications.includes(entry.classification) &&
         (selection.profile === undefined || entry.profiles.includes(selection.profile)) &&
         (selection.id === undefined || entry.id === selection.id) &&
         (selection.tier === undefined || entry.tier === selection.tier) &&

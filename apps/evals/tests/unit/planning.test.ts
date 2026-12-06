@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { Arguments } from '../../src/feature/evaluation/api/arguments';
 import { ExecutionPlan, profiles } from '../../src/feature/evaluation/domain/planning';
+import { manifest } from '../support/extraction-input';
 
 describe('execution planning', () => {
   it('uses the regression defaults and never selects a holdout implicitly', () => {
@@ -29,6 +31,28 @@ describe('execution planning', () => {
         ({ id }) => id,
       ),
     ).toEqual(['hidden']);
+  });
+
+  it('selects validation by classification or exact case ID', () => {
+    const development = manifest('development-case', { profiles: ['smoke'] });
+    const validation = manifest('validation-case', {
+      classification: 'validation',
+      profiles: ['smoke'],
+    });
+    const cases = [development, validation];
+    const validationBatch = Arguments.read([
+      'list',
+      '--profile',
+      'smoke',
+      '--classification',
+      'validation',
+    ]).selection;
+
+    expect(ExecutionPlan.select(cases, { profile: 'smoke' })).toEqual([development]);
+    expect(ExecutionPlan.select(cases, validationBatch)).toEqual([validation]);
+    expect(ExecutionPlan.select(cases, { profile: 'smoke', id: validation.id })).toEqual([
+      validation,
+    ]);
   });
 });
 

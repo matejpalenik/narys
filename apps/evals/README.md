@@ -56,6 +56,8 @@ pnpm eval:smoke --dry-run
 
 A dry run previews the execution plan without initiating managed Codex sessions. An empty dataset registry is valid. However, an evaluation or dry run with no selected cases returns exit code `2`.
 
+Use `pnpm eval:list --classification validation --profile smoke` to list the validation batch. Select a validation batch with `--classification validation` or a single case with `--case CASE_ID`. Unfiltered smoke plans select from development and regression.
+
 ### 4. Execute evaluations
 
 Start with the smoke profile.
@@ -207,7 +209,7 @@ The [evaluation-driven development workflow](docs/WORKFLOW.md) defines how to se
 
 ## Implementation status
 
-The harness is implemented. Its infrastructure has been verified offline; live semantic extraction accuracy remains unmeasured until benchmark cases are registered and executed. The methodology documents define the intended evaluation practice, not a claim that every dataset, reporting capability or governance mechanism is already implemented. Verify support for independent validation classification, fixture-family metadata and protected dataset access before relying on them.
+The extraction registry includes development and validation cases. Case documentation records fixture families. Protected holdout cases require a separate restricted repository or controlled local storage and an explicit execution procedure. [Dataset governance](docs/DATASETS.md#protected-holdout-dataset)
 
 Do not introduce additional orchestration services, reporting platforms or evaluation engines unless an observed requirement cannot be satisfied by the existing harness.
 

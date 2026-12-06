@@ -1,8 +1,21 @@
 # Register an extraction evaluation case
 
-This registry is intentionally empty. The deterministic infrastructure tests create their own temporary inputs.
+See the [capability coverage matrix](COVERAGE.md) for registered cases and their review status. The deterministic infrastructure tests create their own temporary inputs.
 
-1. Choose one evaluated capability, its tier, and its reviewed source scope. Place the case under a directory beneath this one.
+## Dataset directories
+
+| Dataset           | Location and use                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Development       | The registered development cases live under [`development/`](development/README.md).                                                       |
+| Validation        | The registered validation cases live under [`validation/`](validation/README.md). Select the partition with `--classification validation`. |
+| Regression        | Use [`regression/`](regression/README.md) for approved regression cases.                                                                   |
+| Protected holdout | Use separate restricted storage under the [protected holdout policy](../../docs/DATASETS.md#protected-holdout-dataset).                    |
+
+The registry discovers manifests recursively. Keep proposals and drafts outside this tree under `apps/evals/drafts/` until approval. Place a registered case under its dataset directory and give its manifest the supported classification.
+
+## Registration
+
+1. Choose one evaluated capability, its tier, and its reviewed source scope. Place the approved case under its dataset directory.
 2. For a local case, place the isolated source files in its `repository/` directory. Add production `narys.toml` or `.narysignore` policies inside that directory if needed. For a GitHub case, use an authorized immutable commit and list the exact source files or directories to include.
 3. Put the reviewed expectations in `ground-truth.json`, alongside `manifest.json`. Check the evidence against the pinned source independently.
 4. Run `pnpm eval:validate` and `pnpm eval:list --case CASE_ID`. For holdout cases, add `--classification holdout` to listing and execution commands.
@@ -18,7 +31,7 @@ This registry is intentionally empty. The deterministic infrastructure tests cre
 | `description`, `intent` | Case description and the behavior under evaluation                                                                                                                                                                                                      |
 | `tier`                  | Integer from 1 through 7                                                                                                                                                                                                                                |
 | `capabilities`          | One or more registered capability identifiers, including `ontology-selection` when applicable                                                                                                                                                           |
-| `classification`        | `development`, `regression`, or `holdout`                                                                                                                                                                                                               |
+| `classification`        | `development`, `validation`, `regression`, or `holdout`                                                                                                                                                                                                 |
 | `profiles`              | One or more of `smoke`, `regression`, `full`, and `benchmark`                                                                                                                                                                                           |
 | `input`                 | Local source with `kind: "local"` and `path: "repository"`, or GitHub source with `kind: "github"`, `repository` as `owner/name`, a 40-character lowercase commit SHA in `revision`, and an `include` array of repository-relative files or directories |
 | `groundTruth`           | `"ground-truth.json"`                                                                                                                                                                                                                                   |
@@ -53,6 +66,15 @@ Use a production finding shape in `finding`. Use locally unique aliases in its `
 The scorer compares configured semantic properties and source coordinates. It ignores producer aliases, incidental set ordering, and free-text uncertainty notes. With `matchText: false`, prose fields do not constrain the corresponding expectation. Use this option only when the remaining structure identifies the claim. An optional `reviewedEvidence` array specifies expected top-level citations, with exact path and range and an optional exact excerpt. The evidence-support check verifies these reviewed citations against the pinned bytes before crediting support. An unreviewed citation can still pass reference validation.
 
 Use exhaustive annotation only for a scope in which the full expected finding set has been reviewed. Extra findings in partial scopes appear as unreviewed. A duplicate does not earn additional credit. Claims outside the declared annotation scope do not affect semantic scores.
+
+## Reviewed equivalent encodings
+
+Add an optional `reviewed-equivalents.json` next to `ground-truth.json` to record equivalent coordinates that have been checked against the frozen fixture. Use version `1` and include the approved `fixtureDigest` and `truthDigest`. The registry rejects stale digests and fingerprints this file as a scoring input.
+
+- `anchors` lists an approved typed anchor (`kind`, `path`, and `range`) and its `alternativeRanges`. Use ranges verified to refer to the same occurrence. Matching and duplicate detection use the approved range. The anchor kind, path, and qualifiers retain their original meaning.
+- `citations` maps an expectation ID to complete alternative citation sets. For example, three consecutive citations can support the same claim as one three-line citation. Evidence support requires every citation in at least one set to appear on the finding and verify against the pinned source.
+
+Keep the equivalence file, golden answers, and case documentation outside `repository/`. Check fixture source with its own tools. The evaluator's ESLint project covers evaluator code. [Reviewed retry encodings](development/software-label-retry-role/reviewed-equivalents.json)
 
 ## Assertion IDs
 

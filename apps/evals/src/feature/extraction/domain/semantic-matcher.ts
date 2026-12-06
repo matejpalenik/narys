@@ -1,7 +1,8 @@
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
-import type { SemanticFinding } from '@narys/worker/findings';
+import type { FindingEvidenceAnchor, SemanticFinding } from '@narys/worker/findings';
 import type { Json } from '../../evaluation/domain/model';
 import type { Expectation } from './ground-truth';
+import type { ReviewedEquivalents } from './reviewed-equivalents';
 
 const prose = new Set(['name', 'purpose', 'description', 'objective', 'reason']);
 const descriptive = new Set(['id', 'evidence', 'excerpt', 'basis', 'uncertainty']);
@@ -40,6 +41,7 @@ class FindingShapes {
   constructor(
     findings: readonly SemanticFinding[],
     private readonly includeText: boolean,
+    private readonly equivalents?: ReviewedEquivalents,
   ) {
     this.byId = new Map(findings.map((item) => [item.id, item]));
   }
@@ -85,6 +87,7 @@ class FindingShapes {
         return identity === undefined ? undefined : { finding: identity };
       }
       const fields: [string, Json][] = [];
+      const canonicalRange = this.equivalents?.canonicalRange(value);
       for (const [field, child] of Object.entries(value)) {
         if (
           child === undefined ||
@@ -92,7 +95,7 @@ class FindingShapes {
           (!this.includeText && prose.has(field))
         )
           continue;
-        const normalized = normalize(child, field);
+        const normalized = normalize(field === 'range' ? (canonicalRange ?? child) : child, field);
         if (normalized === undefined) return undefined;
         fields.push([field, normalized]);
       }
@@ -149,16 +152,17 @@ export class SemanticMatcher {
   constructor(
     private readonly actual: readonly SemanticFinding[],
     expected: readonly Expectation[],
+    private readonly equivalents?: ReviewedEquivalents,
   ) {
     const annotations = expected.flatMap((entry) =>
       entry.category === 'unresolved' && entry.limitation !== undefined
         ? [entry.finding, entry.limitation]
         : [entry.finding],
     );
-    this.exact = new FindingShapes(actual, true);
-    this.structural = new FindingShapes(actual, false);
-    this.expectedExact = new FindingShapes(annotations, true);
-    this.expectedStructural = new FindingShapes(annotations, false);
+    this.exact = new FindingShapes(actual, true, equivalents);
+    this.structural = new FindingShapes(actual, false, equivalents);
+    this.expectedExact = new FindingShapes(annotations, true, equivalents);
+    this.expectedStructural = new FindingShapes(annotations, false, equivalents);
     this.observations = actual
       .map((finding) => ({
         finding,
@@ -178,9 +182,20 @@ export class SemanticMatcher {
     return this.observations.flatMap(({ finding }) =>
       finding.kind === exemplar.kind &&
       this.subset(target, observed.shape(finding)) &&
-      this.cites(finding, expectation.reviewedEvidence)
+      this.matchingCitationSets(finding, expectation).length > 0
         ? [finding]
         : [],
+    );
+  }
+
+  /** Finds complete reviewed citation sets supplied by this finding. */
+  matchingCitationSets(
+    finding: SemanticFinding,
+    expectation: Expectation,
+  ): readonly (readonly FindingEvidenceAnchor[])[] {
+    const alternatives = this.equivalents?.citationSets(expectation.id) ?? [];
+    return [expectation.reviewedEvidence, ...alternatives].filter((set) =>
+      this.cites(finding, set),
     );
   }
 
@@ -239,10 +254,7 @@ export class SemanticMatcher {
       : CanonicalIdentity.serialize(semantic, 'preserve');
   }
 
-  private cites(
-    finding: SemanticFinding,
-    evidence: NonNullable<SemanticFinding['evidence']>,
-  ): boolean {
+  private cites(finding: SemanticFinding, evidence: readonly FindingEvidenceAnchor[]): boolean {
     const citations = finding.evidence ?? [];
     return evidence.every(({ path, range, excerpt }) =>
       citations.some(

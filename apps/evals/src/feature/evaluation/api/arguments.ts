@@ -152,7 +152,7 @@ pnpm eval:view [--port PORT] [--no-open]
 
 Filters
   --feature ID   --case ID   --tier 1..7   --capability ID
-  --classification development|regression|holdout
+  --classification ${classification.options.join('|')}
   --profile smoke|regression|full|benchmark
 
 Run options
@@ -162,5 +162,6 @@ Run options
   --max-executions N   --max-sessions N   --max-model-cents N
 
 Default profile is regression. Holdout requires --classification holdout.
+Validation requires --classification validation or an exact --case ID.
 Local configuration paths are relative to apps/evals. Use --live to authorize hosted execution.
 Exit codes 0 success, 1 quality failure, 2 configuration or execution failure, 130 cancelled.`;

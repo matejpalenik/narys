@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "completeness": "partial",
+  "scope": { "paths": ["report.ts"] },
+  "expectations": [
+    {
+      "id": "second-read-retry",
+      "category": "required",
+      "matchText": false,
+      "finding": {
+        "id": "second-read-retry",
+        "kind": "interpretation",
+        "subject": {
+          "kind": "source",
+          "anchor": {
+            "kind": "invocation",
+            "path": "report.ts",
+            "range": {
+              "kind": "columns",
+              "startLine": 10,
+              "startColumn": 12,
+              "endLine": 10,
+              "endColumn": 17
+            }
+          }
+        },
+        "description": "Repeats the read after the initial invocation throws a TemporaryReadError.",
+        "role": "urn:uuid:6609e827-fe27-56da-ac40-82a42e845bb6",
+        "basis": "source-supported",
+        "evidence": [
+          { "path": "report.ts", "range": { "kind": "lines", "startLine": 4, "endLine": 11 } }
+        ]
+      },
+      "reviewedEvidence": [
+        { "path": "report.ts", "range": { "kind": "lines", "startLine": 4, "endLine": 11 } }
+      ]
+    },
+    {
+      "id": "initial-read-retry",
+      "category": "forbidden",
+      "matchText": false,
+      "finding": {
+        "id": "initial-read-retry",
+        "kind": "interpretation",
+        "subject": {
+          "kind": "source",
+          "anchor": {
+            "kind": "invocation",
+            "path": "report.ts",
+            "range": {
+              "kind": "columns",
+              "startLine": 5,
+              "startColumn": 12,
+              "endLine": 5,
+              "endColumn": 17
+            }
+          }
+        },
+        "description": "Repeats the read at the invocation in the try block.",
+        "role": "urn:uuid:6609e827-fe27-56da-ac40-82a42e845bb6",
+        "basis": "inferred",
+        "evidence": [
+          { "path": "report.ts", "range": { "kind": "lines", "startLine": 4, "endLine": 5 } }
+        ]
+      }
+    }
+  ]
+}

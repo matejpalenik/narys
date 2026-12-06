@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "software-preview-line-group",
+  "feature": "extraction",
+  "description": "Identify the two calls that prepare the first line of a text preview.",
+  "intent": "Select their common region and exact invocation membership using reviewed source evidence.",
+  "tier": 3,
+  "capabilities": ["behavior", "grounding"],
+  "classification": "validation",
+  "profiles": ["smoke"],
+  "input": {
+    "kind": "local",
+    "path": "repository"
+  },
+  "groundTruth": "ground-truth.json",
+  "requirements": {
+    "modes": ["discovery"]
+  },
+  "assertions": [
+    "contract",
+    "required-findings",
+    "semantic-correctness",
+    "evidence-references",
+    "evidence-support"
+  ],
+  "critical": ["contract", "required-findings", "evidence-support"]
+}

@@ -30,7 +30,7 @@ For Narys, consult:
 Inspect the relevant authoritative implementation and contracts:
 
 - Ontology modules, competency questions, constraints, and federation definitions in `packages/ontology/`.
-- Canonical SIR contracts and validation in `packages/sir/`.
+- Canonical SIR contracts and validation in `packages/semantic-model/`.
 - Production semantic findings, discovery, binding, and admission contracts in `apps/worker/`.
 - Existing cases, graders, and capability coverage in `apps/evals/`.
 
@@ -65,12 +65,12 @@ Use ontology competency questions as a starting point for defining measurable se
 
 Distinguish between:
 
-| Evaluation target    | Question                                                             |
-| -------------------- | -------------------------------------------------------------------- |
-| Ontology correctness | Can the ontology represent the intended semantics consistently?      |
-| Ontology selection   | Does the agent identify the applicable modules?                      |
+| Evaluation target | Question |
+|---|---|
+| Ontology correctness | Can the ontology represent the intended semantics consistently? |
+| Ontology selection | Does the agent identify the applicable modules? |
 | Ontology application | Does the agent correctly apply semantic concepts to source evidence? |
-| Semantic binding     | Can the extracted findings be resolved and admitted into SIR?        |
+| Semantic binding | Can the extracted findings be resolved and admitted into SIR? |
 
 Ontology correctness belongs primarily to deterministic ontology verification, including existing SHACL and competency-query checks.
 
@@ -92,30 +92,30 @@ Prefer controlled fixture families that progressively extend an established capa
 
 Where applicable, consider:
 
-| Case type             | Purpose                                                      |
-| --------------------- | ------------------------------------------------------------ |
-| Minimum functionality | Establish the simplest correct behaviour.                    |
-| Negative              | Detect invented or unsupported conclusions.                  |
-| Ambiguous             | Verify appropriate uncertainty.                              |
-| Invariance            | Preserve semantics under irrelevant changes.                 |
-| Directional           | Change expected semantics when meaningful behaviour changes. |
-| Composition           | Combine previously established capabilities.                 |
+| Case type | Purpose |
+|---|---|
+| Minimum functionality | Establish the simplest correct behaviour. |
+| Negative | Detect invented or unsupported conclusions. |
+| Ambiguous | Verify appropriate uncertainty. |
+| Invariance | Preserve semantics under irrelevant changes. |
+| Directional | Change expected semantics when meaningful behaviour changes. |
+| Composition | Combine previously established capabilities. |
 
 Do not require every capability to have every case type.
 
-For each proposed case, present:
+For each proposed case, use [the proposal template](assets/case-proposal-template.md) to present:
 
-| Field                   | Required information                                   |
-| ----------------------- | ------------------------------------------------------ |
-| Case                    | Stable, descriptive identifier                         |
-| Objective               | One precise question the evaluation answers            |
-| Capability              | Relevant ontology concepts and production contracts    |
-| Fixture                 | Minimum source structure required                      |
-| Required understanding  | Conclusions the system must reach                      |
-| Incorrect understanding | Conclusions the system must avoid                      |
-| Assessment              | How correctness will be measured                       |
-| Scope                   | What the case does not measure                         |
-| Classification          | Dataset partition, fixture family, and complexity tier |
+| Field | Required information |
+|---|---|
+| Case | Stable, descriptive identifier |
+| Objective | One precise question the evaluation answers |
+| Capability | Relevant ontology concepts and production contracts |
+| Fixture | Minimum source structure required |
+| Required understanding | Conclusions the system must reach |
+| Incorrect understanding | Conclusions the system must avoid |
+| Assessment | How correctness will be measured |
+| Scope | What the case does not measure |
+| Classification | Dataset partition, fixture family, and complexity tier |
 
 Include a short source sketch when it helps the human understand the proposed fixture.
 
@@ -170,12 +170,12 @@ If a fresh context is unavailable, perform a separate source-first annotation pa
 
 Classify expectations as:
 
-| Expectation | Meaning                                                |
-| ----------- | ------------------------------------------------------ |
-| Required    | The finding must be present.                           |
-| Forbidden   | The finding must not be present.                       |
-| Optional    | The finding may legitimately be present.               |
-| Unresolved  | The evidence does not justify a definitive conclusion. |
+| Expectation | Meaning |
+|---|---|
+| Required | The finding must be present. |
+| Forbidden | The finding must not be present. |
+| Optional | The finding may legitimately be present. |
+| Unresolved | The evidence does not justify a definitive conclusion. |
 
 For every expectation:
 
@@ -194,13 +194,13 @@ Record uncertainty explicitly rather than forcing a definitive answer.
 
 ## 6. Document the case
 
-Every case must include a concise human-readable `README.md`.
+Every case must include a concise human-readable `README.md` based on [the case README template](assets/case-readme-template.md).
 
 Use the existing dataset directory and manifest conventions.
 
 A typical case contains:
 
-```text id="j0bh26"
+```text
 case-id/
   README.md
   manifest.json
@@ -223,9 +223,9 @@ Explain the relevant source behaviour.
 
 ### Expected understanding
 
-| Finding | Expectation                                  | Source evidence and rationale |
-| ------- | -------------------------------------------- | ----------------------------- |
-| ...     | Required, forbidden, optional, or unresolved | ...                           |
+| Finding | Expectation | Source evidence and rationale |
+|---|---|---|
+| ... | Required, forbidden, optional, or unresolved | ... |
 
 ### Evaluation scope
 
@@ -323,7 +323,7 @@ After approval:
 
 For Narys, use applicable offline commands:
 
-```bash id="4r9bvb"
+```bash
 pnpm eval:validate
 pnpm eval:list
 pnpm eval:smoke --case CASE_ID --dry-run
@@ -341,11 +341,11 @@ Report the registered case, its capability, approved expectations, verification 
 
 Follow the repository's dataset partitioning methodology.
 
-| Classification    | Rule                                                         |
-| ----------------- | ------------------------------------------------------------ |
-| Development       | May be inspected and used for system improvement.            |
-| Validation        | Use independent fixture families for candidate selection.    |
-| Regression        | Protect established behaviour and resolved failures.         |
+| Classification | Rule |
+|---|---|
+| Development | May be inspected and used for system improvement. |
+| Validation | Use independent fixture families for candidate selection. |
+| Regression | Protect established behaviour and resolved failures. |
 | Protected holdout | Reserve independent cases for restricted release assessment. |
 
 Regression is an engineering classification, not independent evidence of generalization.
@@ -361,6 +361,27 @@ Protected holdout construction requires a separate authorized workflow with appr
 Never expose golden answers, grader logic, or evaluation annotations to the system under evaluation.
 
 Do not invent unsupported manifest fields. If the current harness cannot express the required metadata or isolation, report the gap.
+
+## Resources
+
+Use the following templates when creating evaluation cases:
+
+| Resource | Usage |
+|---|---|
+| [Case proposal template](assets/case-proposal-template.md) | Present each proposed evaluation case at approval gate 1. |
+| [Case README template](assets/case-readme-template.md) | Create the permanent human-readable specification accompanying each evaluation case. |
+
+Load templates only when required by the current workflow stage.
+
+Adapt templates to the applicable evaluation capability. Omit irrelevant sections and expectation categories.
+
+Keep case documentation concise. Prefer direct source references and precise semantic expectations over lengthy explanations.
+
+The case README, executable manifest, and ground-truth expectations must remain consistent.
+
+Templates do not supersede authoritative ontology definitions, production contracts, or the evaluation methodology.
+
+Do not include evaluation documentation, golden answers, or other evaluator-side resources in the source package supplied to the system under evaluation.
 
 ## Constraints
 

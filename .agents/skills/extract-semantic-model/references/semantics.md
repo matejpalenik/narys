@@ -1,46 +1,29 @@
-# Semantic extraction rules
+# Evidence for semantic findings
 
-## Use the registered federation
+## Architecture and capabilities
 
-Use the exact module IDs, definitions, property IRIs, record kinds, facet kinds and associations from the caller's pinned artifacts. The following applicability guide is advisory; the actual definitions and extraction rules govern each claim.
+Describe the system's purpose using source-backed evidence. Establish logical responsibility boundaries through the implementation they own or participate in. Use varied evidence across files when a responsibility spans several modules. Distinguish structural ownership from contribution across boundaries.
 
-| Module | Investigate when source indicates |
-|---|---|
-| `software` | Always applicable; structure, behaviour, contracts, references and evidence |
-| `backend` | Exposed HTTP applications or operations |
-| `frontend` | Browser user interfaces, actions and requests |
-| `sql_database` | Relational schema, database access or SQL effects |
-| `auth` | Authentication, identity or authorization |
-| `background_work_and_events` | Asynchronous work, events, dispatch or processing |
-| `nextjs_app_router` | App Router-specific files, routing or client/server context |
-| `backend_sql_bridge` | Backend behaviour has potential relational persistence effects |
-| `frontend_backend_bridge` | Frontend requests may resolve to backend operations |
-| `auth_backend_bridge` | Authentication or authorization participates in backend behaviour |
+Express a capability through the operation it offers, where it is exposed, and the existing callables that implement it. Identify its actual entries, inputs, and outcomes where visible.
 
-Select a bridge when its domain interaction warrants investigation, not merely because its two dependencies are applicable. Do not assert the bridge relationship until the relevant endpoints, binding and qualifications are supported. Verify configuration and implementation, not just package declarations. Record uncertainty when the applicable scope or wiring cannot be checked.
+## Implementation meaning
 
-## Naming and abstraction
+A behavior group gives one purpose to related occurrences in one executable region. Cite the enclosing region and each member. For example, several initializations can prepare one collection for processing. Preserve conditions that govern different members.
 
-Name significant components with consistent, domain-oriented language. Use short phrases such as `Process bank account`, `Withdraw funds`, `Retry account processing`. Retain the actual callable signature or written expression separately. Do not use implementation names alone as proof of effect. Avoid replacing a known domain term with inconsistent synonyms across tasks.
+A semantic interpretation explains the role of an existing source occurrence or finding. Cite the occurrence and the source that establishes its meaning. For example, a loop can drain pending entries when its body consumes each entry and its condition checks that work remains. Prioritize interpretations that help the reader follow how the software works.
 
-Propose a logical component only when its responsibility and source-backed boundary are meaningful, the task permits the record and membership facts, and its identity anchor is appropriate. Distinguish a logical boundary from lexical containment. Propose a behaviour group only for supported related occurrences in its applicable scope; a group does not introduce an executable declaration or a control-flow edge. Preserve member identity and source order. The projection engine, not the agent, decides whether folding a group is safe.
+## Workflows
 
-## Evidence and claim strength
+Choose a concrete software objective, one or more entry occurrences, and the software that participates in achieving it. Give separate step identifiers to distinct occurrences of the same callable. Establish each progression through its own witness and preserve relevant conditions. Steps can branch, repeat, fail, proceed asynchronously, or lead to different outcomes.
 
-| Source observation | Permitted interpretation | Not justified by the observation alone |
-|---|---|---|
-| `while (attempt < maxAttempts)` and guarded retry in catch | Inferred retry responsibility, when the relevant conditions are inspected | Every failure is retried or a runtime success is observed |
-| `account.withdraw(operation.amount)` | Withdraw funds; invocation purpose | Transfer funds to a different account |
-| `await this.repository.save(account)` | Inferred persistence responsibility | Concrete runtime repository target, database write, table or transaction |
-| HTTP route registration with a resolved handler | Source-defined HTTP capability and supported binding | A deployed or successfully executed request |
-| SQL statement and established target resolution | Supported possible effect, with relevant context and qualifications | An observed row mutation or a guaranteed write on all paths |
+For invocation, cite the caller's exact call site and the source establishing the target. For a request, trace the client operation, route selection and handler. For local control flow, show the progression through the relevant source construct. Cite the source implementing an effect where the step has a supported outcome.
 
-Use semantic claim records and applicable claim-basis values as registered in the ontology. Distinguish source evidence integrity from correctness of its interpretation. For declarations, bindings, guards, runtime-like findings or effects, consult the module's actual constraints and source investigation requirements. Keep missing or ambiguous dependencies unresolved. Use specialist qualified findings only when all required participants and evidence are available.
+For a queued handoff, cite the producer that writes or schedules work, the actual mediator, the consumer's selective claim, and the dispatch that uses the claimed data. Compare the work identity and any discriminator on both sides. Preserve due dates, state predicates, leases, event or channel selectors, and other source-defined eligibility rules when relevant. Independent users of a shared resource support their own findings. A handoff needs evidence that one side produces work the other can actually claim and dispatch.
 
-The draft.3 extraction contract explicitly disallows proposing generic `EffectClaim` records and trusted source records (`SourceRevision`, `SourceSpan`). Do not work around the restriction through a free-text assertion, invented predicate or fabricated specialist type. Specialist effect findings remain subject to the registered types, permissions, source checks and SHACL constraints. Runtime-scenario-only record kinds are not available for static extraction.
+When a step persists a result and returns, trace the next execution that can use it. Cite the write that makes the work eligible again, the later claim or reception of the same work and state, and the dispatch that consumes it. Use a qualified handoff even when both executions use the same worker. Use local progression only when the source connects the steps within one execution.
 
-## Fact proposal discipline
+When a saved phase selects a branch, cite the exact produced state value as the work evidence. Anchor the receiving step where that branch consumes the saved value or prepares the next one. Use columns to disambiguate alternative results on a shared line.
 
-The actual example at `docs/sir/executable/generated/extraction-task.example.json` authorizes an existing `Operation`, an existing `OperationInput`, two HTTP facets, a method predicate and an HTTP-input association. Its companion `extraction-batch.example.json` attaches those facets, asserts `POST` and connects the input. This is a fragment of a candidate model, not a complete admitted HTTP operation. Reuse the actual schemas and trusted handles instead of copying the example's task ID or UUIDs into an unrelated run.
+## Applicability and limitations
 
-Do not propose facts about unsupported schema terms, presentation kinds, layout, React Flow nodes or arbitrary edges. Do not duplicate inherited generic associations when their specialist association already establishes the same fact under the contract. Do not claim that a task's declared completion establishes repository-wide completeness. Review every proposed fact for source support and report missing knowledge rather than invent it.
+Cite source evidence for each ontology applicability claim. Distinguish explicit source behavior from interpretations supported by several records. A static workflow describes possible behavior under its conditions. Keep unresolved targets and handoffs as limitations scoped to the affected path or behavior.

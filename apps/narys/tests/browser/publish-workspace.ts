@@ -1,13 +1,14 @@
 import { dirname, join } from 'node:path';
-import { SqliteDatabase } from '../../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { LocalExtractionArtifacts } from '../../src/feature/architecture/infrastructure/analysis/local-extraction-artifacts';
-import { SqliteIntegrationDiscoveryStore } from '../../src/feature/architecture/infrastructure/stores/integration-discovery-sqlite';
-import { SirRevisionDeclarations } from '../../src/feature/semantic-model/domain/sir-revision-declarations';
-import { SirSnapshot } from '../../src/feature/semantic-model/domain/sir-snapshot';
-import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { SqliteSirJobs } from '../../src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '../../src/feature/semantic-model/infrastructure/persistence/sqlite-sir-store';
-import { SirSnapshotSchema } from '../../src/feature/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { SqliteIntegrationDiscoveryStore } from '@narys/workspace/architecture/infrastructure/stores/integration-discovery-sqlite';
+import { SirRevisionDeclarations } from '../../../worker/src/feature/semantic-model/domain/sir-revision-declarations';
+import { SirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
+import { SqliteSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
+import { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
+import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { CanonicalPublicationFixture } from '../support/canonical-publication-fixture';
 import { browserWorkspace } from './workspace-data';
 
 /** Publishes compiler-generated browser fixtures through the real canonical job and snapshot stores. */
@@ -81,7 +82,14 @@ export async function publishBrowserWorkspace(path: string, merge: boolean): Pro
       startedAt: '2026-12-05T00:00:00Z',
     };
     const analysis = new TypeScriptSirAnalysis();
-    const draft = analysis.extract(input);
+    const assemble = () =>
+      CanonicalPublicationFixture.withArchitecture(
+        analysis.extract(input),
+        origin,
+        fixture.path,
+        bytes,
+      );
+    const draft = assemble();
     // Ontology conformance is exercised against Jena in the integration suite.
     const snapshot = await SirSnapshot.admit(
       draft,
@@ -89,17 +97,25 @@ export async function publishBrowserWorkspace(path: string, merge: boolean): Pro
       { verify: () => Promise.resolve() },
       {
         verify: (candidate) => {
-          if (candidate.snapshotId !== analysis.extract(input).candidate().snapshotId)
-            throw new Error('Fixture admission changed the compiler output.');
+          if (candidate.snapshotId !== assemble().candidate().snapshotId)
+            throw new Error('Fixture admission changed the reconstructed source findings.');
           return Promise.resolve();
         },
       },
+    );
+    const { extraction, evidence } = CanonicalPublicationFixture.admitted(
+      job,
+      snapshot,
+      inventory,
+      2,
     );
     jobs.publish(
       job,
       snapshot,
       SirRevisionDeclarations.collect(snapshot.serialize(), new Map([[fixture.path, bytes]])),
       Date.now(),
+      extraction,
+      evidence,
     );
     if (merge && !jobs.compareNext(fixture.id))
       throw new Error('Fixture comparison was not published.');

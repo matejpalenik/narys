@@ -1,25 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type {
-  ProjectionRequest,
-  ProjectionScene,
-  RouteStep,
-} from '../../../../docs/design/projection/contract/generated/model';
+import type { ProjectionRequest, ProjectionScene, RouteStep } from '@narys/projection/model';
+import { SirInspector } from '@narys/projection/inspector';
+import { ProjectionScopeError, SirProjection } from '@narys/projection/engine';
+import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
+import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
+import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
 import {
-  ProjectionScopeError,
-  SirProjection,
-} from '../../src/feature/semantic-model/application/projection/sir-projection';
-import { CanonicalIdentity } from '../../src/feature/semantic-model/domain/canonical-identity';
-import { ProjectionWire } from '../../src/feature/semantic-model/infrastructure/serialization/projection-wire';
-import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { SirSnapshotSchema } from '../../src/feature/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+  EvidenceRevisions,
+  PinnedEvidence,
+} from '@narys/workspace/semantic-model/domain/source-evidence';
+import { ProjectionWire } from '@narys/projection/wire';
+import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
+import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
-const docs = new URL('../../../../docs/', import.meta.url);
-const golden = new URL('design/projection/golden/', docs);
-const snapshot = new SirSnapshotSchema().decode(
-  readFileSync(new URL('sir/executable/generated/bank-account.sir.json', docs), 'utf8'),
+const journey = new URL(import.meta.resolve('@narys/projection/fixtures/golden-journey.json'));
+const serviceCapabilities = new URL(
+  import.meta.resolve('@narys/projection/fixtures/contract/service-capabilities.scene.json'),
 );
-const manifest = JSON.parse(readFileSync(new URL('journey.json', golden), 'utf8')) as {
+const snapshot = new SirSnapshotSchema().decode(
+  readFileSync(
+    new URL('../../../../packages/sir/executable/generated/bank-account.sir.json', import.meta.url),
+    'utf8',
+  ),
+);
+const manifest = JSON.parse(readFileSync(journey, 'utf8')) as {
   readonly scenes: Readonly<Record<string, { readonly file: string }>>;
 };
 
@@ -27,7 +32,7 @@ describe('canonical golden projection', () => {
   for (const [name, entry] of Object.entries(manifest.scenes)) {
     it(`derives ${name} from the canonical facts`, () => {
       const expected = JSON.parse(
-        readFileSync(new URL(entry.file, golden), 'utf8'),
+        readFileSync(new URL(entry.file, journey), 'utf8'),
       ) as ProjectionScene;
       const projection = new SirProjection(snapshot, 'fixture');
       expect(projection.scene(expected.request)).toEqual(expected);
@@ -36,12 +41,222 @@ describe('canonical golden projection', () => {
 });
 
 describe('canonical recursive projection', () => {
-  const overview = JSON.parse(
-    readFileSync(
-      new URL('design/projection/contract/fixtures/service-capabilities.scene.json', docs),
-      'utf8',
-    ),
-  ) as ProjectionScene;
+  const overview = JSON.parse(readFileSync(serviceCapabilities, 'utf8')) as ProjectionScene;
+
+  it('keeps behavior groups and exact call targets reachable from a focused branch', () => {
+    const bytes = Buffer.from(
+      [
+        'function rank() { return [1, 2]; }',
+        'function choose() { return 1; }',
+        'function log() {}',
+        'export function pick(active: boolean) {',
+        '  if (active) {',
+        '    rank();',
+        '    choose();',
+        '  } else {',
+        '    log();',
+        '  }',
+        '}',
+      ].join('\n'),
+    );
+    const path = 'example.ts';
+    const origin = { repository: 'sample:summary-navigation', revision: 'a'.repeat(40) };
+    const startedAt = '2026-12-05T00:00:00.000Z';
+    const source = {
+      read: (_origin: typeof origin, filename: string) => (filename === path ? bytes : undefined),
+    };
+    const structure = new TypeScriptSirAnalysis()
+      .extract({ origin, startedAt, files: [{ path, bytes }] })
+      .candidate();
+    const region = {
+      path,
+      kind: 'region',
+      range: { kind: 'columns', startLine: 5, startColumn: 15, endLine: 8, endColumn: 3 },
+    };
+    const rank = { path, kind: 'invocation', range: { kind: 'lines', startLine: 6, endLine: 6 } };
+    const choose = { path, kind: 'invocation', range: { kind: 'lines', startLine: 7, endLine: 7 } };
+    const identity = {
+      runId: 'offline/group',
+      federationSha256: structure.ontology.federationSha256,
+    };
+    const payload = CanonicalIdentity.jsonBytes({
+      ...identity,
+      version: 'narys-semantic-findings/v1',
+      ontologySelection: [],
+      findings: [
+        {
+          id: 'selection',
+          kind: 'behavior-group',
+          basis: 'inferred',
+          name: 'Select a candidate',
+          purpose: 'Order candidates and choose one.',
+          region,
+          members: [rank, choose],
+          evidence: [rank, choose].map(({ path, range }) => ({ path, range })),
+        },
+        {
+          id: 'meaning',
+          kind: 'interpretation',
+          basis: 'inferred',
+          subject: { kind: 'source', anchor: choose },
+          description: 'Choose a candidate.',
+          evidence: [{ path, range: choose.range }],
+        },
+      ],
+    });
+    const result = new SemanticBindingService({
+      origin,
+      structure,
+      source,
+      producer: {
+        id: 'local-group',
+        producer: 'local-source-probe',
+        producerVersion: '1',
+        startedAt,
+        inputSha256: CanonicalIdentity.sha256(payload),
+      },
+    }).bind(SemanticFindingsContract.decode(payload, identity));
+    expect(result.dispositions.map(({ status }) => status)).toEqual(['bound', 'bound']);
+    const admitted = new SirSnapshotSchema().payload(result.draft.candidate());
+    const group = admitted.records.find((row) => row.kind === 'BehaviorGroup');
+    const decision = admitted.records.find((row) => row.kind === 'Decision');
+    const occurrence = admitted.records.find(
+      (row) => row.kind === 'CallSite' && row.semanticDescription === 'Choose a candidate.',
+    );
+    const callable = admitted.records.find(
+      (row) => row.kind === 'Callable' && row.callableName === 'choose',
+    );
+    if (!group || !decision || occurrence?.kind !== 'CallSite' || !callable)
+      throw new Error('Missing bound source records');
+    const wire = new ProjectionWire();
+    const projector = new SirProjection(admitted, 'admitted');
+    const request = {
+      ...overview.request,
+      mode: 'control-flow',
+      detail: 'detailed',
+      scope: {
+        ...overview.request.scope,
+        snapshotId: admitted.snapshotId,
+        anchor: { kind: 'record', recordId: decision.id },
+        lens: 'behaviour',
+        perspective: 'behaviour',
+        route: [],
+      },
+    } satisfies ProjectionRequest;
+    const scene = wire.scene(projector.scene(request));
+    if (scene.kind !== 'graph') throw new Error('Missing focused branch graph');
+    const branch = scene.nodes.find(
+      (node) => node.identity === 'primary' && node.primaryId === group.regionId,
+    );
+    const other = scene.nodes.find(
+      (node) =>
+        node.identity === 'primary' &&
+        node.recordKind === 'BranchRegion' &&
+        node.primaryId !== group.regionId,
+    );
+    if (!branch || !other) throw new Error('Missing branch placements');
+    const summary = branch.navigation.find(
+      (action) => action.kind === 'open-focus' && action.lens === 'summary',
+    );
+    expect(summary).toMatchObject({ anchorId: group.id, perspective: 'behaviour' });
+    const limited = wire.scene(
+      projector.scene({ ...request, budget: { maxPrimary: 1, maxNodes: 1, maxEdges: 1 } }),
+    );
+    if (limited.kind !== 'member-list') throw new Error('Missing budget fallback');
+    expect(
+      limited.page.entries.find(({ recordId }) => recordId === group.regionId)?.navigation,
+    ).toContainEqual(summary);
+
+    const evidence = new PinnedEvidence(EvidenceRevisions.create(origin, []), source);
+    const inspector = new SirInspector(admitted, scene, evidence);
+    const binding = {
+      schemaVersion: scene.schemaVersion,
+      snapshotId: admitted.snapshotId,
+      sceneId: scene.sceneId,
+    } as const;
+    const citation = { kind: 'record', recordId: group.id } as const;
+    const selected = { ...binding, selection: { kind: 'node', id: branch.id } } as const;
+    const page = { offset: 0, limit: 64 };
+    const claim = inspector.inspect({ ...selected, section: 'assertions', page });
+    expect(
+      claim.section === 'assertions' &&
+        claim.page.entries.some(
+          (fact) =>
+            fact.kind === 'fact' &&
+            fact.subjectId === group.id &&
+            fact.object.value === 'Order candidates and choose one.',
+        ),
+    ).toBe(true);
+    const [groupEvidence] = group.evidenceIds;
+    if (groupEvidence === undefined) throw new Error('Missing source for the group');
+    expect(
+      inspector.inspect({
+        ...selected,
+        section: 'source',
+        citation,
+        evidenceId: groupEvidence,
+      }),
+    ).toMatchObject({ data: { status: 'verified' } });
+    expect(() =>
+      inspector.inspect({
+        ...selected,
+        selection: { kind: 'node', id: other.id },
+        section: 'evidence',
+        citation,
+        page,
+      }),
+    ).toThrow(/absent from the selection/i);
+
+    const members = wire.scene(
+      projector.scene({
+        ...request,
+        mode: 'membership',
+        detail: 'overview',
+        scope: {
+          ...request.scope,
+          anchor: { kind: 'record', recordId: group.id },
+          lens: 'summary',
+        },
+      }),
+    );
+    if (members.kind !== 'member-list') throw new Error('Missing group members');
+    expect(members.page.entries.map(({ recordId }) => recordId).toSorted()).toEqual(
+      group.memberIds.toSorted(),
+    );
+    const chosen = members.page.entries.find(({ recordId }) => recordId === occurrence.id);
+    const reference = chosen?.navigation.find(
+      (action) => action.kind === 'follow-reference' && action.targetId === callable.id,
+    );
+    expect(reference).toMatchObject({ supportIds: occurrence.applicableBindingIds });
+    const branchBody = wire.scene(
+      projector.scene({
+        ...request,
+        scope: { ...request.scope, anchor: { kind: 'record', recordId: group.regionId } },
+      }),
+    );
+    if (branchBody.kind !== 'graph') throw new Error('Missing branch body');
+    expect(
+      branchBody.nodes.find(
+        (node) => node.identity === 'primary' && node.primaryId === occurrence.id,
+      )?.navigation,
+    ).toContainEqual(reference);
+    const interpretation = new SirInspector(admitted, members, evidence).inspect({
+      ...binding,
+      sceneId: members.sceneId,
+      selection: { kind: 'member', id: occurrence.id },
+      section: 'assertions',
+      page,
+    });
+    expect(
+      interpretation.section === 'assertions' &&
+        interpretation.page.entries.some(
+          (fact) =>
+            fact.kind === 'fact' &&
+            fact.subjectId === occurrence.id &&
+            fact.object.value === 'Choose a candidate.',
+        ),
+    ).toBe(true);
+  });
 
   it('opens a referenced declaration through its exact compiler binding', () => {
     const extracted = new TypeScriptSirAnalysis()
@@ -276,12 +491,7 @@ it('pages oversized membership with a scope-bound authenticated cursor and prese
       gapIds: [],
     })),
   };
-  const original = JSON.parse(
-    readFileSync(
-      new URL('design/projection/contract/fixtures/service-capabilities.scene.json', docs),
-      'utf8',
-    ),
-  ) as ProjectionScene;
+  const original = JSON.parse(readFileSync(serviceCapabilities, 'utf8')) as ProjectionScene;
   const request: ProjectionRequest = {
     ...original.request,
     mode: 'membership',

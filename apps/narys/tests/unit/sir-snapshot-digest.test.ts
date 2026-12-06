@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { CanonicalIdentity } from '../../src/feature/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
 
 const source = new URL(
-  '../../../../docs/sir/executable/generated/bank-account.sir.json',
+  '../../../../packages/sir/executable/generated/bank-account.sir.json',
   import.meta.url,
 );
 

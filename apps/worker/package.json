@@ -1,0 +1,32 @@
+{
+  "name": "@narys/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --import tsx src/main.ts --local --watch",
+    "start": "node --import tsx src/main.ts --watch",
+    "once": "node --import tsx src/main.ts",
+    "sir:export": "node --import tsx scripts/export-sir.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0"
+  },
+  "dependencies": {
+    "@narys/ontology": "workspace:*",
+    "@narys/sir": "workspace:*",
+    "@narys/workspace": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "ignore": "7.0.17",
+    "openai": "7.65.0",
+    "smol-toml": "1.9.1",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "eslint": "9.39.5",
+    "eslint-plugin-tsdoc": "0.5.4",
+    "typescript-eslint": "8.74.0"
+  }
+}

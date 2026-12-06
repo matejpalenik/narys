@@ -1,9 +1,8 @@
 import { headers } from 'next/headers';
-import { WorkspaceEntry } from '@/feature/architecture/ui/workspace-entry';
-import { GitHubSessionAction } from '@/feature/architecture/ui/github-session-action';
-import { CanonicalWorkspace } from '@/feature/architecture/ui/projection-canvas/CanonicalWorkspace';
-import { RepositoryPickerWorkspace } from '@/feature/architecture/ui/repository-picker-workspace';
+import { WorkspaceEntry } from '@narys/ui/legacy/workspace/workspace-entry';
+import { GitHubSessionAction } from '@narys/ui/legacy/workspace/github-session-action';
 import { createWorkspaceRequestServices } from '@/feature/architecture/infrastructure/runtime/workspace-runtime';
+import { CanonicalWorkspaceScreen, RepositoryPickerScreen } from './workspace-screens';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -40,7 +39,7 @@ export default async function HomePage() {
     services.installationId !== undefined
   ) {
     return services.access.canSelectRepository(workspaceId, services.session.sessionId) ? (
-      <RepositoryPickerWorkspace workspaceId={workspaceId} />
+      <RepositoryPickerScreen workspaceId={workspaceId} />
     ) : (
       <WorkspaceEntry
         message="Workspace access is unavailable."
@@ -72,7 +71,7 @@ export default async function HomePage() {
       />
     );
   return (
-    <CanonicalWorkspace
+    <CanonicalWorkspaceScreen
       workspaceId={workspaceId}
       repository={services.repositoryId}
       branch={services.branch}

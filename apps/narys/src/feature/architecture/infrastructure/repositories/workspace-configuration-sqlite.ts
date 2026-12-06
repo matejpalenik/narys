@@ -1,13 +1,16 @@
 import { and, eq, gt, sql } from 'drizzle-orm';
 import type { WorkspaceConfigurationStore } from '../../application/configure-canonical-workspace';
-import type { AccessGrant } from '../../application/workspace-access';
+import type { AccessGrant } from '@narys/workspace/architecture/application/workspace-access';
 import {
   WorkspaceConfiguration,
   type ConfigureWorkspaceState,
 } from '../../domain/workspace-configuration';
-import { session } from '../access/schema-auth-sqlite';
-import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
-import { architectureWorkspace, workspaceGrant } from '../adapters/sqlite/canonical-schema-sqlite';
+import { session } from '@narys/workspace/architecture/infrastructure/access/schema-auth-sqlite';
+import type { NarysDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import {
+  architectureWorkspace,
+  workspaceGrant,
+} from '@narys/workspace/architecture/infrastructure/adapters/sqlite/canonical-schema-sqlite';
 
 /** Persists repository setup, the bootstrap grant, and initial canonical work atomically. */
 export class SqliteWorkspaceConfiguration implements WorkspaceConfigurationStore {

@@ -1,0 +1,201 @@
+{
+  "schemaVersion": "0.1.0-draft.2",
+  "request": {
+    "schemaVersion": "0.1.0-draft.2",
+    "scope": {
+      "snapshotId": "urn:narys:sir:snapshot:3f03e4b2af95d5852a22f7af615f92617b1fc1d101bfe2a4d3ee0a84e2c05dc9",
+      "anchor": {
+        "kind": "record",
+        "recordId": "urn:narys:sir:record:94ffd6586a1b2e83134496a8160e3ced90b2ac34993163450bb21b6d6dba1a44"
+      },
+      "lens": "capabilities",
+      "perspective": "architecture",
+      "context": {
+        "kind": "contextless"
+      },
+      "route": [],
+      "policyVersion": "0.1.0-draft.2",
+      "policyDigest": "aae559fd67e5a78b17bc2f2d033c2c0b1c2e7561ddb51e420db66ca4cc0ce5b4"
+    },
+    "detail": "overview",
+    "mode": "architecture",
+    "budget": {
+      "maxPrimary": 24,
+      "maxNodes": 48,
+      "maxEdges": 80
+    },
+    "expandedNodeIds": []
+  },
+  "scopeId": "scope:00fc3f60a9fea3bf3219e9b662933aec637b933eab4ac328d195b03bc9de4dda",
+  "sceneId": "scene:22c27ac764ec297a958259184625f72af2d7d3eb580f121af1ff95ab6edb74ed",
+  "sourceStatus": "fixture",
+  "scopeMembers": {
+    "kind": "inline",
+    "ids": [
+      "urn:narys:sir:record:21659d88b345f197e2cd19c160a51a0c1d89e3fe476e3d96b48b9b84613ef8f7",
+      "urn:narys:sir:record:94ffd6586a1b2e83134496a8160e3ced90b2ac34993163450bb21b6d6dba1a44"
+    ]
+  },
+  "coverage": [],
+  "disclosures": [],
+  "kind": "graph",
+  "nodes": [
+    {
+      "id": "node:11b2fa0da5e95ae5d8f2ce11290c05555307a4479431dfa1c04abc7963d0865c",
+      "identity": "primary",
+      "kind": "StructuralComponent",
+      "recordKind": "ClassDeclaration",
+      "variant": "class",
+      "primaryId": "urn:narys:sir:record:94ffd6586a1b2e83134496a8160e3ced90b2ac34993163450bb21b6d6dba1a44",
+      "label": "BankAccountApplicationService",
+      "labelBasis": "descriptive-name",
+      "mode": "leaf",
+      "represented": {
+        "kind": "inline",
+        "ids": [
+          "urn:narys:sir:record:94ffd6586a1b2e83134496a8160e3ced90b2ac34993163450bb21b6d6dba1a44"
+        ]
+      },
+      "endpointMembers": {
+        "kind": "inline",
+        "ids": [
+          "urn:narys:sir:record:94ffd6586a1b2e83134496a8160e3ced90b2ac34993163450bb21b6d6dba1a44"
+        ]
+      },
+      "contributingRecordIds": [
+        "urn:narys:sir:record:0cb19ccb09301e305c7924a702ea175b9fe4d84fe88671f4ef64ec31a2c68194"
+      ],
+      "membershipSupportIds": [],
+      "facets": [],
+      "supportBases": [
+        "fixture"
+      ],
+      "roles": [
+        {
+          "claimId": "urn:narys:sir:record:0cb19ccb09301e305c7924a702ea175b9fe4d84fe88671f4ef64ec31a2c68194",
+          "roleIri": "urn:uuid:7c5125dd-df1e-5f49-bebf-7c48760d42a3",
+          "basis": "inferred"
+        }
+      ],
+      "navigation": [
+        {
+          "kind": "open-focus",
+          "anchorId": "urn:narys:sir:record:94ffd6586a1b2e83134496a8160e3ced90b2ac34993163450bb21b6d6dba1a44",
+          "lens": "structure",
+          "perspective": "architecture",
+          "detail": "overview"
+        }
+      ],
+      "disclosures": []
+    },
+    {
+      "id": "node:7786e908facdf84423a0d460df308ecad1ae8ad98d75a6c245bfc0b46ce6ecdf",
+      "identity": "alias",
+      "kind": "BoundaryReference",
+      "variant": "boundary-reference",
+      "canonicalId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+      "recordKind": "Callable",
+      "label": "execute",
+      "reason": "outside-scope",
+      "navigation": [],
+      "disclosures": []
+    },
+    {
+      "id": "node:7bda7fc85df97b7d6c3bc8660429ee1d67d5e73273569317a5e32fabcfcc5830",
+      "identity": "primary",
+      "kind": "Operation",
+      "recordKind": "Operation",
+      "variant": "operation",
+      "primaryId": "urn:narys:sir:record:21659d88b345f197e2cd19c160a51a0c1d89e3fe476e3d96b48b9b84613ef8f7",
+      "label": "Process bank account",
+      "labelBasis": "descriptive-name",
+      "mode": "leaf",
+      "represented": {
+        "kind": "inline",
+        "ids": [
+          "urn:narys:sir:record:21659d88b345f197e2cd19c160a51a0c1d89e3fe476e3d96b48b9b84613ef8f7"
+        ]
+      },
+      "endpointMembers": {
+        "kind": "inline",
+        "ids": [
+          "urn:narys:sir:record:21659d88b345f197e2cd19c160a51a0c1d89e3fe476e3d96b48b9b84613ef8f7"
+        ]
+      },
+      "contributingRecordIds": [],
+      "membershipSupportIds": [
+        "urn:narys:sir:association:7d0099c32e7b3715851f5fd3dfd7001325bae677539bdb486104f501a6cca4c7"
+      ],
+      "facets": [],
+      "supportBases": [
+        "fixture"
+      ],
+      "roles": [],
+      "navigation": [
+        {
+          "kind": "open-focus",
+          "anchorId": "urn:narys:sir:record:21659d88b345f197e2cd19c160a51a0c1d89e3fe476e3d96b48b9b84613ef8f7",
+          "lens": "implementations",
+          "perspective": "architecture",
+          "detail": "detailed"
+        }
+      ],
+      "disclosures": []
+    }
+  ],
+  "ports": [],
+  "edges": [
+    {
+      "kind": "relation",
+      "family": "capability",
+      "derivation": "direct",
+      "sourceNodeId": "node:11b2fa0da5e95ae5d8f2ce11290c05555307a4479431dfa1c04abc7963d0865c",
+      "targetNodeId": "node:7bda7fc85df97b7d6c3bc8660429ee1d67d5e73273569317a5e32fabcfcc5830",
+      "contributions": [
+        {
+          "sourceId": "urn:narys:sir:record:94ffd6586a1b2e83134496a8160e3ced90b2ac34993163450bb21b6d6dba1a44",
+          "targetId": "urn:narys:sir:record:21659d88b345f197e2cd19c160a51a0c1d89e3fe476e3d96b48b9b84613ef8f7",
+          "scopeRelation": "internal",
+          "modality": "static-relation",
+          "witness": {
+            "kind": "association",
+            "associationKind": "ExposesOperation",
+            "associationId": "urn:narys:sir:association:7d0099c32e7b3715851f5fd3dfd7001325bae677539bdb486104f501a6cca4c7"
+          },
+          "supportBases": [
+            "fixture"
+          ],
+          "contextIds": [],
+          "qualifierIds": []
+        }
+      ],
+      "id": "edge:0a8aea5efadb1cf7b4cc2660423350412d6dd7779174a65c0bba8b8e8870179f"
+    },
+    {
+      "kind": "relation",
+      "family": "implementation",
+      "derivation": "direct",
+      "sourceNodeId": "node:7bda7fc85df97b7d6c3bc8660429ee1d67d5e73273569317a5e32fabcfcc5830",
+      "targetNodeId": "node:7786e908facdf84423a0d460df308ecad1ae8ad98d75a6c245bfc0b46ce6ecdf",
+      "contributions": [
+        {
+          "sourceId": "urn:narys:sir:record:21659d88b345f197e2cd19c160a51a0c1d89e3fe476e3d96b48b9b84613ef8f7",
+          "targetId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+          "scopeRelation": "outgoing",
+          "modality": "static-relation",
+          "witness": {
+            "kind": "association",
+            "associationKind": "ImplementedBy",
+            "associationId": "urn:narys:sir:association:5caab603036f3e98e54f101355a2c10e9f441475f934924dd02d11b983b48309"
+          },
+          "supportBases": [
+            "fixture"
+          ],
+          "contextIds": [],
+          "qualifierIds": []
+        }
+      ],
+      "id": "edge:9a5dda4b9277564c2fe28433f0354085a859a5ad5eb7d744dd70120bf9b52fbc"
+    }
+  ]
+}

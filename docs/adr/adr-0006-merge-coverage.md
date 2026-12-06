@@ -12,11 +12,11 @@ superseded_by: ""
 
 ## Status
 
-**Accepted** on November 27, 2026. The product owner chose to show architecture changes from both human and agent PRs. [Approved V1 coverage amendment](../requirements/v1-merge-coverage.md)
+**Accepted** on November 27, 2026. The product owner chose to show architecture changes from both human and agent PRs. [Approved V1 coverage amendment](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/v1-merge-coverage.md)
 
 ## Context
 
-The pilot helps engineers keep up with architecture changes made by agents. The approved discovery calls for one selected area in one GitHub repository and uses known agent-led PRs to judge the experience. A GitHub webhook can signal merges without requiring attribution. The open scope question is whether architecture changes by people should also enter the living map. [Approved V1 scope](../requirements/product.md#8-release-scope) · [ADR-0005](adr-0005-merge-detection.md)
+The pilot helps engineers keep up with architecture changes made by agents. The approved discovery calls for one selected area in one GitHub repository and uses known agent-led PRs to judge the experience. A GitHub webhook can signal merges without requiring attribution. The open scope question is whether architecture changes by people should also enter the living map. [Approved V1 scope](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/product.md#8-release-scope) · [ADR-0005](adr-0005-merge-detection.md)
 
 For example, a human-authored PR might rename a Checkout component before an agent moves payment retry logic out of it. The earlier merge is part of the context an engineer needs to understand the later change. A team can mark agent-led PRs with a repository label if it needs explicit attribution. GitHub documents labels as repository-defined metadata. Label coverage depends on what the team's workflow records. [GitHub labels](https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels)
 
@@ -49,7 +49,7 @@ Keep the selected area's map current with architecture-changing merges regardles
 
 ## References
 
-- **REF-001** [V1 requirements and domain rules](../requirements/product.md#6-domain-and-rules)
-- **REF-002** [Canvas interaction for recent merges](../../EXPERIENCE.md#4-information-architecture)
+- **REF-001** [V1 requirements and domain rules](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/product.md#6-domain-and-rules)
+- **REF-002** [Canvas interaction for recent merges](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#4-information-architecture)
 - **REF-003** [Domain and data architecture](../../ARCHITECTURE.md#5-domain-and-data-architecture)
-- **REF-004** [Approved V1 coverage amendment](../requirements/v1-merge-coverage.md)
+- **REF-004** [Approved V1 coverage amendment](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/v1-merge-coverage.md)

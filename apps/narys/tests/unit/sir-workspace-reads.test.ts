@@ -1,24 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import type { ProjectionScene } from '../../../../docs/design/projection/contract/generated/model';
-import type { InspectorRequest } from '../../../../docs/design/projection/inspector/src/model';
-import type { AccessGrant } from '../../src/feature/architecture/application/workspace-access';
+import type { ProjectionScene } from '@narys/projection/model';
+import type { InspectorRequest } from '@narys/projection/inspector-model';
+import type { AccessGrant } from '@narys/workspace/architecture/application/workspace-access';
 import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
-import { CanonicalIdentity } from '../../src/feature/semantic-model/domain/canonical-identity';
-import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { ProjectionWire } from '../../src/feature/semantic-model/infrastructure/serialization/projection-wire';
-import { SirSnapshotSchema } from '../../src/feature/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
+import { ProjectionWire } from '@narys/projection/wire';
+import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
-const docs = new URL('../../../../docs/', import.meta.url);
-const read = (file: string): string => readFileSync(new URL(file, docs), 'utf8');
+const sir = new URL('../../../../packages/sir/executable/', import.meta.url);
+const sourceFile = new URL('fixtures/bank-account.ts', sir);
 const snapshot = new SirSnapshotSchema().decode(
-  read('sir/executable/generated/bank-account.sir.json'),
+  readFileSync(new URL('generated/bank-account.sir.json', sir), 'utf8'),
 );
 const scene = JSON.parse(
-  read('design/projection/contract/fixtures/save-await.scene.json'),
+  readFileSync(
+    new URL(import.meta.resolve('@narys/projection/fixtures/contract/save-await.scene.json')),
+    'utf8',
+  ),
 ) as ProjectionScene;
 const cases = JSON.parse(
-  read('design/projection/inspector/fixtures/inspector-cases.json'),
+  readFileSync(
+    new URL(import.meta.resolve('@narys/projection/fixtures/inspector-cases.json')),
+    'utf8',
+  ),
 ) as Readonly<Record<string, { readonly request: InspectorRequest }>>;
 const access: AccessGrant = {
   workspaceId: 'private-workspace',
@@ -148,9 +154,7 @@ describe('canonical workspace reads', () => {
 
   it('only serves a scene issued for the authorized workspace and repository', async () => {
     const rememberScene = vi.fn();
-    const readSource = vi.fn(() =>
-      Promise.resolve(Buffer.from(read('sir/executable/fixtures/bank-account.ts'))),
-    );
+    const readSource = vi.fn(() => Promise.resolve(readFileSync(sourceFile)));
     const reads = new SirWorkspaceReads(new ProjectionWire(), {
       find: () => snapshot,
       rememberScene,
@@ -201,9 +205,7 @@ describe('canonical workspace reads', () => {
     });
     const request = cases['claim-source']?.request;
     if (request === undefined) throw new Error('Missing fixture inspector case');
-    const source = vi.fn(() =>
-      Promise.resolve(Buffer.from(read('sir/executable/fixtures/bank-account.ts'))),
-    );
+    const source = vi.fn(() => Promise.resolve(readFileSync(sourceFile)));
     const denied = vi.fn(() => Promise.resolve(false));
     await expect(reads.inspect(access, request, source, denied)).resolves.toBeUndefined();
     expect(source).not.toHaveBeenCalled();

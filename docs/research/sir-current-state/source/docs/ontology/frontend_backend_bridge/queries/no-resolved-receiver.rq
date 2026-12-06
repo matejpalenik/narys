@@ -1,7 +1,0 @@
-PREFIX u: <urn:uuid:>
-
-ASK {
-  { ?assessment u:4ae4197e-1f57-47fd-a16b-2acdbd2edad5 ?operation }
-  UNION
-  { ?assessment u:20277cd0-5c11-4be4-b6f9-09418c217327 "resolved" }
-}

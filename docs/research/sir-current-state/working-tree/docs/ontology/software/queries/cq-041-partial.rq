@@ -1,1 +1,0 @@
-ASK { ?gap a <urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388> ; <urn:uuid:21dde8a8-0344-551e-879c-90eeb0646ec4> <urn:narys:fixture:bank:execute> ; <urn:uuid:00edbe59-2971-55ec-85fb-4ee9cc5a49c5> ?reason . <urn:narys:fixture:bank:save> <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> ?reference ; <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?span . }

@@ -3,11 +3,11 @@ import {
   IntegrationHistoryPlanner,
   type BranchCommit,
   type MergedPullRequest,
-} from '../../src/feature/architecture/application/integration-history-planner';
+} from '../../../worker/src/feature/architecture/application/integration-history-planner';
 import {
   GitHubSignalKind,
   type GitHubSignal,
-} from '../../src/feature/architecture/domain/integration';
+} from '@narys/workspace/architecture/domain/integration';
 
 const before = 'a'.repeat(40);
 const first = 'b'.repeat(40);

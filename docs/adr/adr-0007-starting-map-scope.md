@@ -20,9 +20,9 @@ The starting inputs apply to the automated setup in [ADR-0018](adr-0018-automate
 
 ## Context
 
-V1 tracks one selected area of one GitHub repository. Narys proposes the starting map at a known revision, and a maintainer confirms or corrects it on the canvas. Setup needs a useful starting point at low effort, and the area must remain understandable as code moves. Compare how much repository knowledge the maintainer needs, how much code Narys must inspect, and how readily the maintainer can recognize and correct an unsuitable proposal. [V1 requirements](../requirements/product.md#6-domain-and-rules) · [Starting map review](../../EXPERIENCE.md#4-information-architecture)
+V1 tracks one selected area of one GitHub repository. Narys proposes the starting map at a known revision, and a maintainer confirms or corrects it on the canvas. Setup needs a useful starting point at low effort, and the area must remain understandable as code moves. Compare how much repository knowledge the maintainer needs, how much code Narys must inspect, and how readily the maintainer can recognize and correct an unsuitable proposal. [V1 requirements](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/product.md#6-domain-and-rules) · [Starting map review](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#4-information-architecture)
 
-In the Flask reference case, `src/flask/json/` is a useful starting directory. The app creates the provider in `src/flask/app.py`, outside that directory. GitHub supports reading a path at a specific commit. The exercise shows that a chosen path can anchor the analysis and that the map needs relevant source beyond it. It does not establish how reliably a model can find that source. [Flask reference case](../research/2026-11-27-flask-merge-reference-case.md#4-findings-and-expected-canvas) · [GitHub contents API](https://docs.github.com/en/rest/repos/contents#get-repository-content)
+In the Flask reference case, `src/flask/json/` is a useful starting directory. The app creates the provider in `src/flask/app.py`, outside that directory. GitHub supports reading a path at a specific commit. The exercise shows that a chosen path can anchor the analysis and that the map needs relevant source beyond it. It does not establish how reliably a model can find that source. [Flask reference case](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/research/2026-11-27-flask-merge-reference-case.md#4-findings-and-expected-canvas) · [GitHub contents API](https://docs.github.com/en/rest/repos/contents#get-repository-content)
 
 ## Decision
 
@@ -55,6 +55,6 @@ Use the confirmed map and its source relationships to inform later change analys
 
 ## References
 
-- **REF-001** [V1 requirements, REQ-004](../requirements/product.md#6-domain-and-rules)
-- **REF-002** [V1 experience, UX-002 and UX-004](../../EXPERIENCE.md)
+- **REF-001** [V1 requirements, REQ-004](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/product.md#6-domain-and-rules)
+- **REF-002** [V1 experience, UX-002 and UX-004](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md)
 - **REF-003** [Domain and data architecture](../../ARCHITECTURE.md#5-domain-and-data-architecture)

@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_SERVER } from 'next/constants';
 import { Environment } from './src/config/environment';
-import { SqliteDatabase } from './src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
 
 /** Validates settings when Next starts a server. Builds can run without credentials. */
 export default function nextConfig(phase: string): NextConfig {
@@ -14,5 +14,5 @@ export default function nextConfig(phase: string): NextConfig {
     SqliteDatabase.open(environment.DATABASE_PATH).close();
   }
 
-  return {};
+  return { transpilePackages: ['@narys/projection', '@narys/ui', '@narys/workspace'] };
 }

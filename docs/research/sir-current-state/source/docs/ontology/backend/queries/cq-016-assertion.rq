@@ -1,6 +1,0 @@
-ASK {
-    ?step <urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> ?site ; <urn:uuid:c525bdbe-5235-4bba-a171-c54bfac3cd30> ?detail .
-    ?site <urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226>/<urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> ?text ; <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?source .
-    FILTER NOT EXISTS { ?step <urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a>/<urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "implementation" }
-    FILTER NOT EXISTS { ?step <urn:uuid:fa0b7329-8da3-4e12-9a40-0988597689cf> ?handoff }
-}

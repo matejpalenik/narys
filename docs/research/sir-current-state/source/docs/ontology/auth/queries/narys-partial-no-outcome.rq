@@ -1,5 +1,0 @@
-PREFIX ex: <urn:narys:auth:fixture:narys-f262cd016389:>
-
-ASK {
-  ex:roleUnresolved <urn:uuid:97a7b33c-a8c9-4cf6-9477-e0625434b70e> ?outcome .
-}

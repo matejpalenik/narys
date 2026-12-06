@@ -16,7 +16,7 @@ superseded_by: ""
 
 ## Context
 
-The approved React workspace uses a full-screen architecture map. Recent merges and PR details open over it. Engineers switch between revisions, inspect relationships and their evidence, and return to the map in context. The disposable retry prototype demonstrated these interactions on a small fixed graph. The production workspace needs to render a repository-derived graph and support the same tasks with keyboard navigation. The product owner prefers shadcn/ui components and Storybook for component development and verification. [V1 experience](../../EXPERIENCE.md#8-prototypes-and-decisions)
+The approved React workspace uses a full-screen architecture map. Recent merges and PR details open over it. Engineers switch between revisions, inspect relationships and their evidence, and return to the map in context. The disposable retry prototype demonstrated these interactions on a small fixed graph. The production workspace needs to render a repository-derived graph and support the same tasks with keyboard navigation. The product owner prefers shadcn/ui components and Storybook for component development and verification. [V1 experience](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#8-prototypes-and-decisions)
 
 ## Decision
 

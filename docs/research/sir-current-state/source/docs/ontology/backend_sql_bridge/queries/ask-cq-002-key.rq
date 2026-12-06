@@ -1,9 +1,0 @@
-ASK {
-  ?table <urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1> ?column ;
-         <urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898> ?key .
-  ?key a <urn:uuid:3775b779-1bb3-499e-9c7e-738d539e0cc8> ; <urn:uuid:5bea1f06-8ccc-4355-be6f-a5e29ccc37e1> ?column .
-  ?column <urn:uuid:1add65cd-032f-4a16-8ddd-7bb9d0577735> "id" .
-  ?claim a <urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> ;
-         <urn:uuid:6d84be68-355f-4166-918a-6903f2c9e92d> ?evidence ;
-         <urn:uuid:5cb948dd-d0aa-48a1-958d-ccea6e05a11e>/<urn:uuid:1ce03c3b-df9b-4aca-b862-17cc9a0bc057>/<urn:uuid:77b29894-55ce-49fe-80f3-4f9d0ac253cf> ?table .
-}

@@ -1,5 +1,0 @@
-PREFIX executes_statement_definition: <urn:uuid:ed91dff3-54f1-4bf7-8234-2ae70702b61b>
-PREFIX sq: <urn:narys:sql-example:sq:>
-
-# CQ-012
-ASK { ?execution executes_statement_definition: sq:insert }

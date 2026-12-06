@@ -1,1 +1,0 @@
-ALTER TABLE `repository_analysis_run` ADD `onboarding_mode` text DEFAULT 'batched' NOT NULL;

@@ -1,0 +1,712 @@
+{
+  "version": "0.1.0-draft.2",
+  "mappingVersion": "0.1.0-draft.2",
+  "sirSchemaVersion": "0.1.0-draft.4",
+  "pins": {
+    "mapping-registry.json": "6955a6cb543acec86c34da9266d07a9d35c6adff4e9aafab0db8aaac5b482f48",
+    "navigation/README.md": "a82178a0bdd0dec12d7c24a2dac938a72eaee864d38c94cb963e3246fd95c500"
+  },
+  "policy": "closed registry; candidate is not an emitted edge; unsupported recipes fail closed",
+  "associations": {
+    "CallableHasInput": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "contract",
+      "predicateIri": "urn:uuid:27e5cd9e-0c37-5c8f-a583-cb5937871784",
+      "rule": "Contract fields, not executable control flow."
+    },
+    "CallableHasOutcome": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "contract",
+      "predicateIri": "urn:uuid:aa3e96c0-b961-56ea-b3a3-59a657560d9b",
+      "rule": "Contract fields, not executable control flow."
+    },
+    "Declares": {
+      "status": "not-edge-by-default",
+      "disposition": "containment",
+      "family": "declaration",
+      "predicateIri": "urn:uuid:9da01149-af3d-592d-b417-a8dc6110fee4",
+      "rule": "Lexical declaration ownership in implementation perspective; do not conflate logical ownership."
+    },
+    "DeclaresField": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "contract",
+      "predicateIri": "urn:uuid:c01ecc74-8cee-5b46-ab8a-dd659208fb5e",
+      "rule": "Contract fields, not executable control flow."
+    },
+    "DependsOn": {
+      "status": "enabled-reference",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "predicateIri": "urn:uuid:447d597d-81f8-5ba2-8a57-c33e88bb8303",
+      "rule": "Direct established dependency; never relabel as invocation."
+    },
+    "ExposesOperation": {
+      "status": "enabled-reference",
+      "disposition": "edge-candidate",
+      "family": "capability",
+      "predicateIri": "urn:uuid:aa46c148-3f2d-5cdf-9409-10f4e61853c9",
+      "rule": "Expose capability relation; use scope membership only via explicit projection policy."
+    },
+    "ImplementedBy": {
+      "status": "enabled-reference",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "predicateIri": "urn:uuid:93c59c73-844f-5b05-af61-bf559e6479da",
+      "rule": "Reference navigation to implementing callable, not source containment."
+    },
+    "OperationHasInput": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "contract",
+      "predicateIri": "urn:uuid:b9206bd9-f3f8-5f89-adf3-62c587f9eb84",
+      "rule": "Contract fields, not executable control flow."
+    },
+    "OperationHasOutcome": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "contract",
+      "predicateIri": "urn:uuid:598a60ba-7b8f-53a6-88c2-dc69d216e726",
+      "rule": "Contract fields, not executable control flow."
+    },
+    "StructuralPart": {
+      "status": "not-edge-by-default",
+      "disposition": "containment",
+      "family": "structural",
+      "predicateIri": "urn:uuid:7e5ccce8-64de-5d83-b8e0-7040a385531b",
+      "rule": "Use selected composition perspective; preserve alternate parents; no execution edge."
+    },
+    "auth.CanEstablishApplicationSession": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "auth-capability",
+      "predicateIri": "urn:uuid:47c4d6d6-ff82-44bf-b004-4dd58e89dc26",
+      "rule": "Possible auth outcome, not observed session/credential issuance."
+    },
+    "auth.CanIssueCredential": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "auth-capability",
+      "predicateIri": "urn:uuid:dfd9597f-a61a-425a-b58b-6b9692bcd56b",
+      "rule": "Possible auth outcome, not observed session/credential issuance."
+    },
+    "auth.ChecksResource": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "authorization",
+      "predicateIri": "urn:uuid:6ad02796-a8b8-482f-a17c-e660de4bf037",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge."
+    },
+    "auth.EvaluatesCondition": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "authorization",
+      "predicateIri": "urn:uuid:e3f00ad0-72ad-4ac1-a9d5-6a6ad79ee025",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge."
+    },
+    "auth.EvaluatesRequestIdentity": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "authorization",
+      "predicateIri": "urn:uuid:60428ba8-3bfe-433d-bd7c-b1cefd360c0b",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge."
+    },
+    "auth.EvaluatesRoleAssignment": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "authorization",
+      "predicateIri": "urn:uuid:1e065e69-a4ce-4956-beae-5aa3f2b1a532",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge."
+    },
+    "auth.GuardsOperation": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "authorization",
+      "predicateIri": "urn:uuid:cb730c4d-a38b-4c64-ae25-ae3c3a76ce71",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge."
+    },
+    "auth.GuardsResource": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "authorization",
+      "predicateIri": "urn:uuid:5b239760-2fda-41b3-91cc-14235bf1025c",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge."
+    },
+    "auth.HasAuthorizationGuard": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "authorization",
+      "predicateIri": "urn:uuid:f092c943-0901-5636-b9f8-797be2853862",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge."
+    },
+    "auth.HasGateBehavior": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "authorization",
+      "predicateIri": "urn:uuid:e40b64cb-a790-5599-9b91-cfc39f2a86a8",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge."
+    },
+    "auth.HasProtectedCapability": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "authorization",
+      "predicateIri": "urn:uuid:96560f20-6553-5b48-af1c-5c934207bb80",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge."
+    },
+    "auth.UsesEffectiveRole": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "authorization",
+      "predicateIri": "urn:uuid:332cb935-3aee-412b-9db9-a0bf3113d4d2",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge."
+    },
+    "auth.UsesVerificationCredentialBinding": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "authorization",
+      "predicateIri": "urn:uuid:80e98aa3-72a2-4599-9941-1e147667046b",
+      "rule": "Attach contextual auth knowledge; no unconditional grant, invocation, or execution edge."
+    },
+    "backend.DeclaresHttpResponse": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "contract",
+      "predicateIri": "urn:uuid:35502657-259e-4782-b7f4-c4b6aec8ee16",
+      "rule": "Contract fields, not executable control flow."
+    },
+    "backend.ExposesHttpOperation": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "registration",
+      "predicateIri": "urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3",
+      "rule": "Contribute applicable registered operation; deduplicate inherited association facts; no inferred endpoint from route declaration alone."
+    },
+    "backend.HasBehaviorPath": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "selected-trace",
+      "predicateIri": "urn:uuid:14364027-8b49-4b21-b860-33d9c3d288c0",
+      "rule": "Selected path support only; never create flow transition."
+    },
+    "backend.HasDataAccessHandoff": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "selected-trace",
+      "predicateIri": "urn:uuid:fa0b7329-8da3-4e12-9a40-0988597689cf",
+      "rule": "Selected path support only; never create flow transition."
+    },
+    "backend.HasHttpRequestInput": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "contract",
+      "predicateIri": "urn:uuid:5bd06805-e687-4790-b12f-f48a73a2c684",
+      "rule": "Contract fields, not executable control flow."
+    },
+    "backend.HasRouteRegistration": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "registration",
+      "predicateIri": "urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b",
+      "rule": "Contribute applicable registered operation; deduplicate inherited association facts; no inferred endpoint from route declaration alone."
+    },
+    "backend.RegistersRoute": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "registration",
+      "predicateIri": "urn:uuid:4711fc2f-22c6-42d1-8196-132add20f47c",
+      "rule": "Contribute applicable registered operation; deduplicate inherited association facts; no inferred endpoint from route declaration alone."
+    },
+    "background_work_and_events.AllowsWorkAdmission": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "predicateIri": "urn:uuid:8b65a544-66ce-4e31-b227-aba1d2c65b5c",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes."
+    },
+    "background_work_and_events.CanAdmitWorkItem": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "predicateIri": "urn:uuid:a36aa702-18e2-4366-9fba-8f23d5e44aea",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes."
+    },
+    "background_work_and_events.CanProduceOutput": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "predicateIri": "urn:uuid:13d959c2-c7a2-449b-8907-d6ac7d04a313",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes."
+    },
+    "background_work_and_events.CanPublishEffect": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "predicateIri": "urn:uuid:b4e6c377-1410-47c3-8143-c3911531ee9d",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes."
+    },
+    "background_work_and_events.CanRetryUnderPolicy": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "predicateIri": "urn:uuid:91135351-7adc-4521-a9cd-e820febaca5c",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes."
+    },
+    "background_work_and_events.ContributesToTrigger": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "predicateIri": "urn:uuid:ec7f2db5-f620-43c4-a3bd-3398ac38bde3",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes."
+    },
+    "background_work_and_events.HasAdmissionCallSite": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "predicateIri": "urn:uuid:925b4595-34d0-52e6-a716-9ebc724fa7d8",
+      "rule": "Contextual source link to established operation/callable/behavior; not automatically execution sequence."
+    },
+    "background_work_and_events.HasHandlerCallable": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "predicateIri": "urn:uuid:bd90b724-95c5-552e-b2b0-20dce59f1db3",
+      "rule": "Contextual source link to established operation/callable/behavior; not automatically execution sequence."
+    },
+    "background_work_and_events.HasRetryBehavior": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "predicateIri": "urn:uuid:a2f6412d-b9a4-5f07-830e-7bc864a06d2f",
+      "rule": "Contextual source link to established operation/callable/behavior; not automatically execution sequence."
+    },
+    "background_work_and_events.HasRetryPolicy": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "retry-policy",
+      "predicateIri": "urn:uuid:09b981a6-fd75-4e84-9fea-11e1faeaddf5",
+      "rule": "Attach applicable policy; not a new loop."
+    },
+    "background_work_and_events.HasWorkOperation": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "predicateIri": "urn:uuid:6cc80a3d-261a-5a4b-86ac-61e14ae2ffcb",
+      "rule": "Contextual source link to established operation/callable/behavior; not automatically execution sequence."
+    },
+    "background_work_and_events.MakesWorkEligible": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "predicateIri": "urn:uuid:78a38120-fe51-463d-a1f4-88bafb2ee328",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes."
+    },
+    "background_work_and_events.MakesWorkOutputAvailable": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "predicateIri": "urn:uuid:7919b236-46a0-46cc-b0ac-4a19d97de0a4",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes."
+    },
+    "background_work_and_events.UsesDiscoveredOutput": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "work-capability",
+      "predicateIri": "urn:uuid:179efaad-2b2c-418e-aae8-1d41bba0dd9f",
+      "rule": "Keep can/may semantics; runtime/scenario endpoints not live static nodes."
+    },
+    "frontend.CanInitiateOutboundRequest": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "request",
+      "predicateIri": "urn:uuid:95f8800f-a44c-4f68-8c64-2e6b97f11553",
+      "rule": "Possible request in selected path; not established receiving operation."
+    },
+    "frontend.HasBrowserBehaviorPath": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "selected-trace",
+      "predicateIri": "urn:uuid:b854a426-9a9e-407e-9ca8-ef141c3c51b9",
+      "rule": "Selected path support only; never create flow transition."
+    },
+    "frontend.HasEventHandlerBinding": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "event-binding",
+      "predicateIri": "urn:uuid:bacce174-2737-46d9-91b5-cdd4131129f0",
+      "rule": "Supports contextual event relationship; target resolution required."
+    },
+    "frontend.HasInterfaceElement": {
+      "status": "not-edge-by-default",
+      "disposition": "containment",
+      "family": "interface-membership",
+      "predicateIri": "urn:uuid:05f4804b-063d-483e-9c0e-2a0bb8703db1",
+      "rule": "Source-defined UI membership; not inferred lexical composition."
+    },
+    "frontend.HasOutboundRequestInput": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "contract",
+      "predicateIri": "urn:uuid:d29c6af9-ef6a-41c8-803f-b108be68a208",
+      "rule": "Contract fields, not executable control flow."
+    },
+    "frontend.OffersUserAction": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "capability",
+      "predicateIri": "urn:uuid:45f4cdee-c27d-4fe4-b352-d21866f7d681",
+      "rule": "Interface action capability, not observed event."
+    },
+    "frontend.SkipsOutboundRequest": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "negative-finding",
+      "predicateIri": "urn:uuid:30827272-69dd-487d-952f-15662100fde9",
+      "rule": "Evidence for skipped request; never turn into positive call edge."
+    },
+    "nextjs_app_router.HasComponentUse": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "framework-reference",
+      "predicateIri": "urn:uuid:4a69de31-b6aa-483e-bba1-768a70edd96a",
+      "rule": "A use occurrence is context evidence; resolved target required for reference edge."
+    },
+    "nextjs_app_router.HasSuppliedProp": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "contract",
+      "predicateIri": "urn:uuid:e05d10f4-b74e-4c65-8b71-ac87c6e002c3",
+      "rule": "Written props as contract detail."
+    },
+    "nextjs_app_router.SupportsRegisteredOperation": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "registration",
+      "predicateIri": "urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9",
+      "rule": "Contribute applicable registered operation; deduplicate inherited association facts; no inferred endpoint from route declaration alone."
+    },
+    "nextjs_app_router.SupportsRouteRegistration": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "registration",
+      "predicateIri": "urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20",
+      "rule": "Contribute applicable registered operation; deduplicate inherited association facts; no inferred endpoint from route declaration alone."
+    },
+    "sql_database.ConstrainsColumn": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "schema-reference",
+      "predicateIri": "urn:uuid:5bea1f06-8ccc-4355-be6f-a5e29ccc37e1",
+      "rule": "Data schema reference; not read/write effects."
+    },
+    "sql_database.ContainsSchemaNamespace": {
+      "status": "not-edge-by-default",
+      "disposition": "containment",
+      "family": "schema",
+      "predicateIri": "urn:uuid:99867c4f-4b4c-4962-a9a6-d9f0b09a1fc9",
+      "rule": "Data perspective schema membership; retain actual predicate and owner."
+    },
+    "sql_database.ContainsSchemaObject": {
+      "status": "not-edge-by-default",
+      "disposition": "containment",
+      "family": "schema",
+      "predicateIri": "urn:uuid:4cb286d7-0da6-410c-9535-4d86830e79da",
+      "rule": "Data perspective schema membership; retain actual predicate and owner."
+    },
+    "sql_database.DefinesSchemaObject": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "declaration",
+      "predicateIri": "urn:uuid:86273b2b-9737-4239-a4cc-1b4a50c38cbe",
+      "rule": "Definition relation, not evidence of deployed schema."
+    },
+    "sql_database.HasColumn": {
+      "status": "not-edge-by-default",
+      "disposition": "containment",
+      "family": "schema",
+      "predicateIri": "urn:uuid:44021f5b-4b2b-4b31-bba8-aefb897ddbf1",
+      "rule": "Data perspective schema membership; retain actual predicate and owner."
+    },
+    "sql_database.HasDataAccessImplementation": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "predicateIri": "urn:uuid:093f044f-166e-5dea-a33b-c10d756d2418",
+      "rule": "Data access abstraction relation; no database effect inferred."
+    },
+    "sql_database.HasIndexKeyTerm": {
+      "status": "not-edge-by-default",
+      "disposition": "containment",
+      "family": "schema",
+      "predicateIri": "urn:uuid:63bc1f88-7593-4b98-9c0e-d5d99da9804c",
+      "rule": "Data perspective schema membership; retain actual predicate and owner."
+    },
+    "sql_database.HasIntegrityConstraint": {
+      "status": "not-edge-by-default",
+      "disposition": "containment",
+      "family": "schema",
+      "predicateIri": "urn:uuid:ea1ca59b-d1cf-4905-b764-65362bfcf898",
+      "rule": "Data perspective schema membership; retain actual predicate and owner."
+    },
+    "sql_database.HasRepository": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "implementation",
+      "predicateIri": "urn:uuid:975f40cb-3360-4fe9-9100-a60735e2a6d9",
+      "rule": "Data access abstraction relation; no database effect inferred."
+    },
+    "sql_database.HasRow": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "scenario",
+      "predicateIri": "urn:uuid:ff794d43-18ed-43c2-bd6f-edc6086d05d2",
+      "rule": "Runtime or authored scenario only; static map must not assert rows exist."
+    },
+    "sql_database.HasStatementInvocation": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "invocation-definition",
+      "predicateIri": "urn:uuid:73744c99-a534-50e8-a29a-9afb7cc8d931",
+      "rule": "Links statement definition to invocation per canonical direction; no statement execution or write inferred."
+    },
+    "sql_database.IncludesNonKeyColumn": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "schema-reference",
+      "predicateIri": "urn:uuid:a3617165-bc4d-44b2-91ea-5a075b5c9b42",
+      "rule": "Data schema reference; not read/write effects."
+    },
+    "sql_database.IndexesRelation": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "schema-reference",
+      "predicateIri": "urn:uuid:8509c0f7-cddd-4beb-9e04-22eb7ad4b370",
+      "rule": "Data schema reference; not read/write effects."
+    },
+    "sql_database.ManagesConnection": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "scenario",
+      "predicateIri": "urn:uuid:62239d39-5b15-43bb-81bd-419856474172",
+      "rule": "May reference runtime/scenario-only records; do not portray as current runtime state."
+    },
+    "sql_database.RunsSqlEngine": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "scenario",
+      "predicateIri": "urn:uuid:7e4d5a92-6708-4b79-8158-a2a36ac1f571",
+      "rule": "May reference runtime/scenario-only records; do not portray as current runtime state."
+    },
+    "sql_database.SelectsDatabase": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "target-selection",
+      "predicateIri": "urn:uuid:8090154b-8d31-4c53-a82f-0af050ff77fe",
+      "rule": "Selection relation with applicable evidence; no execution implied."
+    },
+    "sql_database.SelectsMigrationDefinition": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "target-selection",
+      "predicateIri": "urn:uuid:18caab7f-b00f-4050-ad35-959641eab4e7",
+      "rule": "Selection relation with applicable evidence; no execution implied."
+    },
+    "sql_database.SpecifiesSchemaChange": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "effect",
+      "predicateIri": "urn:uuid:96672eb9-873f-4870-b6cc-adf22a74f5d3",
+      "rule": "Effect definition contributes qualified edge if target and scope established."
+    },
+    "sql_database.SpecifiesStatementEffect": {
+      "status": "not-edge-by-default",
+      "disposition": "contributor",
+      "family": "effect",
+      "predicateIri": "urn:uuid:bba7c3d4-31f8-49d8-9324-95e1741780cf",
+      "rule": "Effect definition contributes qualified edge if target and scope established."
+    },
+    "sql_database.TriggerInvokesStatement": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "trigger",
+      "predicateIri": "urn:uuid:3f260b14-a43d-44e0-bea6-5e78dbd799cc",
+      "rule": "Source-declared conditional trigger relationships; not observed firing."
+    },
+    "sql_database.TriggerWatchesRelation": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "trigger",
+      "predicateIri": "urn:uuid:f6f3bfe7-add8-4a47-9ffd-fecf41b87795",
+      "rule": "Source-declared conditional trigger relationships; not observed firing."
+    },
+    "sql_database.UsesConnectionConfiguration": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "predicateIri": "urn:uuid:1ebbc6c5-2ae6-4bc9-b10b-2054c5bf22ca",
+      "rule": "Source-described dependency; render only established applicable endpoints."
+    },
+    "sql_database.UsesConnectionPool": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "predicateIri": "urn:uuid:1116224e-4f34-4fd6-8727-0859740748fd",
+      "rule": "Source-described dependency; render only established applicable endpoints."
+    },
+    "sql_database.UsesDatabaseClient": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "predicateIri": "urn:uuid:43101ddb-1eb4-4725-92eb-b08f0323d6f7",
+      "rule": "Source-described dependency; render only established applicable endpoints."
+    },
+    "sql_database.UsesDatabaseDriver": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "predicateIri": "urn:uuid:e516e953-6a56-4304-a504-6713ecbb4ea8",
+      "rule": "Source-described dependency; render only established applicable endpoints."
+    },
+    "sql_database.UsesDatabaseServer": {
+      "status": "not-edge-by-default",
+      "disposition": "inspector",
+      "family": "scenario",
+      "predicateIri": "urn:uuid:622bca3a-6e2f-4a62-9f7d-990386fbf022",
+      "rule": "May reference runtime/scenario-only records; do not portray as current runtime state."
+    },
+    "sql_database.UsesOrm": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "predicateIri": "urn:uuid:41d975a0-8a48-48e4-a652-047f4e8b508d",
+      "rule": "Source-described dependency; render only established applicable endpoints."
+    },
+    "sql_database.UsesSqlEngine": {
+      "status": "requires-specialist-rule",
+      "disposition": "edge-candidate",
+      "family": "dependency",
+      "predicateIri": "urn:uuid:5c8d34e2-f1d0-4e63-9c86-9a2339d9cc5d",
+      "rule": "Source-described dependency; render only established applicable endpoints."
+    },
+    "ComponentParticipation": {
+      "status": "not-edge-by-default",
+      "disposition": "edge-candidate",
+      "family": "structural",
+      "predicateIri": "urn:uuid:91bbf927-4071-5378-ad13-29e6b8bd321c",
+      "rule": "Shows supported participation independent of structural ownership."
+    }
+  },
+  "records": {
+    "WorkflowTransition": {
+      "status": "enabled-workflow",
+      "classIri": "urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955",
+      "rule": "Project the admitted transition between its exact workflow steps. Retain the progression witness, condition evidence, and resolution context."
+    },
+    "ControlFlowTransition": {
+      "status": "enabled-reference",
+      "classIri": "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4",
+      "rule": "Project only established transition; preserve guard, case, cleanup token and completion kind."
+    },
+    "EffectClaim": {
+      "status": "blocked-effect-vocabulary",
+      "classIri": "urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181",
+      "rule": "Only registered admitted effects with established endpoints and context; generic effect admission remains gated."
+    },
+    "TargetBinding": {
+      "status": "enabled-reference",
+      "classIri": "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c",
+      "rule": "Contribute a resolved-reference candidate only for applicable established resolution; unresolved stays inspector."
+    },
+    "ModuleReferenceResolution": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df",
+      "rule": "Contribute a resolved-reference candidate only for applicable established resolution; unresolved stays inspector."
+    },
+    "backend.DataAccessHandoff": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48",
+      "rule": "Selected path finding; requires established call binding and applicable path."
+    },
+    "frontend.EventHandlerBinding": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:0869a3aa-8891-48af-a6a6-10cda8fa19e6",
+      "rule": "Binding can support invokes/handles edge when applicable target and event are established."
+    },
+    "sql_database.ConnectionTarget": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:2ba18cc4-2ecc-4807-afac-192848b76f24",
+      "rule": "Support target edge only with established applicable resolution; retain written target otherwise."
+    },
+    "sql_database.ObjectPrivilegeGrant": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:fb6f18a9-c6c8-427c-9993-bd7c68b2ac31",
+      "rule": "Qualified grant in applicable scope; inspector by default, not unconditional access."
+    },
+    "sql_database.SchemaChange": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:8eaa85a3-3faf-47b1-9cd9-53c753b0f771",
+      "rule": "Potential effect from statement with established target; preserve operation kind, predicates and scope."
+    },
+    "sql_database.StatementEffect": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d",
+      "rule": "Potential effect from statement with established target; preserve operation kind, predicates and scope."
+    },
+    "sql_database.TargetReference": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:ee09740e-ab86-4526-b788-5db22bd44a5a",
+      "rule": "Support target edge only with established applicable resolution; retain written target otherwise."
+    },
+    "auth.CredentialIssuance": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:7545b84b-cb6f-4445-a6fc-d30cfa6f51c7",
+      "rule": "Qualified identity, credential or role fact; only relevant resolved contextual relationship in view; never imply real credential transfer."
+    },
+    "auth.CredentialUseBinding": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:1b394c25-dd22-4708-8c9f-4534c048761b",
+      "rule": "Qualified identity, credential or role fact; only relevant resolved contextual relationship in view; never imply real credential transfer."
+    },
+    "auth.ExternalAccountBinding": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:d7df32dd-1204-495c-bd3c-3d7cd0f99db5",
+      "rule": "Qualified identity, credential or role fact; only relevant resolved contextual relationship in view; never imply real credential transfer."
+    },
+    "auth.RequestIdentityBinding": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2",
+      "rule": "Qualified identity, credential or role fact; only relevant resolved contextual relationship in view; never imply real credential transfer."
+    },
+    "auth.RoleAssignment": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:b08c2f66-88e0-4821-a690-6697abe64f2f",
+      "rule": "Qualified identity, credential or role fact; only relevant resolved contextual relationship in view; never imply real credential transfer."
+    },
+    "background_work_and_events.WorkerBinding": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:0d087e12-c94f-4de1-9f8e-15b6cbb6434c",
+      "rule": "Resolved configured dispatch relationship only; preserve context."
+    },
+    "nextjs_app_router.ComponentUse": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc",
+      "rule": "Render/reference relationship only with established target and applicable context; written use remains inspectable."
+    },
+    "backend_sql_bridge.WriteClaim": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a",
+      "rule": "Require source-backed handoff, selected path, SQL effect and established target binding; label potential write, not observed write."
+    },
+    "frontend_backend_bridge.ReceiverAssessment": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:996b4660-60d7-49b6-b35f-ce30bcadc1a6",
+      "rule": "Require resolved assessment with receiving operation and compatible context; unresolved assessment is inspector disclosure."
+    },
+    "auth_backend_bridge.AuthHandoffAssessment": {
+      "status": "requires-specialist-rule",
+      "classIri": "urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e",
+      "rule": "Require established selected gate or identity binding and matching call/path context; unresolved assessment is inspector disclosure."
+    }
+  }
+}

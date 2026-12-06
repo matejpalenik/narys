@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createWorkspaceRequestServices } from '@/feature/architecture/infrastructure/runtime/workspace-runtime';
-import { repositorySelectionId } from '@/feature/architecture/repository-selection-contract';
+import { repositorySelectionId } from '@narys/workspace/architecture/repository-selection-contract';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

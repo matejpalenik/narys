@@ -1,0 +1,51 @@
+{
+  "name": "@narys/projection",
+  "version": "0.1.0-draft.2",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./engine": "./src/sir-projection.ts",
+    "./inspector": "./src/sir-inspector.ts",
+    "./wire": "./src/projection-wire.ts",
+    "./model": "./contract/generated/model.ts",
+    "./inspector-model": "./inspector/src/model.ts",
+    "./mapping-registry.json": "./mapping-registry.json",
+    "./policy-pins.json": "./contract/generated/policy-pins.json",
+    "./edge-policy.json": "./relationships/edge-policy.json",
+    "./projection-request.schema.json": "./contract/generated/projection-request.schema.json",
+    "./projection-scene.schema.json": "./contract/generated/projection-scene.schema.json",
+    "./inspector-request.schema.json": "./inspector/schemas/inspector-request.schema.json",
+    "./inspector-response.schema.json": "./inspector/schemas/inspector-response.schema.json",
+    "./reference": "./contract/src/reference.ts",
+    "./fixtures/contract/*": "./contract/fixtures/*",
+    "./fixtures/golden/*": "./golden/fixtures/*",
+    "./fixtures/golden-journey.json": "./golden/journey.json",
+    "./fixtures/inspector-cases.json": "./inspector/fixtures/inspector-cases.json"
+  },
+  "scripts": {
+    "generate": "node contract/src/generate-in-workspace.mjs && node inspector/src/generate.ts",
+    "generate:journey": "node golden/src/verify-journey.ts --generate",
+    "test": "pnpm verify:registry && pnpm verify:navigation && pnpm verify:relationships && pnpm verify:contract && pnpm verify:inspector && pnpm verify:journey && pnpm verify:storybook",
+    "verify:registry": "node verify-registry.ts",
+    "verify:navigation": "node navigation/verify-navigation.ts",
+    "verify:relationships": "node relationships/verify-relationships.ts",
+    "verify:contract": "node contract/tests/verify.ts && node contract/tests/schema.ts",
+    "verify:inspector": "node inspector/tests/verify.ts && node inspector/tests/schema.ts",
+    "verify:journey": "node golden/src/verify-journey.ts && node golden/src/verify-schemas.ts",
+    "verify:storybook": "node storybook/src/verify-storybook.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src --max-warnings 0"
+  },
+  "dependencies": {
+    "@narys/sir": "workspace:*",
+    "@narys/workspace": "workspace:*",
+    "ajv": "8.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "eslint": "9.39.5",
+    "eslint-plugin-tsdoc": "0.5.4",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import type { IntegrationScanLease } from '../../src/feature/architecture/application/merge-ports';
-import { GitHubSignalKind } from '../../src/feature/architecture/domain/integration';
-import { GitHubIntegrationHistory } from '../../src/feature/architecture/infrastructure/github/github-integration-history';
+import type { IntegrationScanLease } from '@narys/workspace/architecture/application/merge-ports';
+import { GitHubSignalKind } from '@narys/workspace/architecture/domain/integration';
+import { GitHubIntegrationHistory } from '../../../worker/src/feature/architecture/infrastructure/github/github-integration-history';
 
 it('revisits an older branch comparison when a late push establishes an interior boundary', async () => {
   const before = 'a'.repeat(40);

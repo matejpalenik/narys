@@ -5,7 +5,7 @@ description: Check Narys private evidence, pinned Files and coverage disclosure,
 
 # Verify workspace properties
 
-Read the scoped [disclosure](../../../docs/verification/PROP-001-revision-bound-disclosure.md), [publication](../../../docs/verification/PROP-002-atomic-publication.md), and [map continuity](../../../docs/verification/PROP-003-contiguous-map-advancement.md) property records and manifests. Use [maintain-formal-verification](../maintain-formal-verification/SKILL.md) to check correspondence, detect input drift and record renewed evidence.
+Read the scoped [disclosure](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/verification/PROP-001-revision-bound-disclosure.md), [publication](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/verification/PROP-002-atomic-publication.md), and [map continuity](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/verification/PROP-003-contiguous-map-advancement.md) property records and manifests. Use [maintain-formal-verification](../maintain-formal-verification/SKILL.md) to check correspondence, detect input drift and record renewed evidence.
 
 Run the property harnesses from the repository root.
 
@@ -27,4 +27,4 @@ Set `NARYS_JENA_BIN` to the installed Apache Jena bin directory before running t
 
 When reestablishing detection, use only a disposable checkout and database. Change one covered guard or transaction boundary. Confirm that the corresponding test fails, discard the change and run the unchanged candidate again. Record the tested revision, checker bounds, result and any missing evidence. Keep the bounded model result distinct from the observed application result.
 
-The [historical #11](../../../docs/verification/managed-extraction-issue-11-property-verification.md) and [#12](../../../docs/verification/managed-extraction-issue-12-candidate.md#workspace-property-verification) checks apply to their recorded revisions. Use the current commands above for the canonical implementation.
+The [historical #11](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/verification/managed-extraction-issue-11-property-verification.md) and [#12](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/verification/managed-extraction-issue-12-candidate.md#workspace-property-verification) checks apply to their recorded revisions. Use the current commands above for the canonical implementation.

@@ -1,6 +1,0 @@
-PREFIX ex: <urn:narys:auth-backend-bridge:fixture:>
-
-ASK WHERE {
-  ?assessment <urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> ex:setup ;
-              <urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> ?gate .
-}

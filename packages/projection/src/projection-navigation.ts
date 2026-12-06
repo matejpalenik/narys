@@ -1,0 +1,370 @@
+import type { Lens, NavigationAction, Perspective, RouteStep } from '../contract/generated/model';
+import registry from '../mapping-registry.json';
+import type { Association, SirRecord } from '@narys/sir';
+import type { ReadableSirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+
+/** The request does not select a scope supported by the admitted snapshot. */
+export class ProjectionScopeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ProjectionScopeError';
+  }
+}
+
+export type ArchitectureLens = Extract<Lens, 'structure' | 'capabilities' | 'implementations'>;
+
+/** Selects direct members and verifies navigation witnesses against the same immutable snapshot. */
+export class ProjectionNavigation {
+  private readonly outgoing = new Map<string, Association[]>();
+  private readonly composition = new Map<
+    string,
+    Extract<Association, { kind: 'StructuralPart' }>
+  >();
+  private readonly implementations: Extract<Association, { kind: 'ImplementedBy' }>[] = [];
+  private readonly exposedOperations = new Set<string>();
+  private readonly mediatedResources = new Set<string>();
+  private readonly groups = new Map<string, string[]>();
+  private readonly roots = new Map<string, string>();
+
+  constructor(
+    private readonly snapshot: ReadableSirSnapshot,
+    private readonly records: ReadonlyMap<string, SirRecord>,
+  ) {
+    for (const association of snapshot.associations) {
+      const current = this.outgoing.get(association.sourceId) ?? [];
+      current.push(association);
+      this.outgoing.set(association.sourceId, current);
+      if (association.kind === 'StructuralPart')
+        this.composition.set(association.targetId, association);
+      if (association.kind === 'ImplementedBy') this.implementations.push(association);
+      if (association.kind === 'ExposesOperation') this.exposedOperations.add(association.targetId);
+    }
+    for (const record of snapshot.records) {
+      if (record.kind === 'background_work_and_events.StaticWorkHandoff') {
+        for (const id of record.extensions?.['background_work_and_events.handoffMediator'] ?? [])
+          this.mediatedResources.add(id);
+      }
+      if (record.kind === 'BehaviorGroup') {
+        const groups = this.groups.get(record.regionId) ?? [];
+        groups.push(record.id);
+        this.groups.set(record.regionId, groups);
+      }
+      if (
+        'placement' in record &&
+        record.placement?.kind === 'root' &&
+        record.ownerId !== undefined
+      ) {
+        if (this.roots.has(record.ownerId))
+          throw new ProjectionScopeError('Callable has multiple executable roots');
+        this.roots.set(record.ownerId, record.id);
+      }
+    }
+  }
+
+  /** Selects direct members using only associations admitted by the selected lens. */
+  membership(
+    root: string,
+    lens: ArchitectureLens,
+    perspective: Perspective,
+  ): ReadonlyMap<string, readonly string[]> {
+    const result = new Map<string, string[]>();
+    for (const relation of this.outgoing.get(root) ?? []) {
+      if (!this.matches(relation, lens, perspective)) continue;
+      const member = this.records.get(relation.targetId);
+      if (member === undefined) throw new ProjectionScopeError('Membership has an unknown target');
+      const rule = registry.recordKinds[member.kind];
+      if (rule.disposition !== 'component' || !rule.perspectives.some((p) => p === perspective))
+        continue;
+      const supports = result.get(member.id) ?? [];
+      supports.push(relation.id);
+      result.set(member.id, supports);
+    }
+    const record = this.records.get(root);
+    if (
+      lens === 'structure' &&
+      record?.kind === 'System' &&
+      record.semanticDescription !== undefined
+    ) {
+      for (const member of this.records.values()) {
+        if (
+          (member.kind === 'Component' ||
+            member.kind === 'Application' ||
+            member.kind === 'DataResource' ||
+            this.mediatedResources.has(member.id)) &&
+          !this.composition.has(member.id) &&
+          !result.has(member.id) &&
+          registry.recordKinds[member.kind].perspectives.some(
+            (allowed) => allowed === perspective,
+          ) &&
+          this.primaryEvidence(member)
+        )
+          result.set(member.id, [member.id]);
+      }
+    }
+    if (lens === 'capabilities' && record?.kind === 'Component') {
+      for (const implementation of this.implementations) {
+        if (!this.exposedOperations.has(implementation.sourceId)) continue;
+        const path = this.compositionPath(root, implementation.targetId);
+        if (path.length === 0) continue;
+        const supports = result.get(implementation.sourceId) ?? [];
+        result.set(implementation.sourceId, [
+          ...new Set([...supports, ...path, implementation.id]),
+        ]);
+      }
+    }
+    for (const supports of result.values()) supports.sort();
+    return result;
+  }
+
+  /** Exposes bound references and summaries from a selected executable record. */
+  executionActions(origin: SirRecord): readonly NavigationAction[] {
+    return [
+      ...this.referenceActions(origin),
+      ...(this.groups.get(origin.id) ?? []).map((anchorId): NavigationAction => ({
+        kind: 'open-focus',
+        anchorId,
+        lens: 'summary',
+        perspective: 'behaviour',
+        detail: 'overview',
+      })),
+    ];
+  }
+
+  /** Selects a system's workflows or one definition's distinct, canonical participations. */
+  workflowMembers(root: string): readonly SirRecord[] {
+    const kind = this.records.get(root)?.kind;
+    if (kind === 'System')
+      return [...this.records.values()].filter(
+        (record) => record.kind === 'WorkflowDefinition' && this.primaryEvidence(record),
+      );
+    if (kind === 'WorkflowDefinition')
+      return [...this.records.values()].filter(
+        (record) => record.kind === 'WorkflowStep' && record.workflowId === root,
+      );
+    return [];
+  }
+
+  /** Returns the actual reachable local views of a canonical record. */
+  actions(id: string, perspective: Perspective): readonly NavigationAction[] {
+    const record = this.records.get(id);
+    const actions: NavigationAction[] = [];
+    if (this.membership(id, 'structure', perspective).size > 0) {
+      actions.push({
+        kind: 'open-focus',
+        anchorId: id,
+        lens: 'structure',
+        perspective,
+        detail: 'overview',
+      });
+    }
+    if (this.membership(id, 'capabilities', perspective).size > 0) {
+      actions.push({
+        kind: 'open-focus',
+        anchorId: id,
+        lens: 'capabilities',
+        perspective,
+        detail: 'overview',
+      });
+    }
+    if (
+      record?.kind === 'Operation' &&
+      this.membership(id, 'implementations', perspective).size > 0
+    ) {
+      actions.push({
+        kind: 'open-focus',
+        anchorId: id,
+        lens: 'implementations',
+        perspective,
+        detail: 'detailed',
+      });
+    }
+    if (record?.kind === 'Callable' && this.roots.has(id)) {
+      actions.push({
+        kind: 'open-focus',
+        anchorId: id,
+        lens: 'body',
+        perspective: 'behaviour',
+        detail: 'detailed',
+      });
+    }
+    if (record?.kind === 'System' && this.workflowMembers(id).length > 0) {
+      actions.push({
+        kind: 'open-focus',
+        anchorId: id,
+        lens: 'workflow',
+        perspective: 'workflow',
+        detail: 'overview',
+      });
+    }
+    if (record?.kind === 'WorkflowDefinition') {
+      actions.push({
+        kind: 'open-focus',
+        anchorId: id,
+        lens: 'workflow',
+        perspective: 'workflow',
+        detail: 'overview',
+      });
+    }
+    if (record?.kind === 'WorkflowStep') actions.push(...this.referenceActions(record));
+    return actions;
+  }
+
+  /** Returns the root placement of an established callable body. */
+  body(callable: string): string {
+    const root = this.roots.get(callable);
+    if (root === undefined || this.records.get(callable)?.kind !== 'Callable')
+      throw new ProjectionScopeError('The selected callable has no established body');
+    return root;
+  }
+
+  /** Exposes declaration navigation only for witnessed call bindings in this snapshot. */
+  referenceActions(origin: SirRecord): readonly NavigationAction[] {
+    if (origin.kind === 'WorkflowStep') {
+      const participant = this.records.get(origin.participantId);
+      if (participant === undefined)
+        throw new ProjectionScopeError('Workflow participation has an unknown target');
+      const executable =
+        this.roots.has(participant.id) ||
+        'placement' in participant ||
+        participant.kind === 'BehaviorGroup';
+      return [
+        {
+          kind: 'follow-reference',
+          targetId: participant.id,
+          lens: 'referenced-target',
+          perspective: executable ? 'behaviour' : 'implementation',
+          detail: executable ? 'detailed' : 'overview',
+          supportIds: [origin.id],
+        },
+      ];
+    }
+    const groups = new Map<string, string[]>();
+    for (const binding of this.callBindings(origin)) {
+      const current = groups.get(binding.callableId) ?? [];
+      current.push(binding.id);
+      groups.set(binding.callableId, current);
+    }
+    return [...groups]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([targetId, supportIds]) => ({
+        kind: 'follow-reference',
+        targetId,
+        lens: 'referenced-target',
+        perspective: this.roots.has(targetId) ? 'behaviour' : 'implementation',
+        detail: this.roots.has(targetId) ? 'detailed' : 'overview',
+        supportIds: supportIds.sort(),
+      }));
+  }
+
+  /** Rejects disconnected, unwitnessed and cyclic containment routes. */
+  verifyRoute(route: readonly RouteStep[], anchor: string): void {
+    const containment = new Set<string>();
+    let previous: string | undefined;
+    for (const step of route) {
+      if (previous !== undefined && step.fromId !== previous)
+        throw new ProjectionScopeError('Projection route is disconnected');
+      const witnesses = this.witnesses(step);
+      if (step.supportIds.length === 0 || step.supportIds.some((id) => !witnesses.includes(id)))
+        throw new ProjectionScopeError('Projection route has no matching witness');
+      if (step.kind === 'referenced-target' || step.kind === 'implementations') containment.clear();
+      else {
+        containment.add(step.fromId);
+        if (containment.has(step.toId))
+          throw new ProjectionScopeError('Projection route cycles through containment');
+      }
+      previous = step.toId;
+    }
+    if (previous !== undefined && previous !== anchor)
+      throw new ProjectionScopeError('Projection route does not end at its anchor');
+  }
+
+  private witnesses(step: RouteStep): readonly string[] {
+    const origin = this.records.get(step.fromId);
+    const target = this.records.get(step.toId);
+    if (origin === undefined || target === undefined) return [];
+    switch (step.kind) {
+      case 'body':
+        return this.roots.get(origin.id) === target.id ? [target.id] : [];
+      case 'behaviour':
+        return 'placement' in target &&
+          target.placement?.kind === 'child' &&
+          target.placement.parentId === origin.id
+          ? [target.id]
+          : [];
+      case 'summary':
+        return origin.kind === 'BehaviorGroup' && origin.memberIds.some((id) => id === target.id)
+          ? [origin.id]
+          : [];
+      case 'referenced-target': {
+        if (origin.kind === 'WorkflowStep')
+          return origin.participantId === target.id ? [origin.id] : [];
+        const associations = (this.outgoing.get(origin.id) ?? []).flatMap((a) =>
+          a.targetId === target.id && (a.kind === 'DependsOn' || a.kind === 'ImplementedBy')
+            ? [a.id]
+            : [],
+        );
+        const bindings = this.callBindings(origin)
+          .filter((binding) => binding.callableId === target.id)
+          .map(({ id }) => id);
+        return [...associations, ...bindings];
+      }
+      case 'structure':
+      case 'capabilities':
+      case 'implementations': {
+        return this.membership(origin.id, step.kind, 'implementation').get(target.id) ?? [];
+      }
+      case 'workflow':
+        return this.workflowMembers(origin.id).some(({ id }) => id === target.id)
+          ? [target.id]
+          : [];
+    }
+  }
+
+  private callBindings(origin: SirRecord) {
+    if (origin.kind !== 'CallSite') return [];
+    return origin.applicableBindingIds.flatMap((id) => {
+      const binding = this.records.get(id);
+      return binding?.kind === 'TargetBinding' &&
+        binding.referenceId === origin.targetReferenceId &&
+        binding.contextId === undefined
+        ? [binding]
+        : [];
+    });
+  }
+
+  private primaryEvidence(record: SirRecord): boolean {
+    return record.evidenceIds.some((id) => {
+      const evidence = this.records.get(id);
+      return (
+        evidence?.kind === 'SourceSpan' && evidence.revisionId === this.snapshot.sourceRevisionId
+      );
+    });
+  }
+
+  private compositionPath(ancestor: string, member: string): readonly string[] {
+    const witnesses = [];
+    let association = this.composition.get(member);
+    while (association !== undefined) {
+      witnesses.push(association.id);
+      if (association.sourceId === ancestor) return witnesses;
+      association = this.composition.get(association.sourceId);
+    }
+    return [];
+  }
+
+  private matches(
+    relation: Association,
+    lens: ArchitectureLens,
+    perspective: Perspective,
+  ): boolean {
+    switch (lens) {
+      case 'capabilities':
+        return relation.kind === 'ExposesOperation';
+      case 'implementations':
+        return relation.kind === 'ImplementedBy';
+      case 'structure':
+        if (relation.kind === 'Declares') return perspective === 'implementation';
+        return registry.associations[relation.kind].disposition === 'containment';
+    }
+  }
+}

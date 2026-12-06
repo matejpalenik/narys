@@ -1,8 +1,0 @@
-PREFIX bank: <urn:narys:fixture:bank:>
-ASK {
-  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:logFinally ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:errorExit ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "exception" . }
-  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:logRetry ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:finallyEntry ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "finally-enter" . }
-  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:finallyResume ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:errorExit ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "finally-resume" . }
-  FILTER NOT EXISTS { ?e <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:retryContinue ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:retryTest . }
-  FILTER NOT EXISTS { ?e <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:rethrow ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:errorExit . }
-}

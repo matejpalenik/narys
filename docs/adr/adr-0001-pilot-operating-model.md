@@ -53,6 +53,6 @@ The pilot team self-hosts Narys with Docker Compose in its own environment. The 
 
 ## References
 
-- **REF-001** [Approved V1 requirements, REQ-001 through REQ-004](../requirements/product.md#6-domain-and-rules)
-- **REF-002** [Approved V1 experience, UX-001 through UX-005](../../EXPERIENCE.md)
+- **REF-001** [Approved V1 requirements, REQ-001 through REQ-004](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/product.md#6-domain-and-rules)
+- **REF-002** [Approved V1 experience, UX-001 through UX-005](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md)
 - **REF-003** [Runtime, deployment, and recovery](../../ARCHITECTURE.md#6-runtime-deployment-and-recovery)

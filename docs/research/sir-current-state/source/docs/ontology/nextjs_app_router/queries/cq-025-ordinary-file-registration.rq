@@ -1,8 +1,0 @@
-PREFIX n: <urn:narys:next-app-router:example:narys:>
-PREFIX ct: <urn:narys:next-app-router:example:control-type-only:>
-
-ASK {
-    { ?evidence <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> ct:ordinary-module }
-    UNION
-    { ct:ordinary-module a <urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728> }
-}

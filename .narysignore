@@ -1,2 +1,23 @@
 # Keep the design catalog in Files and out of architecture analysis.
-/docs/design/prototypes/canvas-storybook/
+/apps/storybook/
+/packages/ui/src/legacy/catalog/
+
+# Keep extraction evaluation answers in Files and out of semantic discovery.
+/apps/narys/evals/extraction/
+/apps/narys/tests/unit/sir-extraction-evaluation.test.ts
+
+# Preserve the projection verification inputs in Files without analyzing them as production code.
+/packages/projection/assets/
+/packages/projection/contract/fixtures/
+/packages/projection/contract/src/
+/packages/projection/contract/tests/
+/packages/projection/golden/
+/packages/projection/inspector/fixtures/
+/packages/projection/inspector/src/generate.ts
+/packages/projection/inspector/src/reference.ts
+/packages/projection/inspector/src/schema-gate.ts
+/packages/projection/inspector/tests/
+/packages/projection/navigation/
+/packages/projection/relationships/
+/packages/projection/storybook/
+/packages/projection/verify-registry.ts

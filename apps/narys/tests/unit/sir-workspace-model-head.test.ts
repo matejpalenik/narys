@@ -1,14 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { CanonicalIdentity } from '../../src/feature/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
 import {
   StaleSnapshotPublication,
   WorkspaceModelHead,
-} from '../../src/feature/semantic-model/domain/workspace-model-head';
+} from '@narys/workspace/semantic-model/domain/workspace-model-head';
 
 const first = { repository: 'example/repo', revision: 'git:aaaa' };
 const second = { repository: 'example/repo', revision: 'git:bbbb' };
 
 describe('workspace model head', () => {
+  it('requires one checked branch path to the target revision', () => {
+    const earlier = { before: 'start', after: 'middle', checked: true };
+    const later = { before: 'middle', after: 'tip', checked: true };
+    const coarse = { before: 'start', after: 'tip', checked: true };
+    const cycle = { before: 'middle', after: 'start', checked: true };
+    expect(WorkspaceModelHead.hasContinuousCoverage('start', 'tip', [later, earlier])).toBe(true);
+    expect(WorkspaceModelHead.hasContinuousCoverage('start', 'tip', [later])).toBe(false);
+    expect(WorkspaceModelHead.hasContinuousCoverage('start', 'tip', [earlier, coarse, later])).toBe(
+      false,
+    );
+    expect(WorkspaceModelHead.hasContinuousCoverage('start', 'tip', [earlier, cycle])).toBe(false);
+    expect(WorkspaceModelHead.hasContinuousCoverage('tip', 'start', [earlier, later])).toBe(false);
+  });
+
   it('retains the active snapshot during analysis and rejects an out-of-order publication', () => {
     const head = WorkspaceModelHead.open('workspace');
     const firstTarget = head.request(first);

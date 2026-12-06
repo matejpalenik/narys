@@ -1,5 +1,11 @@
-const architecture = '^src/feature/architecture/';
-const server = `(?:^src/config/|${architecture}(?:infrastructure|application|domain)/)`;
+const web = '^src/';
+const worker = '^\\.\\./worker/src/';
+const workspace = '^\\.\\./\\.\\./packages/workspace/src/';
+const projection = '^\\.\\./\\.\\./packages/projection/';
+const architecture = `(?:${web}|${worker}|${workspace})feature/architecture/`;
+const server = `(?:^src/config/|${worker}|${projection}src/|${architecture}(?:infrastructure|application|domain)/)`;
+const sharedUi = '^\\.\\./\\.\\./packages/ui/src/';
+const apps = /^(?:src\/|\.\.\/(?:storybook|worker)\/|\.\.\/\.\.\/apps\/)/.source;
 
 module.exports = {
   forbidden: [
@@ -8,8 +14,49 @@ module.exports = {
     {
       name: 'browser-to-server',
       severity: 'error',
-      from: { path: `(?:^src/app/providers\\.tsx$|${architecture}ui/)` },
+      from: {
+        path: `(?:^src/app/(?:providers\\.tsx|workspace-screens\\.ts)$|${architecture}browser/|${sharedUi})`,
+      },
       to: { path: server, reachable: true },
+    },
+    {
+      name: 'shared-ui-does-not-depend-on-an-app',
+      severity: 'error',
+      from: { path: sharedUi },
+      to: {
+        path: apps,
+        reachable: true,
+      },
+    },
+    {
+      name: 'web-does-not-import-worker-source',
+      severity: 'error',
+      from: { path: web },
+      to: { path: worker, reachable: true },
+    },
+    {
+      name: 'worker-does-not-import-web-source',
+      severity: 'error',
+      from: { path: worker },
+      to: { path: web, reachable: true },
+    },
+    {
+      name: 'workspace-does-not-depend-on-an-app',
+      severity: 'error',
+      from: { path: workspace },
+      to: { path: `(?:${web}|${worker})`, reachable: true },
+    },
+    {
+      name: 'projection-does-not-depend-on-apps-or-ui',
+      severity: 'error',
+      from: { path: projection },
+      to: { path: `(?:${apps}|${sharedUi})`, reachable: true },
+    },
+    {
+      name: 'workspace-does-not-depend-on-projection',
+      severity: 'error',
+      from: { path: workspace },
+      to: { path: projection, reachable: true },
     },
     {
       name: 'domain-dependencies-point-inward',
@@ -22,7 +69,7 @@ module.exports = {
       severity: 'error',
       from: { path: `${architecture}application/` },
       to: {
-        path: `(?:^src/app/|^src/config/|${architecture}(?:api|infrastructure|ui)/)`,
+        path: `(?:^src/app/|^src/config/|${architecture}(?:api|browser|infrastructure)/|${sharedUi})`,
         reachable: true,
       },
     },

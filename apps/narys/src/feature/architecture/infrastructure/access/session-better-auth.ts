@@ -2,8 +2,8 @@ import type { AppEnvironment } from '@/config/environment';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { betterAuth } from 'better-auth';
 import { and, eq } from 'drizzle-orm';
-import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
-import * as schema from './schema-auth-sqlite';
+import type { NarysDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import * as schema from '@narys/workspace/architecture/infrastructure/access/schema-auth-sqlite';
 
 /** Supplies the validated GitHub App credentials and an already-open authentication store. */
 export interface CreateGitHubAuth {

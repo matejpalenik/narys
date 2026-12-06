@@ -3,19 +3,25 @@ import 'server-only';
 import { dirname, join } from 'node:path';
 import { Environment, type AppEnvironment } from '@/config/environment';
 import { SirWorkspaceReads } from '@/feature/semantic-model/application/projection/sir-workspace-reads';
-import { SqliteSirStore } from '@/feature/semantic-model/infrastructure/persistence/sqlite-sir-store';
-import { ProjectionWire } from '@/feature/semantic-model/infrastructure/serialization/projection-wire';
-import { SirSnapshotSchema } from '@/feature/semantic-model/infrastructure/serialization/sir-snapshot-schema';
-import { WorkspaceAccess, type AccessGrant } from '../../application/workspace-access';
+import { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
+import { ProjectionWire } from '@narys/projection/wire';
+import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import {
+  WorkspaceAccess,
+  type AccessGrant,
+} from '@narys/workspace/architecture/application/workspace-access';
 import type { PinnedFilesPage, PinnedFilesRequest } from '../../repository-files-contract';
 import { ConfigureCanonicalWorkspace } from '../../application/configure-canonical-workspace';
 import { BetterAuthWorkspaceAccessStore } from '../access/access-store-better-auth-sqlite';
 import { GitHubAuth } from '../access/session-better-auth';
-import { SqliteDatabase } from '../adapters/sqlite/database-sqlite';
+import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
 import { SqliteWorkspaceConfiguration } from '../repositories/workspace-configuration-sqlite';
-import { GitHubRepositoryReader, GitHubUserRepositoryAccess } from '../github/github-api';
-import { GitHubAppInstallationToken } from '../github/github-app-token';
-import { LocalExtractionArtifacts } from '../analysis/local-extraction-artifacts';
+import {
+  GitHubRepositoryReader,
+  GitHubUserRepositoryAccess,
+} from '@narys/workspace/architecture/infrastructure/github/github-api';
+import { GitHubAppInstallationToken } from '@narys/workspace/architecture/infrastructure/github/github-app-token';
+import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { PinnedInventoryFiles } from '../analysis/pinned-inventory-files';
 
 export type NarysAuth = ReturnType<typeof GitHubAuth.create>;

@@ -1,29 +1,30 @@
-import type {
-  ProjectionRequest,
-  ProjectionScene,
-} from '../../../../../../../docs/design/projection/contract/generated/model';
-import pins from '../../../../../../../docs/design/projection/contract/generated/policy-pins.json';
-import registry from '../../../../../../../docs/design/projection/mapping-registry.json';
+import type { ProjectionRequest, ProjectionScene } from '@narys/projection/model';
+import pins from '@narys/projection/policy-pins.json';
+import registry from '@narys/projection/mapping-registry.json';
 import type {
   EvidenceLocation,
   InspectorRequest,
   InspectorResponse,
-} from '../../../../../../../docs/design/projection/inspector/src/model';
-import type {
-  Snapshot,
-  SnapshotId,
-} from '../../../../../../../docs/sir/executable/generated/model';
-import type { AccessGrant } from '../../../architecture/application/workspace-access';
-import { CanonicalIdentity, type SourceOrigin } from '../../domain/canonical-identity';
-import { EvidenceRevisions, PinnedEvidence } from '../../domain/source-evidence';
-import { SirInspector } from './sir-inspector';
-import { type ProjectionInventory, SirProjection } from './sir-projection';
+} from '@narys/projection/inspector-model';
+import type { SnapshotId } from '@narys/sir';
+import type { ReadableSirSnapshot } from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import type { AccessGrant } from '@narys/workspace/architecture/application/workspace-access';
+import {
+  CanonicalIdentity,
+  type SourceOrigin,
+} from '@narys/workspace/semantic-model/domain/canonical-identity';
+import {
+  EvidenceRevisions,
+  PinnedEvidence,
+} from '@narys/workspace/semantic-model/domain/source-evidence';
+import { SirInspector } from '@narys/projection/inspector';
+import { type ProjectionInventory, SirProjection } from '@narys/projection/engine';
 
 /** Queries an immutable snapshot and resolves only server-issued requests within its workspace. */
 export interface SirSceneReader {
-  active?(workspaceId: string): Snapshot | undefined;
+  active?(workspaceId: string): ReadableSirSnapshot | undefined;
   initialStatus?(workspaceId: string, repositoryId: string): 'queued' | 'failed' | undefined;
-  find(workspaceId: string, id: SnapshotId): Snapshot | undefined;
+  find(workspaceId: string, id: SnapshotId): ReadableSirSnapshot | undefined;
   rememberScene(
     workspaceId: string,
     id: SnapshotId,
@@ -89,6 +90,17 @@ export class SirWorkspaceReads {
       !(await this.authorizedDependencies(snapshot, dependencyRead))
     )
       return undefined;
+    const systems = snapshot.records.filter(
+      ({ kind, semanticDescription }) => kind === 'System' && Boolean(semanticDescription?.trim()),
+    );
+    const architecture =
+      systems.length === 1 &&
+      snapshot.records.some(
+        ({ kind, semanticDescription }) =>
+          (kind === 'Component' || kind === 'Application') && Boolean(semanticDescription?.trim()),
+      )
+        ? systems[0]
+        : undefined;
     const exposed: ReadonlySet<string> = new Set(
       snapshot.associations.flatMap((relation) =>
         relation.kind === 'ExposesOperation' ? [relation.sourceId] : [],
@@ -106,29 +118,35 @@ export class SirWorkspaceReads {
         : boundaries.length === 1
           ? boundaries[0]
           : undefined;
+    const overview = architecture ?? capability;
     const [body, anotherBody] =
-      capability === undefined
+      overview === undefined
         ? snapshot.records.filter(
             (record) => record.kind === 'Sequence' && record.placement?.kind === 'root',
           )
         : [];
     const source = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
     const inventory =
-      capability === undefined &&
+      overview === undefined &&
       (body === undefined || anotherBody !== undefined) &&
       source?.kind === 'SourceRevision'
         ? await this.inventory?.(access, source.revisionIdentifier)
         : undefined;
-    const root = capability ?? body;
+    const root = overview ?? body;
     const entry =
       inventory === undefined
         ? root === undefined
           ? undefined
           : {
               anchor: { kind: 'record', recordId: root.id },
-              lens: capability === undefined ? 'behaviour' : 'capabilities',
-              perspective: capability === undefined ? 'behaviour' : 'architecture',
-              mode: capability === undefined ? 'control-flow' : 'architecture',
+              lens:
+                architecture !== undefined
+                  ? 'structure'
+                  : overview === undefined
+                    ? 'behaviour'
+                    : 'capabilities',
+              perspective: overview === undefined ? 'behaviour' : 'architecture',
+              mode: overview === undefined ? 'control-flow' : 'architecture',
             }
         : {
             anchor: { kind: 'workspace-index', inventoryId: inventory.id },
@@ -174,7 +192,7 @@ export class SirWorkspaceReads {
 
   private materialize(
     access: AccessGrant,
-    snapshot: Snapshot,
+    snapshot: ReadableSirSnapshot,
     request: ProjectionRequest,
     inventory?: ProjectionInventory,
   ): ProjectionScene {
@@ -235,7 +253,11 @@ export class SirWorkspaceReads {
     return this.contract.inspection(inspector.inspect(request));
   }
 
-  private async loadInventory(access: AccessGrant, snapshot: Snapshot, request: ProjectionRequest) {
+  private async loadInventory(
+    access: AccessGrant,
+    snapshot: ReadableSirSnapshot,
+    request: ProjectionRequest,
+  ) {
     if (request.scope.anchor.kind !== 'workspace-index') return undefined;
     const source = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
     if (source?.kind !== 'SourceRevision') return undefined;
@@ -244,7 +266,7 @@ export class SirWorkspaceReads {
 
   private projector(
     access: AccessGrant,
-    snapshot: Snapshot,
+    snapshot: ReadableSirSnapshot,
     inventory?: ProjectionInventory,
   ): SirProjection {
     return new SirProjection(
@@ -260,19 +282,19 @@ export class SirWorkspaceReads {
     );
   }
 
-  private snapshot(access: AccessGrant, id: string): Snapshot | undefined {
+  private snapshot(access: AccessGrant, id: string): ReadableSirSnapshot | undefined {
     const snapshot = this.reader.find(access.workspaceId, CanonicalIdentity.decodeSnapshotId(id));
     return snapshot !== undefined && this.canReadPrimary(snapshot, access) ? snapshot : undefined;
   }
 
-  private canReadPrimary(snapshot: Snapshot, access: AccessGrant): boolean {
+  private canReadPrimary(snapshot: ReadableSirSnapshot, access: AccessGrant): boolean {
     const primary = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
     return (
       primary?.kind === 'SourceRevision' && primary.repositoryIdentifier === access.repositoryId
     );
   }
 
-  private dependencies(snapshot: Snapshot): readonly SourceOrigin[] {
+  private dependencies(snapshot: ReadableSirSnapshot): readonly SourceOrigin[] {
     return snapshot.records.flatMap((record) =>
       record.kind === 'SourceRevision' && record.id !== snapshot.sourceRevisionId
         ? [{ repository: record.repositoryIdentifier, revision: record.revisionIdentifier }]
@@ -281,7 +303,7 @@ export class SirWorkspaceReads {
   }
 
   private async authorizedDependencies(
-    snapshot: Snapshot,
+    snapshot: ReadableSirSnapshot,
     authorize?: DependencyReadGrant,
   ): Promise<boolean> {
     for (const origin of this.dependencies(snapshot)) {

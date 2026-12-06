@@ -1,6 +1,6 @@
 # Narys glossary
 
-Terminology for the V1 program design. The product owner chose **Architecture Workspace** for the overall experience and **Canvas** for its interactive surface. Use them in product discussions, interface copy and code when they refer to the same concept. The specification defines required behavior. The experience and architecture documents describe the design. [Specification terms](SPEC.md#2-domain-terms) · [Workspace experience](EXPERIENCE.md#4-information-architecture) · [Domain architecture](ARCHITECTURE.md#5-domain-and-data-architecture)
+Terminology for the V1 program design. The product owner chose **Architecture Workspace** for the overall experience and **Canvas** for its interactive surface. Use them in product discussions, interface copy and code when they refer to the same concept. The specification defines required behavior. The experience and architecture documents describe the design. [Specification terms](SPEC.md#2-domain-terms) · [Workspace experience](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#4-information-architecture) · [Domain architecture](ARCHITECTURE.md#5-domain-and-data-architecture)
 
 ## Workspace, map and canvas
 
@@ -18,7 +18,7 @@ Terminology for the V1 program design. The product owner chose **Architecture Wo
 | **Evidence inspector** | The panel that shows the selected element, relationship or change and the evidence associated with it. **Inspector** is the short form. |
 | **Recent merges** | The workspace control and list for inspecting recent architecture changes from the tracked branch. An entry may show a supported branch comparison with unconfirmed PR attribution. |
 
-[Area and map definitions](SPEC.md#2-domain-terms) · [Canvas and overlays](EXPERIENCE.md#4-information-architecture) · [Stable identity and revision context](docs/approvals/v1-design-baseline.md#production-design-considerations)
+[Area and map definitions](SPEC.md#2-domain-terms) · [Canvas and overlays](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#4-information-architecture) · [Stable identity and revision context](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/approvals/v1-design-baseline.md#production-design-considerations)
 
 ## Changes, claims and evidence
 
@@ -36,13 +36,13 @@ Terminology for the V1 program design. The product owner chose **Architecture Wo
 | **Deployment evidence** | A record showing that a revision containing the change reached an identified environment. Merge status identifies integration into the tracked branch. |
 | **Analysis gap** | An unresolved interval where Narys could not complete analysis. A later comparison can have its own support while the current map stays at the earlier supported revision. |
 
-[Source correspondence and conformance](SPEC.md#evidence-for-a-change-claim) · [Revision-bound evidence](docs/adr/adr-0019-revision-bound-evidence.md) · [Analysis gaps](EXPERIENCE.md#15-gaps-in-merge-analysis)
+[Source correspondence and conformance](SPEC.md#evidence-for-a-change-claim) · [Revision-bound evidence](docs/adr/adr-0019-revision-bound-evidence.md) · [Analysis gaps](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#15-gaps-in-merge-analysis)
 
 ## Examples
 
 > In the Flask architecture workspace, the canvas shows the JSON area. The #4692 integration comparison shows how responsibility for constructing JSON responses moved from `jsonify()` to the configurable JSON provider. The inspector shows the pinned source and the rationale from the PR. Deployment is unconfirmed.
 
-[Flask reference case](docs/research/2026-11-27-flask-merge-reference-case.md#4-findings-and-expected-canvas)
+[Flask reference case](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/research/2026-11-27-flask-merge-reference-case.md#4-findings-and-expected-canvas)
 
 > The current map is at revision A. An analysis gap remains between A and B. Recent merges shows an independently supported comparison from B to C. Its inspector opens evidence from B and C.
 

@@ -1,1 +1,0 @@
-{"name":"@narys/storybook-specification-reference","private":true,"version":"0.1.0-draft.1","type":"module","scripts":{"typecheck":"tsc -p tsconfig.json","test":"node --experimental-strip-types src/verify-storybook.ts"},"devDependencies":{"@types/node":"^22.0.0","typescript":"^5.8.3"}}

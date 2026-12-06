@@ -1,7 +1,0 @@
-# A pinned declaration survives in the absence of an application registration.
-ASK {
-    ?route a <urn:uuid:5ff18b92-09a6-4799-b0f3-b788be05245f> ;
-           <urn:uuid:198676f7-bab3-499d-9b1b-a03097d3cb5e> "/files" ;
-           <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?span .
-    FILTER NOT EXISTS { ?any <urn:uuid:4711fc2f-22c6-42d1-8196-132add20f47c> ?route }
-}

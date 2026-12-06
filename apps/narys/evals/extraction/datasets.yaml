@@ -16,3 +16,9 @@
   assert:
     - type: javascript
       value: file://./assertions.ts
+- description: Tinybench library
+  vars:
+    dataset: tinybench
+  assert:
+    - type: javascript
+      value: file://./assertions.ts

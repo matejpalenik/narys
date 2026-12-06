@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createWorkspaceRequestServices } from '../../architecture/infrastructure/runtime/workspace-runtime';
 import { PinnedFilesRequestSchema } from '../../architecture/repository-files-contract';
-import { ProjectionScopeError } from '../application/projection/sir-projection';
+import { ProjectionScopeError } from '@narys/projection/engine';
 import type { DependencyReadGrant } from '../application/projection/sir-workspace-reads';
-import { EvidenceVerificationError } from '../domain/source-evidence';
-import { ProjectionWireError } from '../infrastructure/serialization/projection-wire';
+import { EvidenceVerificationError } from '@narys/workspace/semantic-model/domain/source-evidence';
+import { ProjectionWireError } from '@narys/projection/wire';
 
 /** Serves the pinned projection and inspector contracts through current workspace authorization. */
 export class SirReadEndpoint {

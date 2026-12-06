@@ -3,15 +3,18 @@ import type {
   ActiveWorkspaceSession,
   WorkspaceAccessStore,
   WorkspaceRole,
-} from '../../application/workspace-access';
-import { account, session } from './schema-auth-sqlite';
-import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
+} from '@narys/workspace/architecture/application/workspace-access';
+import {
+  account,
+  session,
+} from '@narys/workspace/architecture/infrastructure/access/schema-auth-sqlite';
+import type { NarysDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
 import type { GitHubAuthInstance } from './session-better-auth';
 import {
   architectureWorkspace,
   workspaceGrant,
   repositoryAccessVerification,
-} from '../adapters/sqlite/canonical-schema-sqlite';
+} from '@narys/workspace/architecture/infrastructure/adapters/sqlite/canonical-schema-sqlite';
 
 /** Reads live Better Auth sessions, local workspace roles, and decrypted OAuth access tokens. */
 export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {

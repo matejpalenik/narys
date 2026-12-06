@@ -20,20 +20,15 @@ Read the records relevant to the task, not the entire documentation tree.
 | Record | Use |
 |---|---|
 | `README.md` | Project overview and setup |
-| `docs/research/` | Evidence and applicable standards |
-| `docs/requirements/` | Approved requirements and scope |
 | `SPEC.md` and linked `docs/specifications/` | Normative behavior and conformance |
 | Public schemas / protocol contracts | Canonical interface syntax |
 | `ARCHITECTURE.md` | System design and implementation status |
-| `EXPERIENCE.md` (UI) | Approved interaction design and task flows |
-| `DESIGN.md` (UI) | Approved visual rules and references |
 | Token/component source and Storybook (UI) | Actual styling, component contracts and rendered evidence |
 | Adopted standards snapshot | General and language-specific engineering rules |
 | `docs/adr/` | Architectural decisions |
 | Issue tracker | Approved epics, tickets, program design, and dependencies |
 | `REVIEW.md` | Required verification and its rationale |
 | `.factory/policy.yaml` | Review routing and execution limits |
-| `docs/verification/` | Formal properties and coverage |
 
 Use stable identifiers, exact approved snapshots and scoped traceability. Check reference integrity, semantic compatibility and material changes before approval, dispatch, review, and merge. Resolve contradictions at their canonical owner. Hold affected work until coordinated changes and approvals are valid. Do not invent new specs for a trivial change. Do not treat issue closure, mutable labels, or chat history as proof of approval or integration. Record durable decisions and evidence at work boundaries. Do not maintain duplicate specifications.
 
@@ -75,6 +70,7 @@ Load a technology-specific skill only when its trigger matches the code, tests, 
 | Apply or review adopted TypeScript conventions for architecture, typing, and runtime validation | [`typescript-standards`](.agents/skills/typescript-standards/SKILL.md) |
 | Write or review React and Next.js code for performance, including data fetching and bundle size | [`vercel-react-best-practices`](.agents/skills/vercel-react-best-practices/SKILL.md) |
 | Find, add, customize, or compose shadcn/ui components, or work with registries and presets | [`shadcn`](.agents/skills/shadcn/SKILL.md) |
+| Compose or test UI SDK components | [`ui-sdk`](.agents/skills/ui-sdk/SKILL.md) |
 | Build, update, document, or review components, compositions, and stories in Storybook | [`storybook`](.agents/skills/storybook/SKILL.md) |
 | Build accessible UI components or work with design tokens and component documentation | [`building-components`](.agents/skills/building-components/SKILL.md) |
 | Design reusable React component APIs or refactor component composition and shared state | [`vercel-composition-patterns`](.agents/skills/vercel-composition-patterns/SKILL.md) |
@@ -107,10 +103,10 @@ Adoption for the first operational slice:
 
 - General profile: `engineering-standards`.
 - Language profile and scope: `typescript-standards` for new TypeScript web and worker code. Apply the general profile's frontend reference to the workspace UI.
-- Standards snapshot: SHA-256 `2e02e07dae2a17600eb8fa6c934b905d23a16e95429a6ae876b09f2a0e6f0e29` for the path-sorted file hash manifest of both profile directories. Applicable Software Factory and repository setup references retain their content at Git revision `585021a08441aa095cfb8352e48557591b516303`. See the approval record for the snapshot scope and verification command.
+- Standards snapshot: SHA-256 `2e02e07dae2a17600eb8fa6c934b905d23a16e95429a6ae876b09f2a0e6f0e29` for the path-sorted file hash manifest of both profile directories. Applicable Software Factory and repository setup references retain their content at Git revision `585021a08441aa095cfb8352e48557591b516303`.
 - Material exceptions: None within the approved slice.
 
-The product owner approved this adoption as part of the [first-slice engineering baseline](docs/approvals/v1-first-slice-baseline.md).
+The product owner approved this adoption for the first operational slice.
 
 ## Implementation and verification
 
@@ -135,17 +131,21 @@ Lead with the result. Use concise tables, diagrams, and simple examples where th
 
 ## Experience and design system (UI only)
 
-Use `design-experience` for material UX decisions and `design-system` for material visual rules or component foundation. Read applicable EXPERIENCE.md, SPEC.md, DESIGN.md and actual tokens/components/stories before UI work. Reuse the approved UI foundation; propose shadcn/ui and Storybook for new compatible React frontends. Do not install or update specialist skills without authorization. Keep prototypes isolated, and obtain production authorization before promotion. Verify actual rendered behavior, accessibility, consistency and applicable integrated tasks. Do not refresh visual baselines to conceal regressions. Use the shared experience contract; skip these activities for non-UI work.
+Use `design-experience` for material UX decisions and `design-system` for material visual rules or component foundation. Read the applicable UI requirements in `SPEC.md` and inspect the relevant tokens, components, and stories before UI work. Reuse the approved UI foundation; propose shadcn/ui and Storybook for new compatible React frontends. Do not install or update specialist skills without authorization. Keep prototypes isolated, and obtain production authorization before promotion. Verify actual rendered behavior, accessibility, consistency and applicable integrated tasks. Do not refresh visual baselines to conceal regressions. Use the shared experience contract; skip these activities for non-UI work.
 
 Storybook is the working catalog for the Narys design system and component library. Apply this order to every production UI change, including new states, variants, and compositions.
 
 1. **Start with shadcn/ui.** Check the app's installed components and the official shadcn registry for the required behaviour. Reuse, compose, or adapt shadcn components with the approved tokens. Use a custom component only when no shadcn component or composition can provide the core behaviour. Explain that exception in the PR and use shadcn for suitable controls and surfaces around it.
 2. **Build and verify in Storybook first.** Use the `storybook` and `shadcn` skills for the relevant work. Add or update a story that demonstrates the changed behaviour, including a composition story when it depends on multiple components. Reuse an existing story when it already covers the exact state and behaviour. Render and exercise it before wiring the change into the app.
-3. **Integrate and compare before review.** Use the same application-owned component source, theme, and styles in both. Compare the changed state and interaction in the running app with the story, then link both in the PR. Keep stories, fixtures, and archived explorations outside production imports. [Storybook workflow](.agents/skills/design-system/references/storybook-workflow.md#2-storybook-first-implementation) · [UI review](.agents/skills/software-factory/references/ui-verification.md#storybook-to-app-comparison-before-review)
+3. **Integrate and compare before review.** Use the same shared component source, theme, and styles in both. Compare the changed state and interaction in the running app with the story, then link both in the PR. Keep stories, fixtures, and archived explorations outside production imports. [Storybook workflow](.agents/skills/design-system/references/storybook-workflow.md#2-storybook-first-implementation) · [UI review](.agents/skills/software-factory/references/ui-verification.md#storybook-to-app-comparison-before-review)
 
 ## Repository-specific configuration
 
-The production workspace root is the pnpm and Turborepo monorepo. The Next.js application is `apps/narys`. Interpret `src/` and test paths in the first-slice design relative to that package. The active Storybook catalog uses the existing package and lockfile under `docs/design/prototypes/canvas-storybook/`. Follow its story locations and commands.
+The pnpm and Turborepo workspace contains the Next.js application at `apps/narys`, Storybook at `apps/storybook`, and their shared UI at `packages/ui`. The shadcn UI SDK Lyra preset owns new components in `packages/ui/src/components`. Existing components live under `packages/ui/src/legacy`. Both apps consume UI through the `@narys/ui` package exports. Run `pnpm --filter @narys/storybook dev` to open the catalog.
+
+The analysis service lives in `apps/worker` with its own image. It shares workspace contracts and SQLite persistence with the web application through `packages/workspace`. [Worker setup](apps/worker/README.md)
+
+The projection engine, wire schemas, and reference verification live in `packages/projection`. Run `pnpm --filter @narys/projection test` to verify its pinned contracts and fixtures. [Projection package](packages/projection/README.md)
 
 Run `pnpm install --frozen-lockfile` at the root. Use `pnpm test`, `pnpm test:integration`, `pnpm test:browser`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm check:boundaries`, and `pnpm format:check` for application verification. `pnpm test:browser:install` installs the local Chromium dependency. See the [starter instructions](README.md#run-the-application-starter) for local settings, migrations, and `pnpm dev`.
 

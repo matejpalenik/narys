@@ -12,13 +12,13 @@ superseded_by: ""
 
 ## Status
 
-**Accepted.** On November 27, 2026, the product owner made the repository public, selected Apache 2.0, and asked to launch promptly. [Approved release choice](../requirements/v1-public-narys-demo.md#approved-release-choice)
+**Accepted.** On November 27, 2026, the product owner made the repository public, selected Apache 2.0, and asked to launch promptly. [Approved release choice](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/v1-public-narys-demo.md#approved-release-choice)
 
 The first public product release uses the standard workspace publication setting accepted in [ADR-0017](adr-0017-workspace-publication.md).
 
 ## Context
 
-The product owner wants visitors to explore the Narys map without signing in and has approved GitHub sign-in for workspace roles. The repository was private when the snapshot alternative was proposed. A new read-only GitHub metadata check on November 27, 2026 confirmed that the configured repository is public. The live demo still needs a boundary for the content available to visitors. [Public demo requirements](../requirements/v1-public-narys-demo.md) · [Workspace access](adr-0013-workspace-access.md) · [GitHub repository metadata](https://docs.github.com/en/rest/repos/repos#get-a-repository)
+The product owner wants visitors to explore the Narys map without signing in and has approved GitHub sign-in for workspace roles. The repository was private when the snapshot alternative was proposed. A new read-only GitHub metadata check on November 27, 2026 confirmed that the configured repository is public. The live demo still needs a boundary for the content available to visitors. [Public demo requirements](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/v1-public-narys-demo.md) · [Workspace access](adr-0013-workspace-access.md) · [GitHub repository metadata](https://docs.github.com/en/rest/repos/repos#get-a-repository)
 
 Next.js recommends keeping authorization close to the data and returning only the fields needed by the client. OWASP recommends checking each request and granting access explicitly. A signed-in read path and a public one can render the same canvas while receiving different data. [Next.js authorization](https://nextjs.org/docs/app/guides/authentication#authorization) · [OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
 
@@ -53,6 +53,6 @@ Verify the live walkthrough and public eligibility before enabling the demo. Def
 
 ## References
 
-- **REF-001** [Public demo release requirement](../requirements/v1-public-narys-demo.md)
-- **REF-002** [Workspace journeys](../../EXPERIENCE.md#5-user-journeys)
+- **REF-001** [Public demo release requirement](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/v1-public-narys-demo.md)
+- **REF-002** [Workspace journeys](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#5-user-journeys)
 - **REF-003** [Runtime and deployment](../../ARCHITECTURE.md#6-runtime-deployment-and-recovery)

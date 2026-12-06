@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import type { Snapshot } from '../../../../docs/sir/executable/generated/model';
-import { CanonicalIdentity } from '../../src/feature/semantic-model/domain/canonical-identity';
-import { SirDraft } from '../../src/feature/semantic-model/domain/sir-draft';
-import { SirIntegrityError } from '../../src/feature/semantic-model/domain/sir-integrity-error';
-import { SirSnapshotSchema } from '../../src/feature/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import type { Snapshot } from '@narys/sir';
+import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
+import { SirIntegrityError } from '@narys/workspace/semantic-model/domain/sir-integrity-error';
+import { SirRdfStatements } from '@narys/workspace/semantic-model/domain/sir-rdf-statements';
+import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
-const root = new URL('../../../../docs/sir/executable/', import.meta.url);
+const root = new URL('../../../../packages/sir/executable/', import.meta.url);
 const read = vi.fn(() => readFileSync(new URL('fixtures/bank-account.ts', root)));
 const schema = new SirSnapshotSchema();
 const golden = schema.decode(
@@ -78,6 +79,39 @@ describe('canonical SIR draft', () => {
     expect(() =>
       SirDraft.reconstruct({ ...changed, snapshotId: CanonicalIdentity.snapshotId(changed) }),
     ).toThrow(/provenance/i);
+  });
+
+  it('accepts registered implications with support and rejects a duplicate implication', () => {
+    const asserted = SirRdfStatements.assertedBy(golden);
+    const explicitKeys = new Set(asserted.map(SirRdfStatements.key));
+    const implied = SirRdfStatements.closure(asserted).find(
+      (statement) =>
+        statement.predicate === 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type' &&
+        !explicitKeys.has(SirRdfStatements.key(statement)),
+    );
+    const support = body.provenance.facts[0]?.supports;
+    if (implied === undefined || support === undefined)
+      throw new Error('Missing fixture implication');
+    const fact = {
+      subjectId: CanonicalIdentity.decodeRecordId(implied.subject),
+      predicateIri: 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type' as const,
+      object: implied.object,
+      supports: support,
+    };
+    const changed = {
+      ...body,
+      provenance: { ...body.provenance, facts: [...body.provenance.facts, fact] },
+    } satisfies Omit<Snapshot, 'snapshotId'>;
+    const duplicate = {
+      ...body,
+      provenance: { ...body.provenance, facts: [...body.provenance.facts, fact, fact] },
+    } satisfies Omit<Snapshot, 'snapshotId'>;
+    expect(
+      SirDraft.reconstruct({ ...changed, snapshotId: CanonicalIdentity.snapshotId(changed) }),
+    ).toBeDefined();
+    expect(() =>
+      SirDraft.reconstruct({ ...duplicate, snapshotId: CanonicalIdentity.snapshotId(duplicate) }),
+    ).toThrow(/unique established fact/i);
   });
 
   it('rejects a control-flow transition whose pending completion cannot enter cleanup', () => {

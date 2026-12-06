@@ -1,0 +1,594 @@
+{
+  "version": "0.1.0-draft.2",
+  "snapshotId": "urn:narys:sir:snapshot:3f03e4b2af95d5852a22f7af615f92617b1fc1d101bfe2a4d3ee0a84e2c05dc9",
+  "sourceStatus": "fixture",
+  "routePolicy": "direct-anchor-reference; production route and inline expansion pending",
+  "inputs": {
+    "../../sir/executable/generated/bank-account.sir.json": "4876ed6818f147a642990185b19a114c43c663d6daf959f3fb703b16fe0af792",
+    "../../sir/executable/fixtures/bank-account.ts": "400c7565f2c15b017278a24e600b911ae4e1f155afdf8dd051517cb72e06cbe4",
+    "../mapping-registry.json": "6955a6cb543acec86c34da9266d07a9d35c6adff4e9aafab0db8aaac5b482f48",
+    "../contract/generated/policy-pins.json": "e6f52f0bad5b466a6fcab858293557dae5d3fd7f022102e99cf0b303e7108cba",
+    "../contract/generated/projection-scene.schema.json": "34c66924239514d192d45551bae38e08d2c9077e1c52573c8de47f0443f2a29d",
+    "../contract/generated/projection-request.schema.json": "3b4edefb0fbdcffbf542079260dc497143565b8b36b15c5c9f897b304c5d3589",
+    "../inspector/schemas/inspector-request.schema.json": "3d2ca6ac3e4d819ea1bd2180642d457a9ccb5020cfe5a1b48a6870f934b6d141",
+    "../inspector/schemas/inspector-response.schema.json": "74eade34d4f1144a722bc8d51d80f659d4cae42b863fa973b229e165b5465908",
+    "../inspector/fixtures/inspector-cases.json": "b2408638fe2601755c880efbe21b5fc8d21ba0db923cbefe503ed9fb560f2ccd",
+    "../contract/src/reference.ts": "74881618cca5748482d108e6d1aacfdbfdbcd10e668004fca94742d61faa0dd0",
+    "../inspector/src/reference.ts": "65f3cf8a86eee92054ec11d3df6b8f73fb5b99843b09f6d0571557236bbf3397",
+    "../contract/fixtures/service-capabilities.scene.json": "c3908e012e77b2928f16e24d098f2eb4650df944bb829c029fdb3344fc90a9eb",
+    "../contract/fixtures/skip-expanded.scene.json": "2ee7189de1fe41727b9a3030b9e451f242e325401afa7cec4e9bac4ab814abe9",
+    "../contract/fixtures/skip-collapsed.scene.json": "3e1a45bada16b1cd2ed2480a08c24870ca497f6a251751aefa9024c8d3a72b30",
+    "../contract/fixtures/cleanup-collapsed.scene.json": "2d319ecd8083a47960e4246aad41069e1539e13f9bd54f1c8ec0c13f59fd1d7b",
+    "../contract/fixtures/save-await.scene.json": "ecaa236c3f377e962b0a7dcdd0b46723c4cf0468c1bca3f65e02178ae67e9208",
+    "../contract/fixtures/body-exact.scene.json": "bfe7a12215a005b756baf414058f385de330b964ad35b3783e4eab281408b881",
+    "../contract/fixtures/budget-fallback.scene.json": "ce71810b992d5a2f225c95c2b2d36c0df1cc800b82f5ffbf328455a636bab3f8"
+  },
+  "scenes": {
+    "service-capabilities": {
+      "file": "../contract/fixtures/service-capabilities.scene.json",
+      "sceneId": "scene:22c27ac764ec297a958259184625f72af2d7d3eb580f121af1ff95ab6edb74ed",
+      "scopeId": "scope:00fc3f60a9fea3bf3219e9b662933aec637b933eab4ac328d195b03bc9de4dda",
+      "kind": "graph",
+      "nodes": 3,
+      "edges": 2
+    },
+    "skip-expanded": {
+      "file": "../contract/fixtures/skip-expanded.scene.json",
+      "sceneId": "scene:b19537e5067df31eb7e18f43663b25eb72465dac2591f523428901ed775e9340",
+      "scopeId": "scope:240c82b2c18a29e942d244ec8729898f90e38d93ca2b079467d49e5fc06adbc0",
+      "kind": "graph",
+      "nodes": 4,
+      "edges": 3
+    },
+    "skip-collapsed": {
+      "file": "../contract/fixtures/skip-collapsed.scene.json",
+      "sceneId": "scene:3971634d16f3ff6e5bc7e8ce04f73040ffa3d8670d75161b747fe60ce908306d",
+      "scopeId": "scope:240c82b2c18a29e942d244ec8729898f90e38d93ca2b079467d49e5fc06adbc0",
+      "kind": "graph",
+      "nodes": 3,
+      "edges": 2
+    },
+    "cleanup-collapsed": {
+      "file": "../contract/fixtures/cleanup-collapsed.scene.json",
+      "sceneId": "scene:0a317d5b7c1b3bde5a9589b4a45281500d4e411a597d92899e4075c0427a27fc",
+      "scopeId": "scope:ff767c4c44e34bce20c478471b7b0afe1ab434e0563543b6197b644aa079d81d",
+      "kind": "graph",
+      "nodes": 10,
+      "edges": 11
+    },
+    "save-await": {
+      "file": "../contract/fixtures/save-await.scene.json",
+      "sceneId": "scene:92d50f1b8bd371e4e71fac04d76661a60bc1ea76d4e9564cee42a00e6294e5db",
+      "scopeId": "scope:05e1c25298d00d521b0d1599ea14ff4e5771754d5318241f11b1407bb056c163",
+      "kind": "graph",
+      "nodes": 5,
+      "edges": 5
+    },
+    "body-exact": {
+      "file": "../contract/fixtures/body-exact.scene.json",
+      "sceneId": "scene:64dc7d85680aa098a7ff4c6be9a509e9a6f34320e8f33f141e556f551a751300",
+      "scopeId": "scope:5aad2f6e8cf31538cb7a5d9c98567fa8a759efbeaf16efe4b581789059ee3a83",
+      "kind": "graph",
+      "nodes": 86,
+      "edges": 89
+    },
+    "budget-fallback": {
+      "file": "../contract/fixtures/budget-fallback.scene.json",
+      "sceneId": "scene:fa200e18828f51ee2d73d52e72b2edef8fb072b718d62fdc7e9bd799cf68404f",
+      "scopeId": "scope:240c82b2c18a29e942d244ec8729898f90e38d93ca2b079467d49e5fc06adbc0",
+      "kind": "member-list",
+      "members": 2
+    },
+    "body-detailed": {
+      "file": "fixtures/body-detailed.scene.json",
+      "sceneId": "scene:49ea1b5ef4e92e7cf696b310008fb0da225876b4503b4f7f610c759a34ac19bb",
+      "scopeId": "scope:5aad2f6e8cf31538cb7a5d9c98567fa8a759efbeaf16efe4b581789059ee3a83",
+      "kind": "graph",
+      "nodes": 7,
+      "edges": 10
+    },
+    "retry-detailed": {
+      "file": "fixtures/retry-detailed.scene.json",
+      "sceneId": "scene:c3864ad41d8e94417c61288ee86071c60039e28bffcc05c886236925718d8d43",
+      "scopeId": "scope:fdb3633d2ccc8faab4fa02fc5bbd2cba7700bd040ec98aff59aa4b266114daec",
+      "kind": "graph",
+      "nodes": 6,
+      "edges": 8
+    },
+    "retry-body": {
+      "file": "fixtures/retry-body.scene.json",
+      "sceneId": "scene:4a8ca7dfe64ff1576f1fd834a3b0474c4ab112d554334db162d54597904195d8",
+      "scopeId": "scope:5f93dac33e6feab047e179428c05693f8937c75ae0fa86ddabda869ddf450858",
+      "kind": "graph",
+      "nodes": 5,
+      "edges": 7
+    },
+    "exception-detailed": {
+      "file": "fixtures/exception-detailed.scene.json",
+      "sceneId": "scene:dba6ad045b0488a93a360a215d1e0618444de1d9cb8b6f9e0f165a80ab61fa5f",
+      "scopeId": "scope:2af497357039203d217d9021ff1a3e48b864682693be11dbb8e90f851cee10d8",
+      "kind": "graph",
+      "nodes": 7,
+      "edges": 26
+    },
+    "protected-processing": {
+      "file": "fixtures/protected-processing.scene.json",
+      "sceneId": "scene:82ec200db6d3f42cb442b99274d51d3e47e3dcf0d4d4be8d74ae3d118ba51fda",
+      "scopeId": "scope:daf79cd6f10a29143c2b0c07a433f89b944a0297c13f678ea03b541ecf73b597",
+      "kind": "graph",
+      "nodes": 10,
+      "edges": 24
+    },
+    "operations-detailed": {
+      "file": "fixtures/operations-detailed.scene.json",
+      "sceneId": "scene:01c7967ec7fe0fa738b6a0b7ccd8f2616a3b1f6d27a7ea027e97fbc3f016e9ef",
+      "scopeId": "scope:f13ec63e45c59e88156210b26d0228f0c2eeb2eec60f43625d955826ed9bb50b",
+      "kind": "graph",
+      "nodes": 5,
+      "edges": 10
+    },
+    "iteration-body": {
+      "file": "fixtures/iteration-body.scene.json",
+      "sceneId": "scene:3902bb34d39aa3ac75be22753e969dab51b3d61a110496582176f0d3ca30e368",
+      "scopeId": "scope:287fb36e2dcf4193c3ba5b6ef775ab65a6b8a1e97aead376dcf370a4589836f1",
+      "kind": "graph",
+      "nodes": 5,
+      "edges": 11
+    },
+    "skip-decision": {
+      "file": "fixtures/skip-decision.scene.json",
+      "sceneId": "scene:8f6da186bfc3b0c0836801cec347f1016e921df2f9a24af9f802ec60fc0bec24",
+      "scopeId": "scope:ed5ca76fdcb4c6ade02ece956f20359f98ccf07049ae13a652ee9153b5214758",
+      "kind": "graph",
+      "nodes": 6,
+      "edges": 7
+    },
+    "switch-detailed": {
+      "file": "fixtures/switch-detailed.scene.json",
+      "sceneId": "scene:49669bef99ffc42043eac6c7733a6c5fc84bada2df9a297478e8301de4682e72",
+      "scopeId": "scope:e7cb723889c2299da3954cfebcb89f4ef8058a3facfaf36f1b9564db93b9a106",
+      "kind": "graph",
+      "nodes": 10,
+      "edges": 16
+    },
+    "withdraw-case": {
+      "file": "fixtures/withdraw-case.scene.json",
+      "sceneId": "scene:962d9d86d9da99daa295ae04fa22988dafa4af829ae278e45f075e6fb497f059",
+      "scopeId": "scope:cd904bd974a4bd250f3ed321db625dcfc2be75f3a68e0148a3b866303ac04578",
+      "kind": "graph",
+      "nodes": 5,
+      "edges": 4
+    },
+    "persistence-decision": {
+      "file": "fixtures/persistence-decision.scene.json",
+      "sceneId": "scene:1c1f9cfffb66d8127ec4076bf597ff0e0d4d32084c06d9b1fcce6c48c5cf3cae",
+      "scopeId": "scope:d8e59b0b099128612e3db1346251739ccad6fcfe78e591f7f77723db002477ca",
+      "kind": "graph",
+      "nodes": 6,
+      "edges": 10
+    },
+    "processed-branch": {
+      "file": "fixtures/processed-branch.scene.json",
+      "sceneId": "scene:270a7aeca8e61a144b288e7a747f5f5b84e1d204823aed6ffde24fa62d8e8693",
+      "scopeId": "scope:3dd49138342a4b1089e78f1592f9998ef879255dd13762832f2f0df2dd12be3c",
+      "kind": "graph",
+      "nodes": 4,
+      "edges": 6
+    },
+    "dry-run-decision": {
+      "file": "fixtures/dry-run-decision.scene.json",
+      "sceneId": "scene:ecb598f08527132db491d5ef626fba8b3a02c90933947259148fbcc4cd5e5f38",
+      "scopeId": "scope:ce52c86195d9bc9d7f3d3fdf387758f4ac502900bd5c968c6fb340de73fc52b4",
+      "kind": "graph",
+      "nodes": 6,
+      "edges": 8
+    },
+    "save-branch": {
+      "file": "fixtures/save-branch.scene.json",
+      "sceneId": "scene:012d712bf5eb6f57d5745d0a611cab8c6eb8ca6dbd470d4f6653ce286172d390",
+      "scopeId": "scope:4b555e2d6fba8e9d2715b923cecf59992e38e93c76f25c3fe8c465cc898d9147",
+      "kind": "graph",
+      "nodes": 4,
+      "edges": 4
+    },
+    "cleanup-detailed": {
+      "file": "fixtures/cleanup-detailed.scene.json",
+      "sceneId": "scene:1247a827d7dde5faf4666fa6507dc452a700ffb745fc663f306f90d92a2208d6",
+      "scopeId": "scope:ff767c4c44e34bce20c478471b7b0afe1ab434e0563543b6197b644aa079d81d",
+      "kind": "graph",
+      "nodes": 12,
+      "edges": 13
+    }
+  },
+  "steps": [
+    {
+      "from": "service-capabilities",
+      "to": "body-detailed",
+      "kind": "implementation-body",
+      "selectedNodeId": "node:7786e908facdf84423a0d460df308ecad1ae8ad98d75a6c245bfc0b46ce6ecdf",
+      "canonicalSupportIds": [
+        "urn:narys:sir:association:5caab603036f3e98e54f101355a2c10e9f441475f934924dd02d11b983b48309",
+        "urn:narys:sir:record:fdd5cc218bd6f4afbfa761c9b7f2685151dcdfdf7b1c0f3240bd94158f6ed570",
+        "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a"
+      ],
+      "implementation": "target"
+    },
+    {
+      "from": "body-detailed",
+      "to": "retry-detailed",
+      "kind": "open-focus",
+      "selectedNodeId": "node:c9d4ab1bcbaa5dfd0f881a42285518b3c945ca5f8c276458142bd5e1c9082875",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:bf7c950be32c8ce8d2907d049c7f9632b4d2c823c652feaba20468cdbbc88068"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "retry-detailed",
+      "to": "retry-body",
+      "kind": "open-focus",
+      "selectedNodeId": "node:f62894cc4979920bd638db733fb39c2a686aa124e7503910132cc55a0dd446de",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:1418a52c7e9305ecb4302f1cbf4e8733962c2768c581193d305b1f978a586d71"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "retry-body",
+      "to": "exception-detailed",
+      "kind": "open-focus",
+      "selectedNodeId": "node:99a254bef954a4f18a7cb5a1e6b576f91390e93c7d9dd7fa61816897911d920c",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:16bc5986e0f226836227083b9cc1d6259baab2f49e876891867a730d0d2f8065"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "exception-detailed",
+      "to": "protected-processing",
+      "kind": "open-focus",
+      "selectedNodeId": "node:ab358081ced95d520f8ec9a0df4d84a403805815b1fd37ad247fa95204fa85fa",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:1d62bff4904e65819d59128f48936303ef0ed77509b2a44a384ad338f70ce72d"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "protected-processing",
+      "to": "operations-detailed",
+      "kind": "open-focus",
+      "selectedNodeId": "node:0f63ce01c6751c6797447742a4fd371eca470a25f2c3abbcbc15d1446791d483",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:53efc51ebc3f685f9c6b57105885b58a9dc7eaf85a940cfa3bd1029d8d106a09"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "operations-detailed",
+      "to": "iteration-body",
+      "kind": "open-focus",
+      "selectedNodeId": "node:446fccb1a8ec14edd1652e21a5ef8371fb45775760072f2875ef00e76a7a240d",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:5f3dbffb4ff8a0bae5ca75900d54fcdc737305cac725342260470b5e39e61472"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "iteration-body",
+      "to": "skip-decision",
+      "kind": "open-focus",
+      "selectedNodeId": "node:0e4217c976a8881a27567fcd581445bff7cb06bc08ddebf6373892967a594302",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:6835773873f3184253f7629126858e6c4f2b35262d03bb177d374181c21b34d6"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "skip-decision",
+      "to": "skip-expanded",
+      "kind": "open-focus",
+      "selectedNodeId": "node:9ca8663067dc6c2776387dcb431ed2e8de7a8add9a0a9f55f6b90d8f5308d63a",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:396687f26294636229c28f00a760d66e260f842607e00257f93278818927e5b3"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "iteration-body",
+      "to": "switch-detailed",
+      "kind": "open-focus",
+      "selectedNodeId": "node:c2e30c4feef637477f6d669ee3ea6b84b3b2f2545c5894322e2e6f14edecaa69",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:059fe866dffd5106ba3d40bd6aee05715f0924ecd37b6248796fc40f1e459391"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "switch-detailed",
+      "to": "withdraw-case",
+      "kind": "open-focus",
+      "selectedNodeId": "node:79a4a8abbafea74c04ceae9c8710d380a2a3d8934b7b6309da7b3771aebf6e61",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:0aececc02141ea4f9f2b1bad60fd225570be600bd3352704618266537fbe52a0"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "protected-processing",
+      "to": "persistence-decision",
+      "kind": "open-focus",
+      "selectedNodeId": "node:17f3646ab6760a8af114dba55348860e2c79deecbb21292751cff7b11d973285",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:d10d72542240fc31944902a46aa1ce023e62e763a8f508624df9d5d3f35ac3a4"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "persistence-decision",
+      "to": "processed-branch",
+      "kind": "open-focus",
+      "selectedNodeId": "node:cee872861237867d22b2f214d5acc3250e2cfd7146e5c259aca352be8ff067ae",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:4529a724dd39532e2fe2b6f8856e78a3897dee2c5e4cf6635d75fa61b7cb4f2b"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "processed-branch",
+      "to": "dry-run-decision",
+      "kind": "open-focus",
+      "selectedNodeId": "node:0bdf5c045cf8bb1ef5473f71f65c3173e3f08d5a6bb8567841d0d6da5d1b40ef",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:991492eabee245760909385018c246e974e45098b21b6a623a29cb3b5d77940a"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "dry-run-decision",
+      "to": "save-branch",
+      "kind": "open-focus",
+      "selectedNodeId": "node:2752629d18860e2cb51eb943f569f188a7e0639a71be2d60b7230d5a19d91026",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:87f462181441a3b2e7a66f628e2cd3e5f9d1a54c5a74f98edf5fe502d2fd6326"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "save-branch",
+      "to": "save-await",
+      "kind": "open-focus",
+      "selectedNodeId": "node:da0cc54b1e7fb18f185e17a73ba19440d05e4c67a98f1d63da3361ad0834f46d",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:98e0e7cba3ad6895cf1552e97adcd10eafb028174fbf9d546ab36429831cbe9f"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "exception-detailed",
+      "to": "cleanup-detailed",
+      "kind": "open-focus",
+      "selectedNodeId": "node:096237198d9a9545eacb8e931221e7af36c85dc139706b49b81242ba8e476e2c",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:f2c99ebb2e18e4d34d2f9c6ed8bfb99911a0d0fd442fcf2d535dbdca58aa58c5"
+      ],
+      "implementation": "reference-focus"
+    },
+    {
+      "from": "cleanup-detailed",
+      "to": "cleanup-collapsed",
+      "kind": "detail-change",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:f2c99ebb2e18e4d34d2f9c6ed8bfb99911a0d0fd442fcf2d535dbdca58aa58c5"
+      ],
+      "implementation": "reference-reprojection"
+    },
+    {
+      "from": "skip-expanded",
+      "to": "skip-collapsed",
+      "kind": "detail-change",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:396687f26294636229c28f00a760d66e260f842607e00257f93278818927e5b3"
+      ],
+      "implementation": "reference-reprojection"
+    },
+    {
+      "from": "skip-expanded",
+      "to": "budget-fallback",
+      "kind": "budget-change",
+      "canonicalSupportIds": [
+        "urn:narys:sir:record:396687f26294636229c28f00a760d66e260f842607e00257f93278818927e5b3"
+      ],
+      "implementation": "reference-reprojection"
+    }
+  ],
+  "inspections": {
+    "execute-contract": {
+      "request": {
+        "schemaVersion": "0.1.0-draft.2",
+        "snapshotId": "urn:narys:sir:snapshot:3f03e4b2af95d5852a22f7af615f92617b1fc1d101bfe2a4d3ee0a84e2c05dc9",
+        "sceneId": "scene:22c27ac764ec297a958259184625f72af2d7d3eb580f121af1ff95ab6edb74ed",
+        "selection": {
+          "kind": "node",
+          "id": "node:7786e908facdf84423a0d460df308ecad1ae8ad98d75a6c245bfc0b46ce6ecdf"
+        },
+        "section": "overview"
+      },
+      "response": {
+        "schemaVersion": "0.1.0-draft.2",
+        "snapshotId": "urn:narys:sir:snapshot:3f03e4b2af95d5852a22f7af615f92617b1fc1d101bfe2a4d3ee0a84e2c05dc9",
+        "sceneId": "scene:22c27ac764ec297a958259184625f72af2d7d3eb580f121af1ff95ab6edb74ed",
+        "selection": {
+          "kind": "node",
+          "id": "node:7786e908facdf84423a0d460df308ecad1ae8ad98d75a6c245bfc0b46ce6ecdf"
+        },
+        "scopeId": "scope:00fc3f60a9fea3bf3219e9b662933aec637b933eab4ac328d195b03bc9de4dda",
+        "context": {
+          "kind": "contextless"
+        },
+        "sourceStatus": "fixture",
+        "section": "overview",
+        "data": {
+          "label": "execute",
+          "primary": {
+            "id": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+            "recordKind": "Callable",
+            "label": "execute"
+          },
+          "placement": {
+            "nodeId": "node:7786e908facdf84423a0d460df308ecad1ae8ad98d75a6c245bfc0b46ce6ecdf",
+            "identity": "alias",
+            "projectionKind": "BoundaryReference"
+          },
+          "roles": [],
+          "navigation": [],
+          "disclosures": [],
+          "sceneDisclosures": [],
+          "coverage": [
+            {
+              "subjectId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+              "analysis": "behavior",
+              "status": "partial",
+              "gapIds": [
+                "urn:narys:sir:record:94c1e523891c938d0ae6c802dad8b3b5befd41e69c632b8597605424cc322034",
+                "urn:narys:sir:record:d0c78b943f1256466518cb5b83870a838e17cb6b6bc2b073deef3d8a7e43dfdb"
+              ]
+            }
+          ],
+          "gapRecords": [
+            {
+              "gapId": "urn:narys:sir:record:94c1e523891c938d0ae6c802dad8b3b5befd41e69c632b8597605424cc322034",
+              "subjectId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+              "reason": "Reference covers statement-level control flow and selected expression-level evaluation (both short-circuit conditions and return status). Implicit property/getter, argument, iterator protocol/IteratorClose, coercion and other expression evaluation/exception paths are not exhaustively represented; no path feasibility or unreachable-code proof."
+            },
+            {
+              "gapId": "urn:narys:sir:record:d0c78b943f1256466518cb5b83870a838e17cb6b6bc2b073deef3d8a7e43dfdb",
+              "subjectId": "urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a",
+              "reason": "The snippet omits BankAccountRepository, Logger, account type and error definitions. All invocation references are source-backed; target bindings and effects are not established."
+            }
+          ],
+          "detail": {
+            "kind": "contract",
+            "inputs": [
+              {
+                "id": "urn:narys:sir:record:d3b9eaee26385fe0016799f2c3a6412558f9950f331ed172a2d231c35ed69e3a",
+                "recordKind": "OperationInput",
+                "label": "command"
+              }
+            ],
+            "outcomes": [
+              {
+                "id": "urn:narys:sir:record:d5294bac3aea6d9e7efacbfeca9dfd205deddaac02b11963f8b1913f651c3e4f",
+                "recordKind": "DeclaredOutcome",
+                "label": "Account processing result"
+              }
+            ],
+            "implementations": [],
+            "bodyId": "urn:narys:sir:record:fdd5cc218bd6f4afbfa761c9b7f2685151dcdfdf7b1c0f3240bd94158f6ed570"
+          },
+          "memberCount": 0,
+          "subjectCount": 8,
+          "assertionCount": 37
+        }
+      }
+    },
+    "save-overview": {
+      "request": {
+        "schemaVersion": "0.1.0-draft.2",
+        "snapshotId": "urn:narys:sir:snapshot:3f03e4b2af95d5852a22f7af615f92617b1fc1d101bfe2a4d3ee0a84e2c05dc9",
+        "sceneId": "scene:92d50f1b8bd371e4e71fac04d76661a60bc1ea76d4e9564cee42a00e6294e5db",
+        "selection": {
+          "kind": "node",
+          "id": "node:b7b45c874f4755ef0b9fcfe1f22c89309ed855c1908ab30f80c77a631a194876"
+        },
+        "section": "overview"
+      },
+      "response": {
+        "schemaVersion": "0.1.0-draft.2",
+        "snapshotId": "urn:narys:sir:snapshot:3f03e4b2af95d5852a22f7af615f92617b1fc1d101bfe2a4d3ee0a84e2c05dc9",
+        "sceneId": "scene:92d50f1b8bd371e4e71fac04d76661a60bc1ea76d4e9564cee42a00e6294e5db",
+        "selection": {
+          "kind": "node",
+          "id": "node:b7b45c874f4755ef0b9fcfe1f22c89309ed855c1908ab30f80c77a631a194876"
+        },
+        "scopeId": "scope:05e1c25298d00d521b0d1599ea14ff4e5771754d5318241f11b1407bb056c163",
+        "context": {
+          "kind": "contextless"
+        },
+        "sourceStatus": "fixture",
+        "section": "overview",
+        "data": {
+          "label": "Persist bank account",
+          "primary": {
+            "id": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+            "recordKind": "CallSite",
+            "label": "Persist bank account"
+          },
+          "placement": {
+            "nodeId": "node:b7b45c874f4755ef0b9fcfe1f22c89309ed855c1908ab30f80c77a631a194876",
+            "identity": "primary",
+            "projectionKind": "Action"
+          },
+          "roles": [
+            {
+              "claimId": "urn:narys:sir:record:5ce64f2ae73b36010c3f016257a035bb55c54694e6362a422b9286e96ddf9402",
+              "roleIri": "urn:uuid:2bfe3822-856c-5f84-966c-8e7e5b7948e2",
+              "basis": "inferred"
+            }
+          ],
+          "navigation": [],
+          "disclosures": [
+            {
+              "reason": "analysis-gap",
+              "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+              "related": {
+                "kind": "inline",
+                "ids": [
+                  "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9"
+                ]
+              }
+            },
+            {
+              "reason": "unresolved-target",
+              "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+              "related": {
+                "kind": "inline",
+                "ids": [
+                  "urn:narys:sir:record:5b806e30d7af93e1f4cf46c7f544569ca8038cca64dc848c090b78d4776c631f"
+                ]
+              }
+            }
+          ],
+          "sceneDisclosures": [],
+          "coverage": [
+            {
+              "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+              "analysis": "behavior",
+              "status": "partial",
+              "gapIds": [
+                "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9"
+              ]
+            }
+          ],
+          "gapRecords": [
+            {
+              "gapId": "urn:narys:sir:record:a54ea85a169f75900d802e6d7e7698824b492404b9a9aec7473c8b92f02531a9",
+              "subjectId": "urn:narys:sir:record:64a3c8d1a08ac75f44a459aab13d53024e1297e2f81ab6aa401a8342584c8cfc",
+              "reason": "Repository implementation is absent; no concrete target binding, write effect, table or transaction is established."
+            }
+          ],
+          "detail": {
+            "kind": "invocation",
+            "writtenReferenceId": "urn:narys:sir:record:5b806e30d7af93e1f4cf46c7f544569ca8038cca64dc848c090b78d4776c631f",
+            "writtenReferenceText": "this.repository.save",
+            "resolution": "unresolved",
+            "bindings": [],
+            "effectAssessment": "not-assessed-in-this-view"
+          },
+          "memberCount": 0,
+          "subjectCount": 5,
+          "assertionCount": 28
+        }
+      }
+    }
+  }
+}

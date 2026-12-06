@@ -1,6 +1,6 @@
 # Development record and checkpoints
 
-Use `docs/ontology/<module>/development.md` for the module's record, alongside its manifest and artifacts. Start from [template](../assets/templates/development.md). Keep a short current-state section, then seven step sections. The record is not a second ontology; reference IRIs and canonical files rather than copy definitions already finalized there. Retain the interview history within the corresponding step and a compact change log. Summarize irrelevant exchanges out; preserve actual material questions and user answers. Use an append-only decision history (corrections may add entries, not erase history). Status rows are current projections of that history.
+Use `packages/ontology/<module>/development.md` for the module's record, alongside its manifest and artifacts. Start from [template](../assets/templates/development.md). Keep a short current-state section, then seven step sections. The record is not a second ontology; reference IRIs and canonical files rather than copy definitions already finalized there. Retain the interview history within the corresponding step and a compact change log. Summarize irrelevant exchanges out; preserve actual material questions and user answers. Use an append-only decision history (corrections may add entries, not erase history). Status rows are current projections of that history.
 
 ## Identifiers and states
 

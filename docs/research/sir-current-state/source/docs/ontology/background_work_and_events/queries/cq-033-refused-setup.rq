@@ -1,8 +1,0 @@
-PREFIX f: <urn:narys:background-work:fixture:>
-PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-
-ASK {
-  f:deniedPath rdfs:label "Authored setup denied before transaction inserts" ; <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:setupGuards .
-  f:conflictPath rdfs:label "Authored setup conflict before transaction inserts" ; <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> f:setupGuards .
-  FILTER NOT EXISTS { ?admission <urn:uuid:a36aa702-18e2-4366-9fba-8f23d5e44aea> ?work }
-}

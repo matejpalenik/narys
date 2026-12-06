@@ -1,30 +1,47 @@
+import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
+import type { Snapshot } from '@narys/sir';
 import NarysExtractionProvider from '../../evals/extraction/narys-provider';
 import type {
   AnalysisRunReference,
   ArtifactDigest,
-} from '../../src/feature/architecture/application/repository-analysis-contract';
-import { SqliteDatabase } from '../../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/migrations/migrate-sqlite';
-import { CanonicalAnalysisRunner } from '../../src/feature/architecture/infrastructure/runtime/canonical-analysis-runner';
-import { SqliteIntegrationDiscoveryStore } from '../../src/feature/architecture/infrastructure/stores/integration-discovery-sqlite';
-import { CanonicalIdentity } from '../../src/feature/semantic-model/domain/canonical-identity';
-import type { FactProposalBatch } from '../../src/feature/semantic-model/domain/fact-proposals';
-import { SirSemanticNaming } from '../../src/feature/semantic-model/domain/sir-semantic-naming';
+} from '@narys/workspace/architecture/application/repository-analysis-contract';
+import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { SqliteMigrations } from '@narys/workspace/architecture/infrastructure/migrations/migrate-sqlite';
+import { CanonicalAnalysisRunner } from '../../../worker/src/feature/architecture/application/canonical-analysis-runner';
+import {
+  PinnedSourceTemporarilyUnavailable,
+  type PinnedSourceCodeRepositorySource,
+} from '@narys/workspace/architecture/application/pinned-repository-source';
+import { PinnedRepositoryInvestigation } from '../../../worker/src/feature/architecture/infrastructure/analysis/pinned-repository-investigation';
+import { SqliteIntegrationDiscoveryStore } from '@narys/workspace/architecture/infrastructure/stores/integration-discovery-sqlite';
+import {
+  CanonicalIdentity,
+  type SourceOrigin,
+} from '@narys/workspace/semantic-model/domain/canonical-identity';
+import type { PinnedSourceReader } from '@narys/workspace/semantic-model/domain/source-evidence';
+import {
+  ManagedSemanticFailure,
+  type ManagedSemanticDiscovery,
+  type ManagedSemanticInputs,
+  type ManagedSemanticReceipt,
+} from '../../../worker/src/feature/semantic-model/application/managed-semantic-discovery';
+import { SEMANTIC_FINDINGS_VERSION } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
+import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
+import { TypeScriptSqlHandoffs } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
-import { sirPins } from '../../src/feature/semantic-model/domain/generated/sir-pins';
-import { JenaSirOntology } from '../../src/feature/semantic-model/infrastructure/ontology/jena-sir-ontology';
-import { PinnedOntologyRelease } from '../../src/feature/semantic-model/infrastructure/ontology/pinned-ontology-release';
-import { LocalExtractionArtifacts } from '../../src/feature/architecture/infrastructure/analysis/local-extraction-artifacts';
-import { SqliteSirJobs } from '../../src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '../../src/feature/semantic-model/infrastructure/persistence/sqlite-sir-store';
-import { SirSnapshotSchema } from '../../src/feature/semantic-model/infrastructure/serialization/sir-snapshot-schema';
-import { ProjectionWire } from '../../src/feature/semantic-model/infrastructure/serialization/projection-wire';
+import { JenaSirOntology } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/jena-sir-ontology';
+import { PinnedOntologyRelease } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/pinned-ontology-release';
+import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { SqliteSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
+import { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
+import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { ProjectionWire } from '@narys/projection/wire';
 
 const root = fileURLToPath(new URL('../../../..', import.meta.url));
 const old = 'a'.repeat(40);
@@ -32,18 +49,130 @@ const next = 'b'.repeat(40);
 const prHead = 'e'.repeat(40);
 const jena = process.env.NARYS_JENA_BIN;
 const path = 'example.ts';
-const modules = [
-  'software',
-  'backend',
-  'frontend',
-  'sql_database',
-  'auth',
-  'background_work_and_events',
-  'nextjs_app_router',
-  'backend_sql_bridge',
-  'frontend_backend_bridge',
-  'auth_backend_bridge',
-];
+const empty = 'f'.repeat(40);
+const invalidFindings = Buffer.from('{ invalid findings');
+const anchor = (kind: 'module' | 'callable') => ({
+  path,
+  kind,
+  range: { kind: 'lines', startLine: 1, endLine: 1 },
+  ...(kind === 'callable' ? { qualifiedSymbol: 'Account.balance' } : {}),
+});
+const citation = { path, range: anchor('module').range };
+function bytesFor(revision: string) {
+  return Buffer.from(`export class Account { balance() { return ${revision === old ? 1 : 2} } }`);
+}
+
+function findingsFor(identity: ManagedSemanticInputs['identity']): Buffer {
+  return Buffer.from(
+    JSON.stringify({
+      ...identity,
+      version: SEMANTIC_FINDINGS_VERSION,
+      ontologySelection: [
+        { module: 'software', applicability: 'applicable', evidence: [citation] },
+      ],
+      findings: identity.runId.endsWith(empty)
+        ? []
+        : [
+            {
+              kind: 'responsibility',
+              id: 'accounts',
+              name: 'Accounts',
+              purpose: 'Own account balances.',
+              basis: 'inferred',
+              evidence: [citation],
+              members: [{ role: 'owner', anchor: anchor('module') }],
+            },
+            {
+              kind: 'capability',
+              id: 'balance',
+              name: 'Read balance',
+              purpose: 'Report the account balance.',
+              basis: 'source-supported',
+              evidence: [citation],
+              exposedBy: { kind: 'finding', id: 'accounts' },
+              entries: [anchor('callable')],
+              implementations: [anchor('callable')],
+            },
+            {
+              kind: 'interpretation',
+              id: 'unverified',
+              description: 'Unverified effect.',
+              subject: {
+                kind: 'source',
+                anchor: {
+                  ...anchor('callable'),
+                  range: { kind: 'lines', startLine: 99, endLine: 99 },
+                },
+              },
+              basis: 'inferred',
+              evidence: [citation],
+            },
+          ],
+    }),
+  );
+}
+
+function pinnedSource(
+  content: (revision: string) => Buffer,
+  read: (revision: string) => Promise<Buffer> = (revision) => Promise.resolve(content(revision)),
+  otherFiles: (revision: string) => ReadonlyMap<string, Buffer> = () => new Map(),
+): PinnedSourceCodeRepositorySource {
+  return {
+    inventory: ({ source }) =>
+      Promise.resolve(CanonicalIdentity.sha256(source.commit) as unknown as ArtifactDigest),
+    readInventory: ({ source }) =>
+      Promise.resolve(
+        [[path, content(source.commit)] as const, ...otherFiles(source.commit)].map(
+          ([path, bytes]) => ({
+            path,
+            mode: '100644' as const,
+            objectId: createHash('sha1')
+              .update(`blob ${bytes.length}\0`)
+              .update(bytes)
+              .digest('hex'),
+          }),
+        ),
+      ),
+    readFile: ({ run, path: requested }) =>
+      requested.value === path
+        ? read(run.source.commit)
+        : Promise.resolve(otherFiles(run.source.commit).get(requested.value)),
+  };
+}
+
+async function workerDependencies(
+  directory: string,
+  jena: string,
+  source: PinnedSourceCodeRepositorySource,
+  schema: SirSnapshotSchema,
+) {
+  const release = await PinnedOntologyRelease.load(join(root, 'packages/ontology'));
+  return {
+    source,
+    artifacts: new LocalExtractionArtifacts(join(directory, 'artifacts')),
+    model: 'recorded-codex',
+    ontology: new JenaSirOntology(jena, join(root, 'packages/ontology'), release.admission),
+    investigable: release.investigation,
+    investigation: new PinnedRepositoryInvestigation(root, source, release),
+    structure: (
+      origin: SourceOrigin,
+      files: ReadonlyMap<string, Uint8Array>,
+      startedAt: string,
+      inventoryPaths: readonly string[],
+    ) =>
+      new TypeScriptSirAnalysis().extract({
+        origin,
+        startedAt,
+        inventoryPaths,
+        files: [...files].map(([path, bytes]) => ({ path, bytes })),
+      }),
+    workflowEvidence: (origin: SourceOrigin, source: PinnedSourceReader) =>
+      new TypeScriptSqlHandoffs(origin, source),
+    validate: (candidate: Snapshot) => {
+      schema.payload(candidate);
+    },
+  };
+}
 
 describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => {
   it('resumes one hosted session per revision, seals real source, and compares verified merge endpoints', async () => {
@@ -59,184 +188,122 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
          tracked_branch, initial_revision, configured_by, created_at)
         VALUES ('workspace', 'demo/project', 'demo', 'project', 'https://github.com/demo/project',
           '.', 'main', ${old}, 'owner', 1)`);
-      const snapshots = new SqliteSirStore(db, new SirSnapshotSchema());
+      const schema = new SirSnapshotSchema();
+      const snapshots = new SqliteSirStore(db, schema);
       const jobs = new SqliteSirJobs(db, snapshots);
       const discovery = new SqliteIntegrationDiscoveryStore(db);
       const workspace = { id: 'workspace', repository: 'demo/project', revision: old };
-      const authorize = () => Promise.resolve();
-      const started = new Set<string>();
-      let firstFacts: FactProposalBatch | undefined;
-      const ontology = new JenaSirOntology(jena, join(root, 'docs/ontology'), {
-        software: {
-          graph: {
-            path: 'software/ontology.ttl',
-            sha256: 'e85a7a8e575f4fd0f2a29b00b3bb73210e7828fba33c9db18bebf8e41263fdcc',
-          },
-          shapes: {
-            path: 'software/shapes.ttl',
-            sha256: 'c4ce6f1300d35ade6ed6db906bc770923d5ad65f911bbfea9ee90c4de83d4278',
-          },
-          integrity: [
-            {
-              path: 'software/queries/relationship-integrity-violations.rq',
-              sha256: 'beca4111bb02ed22b9a483d5da7bc79d742083176ae0c98c9f4cc7e75629295c',
-            },
-          ],
+      const stored = new Map<
+        string,
+        { receipt: ManagedSemanticReceipt; identity: ManagedSemanticInputs['identity'] }
+      >();
+      const accessDenied = new Error('test access denial');
+      const deniedRevision = '3'.repeat(40);
+      const rejectedRevision = '4'.repeat(40);
+      const noSourceRevision = '5'.repeat(40);
+      const revokedRevision = '6'.repeat(40);
+      let rejectAdmission = false;
+      let revokeSource = false;
+      let interrupted = true;
+      const ignore = Buffer.from('/ignored.ts\n');
+      const otherFiles = new Map([
+        ['.narysignore', ignore],
+        ['ignored.ts', Buffer.from('export const ignored = true')],
+      ]);
+      const ignoredRepo = new Map(otherFiles).set('.narysignore', Buffer.from('/*\n'));
+      const source = pinnedSource(
+        bytesFor,
+        (revision) => {
+          if (revision === next && interrupted) {
+            interrupted = false;
+            return Promise.reject(new PinnedSourceTemporarilyUnavailable());
+          }
+          return Promise.resolve(bytesFor(revision));
         },
+        (revision) => (revision === noSourceRevision ? ignoredRepo : otherFiles),
+      );
+      const dependencies = await workerDependencies(directory, jena, source, schema);
+      const start = vi.fn(async (input: ManagedSemanticInputs) => {
+        await input.authorize(new AbortController().signal);
+        expect(input.files.has('source/example.ts')).toBe(true);
+        expect(input.files.has('source/ignored.ts')).toBe(false);
+        expect(
+          [...input.files.keys()].some((path) =>
+            /structural-sir|handles|fact-proposals/.test(path),
+          ),
+        ).toBe(false);
+        if (input.identity.runId.endsWith(prHead))
+          throw new ManagedSemanticFailure({
+            operation: 'upload',
+            certainty: 'rejected',
+            code: 'upload-rejected',
+          });
+        const fingerprint = CanonicalIdentity.sha256(input.identity.runId);
+        const existing = stored.get(fingerprint);
+        if (existing !== undefined) {
+          expect(input.recoverSubmission).toBe(fingerprint);
+          return existing.receipt;
+        }
+        input.rememberSubmission?.(fingerprint);
+        const receipt = {
+          version: SEMANTIC_FINDINGS_VERSION,
+          sessionId: input.identity.runId,
+          environmentId: 'offline',
+          fingerprint,
+          stageBeforeTurn: false,
+        } satisfies ManagedSemanticReceipt;
+        stored.set(fingerprint, { receipt, identity: input.identity });
+        if (input.identity.runId.endsWith(old))
+          throw new ManagedSemanticFailure({
+            operation: 'session-creation',
+            certainty: 'uncertain',
+            code: 'connection-lost',
+          });
+        return receipt;
       });
       const runner = new CanonicalAnalysisRunner({
-        root,
-        artifacts: new LocalExtractionArtifacts(join(directory, 'artifacts')),
-        release: await PinnedOntologyRelease.load(join(root, 'docs/ontology')),
+        ...dependencies,
         jobs,
-        authorize,
-        model: 'recorded-codex',
-        ontology,
-        source: {
-          inventory: () =>
-            Promise.resolve(CanonicalIdentity.sha256(path) as unknown as ArtifactDigest),
-          readInventory: () =>
-            Promise.resolve([{ path, mode: '100644', objectId: 'c'.repeat(40) }]),
-          readFile: ({ run }) =>
-            Promise.resolve(
-              Buffer.from(
-                run.source.commit === old
-                  ? 'export class Account { balance() { return 1 } }'
-                  : 'export class Account { balance() { return 2 } }',
-              ),
-            ),
+        ontology: {
+          verify: (...input) =>
+            rejectAdmission
+              ? Promise.reject(new Error('test mandatory admission failure'))
+              : dependencies.ontology.verify(...input),
         },
+        authorize: ({ source }) =>
+          source.commit === deniedRevision || (revokeSource && source.commit === revokedRevision)
+            ? Promise.reject(accessDenied)
+            : Promise.resolve(),
+        accessDenied: (error) => error === accessDenied,
         sessions: {
-          start: (input) => {
-            expect(input.files.has('source/example.ts')).toBe(true);
-            expect(started.has(input.runId)).toBe(false);
-            started.add(input.runId);
-            if (input.runId.endsWith(old)) {
-              const structural = input.files.get('inputs/structural-sir/snapshot.json');
-              if (structural === undefined) throw new Error('Expected the staged SIR');
-              const naming = new SirSemanticNaming(
-                new SirSnapshotSchema().decode(Buffer.from(structural).toString()),
-              );
-              const task = naming.task();
-              const component = task?.slots.find((slot) => slot.kinds.includes('Component'));
-              const operation = task?.slots.find((slot) => slot.kinds.includes('Operation'));
-              const predicate = task?.literals[0]?.iri;
-              if (
-                task === undefined ||
-                component === undefined ||
-                operation === undefined ||
-                predicate === undefined
-              )
-                throw new Error('Expected the evidence-backed Software grant');
-              const witness = (anchor: string) => {
-                const handle = naming.handles().records.find((entry) => entry.handle === anchor)
-                  ?.evidenceHandles[0];
-                if (handle === undefined) throw new Error('Expected an anchor witness');
-                return handle;
-              };
-              firstFacts = {
-                taskId: task.taskId,
-                proposals: [
-                  {
-                    kind: 'proposeRecord',
-                    recordKind: 'Component',
-                    handle: component.handle,
-                    anchorHandle: component.anchor,
-                    contextHandle: null,
-                    evidenceHandles: [witness(component.anchor)],
-                  },
-                  {
-                    kind: 'proposeRecord',
-                    recordKind: 'Operation',
-                    handle: operation.handle,
-                    anchorHandle: operation.anchor,
-                    contextHandle: null,
-                    evidenceHandles: [witness(operation.anchor)],
-                  },
-                  {
-                    kind: 'assertAssociation',
-                    associationKind: 'ExposesOperation',
-                    sourceHandle: component.handle,
-                    targetHandle: operation.handle,
-                    contextHandle: null,
-                    evidenceHandles: [witness(operation.anchor)],
-                  },
-                  {
-                    kind: 'assertLiteral',
-                    subjectHandle: component.handle,
-                    predicateIri: predicate,
-                    value: 'Unsupported description',
-                    contextHandle: null,
-                    evidenceHandles: [witness(operation.anchor)],
-                  },
-                ],
-              };
-            }
-            const fingerprint = CanonicalIdentity.sha256(input.runId);
-            input.rememberSubmission?.(fingerprint);
-            return Promise.resolve({ sessionId: input.runId, fingerprint, taskIds: input.taskIds });
-          },
+          start,
+          stage: () => Promise.resolve('submitted'),
           observe: (receipt) => {
-            if (receipt.sessionId.endsWith(prHead))
-              return Promise.resolve({ kind: 'unavailable', reason: 'session-budget-reached' });
+            const session = stored.get(receipt.fingerprint);
+            if (session === undefined) throw new Error('Missing test session');
             return Promise.resolve({
               kind: 'completed',
+              turnId: 'offline-turn',
               usage: null,
               consumedCents: null,
-              artifacts: new Map([
-                [
-                  'ontology-selection.json',
-                  Buffer.from(
-                    JSON.stringify({
-                      federationDigest: sirPins.federationSha256,
-                      selections: modules.map((ontologyId) => ({
-                        ontologyId,
-                        applicability: ontologyId === 'software' ? 'applicable' : 'undetermined',
-                        rationale: 'Pinned ontology selection.',
-                        evidenceHandles: [],
-                      })),
-                    }),
-                  ),
-                ],
-                [
-                  'coverage-report.json',
-                  Buffer.from(
-                    receipt.sessionId.endsWith(next)
-                      ? '{ invalid coverage'
-                      : JSON.stringify({
-                          taskReports: receipt.taskIds.map((taskId) => ({
-                            taskId,
-                            status: 'submitted',
-                          })),
-                          limitations: [],
-                        }),
-                  ),
-                ],
-                ...receipt.taskIds.map(
-                  (taskId) =>
-                    [
-                      `fact-proposals/${taskId}.json`,
-                      Buffer.from(
-                        JSON.stringify(
-                          receipt.sessionId.endsWith(old) ? firstFacts : { taskId, proposals: [] },
-                        ),
-                      ),
-                    ] as const,
-                ),
-              ]),
+              findings: session.identity.runId.endsWith(next)
+                ? invalidFindings
+                : findingsFor(session.identity),
             });
           },
-          verifyInputs: (input, receipt) =>
-            expect(CanonicalIdentity.sha256(input.runId)).toBe(receipt.fingerprint),
+          verifyInputs: (receipt, input) => {
+            expect(CanonicalIdentity.sha256(input.identity.runId)).toBe(receipt.fingerprint);
+            return Promise.resolve();
+          },
         },
       });
       const signal = new AbortController().signal;
-      const advance = async (now: number) => {
-        const job = jobs.claim(workspace.id, now);
+      const advance = async (now: number, workspaceId = workspace.id) => {
+        const job = jobs.claim(workspaceId, now);
         if (job === undefined) throw new Error('Expected a due canonical job');
         const run: AnalysisRunReference = {
-          workspaceId: workspace.id,
-          runId: `${workspace.id}/${job.revision}`,
+          workspaceId,
+          runId: `${workspaceId}/${job.revision}`,
           source: {
             branch: 'main',
             commit: job.revision,
@@ -253,6 +320,13 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       jobs.synchronize(workspace, Date.now());
       await advance(Date.now());
       expect(snapshots.active(workspace.id)).toBeUndefined();
+      const pendingScope = db.get<{ digest: ArtifactDigest | null }>(
+        sql`SELECT json_extract(outcome_json, '$.evidence.sourceScope.digest') AS digest
+          FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${old}`,
+      );
+      if (pendingScope?.digest == null)
+        throw new Error('Missing source scope during session recovery');
+      await advance(Date.now() + 6_000);
       await advance(Date.now() + 6_000);
       const initial = snapshots.active(workspace.id);
       expect(initial?.records.some(({ kind }) => kind === 'Callable')).toBe(true);
@@ -262,16 +336,60 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
           expect.objectContaining({ kind: 'Operation' }),
           expect.objectContaining({
             kind: 'AnalysisGap',
-            reason: 'Semantic reconciliation withheld unverified or conflicting proposals.',
+            reason: 'source-anchor-invalid',
           }),
         ]),
       );
       expect(
-        initial?.records.some((record) => record.descriptiveName === 'Unsupported description'),
+        initial?.records.some((record) => record.semanticDescription === 'Unverified effect.'),
       ).toBe(false);
       expect(initial?.associations).toContainEqual(
         expect.objectContaining({ kind: 'ExposesOperation' }),
       );
+      const sourceScope = db.get<{
+        digest: ArtifactDigest | null;
+        included: number;
+        excluded: number;
+      }>(
+        sql`SELECT json_extract(outcome_json, '$.evidence.sourceScope.digest') AS digest,
+          json_extract(outcome_json, '$.evidence.sourceScope.includedFiles') AS included,
+          json_extract(outcome_json, '$.evidence.sourceScope.excludedEntries') AS excluded
+          FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${old}`,
+      );
+      if (sourceScope?.digest == null) throw new Error('Missing retained source scope');
+      expect(sourceScope.digest).toBe(pendingScope.digest);
+      expect({ included: sourceScope.included, excluded: sourceScope.excluded }).toEqual({
+        included: 2,
+        excluded: 1,
+      });
+      const retainedScope: unknown = JSON.parse(
+        (await dependencies.artifacts.read(sourceScope.digest)).toString(),
+      );
+      expect(retainedScope).toMatchObject({
+        version: 'narys-investigation-scope/v1',
+        runId: `${workspace.id}/${old}`,
+        workspaceId: workspace.id,
+        repositoryId: workspace.repository,
+        revision: old,
+        inventoryDigest: CanonicalIdentity.sha256(old),
+        scope: {
+          planned: ['.'],
+          configurationBlob: null,
+          ignoreBlob: createHash('sha1')
+            .update(`blob ${ignore.length}\0`)
+            .update(ignore)
+            .digest('hex'),
+          included: [
+            {
+              path: '.narysignore',
+              sha256: CanonicalIdentity.sha256(ignore),
+              bytes: ignore.length,
+            },
+            { path, sha256: CanonicalIdentity.sha256(bytesFor(old)), bytes: bytesFor(old).length },
+          ],
+          excluded: [{ inventoryPath: 'ignored.ts', reason: 'ignored' }],
+        },
+      });
       const scan = discovery.claimScan(workspace.id, Date.now());
       if (scan === undefined) throw new Error('Canonical snapshot must permit GitHub discovery');
       expect(
@@ -298,25 +416,35 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       jobs.synchronize(workspace, Date.now());
       await advance(Date.now());
       expect(snapshots.active(workspace.id)?.snapshotId).toBe(initial?.snapshotId);
-      await advance(Date.now() + 6_000);
-      const published = snapshots.active(workspace.id);
-      expect(published?.snapshotId).not.toBe(initial?.snapshotId);
       expect(
-        published?.records.some(
+        db.get(sql`SELECT state, receipt_json AS receipt, lease_token AS lease
+        FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${next}`),
+      ).toEqual({
+        state: 'queued',
+        receipt: null,
+        lease: null,
+      });
+      expect(start).toHaveBeenCalledTimes(2);
+      await advance(Date.now() + 6_000);
+      expect(snapshots.active(workspace.id)?.snapshotId).toBe(initial?.snapshotId);
+      // The session checkpoint uses the time of its write.
+      await advance(Date.now() + 6_000);
+      const retainedId = jobs.snapshot(workspace.id, next);
+      if (retainedId === undefined) {
+        const job = db.get(sql`SELECT state, failure, outcome_json FROM sir_worker_job
+          WHERE workspace_id = ${workspace.id} AND revision_identifier = ${next}`);
+        throw new Error(`Expected the admitted comparison endpoint: ${JSON.stringify(job)}`);
+      }
+      const retained = snapshots.find(workspace.id, retainedId);
+      expect(
+        retained?.records.some(
           (record) =>
             record.kind === 'AnalysisGap' && record.reason.includes('Semantic artifact validation'),
         ),
       ).toBe(true);
-      const rejected = new LocalExtractionArtifacts(join(directory, 'artifacts'));
-      const rejectedBytes = Buffer.from('{ invalid coverage');
-      const gap = published?.records.find(
-        (record) =>
-          record.kind === 'AnalysisGap' && record.reason.includes('Semantic artifact validation'),
-      );
-      const [, , manifest] = JSON.parse(gap?.identity.key ?? '[]') as string[];
-      if (manifest === undefined) throw new Error('Rejected artifact manifest is missing.');
-      const manifestBytes = await rejected.read(manifest as ArtifactDigest);
-      expect(manifestBytes.toString()).toContain(CanonicalIdentity.sha256(rejectedBytes));
+      expect(snapshots.active(workspace.id)?.snapshotId).toBe(initial?.snapshotId);
+      jobs.synchronize(workspace, Date.now());
+      expect(snapshots.active(workspace.id)?.snapshotId).toBe(initial?.snapshotId);
       expect(jobs.compareNext(workspace.id)).toBe(true);
       expect(jobs.compareNext(workspace.id)).toBe(false);
       const comparison = db.get<{ result: string }>(
@@ -324,16 +452,26 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       );
       expect(JSON.parse(comparison?.result ?? 'null')).toMatchObject({
         baseline: initial?.snapshotId,
-        target: published?.snapshotId,
+        target: retainedId,
         changes: [{ kind: 'modified' }],
       });
-      const completion = db.get<{ phase: string; recordedSnapshot: string }>(
-        sql`SELECT json_extract(receipt_json, '$.outcome.phase') AS phase,
-          json_extract(receipt_json, '$.outcome.candidateId') AS recordedSnapshot
+      const completion = db.get<{ phase: string; recordedSnapshot: string; artifact: string }>(
+        sql`SELECT json_extract(outcome_json, '$.extraction.phase') AS phase,
+          json_extract(outcome_json, '$.extraction.candidateId') AS recordedSnapshot,
+          json_extract(outcome_json, '$.evidence.findings.digest') AS artifact
           FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${next}`,
       );
-      expect(completion).toEqual({ phase: 'published', recordedSnapshot: published?.snapshotId });
-      expect(started.size).toBe(2);
+      expect(completion).toEqual({
+        phase: 'retained',
+        recordedSnapshot: retainedId,
+        artifact: CanonicalIdentity.sha256(invalidFindings),
+      });
+      if (completion === undefined) throw new Error('Missing artifact outcome');
+      await expect(
+        dependencies.artifacts.read(completion.artifact as ArtifactDigest),
+      ).resolves.toEqual(invalidFindings);
+      expect(stored.size).toBe(2);
+      expect(start).toHaveBeenCalledTimes(3);
       const read = new SirWorkspaceReads(new ProjectionWire(), snapshots);
       const access = {
         workspaceId: workspace.id,
@@ -345,7 +483,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
         repositoryVerifiedAt: 0,
         sessionExpiresAt: Number.MAX_SAFE_INTEGER,
       };
-      expect((await read.initial(access))?.request.scope.snapshotId).toBe(published?.snapshotId);
+      expect((await read.initial(access))?.request.scope.snapshotId).toBe(initial?.snapshotId);
       await expect(
         read.initial({ ...access, repositoryId: 'unrelated/private' }),
       ).resolves.toBeUndefined();
@@ -357,7 +495,6 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       expect(read.comparisons(access)).toHaveLength(0);
       jobs.synchronize(workspace, Date.now());
       await advance(Date.now());
-      await advance(Date.now() + 6_000);
       const historicalId = jobs.snapshot(workspace.id, prHead);
       if (historicalId === undefined) throw new Error('Expected admitted partial PR head');
       expect(snapshots.find(workspace.id, historicalId)?.records).toEqual(
@@ -372,7 +509,68 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       expect(read.comparisons(access)).toMatchObject([
         { comparison: { target: jobs.snapshot(workspace.id, prHead) } },
       ]);
-      expect(snapshots.active(workspace.id)?.snapshotId).toBe(published?.snapshotId);
+      expect(snapshots.active(workspace.id)?.snapshotId).toBe(initial?.snapshotId);
+      expect(
+        db.get(sql`SELECT receipt_json AS receipt, submission_digest AS submission,
+        json_extract(outcome_json, '$.evidence.provider.code') AS diagnostic
+        FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${prHead}`),
+      ).toEqual({ receipt: null, submission: null, diagnostic: 'upload-rejected' });
+      const withoutArchitecture = 'without-architecture';
+      const initialInvestigation = (id: string, revision: string) => {
+        db.run(sql`INSERT INTO architecture_workspace
+          (id, repository_id, repository_owner, repository_name, repository_url, selected_path,
+           tracked_branch, initial_revision, configured_by, created_at)
+          VALUES (${id}, 'demo/project', 'demo', 'project', 'https://github.com/demo/project',
+            '.', 'main', ${revision}, 'owner', 1)`);
+        jobs.synchronize({ ...workspace, id, revision }, Date.now());
+      };
+      initialInvestigation(withoutArchitecture, empty);
+      await advance(Date.now(), withoutArchitecture);
+      await advance(Date.now() + 6_000, withoutArchitecture);
+      expect(snapshots.active(withoutArchitecture)).toBeUndefined();
+      expect(snapshots.initialStatus(withoutArchitecture, workspace.repository)).toBe('failed');
+      jobs.synchronize({ ...workspace, id: withoutArchitecture, revision: empty }, Date.now());
+      expect(snapshots.active(withoutArchitecture)).toBeUndefined();
+      initialInvestigation('denied', deniedRevision);
+      const beforeDenial = start.mock.calls.length;
+      await advance(Date.now(), 'denied');
+      expect(start).toHaveBeenCalledTimes(beforeDenial);
+      expect(db.get(sql`SELECT failure FROM sir_worker_job WHERE workspace_id = 'denied'`)).toEqual(
+        { failure: 'source-access-denied' },
+      );
+      initialInvestigation('no-eligible-source', noSourceRevision);
+      await advance(Date.now(), 'no-eligible-source');
+      expect(start).toHaveBeenCalledTimes(beforeDenial);
+      expect(
+        db.get(sql`SELECT failure,
+          json_extract(outcome_json, '$.evidence.sourceScope.includedFiles') AS included,
+          json_extract(outcome_json, '$.evidence.sourceScope.excludedEntries') AS excluded
+          FROM sir_worker_job WHERE workspace_id = 'no-eligible-source'`),
+      ).toEqual({ failure: 'no-eligible-source', included: 0, excluded: 3 });
+      initialInvestigation('revoked', revokedRevision);
+      await advance(Date.now(), 'revoked');
+      const revokedScope = db.get<{ digest: ArtifactDigest | null }>(
+        sql`SELECT json_extract(outcome_json, '$.evidence.sourceScope.digest') AS digest
+          FROM sir_worker_job WHERE workspace_id = 'revoked'`,
+      );
+      if (revokedScope?.digest == null) throw new Error('Missing submitted source scope');
+      revokeSource = true;
+      await advance(Date.now() + 6_000, 'revoked');
+      expect(start).toHaveBeenCalledTimes(beforeDenial + 1);
+      expect(
+        db.get(sql`SELECT failure,
+          json_extract(outcome_json, '$.evidence.sourceScope.digest') AS digest
+          FROM sir_worker_job WHERE workspace_id = 'revoked'`),
+      ).toEqual({ failure: 'source-access-denied', digest: revokedScope.digest });
+      initialInvestigation('unadmitted', rejectedRevision);
+      await advance(Date.now(), 'unadmitted');
+      rejectAdmission = true;
+      await advance(Date.now() + 6_000, 'unadmitted');
+      expect(snapshots.active('unadmitted')).toBeUndefined();
+      expect(jobs.snapshot('unadmitted', rejectedRevision)).toBeUndefined();
+      expect(
+        db.get(sql`SELECT failure FROM sir_worker_job WHERE workspace_id = 'unadmitted'`),
+      ).toEqual({ failure: 'mandatory-admission-failed' });
       vi.stubEnv('NARYS_EVAL_NARYS_WORKSPACE', workspace.id);
       vi.stubEnv('NARYS_EVAL_NARYS_DATABASE', file);
       vi.stubEnv('NARYS_EVAL_NARYS_REVISION', prHead);
@@ -380,7 +578,12 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
         await expect(
           new NarysExtractionProvider().callApi('', { vars: { dataset: 'narys' } }),
         ).resolves.toMatchObject({
-          output: { revision: prHead, snapshotId: jobs.snapshot(workspace.id, prHead) },
+          output: {
+            revision: prHead,
+            snapshotId: jobs.snapshot(workspace.id, prHead),
+            outcome: { evidence: { sourceScope: { includedFiles: 2, excludedEntries: 1 } } },
+            coverage: { byAnalysis: { semantics: { partial: 1 } } },
+          },
         });
       } finally {
         vi.unstubAllEnvs();
@@ -389,5 +592,258 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       connection.close();
       rmSync(directory, { recursive: true, force: true });
     }
-  }, 30_000);
+  }, 60_000);
+
+  it('resumes an earlier source failure while an independent merge stays readable at its exact pins', async () => {
+    if (jena === undefined) throw new Error('Apache Jena is required');
+    const directory = mkdtempSync(join(tmpdir(), 'narys-cutover-continuity-'));
+    const file = join(directory, 'narys.sqlite');
+    SqliteMigrations.apply(file);
+    const connection = SqliteDatabase.open(file);
+    let now = Date.parse('2026-12-05T00:00:00Z');
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      const { db } = connection;
+      const workspace = { id: 'workspace', repository: 'demo/project', revision: old };
+      db.run(sql`INSERT INTO architecture_workspace
+        (id, repository_id, repository_owner, repository_name, repository_url, selected_path,
+         tracked_branch, initial_revision, configured_by, created_at)
+        VALUES ('workspace', 'demo/project', 'demo', 'project', 'https://github.com/demo/project',
+          '.', 'main', ${old}, 'owner', ${now})`);
+      const schema = new SirSnapshotSchema();
+      const snapshots = new SqliteSirStore(db, schema);
+      const jobs = new SqliteSirJobs(db, snapshots);
+      const discovery = new SqliteIntegrationDiscoveryStore(db);
+      const earlier = next;
+      const dependent = 'c'.repeat(40);
+      const later = 'd'.repeat(40);
+      const independent = { before: '6'.repeat(40), after: '7'.repeat(40) };
+      const content = (revision: string) =>
+        Buffer.from(
+          `export class Account { balance() { return ${Number.parseInt(revision.slice(0, 1), 16)} } }`,
+        );
+      let restored = false;
+      const source = pinnedSource(content, (revision) =>
+        revision === earlier && !restored
+          ? Promise.reject(new PinnedSourceTemporarilyUnavailable())
+          : Promise.resolve(content(revision)),
+      );
+      const sessions = new Map<string, ManagedSemanticInputs['identity']>();
+      const managed: ManagedSemanticDiscovery = {
+        start: async (input, signal) => {
+          await input.authorize(signal);
+          const fingerprint = CanonicalIdentity.sha256(input.identity.runId);
+          expect(sessions.has(fingerprint)).toBe(false);
+          input.rememberSubmission?.(fingerprint);
+          sessions.set(fingerprint, input.identity);
+          return {
+            version: SEMANTIC_FINDINGS_VERSION,
+            sessionId: input.identity.runId,
+            environmentId: 'offline',
+            fingerprint,
+            stageBeforeTurn: false,
+          };
+        },
+        stage: () => Promise.reject(new Error('The recorded session already completed staging')),
+        observe: (receipt) => {
+          const identity = sessions.get(receipt.fingerprint);
+          if (identity === undefined) throw new Error('Missing recorded session');
+          return Promise.resolve({
+            kind: 'completed',
+            turnId: 'offline-turn',
+            usage: null,
+            consumedCents: null,
+            findings: findingsFor(identity),
+          });
+        },
+        verifyInputs: (receipt, input) => {
+          expect(CanonicalIdentity.sha256(input.identity.runId)).toBe(receipt.fingerprint);
+          return Promise.resolve();
+        },
+      };
+      const runner = new CanonicalAnalysisRunner({
+        ...(await workerDependencies(directory, jena, source, schema)),
+        jobs,
+        sessions: managed,
+        authorize: () => Promise.resolve(),
+      });
+      const signal = new AbortController().signal;
+      const tick = async () => {
+        jobs.synchronize(workspace, now);
+        if (jobs.compareNext(workspace.id)) return 'comparison';
+        const job = jobs.claim(workspace.id, now);
+        if (job === undefined) return undefined;
+        await runner.advance(
+          job,
+          {
+            workspaceId: workspace.id,
+            runId: `${workspace.id}/${job.revision}`,
+            source: {
+              branch: 'main',
+              commit: job.revision,
+              sourceCodeRepository: {
+                id: workspace.repository,
+                owner: 'demo',
+                name: 'project',
+                url: 'https://github.com/demo/project',
+              },
+            },
+          },
+          signal,
+        );
+        return job.revision;
+      };
+      const drain = async () => {
+        const advanced: string[] = [];
+        for (let operation = await tick(); operation !== undefined; operation = await tick())
+          advanced.push(operation);
+        return advanced.sort();
+      };
+      const initialRead = () => snapshots.active(workspace.id)?.snapshotId;
+      const status = () =>
+        db.get<{ state: string; receipt: string | null; due: number; lease: string | null }>(sql`
+          SELECT state, receipt_json AS receipt, next_attempt_at AS due, lease_token AS lease
+          FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${earlier}
+        `);
+      const read = new SirWorkspaceReads(new ProjectionWire(), snapshots);
+      const access = {
+        workspaceId: workspace.id,
+        repositoryId: workspace.repository,
+        userId: 'owner',
+        sessionId: 'test',
+        role: 'maintainer' as const,
+        bootstrapMaintainer: false,
+        repositoryVerifiedAt: 0,
+        sessionExpiresAt: Number.MAX_SAFE_INTEGER,
+      };
+      const committedAt = new Date(now).toISOString();
+      const branchEvidence = {
+        kind: 'branch',
+        reason: 'GitHub verified the first-parent interval.',
+      } as const;
+      const interval = (before: string, after: string) => ({
+        branch: 'main',
+        committedAt,
+        records: [],
+        revisions: { before, after },
+        attribution: branchEvidence,
+      });
+
+      expect(await tick()).toBe(old);
+      now += 5_000;
+      expect(await tick()).toBe(old);
+      const initial = initialRead();
+      if (initial === undefined) throw new Error('Missing initial admitted SIR');
+      const firstScan = discovery.claimScan(workspace.id, now);
+      if (firstScan === undefined) throw new Error('Missing earlier branch scan');
+      expect(
+        discovery.finishScan(
+          firstScan,
+          { frontier: earlier, integrations: [interval(old, earlier)] },
+          now,
+        ),
+      ).toBe(true);
+
+      const nextScan = db.get<{ at: number }>(
+        sql`SELECT next_scan_at AS at FROM merge_scan WHERE workspace_id = ${workspace.id}`,
+      );
+      if (nextScan === undefined) throw new Error('Missing next branch scan time');
+      now = nextScan.at;
+      expect(await tick()).toBe(earlier);
+      expect(status()).toEqual({ state: 'queued', receipt: null, due: now + 5_000, lease: null });
+      expect(sessions.size).toBe(1);
+
+      const secondScan = discovery.claimScan(workspace.id, now);
+      if (secondScan === undefined) throw new Error('Missing later branch scan');
+      expect(
+        discovery.finishScan(
+          secondScan,
+          {
+            frontier: later,
+            integrations: [
+              interval(earlier, dependent),
+              {
+                ...interval(dependent, later),
+                comparisonRevisions: independent,
+                attribution: {
+                  kind: 'pull-request',
+                  number: 2,
+                  title: 'Update account balances',
+                  url: 'https://github.com/demo/project/pull/2',
+                },
+              },
+            ],
+          },
+          now,
+        ),
+      ).toBe(true);
+
+      const laterJobs = [dependent, later, independent.before, independent.after];
+      expect(await drain()).toEqual(laterJobs.toSorted());
+      expect(read.comparisons(access)).toEqual([]);
+      now += 5_000;
+      expect(await tick()).toBe(later);
+      const future = jobs.snapshot(workspace.id, later);
+      if (future === undefined) throw new Error('Missing later admitted SIR');
+      expect(initialRead()).toBe(initial);
+      expect(await drain()).toEqual(
+        [...laterJobs.filter((revision) => revision !== later), earlier, 'comparison'].sort(),
+      );
+      expect(status()).toEqual({ state: 'queued', receipt: null, due: now + 5_000, lease: null });
+      expect(jobs.snapshot(workspace.id, earlier)).toBeUndefined();
+      expect(sessions.size).toBe(5);
+      const beforeRecovery = read.comparisons(access);
+      if (!Array.isArray(beforeRecovery)) throw new Error('Missing published comparison');
+      const independentComparison: unknown = beforeRecovery[0];
+      expect(beforeRecovery).toMatchObject([
+        {
+          comparison: {
+            baseline: jobs.snapshot(workspace.id, independent.before),
+            target: jobs.snapshot(workspace.id, independent.after),
+            changes: [{ kind: 'modified' }],
+          },
+        },
+      ]);
+      expect((await read.initial(access))?.request.scope.snapshotId).toBe(initial);
+
+      restored = true;
+      now += 5_000;
+      expect(await tick()).toBe(earlier);
+      now += 5_000;
+      expect(await tick()).toBe(earlier);
+      expect(initialRead()).toBe(initial);
+      const recovered = jobs.snapshot(workspace.id, earlier);
+      if (recovered === undefined) throw new Error('Missing recovered admitted SIR');
+      expect(await tick()).toBe('comparison');
+      expect(initialRead()).toBe(initial);
+      expect(await tick()).toBe('comparison');
+      expect(initialRead()).toBe(initial);
+      expect(await tick()).toBeUndefined();
+      expect((await read.initial(access))?.request.scope.snapshotId).toBe(future);
+      expect(snapshots.find(workspace.id, initial)?.snapshotId).toBe(initial);
+      const comparisons = read.comparisons(access);
+      expect(comparisons).toHaveLength(3);
+      expect(comparisons).toContainEqual(independentComparison);
+      const recoveredInterval: unknown = expect.objectContaining({
+        baseline: initial,
+        target: recovered,
+      });
+      const dependentInterval: unknown = expect.objectContaining({
+        baseline: recovered,
+        target: jobs.snapshot(workspace.id, dependent),
+      });
+      expect(comparisons).toContainEqual(
+        expect.objectContaining({ comparison: recoveredInterval }),
+      );
+      expect(comparisons).toContainEqual(
+        expect.objectContaining({ comparison: dependentInterval }),
+      );
+      expect(sessions.size).toBe(6);
+      expect(await drain()).toEqual([]);
+    } finally {
+      clock.mockRestore();
+      connection.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }, 60_000);
 });

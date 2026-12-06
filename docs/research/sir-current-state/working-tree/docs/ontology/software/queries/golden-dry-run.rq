@@ -1,8 +1,0 @@
-PREFIX bank: <urn:narys:fixture:bank:>
-ASK {
-  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:persistTest ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:logNo ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "true" . }
-  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:persistTest ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:dryTest ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "false" . }
-  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:dryTest ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:logDry ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "true" . }
-  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:dryTest ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:save ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "false" . }
-  FILTER NOT EXISTS { ?e <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:dryTest ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:save ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "true" . }
-}

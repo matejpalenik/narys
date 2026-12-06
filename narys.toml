@@ -1,1 +1,1 @@
-projects = ["apps/narys"]
+projects = ["apps/narys", "apps/worker", "packages/projection", "packages/workspace", "packages/ui"]

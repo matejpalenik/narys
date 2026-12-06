@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SqliteMigrations } from '../../src/feature/architecture/infrastructure/migrations/migrate-sqlite';
+import { SqliteMigrations } from '@narys/workspace/architecture/infrastructure/migrations/migrate-sqlite';
 import { StarterSettings } from '../fixtures/starter-settings';
 import { publishBrowserWorkspace } from './publish-workspace';
 import { WorkspaceAuthFixture } from './workspace-auth';

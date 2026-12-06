@@ -9,7 +9,7 @@ tags: ["architecture", "decision"]
 
 ## Context
 
-The approved picker lets a maintainer start one map for one repository and tracked branch per workspace. The current web app and worker derive the target from process settings. ADR-0012 also limits the App installation to one pilot repository. Setup already saves the repository, tracked branch, and initial commit in the same transaction that queues inventory. [Approved scope and experience](../requirements/v1-repository-onboarding-selection.md) · [Existing GitHub access](adr-0012-github-repository-access.md) · [Current role policy](adr-0013-workspace-access.md)
+The approved picker lets a maintainer start one map for one repository and tracked branch per workspace. The current web app and worker derive the target from process settings. ADR-0012 also limits the App installation to one pilot repository. Setup already saves the repository, tracked branch, and initial commit in the same transaction that queues inventory. [Approved scope and experience](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/v1-repository-onboarding-selection.md) · [Existing GitHub access](adr-0012-github-repository-access.md) · [Current role policy](adr-0013-workspace-access.md)
 
 ## Decision
 
@@ -25,4 +25,4 @@ This decision replaces the single-pilot-repository restriction and configured re
 
 The current environment-selected target is easy for an operator to audit and requires a server configuration change for each new target. Allowing a selection from the existing installation gives the maintainer a choice and reuses the saved workspace identity. Enumerating all user-accessible installations would also support repositories in several GitHub accounts or organizations from one deployment. That would require binding installations to workspaces and routing their credentials and deliveries separately.
 
-This slice needs no new service or storage table. Its new trust decision is accepting a repository chosen through the approved installation, which must be checked at setup and again at the existing source access boundaries. An installation or repository access failure follows the current blocked or unavailable behavior. [Proposed conformance and implementation](../epics/repository-selection-program-design.md)
+This slice needs no new service or storage table. Its new trust decision is accepting a repository chosen through the approved installation, which must be checked at setup and again at the existing source access boundaries. An installation or repository access failure follows the current blocked or unavailable behavior. [Proposed conformance and implementation](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/epics/repository-selection-program-design.md)

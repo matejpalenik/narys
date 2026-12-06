@@ -1,5 +1,0 @@
-PREFIX ex: <urn:narys:auth:fixture:narys-f262cd016389:>
-
-ASK {
-  ?binding a <urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2> ; <urn:uuid:aef38d46-9c40-448b-95be-f79ae253cede> "resolved" .
-}

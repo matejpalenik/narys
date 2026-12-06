@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import type { PropsWithChildren } from 'react';
 import { Providers } from './providers';
-import './globals.css';
+import '@narys/ui/globals.css';
+import '@narys/ui/legacy/globals.css';
 
 /** Metadata for the Narys application starter. */
 export const metadata: Metadata = { title: 'Narys' };

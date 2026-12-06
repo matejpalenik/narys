@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CanonicalIdentity } from '../../src/feature/semantic-model/domain/canonical-identity';
-import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
+import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
+import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 
-const file = new URL('../../../../docs/sir/executable/fixtures/bank-account.ts', import.meta.url);
+const file = new URL(
+  '../../../../packages/sir/executable/fixtures/bank-account.ts',
+  import.meta.url,
+);
 const bytes = readFileSync(file);
 const origin = {
   repository: 'synthetic:bank-account-example',
@@ -102,7 +105,299 @@ it('visits a conditional inside a template substitution before returning', () =>
   expect(flow.some((record) => record.transitionKind === 'return')).toBe(true);
 });
 
+it('resolves a call reached through an awaited typed service factory', () => {
+  const { records } = new TypeScriptSirAnalysis()
+    .extract({
+      origin,
+      startedAt: '2026-12-05T00:00:00Z',
+      files: [
+        {
+          path: 'adapter.ts',
+          bytes: Buffer.from(`class Service { execute() { return true; } }
+        async function services(): Promise<{ service: Service }> {
+          return { service: new Service() };
+        }
+        export async function handle() {
+          const { service } = await services();
+          return service.execute();
+        }`),
+        },
+      ],
+    })
+    .candidate();
+  const target = records.find((r) => r.kind === 'Callable' && r.callableName === 'execute');
+  const reference = records.find(
+    (r) => r.kind === 'WrittenCallTargetReference' && r.writtenReferenceText === 'service.execute',
+  );
+  expect(records).toContainEqual(
+    expect.objectContaining({
+      kind: 'TargetBinding',
+      referenceId: reference?.id,
+      callableId: target?.id,
+    }),
+  );
+  expect(records.filter((r) => r.kind === 'SourceModule')).toHaveLength(1);
+});
+
 describe('deterministic TypeScript SIR declarations', () => {
+  const callbackSource = `interface Database {
+  transaction<T>(operation: (value: number) => T): T;
+}
+export class Publisher {
+  constructor(private readonly db: Database) {}
+  advance(lease: number, ready: boolean) {
+    if (!ready) return this.write(lease, () => 'deferred');
+    return this.write(lease, (tx) => this.publish(tx));
+  }
+  private write(lease: number, apply: (tx: number) => string) {
+    return this.db.transaction((tx) => {
+      if (tx !== lease) return 'stale';
+      return apply(tx);
+    });
+  }
+  private publish(tx: number) { return 'published:' + tx; }
+}`;
+
+  function callbackTargets(code: string) {
+    const source = Buffer.from(code);
+    const snapshot = new TypeScriptSirAnalysis()
+      .extract({
+        origin,
+        files: [{ path: 'publisher.ts', bytes: source }],
+        startedAt: '2026-12-05T00:00:00.000Z',
+      })
+      .candidate();
+    const records = new Map<string, (typeof snapshot.records)[number]>(
+      snapshot.records.map((record) => [record.id, record]),
+    );
+    const excerpts = (ids: readonly string[]) =>
+      ids.flatMap((id) => {
+        const span = records.get(id);
+        return span?.kind === 'SourceSpan'
+          ? [source.subarray(span.startByte, span.endByteExclusive).toString()]
+          : [];
+      });
+    const targetAt = (written: string) => {
+      const reference = snapshot.records.find(
+        (record) =>
+          record.kind === 'WrittenCallTargetReference' && record.writtenReferenceText === written,
+      );
+      const call = snapshot.records.find(
+        (record) => record.kind === 'CallSite' && record.targetReferenceId === reference?.id,
+      );
+      if (call?.kind !== 'CallSite') throw new Error('Missing callback test call');
+      return call.applicableBindingIds.flatMap((id) => {
+        const binding = records.get(id);
+        if (binding?.kind !== 'TargetBinding') return [];
+        const target = records.get(binding.callableId);
+        const context = snapshot.contexts.find(({ id }) => id === binding.contextId);
+        return [
+          {
+            level: binding.bindingLevel,
+            target: target?.kind === 'Callable' ? excerpts(target.evidenceIds) : [],
+            ingress: excerpts(context?.evidenceIds ?? []),
+            evidence: excerpts(binding.evidenceIds),
+            contextId: binding.contextId,
+          },
+        ];
+      });
+    };
+    return { callbacks: targetAt('apply'), transaction: targetAt('this.db.transaction') };
+  }
+
+  it('resolves each literal callback under the exact private method call that supplies it', () => {
+    const { callbacks, transaction } = callbackTargets(callbackSource);
+    expect(callbacks).toHaveLength(2);
+    expect(new Set(callbacks.map(({ contextId }) => contextId)).size).toBe(2);
+    for (const [argument, ingress] of [
+      ["() => 'deferred'", "this.write(lease, () => 'deferred')"],
+      ['(tx) => this.publish(tx)', 'this.write(lease, (tx) => this.publish(tx))'],
+    ]) {
+      const callback = callbacks.find(
+        ({ target }) => argument !== undefined && target.includes(argument),
+      );
+      expect(callback).toMatchObject({ level: 'implementation', ingress: [ingress] });
+      expect(callback?.evidence).toContain('apply(tx)');
+      expect(callback?.evidence).toContain(argument);
+    }
+    expect(transaction.map(({ level }) => level)).toEqual(['declared']);
+  });
+
+  it.each([
+    [
+      'callback replacement',
+      'return this.db.transaction',
+      "apply = () => 'replaced'; return this.db.transaction",
+    ],
+    [
+      'callback escape',
+      'return this.db.transaction',
+      'remember({ apply }); return this.db.transaction',
+    ],
+    [
+      'replacement in the nested callback',
+      'return apply(tx);',
+      "apply = () => 'replaced'; return apply(tx);",
+    ],
+    [
+      'a reassigned private method',
+      'if (!ready)',
+      'this.write = (lease, apply) => apply(lease); if (!ready)',
+    ],
+    [
+      'a computed receiver member',
+      'if (!ready)',
+      '(this as Record<string, unknown>)[methodKey] = replacement; if (!ready)',
+    ],
+    ['a receiver alias', 'if (!ready)', 'const receiver = this; remember(receiver); if (!ready)'],
+    ['an overridable method', 'private write(lease', 'write(lease'],
+    [
+      'replacement in a parameter initializer',
+      'apply: (tx: number) => string) {',
+      "apply: (tx: number) => string, fallback = (apply = () => 'replaced')) {",
+    ],
+  ])('withholds contextual callback targets after %s', (_case, from, to) => {
+    expect(callbackTargets(callbackSource.replace(from, to)).callbacks).toEqual([]);
+  });
+
+  it('detects a reassigned private method with a quoted name', () => {
+    const quoted = callbackSource.replace('private write(', "private 'write'(");
+    expect(callbackTargets(quoted).callbacks).toHaveLength(2);
+    expect(
+      callbackTargets(
+        quoted.replace(
+          'private publish(tx:',
+          'replaceWriter() { this.write = (lease, apply) => apply(lease); }\n  private publish(tx:',
+        ),
+      ).callbacks,
+    ).toEqual([]);
+  });
+
+  const forwardedReaders = `interface Reader { read?(id: string): string }
+interface Store { compose?(id: string, reader: Reader): string | undefined }
+class FileReader implements Reader { read(id: string) { return id; } }
+class MemoryReader implements Reader { read(id: string) { return 'cache:' + id; } }
+class Composer {
+  constructor(_options?: unknown) {}
+  compose(id: string, reader: Reader) { return reader.read?.(id); }
+}
+class FileStore implements Store {
+  compose(...input: Parameters<NonNullable<Store['compose']>>) {
+    return new Composer().compose(...input);
+  }
+}
+class Worker {
+  constructor(private readonly deps: { readonly store: Store; readonly reader: Reader }) {}
+  tick(id: string) { return this.deps.store.compose?.(id, this.deps.reader); }
+}
+export function publish(id: string) {
+  return new Worker({ store: new FileStore(), reader: new FileReader() }).tick(id);
+}
+export function preview(id: string) {
+  return new Worker({ store: new FileStore(), reader: new MemoryReader() }).tick(id);
+}`;
+
+  function forwardedTargets(code: string) {
+    const snapshot = new TypeScriptSirAnalysis()
+      .extract({
+        origin,
+        files: [{ path: 'forwarding.ts', bytes: Buffer.from(code) }],
+        startedAt: '2026-12-05T00:00:00Z',
+      })
+      .candidate();
+    const records = new Map<string, (typeof snapshot.records)[number]>(
+      snapshot.records.map((record) => [record.id, record]),
+    );
+    const receiver = snapshot.records.find(
+      (record) =>
+        record.kind === 'WrittenCallTargetReference' &&
+        record.writtenReferenceText === 'reader.read',
+    );
+    if (receiver === undefined) throw new Error('Missing forwarded call');
+    const bindings = snapshot.records
+      .filter((record) => record.kind === 'TargetBinding')
+      .filter(({ referenceId }) => referenceId === receiver.id);
+    return bindings.map((binding) => {
+      const owner = snapshot.associations.find(
+        ({ kind, targetId }) => kind === 'StructuralPart' && targetId === binding.callableId,
+      )?.sourceId;
+      const evidence = binding.evidenceIds.flatMap((id) => {
+        const span = records.get(id);
+        return span?.kind === 'SourceSpan'
+          ? [Buffer.from(code).subarray(span.startByte, span.endByteExclusive).toString()]
+          : [];
+      });
+      return {
+        level: binding.bindingLevel,
+        context: binding.contextId,
+        owner: owner === undefined ? undefined : records.get(owner)?.descriptiveName,
+        evidence,
+      };
+    });
+  }
+
+  it('resolves a concrete reader passed through an unchanged rest argument tuple', () => {
+    const targets = forwardedTargets(forwardedReaders);
+    expect(targets.map(({ level, owner }) => [level, owner])).toEqual(
+      expect.arrayContaining([
+        ['declared', 'Reader'],
+        ['implementation', 'FileReader'],
+        ['implementation', 'MemoryReader'],
+      ]),
+    );
+    const implemented = targets.filter(({ level }) => level === 'implementation');
+    expect(implemented).toHaveLength(2);
+    expect(implemented.every(({ context }) => context !== undefined)).toBe(true);
+    expect(new Set(implemented.map(({ context }) => context)).size).toBe(2);
+    for (const { owner, evidence } of implemented) {
+      expect(evidence).toEqual(
+        expect.arrayContaining([
+          `new ${owner}()`,
+          'this.deps.store.compose?.(id, this.deps.reader)',
+          'new Composer().compose(...input)',
+          'reader.read?.(id)',
+        ]),
+      );
+    }
+  });
+
+  it.each([
+    [
+      'replacement in the wrapper',
+      'new Composer().compose(...input)',
+      'new Composer().compose(input[0], new MemoryReader())',
+    ],
+    [
+      'escape of the rest tuple',
+      'new Composer().compose(...input)',
+      'new Composer(input).compose(...input)',
+    ],
+    ['mutable dependency', 'readonly reader: Reader', 'reader: Reader'],
+    [
+      'change to the dependency method',
+      'return this.deps.store.compose?.(id, this.deps.reader);',
+      'this.deps.reader.read = new MemoryReader().read; return this.deps.store.compose?.(id, this.deps.reader);',
+    ],
+    [
+      'escape of a dependency alias',
+      'return this.deps.store.compose?.(id, this.deps.reader);',
+      'const local = this.deps.reader; local.read = new MemoryReader().read; return this.deps.store.compose?.(id, this.deps.reader);',
+    ],
+    [
+      'parameter reassignment',
+      'return reader.read?.(id);',
+      'reader = new MemoryReader(); return reader.read?.(id);',
+    ],
+    [
+      'captured parameter',
+      'return reader.read?.(id);',
+      'replace(); return reader.read?.(id); function replace() { reader = new MemoryReader(); }',
+    ],
+  ])('keeps only the declared reader after %s', (_case, from, to) => {
+    const targets = forwardedTargets(forwardedReaders.replace(from, to));
+    expect(targets.map(({ level, owner }) => [level, owner])).toEqual([['declared', 'Reader']]);
+  });
+
   it('establishes declarations, typed inputs and source evidence from the real bank-account file', () => {
     const analysis = new TypeScriptSirAnalysis();
     const draft = analysis.extract({

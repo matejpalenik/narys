@@ -4,7 +4,7 @@ import {
   GitHubSignalKind,
   type GitHubIntakeTarget,
   type GitHubSignal,
-} from '../domain/integration';
+} from '@narys/workspace/architecture/domain/integration';
 
 const maxDeliveryBytes = 2_000_000;
 const sha = z.string().regex(/^[a-f0-9]{40}$/);

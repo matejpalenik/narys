@@ -292,7 +292,7 @@ The authoritative release requirements are defined in [SPEC.md](SPEC.md) and its
 
 Narys is designed as a self-hosted application with a small operational footprint.
 
-The V1 design uses a single TypeScript codebase with separate web and analysis processes and durable local persistence. The analysis worker calls an operator-configured model provider directly through TanStack AI.
+The V1 deployment builds the Next.js app and the Node.js analysis worker as separate images from the same TypeScript monorepo. They share a local SQLite database. The worker submits source investigations to managed Codex and checks the findings locally before publishing the canonical software model. [Worker setup](apps/worker/README.md)
 
 ```mermaid
 flowchart LR
@@ -300,7 +300,7 @@ flowchart LR
 
     subgraph Narys["Narys installation"]
         Web["Web application<br/>Next.js + React"]
-        Worker["Analysis worker<br/>Node.js + TanStack AI"]
+        Worker["Analysis worker<br/>Node.js, Git, and Apache Jena"]
         Store[("Architecture and evidence<br/>SQLite")]
 
         Web --> Store
@@ -308,7 +308,7 @@ flowchart LR
     end
 
     GitHub["GitHub"]
-    Model["OpenAI, Anthropic, or team-run Ollama"]
+    Model["Managed Codex"]
 
     Engineer --> Web
     GitHub -->|Merge and branch events| Web
@@ -323,7 +323,7 @@ flowchart LR
 | Design system | Storybook, Carbon-inspired visual language |
 | Background analysis | Node.js |
 | Persistence | SQLite, Drizzle ORM, `better-sqlite3`, Drizzle Kit migrations |
-| Inference | TanStack AI with direct OpenAI, Anthropic, or local-only Ollama adapters |
+| Inference | Managed Codex sessions via the OpenAI SDK |
 | Authentication | Better Auth on Next.js with its Drizzle adapter |
 | Validation | Zod at application boundaries |
 | Tests | Vitest and Playwright Test |
@@ -387,11 +387,11 @@ The [verify workflow](.github/workflows/verify.yml) runs on pull requests target
 
 ### Try pinned repository onboarding
 
-Grant the GitHub App installation read access to Contents for the repositories you want to analyze. Set the worker values in the environment template, including the trusted Narys release directory, Apache Jena `bin` directory, OpenAI model, and per-session spend limit. Start the app and run `pnpm worker` in a separate terminal. The worker loads `apps/narys/.env.local` when present. [Environment template](apps/narys/.env.example)
+Grant the GitHub App installation read access to Contents for the repositories you want to analyze. Set the worker values in the environment template, then start the app and run `pnpm worker` in a separate terminal. The worker loads `apps/narys/.env.local` when present. [Environment template](apps/narys/.env.example) · [Worker setup](apps/worker/README.md)
 
 Sign in as the bootstrap maintainer, choose a repository and branch, and start analysis. Narys pins the exact Git revision and runs one managed Codex session for that revision in the default hosted environment. The canvas opens when a canonical snapshot passes schema, source, and ontology admission. The inspector resolves citations at their exact commit. Later verified branch intervals have before and after snapshots. The last admitted map stays available while a new revision is analyzed.
 
-For a local database from before the canonical baseline, stop the app and worker, run `pnpm db:drop`, then run `pnpm db:migrate`. The drop command backs up the old database. The two baseline migrations initialize an empty workspace, so sign in and configure the repository again. [Cutover and verification evidence](docs/sir/backend-implementation.md)
+For a local database from before the canonical baseline, stop the app and worker, run `pnpm db:drop`, then run `pnpm db:migrate`. The drop command backs up the old database. The two baseline migrations initialize an empty workspace, so sign in and configure the repository again. [Cutover and verification evidence](packages/sir/backend-implementation.md)
 
 #### Export an ingested revision
 
@@ -420,43 +420,41 @@ projects = ["apps/"]
 
 Omit `projects` to discover projects across the repository. An empty list selects no projects. Required first-party dependencies outside the selected folders can provide local compiler context. Hosted extraction receives the source selected for the pinned analysis.
 
-Commit a `.narysignore` file at the repository root to exclude paths from analysis using `.gitignore` patterns. Its exclusions apply to configured projects and compiler context. Narys excludes its Storybook design catalog with this rule.
+Commit a `.narysignore` file at the repository root to exclude paths from analysis using `.gitignore` patterns. Its exclusions apply to configured projects and compiler context. Narys selects `apps/narys`, `apps/worker`, `packages/projection`, `packages/workspace`, and `packages/ui`. Its exclusions cover Storybook and projection verification fixtures.
 
 ```gitignore
-/docs/design/prototypes/canvas-storybook/
+/apps/storybook/
+/packages/ui/src/legacy/catalog/
 ```
 
 The worker reads both policy files from the exact revision it analyzes. It verifies source against that revision before publishing a canonical snapshot.
 
-### Explore the design prototype
-
-Prototype prerequisites:
-
-- Git
-- Node.js compatible with the prototype's dependencies
-- npm
-
-### Run the design prototype
+### Run the UI catalog
 
 ```bash
-git clone https://github.com/matejpalenik/narys.git
-cd narys
-
-npm --prefix docs/design/prototypes/canvas-storybook ci
-
-npm --prefix docs/design/prototypes/canvas-storybook run storybook
+pnpm install --frozen-lockfile
+pnpm --filter @narys/storybook dev
 ```
 
 Open [http://localhost:6006](http://localhost:6006) in your browser.
 
-The catalog contains Architecture Canvas, Primitives, Components, and Illustrations. Component Atlas is under Components. The workspace stories use pinned fixture scenes and the same projection canvas and inspector as the application.
+Storybook runs from `apps/storybook`. It renders components from `@narys/ui`, including the projection canvas and inspector used by `apps/narys`. Stories and pinned fixture data live in the catalog app.
+
+New shadcn components live in `packages/ui/src/components` and use the UI SDK Lyra preset `b3lCH1tM8`. Both apps import them through `@narys/ui/components/...` and load `@narys/ui/globals.css`. Existing components live in `packages/ui/src/legacy`. [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo)
+
+Run the shadcn CLI from the repository root to preview a new component in the shared package.
+
+```bash
+pnpm --filter @narys/ui exec shadcn add separator --cwd ../../apps/narys --dry-run
+```
 
 ### Verify the catalog
 
 ```bash
-npm --prefix docs/design/prototypes/canvas-storybook run typecheck
-npm --prefix docs/design/prototypes/canvas-storybook run test:storybook
-npm --prefix docs/design/prototypes/canvas-storybook run build-storybook
+pnpm --filter @narys/storybook exec playwright install chromium
+pnpm --filter @narys/storybook typecheck
+pnpm --filter @narys/storybook test:storybook
+pnpm --filter @narys/storybook build
 ```
 
 ## Building Narys in public
@@ -523,17 +521,14 @@ These outcomes are product hypotheses to validate through real use.
 
 ## Documentation
 
-The repository maintains separate records for product requirements, experience design, architecture, and normative behaviour.
-
 | Document | Purpose |
 | --- | --- |
-| [Product requirements](docs/requirements/product.md) | Product objectives, users, and initial scope |
-| [EXPERIENCE.md](EXPERIENCE.md) | User journeys and interaction design |
-| [DESIGN.md](DESIGN.md) | Visual language and design-system decisions |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture and technical decisions |
 | [SPEC.md](SPEC.md) | Normative V1 behaviour and conformance cases |
 | [Architecture decisions](docs/adr/) | Architectural decisions and their rationale |
-| [Research](docs/research/) | Research, reference cases, and supporting evidence |
+| [Ontology federation](packages/ontology/README.md) | Authored modules and release validation |
+| [SIR contract](packages/sir/executable/README.md) | Canonical schemas, types, and reference tests |
+| [Projection package](packages/projection/README.md) | SIR-to-canvas engine, inspector schemas, and verification |
 | [AGENTS.md](AGENTS.md) | Engineering and agent contribution conventions |
 | [REVIEW.md](REVIEW.md) | Verification and review requirements |
 

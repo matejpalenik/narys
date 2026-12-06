@@ -1,8 +1,0 @@
-PREFIX f: <urn:narys:background-work:fixture:>
-PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-
-ASK {
-  f:notDueWork <urn:uuid:cd3b6911-01a8-407b-9070-f5620188f38f> "eligibility-scenario: queued, nextAttemptAt 1001 ms, now 1000 ms" .
-  FILTER NOT EXISTS { ?trigger <urn:uuid:78a38120-fe51-463d-a1f4-88bafb2ee328> f:notDueWork }
-  FILTER NOT EXISTS { ?attempt <urn:uuid:a060f6fe-8364-4c98-a1a5-44151b025cea> f:notDueWork }
-}

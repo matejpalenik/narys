@@ -16,7 +16,7 @@ superseded_by: "ADR-0021"
 
 ## Context
 
-Narys needs repository evidence to propose a starting map and explain what changed at a merged revision. For the retry example, relevant inputs could include the worker diff, surrounding Checkout source, and the linked PR or issue text. The pilot team operates Narys in its own environment. Some teams can send that evidence to a hosted model. Others need inference to stay within their environment. [ADR-0001](adr-0001-pilot-operating-model.md) · [V1 experience](../../EXPERIENCE.md)
+Narys needs repository evidence to propose a starting map and explain what changed at a merged revision. For the retry example, relevant inputs could include the worker diff, surrounding Checkout source, and the linked PR or issue text. The pilot team operates Narys in its own environment. Some teams can send that evidence to a hosted model. Others need inference to stay within their environment. [ADR-0001](adr-0001-pilot-operating-model.md) · [V1 experience](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md)
 
 Hosted APIs can retain request content under endpoint and account policies. OpenAI documents differences between application state and abuse-monitoring logs. Local inference is also available. Ollama, for example, documents a local-only configuration. These sources establish possible operating boundaries. Useful architecture extraction on a real repository remains to be demonstrated. [OpenAI API data controls](https://developers.openai.com/api/docs/guides/your-data) · [Ollama local-only mode](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
 
@@ -51,6 +51,6 @@ Narys supplies the source and rationale excerpts needed for the analysis. Revisi
 
 ## References
 
-- **REF-001** [Approved V1 requirements, REQ-001 through REQ-004](../requirements/product.md#6-domain-and-rules)
+- **REF-001** [Approved V1 requirements, REQ-001 through REQ-004](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/product.md#6-domain-and-rules)
 - **REF-002** [Pilot operating model](adr-0001-pilot-operating-model.md)
 - **REF-003** [Domain and data architecture](../../ARCHITECTURE.md#5-domain-and-data-architecture)

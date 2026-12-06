@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Environment } from '../../src/config/environment';
-import { WorkerEnvironmentParser } from '../../src/config/worker-environment';
+import { WorkerEnvironmentParser } from '../../../worker/src/config/worker-environment';
 import { StarterSettings } from '../fixtures/starter-settings';
 
 describe('Narys runtime settings', () => {

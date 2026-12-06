@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { CanonicalIdentity } from '../../src/feature/semantic-model/domain/canonical-identity';
+import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
 import {
   EvidenceRevisions,
   EvidenceVerificationError,
   PinnedEvidence,
-} from '../../src/feature/semantic-model/domain/source-evidence';
+} from '@narys/workspace/semantic-model/domain/source-evidence';
 
 const golden = JSON.parse(
   readFileSync(
-    new URL('../../../../docs/sir/executable/generated/bank-account.sir.json', import.meta.url),
+    new URL('../../../../packages/sir/executable/generated/bank-account.sir.json', import.meta.url),
     'utf8',
   ),
 ) as { readonly snapshotId: string; readonly records: readonly unknown[] };

@@ -1,23 +1,69 @@
-import { CommitSha } from '../../src/feature/architecture/domain/identity';
-import { runWorkspaceWorkerOnce } from '../../src/feature/architecture/infrastructure/runtime/analysis-worker-runtime';
-import { WorkerEnvironmentParser } from '../../src/config/worker-environment';
-import { SqliteSirJobs } from '../../src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
-import { SqliteSirStore } from '../../src/feature/semantic-model/infrastructure/persistence/sqlite-sir-store';
-import { SirSnapshotSchema } from '../../src/feature/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import type { ArtifactDigest } from '@narys/workspace/architecture/application/repository-analysis-contract';
+import { CommitSha } from '@narys/workspace/architecture/domain/identity';
+import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { runWorkspaceWorkerOnce } from '../../../worker/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime';
+import { WorkerEnvironmentParser } from '../../../worker/src/config/worker-environment';
+import {
+  type FindingEvidenceAnchor,
+  type FindingSourceAnchor,
+  SemanticFindingsContract,
+  type SemanticFindingsIdentity,
+} from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
+import { SqliteSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs';
+import { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
+import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import Database from 'better-sqlite3';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { setTimeout } from 'node:timers/promises';
 import { resolve } from 'node:path';
 import { z } from 'zod';
+import { ExtractionEvidence } from './extraction-evidence';
 
 const datasets = {
   'bank-account': 'BANK_ACCOUNT',
   nextjs: 'NEXTJS',
   narys: 'NARYS',
+  tinybench: 'TINYBENCH',
 } as const;
 const contextSchema = z.object({
-  vars: z.object({ dataset: z.enum(['bank-account', 'nextjs', 'narys']) }),
+  vars: z.object({ dataset: z.enum(['bank-account', 'nextjs', 'narys', 'tinybench']) }),
+});
+
+const jobOutcomeSchema = z.object({
+  extraction: z.object({ phase: z.string() }).optional(),
+  evidence: z
+    .object({
+      sourceScope: z
+        .object({
+          digest: z.string().regex(/^[a-f0-9]{64}$/),
+          includedFiles: z.number().int().nonnegative(),
+          excludedEntries: z.number().int().nonnegative(),
+        })
+        .optional(),
+      findings: z
+        .object({
+          digest: z.string().regex(/^[a-f0-9]{64}$/),
+          bindingDigest: z
+            .string()
+            .regex(/^[a-f0-9]{64}$/)
+            .optional(),
+          count: z.number().int().nonnegative(),
+          bound: z.number().int().nonnegative(),
+          withheld: z.number().int().nonnegative(),
+          usage: z
+            .object({
+              inputTokens: z.number(),
+              outputTokens: z.number(),
+              totalTokens: z.number(),
+            })
+            .nullable(),
+          consumedCents: z.number().nullable(),
+        })
+        .optional(),
+      structuralMilliseconds: z.number().optional(),
+    })
+    .optional(),
 });
 
 interface LiveEvaluationTarget {
@@ -49,6 +95,7 @@ export default class NarysExtractionProvider {
     const prefix = 'NARYS_EVAL_' + datasets[dataset];
     const workspaceId = process.env[`${prefix}_WORKSPACE`];
     const databasePath = process.env[`${prefix}_DATABASE`];
+    const artifactDirectory = process.env[`${prefix}_ARTIFACTS`];
     const revision = CommitSha.decode(process.env[`${prefix}_REVISION`])?.value;
     if (workspaceId === undefined || databasePath === undefined || revision === undefined)
       return { error: `Missing workspace, database or pinned revision for ${dataset}.` };
@@ -77,29 +124,76 @@ export default class NarysExtractionProvider {
           const origin = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
           if (origin?.kind !== 'SourceRevision' || origin.revisionIdentifier !== revision)
             return { error: 'The stored snapshot does not match the pinned evaluation revision.' };
-          const records = new Map<string, number>();
-          const transfers = new Map<string, number>();
-          const facets = new Map<string, number>();
-          const count = (counter: Map<string, number>, kind: string) =>
-            counter.set(kind, (counter.get(kind) ?? 0) + 1);
-          for (const record of snapshot.records) {
-            count(records, record.kind);
-            if (record.kind === 'ControlFlowTransition') count(transfers, record.transitionKind);
-            if ('facets' in record)
-              for (const facet of record.facets ?? []) count(facets, facet.kind);
+          const row = db.get<{ outcome: string | null; submission: string | null }>(sql`
+            SELECT outcome_json AS outcome, submission_digest AS submission FROM sir_worker_job
+            WHERE workspace_id = ${workspaceId} AND revision_identifier = ${revision}
+              AND snapshot_id = ${snapshot.snapshotId} AND state = 'complete'
+          `);
+          const outcome = jobOutcomeSchema.safeParse(JSON.parse(row?.outcome ?? 'null'));
+          const findings = outcome.success ? outcome.data.evidence?.findings : undefined;
+          let proposals;
+          if (artifactDirectory !== undefined) {
+            if (findings === undefined)
+              return { error: 'The completed job has no retained semantic findings to grade.' };
+            try {
+              // The completed job schema validates the content-addressed SHA-256 digest.
+              proposals = await this.proposals(
+                artifactDirectory,
+                findings.digest as ArtifactDigest,
+                {
+                  runId: `${workspaceId}/${revision}`,
+                  federationSha256: snapshot.ontology.federationSha256,
+                },
+              );
+            } catch {
+              return {
+                error: 'Retained semantic findings could not be verified against this job.',
+              };
+            }
+          }
+          const hostedSubmission =
+            findings === undefined ? undefined : (row?.submission ?? undefined);
+          const published =
+            db.get(sql`
+            SELECT h.active_snapshot_pk FROM sir_workspace_head h JOIN sir_snapshot s
+              ON s.snapshot_pk = h.active_snapshot_pk AND s.workspace_id = h.workspace_id
+            WHERE h.workspace_id = ${workspaceId} AND s.snapshot_id = ${id}
+          `) !== undefined;
+          const byAnalysis = new Map<
+            string,
+            { complete: number; partial: number; 'not-assessed': number }
+          >();
+          for (const { analysis, status } of snapshot.coverage) {
+            const counts = byAnalysis.get(analysis) ?? {
+              complete: 0,
+              partial: 0,
+              'not-assessed': 0,
+            };
+            counts[status] += 1;
+            byAnalysis.set(analysis, counts);
           }
           return {
             output: {
               dataset,
               revision,
               snapshotId: snapshot.snapshotId,
+              schemaVersion: snapshot.schemaVersion,
+              mode: this.mode,
+              admission: 'sealed',
+              published,
               ontology: snapshot.ontology,
-              records: Object.fromEntries(records),
-              transfers: Object.fromEntries(transfers),
-              facets: Object.fromEntries(facets),
+              evidence: new ExtractionEvidence(snapshot, hostedSubmission).describe(),
+              ...(proposals === undefined ? {} : { proposals }),
+              runtimeWorkItems: snapshot.records.filter(
+                ({ kind }) =>
+                  kind === 'background_work_and_events.WorkItem' ||
+                  kind === 'background_work_and_events.WorkerBinding',
+              ).length,
+              ...(outcome.success ? { outcome: outcome.data } : {}),
               coverage: {
                 partial: snapshot.coverage.filter(({ status }) => status === 'partial').length,
                 complete: snapshot.coverage.filter(({ status }) => status === 'complete').length,
+                byAnalysis: Object.fromEntries(byAnalysis),
               },
             },
             metadata: { evaluationDurationMs: Math.round(performance.now() - started) },
@@ -129,5 +223,56 @@ export default class NarysExtractionProvider {
     } finally {
       connection.close();
     }
+  }
+
+  private async proposals(
+    directory: string,
+    digest: ArtifactDigest,
+    identity: SemanticFindingsIdentity,
+  ) {
+    const bytes = await new LocalExtractionArtifacts(resolve(directory)).read(digest);
+    const { findings } = SemanticFindingsContract.decode(bytes, identity);
+    return {
+      behaviorGroups: findings.flatMap((finding) =>
+        finding.kind === 'behavior-group'
+          ? [
+              {
+                region: this.span(finding.region),
+                members: finding.members.map((anchor) => this.occurrence(anchor)),
+                evidence: finding.evidence.map((anchor) => this.span(anchor)),
+              },
+            ]
+          : [],
+      ),
+      interpretations: findings.flatMap((finding) =>
+        finding.kind === 'interpretation'
+          ? [
+              {
+                subject:
+                  finding.subject.kind === 'source'
+                    ? this.occurrence(finding.subject.anchor)
+                    : null,
+                evidence: finding.evidence.map((anchor) => this.span(anchor)),
+              },
+            ]
+          : [],
+      ),
+    };
+  }
+
+  private span({ path, range }: FindingEvidenceAnchor) {
+    return { path, from: range.startLine, to: range.endLine };
+  }
+
+  private occurrence(anchor: FindingSourceAnchor) {
+    const { kind, qualifiedSymbol, range } = anchor;
+    return {
+      ...this.span(anchor),
+      kind,
+      qualifiedSymbol,
+      ...(range.kind === 'columns'
+        ? { columns: { from: range.startColumn, to: range.endColumn } }
+        : {}),
+    };
   }
 }

@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Accepted.** On November 27, 2026, the product owner directed that Narys build and maintain the map automatically and distinguish claims by the evidence from automated source analysis. [Approved V1 change](../requirements/v1-automated-map.md)
+**Accepted.** On November 27, 2026, the product owner directed that Narys build and maintain the map automatically and distinguish claims by the evidence from automated source analysis. [Approved V1 change](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/v1-automated-map.md)
 
 ## Context
 

@@ -16,9 +16,9 @@ superseded_by: ""
 
 ## Context
 
-At merge, Narys needs to show supported architecture changes and make uncertainty visible. PR descriptions, commit messages, and related records can explain the intended change. A model can extract those claims and propose observations from the repository. The integrated source comparison establishes what changed. Revision-pinned links let an engineer inspect the correspondence. [V1 experience, UX-005](../../EXPERIENCE.md#4-information-architecture) · [GitHub permanent links](https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files)
+At merge, Narys needs to show supported architecture changes and make uncertainty visible. PR descriptions, commit messages, and related records can explain the intended change. A model can extract those claims and propose observations from the repository. The integrated source comparison establishes what changed. Revision-pinned links let an engineer inspect the correspondence. [V1 experience, UX-005](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#4-information-architecture) · [GitHub permanent links](https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files)
 
-In the Flask reference case, a read-only Python syntax-tree check confirmed the PR's description of the `jsonify()` call-site change. A deliberately incorrect example claiming that Flask made `orjson` its default conflicts with the merged provider configuration and its call to Python's `json.dumps`. The real PR's discussion of faster serializers supplies rationale. [Flask reference case](../research/2026-11-27-flask-merge-reference-case.md#4-findings-and-expected-canvas)
+In the Flask reference case, a read-only Python syntax-tree check confirmed the PR's description of the `jsonify()` call-site change. A deliberately incorrect example claiming that Flask made `orjson` its default conflicts with the merged provider configuration and its call to Python's `json.dumps`. The real PR's discussion of faster serializers supplies rationale. [Flask reference case](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/research/2026-11-27-flask-merge-reference-case.md#4-findings-and-expected-canvas)
 
 ## Decision
 
@@ -51,6 +51,6 @@ Limit these checks to source correspondence. Record goals such as improved perfo
 
 ## References
 
-- **REF-001** [V1 requirements, REQ-001 through REQ-004](../requirements/product.md#6-domain-and-rules)
+- **REF-001** [V1 requirements, REQ-001 through REQ-004](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/product.md#6-domain-and-rules)
 - **REF-002** [Model routing and repository data boundary](adr-0002-repository-data-boundary.md)
 - **REF-003** [Domain and data architecture](../../ARCHITECTURE.md#5-domain-and-data-architecture)

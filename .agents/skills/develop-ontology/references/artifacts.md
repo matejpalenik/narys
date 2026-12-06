@@ -3,7 +3,7 @@
 Start with the record and add artifacts when their stage needs them. Use one folder per independently versioned ontology. Put its development record, approval snapshots, verification and working artifacts together. This layout is a project convention.
 
 ```text
-docs/ontology/
+packages/ontology/
   <module>/
     development.md           # canonical interview and decision history
     ontology.ttl             # authoritative OWL axioms and annotations

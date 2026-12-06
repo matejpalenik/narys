@@ -1,0 +1,14 @@
+# Every entry and transition endpoint belongs to the workflow asserting it.
+SELECT ?subject ?violation WHERE {
+  {
+    ?subject <urn:uuid:690df93e-f96d-51d4-8ba8-c3b6b0a82279> ?step .
+    FILTER NOT EXISTS { ?step <urn:uuid:b1b1156c-b200-5db0-8d9b-aff19fe4ddea> ?subject }
+    BIND ("entry-belongs-to-another-workflow" AS ?violation)
+  }
+  UNION {
+    ?subject <urn:uuid:b1b1156c-b200-5db0-8d9b-aff19fe4ddea> ?workflow ;
+      (<urn:uuid:1661a256-cbe6-5799-a882-d557a81120bc>|<urn:uuid:d1e5def0-719b-58f7-b080-d88a7bb51222>) ?step .
+    FILTER NOT EXISTS { ?step <urn:uuid:b1b1156c-b200-5db0-8d9b-aff19fe4ddea> ?workflow }
+    BIND ("transition-crosses-workflow-boundary" AS ?violation)
+  }
+}

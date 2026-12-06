@@ -1,8 +1,11 @@
 import { and, eq } from 'drizzle-orm';
-import type { WorkspaceRole } from '../../application/workspace-access';
-import { account } from '../access/schema-auth-sqlite';
-import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
-import { architectureWorkspace, workspaceGrant } from '../adapters/sqlite/canonical-schema-sqlite';
+import type { WorkspaceRole } from '@narys/workspace/architecture/application/workspace-access';
+import { account } from '@narys/workspace/architecture/infrastructure/access/schema-auth-sqlite';
+import type { NarysDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import {
+  architectureWorkspace,
+  workspaceGrant,
+} from '@narys/workspace/architecture/infrastructure/adapters/sqlite/canonical-schema-sqlite';
 
 /** Identifies an existing GitHub-linked account and the role the local operator wants to set. */
 export interface ChangeWorkspaceRole {

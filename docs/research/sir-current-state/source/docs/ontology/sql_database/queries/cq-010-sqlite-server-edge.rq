@@ -1,5 +1,0 @@
-PREFIX uses_database_server: <urn:uuid:622bca3a-6e2f-4a62-9f7d-990386fbf022>
-PREFIX sq: <urn:narys:sql-example:sq:>
-
-# CQ-010
-ASK { sq:file-target uses_database_server: ?server }

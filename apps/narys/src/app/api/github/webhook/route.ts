@@ -1,8 +1,8 @@
 import { resolve } from 'node:path';
 import { Environment } from '@/config/environment';
 import { GitHubDeliveryReceiver } from '@/feature/architecture/api/github-webhook';
-import { SqliteDatabase } from '@/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { SqliteIntegrationDiscoveryStore } from '@/feature/architecture/infrastructure/stores/integration-discovery-sqlite';
+import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/database-sqlite';
+import { SqliteIntegrationDiscoveryStore } from '@narys/workspace/architecture/infrastructure/stores/integration-discovery-sqlite';
 import { SqliteWorkspaceConfiguration } from '@/feature/architecture/infrastructure/repositories/workspace-configuration-sqlite';
 
 export const runtime = 'nodejs';

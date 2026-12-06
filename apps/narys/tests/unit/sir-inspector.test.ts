@@ -1,37 +1,31 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import type { ProjectionScene } from '../../../../docs/design/projection/contract/generated/model';
-import type {
-  InspectorRequest,
-  InspectorResponse,
-} from '../../../../docs/design/projection/inspector/src/model';
-import { SirInspector } from '../../src/feature/semantic-model/application/projection/sir-inspector';
-import { SirProjection } from '../../src/feature/semantic-model/application/projection/sir-projection';
+import type { ProjectionScene } from '@narys/projection/model';
+import type { InspectorRequest, InspectorResponse } from '@narys/projection/inspector-model';
+import { SirInspector } from '@narys/projection/inspector';
+import { SirProjection } from '@narys/projection/engine';
 import {
   EvidenceRevisions,
   PinnedEvidence,
-} from '../../src/feature/semantic-model/domain/source-evidence';
-import { ProjectionWire } from '../../src/feature/semantic-model/infrastructure/serialization/projection-wire';
-import { SirSnapshotSchema } from '../../src/feature/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+} from '@narys/workspace/semantic-model/domain/source-evidence';
+import { ProjectionWire } from '@narys/projection/wire';
+import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
-const docs = new URL('../../../../docs/', import.meta.url);
-const root = new URL('design/projection/contract/', docs);
+const journey = new URL(import.meta.resolve('@narys/projection/fixtures/golden-journey.json'));
+const cases = new URL(import.meta.resolve('@narys/projection/fixtures/inspector-cases.json'));
+const sir = new URL('../../../../packages/sir/executable/', import.meta.url);
 const snapshot = new SirSnapshotSchema().decode(
-  readFileSync(new URL('sir/executable/generated/bank-account.sir.json', docs), 'utf8'),
+  readFileSync(new URL('generated/bank-account.sir.json', sir), 'utf8'),
 );
-const input = JSON.parse(
-  readFileSync(new URL('../inspector/fixtures/inspector-cases.json', root), 'utf8'),
-) as Readonly<
+const input = JSON.parse(readFileSync(cases, 'utf8')) as Readonly<
   Record<string, { readonly request: InspectorRequest; readonly response: InspectorResponse }>
 >;
-const manifest = JSON.parse(readFileSync(new URL('../golden/journey.json', root), 'utf8')) as {
+const manifest = JSON.parse(readFileSync(journey, 'utf8')) as {
   readonly scenes: Readonly<Record<string, { readonly file: string }>>;
 };
 const sceneById = new Map(
   Object.values(manifest.scenes).map(({ file }) => {
-    const scene = JSON.parse(
-      readFileSync(new URL(file, new URL('../golden/', root)), 'utf8'),
-    ) as ProjectionScene;
+    const scene = JSON.parse(readFileSync(new URL(file, journey), 'utf8')) as ProjectionScene;
     return [scene.sceneId, scene];
   }),
 );
@@ -41,7 +35,7 @@ const sourceOrigin = {
   repository: origin.repositoryIdentifier,
   revision: origin.revisionIdentifier,
 };
-const sourceFile = new URL('sir/executable/fixtures/bank-account.ts', docs);
+const sourceFile = new URL('fixtures/bank-account.ts', sir);
 const wire = new ProjectionWire();
 
 describe('selection-bound inspector', () => {

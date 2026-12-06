@@ -3,11 +3,12 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
-import { LocalExtractionArtifacts } from '../../src/feature/architecture/infrastructure/analysis/local-extraction-artifacts';
-import { PinnedGitSource } from '../../src/feature/architecture/infrastructure/analysis/pinned-git-source';
+import { PinnedSourceTemporarilyUnavailable } from '@narys/workspace/architecture/application/pinned-repository-source';
+import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { PinnedGitSource } from '../../../worker/src/feature/architecture/infrastructure/analysis/pinned-git-source';
 import { PinnedInventoryFiles } from '../../src/feature/architecture/infrastructure/analysis/pinned-inventory-files';
 
-const transport = vi.hoisted(() => ({ remote: '' }));
+const transport = vi.hoisted(() => ({ remote: '', status: undefined as number | undefined }));
 
 vi.mock('node:child_process', async (importOriginal) => {
   const actual = await importOriginal<typeof childProcess>();
@@ -16,20 +17,29 @@ vi.mock('node:child_process', async (importOriginal) => {
   return {
     ...actual,
     execFile: Object.assign(actual.execFile.bind(null), {
-      [promisify.custom]: (file: string, args: string[], options: { env: NodeJS.ProcessEnv }) =>
-        args.includes('https://github.com/example/private.git')
-          ? run(
-              file,
-              [
-                '-c',
-                'protocol.file.allow=always',
-                ...args.map((arg) =>
-                  arg === 'https://github.com/example/private.git' ? transport.remote : arg,
-                ),
-              ],
-              { ...options, env: { ...options.env, GIT_ALLOW_PROTOCOL: 'file' } },
-            )
-          : run(file, args, options),
+      [promisify.custom]: (file: string, args: string[], options: { env: NodeJS.ProcessEnv }) => {
+        if (!args.includes('https://github.com/example/private.git'))
+          return run(file, args, options);
+        const status = transport.status;
+        if (status !== undefined) {
+          return Promise.reject(
+            Object.assign(new Error('git fetch failed'), {
+              stderr: Buffer.from(`fatal: The requested URL returned error: ${status}\n`),
+            }),
+          );
+        }
+        return run(
+          file,
+          [
+            '-c',
+            'protocol.file.allow=always',
+            ...args.map((arg) =>
+              arg === 'https://github.com/example/private.git' ? transport.remote : arg,
+            ),
+          ],
+          { ...options, env: { ...options.env, GIT_ALLOW_PROTOCOL: 'file' } },
+        );
+      },
     }),
   };
 });
@@ -108,6 +118,18 @@ it('matches a real pinned Git tree and refuses untracked, nonregular, and mismat
         },
       },
     };
+    try {
+      transport.status = 503;
+      await expect(source.inventory(run, signal)).rejects.toBeInstanceOf(
+        PinnedSourceTemporarilyUnavailable,
+      );
+      transport.status = 404;
+      await expect(source.inventory(run, signal)).rejects.not.toBeInstanceOf(
+        PinnedSourceTemporarilyUnavailable,
+      );
+    } finally {
+      transport.status = undefined;
+    }
     const inventory = await source.inventory(run, signal);
     const entries = await source.readInventory(run, inventory, signal);
     const files = new PinnedInventoryFiles(new LocalExtractionArtifacts(artifactsPath), 'test-key');

@@ -5,7 +5,7 @@ x-narys-service: &narys-service
   build:
     context: .
   init: true
-  volumes:
+  volumes: &narys-volumes
     - narys-data:/data
 
 x-narys-settings: &narys-settings
@@ -45,19 +45,21 @@ services:
       - '127.0.0.1:${NARYS_WEB_PORT:-3000}:3000'
 
   worker:
-    <<: *narys-service
+    image: narys-worker:local
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    init: true
+    volumes: *narys-volumes
     depends_on:
       migrate:
         condition: service_completed_successfully
     environment:
       <<: [*narys-workspace, *narys-installation]
       DATABASE_PATH: /data/narys.sqlite
-      NARYS_MODEL_PROVIDER: ${NARYS_MODEL_PROVIDER:?Set NARYS_MODEL_PROVIDER}
       NARYS_MODEL_NAME: ${NARYS_MODEL_NAME:?Set NARYS_MODEL_NAME}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
-    command: [pnpm, --filter, '@narys/app', worker]
+      NARYS_MANAGED_EXTRACTION_LIMIT_CENTS: ${NARYS_MANAGED_EXTRACTION_LIMIT_CENTS:-}
 
 volumes:
   narys-data:

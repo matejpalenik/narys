@@ -4,7 +4,7 @@ node_modules/
 coverage/
 playwright-report/
 test-results/
-/docs/ontology/**/validation-reports/
+/packages/ontology/**/validation-reports/
 *.tsbuildinfo
 next-env.d.ts
 .env
@@ -14,3 +14,11 @@ next-env.d.ts
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+
+# Documentation kept locally
+/docs/approvals/
+/docs/epics/
+/docs/how-to/
+/docs/requirements/
+/docs/research/
+/docs/verification/

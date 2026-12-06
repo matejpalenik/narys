@@ -10,8 +10,9 @@ import {
   X,
 } from 'lucide-react';
 import { useId, type KeyboardEventHandler, type ReactNode, type Ref } from 'react';
+import { cn } from '#legacy-lib/utils';
 import { Badge } from '../components/badge';
-import { Button } from '../components/button';
+import { Button, buttonVariants } from '../components/button';
 import {
   Collapsible,
   CollapsibleContent,
@@ -119,14 +120,16 @@ export function EvidenceDisclosure({ evidence, revision }: EvidenceDisclosurePro
   if (!evidence.excerpts.length) return null;
   return (
     <Collapsible className="evidence-disclosure" defaultOpen={evidence.expanded ?? false}>
-      <CollapsibleTrigger asChild>
-        <Button type="button" variant="ghost" className="evidence-trigger">
-          <Braces size={16} aria-hidden="true" />
-          <span>
-            Inspect source at <code>{revision}</code>
-          </span>
-          <ChevronDown size={15} aria-hidden="true" />
-        </Button>
+      <CollapsibleTrigger
+        data-variant="ghost"
+        data-size="default"
+        className={cn(buttonVariants({ variant: 'ghost' }), 'evidence-trigger')}
+      >
+        <Braces size={16} aria-hidden="true" />
+        <span>
+          Inspect source at <code>{revision}</code>
+        </span>
+        <ChevronDown size={15} aria-hidden="true" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="source-excerpts">
@@ -136,11 +139,13 @@ export function EvidenceDisclosure({ evidence, revision }: EvidenceDisclosurePro
               <div key={`${label ?? ''}/${reference}`}>
                 {label && <p>{label}</p>}
                 {href ? (
-                  <Button asChild variant="link" className="inspector-reference">
-                    <a href={href} target="_blank" rel="noreferrer">
-                      <code>{reference}</code>
-                      <ExternalLink size={13} aria-hidden="true" />
-                    </a>
+                  <Button
+                    variant="link"
+                    className="inspector-reference"
+                    render={<a href={href} target="_blank" rel="noreferrer" />}
+                  >
+                    <code>{reference}</code>
+                    <ExternalLink size={13} aria-hidden="true" />
                   </Button>
                 ) : (
                   <code>{reference}</code>

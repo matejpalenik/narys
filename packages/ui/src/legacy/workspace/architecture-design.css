@@ -266,7 +266,7 @@
   margin-left: auto;
   color: var(--subtle);
 }
-.evidence-trigger[data-state='open'] svg:last-child {
+.evidence-trigger[data-open] svg:last-child {
   transform: rotate(180deg);
 }
 .source-excerpts {

@@ -111,14 +111,19 @@ export function RepositoryOnboarding({
                 >
                   <ArrowLeft size={15} aria-hidden="true" /> Workspaces
                 </Button>
-                <Button asChild variant="outline" size="sm" className="repository-pinned-source">
-                  <a
-                    href={`${analysis.sourceUrl}/tree/${analysis.commit}`}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Source at {revision}
-                  </a>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="repository-pinned-source"
+                  render={
+                    <a
+                      href={`${analysis.sourceUrl}/tree/${analysis.commit}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    />
+                  }
+                >
+                  Source at {revision}
                 </Button>
               </>
             )}

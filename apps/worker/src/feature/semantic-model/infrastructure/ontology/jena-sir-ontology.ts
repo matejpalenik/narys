@@ -41,6 +41,7 @@ export class JenaSirOntology {
     modules: Readonly<
       Partial<Record<Snapshot['ontology']['modules'][number], PinnedOntologyModule>>
     >,
+    private readonly signal?: AbortSignal,
   ) {
     this.modules = new Map(Object.entries(structuredClone(modules)));
   }
@@ -167,6 +168,7 @@ ASK {
       await new Promise<void>((complete, fail) => {
         const child = spawn(resolve(this.tools, tool), args, {
           stdio: ['ignore', file.fd, 'ignore'],
+          ...(this.signal === undefined ? {} : { signal: this.signal }),
         });
         child.once('error', (cause) =>
           fail(new SirOntologyError(`Pinned ontology tool ${tool} is unavailable`, { cause })),

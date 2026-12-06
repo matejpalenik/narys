@@ -128,6 +128,9 @@ const relationship = z.discriminatedUnion('kind', [
   }),
 ]);
 
+export const findingEvidenceSchema = evidence;
+export const findingSourceAnchorSchema = anchor;
+
 const schema = z.strictObject({
   version: z.literal(SEMANTIC_FINDINGS_VERSION),
   runId: text,
@@ -226,6 +229,10 @@ export interface SemanticFindingsIdentity {
 /** Shares a single definition between hosted JSON Schema and the local decoder. */
 export class SemanticFindingsContract {
   private constructor() {}
+
+  /** Exposes finding shapes to consumers that validate partial envelope inputs. */
+  static readonly findings = schema.shape.findings;
+  static readonly selection = schema.shape.ontologySelection;
 
   static jsonSchema(): z.core.JSONSchema.BaseSchema {
     return z.toJSONSchema(schema, { target: 'draft-2020-12', reused: 'ref' });

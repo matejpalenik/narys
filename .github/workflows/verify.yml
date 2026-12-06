@@ -39,6 +39,7 @@ jobs:
       - run: pnpm check:boundaries
       - run: pnpm test
       - run: pnpm test:integration
+      - run: pnpm eval:validate
       - run: pnpm --filter @narys/app exec playwright install --with-deps chromium
       - run: pnpm test:browser
       - name: Install Chromium for Storybook tests

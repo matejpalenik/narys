@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
-    "check:boundaries": "depcruise src ../worker/src ../../packages/projection/src ../../packages/workspace/src ../../packages/ui/src --config .dependency-cruiser.cjs",
+    "check:boundaries": "depcruise src ../evals/src ../worker/src ../../packages/projection/src ../../packages/workspace/src ../../packages/ui/src --config .dependency-cruiser.cjs",
     "test": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "test:browser": "playwright test",

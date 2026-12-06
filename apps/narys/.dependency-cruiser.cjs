@@ -1,14 +1,39 @@
 const web = '^src/';
+const evaluation = /^\.\.\/evals\/src\//.source;
 const worker = '^\\.\\./worker/src/';
 const workspace = '^\\.\\./\\.\\./packages/workspace/src/';
 const projection = '^\\.\\./\\.\\./packages/projection/';
 const architecture = `(?:${web}|${worker}|${workspace})feature/architecture/`;
 const server = `(?:^src/config/|${worker}|${projection}src/|${architecture}(?:infrastructure|application|domain)/)`;
 const sharedUi = '^\\.\\./\\.\\./packages/ui/src/';
-const apps = /^(?:src\/|\.\.\/(?:storybook|worker)\/|\.\.\/\.\.\/apps\/)/.source;
+const apps = /^(?:src\/|\.\.\/(?:storybook|worker|evals)\/|\.\.\/\.\.\/apps\/)/.source;
 
 module.exports = {
   forbidden: [
+    {
+      name: 'production-does-not-depend-on-evaluation',
+      severity: 'error',
+      from: { path: `(?:${web}|${worker}|${workspace}|${projection}|${sharedUi})` },
+      to: { path: `(?:${evaluation}|/promptfoo(?:/|$))`, reachable: true },
+    },
+    {
+      name: 'evaluation-does-not-depend-on-web',
+      severity: 'error',
+      from: { path: evaluation },
+      to: { path: `(?:${web}|/next(?:/|$))`, reachable: true },
+    },
+    {
+      name: 'evaluation-core-is-feature-agnostic',
+      severity: 'error',
+      from: { path: `${evaluation}feature/evaluation/` },
+      to: { path: `(?:${evaluation}feature/extraction/|${worker})`, reachable: true },
+    },
+    {
+      name: 'evaluation-core-does-not-depend-on-promptfoo',
+      severity: 'error',
+      from: { path: `${evaluation}feature/(?:evaluation|extraction)/(?:domain|application)/` },
+      to: { path: '(?:/promptfoo(?:/|$)|/promptfoo-engine\\.ts$)', reachable: true },
+    },
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },
     { name: 'resolve-imports', severity: 'error', from: {}, to: { couldNotResolve: true } },
     {

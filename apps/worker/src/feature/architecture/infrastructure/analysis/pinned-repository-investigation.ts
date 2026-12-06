@@ -16,6 +16,7 @@ export class PinnedRepositoryInvestigation implements RepositoryInvestigation {
     private readonly root: string,
     private readonly source: PinnedSourceCodeRepositorySource,
     private readonly release: PinnedOntologyRelease,
+    private readonly skillOverride?: ReadonlyMap<string, Uint8Array>,
   ) {}
 
   async prepare({
@@ -33,7 +34,13 @@ export class PinnedRepositoryInvestigation implements RepositoryInvestigation {
     });
     if (policy.kind === RepositoryAnalysisPolicyKind.Failed)
       return { kind: 'unavailable' as const, reason: 'repository-policy-invalid' as const };
-    const [ontologyNotes, skill] = await Promise.all([this.notes(), this.skill()]);
+    const [ontologyNotes, skill] = await Promise.all([
+      this.notes(),
+      this.skillOverride ??
+        PinnedRepositoryInvestigation.readSkill(
+          join(this.root, '.agents/skills/extract-semantic-model'),
+        ),
+    ]);
     return SemanticInvestigationPackage.prepare({
       run,
       entries,
@@ -59,16 +66,17 @@ export class PinnedRepositoryInvestigation implements RepositoryInvestigation {
     return new Map([...release].filter(([name]) => name.endsWith('/ontology.ttl')));
   }
 
-  private async skill(): Promise<ReadonlyMap<string, Uint8Array>> {
-    const names = ['SKILL.md', 'references/runtime.md', 'references/semantics.md'];
+  /** The trusted resources used by the production extraction skill. */
+  static readonly skillFiles = [
+    'SKILL.md',
+    'references/runtime.md',
+    'references/semantics.md',
+  ] as const;
+
+  static async readSkill(directory: string): Promise<ReadonlyMap<string, Uint8Array>> {
+    const names = PinnedRepositoryInvestigation.skillFiles;
     const entries = await Promise.all(
-      names.map(
-        async (name) =>
-          [
-            name,
-            await readFile(join(this.root, '.agents/skills/extract-semantic-model', name)),
-          ] as const,
-      ),
+      names.map(async (name) => [name, await readFile(join(directory, name))] as const),
     );
     return new Map(entries);
   }

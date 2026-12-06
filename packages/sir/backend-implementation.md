@@ -123,7 +123,7 @@ The full Narys run above exercised deterministic extraction, Jena admission, pub
 - **Context and origins.** Selected analysis contexts remain unsupported. The worker does not yet acquire independently authorized dependencies for new snapshots. The read service can enforce grants for dependency origins already present in a sealed snapshot.
 - **Read and comparison completeness.** The comparison route exposes `[{ integrationId, comparison }]` and focuses on callable correspondence. Richer canonical fact changes and wired Git rename continuity remain open. Projection and inspector still materialize the snapshot from canonical rows. Repository-scale read latency has not been measured.
 - **Transport.** The approved inspector schema limits source excerpts to 4,096 Unicode scalar values. Larger verified spans return `too-large`. The configured hosted environment uses its default writable mounts. Approved wire versions and reference digests are unchanged.
-- **Live evaluation.** The recorded Promptfoo Bank-account case passed from an admitted source-derived snapshot. The Next.js and Narys specialist datasets and live hosted extraction remain unverified. [Promptfoo configuration](../../apps/narys/evals/extraction/)
+- **Live evaluation.** The recorded Promptfoo Bank-account case passed from an admitted source-derived snapshot. The Next.js and Narys specialist datasets and live hosted extraction remain unverified. [Promptfoo configuration](../../apps/evals/legacy/extraction/)
 
 ## Limits and release gates
 
@@ -159,6 +159,6 @@ The full Narys run above exercised deterministic extraction, Jena admission, pub
 - [Worker semantic model](../../apps/worker/src/feature/semantic-model/), [shared semantic model](../workspace/src/feature/semantic-model/), and the [workspace API](../../apps/narys/src/app/api/workspaces/) contain the new implementation.
 - [Workspace runtime](../../apps/narys/src/feature/architecture/infrastructure/runtime/workspace-runtime.ts), the SQLite migration, the existing database connection, and the GitHub reader supply the integration points.
 - [Extraction skill](../../.agents/skills/extract-semantic-model/SKILL.md) and its runtime reference use the caller's exact authorization schemas without the draft numerical quotas.
-- [Promptfoo extraction evaluation](../../apps/narys/evals/extraction/) provides recorded and live configurations.
+- [Promptfoo extraction evaluation](../../apps/evals/legacy/extraction/) preserves the historical configurations and links to the current harness.
 - [Unit tests](../../apps/narys/tests/unit/) and [integration tests](../../apps/narys/tests/integration/) cover the new backend. [Runtime map generation](executable/src/generate-admission-mapping.ts) derives application assets from the pinned contract.
 - [Software](../ontology/software/) and [Next.js](../ontology/nextjs_app_router/) contain the restored canonical files.

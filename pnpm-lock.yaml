@@ -28,6 +28,43 @@ importers:
         specifier: 2.11.13
         version: 2.11.13
 
+  apps/evals:
+    dependencies:
+      '@narys/sir':
+        specifier: workspace:*
+        version: link:../../packages/sir
+      '@narys/worker':
+        specifier: workspace:*
+        version: link:../worker
+      '@narys/workspace':
+        specifier: workspace:*
+        version: link:../../packages/workspace
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5(jiti@2.7.0)
+      eslint-plugin-tsdoc:
+        specifier: 0.5.4
+        version: 0.5.4(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      typescript-eslint:
+        specifier: 8.74.0
+        version: 8.74.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   apps/narys:
     dependencies:
       '@better-auth/drizzle-adapter':

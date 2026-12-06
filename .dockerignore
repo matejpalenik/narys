@@ -6,7 +6,7 @@
 .codex
 .github
 docs/
-apps/narys/evals/
+apps/evals/
 apps/narys/tests/
 apps/storybook/
 **/validation-reports/

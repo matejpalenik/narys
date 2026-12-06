@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from '@narys/sir';
-import NarysExtractionProvider from '../../evals/extraction/narys-provider';
+import { RecordedSnapshotEvidence } from '../../../evals/legacy/extraction/recorded-snapshot-evidence';
 import type {
   AnalysisRunReference,
   ArtifactDigest,
@@ -571,23 +571,20 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       expect(
         db.get(sql`SELECT failure FROM sir_worker_job WHERE workspace_id = 'unadmitted'`),
       ).toEqual({ failure: 'mandatory-admission-failed' });
-      vi.stubEnv('NARYS_EVAL_NARYS_WORKSPACE', workspace.id);
-      vi.stubEnv('NARYS_EVAL_NARYS_DATABASE', file);
-      vi.stubEnv('NARYS_EVAL_NARYS_REVISION', prHead);
-      try {
-        await expect(
-          new NarysExtractionProvider().callApi('', { vars: { dataset: 'narys' } }),
-        ).resolves.toMatchObject({
-          output: {
-            revision: prHead,
-            snapshotId: jobs.snapshot(workspace.id, prHead),
-            outcome: { evidence: { sourceScope: { includedFiles: 2, excludedEntries: 1 } } },
-            coverage: { byAnalysis: { semantics: { partial: 1 } } },
-          },
-        });
-      } finally {
-        vi.unstubAllEnvs();
-      }
+      await expect(
+        new RecordedSnapshotEvidence().read({
+          workspaceId: workspace.id,
+          databasePath: file,
+          revision: prHead,
+        }),
+      ).resolves.toMatchObject({
+        output: {
+          revision: prHead,
+          snapshotId: jobs.snapshot(workspace.id, prHead),
+          outcome: { evidence: { sourceScope: { includedFiles: 2, excludedEntries: 1 } } },
+          coverage: { byAnalysis: { semantics: { partial: 1 } } },
+        },
+      });
     } finally {
       connection.close();
       rmSync(directory, { recursive: true, force: true });

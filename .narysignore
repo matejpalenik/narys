@@ -3,8 +3,10 @@
 /packages/ui/src/legacy/catalog/
 
 # Keep extraction evaluation answers in Files and out of semantic discovery.
+/apps/evals/
 /apps/narys/evals/extraction/
 /apps/narys/tests/unit/sir-extraction-evaluation.test.ts
+/docs/implementation/source-first-semantic-extraction/evaluation-expectations.json
 
 # Preserve the projection verification inputs in Files without analyzing them as production code.
 /packages/projection/assets/

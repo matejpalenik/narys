@@ -3,6 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./extraction": "./src/extraction.ts",
+    "./findings": "./src/findings.ts"
+  },
   "scripts": {
     "dev": "node --import tsx src/main.ts --local --watch",
     "start": "node --import tsx src/main.ts --watch",

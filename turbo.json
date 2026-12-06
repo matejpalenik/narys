@@ -31,13 +31,29 @@
     "@narys/projection#test": {
       "dependsOn": ["transit"]
     },
+    "@narys/evals#test": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/implementation/source-first-semantic-extraction/evaluation-expectations.json"
+      ]
+    },
     "@narys/app#typecheck": {
       "dependsOn": ["transit"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/worker/src/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/worker/src/**",
+        "$TURBO_ROOT$/apps/evals/legacy/extraction/*.ts"
+      ]
     },
     "@narys/app#check:boundaries": {
       "dependsOn": ["transit"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/worker/src/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/worker/src/**",
+        "$TURBO_ROOT$/apps/evals/src/**",
+        "$TURBO_ROOT$/apps/evals/vendor/promptfoo/**"
+      ]
     },
     "@narys/app#test": {
       "dependsOn": ["transit"],

@@ -1,0 +1,12 @@
+# Historical extraction evaluation
+
+The pinned source-first evaluation used four recorded cases and a disposable SQLite workspace. The dataset, provider, configuration, and original instructions are preserved as text. Their paths and live workspace assumptions describe that run. Use the evaluation record to interpret the historical results. [Source-first evaluation](../../../../docs/implementation/source-first-semantic-extraction/EVALUATION.md)
+
+The historical assertion and evidence code are still exercised by the offline grader tests. Their expected answers remain in the original source-first record. The current case registry excludes these assets because their sealed-workspace format and reviewed expectations require a separate migration. [Current harness](../../README.md)
+
+The standalone binding probes keep their original expectations. Run them with
+`pnpm --filter @narys/evals run test:legacy-binding`. Three probes fail on the
+pre-migration revision and the migrated copy. They cover an unrelated capability
+implementation and two aspects of cross-project target resolution. The harness
+CI runs the passing historical grader tests with its unit tests. The standalone
+probes retain their separate command.

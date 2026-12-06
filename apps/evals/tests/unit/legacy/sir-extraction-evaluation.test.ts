@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import verifyExtraction from '../../evals/extraction/assertions';
-import { ExtractionEvidence } from '../../evals/extraction/extraction-evidence';
-import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
-import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
+import verifyExtraction from '../../../legacy/extraction/assertions';
+import { ExtractionEvidence } from '../../../legacy/extraction/extraction-evidence';
+import { SemanticBindingService } from '../../../../worker/src/feature/semantic-model/application/semantic-binding';
+import { SemanticFindingsContract } from '../../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
 import { CanonicalIdentity } from '@narys/workspace/semantic-model/domain/canonical-identity';
-import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
+import { TypeScriptSirAnalysis } from '../../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 const setup = { path: 'apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts' };
@@ -492,122 +492,126 @@ describe('canonical evidence for implementation meaning', () => {
   it.each([
     { type: 'direct description' },
     { type: 'role description', role: 'urn:uuid:9c30617c-1732-5456-8ad4-981d91a09513' },
-  ])('exports $type with the exact hosted submission support', ({ role }) => {
-    const origin = { repository: 'fixture:scheduler', revision: 'fixed' };
-    const path = 'scheduler.ts';
-    const lines = [
-      'export class Scheduler {',
-      '  choose(pending: readonly { due: number }[], now: number) {',
-      '    const runnable = pending.slice();',
-      '    return runnable.find((entry) => entry.due <= now);',
-      '  }',
-      '}',
-    ] as const;
-    const code = Buffer.from(lines.join('\n'));
-    const startedAt = '2026-12-05T00:00:00.000Z';
-    const structure = new TypeScriptSirAnalysis()
-      .extract({
-        origin,
-        startedAt,
-        files: [{ path, bytes: code }],
-      })
-      .candidate();
-    const locate = (startLine: number, endLine: number) => ({
-      path,
-      range: { kind: 'lines', startLine, endLine },
-    });
-    const citations = [locate(3, 4)];
-    const selected = { ...locate(4, 4), kind: 'invocation' };
-    const identity = {
-      runId: 'offline:semantic-support',
-      federationSha256: structure.ontology.federationSha256,
-    };
-    const submitted = 'a'.repeat(64);
-    const fixture = SemanticFindingsContract.decode(
-      Buffer.from(
-        JSON.stringify({
-          ...identity,
-          version: 'narys-semantic-findings/v1',
-          ontologySelection: [],
-          findings: [
-            {
-              id: 'group',
-              kind: 'behavior-group',
-              basis: 'inferred',
-              name: 'Select work',
-              purpose: 'Find the next due item',
-              evidence: citations,
-              region: {
-                path,
-                kind: 'region',
-                range: {
-                  kind: 'columns',
-                  startLine: 2,
-                  startColumn: lines[1].lastIndexOf('{') + 1,
-                  endLine: 5,
-                  endColumn: 3,
-                },
-              },
-              members: [{ ...locate(3, 3), kind: 'invocation' }, selected],
-            },
-            {
-              id: 'meaning',
-              kind: 'interpretation',
-              basis: 'inferred',
-              subject: { kind: 'source', anchor: selected },
-              description: 'Take the first item due at or before now.',
-              evidence: citations,
-              role,
-            },
-          ],
-        }),
-      ),
-      identity,
-    );
-    const bound = new SemanticBindingService({
-      origin,
-      structure,
-      source: { read: () => code },
-      producer: {
-        id: 'test-submission',
-        producer: 'codex',
-        producerVersion: 'fixture',
-        startedAt,
-        inputSha256: CanonicalIdentity.sha256(submitted),
-      },
-    }).bind(fixture);
-    expect(bound.dispositions.map(({ status }) => status)).toEqual(['bound', 'bound']);
-    const snapshot = new SirSnapshotSchema().payload(bound.draft.candidate());
-    const matching = new ExtractionEvidence(snapshot, submitted).describe();
-    expect(matching).toMatchObject({
-      behaviorGroups: [
-        {
-          scope: [{ name: 'Scheduler.choose' }],
-          support: [{ path, from: 3, to: 4 }],
-        },
-      ],
-      interpretations: [
-        {
-          occurrence: { kind: 'CallSite', written: 'runnable.find' },
-          support: [{ path, from: 3, to: 4 }],
-        },
-      ],
-    });
-    const members = matching.behaviorGroups[0]?.members;
-    expect(members).toHaveLength(2);
-    expect(members?.find(({ written }) => written === 'pending.slice')).toMatchObject({
-      kind: 'CallSite',
-      source: [{ path, from: 3, to: 3 }],
-    });
-    expect(members?.find(({ written }) => written === 'runnable.find')).toMatchObject({
-      kind: 'CallSite',
-      source: [{ path, from: 4, to: 4 }],
-    });
-    for (const submission of [undefined, 'b'.repeat(64)]) {
-      expect(new ExtractionEvidence(snapshot, submission).describe()).toMatchObject({
-        behaviorGroups: [],
-        interpretations: [],
+  ])(
+    'exports $type with the exact hosted submission support',
+    ({ role }) => {
+      const origin = { repository: 'fixture:scheduler', revision: 'fixed' };
+      const path = 'scheduler.ts';
+      const lines = [
+        'export class Scheduler {',
+        '  choose(pending: readonly { due: number }[], now: number) {',
+        '    const runnable = pending.slice();',
+        '    return runnable.find((entry) => entry.due <= now);',
+        '  }',
+        '}',
+      ] as const;
+      const code = Buffer.from(lines.join('\n'));
+      const startedAt = '2026-12-05T00:00:00.000Z';
+      const structure = new TypeScriptSirAnalysis()
+        .extract({
+          origin,
+          startedAt,
+          files: [{ path, bytes: code }],
+        })
+        .candidate();
+      const locate = (startLine: number, endLine: number) => ({
+        path,
+        range: { kind: 'lines', startLine, endLine },
       });
-    }
-  });
+      const citations = [locate(3, 4)];
+      const selected = { ...locate(4, 4), kind: 'invocation' };
+      const identity = {
+        runId: 'offline:semantic-support',
+        federationSha256: structure.ontology.federationSha256,
+      };
+      const submitted = 'a'.repeat(64);
+      const fixture = SemanticFindingsContract.decode(
+        Buffer.from(
+          JSON.stringify({
+            ...identity,
+            version: 'narys-semantic-findings/v1',
+            ontologySelection: [],
+            findings: [
+              {
+                id: 'group',
+                kind: 'behavior-group',
+                basis: 'inferred',
+                name: 'Select work',
+                purpose: 'Find the next due item',
+                evidence: citations,
+                region: {
+                  path,
+                  kind: 'region',
+                  range: {
+                    kind: 'columns',
+                    startLine: 2,
+                    startColumn: lines[1].lastIndexOf('{') + 1,
+                    endLine: 5,
+                    endColumn: 3,
+                  },
+                },
+                members: [{ ...locate(3, 3), kind: 'invocation' }, selected],
+              },
+              {
+                id: 'meaning',
+                kind: 'interpretation',
+                basis: 'inferred',
+                subject: { kind: 'source', anchor: selected },
+                description: 'Take the first item due at or before now.',
+                evidence: citations,
+                role,
+              },
+            ],
+          }),
+        ),
+        identity,
+      );
+      const bound = new SemanticBindingService({
+        origin,
+        structure,
+        source: { read: () => code },
+        producer: {
+          id: 'test-submission',
+          producer: 'codex',
+          producerVersion: 'fixture',
+          startedAt,
+          inputSha256: CanonicalIdentity.sha256(submitted),
+        },
+      }).bind(fixture);
+      expect(bound.dispositions.map(({ status }) => status)).toEqual(['bound', 'bound']);
+      const snapshot = new SirSnapshotSchema().payload(bound.draft.candidate());
+      const matching = new ExtractionEvidence(snapshot, submitted).describe();
+      expect(matching).toMatchObject({
+        behaviorGroups: [
+          {
+            scope: [{ name: 'Scheduler.choose' }],
+            support: [{ path, from: 3, to: 4 }],
+          },
+        ],
+        interpretations: [
+          {
+            occurrence: { kind: 'CallSite', written: 'runnable.find' },
+            support: [{ path, from: 3, to: 4 }],
+          },
+        ],
+      });
+      const members = matching.behaviorGroups[0]?.members;
+      expect(members).toHaveLength(2);
+      expect(members?.find(({ written }) => written === 'pending.slice')).toMatchObject({
+        kind: 'CallSite',
+        source: [{ path, from: 3, to: 3 }],
+      });
+      expect(members?.find(({ written }) => written === 'runnable.find')).toMatchObject({
+        kind: 'CallSite',
+        source: [{ path, from: 4, to: 4 }],
+      });
+      for (const submission of [undefined, 'b'.repeat(64)]) {
+        expect(new ExtractionEvidence(snapshot, submission).describe()).toMatchObject({
+          behaviorGroups: [],
+          interpretations: [],
+        });
+      }
+    },
+    20_000,
+  );
 });

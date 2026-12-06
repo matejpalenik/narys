@@ -42,7 +42,10 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     | undefined;
 
   constructor(
-    private readonly token: (run: AnalysisRunReference, signal: AbortSignal) => Promise<string>,
+    private readonly token: (
+      run: AnalysisRunReference,
+      signal: AbortSignal,
+    ) => Promise<string | undefined>,
     private readonly artifacts: LocalExtractionArtifacts,
   ) {}
 
@@ -284,7 +287,7 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     repositoryId: string,
     revision: string,
     signal: AbortSignal,
-    token: string,
+    token: string | undefined,
   ): Promise<void> {
     try {
       await this.git(

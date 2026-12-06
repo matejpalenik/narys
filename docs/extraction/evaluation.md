@@ -25,28 +25,8 @@ One pinned repository and extraction configuration per trial. A custom TypeScrip
 
 A deterministic failure cannot be overridden by a favorable LLM judge. Measure precision and recall only in the reference scope with complete expectations. Preserve separate metrics; do not collapse into one confidence score. No unsupported established claim in evaluated cases. Require all supported golden structural facts and critical navigation expectations. Initially record cost and latency; avoid arbitrary semantic percentage thresholds.
 
-## Recommended repository layout
+## Developer workflow
 
-```text
-evals/extraction/
-  promptfooconfig.yaml
-  providers/
-    NarysExtractionProvider.ts
-    RecordedExtractionProvider.ts
-  assertions/
-    StructuralAssertions.ts
-    SemanticAssertions.ts
-    EvidenceAssertions.ts
-  datasets/
-    bank-account.yaml
-    nextjs.yaml
-    narys.yaml
-  rubrics/
-    architectural-understanding.md
-    semantic-naming.md
-    behavioral-abstraction.md
-```
+The evaluation application lives in `apps/evals`. Use its commands to validate cases, inspect a dry run, replay retained outputs or compare compatible variants. Ordinary CI verifies the harness offline. [Developer guide](../../apps/evals/README.md) · [Case authoring](../../apps/evals/datasets/extraction/README.md)
 
-This is an implementation specification, not an installed Promptfoo configuration. Pin a compatible Promptfoo version and verify its current provider and assertion APIs at implementation. Prefer one provider adapter and shared domain assertions over extra abstractions; add files only as needed. Reuse existing ontology, SIR and projection golden artifacts rather than duplicate reference data. Preserve representative original pipeline outputs for comparable baseline measurements if available; do not retain the old pipeline solely for comparisons.
-
-Use recorded outputs for repeated assertion development. Explicitly initiate potentially billable extraction/judge evaluations. Keep results local and disable unnecessary telemetry/sharing. Treat extracted source and evidence as proprietary; send judges only authorized, relevant excerpts. Use recorded evaluation in normal CI and run live extraction explicitly at milestones.
+The historical source-first evaluation used four pinned cases and read sealed SQLite snapshots. Its archived assets and results remain available. The current registry starts empty. [Historical grader](../../apps/evals/legacy/extraction/README.md) · [Evaluation record](../implementation/source-first-semantic-extraction/EVALUATION.md)

@@ -31,7 +31,8 @@ export interface ManagedSemanticDiagnostic {
     | 'session-recovery'
     | 'turn-submission'
     | 'execution'
-    | 'artifact-retrieval';
+    | 'artifact-retrieval'
+    | 'session-cleanup';
   readonly certainty: 'rejected' | 'uncertain';
   readonly code: string;
   readonly status?: number;
@@ -83,3 +84,24 @@ export interface ManagedSemanticDiscovery {
     signal: AbortSignal,
   ): Promise<void>;
 }
+
+/** An exclusive session can be cleaned up once its output has been retrieved. */
+export interface IsolatedManagedSemanticDiscovery extends ManagedSemanticDiscovery {
+  cleanup(input: {
+    readonly fingerprint: string;
+    readonly receipt?: ManagedSemanticReceipt;
+    readonly cancel: boolean;
+    readonly signal: AbortSignal;
+  }): Promise<'deleted' | 'unconfirmed'>;
+}
+
+export const managedReasoningEfforts = [
+  'none',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+] as const;
+export type ManagedReasoningEffort = (typeof managedReasoningEfforts)[number];

@@ -376,10 +376,14 @@ To try onboarding from scratch, stop the app and worker, then run `pnpm db:reset
 | --- | --- |
 | `pnpm test` | Vitest unit tests |
 | `pnpm test:integration` | Vitest tests against a temporary SQLite database and Better Auth |
+| `pnpm eval:self-test` | Run the extraction evaluation harness offline |
+| `pnpm eval:validate` | Validate evaluation case registration |
 | `pnpm test:browser:install` | Install Chromium for Playwright |
 | `pnpm test:browser` | Build and exercise the starter in Chromium with an isolated database and GitHub authorization fixture |
 | `pnpm build` | Next.js production build |
 | `pnpm lint`, `pnpm typecheck`, `pnpm check:boundaries`, `pnpm format:check` | Source quality checks used by CI |
+
+Use the [evaluation harness guide](apps/evals/README.md) to plan extraction evaluations, replay saved results, and compare variants.
 
 The authentication starter exercises GitHub sign-in initiation and session storage. Workspace authorization and analysis are covered by the first operational slice. [Epic #1](https://github.com/matejpalenik/narys/issues/1)
 

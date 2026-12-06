@@ -1,16 +1,11 @@
 import OpenAI from 'openai';
-import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import {
   WorkerEnvironmentParser,
   type WorkerEnvironment,
 } from '../../../../config/worker-environment';
-import { TypeScriptSirAnalysis } from '../../../semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { TypeScriptSqlHandoffs } from '../../../semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 import { ManagedSemanticSession } from '../../../semantic-model/infrastructure/inference/managed-semantic-session';
-import { JenaSirOntology } from '../../../semantic-model/infrastructure/ontology/jena-sir-ontology';
-import { PinnedOntologyRelease } from '../../../semantic-model/infrastructure/ontology/pinned-ontology-release';
 import { SqliteSirJobs } from '../../../semantic-model/infrastructure/persistence/sqlite-sir-jobs';
 import { SqliteSirStore } from '@narys/workspace/semantic-model/infrastructure/persistence/sqlite-sir-store';
 import { SirSnapshotSchema } from '@narys/workspace/semantic-model/infrastructure/serialization/sir-snapshot-schema';
@@ -21,7 +16,7 @@ import { SqliteDatabase } from '@narys/workspace/architecture/infrastructure/ada
 import { architectureWorkspace } from '@narys/workspace/architecture/infrastructure/adapters/sqlite/canonical-schema-sqlite';
 import { LocalExtractionArtifacts } from '@narys/workspace/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { PinnedGitSource } from '../analysis/pinned-git-source';
-import { PinnedRepositoryInvestigation } from '../analysis/pinned-repository-investigation';
+import { CanonicalExtractionComponents } from '../analysis/canonical-extraction-components';
 import {
   GitHubAppInstallationToken,
   GitHubRepositoryAccessDenied,
@@ -133,38 +128,17 @@ export async function runWorkspaceWorkerOnce(
       },
     };
     try {
-      const ontologyRoot = dirname(
-        createRequire(import.meta.url).resolve('@narys/ontology/federation.json'),
-      );
-      const release = await PinnedOntologyRelease.load(ontologyRoot);
+      const components = await CanonicalExtractionComponents.load(root);
       await new CanonicalAnalysisRunner({
+        ...components.admission({ jena, schema }),
         source,
         authorize,
         accessDenied: (error) => error instanceof GitHubRepositoryAccessDenied,
         jobs,
         model,
-        investigable: release.investigation,
-        investigation: new PinnedRepositoryInvestigation(root, source, release),
+        investigation: components.investigation(source),
         artifacts,
-        structure: (origin, files, startedAt, inventoryPaths) =>
-          new TypeScriptSirAnalysis().extract({
-            origin,
-            startedAt,
-            inventoryPaths,
-            files: [...files].map(([path, bytes]) => ({ path, bytes })),
-          }),
-        workflowEvidence: (origin, source) => new TypeScriptSqlHandoffs(origin, source),
-        validate: (candidate) => {
-          schema.payload(candidate);
-        },
-        sessions: new ManagedSemanticSession(
-          new OpenAI({
-            apiKey,
-            maxRetries: 0,
-          }),
-          { model, spendLimitCents },
-        ),
-        ontology: new JenaSirOntology(jena, ontologyRoot, release.admission),
+        sessions: ManagedSemanticSession.connect(apiKey, { model, spendLimitCents }),
       }).advance(job, run, signal);
     } catch (error) {
       if (

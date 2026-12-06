@@ -1,13 +1,13 @@
 import { promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
-import { APIConnectionError, APIError, toFile } from 'openai';
-import type OpenAI from 'openai';
+import OpenAI, { APIConnectionError, APIError, toFile, type ClientOptions } from 'openai';
 import type { AgentSession, Environment } from 'openai/resources/beta/agents';
 import type { Turn } from 'openai/resources/beta/agents/sessions/turns';
 import { z } from 'zod';
 import {
   type ManagedSemanticDiagnostic,
-  type ManagedSemanticDiscovery,
+  type IsolatedManagedSemanticDiscovery,
+  type ManagedReasoningEffort,
   ManagedSemanticFailure,
   type ManagedSemanticInputs,
   type ManagedSemanticOutcome,
@@ -57,6 +57,7 @@ const documentedLimits: HostedFileLimits = {
 interface SemanticSessionConfiguration {
   readonly model: string;
   readonly spendLimitCents: number;
+  readonly reasoningEffort?: ManagedReasoningEffort;
 }
 
 /** The initial or live file attachment request for one compressed stream part. */
@@ -67,7 +68,7 @@ interface HostedAttachment {
 }
 
 /** Transports a complete source-only investigation through a single hosted Codex session. */
-export class ManagedSemanticSession implements ManagedSemanticDiscovery {
+export class ManagedSemanticSession implements IsolatedManagedSemanticDiscovery {
   constructor(
     private readonly client: OpenAI,
     private readonly config: SemanticSessionConfiguration,
@@ -75,6 +76,17 @@ export class ManagedSemanticSession implements ManagedSemanticDiscovery {
   ) {
     if (!Number.isSafeInteger(limits.initialAttachments) || limits.initialAttachments < 1)
       throw new TypeError('Invalid provider creation attachment count');
+  }
+
+  static connect(
+    apiKey: string,
+    settings: SemanticSessionConfiguration,
+    transport?: Pick<ClientOptions, 'baseURL' | 'fetch'>,
+  ): ManagedSemanticSession {
+    return new ManagedSemanticSession(
+      new OpenAI({ ...transport, apiKey, maxRetries: 0 }),
+      settings,
+    );
   }
 
   /** Submits the first set of files or recovers the recorded session before another create. */
@@ -105,6 +117,11 @@ export class ManagedSemanticSession implements ManagedSemanticDiscovery {
               model: this.config.model,
               multi_agent: { enabled: false },
               instructions: agentInstructions,
+              ...(this.config.reasoningEffort === undefined
+                ? {}
+                : {
+                    reasoning: { effort: this.config.reasoningEffort },
+                  }),
             },
             environment: {
               type: 'openai_hosted',
@@ -259,6 +276,38 @@ export class ManagedSemanticSession implements ManagedSemanticDiscovery {
     }
   }
 
+  /** Cancels an interrupted exclusive turn and requests deletion after artifact retrieval. */
+  async cleanup({
+    fingerprint,
+    receipt,
+    cancel,
+    signal,
+  }: Parameters<IsolatedManagedSemanticDiscovery['cleanup']>[0]): Promise<
+    'deleted' | 'unconfirmed'
+  > {
+    return this.request('session-cleanup', async () => {
+      const sessionId = receipt?.sessionId ?? (await this.findSession(fingerprint, signal))?.id;
+      if (sessionId === undefined) return 'unconfirmed';
+      const sessions = this.client.beta.agents.sessions;
+      if (cancel) {
+        try {
+          await sessions.events.create(
+            sessionId,
+            {
+              events: [{ type: 'agent.session.input.cancel' }],
+            },
+            { signal, maxRetries: 0 },
+          );
+        } catch {
+          // A terminal turn may reject cancellation and still allow deletion.
+          signal.throwIfAborted();
+        }
+      }
+      const result = await sessions.delete(sessionId, { signal, maxRetries: 0 });
+      return result.deleted && result.id === sessionId ? 'deleted' : 'unconfirmed';
+    });
+  }
+
   private archive(
     input: ManagedSemanticInputs,
     signal: AbortSignal,
@@ -344,6 +393,8 @@ export class ManagedSemanticSession implements ManagedSemanticDiscovery {
       session.environment.network.access !== 'disabled' ||
       session.agent.multi_agent.enabled ||
       session.agent.model !== this.config.model ||
+      (this.config.reasoningEffort !== undefined &&
+        session.agent.reasoning?.effort !== this.config.reasoningEffort) ||
       session.spend_control.limit !== this.config.spendLimitCents ||
       session.vault_ids.length > 0
     ) {

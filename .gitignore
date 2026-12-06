@@ -1,4 +1,5 @@
 node_modules/
+.pnpm-store/
 .next/
 .turbo/
 coverage/
@@ -22,3 +23,6 @@ next-env.d.ts
 /docs/requirements/
 /docs/research/
 /docs/verification/
+
+# Local evaluation runs and Promptfoo results
+/apps/evals/.artifacts/

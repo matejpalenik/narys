@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AnalysisRun, RecordId, SirRecord, Snapshot } from '@narys/sir';
+import type { Snapshot } from '@narys/sir';
 import type {
   CanonicalAnalysisJobs,
   CanonicalJobEvidence,
@@ -12,12 +12,7 @@ import {
   type ManagedSemanticInputs,
   type ManagedSemanticOutcome,
 } from '../../semantic-model/application/managed-semantic-discovery';
-import { SemanticBindingService } from '../../semantic-model/application/semantic-binding';
-import {
-  SEMANTIC_FINDINGS_VERSION,
-  SemanticFindingsContract,
-  type SemanticFindingsArtifact,
-} from '../../semantic-model/contract/semantic-findings-contract';
+import { SEMANTIC_FINDINGS_VERSION } from '../../semantic-model/contract/semantic-findings-contract';
 import {
   CanonicalIdentity,
   type SourceOrigin,
@@ -28,13 +23,9 @@ import {
   type AnalysisLimitation,
 } from '../../semantic-model/domain/extraction-run';
 import type { OntologyModule } from '../../semantic-model/domain/ontology-selection';
-import { SemanticContributions } from '../../semantic-model/domain/semantic-contributions';
 import type { SirDraft } from '@narys/workspace/semantic-model/domain/sir-draft';
 import { SirRevisionDeclarations } from '../../semantic-model/domain/sir-revision-declarations';
-import {
-  SirSnapshot,
-  type SirOntologyAdmission,
-} from '@narys/workspace/semantic-model/domain/sir-snapshot';
+import type { SirOntologyAdmission } from '@narys/workspace/semantic-model/domain/sir-snapshot';
 import type { PinnedSourceReader } from '@narys/workspace/semantic-model/domain/source-evidence';
 import type { WorkflowEvidencePolicy } from '../../semantic-model/domain/workflow-evidence-policy';
 import {
@@ -45,10 +36,8 @@ import type {
   AnalysisRunReference,
   ArtifactDigest,
 } from '@narys/workspace/architecture/application/repository-analysis-contract';
-import type {
-  PreparedSemanticInvestigation,
-  RepositoryInvestigation,
-} from './repository-investigation';
+import type { RepositoryInvestigation } from './repository-investigation';
+import { CanonicalSemanticAdmission } from './canonical-semantic-admission';
 
 const receiptSchema = z.strictObject({
   version: z.literal(SEMANTIC_FINDINGS_VERSION),
@@ -86,7 +75,11 @@ type TerminalDiscovery = Exclude<ManagedSemanticOutcome, { kind: 'waiting' }>;
 
 /** Coordinates two independent producers and the existing, fenced canonical admission path. */
 export class CanonicalAnalysisRunner {
-  constructor(private readonly deps: CanonicalAnalysisDependencies) {}
+  private readonly admission: CanonicalSemanticAdmission;
+
+  constructor(private readonly deps: CanonicalAnalysisDependencies) {
+    this.admission = new CanonicalSemanticAdmission(deps);
+  }
 
   async advance(job: SirJob, run: AnalysisRunReference, signal: AbortSignal): Promise<void> {
     if (job.workspaceId !== run.workspaceId || job.revision !== run.source.commit)
@@ -196,13 +189,13 @@ export class CanonicalAnalysisRunner {
         if (mismatch !== undefined) terminal = { kind: 'unavailable', diagnostic: mismatch };
       }
       if (terminal === undefined) throw new AnalysisFailure('semantic-observation-missing');
-      const semantic = await this.reconcile(terminal, prepared, structure, extraction, {
+      const semantic = await this.admission.reconcile(terminal, prepared, structure, extraction, {
         origin,
         startedAt,
         fingerprint: receipt?.fingerprint ?? CanonicalIdentity.sha256(run.runId),
       });
       evidence = { ...evidence, ...semantic.evidence };
-      const snapshot = await this.admit(
+      const snapshot = await this.admission.admit(
         semantic.draft,
         semantic.reproduce,
         prepared,
@@ -258,196 +251,6 @@ export class CanonicalAnalysisRunner {
         throw error;
       return error.diagnostic;
     }
-  }
-
-  private async reconcile(
-    terminal: TerminalDiscovery,
-    prepared: PreparedSemanticInvestigation,
-    structure: SirDraft,
-    extraction: ExtractionRun,
-    attempt: {
-      readonly origin: SourceOrigin;
-      readonly startedAt: string;
-      readonly fingerprint: string;
-    },
-  ): Promise<{
-    draft: SirDraft;
-    reproduce: () => SirDraft;
-    evidence: Partial<CanonicalJobEvidence>;
-  }> {
-    const base = structure.candidate();
-    const source = this.reader(attempt.origin, prepared.source);
-    const artifactDigest =
-      terminal.kind === 'completed'
-        ? await this.deps.artifacts.write(terminal.findings)
-        : undefined;
-    if (artifactDigest !== undefined) extraction.recordSemanticArtifact(artifactDigest);
-    let artifact: SemanticFindingsArtifact | undefined;
-    if (terminal.kind === 'completed') {
-      try {
-        artifact = SemanticFindingsContract.decode(terminal.findings, prepared.identity);
-      } catch {
-        artifact = undefined;
-      }
-    }
-    const limitation: AnalysisLimitation | undefined =
-      terminal.kind === 'unavailable'
-        ? {
-            code: terminal.diagnostic.code,
-            detail: 'The managed semantic analysis ended before producing an admissible result.',
-          }
-        : artifact === undefined
-          ? {
-              code: 'semantic-artifact-invalid',
-              detail: 'Semantic artifact validation rejected the provider output.',
-            }
-          : undefined;
-    extraction.completeSemanticEnrichment(limitation);
-    extraction.beginReconciliation();
-    const runKey = Buffer.from(attempt.fingerprint, 'hex').toString('base64url');
-    const producer: AnalysisRun = {
-      id: `${artifact === undefined ? 'narys' : 'codex'}-${runKey}`,
-      producer: artifact === undefined ? 'narys-extraction' : 'codex',
-      producerVersion: artifact === undefined ? '1' : this.deps.model,
-      startedAt: attempt.startedAt,
-      inputSha256: CanonicalIdentity.sha256(attempt.fingerprint),
-    };
-    const binder = new SemanticBindingService({
-      origin: attempt.origin,
-      source,
-      structure: base,
-      producer,
-      investigable: this.deps.investigable,
-      workflowEvidence: this.deps.workflowEvidence(attempt.origin, source),
-    });
-    const initial = artifact === undefined ? undefined : binder.bind(artifact);
-    const bindingDigest =
-      initial === undefined || artifactDigest === undefined
-        ? undefined
-        : await this.deps.artifacts.write(
-            CanonicalIdentity.jsonBytes({
-              version: SEMANTIC_FINDINGS_VERSION,
-              findingsDigest: artifactDigest,
-              dispositions: initial.dispositions,
-            }),
-          );
-    const candidate =
-      initial?.draft ?? this.partial(structure, attempt.origin, producer, limitation);
-    const bound =
-      initial?.dispositions.flatMap((finding) =>
-        finding.status === 'bound' ? [finding.recordId] : [],
-      ) ?? [];
-    const records = new Map<RecordId, SirRecord>(
-      candidate.candidate().records.map((record) => [record.id, record]),
-    );
-    const architecture = bound.filter((id) => {
-      const kind = records.get(id)?.kind;
-      return (
-        kind === 'System' || kind === 'Application' || kind === 'Component' || kind === 'Operation'
-      );
-    });
-    return {
-      draft: candidate,
-      reproduce: () =>
-        artifact === undefined
-          ? this.partial(structure, attempt.origin, producer, limitation)
-          : binder.bind(artifact).draft,
-      evidence: {
-        architecture,
-        scopes: this.scopes(prepared, candidate, bound),
-        ...(terminal.kind === 'unavailable' ? { provider: terminal.diagnostic } : {}),
-        ...(terminal.kind === 'completed' && artifactDigest !== undefined
-          ? {
-              findings: {
-                digest: artifactDigest,
-                ...(bindingDigest === undefined ? {} : { bindingDigest }),
-                count: artifact?.findings.length ?? 0,
-                bound: initial?.dispositions.filter(({ status }) => status === 'bound').length ?? 0,
-                withheld:
-                  initial?.dispositions.filter(({ status }) => status === 'withheld').length ?? 0,
-                turnId: terminal.turnId,
-                usage: terminal.usage,
-                consumedCents: terminal.consumedCents,
-              },
-            }
-          : {}),
-      },
-    };
-  }
-
-  private partial(
-    structure: SirDraft,
-    origin: SourceOrigin,
-    producer: AnalysisRun,
-    limitation?: AnalysisLimitation,
-  ): SirDraft {
-    const base = structure.candidate();
-    const writer = new SemanticContributions(base, origin, producer);
-    writer.gap(limitation?.detail ?? 'Semantic discovery did not provide bindings.', []);
-    return writer.finish(base.ontology);
-  }
-
-  private scopes(
-    prepared: PreparedSemanticInvestigation,
-    draft: SirDraft,
-    bound: readonly RecordId[],
-  ) {
-    const records = new Map<RecordId, SirRecord>(
-      draft.candidate().records.map((record) => [record.id, record]),
-    );
-    const paths = new Set<string>();
-    for (const id of bound) {
-      const record = records.get(id);
-      for (const spanId of record?.evidenceIds ?? []) {
-        const span = records.get(spanId);
-        if (span?.kind === 'SourceSpan') paths.add(span.path);
-      }
-    }
-    return prepared.scope.planned.map((scope) => {
-      const inScope = (path: string) => scope === '.' || path.startsWith(`${scope}/`);
-      return [...paths].some(inScope)
-        ? { scope, result: 'checked' as const }
-        : {
-            scope,
-            result: 'gap' as const,
-            reason: prepared.scope.included.some(({ path }) => inScope(path))
-              ? 'no-bound-semantic-knowledge'
-              : 'no-authorized-source-in-scope',
-          };
-    });
-  }
-
-  private async admit(
-    draft: SirDraft,
-    reproduce: () => SirDraft,
-    prepared: PreparedSemanticInvestigation,
-    extraction: ExtractionRun,
-    primary: SourceOrigin,
-  ): Promise<SirSnapshot> {
-    this.deps.validate(draft.candidate());
-    extraction.registerCandidate(draft);
-    const admitted = await SirSnapshot.admit(
-      draft,
-      { primary, dependencies: [], source: this.reader(primary, prepared.source) },
-      this.deps.ontology,
-      {
-        verify: (snapshot) =>
-          snapshot.snapshotId === reproduce().candidate().snapshotId
-            ? Promise.resolve()
-            : Promise.reject(new Error('Candidate differs from the authorized derivation')),
-      },
-    );
-    extraction.recordAdmission(admitted);
-    return admitted;
-  }
-
-  private reader(origin: SourceOrigin, files: ReadonlyMap<string, Uint8Array>): PinnedSourceReader {
-    return {
-      read: (requested, path) =>
-        requested.repository === origin.repository && requested.revision === origin.revision
-          ? files.get(path)
-          : undefined,
-    };
   }
 
   private failure(error: unknown, phase: ExtractionPhase): AnalysisLimitation {

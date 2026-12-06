@@ -19,7 +19,7 @@ These expectations were recorded from the remote source before launching discove
 
 ### Evaluation isolation
 
-The original hosted revision predates the extraction assertion fixtures. The current repository policy explicitly excludes `apps/narys/evals/extraction/` and `apps/narys/tests/unit/sir-extraction-evaluation.test.ts` from discovery. Both paths remain in the pinned Files inventory. The independent expectations document sits outside the configured application scope. [Repository scope policy](../../../.narysignore)
+The original hosted revision predates the extraction assertion fixtures. The policy checked in this replay excluded `apps/narys/evals/extraction/` and `apps/narys/tests/unit/sir-extraction-evaluation.test.ts` from discovery. Both paths remained in the pinned Files inventory. The current repository policy also excludes the relocated evaluation application and independent expectations. [Repository scope policy](../../../.narysignore) · [Evaluation harness](../../../apps/evals/README.md)
 
 A local Git fixture froze the current application sources at two commits that differed only in `.narysignore`. Both inventories had the same 290 paths. Running the production packager and restoring its gzip archive showed eight evaluation files in the prior staged source and 282 eligible source files under the updated rules. The retained files matched byte for byte except for the policy file. A distinctive publication expectation appeared in the prior restored archive and was absent after the change. These measurements cover the local candidate policy. The original hosted package still uses the policy from its own pinned revision.
 

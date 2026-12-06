@@ -4,9 +4,9 @@ import { Badge } from "@narys/ui/legacy/catalog/Badge";
 import { withPrimitivePreview } from "./primitive-preview";
 
 const meta = {
-  title: "Narys/Primitives/Badge",
+  title: "Narys/Legacy Primitives/Badge",
   component: Badge,
-  tags: ["narys-catalog"],
+  tags: ["narys-catalog", "!dev"],
   decorators: [withPrimitivePreview],
 } satisfies Meta<typeof Badge>;
 

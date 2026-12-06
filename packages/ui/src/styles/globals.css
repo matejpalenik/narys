@@ -1,4 +1,5 @@
 @import '@ui-sdk/core/layer.css';
+@import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 
 @import 'tailwindcss';
@@ -9,6 +10,19 @@
 @source "../../../../apps/narys/src";
 @source "../../../../apps/storybook/src";
 @source "../**/*.{ts,tsx}";
+
+@utility app-shell-theme {
+  font-family: 'Geist Variable', system-ui, sans-serif;
+  color: var(--foreground);
+  --sidebar-primary: var(--sidebar-accent-foreground);
+  --sidebar-primary-foreground: var(--sidebar);
+
+  &:not(:where(.dark, .dark *, [data-direction='dark'], [data-direction='dark'] *)) {
+    --foreground: oklch(0 0 0);
+    --sidebar-foreground: var(--foreground);
+    --sidebar-ring: oklch(0.6 0 0);
+  }
+}
 
 @theme inline {
   --font-heading: 'IBM Plex Sans', system-ui, sans-serif;

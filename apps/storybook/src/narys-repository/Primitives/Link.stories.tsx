@@ -4,9 +4,9 @@ import { Link } from "@narys/ui/legacy/workspace/repository-canvas/narys-reposit
 import { withPrimitivePreview } from "./primitive-preview";
 
 const meta = {
-  title: "Narys/Primitives/Link",
+  title: "Narys/Legacy Primitives/Link",
   component: Link,
-  tags: ["narys-catalog"],
+  tags: ["narys-catalog", "!dev"],
   decorators: [withPrimitivePreview],
   args: { href: "https://github.com/matejpalenik/narys", children: "Open repository" },
 } satisfies Meta<typeof Link>;

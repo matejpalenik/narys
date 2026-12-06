@@ -5,9 +5,9 @@ import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } f
 import { withPrimitivePreview } from "./primitive-preview";
 
 const meta = {
-  title: "Narys/Primitives/Popover",
+  title: "Narys/Legacy Primitives/Popover",
   component: Popover,
-  tags: ["narys-catalog"],
+  tags: ["narys-catalog", "!dev"],
   decorators: [withPrimitivePreview],
   render: args => <Popover {...args}>
     <PopoverTrigger>View options</PopoverTrigger>

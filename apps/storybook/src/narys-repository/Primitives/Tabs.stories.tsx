@@ -4,9 +4,9 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@narys/ui/legacy/workspace/r
 import { withPrimitivePreview } from "./primitive-preview";
 
 const meta = {
-  title: "Narys/Primitives/Tabs",
+  title: "Narys/Legacy Primitives/Tabs",
   component: Tabs,
-  tags: ["narys-catalog"],
+  tags: ["narys-catalog", "!dev"],
   decorators: [withPrimitivePreview],
   args: { defaultValue: "summary", activation: "automatic" },
   render: args => <Tabs {...args}>

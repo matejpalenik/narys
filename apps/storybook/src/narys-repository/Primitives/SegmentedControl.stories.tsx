@@ -4,9 +4,9 @@ import { SegmentedControl, SegmentedControlItem } from "@narys/ui/legacy/workspa
 import { withPrimitivePreview } from "./primitive-preview";
 
 const meta = {
-  title: "Narys/Primitives/Segmented Control",
+  title: "Narys/Legacy Primitives/Segmented Control",
   component: SegmentedControl,
-  tags: ["narys-catalog"],
+  tags: ["narys-catalog", "!dev"],
   decorators: [withPrimitivePreview],
   args: { defaultValue: "components" },
   render: args => <SegmentedControl {...args} aria-label="Repository view" className="narys-primitive-row">

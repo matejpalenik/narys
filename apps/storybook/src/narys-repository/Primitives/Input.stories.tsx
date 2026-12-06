@@ -5,9 +5,9 @@ import { Input } from "@narys/ui/legacy/workspace/repository-canvas/narys-reposi
 import { withPrimitivePreview } from "./primitive-preview";
 
 const meta = {
-  title: "Narys/Primitives/Input",
+  title: "Narys/Legacy Primitives/Input",
   component: Input,
-  tags: ["narys-catalog"],
+  tags: ["narys-catalog", "!dev"],
   decorators: [withPrimitivePreview],
   args: { name: "component", placeholder: "e.g. Workspace…", autoComplete: "off" },
   render: args => <label className="narys-field-label">Component name<Input {...args} /></label>,

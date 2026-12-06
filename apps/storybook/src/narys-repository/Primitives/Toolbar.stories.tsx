@@ -6,9 +6,9 @@ import { withPrimitivePreview } from "./primitive-preview";
 const fit = fn();
 const refresh = fn();
 const meta = {
-  title: "Narys/Primitives/Toolbar",
+  title: "Narys/Legacy Primitives/Toolbar",
   component: Toolbar,
-  tags: ["narys-catalog"],
+  tags: ["narys-catalog", "!dev"],
   decorators: [withPrimitivePreview],
   render: args => <Toolbar {...args} aria-label="Map controls" className="narys-primitive-row">
     <ToolbarButton size="sm" onClick={fit}>Fit view</ToolbarButton>

@@ -4,9 +4,9 @@ import { Toggle } from "@narys/ui/legacy/workspace/repository-canvas/narys-repos
 import { withPrimitivePreview } from "./primitive-preview";
 
 const meta = {
-  title: "Narys/Primitives/Toggle",
+  title: "Narys/Legacy Primitives/Toggle",
   component: Toggle,
-  tags: ["narys-catalog"],
+  tags: ["narys-catalog", "!dev"],
   decorators: [withPrimitivePreview],
   args: { children: "Keep in view", variant: "outline" },
 } satisfies Meta<typeof Toggle>;

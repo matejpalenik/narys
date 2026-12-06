@@ -3,7 +3,7 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { Button } from '@narys/ui/components/button';
 
 const meta = {
-  title: 'Narys/Shadcn/Button',
+  title: 'Narys/Primitives/Button',
   component: Button,
   tags: ['narys-catalog'],
   parameters: { layout: 'centered' },

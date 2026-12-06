@@ -7,9 +7,9 @@ import { Button } from "@narys/ui/legacy/workspace/repository-canvas/narys-repos
 import { withPrimitivePreview } from "./primitive-preview";
 
 const meta = {
-  title: "Narys/Primitives/Button",
+  title: "Narys/Legacy Primitives/Button",
   component: Button,
-  tags: ["narys-catalog"],
+  tags: ["narys-catalog", "!dev"],
   decorators: [withPrimitivePreview],
   args: { children: "Run check", onClick: fn() },
 } satisfies Meta<typeof Button>;

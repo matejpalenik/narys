@@ -3,7 +3,8 @@ import tailwindcss from "@tailwindcss/vite";
 
 const config: StorybookConfig = {
   stories: [
-    "../src/ShadcnButton.stories.tsx",
+    "../src/Primitives/*.stories.tsx",
+    "../src/shadcn/sidebar-07/*.stories.tsx",
     "../src/{NarysRepositoryExtraction,ManagedRepositoryWorkspace,RepositorySelection}.stories.tsx",
     "../src/narys-repository/{Components,Primitives}/**/*.stories.tsx",
     "../src/*Glyph.stories.tsx",

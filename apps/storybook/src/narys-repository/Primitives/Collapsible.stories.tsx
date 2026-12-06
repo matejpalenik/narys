@@ -5,9 +5,9 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@narys/ui/leg
 import { withPrimitivePreview } from "./primitive-preview";
 
 const meta = {
-  title: "Narys/Primitives/Collapsible",
+  title: "Narys/Legacy Primitives/Collapsible",
   component: Collapsible,
-  tags: ["narys-catalog"],
+  tags: ["narys-catalog", "!dev"],
   decorators: [withPrimitivePreview],
   render: args => <Collapsible {...args} className="narys-primitive-disclosure">
     <CollapsibleTrigger variant="outline">Source details<ChevronDown aria-hidden="true" /></CollapsibleTrigger>

@@ -15,7 +15,26 @@ const chromium = (options?: Parameters<typeof playwright>[0]) => ({
 
 export default defineConfig({
   resolve: { dedupe: ["react", "react-dom", "react-intl", "@ui-sdk/react"] },
-  optimizeDeps: { include: ["@ui-sdk/react/popover", "@ui-sdk/react/select", requireFromUi.resolve('ajv/dist/2020')] },
+  optimizeDeps: {
+    include: [
+      "@ui-sdk/react/agent",
+      "@ui-sdk/react/avatar",
+      "@ui-sdk/react/button",
+      "@ui-sdk/react/collapsible",
+      "@ui-sdk/react/dialog",
+      "@ui-sdk/react/input",
+      "@ui-sdk/react/menu",
+      "@ui-sdk/react/popover",
+      "@ui-sdk/react/primitive",
+      "@ui-sdk/react/select",
+      "@ui-sdk/react/separator",
+      "@ui-sdk/react/shortcuts",
+      "@ui-sdk/react/tooltip",
+      requireFromUi.resolve('ajv/dist/2020'),
+      requireFromUi.resolve('class-variance-authority'),
+      requireFromUi.resolve('cn'),
+    ],
+  },
   test: {
     projects: [
       {

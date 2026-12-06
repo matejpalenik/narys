@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "storybook dev --host 127.0.0.1 --port 6006 --no-open --disable-telemetry",
-    "build": "storybook build --disable-telemetry",
-    "typecheck": "pnpm --filter @narys/semantic-model generate:fixtures && tsc --noEmit",
-    "test:storybook": "pnpm --filter @narys/semantic-model generate:fixtures && vitest run"
+    "dev": "pnpm generate:golden-focus && storybook dev --host 127.0.0.1 --port 6006 --no-open --disable-telemetry",
+    "build": "pnpm generate:golden-focus && storybook build --disable-telemetry",
+    "typecheck": "pnpm generate:golden-focus && tsc --noEmit",
+    "test:storybook": "pnpm generate:golden-focus && vitest run",
+    "generate:golden-focus": "node scripts/generate-golden-focus.mts"
   },
   "dependencies": {
     "@better-auth-ui/core": "1.7.34",

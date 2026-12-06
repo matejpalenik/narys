@@ -6,6 +6,10 @@ import {CanonicalJson,IdentityAllocator,SourceCoordinates,type SourceReader} fro
 import {RdfGraph,SirRdfCodec,type RdfTriple,type RdfObject,type RecordMetadata,type RdfPackage} from '../src/rdf.ts';
 import type {Association,Coverage,FactProvenance,RecordId,Snapshot} from '../generated/model.ts';
 
+const ontologyManifest = import.meta.resolve('@narys/ontology/federation.json');
+const softwareFixtures = new URL('software/fixtures/', ontologyManifest);
+const backendFixtures = new URL('backend/fixtures/representative/', ontologyManifest);
+
 /** Test-only reader for the compact Turtle syntax actually used by this golden fixture. Not a general RDF parser. */
 export class FixtureTurtleReader {
   static parse(text:string):RdfTriple[]{
@@ -34,7 +38,13 @@ export class FixtureTurtleReader {
 export class FixtureSource implements SourceReader {
   readonly bytes=readFileSync(new URL('../fixtures/bank-account.ts',import.meta.url));
   readonly path='fixtures/bank-account.ts';
-  readonly manifest=JSON.parse(readFileSync(new URL('../fixtures/source-evidence.json',import.meta.url),'utf8')) as {repository:string;revision:string};
+  readonly manifest = JSON.parse(
+    readFileSync(new URL('source-evidence.json', softwareFixtures), 'utf8'),
+  ) as {
+    readonly repository: string;
+    readonly revision: string;
+    readonly files: readonly { readonly path: string; readonly sha256: string }[];
+  };
   read(repository:string,revision:string,path:string):Uint8Array|undefined{return repository===this.manifest.repository&&revision===this.manifest.revision&&path===this.path?this.bytes:undefined;}
 }
 
@@ -72,8 +82,8 @@ export class BankAccountFixture {
 
   static build():{snapshot:Snapshot;expectedTriples:readonly RdfTriple[];source:FixtureSource;originalTripleCount:number;mapping:Readonly<Record<string,string>>}{
     const source=new FixtureSource();
-    const raw=readFileSync(new URL('../fixtures/bank-account.ttl',import.meta.url));
-    const manifest=JSON.parse(readFileSync(new URL('../fixtures/source-evidence.json',import.meta.url),'utf8')) as {repository:string;revision:string;files:{path:string;sha256:string}[]};
+    const raw = readFileSync(new URL('bank-account.ttl', softwareFixtures));
+    const { manifest } = source;
     if(manifest.files[0]?.sha256!==CanonicalJson.sha(source.bytes)||manifest.files[0]?.path!==source.path)throw Error('Fixture source pin mismatch');
     return {...this.importFixture(raw,source,manifest,['software'],'bank-account-golden-fixture'),source};
   }
@@ -116,11 +126,35 @@ export class BankAccountFixture {
 }
 
 export class FastifyFixture {
-  static build(){
-    const manifest=JSON.parse(readFileSync(new URL('../fixtures/backend/source-evidence.json',import.meta.url),'utf8')).frameworks.fastify as {repository:string;revision:string;files:Record<string,string>};
-    const files=new Map(Object.entries(manifest.files).map(([path,digest])=>{if(!SourceCoordinates.validPath(path))throw Error('Bad fixture file path');const bytes=readFileSync(new URL('../fixtures/backend/source/'+path,import.meta.url));if(CanonicalJson.sha(bytes)!==digest)throw Error(`Source pin mismatch ${path}`);return [path,bytes];}));
-    const source:SourceReader={read:(repository,revision,path)=>repository===manifest.repository&&revision===manifest.revision?files.get(path):undefined};
-    return {...BankAccountFixture.importFixture(readFileSync(new URL('../fixtures/backend/fastify.ttl',import.meta.url)),source,manifest,['software','backend'],'fastify-representative-fixture'),source};
+  static build() {
+    const manifest = JSON.parse(
+      readFileSync(new URL('source-evidence.json', backendFixtures), 'utf8'),
+    ).frameworks.fastify as { repository: string; revision: string; files: Record<string, string> };
+    const files = new Map(
+      Object.entries(manifest.files).map(([path, digest]) => {
+        if (!SourceCoordinates.validPath(path)) throw Error('Bad fixture file path');
+        const bytes = readFileSync(new URL(`source/fastify/${path}`, backendFixtures));
+        if (CanonicalJson.sha(bytes) !== digest) throw Error(`Source pin mismatch ${path}`);
+        return [path, bytes];
+      }),
+    );
+    const source: SourceReader = {
+      read: (repository, revision, path) =>
+        repository === manifest.repository && revision === manifest.revision
+          ? files.get(path)
+          : undefined,
+    };
+    const graph = readFileSync(new URL('fastify.ttl', backendFixtures));
+    return {
+      ...BankAccountFixture.importFixture(
+        graph,
+        source,
+        manifest,
+        ['software', 'backend'],
+        'fastify-representative-fixture',
+      ),
+      source,
+    };
   }
 }
 

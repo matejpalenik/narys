@@ -1,3 +1,9 @@
 # Artifact examples
 
-These two outer artifacts accompany the existing draft.3 `packages/semantic-model/executable/generated/extraction-task.example.json` and `extraction-batch.example.json`. They are illustrative only; they are not evidence of a repository-wide analysis. No extraction was executed. Generate the actual task-specific schema for a real run.
+This directory contains two illustrative artifacts for a bounded extraction task. Generate the companion example task, batch, and task-specific schema from the repository root.
+
+```bash
+pnpm --filter @narys/semantic-model generate:extraction-examples
+```
+
+The command writes these three files under `packages/semantic-model/executable/generated/`.

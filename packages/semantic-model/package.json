@@ -22,7 +22,8 @@
     "./reference/persistence-schema.sql": "./persistence/schema.sql"
   },
   "scripts": {
-    "generate": "node executable/src/compiler.ts && node executable/src/extraction.ts && pnpm generate:fixtures && node executable/src/generate-admission-mapping.ts",
+    "generate": "node executable/src/compiler.ts && pnpm generate:extraction-examples && pnpm generate:fixtures && node executable/src/generate-admission-mapping.ts",
+    "generate:extraction-examples": "node executable/src/extraction.ts",
     "generate:fixtures": "node executable/tests/fixture-source.ts",
     "test": "pnpm verify:inputs && pnpm verify:admission-mapping && pnpm generate:fixtures && node --test executable/tests/contract.test.ts persistence/verify-persistence.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p executable/tsconfig.json",

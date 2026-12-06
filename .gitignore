@@ -10,6 +10,11 @@ test-results/
 /packages/semantic-model/executable/generated/bank-account.rdf.json
 /packages/semantic-model/executable/generated/bank-account-iri-map.json
 /packages/semantic-model/executable/generated/.bank-account-*/
+/packages/semantic-model/executable/generated/extraction-task.example.json
+/packages/semantic-model/executable/generated/extraction-batch.example.json
+/packages/semantic-model/executable/generated/extraction-batch.schema.json
+/apps/storybook/src/golden/additional-focus.json
+/apps/storybook/src/golden/.additional-focus-*/
 *.tsbuildinfo
 next-env.d.ts
 .env

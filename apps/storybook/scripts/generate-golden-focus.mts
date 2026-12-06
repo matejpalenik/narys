@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ProjectionReference, type PolicyPins } from '@narys/projection/reference';
 import type { ProjectionScene } from '@narys/projection/model';
 import type { Snapshot } from '@narys/semantic-model';
@@ -56,5 +57,16 @@ const output = focusGroups.flatMap(([from, labels]) => {
 
 const destination = new URL('../src/golden/additional-focus.json', import.meta.url);
 const serialized = JSON.stringify(output, null, 2) + '\n';
-if (process.argv.includes('--check')) assert.equal(readFileSync(destination, 'utf8'), serialized);
-else writeFileSync(destination, serialized);
+if (process.argv.includes('--check')) {
+  assert.equal(readFileSync(destination, 'utf8'), serialized);
+} else {
+  const temporary = mkdtempSync(new URL('.additional-focus-', destination));
+  const fixture = join(temporary, 'additional-focus.json');
+
+  try {
+    writeFileSync(fixture, serialized);
+    renameSync(fixture, destination);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+}

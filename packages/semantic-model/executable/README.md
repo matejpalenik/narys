@@ -32,7 +32,7 @@ The test and verification commands prepare the bank-account fixture as needed. T
 | `src/rdf.ts` | Bidirectional named-triple mapping, registered semantic closure and metadata sidecar. |
 | `src/verify-inputs.ts` | Compare the authoritative ontology inputs with the SIR release pins. |
 | `generated/` | Generated readonly types, snapshot schema, scoped task/batch schema and examples, canonical bank-account fixture and RDF sidecar. |
-| `fixtures/` | Authored bank-account and Fastify fixtures, source bytes and evidence manifests. |
+| `fixtures/` | TypeScript source exported for the bank-account inspector tests. The generators read the bank-account and Fastify graphs and evidence manifests from [the ontology package](../../ontology/). |
 | `tests/` | Golden round trips, standard schema tests and negative cases. |
 | `validation-results.json`, `test-results.txt` | Recorded local verification results; production blockers. |
 

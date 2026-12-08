@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import pins from '@narys/projection/policy-pins.json';
 import type { Snapshot } from '@narys/semantic-model';
-import { SirInspector } from '@narys/projection/inspector';
-import { SirProjection } from '@narys/projection/engine';
+import { SirInspector, VerifiedStructureSelection } from '@narys/projection/inspector';
+import { ProjectionContextError, SirProjection } from '@narys/projection/engine';
 import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
@@ -11,33 +11,17 @@ import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { ProjectionWire } from '@narys/projection/wire';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import scopedPins from '@narys/projection/scoped-policy-pins.json';
+import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
+import { InMemoryStructureFacts } from '@narys/projection/in-memory-structure-facts';
+import {
+  StructureReadBudget,
+  VerifiedStructureFacts,
+} from '@narys/projection/structural-projection-read';
+import { HttpBrowserSourceFixture } from '../support/http-browser-source-fixture';
 
-const fixture = {
-  'package.json': '{"dependencies":{"next":"16.0.0"}}',
-  'src/app/page.tsx':
-    'import { Panel } from "../panel.js";\nexport default function Page() { return <Panel />; }\n',
-  'src/panel.tsx': [
-    '"use client";',
-    'export function Panel({ item }: { item: string }) {',
-    '  return <form onSubmit={async (event) => {',
-    '    event.preventDefault();',
-    '    if (!item) return;',
-    '    await send(item);',
-    '  }} />;',
-    '}',
-    'async function send(item: string) {',
-    '  return await fetch(`/api/items/${encodeURIComponent(item)}`, { method: "POST" });',
-    '}',
-  ].join('\n'),
-  'src/app/api/items/[itemId]/route.ts': [
-    'export function GET() { return Response.json({ accepted: false }); }',
-    'export function POST() { return Response.json({ accepted: true }); }',
-  ].join('\n'),
-};
-
-const panel = 'src/panel.tsx';
-const route = 'src/app/api/items/[itemId]/route.ts';
-const page = 'src/app/page.tsx';
+const { sources: fixture, panel, route, page } = HttpBrowserSourceFixture;
 const lines = (path: string, startLine: number, endLine = startLine) => ({
   path,
   range: { kind: 'lines', startLine, endLine },
@@ -166,6 +150,54 @@ const mutationWorkflow = {
   ],
 };
 
+const screen = 'src/screen.ts';
+const setupClient = 'src/setup-client.ts';
+const nextConfig = 'next.config.ts';
+const setupFixture = {
+  ...mutationFixture,
+  'package.json':
+    '{"dependencies":{"next":"16.0.0","react":"19.3.1","@tanstack/react-query":"5.108.4"}}',
+  [nextConfig]: [
+    'export default async function nextConfig() {',
+    '  return { transpilePackages: ["@sample/ui"] };',
+    '}',
+  ].join('\n'),
+  [page]: [
+    'import { Screen } from "../screen.js";',
+    'export default function Page() {',
+    '  let item: string;',
+    '  try { item = currentItem(); } catch { return null; }',
+    '  return <Screen item={item} />;',
+    '}',
+    'function currentItem() { return "item-1"; }',
+  ].join('\n'),
+  [screen]: [
+    '"use client";',
+    'import { createElement as render } from "react";',
+    'import { Panel } from "./panel.js";',
+    'import { SetupClient } from "./setup-client.js";',
+    'export function Screen(props: { item: string }) {',
+    '  return render(Panel, { ...props, client: SetupClient });',
+    '}',
+  ].join('\n'),
+  [panel]: [
+    '"use client";',
+    'import { useMutation } from "@tanstack/react-query";',
+    'import { Selection } from "./selection.js";',
+    'export function Panel({ item, client }: { item: string; client: { submit(id: string): Promise<Response> } }) {',
+    '  const command = useMutation({ mutationFn: (id: string) => client.submit(id) });',
+    '  return <Selection confirm={() => { if (item) command.mutate(item); }} />;',
+    '}',
+  ].join('\n'),
+  [setupClient]: [
+    'export class SetupClient {',
+    '  static submit(item: string) {',
+    '    return fetch(`/api/items/${encodeURIComponent(item)}`, { method: "POST" });',
+    '  }',
+    '}',
+  ].join('\n'),
+};
+
 function bind(
   sources: Readonly<Record<string, string>>,
   findings: readonly unknown[] = [request, workflow],
@@ -210,6 +242,202 @@ function bind(
     source,
   };
 }
+
+describe('repository setup through a React factory and a supplied client', () => {
+  it('witnesses the native form request and the static client selected by the screen', () => {
+    const { snapshot, origin, source } = bind(setupFixture, []);
+    const records = new Map(snapshot.records.map((record) => [record.id as string, record]));
+    const requests = new HttpRequestWitnesses(records, snapshot.associations, snapshot.provenance);
+    const assessment = snapshot.records.find(
+      (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
+    );
+    if (assessment === undefined) throw new Error('Missing setup request assessment.');
+    const witness = requests.forAssessment(assessment.id);
+    if (witness === undefined) throw new Error('Missing verified setup receiver.');
+    expect(witness.operation.descriptiveName).toBe('POST /api/items/{itemId}');
+    expect(records.get(witness.handlerId)).toMatchObject({ callableName: 'POST' });
+    const reader = new PinnedEvidence(EvidenceRevisions.create(origin, []), source);
+    const excerpts = witness.evidence.flatMap((id) => {
+      const span = records.get(id);
+      return span?.kind === 'SourceSpan' ? [reader.verify(origin, span)] : [];
+    });
+    expect(excerpts).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('render(Panel, { ...props, client: SetupClient })'),
+        expect.stringContaining('client: SetupClient'),
+        expect.stringContaining('static submit(item: string)'),
+        expect.stringContaining('fetch(`/api/items/'),
+      ]),
+    );
+  });
+
+  it.each([
+    ['the package list is dynamic', nextConfig, '["@sample/ui"]', 'readPackages()'],
+    [
+      'routing is customized by rewrites',
+      nextConfig,
+      '["@sample/ui"]',
+      '["@sample/ui"], rewrites: async () => []',
+    ],
+    [
+      'configuration throws before the return',
+      nextConfig,
+      '  return { transpilePackages: ["@sample/ui"] };',
+      '  if (true) { throw new Error("Unavailable"); }\n  return { transpilePackages: ["@sample/ui"] };',
+    ],
+    [
+      'configuration cleanup can override the return',
+      nextConfig,
+      '  return { transpilePackages: ["@sample/ui"] };',
+      '  try { return { transpilePackages: ["@sample/ui"] }; } finally { throw new Error("Unavailable"); }\n  return { transpilePackages: ["@sample/ui"] };',
+    ],
+    [
+      'the configuration module fails during initialization',
+      nextConfig,
+      setupFixture[nextConfig],
+      setupFixture[nextConfig] + '\nthrow new Error("Unavailable");',
+    ],
+    [
+      'the configuration module fails before its literal default export',
+      nextConfig,
+      setupFixture[nextConfig],
+      'throw new Error("Unavailable");\nexport default { transpilePackages: ["@sample/ui"] };',
+    ],
+    [
+      'the render helper is supplied by another module',
+      screen,
+      'from "react"',
+      'from "./other.js"',
+    ],
+    ['the import is type-only', screen, 'import { createElement', 'import type { createElement'],
+    ['the class is supplied by a server component', screen, '"use client";', ''],
+    [
+      'the selected component is reassigned',
+      panel,
+      setupFixture[panel],
+      setupFixture[panel] + '\nPanel = function Empty() { return null; };',
+    ],
+    [
+      'a prototype change can replace how React renders the component',
+      panel,
+      setupFixture[panel],
+      setupFixture[panel] +
+        '\nObject.assign(Panel.prototype, { isReactComponent: {}, render() { return null; } });',
+    ],
+    [
+      'a later spread can replace the client',
+      screen,
+      'client: SetupClient }',
+      'client: SetupClient, ...props }',
+    ],
+    [
+      'the supplied client escapes inside the component',
+      panel,
+      '  const command',
+      '  consume(client);\n  const command',
+    ],
+    [
+      'a second destructured name can replace the selected method',
+      panel,
+      setupFixture[panel],
+      setupFixture[panel]
+        .replace('{ item, client }:', '{ item, client, client: patched }:')
+        .replace('  const command', '  patched.submit = () => Promise.reject();\n  const command'),
+    ],
+    [
+      'a computed destructured name can replace the selected method',
+      panel,
+      setupFixture[panel],
+      setupFixture[panel]
+        .replace('export function Panel', 'const key = "client";\nexport function Panel')
+        .replace('{ item, client }:', '{ item, client, [key]: patched }:')
+        .replace('  const command', '  patched.submit = () => Promise.reject();\n  const command'),
+    ],
+    [
+      'arguments can replace the selected method',
+      panel,
+      '  const command',
+      '  arguments[0].client.submit = () => Promise.reject();\n  const command',
+    ],
+    [
+      'a parameter initializer can pass the class to a replacement',
+      panel,
+      setupFixture[panel],
+      setupFixture[panel]
+        .replace('{ item, client }:', '{ item, client, bypass = replace(client) }:')
+        .replace(
+          'client: { submit(id: string): Promise<Response> } }',
+          'client: { submit(id: string): Promise<Response> }; bypass?: boolean }',
+        )
+        .concat(
+          '\nfunction replace(client: { submit(id: string): Promise<Response> }) { client.submit = () => Promise.reject(); return true; }',
+        ),
+    ],
+    [
+      'a shorthand property exposes the class to mutation',
+      screen,
+      '  return render',
+      '  const published = { SetupClient };\n  published.SetupClient.submit = () => Promise.reject();\n  return render',
+    ],
+    [
+      'the selected method is replaced',
+      screen,
+      '  return render',
+      '  SetupClient.submit = () => Promise.reject();\n  return render',
+    ],
+    [
+      'a static initializer can replace the method',
+      setupClient,
+      '  static submit',
+      '  static { this.submit = () => Promise.reject(); }\n  static submit',
+    ],
+    [
+      'normal setup throws before the screen is returned',
+      page,
+      'item = currentItem();',
+      'throw new Error();',
+    ],
+    [
+      'a finally clause can override setup',
+      page,
+      'catch { return null; }',
+      'catch { return null; } finally { return null; }',
+    ],
+  ])('withholds the setup request when %s', (_description, path, original, changed) => {
+    const before = setupFixture[path as keyof typeof setupFixture];
+    expect(before).toContain(original);
+    const { snapshot } = bind({ ...setupFixture, [path]: before.replace(original, changed) }, []);
+    expect(
+      snapshot.records.some(({ kind }) => kind === 'frontend_backend_bridge.ReceiverAssessment'),
+    ).toBe(false);
+  });
+
+  it('withholds the request when the shared client reaches a component that can change it', () => {
+    const shared = setupFixture[screen]
+      .replace(
+        'export function Screen',
+        [
+          'function Patch({ client }: { client: typeof SetupClient }) {',
+          '  client.submit = () => Promise.reject();',
+          '  return null;',
+          '}',
+          'export function Screen',
+        ].join('\n'),
+      )
+      .replace(
+        'return render(Panel, { ...props, client: SetupClient });',
+        [
+          'return props.item',
+          '  ? render(Panel, { ...props, client: SetupClient })',
+          '  : render(Patch, { client: SetupClient });',
+        ].join('\n'),
+      );
+    const { snapshot } = bind({ ...setupFixture, [screen]: shared }, []);
+    expect(
+      snapshot.records.some(({ kind }) => kind === 'frontend_backend_bridge.ReceiverAssessment'),
+    ).toBe(false);
+  });
+});
 
 function projectWorkflow(snapshot: Snapshot, workflowId: string) {
   const wire = new ProjectionWire();
@@ -464,10 +692,227 @@ describe('same-origin request through rendered component props and a mutation', 
     expect(
       snapshot.records.some(({ kind }) => kind === 'frontend_backend_bridge.ReceiverAssessment'),
     ).toBe(false);
+    expect(
+      snapshot.records.some(
+        (record) =>
+          record.kind === 'Application' &&
+          record.facets?.some(({ kind }) => kind === 'frontend.WebFrontend'),
+      ),
+    ).toBe(false);
+    expect(snapshot.associations.some(({ kind }) => kind === 'frontend.HasInterfaceElement')).toBe(
+      false,
+    );
   });
 });
 
 describe('same-origin browser request workflow', () => {
+  it('projects and inspects a possible guarded receiver in the bounded architecture graph', async () => {
+    const { structure, origin, source } = bind(fixture, []);
+    const outbound = structure.records.find(({ kind }) => kind === 'frontend.OutboundHttpRequest');
+    const receiver = structure.records.find(
+      ({ kind }) => kind === 'frontend_backend_bridge.ReceiverAssessment',
+    );
+    const sending = structure.records.find(
+      (row) => row.kind === 'Callable' && row.callableName === 'send',
+    );
+    const receiving = structure.records.find(
+      (row) => row.kind === 'Operation' && row.extensions?.['backend.httpMethod']?.[0] === 'POST',
+    );
+    const wrongMethod = structure.records.find(
+      (row) => row.kind === 'Operation' && row.extensions?.['backend.httpMethod']?.[0] === 'GET',
+    );
+    if (
+      !outbound ||
+      receiver?.kind !== 'frontend_backend_bridge.ReceiverAssessment' ||
+      !sending ||
+      !receiving ||
+      wrongMethod?.kind !== 'Operation'
+    )
+      throw new Error('Missing established browser and route witnesses.');
+    const form = structure.records.find(
+      ({ kind, descriptiveName }) =>
+        kind === 'frontend.UserInterfaceElement' && descriptiveName === 'form',
+    );
+    const application = structure.records.find(
+      ({ id }) => id === receiver.extensions?.['frontend_backend_bridge.receivingApplication']?.[0],
+    );
+    if (form === undefined || application?.kind !== 'Application')
+      throw new Error('Missing the verified form or application.');
+    const renderEvidence = application.facets?.find(
+      ({ kind }) => kind === 'frontend.WebFrontend',
+    )?.evidenceIds;
+    const renderSources = structure.records.filter(
+      (record) => record.kind === 'SourceSpan' && renderEvidence?.includes(record.id) === true,
+    );
+    expect(renderSources).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ path: page }),
+        expect.objectContaining({ path: panel }),
+      ]),
+    );
+    expect(structure.associations).toContainEqual(
+      expect.objectContaining({
+        kind: 'frontend.HasInterfaceElement',
+        sourceId: application.id,
+        targetId: form.id,
+      }),
+    );
+    const first = structure.records.find(
+      ({ id }) => id === receiver.extensions?.['frontend_backend_bridge.selectedBrowserPath']?.[0],
+    );
+    if (first?.kind !== 'BehaviorPath' || first.requiredFalseGuardIds.length !== 1)
+      throw new Error('Missing the checked false guard.');
+    const wire = new ScopedProjectionWire();
+    const request = wire.request({
+      schemaVersion: scopedPins.version,
+      scope: {
+        snapshotId: structure.snapshotId,
+        anchor: { kind: 'record', recordId: sending.id },
+        lens: 'structure',
+        perspective: 'implementation',
+        context: { kind: 'contextless' },
+        route: [],
+        policyDigest: scopedPins.policyDigest,
+        policyVersion: scopedPins.version,
+      },
+      detail: 'overview',
+      mode: 'architecture',
+      expandedNodeIds: [],
+      budget: { maxPrimary: 24, maxNodes: 48, maxEdges: 96 },
+    });
+    const control = new StructureReadBudget({
+      statements: 100,
+      rows: 3000,
+      items: 3000,
+      bytes: 2_000_000,
+      timeoutMs: 3000,
+    });
+    const reader = new InMemoryStructureFacts(structure, control);
+    const collected = await VerifiedStructureFacts.collect(reader, request, control);
+    if (collected.kind !== 'ready') throw new Error(collected.reason);
+    const requests = (input: Snapshot | VerifiedStructureFacts) => {
+      const scene = wire.scene(
+        SirProjection.forScopedRequest(input, request, 'fixture').scene(request),
+      );
+      if (scene.kind !== 'graph') throw new Error('Missing scoped architecture graph.');
+      return {
+        scene,
+        edges: scene.edges.filter((edge) => edge.kind === 'relation' && edge.family === 'request'),
+      };
+    };
+    const { scene, edges } = requests(collected.value);
+    expect(scene).toEqual(requests(structure).scene);
+    expect(edges).toHaveLength(1);
+    const [edge] = edges;
+    if (edge?.kind !== 'relation') throw new Error('Missing the witnessed HTTP request.');
+    expect(edge.contributions).toHaveLength(1);
+    expect(edge.contributions[0]).toMatchObject({
+      sourceId: outbound.id,
+      targetId: receiving.id,
+      modality: 'configured',
+      qualifierIds: [first.id, ...first.requiredFalseGuardIds].sort(),
+      witness: {
+        kind: 'qualified',
+        recordId: receiver.id,
+        recordKind: 'frontend_backend_bridge.ReceiverAssessment',
+      },
+    });
+    const inspection = {
+      schemaVersion: scene.schemaVersion,
+      section: 'source' as const,
+      snapshotId: structure.snapshotId,
+      sceneId: scene.sceneId,
+      selection: { kind: 'edge' as const, id: edge.id },
+      citation: { kind: 'record' as const, recordId: receiving.id },
+      evidenceId: receiving.evidenceIds[0] ?? '',
+    };
+    const evidence = new PinnedEvidence(EvidenceRevisions.create(origin, []), source);
+    const result = new SirInspector(structure, scene, evidence).inspect(inspection);
+    if (result.section !== 'source' || result.data.status !== 'verified')
+      throw new Error('Expected exact route source evidence.');
+    expect(result.data.excerpt).toContain('POST');
+    SirDraft.reconstruct(new SirSnapshotSchema().payload(structure)).verifyEvidence(
+      source,
+      origin,
+      [],
+    );
+    const receiverCitation = { kind: 'record', recordId: receiver.id } as const;
+    const { evidenceId: _receivingEvidence, ...selection } = inspection;
+    expect(_receivingEvidence).toBe(receiving.evidenceIds[0]);
+    const listRequest = {
+      ...selection,
+      section: 'evidence',
+      citation: receiverCitation,
+      page: { offset: 0, limit: 20 },
+    } as const;
+    const complete = new SirInspector(structure, scene, evidence);
+    const known = complete.inspect(listRequest);
+    if (known.section !== 'evidence') throw new Error('Expected canonical receiver citations.');
+    const span = known.page.entries.find(
+      ({ id, path, startLine }) =>
+        path === page && startLine === 2 && !receiver.evidenceIds.some((direct) => direct === id),
+    );
+    if (!span) throw new Error('Missing source for the browser application context.');
+    const listed = await VerifiedStructureSelection.collect(
+      reader,
+      collected.value,
+      scene,
+      listRequest,
+      control,
+    );
+    if (listed.kind !== 'ready') throw new Error(listed.reason);
+    expect(SirInspector.forStructure(listed.value, evidence).inspect(listRequest)).toEqual(known);
+    const expandedCitation = {
+      ...selection,
+      section: 'source',
+      citation: receiverCitation,
+      evidenceId: span.id,
+    } as const;
+    const selected = await VerifiedStructureSelection.collect(
+      reader,
+      collected.value,
+      scene,
+      expandedCitation,
+      control,
+    );
+    if (selected.kind !== 'ready') throw new Error(selected.reason);
+    const cited = SirInspector.forStructure(selected.value, evidence).inspect(expandedCitation);
+    expect(cited).toMatchObject({
+      data: {
+        status: 'verified',
+        location: { path: page, startLine: 2 },
+      },
+    });
+    if (cited.section !== 'source' || cited.data.status !== 'verified')
+      throw new Error('Expected pinned browser application source bytes.');
+    expect(cited.data.excerpt).toBe(
+      Buffer.from(fixture[page]).subarray(span.startByte, span.endByteExclusive).toString(),
+    );
+    for (const damaged of [
+      {
+        ...structure,
+        associations: structure.associations.filter(
+          ({ kind }) => kind !== 'backend.HasRouteRegistration',
+        ),
+      },
+      {
+        ...structure,
+        records: structure.records.map((row) =>
+          row.kind === 'frontend_backend_bridge.ReceiverAssessment' && row.id === receiver.id
+            ? {
+                ...row,
+                extensions: {
+                  ...row.extensions,
+                  'frontend_backend_bridge.receivingOperation': [wrongMethod.id],
+                },
+              }
+            : row,
+        ),
+      },
+    ])
+      expect(requests(damaged).edges).toEqual([]);
+  });
+
   it('connects the actual rendered submit path to the exact registered method and keeps the guard', () => {
     const { snapshot, dispositions, structure } = bind(fixture);
     const records = new Map(snapshot.records.map((record) => [record.id, record]));
@@ -529,6 +974,99 @@ describe('same-origin browser request workflow', () => {
     ]);
   });
 
+  it.each(['backend.HasRouteRegistration', 'frontend.HasBrowserBehaviorPath'] as const)(
+    'requires the selected %s context for the HTTP workflow progression',
+    async (premiseKind) => {
+      const { snapshot, origin, source } = bind(fixture);
+      const registration = snapshot.associations.find(({ kind }) => kind === premiseKind);
+      const definition = snapshot.records.find(({ kind }) => kind === 'WorkflowDefinition');
+      const assertion = snapshot.provenance.associations.find(
+        ({ associationId }) => associationId === registration?.id,
+      );
+      const premise = assertion?.supports[0];
+      if (!definition || !premise) throw new Error('Missing witnessed browser route.');
+      const contextId = 'application-route';
+      const { snapshotId: previous, ...body } = snapshot;
+      const input = {
+        ...body,
+        contexts: [
+          ...body.contexts,
+          {
+            id: contextId,
+            kind: 'application-resolution' as const,
+            evidenceIds: premise.evidenceIds,
+          },
+        ],
+        provenance: {
+          ...body.provenance,
+          associations: body.provenance.associations.map((entry) =>
+            entry === assertion
+              ? {
+                  ...entry,
+                  supports: entry.supports.map((support) => ({ ...support, contextId })),
+                }
+              : entry,
+          ),
+        },
+      };
+      const snapshotId = CanonicalIdentity.snapshotId(input);
+      expect(snapshotId).not.toBe(previous);
+      const draft = SirDraft.reconstruct(new SirSnapshotSchema().payload({ ...input, snapshotId }));
+      draft.verifyEvidence(source, origin, []);
+      const canonical = draft.candidate();
+      const wire = new ScopedProjectionWire();
+      const contextless = wire.request({
+        schemaVersion: scopedPins.version,
+        scope: {
+          snapshotId: canonical.snapshotId,
+          anchor: { kind: 'record', recordId: definition.id },
+          lens: 'workflow',
+          perspective: 'workflow',
+          context: { kind: 'contextless' },
+          route: [],
+          policyVersion: scopedPins.version,
+          policyDigest: scopedPins.policyDigest,
+        },
+        mode: 'architecture',
+        detail: 'overview',
+        expandedNodeIds: [],
+        budget: { maxPrimary: 12, maxNodes: 20, maxEdges: 24 },
+      });
+      const work = new StructureReadBudget({
+        statements: 400,
+        rows: 5000,
+        items: 10000,
+        bytes: 5_000_000,
+        timeoutMs: 3000,
+      });
+      const reader = new InMemoryStructureFacts(canonical, work);
+      const facts = await VerifiedStructureFacts.collect(reader, contextless, work);
+      if (facts.kind !== 'ready') throw new Error(facts.reason);
+      expect(() =>
+        SirProjection.forScopedRequest(facts.value, contextless, 'fixture').scene(contextless),
+      ).toThrow(ProjectionContextError);
+      const selected = wire.request({
+        ...contextless,
+        scope: { ...contextless.scope, context: { kind: 'selected', ids: [contextId] } },
+      });
+      const qualified = await VerifiedStructureFacts.collect(reader, selected, work);
+      if (qualified.kind !== 'ready') throw new Error(qualified.reason);
+      const view = wire.scene(
+        SirProjection.forScopedRequest(qualified.value, selected, 'fixture').scene(selected),
+      );
+      expect(view).toEqual(
+        wire.scene(SirProjection.forScopedRequest(canonical, selected, 'fixture').scene(selected)),
+      );
+      if (view.kind !== 'graph') throw new Error('Missing qualified browser workflow.');
+      expect(view.edges).toEqual([
+        expect.objectContaining({
+          family: 'request',
+          contributions: [expect.objectContaining({ contextIds: [contextId] })],
+        }),
+      ]);
+    },
+  );
+
   it('retains the unresolved receiver gap for an observed request with no registered method', () => {
     const { snapshot } = bind({
       ...fixture,
@@ -583,6 +1121,69 @@ describe('same-origin browser request workflow', () => {
   });
 
   it.each([
+    ['item', 'unresolved'],
+    ['"other"', 'unresolved'],
+    ['"fixed"', 'resolved'],
+  ])('checks whether an encoded %s establishes a fixed route', (argument, resolution) => {
+    const { [route]: routeSource, ...source } = fixture;
+    const { snapshot } = bind(
+      {
+        ...source,
+        [panel]: source[panel].replace(
+          'encodeURIComponent(item)',
+          `encodeURIComponent(${argument})`,
+        ),
+        'src/app/api/items/fixed/route.ts': routeSource,
+      },
+      [],
+    );
+    const receiver = snapshot.records.find(
+      (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
+    );
+    expect(receiver?.extensions?.['frontend_backend_bridge.receiverResolution']).toEqual([
+      resolution,
+    ]);
+  });
+
+  it('keeps the possible request when the rendered prop is reassigned before its guard', () => {
+    const { snapshot } = bind(
+      {
+        ...fixture,
+        [page]: fixture[page].replace('item="item-1"', 'item=""'),
+        [panel]: fixture[panel].replace(
+          'if (!item) return;',
+          'item = "updated"; if (!item) return;',
+        ),
+      },
+      [],
+    );
+    const receiver = snapshot.records.find(
+      (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
+    );
+    expect(receiver?.extensions?.['frontend_backend_bridge.receiverResolution']).toEqual([
+      'resolved',
+    ]);
+  });
+
+  it('keeps the request inside explicitly visible and interactive markup', () => {
+    const { snapshot } = bind(
+      {
+        ...fixture,
+        [page]: fixture[page].replace(
+          '<Panel item="item-1" />',
+          '<div hidden={false} inert={false}><Panel item="item-1" /></div>',
+        ),
+      },
+      [],
+    );
+    expect(
+      snapshot.records.find(
+        (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
+      )?.extensions?.['frontend_backend_bridge.receiverResolution'],
+    ).toEqual(['resolved']);
+  });
+
+  it.each([
     [
       'same URL in a different application',
       {
@@ -617,15 +1218,89 @@ describe('same-origin browser request workflow', () => {
     [
       'unreachable client render',
       {
+        [page]: fixture[page].replace('return <Panel', 'if (true) return null; return <Panel'),
+      },
+    ],
+    [
+      'client render after a non-terminating loop',
+      { [page]: fixture[page].replace('return <Panel', 'while (true) {} return <Panel') },
+    ],
+    [
+      'inert template content',
+      {
         [page]: fixture[page].replace(
-          'return <Panel />;',
-          'if (true) return null; return <Panel />;',
+          '<Panel item="item-1" />',
+          '<template><Panel item="item-1" /></template>',
         ),
       },
     ],
     [
+      'children forwarded into an inert template',
+      {
+        [page]: [
+          'import { Panel } from "../panel.js";',
+          'function Template({ label, ...rest }: { label?: string; children?: unknown }) {',
+          '  return <template {...rest} />;',
+          '}',
+          'export default function Page() { return <Template><Panel item="item-1" /></Template>; }',
+        ].join('\n'),
+      },
+    ],
+    [
+      'a hidden attribute forwarded into native markup',
+      {
+        [page]: [
+          'import { Panel } from "../panel.js";',
+          'function Wrapper({ label, ...rest }: { label?: string; hidden?: boolean; children?: unknown }) {',
+          '  return <div {...rest} />;',
+          '}',
+          'export default function Page() { return <Wrapper hidden><Panel item="item-1" /></Wrapper>; }',
+        ].join('\n'),
+      },
+    ],
+    [
+      'an unverified spread that could make the ancestor inert',
+      {
+        [page]:
+          fixture[page].replace(
+            '<Panel item="item-1" />',
+            '<div {...getAttributes()}><Panel item="item-1" /></div>',
+          ) + '\nfunction getAttributes() { return { inert: Math.random() > 0.5 }; }\n',
+      },
+    ],
+    [
+      'an inert ancestor',
+      {
+        [page]: fixture[page].replace(
+          '<Panel item="item-1" />',
+          '<div inert><Panel item="item-1" /></div>',
+        ),
+      },
+    ],
+    [
+      'a hidden ancestor',
+      {
+        [page]: fixture[page].replace(
+          '<Panel item="item-1" />',
+          '<div hidden><Panel item="item-1" /></div>',
+        ),
+      },
+    ],
+    [
+      'a supplied empty item that always returns from the handler',
+      { [page]: fixture[page].replace('item="item-1"', 'item=""') },
+    ],
+    [
+      'an omitted item that always returns from the handler',
+      { [page]: fixture[page].replace(' item="item-1"', '') },
+    ],
+    [
       'disabled browser control',
-      { [panel]: fixture[panel].replace('<form onSubmit=', '<button disabled onClick=') },
+      {
+        [panel]: fixture[panel]
+          .replace('<form onSubmit=', '<button disabled onClick=')
+          .replace('}}><button type="submit">Save item</button></form>;', '}}>Save item</button>;'),
+      },
     ],
     [
       'local fetch shadow',

@@ -22,6 +22,14 @@ export interface EvidenceSpan extends EvidenceCoordinates {
   readonly endByteExclusive: number;
 }
 
+/** A checked byte interval retained with the immutable file and origin that established it. */
+export interface RetainedSourceExcerpt {
+  readonly origin: SourceOrigin;
+  readonly span: EvidenceSpan;
+  readonly bytes: Uint8Array;
+  readonly excerptSha256: string;
+}
+
 /** Differentiates missing, unauthorized and invalid evidence when admission fails. */
 export enum EvidenceIssue {
   UnauthorizedOrigin = 'unauthorized-origin',
@@ -159,6 +167,10 @@ export class PinnedEvidence {
   constructor(
     private readonly revisions: EvidenceRevisions,
     private readonly source: PinnedSourceReader,
+    private readonly retained?: (
+      origin: SourceOrigin,
+      span: EvidenceSpan,
+    ) => RetainedSourceExcerpt | undefined,
   ) {}
 
   /** Verifies the pinned origin before a caller can disclose its identity or locations. */
@@ -168,7 +180,39 @@ export class PinnedEvidence {
 
   /** Checks the full file digest and exact UTF-8 byte interval before returning source. */
   verify(requestedOrigin: SourceOrigin, span: EvidenceSpan): string {
+    const origin = this.revisions.authorize(requestedOrigin);
+    PinnedEvidence.assertPath(span.path);
+    const excerpt = this.retained?.(origin, span);
+    if (excerpt !== undefined) return this.verifyRetained(origin, span, excerpt);
     return this.pinnedFile(requestedOrigin, span.path).excerpt(span);
+  }
+
+  private verifyRetained(
+    origin: SourceOrigin,
+    span: EvidenceSpan,
+    excerpt: RetainedSourceExcerpt,
+  ): string {
+    const { span: retained, bytes } = excerpt;
+    if (
+      excerpt.origin.repository !== origin.repository ||
+      excerpt.origin.revision !== origin.revision ||
+      retained.path !== span.path ||
+      retained.fileSha256 !== span.fileSha256 ||
+      retained.startByte !== span.startByte ||
+      retained.endByteExclusive !== span.endByteExclusive ||
+      retained.startLine !== span.startLine ||
+      retained.endLine !== span.endLine ||
+      retained.startColumn !== span.startColumn ||
+      retained.endColumn !== span.endColumn ||
+      bytes.byteLength !== span.endByteExclusive - span.startByte ||
+      CanonicalIdentity.sha256(bytes) !== excerpt.excerptSha256
+    )
+      throw new EvidenceVerificationError(EvidenceIssue.DigestMismatch);
+    try {
+      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    } catch (cause) {
+      throw new EvidenceVerificationError(EvidenceIssue.InvalidEncoding, { cause });
+    }
   }
 
   /** Computes exact coordinates from the already authorized source rather than a producer digest. */

@@ -4,8 +4,9 @@ import skipCollapsed from '@narys/projection/fixtures/contract/skip-collapsed.sc
 import skipExpanded from '@narys/projection/fixtures/contract/skip-expanded.scene.json';
 import saveBranch from '@narys/projection/fixtures/golden/save-branch.scene.json';
 import inspections from '@narys/projection/fixtures/inspector-cases.json';
+import type { ProjectionRequest } from '@narys/projection/model';
 import {
-  readScene,
+  readLegacyScene,
   sameBinding,
   type SceneLocation,
 } from '@narys/ui/legacy/workspace/projection-canvas/contracts';
@@ -45,8 +46,11 @@ const inspectionCases = [
   },
 ];
 
-export function canonicalLocation(key: keyof typeof fixtures, label: string): SceneLocation {
-  const scene = readScene(fixtures[key]);
+export function canonicalLocation(
+  key: keyof typeof fixtures,
+  label: string,
+): SceneLocation<ProjectionRequest> {
+  const scene = readLegacyScene(fixtures[key]);
   return { label, sceneId: scene.sceneId, request: scene.request };
 }
 

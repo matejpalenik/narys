@@ -2,6 +2,7 @@ import type { RecordId, Snapshot } from '@narys/semantic-model';
 import type { ExtractionRun, ExtractionStatus } from '../domain/extraction-run';
 import type { RevisionComparisonInput } from '../domain/revision-comparison';
 import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import type { RetainedSourceEvidence } from '@narys/semantic-model/domain/retained-source-evidence';
 import type {
   ManagedSemanticDiagnostic,
   ManagedSemanticOutcome,
@@ -12,6 +13,7 @@ export interface SirJob {
   readonly workspaceId: string;
   readonly revision: string;
   readonly token: string;
+  readonly attemptGeneration?: number;
   readonly createdAt: number;
   readonly submission: string | null;
   readonly submittedAt: number | null;
@@ -110,5 +112,6 @@ export interface CanonicalAnalysisJobs {
     now: number,
     extraction: ExtractionRun,
     evidence: CanonicalJobEvidence,
+    retained?: RetainedSourceEvidence,
   ): void | Promise<void>;
 }

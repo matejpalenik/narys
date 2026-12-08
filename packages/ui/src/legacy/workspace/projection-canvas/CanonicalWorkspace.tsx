@@ -10,7 +10,7 @@ import { WorkspaceEntry } from '../workspace-entry';
 import type { WorkspaceSetup, WorkspaceSetupNavigation } from '../workspace-setup';
 import { messages } from '../repository-canvas/narys-repository/messages';
 import { WorkspaceCanvas } from './WorkspaceCanvas';
-import { WorkspaceProjectionProvider } from './workspace-provider';
+import { WorkspaceProjectionProvider, type ComparisonSide } from './workspace-provider';
 
 export interface CanonicalWorkspaceProps {
   readonly workspaceId: string;
@@ -18,6 +18,8 @@ export interface CanonicalWorkspaceProps {
   readonly branch: string | undefined;
   readonly configured: boolean;
   readonly canConfigure: boolean;
+  readonly scopedProjection?: boolean;
+  readonly signedIn?: boolean;
 }
 
 /** Connects the shared projection canvas to the current workspace session. */
@@ -27,28 +29,53 @@ export function CanonicalWorkspace({
   branch,
   configured,
   canConfigure,
+  scopedProjection = false,
+  signedIn = true,
   setupClient,
   onConfigured,
 }: CanonicalWorkspaceProps &
   WorkspaceSetupNavigation & { readonly setupClient: Pick<WorkspaceSetup, 'submit'> }) {
-  const provider = useMemo(() => new WorkspaceProjectionProvider(workspaceId), [workspaceId]);
-  const [snapshotId, setSnapshotId] = useState<string>();
+  const provider = useMemo(
+    () => new WorkspaceProjectionProvider(workspaceId, undefined, scopedProjection),
+    [workspaceId, scopedProjection],
+  );
+  const [selection, setSelection] = useState<{
+    readonly snapshotId: string;
+    readonly pair?: { readonly id: string; readonly side: ComparisonSide };
+  }>();
+  const snapshotId = selection?.snapshotId;
+  const [heldPairId, setHeldPairId] = useState<string>();
   const [comparisonOpen, setComparisonOpen] = useState(false);
   const initial = useQuery({
-    queryKey: ['canonical-workspace', workspaceId, snapshotId ?? 'active'],
+    queryKey: [
+      'canonical-workspace',
+      workspaceId,
+      snapshotId ?? 'active',
+      scopedProjection,
+      selection?.pair?.id,
+      selection?.pair?.side,
+    ],
     enabled: configured,
-    queryFn: ({ signal }) => provider.initial(signal, snapshotId),
+    queryFn: ({ signal }) => provider.initial(signal, snapshotId, selection?.pair),
     refetchInterval: (query) =>
-      snapshotId === undefined && !query.state.error
+      (snapshotId === undefined || selection?.pair !== undefined) && !query.state.error
         ? query.state.data === null
           ? 3_000
           : 15_000
         : false,
     retry: false,
   });
+  const architecture = useQuery({
+    queryKey: ['architecture-comparison', workspaceId, heldPairId],
+    enabled: scopedProjection && initial.data != null,
+    queryFn: ({ signal }) => provider.architectureComparison(signal, heldPairId),
+    placeholderData: (previous) => (previous?.pairId === heldPairId ? previous : undefined),
+    refetchInterval: 15_000,
+    retry: false,
+  });
   const comparisons = useQuery({
     queryKey: ['canonical-comparisons', workspaceId],
-    enabled: initial.data != null,
+    enabled: initial.data != null && (!scopedProjection || architecture.data === null),
     queryFn: ({ signal }) => provider.comparisons(signal),
     refetchInterval: 15_000,
     retry: false,
@@ -61,6 +88,7 @@ export function CanonicalWorkspace({
     },
   });
   const scene = initial.data;
+  const comparisonSide = selection?.pair;
   const location = useMemo(
     () =>
       scene == null
@@ -69,8 +97,9 @@ export function CanonicalWorkspace({
             label: repository,
             request: scene.request,
             sceneId: scene.sceneId,
+            ...(comparisonSide === undefined ? {} : { comparison: comparisonSide }),
           },
-    [repository, scene],
+    [repository, scene, comparisonSide],
   );
   if (!configured || location === undefined || initial.isError) {
     const message = !configured
@@ -97,23 +126,27 @@ export function CanonicalWorkspace({
                 variant="outline"
                 onClick={() => {
                   if (snapshotId === undefined) void initial.refetch();
-                  else setSnapshotId(undefined);
+                  else {
+                    setSelection(undefined);
+                    setHeldPairId(undefined);
+                  }
                 }}
               >
                 {snapshotId === undefined ? 'Retry' : 'Open active map'}
               </Button>
             )}
-            <GitHubSessionAction signedIn />
+            <GitHubSessionAction signedIn={signedIn} />
           </>
         }
       />
     );
   }
-  const comparison = comparisons.data?.[0];
+  const exact = architecture.data ?? undefined;
+  const comparison = exact ?? (heldPairId === undefined ? comparisons.data?.[0] : undefined);
   return (
     <IntlProvider locale="en" defaultLocale="en" messages={messages.en}>
       <WorkspaceCanvas
-        key={location.request.scope.snapshotId}
+        key={`${location.request.scope.snapshotId}/${comparisonSide?.id ?? ''}/${comparisonSide?.side ?? ''}`}
         initial={location}
         projectLabel={repository}
         provider={provider}
@@ -124,12 +157,33 @@ export function CanonicalWorkspace({
                 baseline: comparison.baseline,
                 target: comparison.target,
                 selected: snapshotId,
+                ...(selection?.pair === undefined ? {} : { selectedSide: selection.pair.side }),
                 open: comparisonOpen,
-                onToggle: setComparisonOpen,
-                onSelect: setSnapshotId,
+                ...(exact === undefined ? {} : { architecture: exact }),
+                onToggle: (open) => {
+                  setComparisonOpen(open);
+                  if (open && exact !== undefined) setHeldPairId(exact.pairId);
+                  if (!open && selection === undefined) setHeldPairId(undefined);
+                },
+                onSelect: (next, side) => {
+                  if (next === undefined) {
+                    setSelection(undefined);
+                    setHeldPairId(undefined);
+                    return;
+                  }
+                  const pair =
+                    exact === undefined || side === undefined
+                      ? undefined
+                      : {
+                          id: exact.pairId,
+                          side,
+                        };
+                  if (pair !== undefined) setHeldPairId(pair.id);
+                  setSelection({ snapshotId: next, ...(pair === undefined ? {} : { pair }) });
+                },
               }
         }
-        sessionAction={<GitHubSessionAction signedIn />}
+        sessionAction={<GitHubSessionAction signedIn={signedIn} />}
       />
     </IntlProvider>
   );

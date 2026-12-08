@@ -1,19 +1,28 @@
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PostgresTestDatabase } from '../support/postgres-test-database';
 import { StarterSettings } from '../fixtures/starter-settings';
-import { publishBrowserWorkspace } from './publish-workspace';
+import { publishBrowserWorkspace, type BrowserFixture } from './publish-workspace';
 import { WorkspaceAuthFixture } from './workspace-auth';
 import { browserWorkspace } from './workspace-data';
+import { sql } from 'drizzle-orm';
 
 const origin = new URL(process.argv[2] ?? 'http://127.0.0.1:4318');
 const directory = mkdtempSync(join(tmpdir(), 'narys-browser-test-'));
 const fixture = await PostgresTestDatabase.create();
 const { connectionString: databaseUrl } = fixture;
+const fixtureVariant: BrowserFixture =
+  process.argv[3] === 'work-limit'
+    ? 'work-limit'
+    : process.argv[3] === 'scoped'
+      ? 'scoped'
+      : 'default';
+const scoped = fixtureVariant !== 'default';
+let writerUrl = databaseUrl;
 const artifactsDirectory = join(directory, 'repository-artifacts');
 const auth = new WorkspaceAuthFixture({ origin, databaseUrl });
 const controlPort = Number(origin.port) + 1;
@@ -30,7 +39,35 @@ const control = createServer((request, response) => {
       return;
     }
     const route = request.url;
-    if (route === '/publish' || route === '/merge')
+    if (scoped && (route === '/publish-structure' || route === '/merge-structure')) {
+      const identities = await publishBrowserWorkspace(
+        writerUrl,
+        artifactsDirectory,
+        route === '/merge-structure',
+        fixtureVariant,
+      );
+      response
+        .writeHead(200, { 'Content-Type': 'application/json' })
+        .end(JSON.stringify(identities));
+      return;
+    }
+    if (scoped && route === '/source-held') {
+      response.writeHead(existsSync(join(directory, 'source-held')) ? 204 : 409).end();
+      return;
+    }
+    if (scoped && route === '/hold-source') {
+      writeFileSync(join(directory, 'hold-source'), '');
+    } else if (scoped && route === '/public-repository') {
+      writeFileSync(join(directory, 'repository-is-public'), '');
+    } else if (scoped && route === '/release-source') {
+      rmSync(join(directory, 'hold-source'), { force: true });
+    } else if (scoped && route === '/fail-source') {
+      writeFileSync(join(directory, 'source-transport-failure'), '');
+    } else if (scoped && route === '/remove-structure-proof') {
+      await fixture.db.execute(
+        sql`DELETE FROM sir_snapshot_verification WHERE workspace_id = ${browserWorkspace.id}`,
+      );
+    } else if (route === '/publish' || route === '/merge')
       await publishBrowserWorkspace(databaseUrl, artifactsDirectory, route === '/merge');
     else if (route === '/revoke-viewer') await auth.changeViewerAccess('none');
     else {
@@ -45,6 +82,7 @@ const control = createServer((request, response) => {
 });
 
 try {
+  if (scoped) writerUrl = await fixture.scopedWriterConnection();
   await new Promise<void>((resolve, reject) => {
     control.once('error', reject);
     control.listen(controlPort, origin.hostname, resolve);
@@ -66,7 +104,11 @@ try {
     {
       env: {
         ...process.env,
-        ...StarterSettings.create(databaseUrl, origin.origin),
+        ...StarterSettings.create(
+          scoped ? await fixture.scopedReaderConnection() : databaseUrl,
+          origin.origin,
+        ),
+        NARYS_SCOPED_STRUCTURE_READS: scoped ? 'pilot' : 'off',
         NARYS_REPOSITORY_ARTIFACTS_DIR: artifactsDirectory,
         NARYS_WORKSPACE_ID: browserWorkspace.id,
         NARYS_REPOSITORY_ID: browserWorkspace.repository,

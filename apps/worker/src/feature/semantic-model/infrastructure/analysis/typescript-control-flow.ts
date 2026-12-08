@@ -8,7 +8,7 @@ import type {
 import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
-import { TypeScriptFlowExpressions } from './typescript-flow-expressions';
+import { TypeScriptFlowExpressions, type FlowExpression } from './typescript-flow-expressions';
 
 type Endpoint = Record_ControlFlowTransition['sourceId'];
 type Region = Record_ControlPoint['regionId'];
@@ -57,6 +57,7 @@ interface FlowKnowledge {
   readonly alternatives: ReadonlyMap<ts.ConditionalExpression, RecordId<'Decision'>>;
   readonly iterations: ReadonlyMap<ts.ForOfStatement, RecordId<'CollectionIteration'>>;
   readonly guard: (expression: ts.Expression) => RecordId<'GuardCondition'>;
+  readonly mayThrow: (expression: FlowExpression) => boolean;
   readonly exceptions: ReadonlyMap<ts.TryStatement, ExceptionRegion>;
   readonly switches: ReadonlyMap<
     ts.SwitchStatement,
@@ -130,9 +131,10 @@ export class TypeScriptControlFlow {
       return statement.expression === undefined || this.supportedValue(statement.expression);
     if (ts.isExpressionStatement(statement)) return this.supportedValue(statement.expression);
     if (ts.isVariableStatement(statement))
-      return statement.declarationList.declarations.every(
-        ({ name, initializer }) =>
-          ts.isIdentifier(name) && (initializer === undefined || this.supportedValue(initializer)),
+      return statement.declarationList.declarations.every(({ name, initializer }) =>
+        initializer === undefined
+          ? ts.isIdentifier(name)
+          : this.supportsBinding(name) && this.supportedValue(initializer),
       );
     if (ts.isIfStatement(statement)) {
       return (
@@ -180,7 +182,24 @@ export class TypeScriptControlFlow {
     return ts.isContinueStatement(statement) && continuable && statement.label === undefined;
   }
 
-  private supportedValue(expression: ts.Expression): boolean {
+  private supportsBinding(name: ts.BindingName): boolean {
+    return (
+      ts.isIdentifier(name) ||
+      (ts.isObjectBindingPattern(name) &&
+        name.elements.every(
+          (element) =>
+            element.dotDotDotToken === undefined &&
+            element.initializer === undefined &&
+            ts.isIdentifier(element.name) &&
+            (element.propertyName === undefined ||
+              ts.isIdentifier(element.propertyName) ||
+              ts.isStringLiteral(element.propertyName) ||
+              ts.isNumericLiteral(element.propertyName)),
+        ))
+    );
+  }
+
+  private supportedValue(expression: FlowExpression): boolean {
     const node = TypeScriptFlowExpressions.unwrap(expression);
     if (ts.isConditionalExpression(node))
       return (
@@ -254,7 +273,7 @@ export class TypeScriptControlFlow {
   }
 
   private expression(
-    expression: ts.Expression,
+    expression: FlowExpression,
     next: Endpoint,
     targets: CompletionTargets,
   ): Endpoint {
@@ -274,8 +293,7 @@ export class TypeScriptControlFlow {
     const occurrence = this.input.occurrences.get(node);
     if (occurrence !== undefined) {
       this.link(occurrence, next, 'normal', node);
-      if (TypeScriptFlowExpressions.mayThrow(node))
-        this.transfer(occurrence, targets.exception, node);
+      if (this.input.mayThrow(node)) this.transfer(occurrence, targets.exception, node);
       start = occurrence;
     }
     const operands = TypeScriptFlowExpressions.operands(node);
@@ -291,7 +309,7 @@ export class TypeScriptControlFlow {
       : this.guardHasOccurrences(logical.left) || this.guardHasOccurrences(logical.right);
   }
 
-  private hasOccurrences(expression: ts.Expression): boolean {
+  private hasOccurrences(expression: FlowExpression): boolean {
     const node = TypeScriptFlowExpressions.unwrap(expression);
     return (
       this.input.occurrences.has(node) ||
@@ -355,6 +373,8 @@ export class TypeScriptControlFlow {
         if (write === undefined)
           throw new Error('Checked initializer has no canonical occurrence.');
         this.link(write, first, 'normal', declaration);
+        if (ts.isObjectBindingPattern(declaration.name))
+          this.transfer(write, targets.exception, declaration);
         first = this.expression(declaration.initializer, write, targets);
       }
       return first;

@@ -14,6 +14,7 @@ import {
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import {
   TypeScriptBrowserBindings,
+  type BrowserChildrenOutlet,
   type BrowserComponentProps,
 } from './typescript-browser-bindings';
 import {
@@ -86,8 +87,10 @@ export class TypeScriptNextBrowserRequests {
 
   constructor(private readonly input: BrowserAnalysisInput) {
     this.checker = input.program.getTypeChecker();
-    this.bindings = new TypeScriptBrowserBindings(this.checker, (source) =>
-      input.routes.packageManifest(input.path(source)),
+    this.bindings = new TypeScriptBrowserBindings(
+      this.checker,
+      (source) => input.routes.packageManifest(input.path(source)),
+      input.program.getSourceFiles().filter(({ isDeclarationFile }) => !isDeclarationFile),
     );
     this.calls = new TypeScriptBrowserCalls(
       input.origin,
@@ -103,10 +106,11 @@ export class TypeScriptNextBrowserRequests {
       return;
     const symbol = this.checker.getSymbolAtLocation(source);
     if (symbol === undefined) return;
-    const page = this.checker
+    const declaration = this.checker
       .getExportsOfModule(symbol)
       .find(({ name }) => name === 'default')?.valueDeclaration;
-    if (!TypeScriptBrowserCalls.callable(page)) return;
+    const page = this.bindings.componentDeclaration(declaration);
+    if (page === undefined) return;
     this.component(page, { application, client: false, rendered: [page.name ?? page] }, new Set());
   }
 
@@ -131,15 +135,22 @@ export class TypeScriptNextBrowserRequests {
       }
       if (ts.isThrowStatement(statement)) return false;
       if (ts.isIfStatement(statement)) {
-        const truth = TypeScriptBrowserCalls.truth(statement.expression);
+        const truth = this.renderedTruth(statement.expression, context.use);
         const whenTrue = truth !== false && visit(statement.thenStatement);
         const whenFalse =
           truth !== true &&
           (statement.elseStatement === undefined || visit(statement.elseStatement));
         return whenTrue || whenFalse;
       }
+      if (ts.isTryStatement(statement))
+        return statement.finallyBlock === undefined && visit(statement.tryBlock);
       if (ts.isBlock(statement)) return statement.statements.every(visit);
-      return true;
+      return (
+        ts.isVariableStatement(statement) ||
+        ts.isExpressionStatement(statement) ||
+        ts.isEmptyStatement(statement) ||
+        ts.isFunctionDeclaration(statement)
+      );
     };
     visit(component.body);
   }
@@ -151,21 +162,29 @@ export class TypeScriptNextBrowserRequests {
   ): void {
     const node = TypeScriptFlowExpressions.unwrap(expression);
     const { use } = context;
-    if (use !== undefined && use.children.length > 0) {
-      const outlet = this.bindings.childrenOutlet(node, use);
-      if (outlet !== undefined) {
-        this.children(
-          use.children,
-          { ...use.suppliedIn, rendered: [...context.rendered, outlet] },
-          use.suppliers,
-        );
-        if (ts.isIdentifier(node)) return;
-      }
+    const element = ts.isJsxElement(node)
+      ? node.openingElement
+      : ts.isJsxSelfClosingElement(node)
+        ? node
+        : undefined;
+    const tag = element?.tagName;
+    const native = tag !== undefined && ts.isIdentifier(tag) && /^[a-z]/u.test(tag.text);
+    if (native && tag.text === 'template') return;
+    const outlet =
+      use !== undefined && use.children.length > 0
+        ? this.bindings.childrenOutlet(node, use)
+        : undefined;
+    if (native && element !== undefined && this.inactiveMarkup(element, use, outlet)) return;
+    if (use !== undefined && outlet !== undefined) {
+      this.children(
+        use.children,
+        { ...use.suppliedIn, rendered: [...context.rendered, outlet.node] },
+        use.suppliers,
+      );
+      if (ts.isIdentifier(node)) return;
     }
-    if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
-      const element = ts.isJsxElement(node) ? node.openingElement : node;
-      const tag = element.tagName;
-      if (ts.isIdentifier(tag) && /^[a-z]/u.test(tag.text)) {
+    if (element !== undefined) {
+      if (native) {
         if (context.client) this.events(element, context);
         if (
           ts.isJsxElement(node) &&
@@ -176,38 +195,101 @@ export class TypeScriptNextBrowserRequests {
         )
           this.children(node.children, context, seen);
       } else {
-        const child = this.componentBinding(tag);
-        if (child !== undefined)
-          this.component(
-            child,
-            {
-              ...context,
-              rendered: [...context.rendered, tag],
-              use: {
-                component: child,
-                element,
-                suppliedIn: context,
-                children: ts.isJsxElement(node) ? node.children : [],
-                suppliers: seen,
-              },
-            },
-            seen,
-          );
+        this.renderComponent(
+          element.tagName,
+          context,
+          {
+            element,
+            children: ts.isJsxElement(node) ? node.children : [],
+            suppliers: seen,
+          },
+          [element],
+        );
       }
       return;
     }
-    if (ts.isJsxFragment(node)) this.children(node.children, context, seen);
+    if (ts.isCallExpression(node)) {
+      const factory = this.bindings.reactElement(node);
+      if (factory !== undefined)
+        this.renderComponent(
+          factory.component,
+          context,
+          {
+            element: node,
+            children: [],
+            suppliers: seen,
+          },
+          factory.evidence,
+        );
+    } else if (ts.isJsxFragment(node)) this.children(node.children, context, seen);
     else if (ts.isConditionalExpression(node)) {
-      const truth = TypeScriptBrowserCalls.truth(node.condition);
+      const truth = this.renderedTruth(node.condition, use);
       if (truth !== false) this.render(node.whenTrue, context, seen);
       if (truth !== true) this.render(node.whenFalse, context, seen);
     } else if (
       ts.isBinaryExpression(node) &&
       node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
-      TypeScriptBrowserCalls.truth(node.left) !== false
+      this.renderedTruth(node.left, use) !== false
     ) {
       this.render(node.right, context, seen);
     }
+  }
+
+  private renderComponent(
+    type: ts.Node,
+    context: BrowserContext,
+    use: Omit<BrowserComponentUse, 'component' | 'suppliedIn'>,
+    evidence: readonly ts.Node[],
+  ): void {
+    const component = this.bindings.component(type);
+    if (component === undefined) return;
+    this.component(
+      component,
+      {
+        ...context,
+        rendered: [...context.rendered, ...evidence],
+        use: { ...use, component, suppliedIn: context },
+      },
+      use.suppliers,
+    );
+  }
+
+  private inactiveMarkup(
+    element: Element,
+    use: BrowserComponentUse | undefined,
+    outlet: BrowserChildrenOutlet | undefined,
+  ): boolean {
+    const unchecked = new Set(['hidden', 'inert']);
+    const active = (property: ts.JsxAttribute, context: BrowserComponentUse | undefined) => {
+      if (!ts.isIdentifier(property.name) || !unchecked.delete(property.name.text)) return false;
+      const value = property.initializer;
+      if (value === undefined) return true;
+      if (ts.isStringLiteral(value)) return value.text.length > 0;
+      return (
+        ts.isJsxExpression(value) &&
+        value.expression !== undefined &&
+        this.renderedTruth(value.expression, context) === true
+      );
+    };
+    for (const property of [...element.attributes.properties].reverse()) {
+      if (ts.isJsxAttribute(property)) {
+        if (active(property, use)) return true;
+      } else if (outlet?.node === property) {
+        if ([...outlet.forwarded].reverse().some((prop) => active(prop, use?.suppliedIn.use)))
+          return true;
+      } else if (unchecked.size > 0) {
+        // The unverified spread can supply either remaining attribute.
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private renderedTruth(expression: ts.Expression, use: BrowserComponentUse | undefined) {
+    return (
+      TypeScriptFlowExpressions.literalTruth(expression) ??
+      (use === undefined ? undefined : this.bindings.propTruth(expression, use))
+    );
   }
 
   private children(
@@ -220,26 +302,6 @@ export class TypeScriptNextBrowserRequests {
         if (child.expression !== undefined) this.render(child.expression, context, seen);
       } else if (!ts.isJsxText(child)) this.render(child, context, seen);
     }
-  }
-
-  private componentBinding(site: ts.Node): BrowserCallable | undefined {
-    let symbol = this.checker.getSymbolAtLocation(site);
-    const seen = new Set<ts.Symbol>();
-    while (symbol !== undefined && (symbol.flags & ts.SymbolFlags.Alias) !== 0) {
-      if (seen.has(symbol) || symbol.declarations?.some(ts.isTypeOnlyImportOrExportDeclaration))
-        return undefined;
-      seen.add(symbol);
-      symbol = this.checker.getImmediateAliasedSymbol(symbol);
-    }
-    const declaration = symbol?.valueDeclaration;
-    const value =
-      declaration !== undefined &&
-      ts.isVariableDeclaration(declaration) &&
-      ts.isVariableDeclarationList(declaration.parent) &&
-      (declaration.parent.flags & ts.NodeFlags.Const) !== 0
-        ? declaration.initializer
-        : declaration;
-    return TypeScriptBrowserCalls.callable(value) ? value : undefined;
   }
 
   private directives(source: ts.SourceFile): ReadonlySet<string> {
@@ -273,7 +335,7 @@ export class TypeScriptNextBrowserRequests {
         continue;
       const callable = TypeScriptBrowserCalls.callable(value.expression)
         ? value.expression
-        : this.componentBinding(value.expression);
+        : this.bindings.component(value.expression);
       if (callable === undefined) continue;
       const handler = this.input.callable(callable);
       if (handler !== undefined)
@@ -299,7 +361,7 @@ export class TypeScriptNextBrowserRequests {
         ts.isStringLiteral(value) ||
         (ts.isJsxExpression(value) &&
           value.expression !== undefined &&
-          TypeScriptBrowserCalls.truth(value.expression) === true)
+          TypeScriptFlowExpressions.literalTruth(value.expression) === true)
       );
     });
   }
@@ -314,7 +376,9 @@ export class TypeScriptNextBrowserRequests {
   ): void {
     if (active.has(callable)) return;
     const stack = new Set([...active, callable]);
-    for (const invocation of this.calls.of(callable)) {
+    for (const invocation of this.calls.of(callable, (condition) =>
+      use === undefined ? undefined : this.bindings.propTruth(condition, use),
+    )) {
       const site = this.request(invocation.expression);
       if (site !== undefined) {
         this.contribute(event, context, [...prefix, { invocation }], site);
@@ -332,7 +396,9 @@ export class TypeScriptNextBrowserRequests {
         );
         continue;
       }
-      const prop = use && this.bindings.callbackProp(invocation.expression, use);
+      const prop = use?.suppliedIn.client
+        ? this.bindings.callbackProp(invocation.expression, use)
+        : undefined;
       const dispatched = prop ?? this.bindings.mutation(invocation.expression);
       if (dispatched === undefined) continue;
       const callback = this.input.callable(dispatched.callable);
@@ -389,12 +455,17 @@ export class TypeScriptNextBrowserRequests {
     const node = TypeScriptFlowExpressions.unwrap(expression);
     const literal = (text: string) => (/^[\w./~-]*$/u.test(text) ? text : undefined);
     if (ts.isStringLiteralLike(node)) return literal(node.text);
+    const argument = ts.isCallExpression(node) ? node.arguments[0] : undefined;
     if (
       ts.isCallExpression(node) &&
       this.global(node.expression, 'encodeURIComponent') &&
-      node.arguments.length === 1
-    )
-      return '{}';
+      node.arguments.length === 1 &&
+      argument !== undefined
+    ) {
+      const value = TypeScriptFlowExpressions.unwrap(argument);
+      if (!ts.isStringLiteralLike(value)) return '{}';
+      return /^[\w.~-]*$/u.test(value.text) ? value.text : undefined;
+    }
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
       const left = this.address(node.left);
       const right = this.address(node.right);
@@ -433,7 +504,6 @@ export class TypeScriptNextBrowserRequests {
     if (final === undefined) return;
     const { knowledge, backend, routes, span } = this.input;
     const { application } = context;
-    const app = knowledge.find(backend.applicationId(application));
     const receiver =
       request.address === undefined ? undefined : routes.receiver(application, request.address);
     const operation =
@@ -444,8 +514,10 @@ export class TypeScriptNextBrowserRequests {
     const requestEvidence = [
       ...new Set([addressEvidence, ...final.invocation.site.evidenceIds]),
     ].sort();
+    const renderEvidence = [...context.rendered.map(span), triggerEvidence];
+    const app = backend.renderedApplication(application, renderEvidence);
     const applicationEvidence = [
-      ...new Set([...(app?.evidenceIds ?? []), ...context.rendered.map(span), triggerEvidence]),
+      ...new Set([...(app?.evidenceIds ?? []), ...renderEvidence]),
     ].sort();
     const origin = application.packageSource.fileName;
     const control = this.identity('frontend.UserInterfaceElement', 'source-occurrence', [
@@ -474,6 +546,13 @@ export class TypeScriptNextBrowserRequests {
       evidenceIds: [controlEvidence],
       descriptiveName: event.control.tagName.getText(),
     });
+    if (app !== undefined) {
+      knowledge.relate({
+        kind: 'frontend.HasInterfaceElement',
+        sourceId: app.id,
+        targetId: control.id,
+      });
+    }
     knowledge.establish({ ...action, evidenceIds: [triggerEvidence], descriptiveName: event.type });
     knowledge.establish({
       ...eventBinding,
@@ -589,7 +668,7 @@ export class TypeScriptNextBrowserRequests {
       'contextual-finding',
       [outbound.id, next.id, operation?.id ?? '', ...applicationEvidence],
     );
-    const resolved = operation !== undefined && app?.kind === 'Application';
+    const resolved = operation !== undefined && app !== undefined;
     knowledge.establish({
       ...assessment,
       evidenceIds: [triggerEvidence],

@@ -2,16 +2,25 @@ import { describe, expect, it } from 'vitest';
 import type { ProjectionRequest } from '@narys/projection/model';
 import pins from '@narys/projection/policy-pins.json';
 import type { AccessGrant } from '@narys/shared/architecture/application/workspace-access';
-import { SirProjection } from '@narys/projection/engine';
+import { ProjectionContextError, SirProjection } from '@narys/projection/engine';
+import { SirInspector, VerifiedStructureSelection } from '@narys/projection/inspector';
+import { InMemoryStructureFacts } from '@narys/projection/in-memory-structure-facts';
+import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
+import scopedPins from '@narys/projection/scoped-policy-pins.json';
+import {
+  StructureReadBudget,
+  VerifiedStructureFacts,
+} from '@narys/projection/structural-projection-read';
+import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
-import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
-import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { TypeScriptSqlHandoffs } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 import { ProjectionWire } from '@narys/projection/wire';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import { WorkspaceProjectionProvider } from '@narys/ui/legacy/workspace/projection-canvas/workspace-provider';
 import { WorkHandoffFixture } from '../support/work-handoff-fixture';
+import { ContextualWorkflowFixture } from '../support/contextual-workflow-fixture';
 
 const path = WorkHandoffFixture.path;
 const start = '2026-12-05T00:00:00.000Z';
@@ -32,49 +41,250 @@ function bind(code: string, findings: readonly unknown[], background = false) {
   const structure = new TypeScriptSirAnalysis()
     .extract({ origin, files: [{ path, bytes }], startedAt: start })
     .candidate();
-  const identity = {
-    runId: 'offline/workflow',
-    federationSha256: structure.ontology.federationSha256,
-  };
-  const raw = Buffer.from(
-    JSON.stringify({
-      ...identity,
-      version: 'narys-semantic-findings/v1',
-      ontologySelection: [
-        { module: 'software', applicability: 'applicable', evidence: [anchor(1)] },
-        ...(background
-          ? [
-              {
-                module: 'background_work_and_events',
-                applicability: 'applicable',
-                evidence: [anchor(2)],
-              },
-            ]
-          : []),
-      ],
-      findings,
-    }),
-  );
-  const pinned = {
-    read: (_origin: typeof origin, name: string) => (name === path ? bytes : undefined),
-  };
-  const result = new SemanticBindingService({
+  const result = WorkHandoffFixture.bind({
     origin,
     structure,
-    source: pinned,
-    workflowEvidence: new TypeScriptSqlHandoffs(origin, pinned),
-    producer: {
-      id: 'offline-workflow',
-      producer: 'codex',
-      producerVersion: 'fixture',
-      startedAt: start,
-      inputSha256: CanonicalIdentity.sha256(raw),
-    },
-  }).bind(SemanticFindingsContract.decode(raw, identity));
+    bytes,
+    findings,
+    background,
+    startedAt: start,
+  });
   return { ...result, snapshot: new SirSnapshotSchema().payload(result.draft.candidate()) };
 }
 
 describe('canonical workflow binding', () => {
+  it.each(['WorkflowTransition', 'WorkflowDefinition'] as const)(
+    'offers independently supported contexts for %s and refuses to combine their assertions',
+    async (qualifiedKind) => {
+      const code = WorkHandoffFixture.source();
+      const { snapshot } = bind(
+        code,
+        [
+          ...WorkHandoffFixture.findings(),
+          {
+            kind: 'system-purpose',
+            id: 'system',
+            name: 'Queue',
+            purpose: 'Run queued jobs.',
+            basis: 'inferred',
+            evidence: [{ path, range: range(1, 7) }],
+          },
+        ],
+        true,
+      );
+      const system = snapshot.records.find(({ kind }) => kind === 'System');
+      const transition = snapshot.records.find(({ kind }) => kind === 'WorkflowTransition');
+      const revision = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
+      if (!system || !transition || revision?.kind !== 'SourceRevision')
+        throw new Error('Missing workflow fixture and origin.');
+      const qualifiedSubject = snapshot.records.find(({ kind }) => kind === qualifiedKind);
+      const assertion = snapshot.provenance.facts.find(
+        ({ subjectId }) => subjectId === qualifiedSubject?.id,
+      );
+      const premise = assertion?.supports[0];
+      if (!premise) throw new Error('Missing checked workflow assertion.');
+      const ids = ['queue-primary', 'queue-recovery'];
+      const { snapshotId: previous, ...body } = snapshot;
+      const qualified = {
+        ...body,
+        contexts: ids.map((id) => ({
+          id,
+          kind: 'application-resolution' as const,
+          evidenceIds: transition.evidenceIds,
+        })),
+        provenance: {
+          ...body.provenance,
+          facts: body.provenance.facts.map((fact) =>
+            fact === assertion
+              ? { ...fact, supports: ids.map((contextId) => ({ ...premise, contextId })) }
+              : fact,
+          ),
+        },
+      };
+      const snapshotId = CanonicalIdentity.snapshotId(qualified);
+      expect(snapshotId).not.toBe(previous);
+      const validated = SirDraft.reconstruct(
+        new SirSnapshotSchema().payload({ ...qualified, snapshotId }),
+      );
+      const origin = {
+        repository: revision.repositoryIdentifier,
+        revision: revision.revisionIdentifier,
+      };
+      validated.verifyEvidence({ read: () => Buffer.from(code) }, origin, []);
+      const canonical = validated.candidate();
+      const wire = new ScopedProjectionWire();
+      const request = wire.request({
+        schemaVersion: scopedPins.version,
+        scope: {
+          snapshotId: canonical.snapshotId,
+          anchor: { kind: 'record', recordId: system.id },
+          lens: 'workflow',
+          perspective: 'workflow',
+          context: { kind: 'contextless' },
+          route: [],
+          policyVersion: scopedPins.version,
+          policyDigest: scopedPins.policyDigest,
+        },
+        detail: 'overview',
+        mode: 'membership',
+        budget: { maxPrimary: 12, maxNodes: 24, maxEdges: 48 },
+        expandedNodeIds: [],
+      });
+      const work = new StructureReadBudget({
+        statements: 400,
+        rows: 5000,
+        items: 10000,
+        bytes: 5_000_000,
+        timeoutMs: 3000,
+      });
+      const reader = new InMemoryStructureFacts(canonical, work);
+      const bounded = await VerifiedStructureFacts.collect(reader, request, work);
+      if (bounded.kind !== 'ready') throw new Error(bounded.reason);
+      const index = wire.scene(
+        SirProjection.forScopedRequest(bounded.value, request, 'fixture').scene(request),
+      );
+      const provider = new WorkspaceProjectionProvider('fixture-workflow');
+      const choices = provider.actions(index);
+      if (qualifiedKind === 'WorkflowDefinition') {
+        expect(index.kind).toBe('member-list');
+        if (index.kind === 'member-list')
+          expect(
+            index.page.entries.some(({ recordKind }) => recordKind === 'WorkflowDefinition'),
+          ).toBe(false);
+      }
+      expect(choices.map(({ destination }) => destination.request.scope.context)).toEqual(
+        ids.map((id) => ({ kind: 'selected', ids: [id] })),
+      );
+      expect(choices.every(({ requiresChoice }) => requiresChoice === true)).toBe(true);
+      for (const [i, choice] of choices.entries()) {
+        let selected = wire.request(choice.destination.request);
+        let facts = await VerifiedStructureFacts.collect(reader, selected, work);
+        if (facts.kind !== 'ready') throw new Error(facts.reason);
+        let scene = wire.scene(
+          SirProjection.forScopedRequest(facts.value, selected, 'fixture').scene(selected),
+        );
+        if (qualifiedKind === 'WorkflowDefinition') {
+          const definition = provider.actions(scene).find(({ destination }) => {
+            const { anchor } = destination.request.scope;
+            const context = destination.request.scope.context;
+            return (
+              anchor.kind === 'record' &&
+              anchor.recordId === qualifiedSubject?.id &&
+              context.kind === 'selected' &&
+              context.ids[0] === ids[i]
+            );
+          });
+          selected = wire.request(definition?.destination.request);
+          facts = await VerifiedStructureFacts.collect(reader, selected, work);
+          if (facts.kind !== 'ready') throw new Error(facts.reason);
+          scene = wire.scene(
+            SirProjection.forScopedRequest(facts.value, selected, 'fixture').scene(selected),
+          );
+        }
+        if (scene.kind !== 'graph') throw new Error('Missing qualified workflow.');
+        expect(scene.edges).toHaveLength(1);
+        expect(scene.edges[0]).toMatchObject({
+          contributions: [{ contextIds: [ids[i]], witness: { recordId: transition.id } }],
+        });
+      }
+      const choice = choices[0];
+      if (!choice) throw new Error('Missing a qualified destination.');
+      const combined = wire.request({
+        ...choice.destination.request,
+        scope: { ...choice.destination.request.scope, context: { kind: 'selected', ids } },
+      });
+      await expect(VerifiedStructureFacts.collect(reader, combined, work)).resolves.toEqual({
+        kind: 'failed',
+        reason: 'incompatible-contexts',
+      });
+      expect(index.request.scope.context).toEqual({ kind: 'contextless' });
+    },
+  );
+
+  it('projects and inspects a checked workflow through the bounded draft.3 reader', async () => {
+    const code = WorkHandoffFixture.source();
+    const { snapshot } = bind(code, WorkHandoffFixture.findings(), true);
+    const workflow = snapshot.records.find(({ kind }) => kind === 'WorkflowDefinition');
+    const revision = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
+    if (workflow === undefined || revision?.kind !== 'SourceRevision')
+      throw new Error('Missing workflow fixture and origin.');
+    const wire = new ScopedProjectionWire();
+    const request = wire.request({
+      schemaVersion: scopedPins.version,
+      scope: {
+        snapshotId: snapshot.snapshotId,
+        anchor: { kind: 'record', recordId: workflow.id },
+        lens: 'workflow',
+        perspective: 'workflow',
+        context: { kind: 'contextless' },
+        route: [],
+        policyVersion: scopedPins.version,
+        policyDigest: scopedPins.policyDigest,
+      },
+      detail: 'overview',
+      mode: 'architecture',
+      budget: { maxPrimary: 12, maxNodes: 24, maxEdges: 48 },
+      expandedNodeIds: [],
+    });
+    const work = new StructureReadBudget({
+      statements: 100,
+      rows: 5000,
+      items: 10000,
+      bytes: 5_000_000,
+      timeoutMs: 3000,
+    });
+    const reader = new InMemoryStructureFacts(snapshot, work);
+    const bounded = await VerifiedStructureFacts.collect(reader, request, work);
+    if (bounded.kind !== 'ready') throw new Error(bounded.reason);
+    const scene = wire.scene(
+      SirProjection.forScopedRequest(bounded.value, request, 'fixture').scene(request),
+    );
+    expect(scene).toEqual(
+      wire.scene(SirProjection.forScopedRequest(snapshot, request, 'fixture').scene(request)),
+    );
+    if (scene.kind !== 'graph') throw new Error('Missing checked workflow.');
+    const handoff = scene.edges.find(
+      (edge) => edge.kind === 'relation' && edge.family === 'communication',
+    );
+    if (handoff === undefined) throw new Error('Missing canonical handoff.');
+    expect(scene.destinations?.length).toBeGreaterThan(0);
+    const inspect = {
+      schemaVersion: scene.schemaVersion,
+      snapshotId: snapshot.snapshotId,
+      sceneId: scene.sceneId,
+      selection: { kind: 'edge', id: handoff.id },
+      section: 'overview',
+    } as const;
+    const selected = await VerifiedStructureSelection.collect(
+      reader,
+      bounded.value,
+      scene,
+      inspect,
+      work,
+    );
+    if (selected.kind !== 'ready') throw new Error(selected.reason);
+    const evidence = new PinnedEvidence(
+      EvidenceRevisions.create(
+        {
+          repository: revision.repositoryIdentifier,
+          revision: revision.revisionIdentifier,
+        },
+        [],
+      ),
+      { read: () => Buffer.from(code) },
+    );
+    expect(SirInspector.forStructure(selected.value, evidence).inspect(inspect)).toMatchObject({
+      data: {
+        detail: {
+          kind: 'relation',
+          progression: [
+            { mechanism: 'handoff', handoff: { correlationKeys: ['id', "kind='index'"] } },
+          ],
+        },
+      },
+    });
+  });
+
   it.each([1, 129])(
     'inspects admitted handoffs and keeps all %i workflow gaps',
     async (gapCount) => {
@@ -446,7 +656,7 @@ describe('canonical workflow binding', () => {
     );
   });
 
-  it('uses a compiler-declared invocation to connect distinct workflow participants', () => {
+  it('requires the written call reference to apply before projecting a workflow invocation', async () => {
     const code = [
       'export function start() { finish(); }',
       'function finish() { return true; }',
@@ -486,6 +696,87 @@ describe('canonical workflow binding', () => {
       expect.arrayContaining(['WorkflowDefinition', 'WorkflowStep', 'WorkflowTransition']),
     );
     expect(result.dispositions).toMatchObject([{ id: 'start-flow', status: 'bound' }]);
+    const snapshot = result.snapshot;
+    const reference = snapshot.records.find(({ kind }) => kind === 'WrittenCallTargetReference');
+    const workflow = snapshot.records.find(({ kind }) => kind === 'WorkflowDefinition');
+    const revision = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
+    if (!workflow || !reference || revision?.kind !== 'SourceRevision')
+      throw new Error('Missing workflow invocation fixture.');
+    const contextId = 'application-reference';
+    const { snapshotId: previous, ...body } = snapshot;
+    const qualified = {
+      ...body,
+      contexts: [
+        { id: contextId, kind: 'application-resolution', evidenceIds: reference.evidenceIds },
+      ],
+      provenance: {
+        ...body.provenance,
+        facts: body.provenance.facts.map((fact) =>
+          fact.subjectId !== reference.id
+            ? fact
+            : {
+                ...fact,
+                supports: fact.supports.map((support) => ({ ...support, contextId })),
+              },
+        ),
+      },
+    };
+    const snapshotId = CanonicalIdentity.snapshotId(qualified);
+    expect(snapshotId).not.toBe(previous);
+    const canonical = SirDraft.reconstruct(
+      new SirSnapshotSchema().payload({ ...qualified, snapshotId }),
+    );
+    canonical.verifyEvidence(
+      { read: () => Buffer.from(code) },
+      {
+        repository: revision.repositoryIdentifier,
+        revision: revision.revisionIdentifier,
+      },
+      [],
+    );
+    const wire = new ScopedProjectionWire();
+    const contextless = wire.request({
+      schemaVersion: scopedPins.version,
+      scope: {
+        snapshotId,
+        anchor: { kind: 'record', recordId: workflow.id },
+        lens: 'workflow',
+        perspective: 'workflow',
+        context: { kind: 'contextless' },
+        route: [],
+        policyVersion: scopedPins.version,
+        policyDigest: scopedPins.policyDigest,
+      },
+      detail: 'overview',
+      mode: 'architecture',
+      budget: { maxPrimary: 12, maxNodes: 24, maxEdges: 48 },
+      expandedNodeIds: [],
+    });
+    const work = new StructureReadBudget({
+      statements: 400,
+      rows: 5000,
+      items: 10000,
+      bytes: 5_000_000,
+      timeoutMs: 3000,
+    });
+    const reader = new InMemoryStructureFacts(canonical.candidate(), work);
+    const facts = await VerifiedStructureFacts.collect(reader, contextless, work);
+    if (facts.kind !== 'ready') throw new Error(facts.reason);
+    expect(() =>
+      SirProjection.forScopedRequest(facts.value, contextless, 'fixture').scene(contextless),
+    ).toThrow(ProjectionContextError);
+    const selected = wire.request({
+      ...contextless,
+      scope: { ...contextless.scope, context: { kind: 'selected', ids: [contextId] } },
+    });
+    const resolved = await VerifiedStructureFacts.collect(reader, selected, work);
+    if (resolved.kind !== 'ready') throw new Error(resolved.reason);
+    const view = wire.scene(
+      SirProjection.forScopedRequest(resolved.value, selected, 'fixture').scene(selected),
+    );
+    if (view.kind !== 'graph') throw new Error('Missing qualified workflow.');
+    expect(view.edges).toHaveLength(1);
+    expect(view.edges[0]).toMatchObject({ contributions: [{ contextIds: [contextId] }] });
   });
 
   it('represents a delegated invocation as two checked transitions through the real callable', () => {
@@ -551,73 +842,12 @@ describe('canonical workflow binding', () => {
     ).toBe(true);
   });
 
-  it('uses the writer constructed by the entry factory for an interface invocation', () => {
-    const code = [
-      'interface Storage { save(): string; }',
-      'class Disk implements Storage { save() { return "disk"; } }',
-      'class Memory implements Storage { save() { return "memory"; } }',
-      'class Command {',
-      '  constructor(private readonly deps: { readonly storage: Storage }) {}',
-      '  run() { return this.persist(); }',
-      '  private persist() { return this.deps.storage.save(); }',
-      '}',
-      'async function diskServices() {',
-      '  const writer = new Disk();',
-      '  return { command: new Command({ storage: writer }) };',
-      '}',
-      'async function memoryServices() { return { command: new Command({ storage: new Memory() }) }; }',
-      'export async function write() {',
-      '  const services = await diskServices();',
-      '  return services.command.run();',
-      '}',
-      'export async function simulate() {',
-      '  const services = await memoryServices();',
-      '  return services.command.run();',
-      '}',
-    ].join('\n');
-    const step = (id: string, name: string, line: number) => ({
-      id,
-      name,
-      participant: {
-        kind: 'source',
-        anchor: { ...anchor(line), kind: 'callable', qualifiedSymbol: name },
-      },
-      occurrence: anchor(line),
-    });
+  it('navigates to the writer constructed for the workflow entry', async () => {
+    const code = ContextualWorkflowFixture.source();
+    const { step } = ContextualWorkflowFixture;
     const attempt = (implementation: string, line: number, input = code) =>
-      bind(input, [
-        {
-          kind: 'workflow',
-          id: 'save',
-          name: 'Write',
-          objective: 'Persist a value.',
-          basis: 'inferred',
-          evidence: [anchor(14), anchor(7), anchor(line)],
-          entries: ['write'],
-          steps: [
-            step('write', 'write', 14),
-            step('persist', 'Command.persist', 7),
-            step('save', implementation, line),
-          ],
-          transitions: [
-            {
-              from: 'write',
-              to: 'persist',
-              basis: 'source-supported',
-              evidence: [anchor(16)],
-              progression: { kind: 'invocation', witness: { ...anchor(16), kind: 'invocation' } },
-            },
-            {
-              from: 'persist',
-              to: 'save',
-              basis: 'source-supported',
-              evidence: [anchor(7)],
-              progression: { kind: 'invocation', witness: { ...anchor(7), kind: 'invocation' } },
-            },
-          ],
-        },
-      ]);
-    const positive = attempt('Disk.save', 2).snapshot;
+      bind(input, ContextualWorkflowFixture.findings(implementation, line));
+    const { snapshot: positive, draft } = attempt('Disk.save', 2);
     const transitions = positive.records.filter((record) => record.kind === 'WorkflowTransition');
     expect(transitions).toHaveLength(3);
     const selected = positive.records.find(
@@ -626,12 +856,177 @@ describe('canonical workflow binding', () => {
         record.bindingLevel === 'implementation' &&
         transitions.some(({ witnessId }) => witnessId === record.id),
     );
-    expect(selected?.contextId).toBeDefined();
+    const context = positive.contexts.find(
+      ({ id, kind }) => id === selected?.contextId && kind === 'application-resolution',
+    );
+    const system = positive.records.find(({ kind }) => kind === 'System');
+    const definition = positive.records.find(({ kind }) => kind === 'WorkflowDefinition');
+    const revision = positive.records.find(({ id }) => id === positive.sourceRevisionId);
+    if (!context || !system || !definition || revision?.kind !== 'SourceRevision')
+      throw new Error('Missing workflow fixture and origin.');
+    const origin = {
+      repository: revision.repositoryIdentifier,
+      revision: revision.revisionIdentifier,
+    };
+    const source = {
+      read: (_origin: typeof origin, name: string) =>
+        name === path ? Buffer.from(code) : undefined,
+    };
+    draft.verifyEvidence(source, origin, []);
+    const evidence = new PinnedEvidence(EvidenceRevisions.create(origin, []), source);
+    const wire = new ScopedProjectionWire();
+    const architecture = wire.request({
+      schemaVersion: scopedPins.version,
+      scope: {
+        snapshotId: positive.snapshotId,
+        anchor: { kind: 'record', recordId: system.id },
+        lens: 'structure',
+        perspective: 'architecture',
+        context: { kind: 'contextless' },
+        route: [],
+        policyVersion: scopedPins.version,
+        policyDigest: scopedPins.policyDigest,
+      },
+      detail: 'overview',
+      mode: 'architecture',
+      budget: { maxPrimary: 12, maxNodes: 24, maxEdges: 48 },
+      expandedNodeIds: [],
+    });
+    const provider = new WorkspaceProjectionProvider('fixture-workflow');
+    const work = new StructureReadBudget({
+      statements: 400,
+      rows: 5000,
+      items: 10000,
+      bytes: 5_000_000,
+      timeoutMs: 3000,
+    });
+    const reader = new InMemoryStructureFacts(positive, work);
+    async function project(request: typeof architecture) {
+      const bounded = await VerifiedStructureFacts.collect(reader, request, work);
+      if (bounded.kind !== 'ready') throw new Error(bounded.reason);
+      const scene = wire.scene(
+        SirProjection.forScopedRequest(bounded.value, request, 'fixture').scene(request),
+      );
+      expect(scene).toEqual(
+        wire.scene(SirProjection.forScopedRequest(positive, request, 'fixture').scene(request)),
+      );
+      return { scene, facts: bounded.value };
+    }
+
+    const home = await project(architecture);
+    const indexAction = provider
+      .actions(home.scene)
+      .find(({ destination }) => destination.request.scope.lens === 'workflow');
+    const index = await project(wire.request(indexAction?.destination.request));
+    const action = provider.actions(index.scene).find(({ destination }) => {
+      const { anchor } = destination.request.scope;
+      return anchor.kind === 'record' && anchor.recordId === definition.id;
+    });
+    const request = wire.request(action?.destination.request);
+    expect(index.scene.request.scope.context).toEqual({ kind: 'contextless' });
+    expect(request.scope.context).toEqual({ kind: 'selected', ids: [context.id] });
+    expect(request.scope.route).toEqual([
+      { kind: 'workflow', fromId: system.id, toId: definition.id, supportIds: [definition.id] },
+    ]);
+    const { scene, facts } = await project(request);
+    if (scene.kind !== 'graph') throw new Error('Expected the complete workflow graph.');
     expect(
-      positive.contexts.some(
-        ({ id, kind }) => id === selected?.contextId && kind === 'application-resolution',
+      scene.nodes
+        .filter(({ recordKind }) => recordKind === 'WorkflowStep')
+        .map(({ label }) => label)
+        .sort(),
+    ).toEqual(['Command.persist', 'Disk.save', 'run', 'write']);
+    expect(scene.edges).toHaveLength(3);
+    const edge = scene.edges.find(
+      (candidate) =>
+        candidate.kind === 'relation' &&
+        candidate.contributions.some(({ contextIds }) => contextIds.includes(context.id)),
+    );
+    const transition = transitions.find(({ contextId }) => contextId === context.id);
+    if (!edge || !transition) throw new Error('Expected the contextual invocation.');
+    const binding = {
+      schemaVersion: scene.schemaVersion,
+      snapshotId: positive.snapshotId,
+      sceneId: scene.sceneId,
+      selection: { kind: 'edge', id: edge.id },
+    } as const;
+    const citation = { kind: 'record', recordId: transition.id } as const;
+    const evidenceRequest = {
+      ...binding,
+      section: 'evidence',
+      citation,
+      page: { offset: 0, limit: 8 },
+    } as const;
+    const inspected = await VerifiedStructureSelection.collect(
+      reader,
+      facts,
+      scene,
+      evidenceRequest,
+      work,
+    );
+    if (inspected.kind !== 'ready') throw new Error(inspected.reason);
+    const response = SirInspector.forStructure(inspected.value, evidence).inspect(evidenceRequest);
+    if (response.section !== 'evidence') throw new Error('Expected workflow citations.');
+    const occurrence = response.page.entries.find(({ startLine }) => startLine === 7);
+    expect(occurrence).toMatchObject({ path, startLine: 7, revisionIdentifier: origin.revision });
+    if (!occurrence) throw new Error('Missing workflow transition evidence.');
+    const sourceRequest = {
+      ...binding,
+      section: 'source',
+      citation,
+      evidenceId: occurrence.id,
+    } as const;
+    const located = await VerifiedStructureSelection.collect(
+      reader,
+      facts,
+      scene,
+      sourceRequest,
+      work,
+    );
+    if (located.kind !== 'ready') throw new Error(located.reason);
+    const answered = SirInspector.forStructure(located.value, evidence).inspect(sourceRequest);
+    expect(answered).toMatchObject({
+      context: { kind: 'selected', ids: [context.id] },
+      data: { status: 'verified' },
+    });
+    if (answered.section !== 'source' || answered.data.status !== 'verified')
+      throw new Error('Expected the checked invocation excerpt.');
+    expect(answered.data.excerpt).toContain('this.deps.storage.save()');
+    const simulated = positive.records.find(
+      (record) => record.kind === 'SourceSpan' && record.startLine === 18,
+    );
+    if (!simulated) throw new Error('Missing source for the other entry point.');
+    await expect(
+      VerifiedStructureSelection.collect(
+        reader,
+        facts,
+        scene,
+        { ...sourceRequest, evidenceId: simulated.id },
+        work,
       ),
-    ).toBe(true);
+    ).resolves.toEqual({ kind: 'failed', reason: 'invalid-selection' });
+    const other = positive.contexts.find(({ id }) => id !== context.id);
+    if (!other) throw new Error('Missing the simulated entry context.');
+    for (const contextSelection of [
+      { kind: 'contextless' } as const,
+      { kind: 'selected', ids: [other.id] } as const,
+    ]) {
+      const refused = wire.request({
+        ...request,
+        scope: { ...request.scope, context: contextSelection },
+      });
+      expect(() =>
+        SirProjection.forScopedRequest(positive, refused, 'fixture').scene(refused),
+      ).toThrow(ProjectionContextError);
+    }
+    const incompatible = wire.request({
+      ...request,
+      scope: { ...request.scope, context: { kind: 'selected', ids: [context.id, other.id] } },
+    });
+    await expect(VerifiedStructureFacts.collect(reader, incompatible, work)).resolves.toEqual({
+      kind: 'failed',
+      reason: 'incompatible-contexts',
+    });
     const invocation = (id: string, name: string, line: number) => ({
       id,
       kind: 'qualified-relationship',

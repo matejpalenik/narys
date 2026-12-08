@@ -7,6 +7,8 @@ import {
 } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { PostgresQuery } from '@narys/shared/architecture/infrastructure/adapters/postgres/postgres-query';
 import { PostgresSirRows } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-rows';
+import { PostgresSirSealVerification } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-seal-verification';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 // The last SQLite migration history. Earlier storage used a different, non-canonical model.
@@ -54,11 +56,18 @@ const snapshotTables = [
 ] as const;
 const dependentTables = ['sir_workspace_head', 'sir_worker_job', 'sir_comparison'] as const;
 const tables = [...snapshotTables, ...dependentTables];
+const destinationTables = [...tables, 'sir_completed_revision'] as const;
 
 type Table = (typeof tables)[number];
 type SourceRow = Record<string, SQLOutputValue>;
 type ImportValue = string | null;
 type TargetColumn = { readonly column_name: string; readonly data_type: string };
+
+// Match the defaults of PostgreSQL migrations 0007 and 0009 for the frozen SQLite histories.
+const postgresDefaults: Readonly<Partial<Record<Table, Readonly<Record<string, string>>>>> = {
+  architecture_workspace: { published: '0', publication_generation: '1' },
+  sir_worker_job: { attempt_generation: '1' },
+};
 
 /** A data-preservation check that can be printed without revealing imported values. */
 export class SqliteCutoverError extends Error {}
@@ -82,9 +91,9 @@ export class SqliteCutover {
       await database.verify();
       return await PostgresDatabase.transaction(database.db, async (tx) => {
         await tx.execute(
-          sql`LOCK TABLE ${sql.join(tables.map(sql.identifier), sql`, `)} IN SHARE ROW EXCLUSIVE MODE`,
+          sql`LOCK TABLE ${sql.join(destinationTables.map(sql.identifier), sql`, `)} IN SHARE ROW EXCLUSIVE MODE`,
         );
-        for (const table of tables) {
+        for (const table of destinationTables) {
           if ((await this.count(tx, table)) !== '0') {
             throw new SqliteCutoverError(
               `Destination already has application rows in ${table}. Use an empty migrated database.`,
@@ -97,6 +106,7 @@ export class SqliteCutover {
         const sealedSnapshots = await this.reseal(tx, backup);
         for (const table of dependentTables)
           counts.set(table, await this.copy(tx, backup, table, metadata));
+        await this.restoreCompletedRevisions(tx);
         await this.restorePendingHeads(tx, backup);
         // Drain deferred foreign-key trigger events before altering an identity on these tables.
         await tx.execute(sql`SET CONSTRAINTS ALL IMMEDIATE`);
@@ -172,11 +182,16 @@ export class SqliteCutover {
     );
     if (columns.length === 0)
       throw new SqliteCutoverError(`Destination is missing table ${table}.`);
-    const list = columns.map(({ column_name }) => pg.escapeIdentifier(column_name)).join(', ');
-    const sourceList =
-      legacy && table === 'sir_worker_job'
-        ? list.replace('"outcome_json"', 'NULL AS "outcome_json"')
-        : list;
+    const sourceList = columns
+      .map(({ column_name }) => {
+        const identifier = pg.escapeIdentifier(column_name);
+        const value =
+          legacy && table === 'sir_worker_job' && column_name === 'outcome_json'
+            ? 'NULL'
+            : postgresDefaults[table]?.[column_name];
+        return value === undefined ? identifier : `${value} AS ${identifier}`;
+      })
+      .join(', ');
     const revisions =
       table === 'sir_workspace_head'
         ? this.statement(
@@ -227,7 +242,10 @@ export class SqliteCutover {
     return count;
   }
 
-  private static async count(tx: NarysTransaction, table: Table): Promise<string | undefined> {
+  private static async count(
+    tx: NarysTransaction,
+    table: (typeof destinationTables)[number],
+  ): Promise<string | undefined> {
     const row = await PostgresQuery.first<{ count: string }>(
       tx,
       sql`SELECT count(*)::text AS count FROM ${sql.identifier(table)}`,
@@ -258,23 +276,52 @@ export class SqliteCutover {
 
   private static async reseal(tx: NarysTransaction, source: DatabaseSync): Promise<number> {
     const snapshots = new PostgresSirRows(new SirSnapshotSchema());
+    const verification = new PostgresSirSealVerification(snapshots);
     const query = this.statement(
       source,
-      "SELECT snapshot_pk, sealed_at FROM sir_snapshot WHERE state = 'sealed'",
+      `SELECT snapshot_pk, sealed_at, workspace_id, snapshot_id, admission_mode, admission_receipt_digest
+      FROM sir_snapshot WHERE state = 'sealed'`,
     );
     let sealed = 0;
     for (const row of query.iterate()) {
       const key = String(this.integer(row.snapshot_pk));
-      // Verify the exact preexisting canonical digest before restoring the original seal.
-      await snapshots.read(tx, key);
       const result = await tx.execute(
         sql`UPDATE sir_snapshot SET state = 'sealed', sealed_at = ${String(this.integer(row.sealed_at))} WHERE snapshot_pk = ${key}`,
       );
       if (result.rowCount !== 1)
         throw new SqliteCutoverError('A source snapshot could not be sealed.');
+      if (
+        row.admission_mode === 'production' &&
+        typeof row.workspace_id === 'string' &&
+        typeof row.snapshot_id === 'string' &&
+        typeof row.admission_receipt_digest === 'string'
+      ) {
+        await verification.verifyAndStamp(tx, {
+          workspaceId: row.workspace_id,
+          snapshotKey: key,
+          snapshotId: CanonicalIdentity.decodeSnapshotId(row.snapshot_id),
+          authority: { kind: 'trusted-history', expectedReceipt: row.admission_receipt_digest },
+        });
+      } else {
+        await snapshots.read(tx, key);
+      }
       sealed++;
     }
     return sealed;
+  }
+
+  private static async restoreCompletedRevisions(tx: NarysTransaction): Promise<void> {
+    // The PostgreSQL migration ran before the historical jobs were copied.
+    await tx.execute(sql`
+      INSERT INTO sir_completed_revision (
+        workspace_id, revision_identifier, attempt_generation, snapshot_id, declarations_json, outcome_json
+      )
+      SELECT j.workspace_id, j.revision_identifier, j.attempt_generation, j.snapshot_id,
+        j.declarations_json, j.outcome_json
+      FROM sir_worker_job j
+      JOIN sir_snapshot s ON s.workspace_id = j.workspace_id AND s.snapshot_id = j.snapshot_id
+        AND s.revision_identifier = j.revision_identifier
+      WHERE j.state = 'complete' AND s.state = 'sealed' AND s.admission_mode = 'production'`);
   }
 
   private static async restorePendingHeads(

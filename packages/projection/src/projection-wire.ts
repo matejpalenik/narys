@@ -6,17 +6,9 @@ import projectionScene from '../contract/generated/projection-scene.schema.json'
 import inspectorRequest from '../inspector/schemas/inspector-request.schema.json';
 import inspectorResponse from '../inspector/schemas/inspector-response.schema.json';
 import type { InspectorRequest, InspectorResponse } from '../inspector/src/model';
+import { ProjectionWireError } from '../contract/src/projection-wire-error';
 
-/** A request or response does not satisfy its pinned projection transport contract. */
-export class ProjectionWireError extends Error {
-  constructor(
-    readonly field: string | undefined,
-    readonly boundary: 'request' | 'response',
-  ) {
-    super('Value does not satisfy the pinned projection contract');
-    this.name = 'ProjectionWireError';
-  }
-}
+export { ProjectionWireError } from '../contract/src/projection-wire-error';
 
 /** Applies the versioned schemas on both sides of the projection and inspection boundary. */
 export class ProjectionWire {

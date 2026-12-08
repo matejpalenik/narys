@@ -1,22 +1,38 @@
-import type { SirRecord, Snapshot } from '@narys/semantic-model';
+import type { RecordId, Record_Callable, Record_SourceSpan, Snapshot } from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { RevisionComparisonInput, RevisionDeclaration } from './revision-comparison';
 import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
+import { SirArchitectureRevision } from './sir-architecture-revision';
+import type { TrackedRepositoryEntry } from '@narys/shared/architecture/domain/repository-analysis';
+import { GitTreePath } from '@narys/shared/architecture/domain/git-tree-path';
+
+const maximumComparisonInventoryEntries = 8_000;
 
 /** Builds conservative correspondence descriptors from verified source and canonical declarations. */
 export class SirRevisionDeclarations {
   static collect(
     snapshot: Snapshot,
     source: ReadonlyMap<string, Uint8Array>,
+    inventory?: { readonly digest: string; readonly entries: readonly TrackedRepositoryEntry[] },
   ): RevisionComparisonInput {
-    const records = new Map<string, SirRecord>(
-      snapshot.records.map((record) => [record.id, record]),
+    const knowledge = SirArchitectureRevision.contextlessFacts(snapshot);
+    const { records, associations } = knowledge;
+    const ancestors = new Map<RecordId, Set<RecordId>>();
+    const inputs = new Map<RecordId, string[]>();
+    const applicable = new Set(associations.map(({ id }) => id));
+    const unprovedInputs = new Set(
+      snapshot.associations.flatMap((association) =>
+        association.kind === 'CallableHasInput' && !applicable.has(association.id)
+          ? [association.sourceId]
+          : [],
+      ),
     );
-    const ancestor = new Map<string, string>();
-    const inputs = new Map<string, string[]>();
-    for (const edge of snapshot.associations) {
-      if (edge.kind === 'Declares' || edge.kind === 'StructuralPart')
-        ancestor.set(edge.targetId, edge.sourceId);
+    for (const edge of associations) {
+      if (edge.kind === 'Declares' || edge.kind === 'StructuralPart') {
+        const parents = ancestors.get(edge.targetId) ?? new Set<RecordId>();
+        parents.add(edge.sourceId);
+        ancestors.set(edge.targetId, parents);
+      }
       if (edge.kind === 'CallableHasInput') {
         const parameter = records.get(edge.targetId);
         if (parameter?.kind !== 'OperationInput') continue;
@@ -24,6 +40,10 @@ export class SirRevisionDeclarations {
           parameter.declaredInputTypeId === undefined
             ? undefined
             : records.get(parameter.declaredInputTypeId);
+        if (parameter.declaredInputTypeId !== undefined && type === undefined) {
+          unprovedInputs.add(edge.sourceId);
+          continue;
+        }
         const signatures = inputs.get(edge.sourceId) ?? [];
         signatures.push(
           CanonicalIdentity.tuple([parameter.inputName ?? null, type?.descriptiveName ?? null]),
@@ -35,19 +55,43 @@ export class SirRevisionDeclarations {
     if (revision?.kind !== 'SourceRevision')
       throw new SirIntegrityError(snapshot.snapshotId, 'Comparison has no primary revision');
     const declarations: RevisionDeclaration[] = [];
-    for (const record of snapshot.records) {
+    const text = new Map<string, string>();
+    for (const record of records.values()) {
       if (record.kind !== 'Callable' || record.callableName === undefined) continue;
-      const ownerId = ancestor.get(record.id);
-      const owner = ownerId === undefined ? undefined : records.get(ownerId);
-      if (
-        owner?.kind !== 'SourceModule' &&
-        owner?.kind !== 'ClassDeclaration' &&
-        owner?.kind !== 'InterfaceDeclaration'
-      )
-        continue;
-      const spanId = record.evidenceIds[0];
-      const span = spanId === undefined ? undefined : records.get(spanId);
-      if (span?.kind !== 'SourceSpan' || span.revisionId !== snapshot.sourceRevisionId) continue;
+      if (unprovedInputs.has(record.id)) continue;
+      const candidates = record.evidenceIds.flatMap((id) => {
+        const span = records.get(id);
+        return span?.kind === 'SourceSpan' && span.revisionId === snapshot.sourceRevisionId
+          ? [span]
+          : [];
+      });
+      const span = this.declarationSpan(record, candidates, source, text);
+      if (span === undefined) continue;
+      const owners = [...(ancestors.get(record.id) ?? [])].flatMap((id) => {
+        const owner = records.get(id);
+        if (
+          owner?.kind !== 'SourceModule' &&
+          owner?.kind !== 'ClassDeclaration' &&
+          owner?.kind !== 'InterfaceDeclaration'
+        )
+          return [];
+        return owner.evidenceIds.some((id) => {
+          const location = records.get(id);
+          return (
+            location?.kind === 'SourceSpan' &&
+            location.revisionId === span.revisionId &&
+            location.path === span.path &&
+            location.startByte <= span.startByte &&
+            location.endByteExclusive >= span.endByteExclusive
+          );
+        })
+          ? [owner]
+          : [];
+      });
+      const lexicalTypes = owners.filter(({ kind }) => kind !== 'SourceModule');
+      const eligible = lexicalTypes.length > 0 ? lexicalTypes : owners;
+      const [owner] = eligible;
+      if (eligible.length !== 1 || owner === undefined) continue;
       const contents = source.get(span.path);
       if (contents === undefined)
         throw new SirIntegrityError(span.id, 'Comparison source is unavailable');
@@ -67,11 +111,78 @@ export class SirRevisionDeclarations {
         digest: CanonicalIdentity.sha256(contents.subarray(span.startByte, span.endByteExclusive)),
       });
     }
+    const architecture = SirArchitectureRevision.collect(
+      snapshot,
+      source,
+      revision.repositoryIdentifier,
+      revision.revisionIdentifier,
+      declarations,
+      knowledge,
+    );
     return {
       snapshotId: snapshot.snapshotId,
       repository: revision.repositoryIdentifier,
       completeness: 'partial',
       records: declarations,
+      architecture:
+        inventory === undefined || inventory.entries.length > maximumComparisonInventoryEntries
+          ? architecture
+          : {
+              ...architecture,
+              sourceInventory: {
+                digest: inventory.digest,
+                entries: inventory.entries.map(({ path, ...entry }) => ({
+                  ...entry,
+                  path: GitTreePath.toText(path) ?? null,
+                })),
+              },
+            },
     };
+  }
+
+  private static declarationSpan(
+    declaration: Record_Callable,
+    candidates: readonly Record_SourceSpan[],
+    source: ReadonlyMap<string, Uint8Array>,
+    text: Map<string, string>,
+  ): Record_SourceSpan | undefined {
+    if (candidates.length <= 1) return candidates[0];
+    if (declaration.identity.policy !== 'source-declaration') return undefined;
+    let identity: unknown;
+    try {
+      identity = JSON.parse(declaration.identity.key);
+    } catch {
+      return undefined;
+    }
+    if (!Array.isArray(identity) || identity.length !== 4) return undefined;
+    const fields: readonly unknown[] = identity;
+    const [path, start, end] = fields;
+    if (
+      typeof path !== 'string' ||
+      typeof start !== 'number' ||
+      typeof end !== 'number' ||
+      !Number.isSafeInteger(start) ||
+      !Number.isSafeInteger(end) ||
+      start < 0 ||
+      end <= start
+    )
+      return undefined;
+    let contents = text.get(path);
+    if (contents === undefined) {
+      const bytes = source.get(path);
+      if (bytes === undefined) return undefined;
+      contents = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+      text.set(path, contents);
+    }
+    if (end > contents.length) return undefined;
+    const startByte = Buffer.byteLength(contents.slice(0, start));
+    const endByte = Buffer.byteLength(contents.slice(0, end));
+    return candidates.find(
+      (span) =>
+        span.path === path &&
+        span.granularity === 'column' &&
+        span.startByte === startByte &&
+        span.endByteExclusive === endByte,
+    );
   }
 }

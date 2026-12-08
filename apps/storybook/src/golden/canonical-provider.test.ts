@@ -95,7 +95,8 @@ describe('Canonical workspace provider with pinned Storybook fixtures', () => {
   it('opens the exact listed source citation and rejects an unlisted evidence ID', async () => {
     const provider = canonicalFixture();
     const scene = await provider.load(canonicalLocation('save-await', 'Await save'), signal);
-    if (scene.kind !== 'graph') throw new Error('Expected the save invocation graph.');
+    if (scene.kind !== 'graph' || scene.schemaVersion !== '0.1.0-draft.2')
+      throw new Error('Expected the original save invocation graph.');
     const node = scene.nodes.find(({ label }) => label === 'Persist bank account');
     if (!node) throw new Error('Missing save invocation.');
     const binding = {

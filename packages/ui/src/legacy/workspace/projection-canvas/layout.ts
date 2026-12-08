@@ -1,8 +1,5 @@
-import type {
-  Edge,
-  GraphScene,
-  Node,
-} from '@narys/projection/model';
+import type { Edge, Node } from '@narys/projection/model';
+import type { ProjectionGraphScene } from './contracts';
 import { contributesToForwardLayout } from './presentation';
 
 interface Link {
@@ -80,7 +77,7 @@ function layerMembers(members: readonly string[], links: readonly Link[]) {
   return layers;
 }
 
-export function layoutGraph(scene: GraphScene, links: readonly Link[]): readonly Box[] {
+export function layoutGraph(scene: ProjectionGraphScene, links: readonly Link[]): readonly Box[] {
   const byId = new Map(scene.nodes.map((node) => [node.id, node]));
   const parents = new Map<string, string>();
   const groups = new Map<string | undefined, string[]>();

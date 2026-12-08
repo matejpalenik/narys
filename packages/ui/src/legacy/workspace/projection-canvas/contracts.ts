@@ -5,28 +5,62 @@ import type {
   Edge,
   Node,
   Port,
-  ProjectionRequest,
-  ProjectionScene,
+  ProjectionRequest as LegacyRequest,
+  ProjectionScene as LegacyScene,
 } from '@narys/projection/model';
+import {
+  scopedProjectionVersion,
+  type ScopedExactScene,
+  type ScopedProjectionRequest,
+  type ScopedProjectionResult,
+} from '@narys/projection/scoped-model';
+import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
 
-export type { ProjectionRequest, ProjectionScene };
+export type ProjectionRequest = LegacyRequest | ScopedProjectionRequest;
+export type ProjectionScene = LegacyScene | ScopedExactScene;
+export type ProjectionGraphScene = Extract<ProjectionScene, { kind: 'graph' }>;
 export type Selection = Readonly<{ kind: 'node' | 'edge' | 'port' | 'member'; id: string }>;
 
-export interface SceneDestination {
-  readonly label: string;
-  readonly sceneId?: string;
-  readonly request: ProjectionRequest;
+/** Carries a recoverable read interruption while the previously authorized canvas remains open. */
+export class ScopeReadInterruption extends Error {
+  constructor(
+    readonly state: 'limited' | 'context-refused',
+    readonly destination: SceneDestination,
+    readonly result?: Extract<ScopedProjectionResult, { kind: 'limited' }>,
+  ) {
+    super(state === 'limited' ? 'Read limit reached' : 'Requested context unavailable');
+    this.name = 'ScopeReadInterruption';
+  }
 }
 
-export interface SceneLocation extends SceneDestination {
+export type ComparisonSide = 'baseline' | 'target';
+export interface SceneComparison {
+  readonly id: string;
+  readonly side: ComparisonSide;
+}
+
+export interface SceneDestination<Request extends ProjectionRequest = ProjectionRequest> {
+  readonly label: string;
+  readonly sceneId?: string;
+  readonly request: Request;
+  readonly comparison?: SceneComparison;
+}
+
+export interface SceneLocation<
+  Request extends ProjectionRequest = ProjectionRequest,
+> extends SceneDestination<Request> {
   readonly sceneId: string;
 }
 
-export interface SceneAction {
+export interface SceneAction<Request extends ProjectionRequest = ProjectionRequest> {
   readonly label: string;
-  readonly destination: SceneDestination;
+  readonly destination: SceneDestination<Request>;
   readonly selection?: Selection;
   readonly targetSelection?: Selection;
+  readonly recordSelectionHistory?: true;
+  readonly inspectRecordId?: string;
+  /** Requires an explicit choice in the inspector before this action can open. */
+  readonly requiresChoice?: true;
   readonly treatment?: 'reproject' | 'inline';
   readonly disclosureExpanded?: boolean;
   readonly targetOnly?: boolean;
@@ -35,6 +69,7 @@ export interface SceneAction {
 export interface ProjectionProvider {
   load(location: SceneDestination, signal: AbortSignal): Promise<ProjectionScene>;
   actions(scene: ProjectionScene): readonly SceneAction[];
+  continuation?(scene: ProjectionScene): SceneDestination | undefined;
 }
 
 export function selectionExists(scene: ProjectionScene, selection: Selection): boolean {
@@ -68,22 +103,46 @@ export function sameBinding(left: unknown, right: unknown): boolean {
 }
 
 let validation: ReturnType<typeof compileSchemas> | undefined;
+let scopedValidation: ScopedProjectionWire | undefined;
+
+export function scopedWire(): ScopedProjectionWire {
+  return (scopedValidation ??= new ScopedProjectionWire());
+}
+
+export function isScopedVersion(value: unknown): boolean {
+  return (
+    value !== null &&
+    typeof value === 'object' &&
+    'schemaVersion' in value &&
+    value.schemaVersion === scopedProjectionVersion
+  );
+}
 
 function compileSchemas() {
   const ajv = new Ajv2020({ strict: true });
   return {
-    request: ajv.compile<ProjectionRequest>(requestSchema),
-    scene: ajv.compile<ProjectionScene>(sceneSchema),
+    request: ajv.compile<LegacyRequest>(requestSchema),
+    scene: ajv.compile<LegacyScene>(sceneSchema),
   };
 }
 
 export function readRequest(value: unknown): ProjectionRequest {
+  if (isScopedVersion(value)) return scopedWire().request(value);
+  return readLegacyRequest(value);
+}
+
+export function readLegacyRequest(value: unknown): LegacyRequest {
   validation ??= compileSchemas();
   if (!validation.request(value)) throw new Error('Invalid projection request.');
   return value;
 }
 
 export function readScene(value: unknown, location?: SceneDestination): ProjectionScene {
+  if (isScopedVersion(value)) return requireDestination(scopedWire().scene(value), location);
+  return readLegacyScene(value, location);
+}
+
+export function readLegacyScene(value: unknown, location?: SceneDestination): LegacyScene {
   validation ??= compileSchemas();
   if (!validation.scene(value)) {
     const error = validation.scene.errors?.[0];
@@ -91,15 +150,33 @@ export function readScene(value: unknown, location?: SceneDestination): Projecti
       `Invalid projection at ${error?.instancePath || '/'}: ${error?.message ?? 'unknown schema violation'}`,
     );
   }
-  readRequest(value.request);
+  readLegacyRequest(value.request);
+  return requireDestination(value, location);
+}
+
+export function requestMatches(request: ProjectionRequest, target: ProjectionRequest): boolean {
+  if (request.schemaVersion === scopedProjectionVersion) {
+    const { continuation, ...scope } = request;
+    return (
+      (continuation === undefined || target.schemaVersion === scopedProjectionVersion) &&
+      sameBinding(scope, target)
+    );
+  }
+  return sameBinding(request, target);
+}
+
+function requireDestination<Scene extends ProjectionScene>(
+  scene: Scene,
+  location?: SceneDestination,
+): Scene {
   if (
     location &&
-    ((location.sceneId !== undefined && location.sceneId !== value.sceneId) ||
-      !sameBinding(location.request, value.request))
+    ((location.sceneId !== undefined && location.sceneId !== scene.sceneId) ||
+      !requestMatches(location.request, scene.request))
   ) {
     throw new Error('Projection does not match the requested scene and snapshot.');
   }
-  return value;
+  return scene;
 }
 
 export function canonicalId(node: Node): string {

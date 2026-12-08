@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Viewport, XYPosition } from '@xyflow/react';
+import { scopedProjectionVersion } from '@narys/projection/scoped-model';
 import {
   canonicalId,
   readScene,
   sameBinding,
   selectionExists,
+  ScopeReadInterruption,
   type ProjectionProvider,
   type ProjectionScene,
   type SceneAction,
+  type SceneDestination,
   type SceneLocation,
   type Selection,
 } from './contracts';
@@ -25,13 +28,17 @@ interface Frame {
   readonly offsets: Readonly<Record<string, XYPosition>>;
 }
 
-type Intent = { kind: 'open'; action: SceneAction } | { kind: 'back' | 'forward' | 'initial' };
+type Intent =
+  | { kind: 'open'; action: SceneAction }
+  | { kind: 'continue'; destination: SceneDestination }
+  | { kind: 'back' | 'forward' | 'initial' };
 interface State {
   readonly current: Frame | null;
   readonly previous: readonly Frame[];
   readonly next: readonly Frame[];
   readonly pending: boolean;
   readonly error: string | null;
+  readonly recovery: { readonly problem: ScopeReadInterruption; readonly resolved: boolean } | null;
   readonly revision: number;
 }
 
@@ -40,6 +47,7 @@ const initialState: State = {
   previous: [],
   next: [],
   error: null,
+  recovery: null,
   pending: true,
   revision: 0,
 };
@@ -56,6 +64,22 @@ function retainSelection(previous: Frame, scene: ProjectionScene): Selection | n
     (node) => node.identity === from.identity && canonicalId(node) === canonicalId(from),
   );
   return match ? { kind: 'node', id: match.id } : null;
+}
+
+function inspectRecord(scene: ProjectionScene, recordId: string): Selection {
+  if (
+    scene.kind === 'member-list' &&
+    scene.page.entries.some((entry) => entry.recordId === recordId)
+  )
+    return { kind: 'member', id: recordId };
+  if (scene.kind === 'graph') {
+    const matches = scene.nodes.filter(
+      (node) => node.identity === 'primary' && node.primaryId === recordId,
+    );
+    if (matches.length === 1 && matches[0] !== undefined)
+      return { kind: 'node', id: matches[0].id };
+  }
+  throw new Error('The receiving operation is unavailable in this view.');
 }
 
 export function useProjectionSession(provider: ProjectionProvider, initial: SceneLocation) {
@@ -79,13 +103,19 @@ export function useProjectionSession(provider: ProjectionProvider, initial: Scen
           : intent.kind === 'forward'
             ? before.next[0]
             : undefined;
-      const location =
+      const destination =
         intent.kind === 'open'
           ? intent.action.destination
-          : intent.kind === 'initial'
-            ? initial
-            : restored?.location;
-      if (!location) return;
+          : intent.kind === 'continue'
+            ? intent.destination
+            : intent.kind === 'initial'
+              ? initial
+              : restored?.location;
+      if (!destination) return;
+      const location =
+        initial.comparison === undefined
+          ? destination
+          : { ...destination, comparison: initial.comparison };
       if (
         before.current &&
         before.current.scene.request.scope.snapshotId !== location.request.scope.snapshotId
@@ -94,6 +124,7 @@ export function useProjectionSession(provider: ProjectionProvider, initial: Scen
           ...before,
           pending: false,
           error: 'The destination belongs to another snapshot.',
+          recovery: null,
         });
         return;
       }
@@ -102,7 +133,8 @@ export function useProjectionSession(provider: ProjectionProvider, initial: Scen
       const controller = new AbortController();
       active.current = controller;
       last.current = intent;
-      commit({ ...before, pending: true, error: null });
+      const recovery = intent.kind === 'continue' ? before.recovery : null;
+      commit({ ...before, pending: true, error: null, recovery });
       try {
         const response = await provider.load(location, controller.signal);
         if (active.current !== controller || controller.signal.aborted) return;
@@ -115,13 +147,23 @@ export function useProjectionSession(provider: ProjectionProvider, initial: Scen
           viewport: viewport.current,
           offsets: offsets.current,
         };
+        const recordId = intent.kind === 'open' ? intent.action.inspectRecordId : undefined;
         const selection =
           restored?.selection ??
-          (intent.kind === 'open' && intent.action.treatment && leaving
-            ? retainSelection(leaving, scene)
-            : null);
+          (recordId !== undefined
+            ? inspectRecord(scene, recordId)
+            : intent.kind === 'open' && intent.action.treatment && leaving
+              ? retainSelection(leaving, scene)
+              : null);
         const frame: Frame = {
-          location: { ...location, sceneId: scene.sceneId },
+          location: {
+            ...location,
+            label:
+              inline && scene.schemaVersion === scopedProjectionVersion
+                ? (leaving?.location.label ?? location.label)
+                : location.label,
+            sceneId: scene.sceneId,
+          },
           scene,
           graph,
           selection: selection && selectionExists(scene, selection) ? selection : null,
@@ -152,13 +194,21 @@ export function useProjectionSession(provider: ProjectionProvider, initial: Scen
           revision: inline ? latest.revision : latest.revision + 1,
           pending: false,
           error: null,
+          recovery: recovery === null ? null : { ...recovery, resolved: true },
         });
       } catch (error) {
         if (active.current !== controller || controller.signal.aborted) return;
         commit({
           ...stateRef.current,
           pending: false,
-          error: error instanceof Error ? error.message : 'Scene retrieval failed.',
+          error:
+            error instanceof ScopeReadInterruption
+              ? null
+              : error instanceof Error
+                ? error.message
+                : 'Scene retrieval failed.',
+          recovery:
+            error instanceof ScopeReadInterruption ? { problem: error, resolved: false } : null,
         });
       }
     },
@@ -171,11 +221,20 @@ export function useProjectionSession(provider: ProjectionProvider, initial: Scen
   }, [run]);
 
   const select = useCallback(
-    (selection: Selection | null) => {
+    (selection: Selection | null, recordHistory = false) => {
       const latest = stateRef.current;
       const current = latest.current;
       if (!current || (selection && !selectionExists(current.scene, selection))) return;
-      commit({ ...latest, current: { ...current, selection, section: 'overview' } });
+      const history = recordHistory
+        ? {
+            previous: [
+              ...latest.previous,
+              { ...current, viewport: viewport.current, offsets: offsets.current },
+            ],
+            next: [],
+          }
+        : {};
+      commit({ ...latest, ...history, current: { ...current, selection, section: 'overview' } });
     },
     [commit],
   );
@@ -197,6 +256,11 @@ export function useProjectionSession(provider: ProjectionProvider, initial: Scen
       offsets.current = value;
     },
     retry: () => run(last.current),
+    returnToOpenContext: () => {
+      const latest = stateRef.current;
+      if (latest.current && latest.recovery?.problem.state === 'context-refused')
+        commit({ ...latest, recovery: { ...latest.recovery, resolved: true } });
+    },
     cancel: () => {
       active.current?.abort();
       commit({ ...stateRef.current, pending: false });

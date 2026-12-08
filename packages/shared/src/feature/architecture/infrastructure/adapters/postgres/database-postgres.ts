@@ -1,4 +1,5 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { sql } from 'drizzle-orm';
 import type { PgTransactionConfig } from 'drizzle-orm/pg-core';
 import pg from 'pg';
 import * as authSchema from '../../access/schema-auth-postgres';
@@ -38,6 +39,17 @@ export type NarysDatabase = NodePgDatabase<typeof schema> & { readonly $client: 
 /** The client bound to an active Narys transaction. */
 export type NarysTransaction = Parameters<Parameters<NarysDatabase['transaction']>[0]>[0];
 
+/** Bounds checkout and active SQL for one database operation. */
+export interface PostgresDeadline {
+  readonly signal: AbortSignal;
+  readonly deadlineAtMs: number;
+}
+
+/** Receives the checkout delay in milliseconds, including an interrupted checkout. */
+export interface PostgresCheckoutTiming {
+  milliseconds?: number;
+}
+
 /** Owns one bounded connection pool for the calling process or operator command. */
 export class PostgresDatabase {
   readonly db: NarysDatabase;
@@ -73,6 +85,85 @@ export class PostgresDatabase {
     } finally {
       client.release();
     }
+  }
+
+  /** Bounds a transaction using the existing pool and rejects late checkout without issuing SQL. */
+  static async boundedTransaction<Result>(
+    database: NarysDatabase,
+    deadline: PostgresDeadline,
+    operation: (transaction: NarysTransaction) => Promise<Result>,
+    config?: PgTransactionConfig,
+    checkoutTiming?: PostgresCheckoutTiming,
+  ): Promise<Result> {
+    const { signal } = deadline;
+    signal.throwIfAborted();
+    const started = checkoutTiming === undefined ? undefined : performance.now();
+    let acquiredAt: number | undefined;
+    try {
+      const client = await this.checkout(database, signal);
+      if (started !== undefined) acquiredAt = performance.now();
+      let released = false;
+      const abort = () => {
+        if (released) return;
+        released = true;
+        client.release(true);
+      };
+      signal.addEventListener('abort', abort, { once: true });
+      try {
+        signal.throwIfAborted();
+        return await drizzle(client, { schema }).transaction(async (transaction) => {
+          signal.throwIfAborted();
+          const remaining = Math.floor(deadline.deadlineAtMs - performance.now());
+          if (remaining < 1)
+            throw new DOMException('The database deadline expired.', 'TimeoutError');
+          const milliseconds = String(remaining);
+          await transaction.execute(sql`
+            SELECT set_config('statement_timeout', ${milliseconds}, true),
+                   set_config('transaction_timeout', ${milliseconds}, true)`);
+          signal.throwIfAborted();
+          const result = await operation(transaction);
+          signal.throwIfAborted();
+          return result;
+        }, config);
+      } finally {
+        signal.removeEventListener('abort', abort);
+        if (!released) client.release();
+      }
+    } finally {
+      if (checkoutTiming !== undefined && started !== undefined)
+        checkoutTiming.milliseconds = (acquiredAt ?? performance.now()) - started;
+    }
+  }
+
+  private static checkout(database: NarysDatabase, signal: AbortSignal): Promise<pg.PoolClient> {
+    return new Promise((resolve, reject) => {
+      const abort = () => {
+        const reason: unknown = signal.reason;
+        reject(
+          reason instanceof Error
+            ? reason
+            : new DOMException('The checkout was cancelled.', 'AbortError'),
+        );
+      };
+      signal.addEventListener('abort', abort, { once: true });
+      void database.$client.connect().then(
+        (client) => {
+          signal.removeEventListener('abort', abort);
+          if (signal.aborted) {
+            client.release();
+            abort();
+          } else {
+            resolve(client);
+          }
+        },
+        (error: unknown) => {
+          signal.removeEventListener('abort', abort);
+          reject(
+            error instanceof Error ? error : new Error('The checkout failed.', { cause: error }),
+          );
+        },
+      );
+    });
   }
 
   /** Identifies database failures for which a fenced job can safely be recovered by its next lease. */

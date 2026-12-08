@@ -1,6 +1,10 @@
 import { createHash, createHmac } from 'node:crypto';
 import { GitTreePath } from '@narys/shared/architecture/domain/git-tree-path';
 import {
+  StructureReadError,
+  type StructureReadControl,
+} from '@narys/projection/structural-projection-read';
+import {
   PinnedFilesPageSchema,
   type PinnedFilesPage,
   type PinnedFilesRequest,
@@ -9,7 +13,10 @@ import {
   GitInventory,
   type GitInventoryOrigin,
 } from '@narys/shared/architecture/infrastructure/analysis/git-inventory';
-import type { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
+import {
+  ArtifactReadLimit,
+  type LocalExtractionArtifacts,
+} from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 
 /** Provides one authorized page of exact tracked entries independent of semantic coverage. */
 export class PinnedInventoryFiles {
@@ -81,19 +88,35 @@ export class PinnedInventoryFiles {
   }
 
   /** Reads the entire verified inventory once, before semantic membership or Files pagination. */
-  private async read(origin: GitInventoryOrigin) {
-    const digest = await this.artifacts.inventoryDigest(origin);
-    return digest === undefined
-      ? undefined
-      : {
-          digest,
-          entries: GitInventory.read(await this.artifacts.read(digest), origin).entries,
-        };
+  private async read(origin: GitInventoryOrigin, control?: StructureReadControl) {
+    control?.charge('items', 0);
+    try {
+      const digest = await this.artifacts.inventoryDigest(origin);
+      if (digest === undefined) return undefined;
+      const bytes = await this.artifacts.read(
+        digest,
+        control === undefined
+          ? undefined
+          : {
+              maxBytes: control.remaining('bytes'),
+              signal: control.signal,
+            },
+      );
+      control?.charge('bytes', bytes.byteLength);
+      const { entries } = GitInventory.read(bytes, origin);
+      control?.charge('items', entries.length);
+      return { digest, entries };
+    } catch (error) {
+      if (control === undefined || error instanceof StructureReadError) throw error;
+      control.charge('items', 0);
+      if (error instanceof ArtifactReadLimit) throw new StructureReadError('reader-limit');
+      throw new StructureReadError('storage-failure');
+    }
   }
 
   /** Recovers representable paths for the workspace-index projection's canonical source modules. */
-  async projectionInventory(origin: GitInventoryOrigin) {
-    const inventory = await this.read(origin);
+  async projectionInventory(origin: GitInventoryOrigin, control?: StructureReadControl) {
+    const inventory = await this.read(origin, control);
     if (inventory === undefined) return undefined;
     const trackedPaths = new Set<string>();
     for (const entry of inventory.entries) {

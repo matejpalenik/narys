@@ -1,0 +1,128 @@
+import type { AccessGrant } from './workspace-access';
+
+export type RepositoryVisibility = 'public' | 'private' | 'unavailable';
+
+export type WorkspacePublicationSetting = {
+  readonly repositoryId: string;
+  readonly published: boolean;
+  readonly generation: number;
+};
+
+export type PublicationDecision =
+  | { readonly kind: 'private' | 'unavailable' }
+  | { readonly kind: 'public'; readonly generation: number; readonly validUntil: number };
+
+/** Identifies the publication generation independently of signed-in workspace sessions. */
+export interface GuestWorkspaceGrant extends AccessGrant {
+  readonly publicationGeneration: number;
+}
+
+const publicVerificationMs = 60_000;
+type VisibilityProof =
+  | { readonly kind: 'private' | 'unavailable' }
+  | { readonly kind: 'public'; readonly validUntil: number };
+
+/** Enforces opt-in publication and current repository eligibility for each guest read. */
+export class WorkspacePublication {
+  private readonly verified = new Map<string, Extract<VisibilityProof, { kind: 'public' }>>();
+  private readonly pending = new Map<string, Promise<VisibilityProof>>();
+
+  constructor(
+    private readonly dependencies: {
+      readonly load: (workspaceId: string) => Promise<WorkspacePublicationSetting | undefined>;
+      readonly verify: (repositoryId: string, signal: AbortSignal) => Promise<RepositoryVisibility>;
+      readonly now: () => number;
+    },
+  ) {}
+
+  async authorize(
+    workspaceId: string,
+    repositoryId: string,
+    signal: AbortSignal,
+    expectedGeneration?: number,
+    requiredOrigin = repositoryId,
+  ): Promise<PublicationDecision> {
+    const { load, now } = this.dependencies;
+    const setting = await load(workspaceId);
+    if (
+      setting?.published !== true ||
+      setting.repositoryId !== repositoryId ||
+      (expectedGeneration !== undefined && setting.generation !== expectedGeneration)
+    )
+      return { kind: 'private' };
+    let proof = this.verified.get(requiredOrigin);
+    if (proof === undefined || proof.validUntil <= now()) {
+      const verified = await this.verify(requiredOrigin, signal);
+      if (verified.kind !== 'public') return verified;
+      proof = verified;
+      const current = await load(workspaceId);
+      if (
+        current?.published !== true ||
+        current.repositoryId !== repositoryId ||
+        current.generation !== setting.generation
+      )
+        return { kind: 'private' };
+    }
+    return signal.aborted ||
+      this.verified.get(requiredOrigin) !== proof ||
+      proof.validUntil <= now()
+      ? { kind: 'unavailable' }
+      : {
+          kind: 'public',
+          generation: setting.generation,
+          validUntil: proof.validUntil,
+        };
+  }
+
+  /** Refreshes shared repository visibility before an operator enables publication. */
+  async refreshVisibility(
+    repositoryId: string,
+    signal: AbortSignal,
+  ): Promise<RepositoryVisibility> {
+    return (await this.verify(repositoryId, signal)).kind;
+  }
+
+  private verify(repositoryId: string, signal: AbortSignal): Promise<VisibilityProof> {
+    const pending = this.pending.get(repositoryId);
+    if (pending !== undefined) return pending;
+    const verification = this.check(repositoryId, signal).finally(() =>
+      this.pending.delete(repositoryId),
+    );
+    this.pending.set(repositoryId, verification);
+    return verification;
+  }
+
+  private async check(repositoryId: string, signal: AbortSignal): Promise<VisibilityProof> {
+    const { verify, now } = this.dependencies;
+    const visibility = await verify(repositoryId, signal);
+    if (visibility !== 'public') {
+      this.verified.delete(repositoryId);
+      return { kind: visibility };
+    }
+    const proof = { kind: 'public', validUntil: now() + publicVerificationMs } as const;
+    this.verified.delete(repositoryId);
+    const oldest = this.verified.keys().next().value;
+    if (this.verified.size >= 64 && oldest !== undefined) this.verified.delete(oldest);
+    this.verified.set(repositoryId, proof);
+    return proof;
+  }
+
+  /** Constructs a read-only guest grant whose handle namespace changes on withdrawal. */
+  static grant(
+    workspaceId: string,
+    repositoryId: string,
+    decision: Extract<PublicationDecision, { kind: 'public' }>,
+  ): GuestWorkspaceGrant {
+    return {
+      workspaceId,
+      repositoryId,
+      role: 'viewer',
+      bootstrapMaintainer: false,
+      sessionId: 'published/' + decision.generation,
+      userId: 'published',
+      publicationGeneration: decision.generation,
+      sessionExpiresAt: decision.validUntil,
+      repositoryVerifiedAt: decision.validUntil - publicVerificationMs,
+    };
+  }
+}

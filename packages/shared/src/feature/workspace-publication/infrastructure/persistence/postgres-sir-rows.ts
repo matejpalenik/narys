@@ -20,13 +20,44 @@ type SnapshotRow = {
   readonly ontologyJson: string;
 };
 
-type AssertionRow = {
+/** Stored assertion key and its normalized canonical fields. */
+export type SirAssertionRow = {
   readonly key: string;
   readonly kind: string;
   readonly subjectId: string | null;
   readonly predicateIri: string | null;
   readonly objectJson: string | null;
   readonly associationId: string | null;
+};
+
+/** Stored support identity and producer for one assertion. */
+export type SirSupportRow = {
+  readonly assertion: string;
+  readonly support: string;
+  readonly runId: string;
+  readonly contextId: string | null;
+  readonly basis: string;
+};
+
+/** Stored link from an assertion support to its canonical source span. */
+export type SirSupportEvidenceRow = {
+  readonly assertion: string;
+  readonly support: string;
+  readonly evidenceId: string;
+};
+
+/** Stored coverage fact for a subject and analysis. */
+export type SirCoverageRow = {
+  readonly subjectId: string;
+  readonly analysis: string;
+  readonly status: string;
+};
+
+/** Stored link between a coverage entry and an exact canonical gap. */
+export type SirCoverageGapRow = {
+  readonly subjectId: string;
+  readonly analysis: string;
+  readonly gapId: string;
 };
 
 /** Maps canonical SIR onto the PostgreSQL rows owned by a single snapshot transaction. */
@@ -240,20 +271,24 @@ export class PostgresSirRows {
     transaction: NarysTransaction,
     key: string,
   ): Promise<readonly unknown[]> {
-    const entries = await PostgresQuery.rows<{
-      subjectId: string;
-      analysis: string;
-      status: string;
-    }>(
+    const entries = await PostgresQuery.rows<SirCoverageRow>(
       transaction,
       sql`
       SELECT subject_id AS "subjectId", analysis, status FROM sir_coverage WHERE snapshot_pk = ${key}`,
     );
-    const gaps = await PostgresQuery.rows<{ subjectId: string; analysis: string; gapId: string }>(
+    const gaps = await PostgresQuery.rows<SirCoverageGapRow>(
       transaction,
       sql`
       SELECT subject_id AS "subjectId", analysis, gap_id AS "gapId" FROM sir_coverage_gap WHERE snapshot_pk = ${key}`,
     );
+    return PostgresSirRows.coverage(entries, gaps);
+  }
+
+  /** Reconstructs canonical coverage fields from normalized rows in one read view. */
+  static coverage(
+    entries: readonly SirCoverageRow[],
+    gaps: readonly SirCoverageGapRow[],
+  ): readonly unknown[] {
     const bySubject = new Map<string, string[]>();
     for (const { subjectId, analysis, gapId } of gaps) {
       this.append(bySubject, CanonicalIdentity.tuple([subjectId, analysis]), gapId);
@@ -271,17 +306,51 @@ export class PostgresSirRows {
         sql`SELECT payload::text AS payload FROM sir_producer_run WHERE snapshot_pk = ${key}`,
       ),
     );
-    const assertions = await PostgresQuery.rows<AssertionRow>(
+    const assertions = await PostgresQuery.rows<SirAssertionRow>(
       transaction,
       sql`SELECT assertion_key AS key, kind, subject_id AS "subjectId",
       predicate_iri AS "predicateIri", object_json::text AS "objectJson", association_id AS "associationId"
       FROM sir_assertion WHERE snapshot_pk = ${key}`,
     );
-    const supports = await this.readSupports(transaction, key);
+    const supports = await PostgresQuery.rows<SirSupportRow>(
+      transaction,
+      sql`
+      SELECT assertion_key AS assertion, support_key AS support, run_id AS "runId", context_id AS "contextId", basis
+      FROM sir_assertion_support WHERE snapshot_pk = ${key}`,
+    );
+    const evidence = await PostgresQuery.rows<SirSupportEvidenceRow>(
+      transaction,
+      sql`
+      SELECT assertion_key AS assertion, support_key AS support, evidence_id AS "evidenceId"
+      FROM sir_support_evidence WHERE snapshot_pk = ${key}`,
+    );
+    return PostgresSirRows.provenance(runs, assertions, supports, evidence);
+  }
+
+  /** Reconstructs canonical assertion support from normalized rows in one read view. */
+  static provenance(
+    runs: readonly unknown[],
+    assertions: readonly SirAssertionRow[],
+    supports: readonly SirSupportRow[],
+    evidence: readonly SirSupportEvidenceRow[],
+  ): object {
+    const bySupport = new Map<string, string[]>();
+    const byAssertion = new Map<string, unknown[]>();
+    for (const { assertion, support, evidenceId } of evidence) {
+      this.append(bySupport, CanonicalIdentity.tuple([assertion, support]), evidenceId);
+    }
+    for (const { assertion, support, runId, contextId, basis } of supports) {
+      this.append(byAssertion, assertion, {
+        runId,
+        ...(contextId === null ? {} : { contextId }),
+        basis,
+        evidenceIds: bySupport.get(CanonicalIdentity.tuple([assertion, support])) ?? [],
+      });
+    }
     const associations: unknown[] = [];
     const facts: unknown[] = [];
     for (const assertion of assertions) {
-      const support = supports.get(assertion.key) ?? [];
+      const support = byAssertion.get(assertion.key) ?? [];
       if (assertion.kind === 'association')
         associations.push({ associationId: assertion.associationId, supports: support });
       else if (assertion.kind === 'fact' && assertion.objectJson !== null) {
@@ -296,48 +365,6 @@ export class PostgresSirRows {
     return { runs, facts, associations };
   }
 
-  private async readSupports(
-    transaction: NarysTransaction,
-    key: string,
-  ): Promise<ReadonlyMap<string, readonly unknown[]>> {
-    const supports = await PostgresQuery.rows<{
-      assertion: string;
-      support: string;
-      runId: string;
-      contextId: string | null;
-      basis: string;
-    }>(
-      transaction,
-      sql`
-      SELECT assertion_key AS assertion, support_key AS support, run_id AS "runId", context_id AS "contextId", basis
-      FROM sir_assertion_support WHERE snapshot_pk = ${key}`,
-    );
-    const evidence = await PostgresQuery.rows<{
-      assertion: string;
-      support: string;
-      evidenceId: string;
-    }>(
-      transaction,
-      sql`
-      SELECT assertion_key AS assertion, support_key AS support, evidence_id AS "evidenceId"
-      FROM sir_support_evidence WHERE snapshot_pk = ${key}`,
-    );
-    const bySupport = new Map<string, string[]>();
-    const byAssertion = new Map<string, unknown[]>();
-    for (const { assertion, support, evidenceId } of evidence) {
-      this.append(bySupport, CanonicalIdentity.tuple([assertion, support]), evidenceId);
-    }
-    for (const { assertion, support, runId, contextId, basis } of supports) {
-      this.append(byAssertion, assertion, {
-        runId,
-        ...(contextId === null ? {} : { contextId }),
-        basis,
-        evidenceIds: bySupport.get(CanonicalIdentity.tuple([assertion, support])) ?? [],
-      });
-    }
-    return byAssertion;
-  }
-
   private parseRows(rows: readonly { readonly payload: string }[]): readonly unknown[] {
     return rows.map(({ payload }) => PostgresSirRows.parse(payload));
   }
@@ -346,7 +373,7 @@ export class PostgresSirRows {
     return JSON.parse(serialized);
   }
 
-  private append<Value>(map: Map<string, Value[]>, key: string, value: Value): void {
+  private static append<Value>(map: Map<string, Value[]>, key: string, value: Value): void {
     const values = map.get(key) ?? [];
     values.push(value);
     map.set(key, values);

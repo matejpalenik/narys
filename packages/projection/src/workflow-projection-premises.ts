@@ -1,0 +1,240 @@
+import type {
+  AssertionSupport,
+  Context,
+  Record_WorkflowTransition,
+  RecordId,
+  SirRecord,
+} from '@narys/semantic-model';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { HttpRequestWitnesses } from '@narys/semantic-model/domain/http-request-witnesses';
+import type { StructureFactSet } from './projection-facts';
+import type { RelationshipKnowledge } from './projection-relations';
+
+/** Describes the selections that can establish the complete known workflow. */
+export type WorkflowContextEligibility =
+  | { readonly kind: 'global' }
+  | { readonly kind: 'qualified'; readonly ids: readonly string[] }
+  | { readonly kind: 'unavailable' };
+
+/** Identifies the canonical records used by workflow navigation and evidence inspection. */
+export class WorkflowProjectionPremises {
+  private readonly records = new Map<string, SirRecord>();
+  private readonly entries = new Map<string, string[]>();
+  private readonly support = new Map<string, (readonly AssertionSupport[])[]>();
+  private readonly associations: ReadonlySet<string>;
+  private requests: HttpRequestWitnesses | undefined;
+
+  constructor(private readonly facts: StructureFactSet) {
+    this.associations = new Set(facts.associations.map(({ id }) => id));
+    for (const record of facts.records) {
+      this.records.set(record.id, record);
+      if (record.kind !== 'WorkflowStep' && record.kind !== 'WorkflowTransition') continue;
+      const entries = this.entries.get(record.workflowId) ?? [];
+      entries.push(record.id);
+      this.entries.set(record.workflowId, entries);
+    }
+    for (const { subjectId, supports } of facts.provenance.facts) {
+      const required = this.support.get(subjectId) ?? [];
+      required.push(supports);
+      this.support.set(subjectId, required);
+    }
+    for (const { associationId, supports } of facts.provenance.associations)
+      this.support.set(associationId, [supports]);
+  }
+
+  /** Finds definitions with evidence from the primary revision for the workflow index. */
+  static definitions(
+    records: ReadonlyMap<string, SirRecord>,
+    primaryRevisionId: string,
+  ): readonly string[] {
+    return [...records.values()].flatMap((record) =>
+      record.kind === 'WorkflowDefinition' &&
+      record.evidenceIds.some((id) => {
+        const span = records.get(id);
+        return span?.kind === 'SourceSpan' && span.revisionId === primaryRevisionId;
+      })
+        ? [record.id]
+        : [],
+    );
+  }
+
+  /** Includes every known step, transition and recursively referenced witness. */
+  required(workflowId: string): ReadonlySet<string> | undefined {
+    const pending = new Set([workflowId, ...(this.entries.get(workflowId) ?? [])]);
+    for (const id of pending) {
+      const record = this.records.get(id);
+      if (record?.kind === 'WorkflowTransition') {
+        const premises = this.transition(record);
+        if (premises === undefined) return undefined;
+        for (const link of premises) pending.add(link);
+      } else if (record !== undefined) {
+        for (const link of WorkflowProjectionPremises.links(record)) pending.add(link);
+      }
+    }
+    return [...pending].every((id) => this.records.has(id) || this.associations.has(id))
+      ? pending
+      : undefined;
+  }
+
+  /** Finds single admitted contexts that independently satisfy all required premises. */
+  eligibility(
+    workflowId: string,
+    contexts: readonly Context[],
+    routeWitnesses: readonly string[],
+  ): WorkflowContextEligibility {
+    const allowed = new Set(
+      contexts.filter(({ kind }) => kind === 'application-resolution').map(({ id }) => id),
+    );
+    const required = this.required(workflowId);
+    if (required === undefined) return { kind: 'unavailable' };
+    let candidates = this.commonContexts(new Set([...required, ...routeWitnesses]), allowed);
+    for (const id of required) {
+      const transition = this.records.get(id);
+      if (transition?.kind !== 'WorkflowTransition' || transition.progressionKind !== 'request')
+        continue;
+      const request = this.httpWitness(transition);
+      if (request === undefined) return { kind: 'unavailable' };
+      const alternativeContexts = new Set<string>();
+      let global = false;
+      for (const { id, sourceId } of request.browserPathAssociations) {
+        const options = this.commonContexts([id, sourceId], allowed);
+        if (options === undefined) {
+          global = true;
+          break;
+        }
+        for (const option of options) alternativeContexts.add(option);
+      }
+      if (!global) candidates = this.intersect(candidates, [...alternativeContexts], allowed);
+    }
+    if (candidates?.size === 0) return { kind: 'unavailable' };
+    return candidates === undefined
+      ? { kind: 'global' }
+      : { kind: 'qualified', ids: [...candidates].sort() };
+  }
+
+  private commonContexts(
+    premises: Iterable<string>,
+    allowed: ReadonlySet<string>,
+  ): Set<string> | undefined {
+    let candidates: Set<string> | undefined;
+    for (const id of premises) {
+      const contextId = this.records.get(id)?.contextId;
+      if (contextId !== undefined) candidates = this.intersect(candidates, [contextId], allowed);
+      for (const supports of this.support.get(id) ?? []) {
+        if (supports.some((support) => support.contextId === undefined)) continue;
+        const ids = supports.flatMap((support) =>
+          support.contextId === undefined ? [] : [support.contextId],
+        );
+        candidates = this.intersect(candidates, ids, allowed);
+      }
+      if (candidates?.size === 0) break;
+    }
+    return candidates;
+  }
+
+  private intersect(
+    candidates: ReadonlySet<string> | undefined,
+    ids: readonly string[],
+    allowed: ReadonlySet<string>,
+  ): Set<string> {
+    return new Set(ids.filter((id) => (candidates ?? allowed).has(id)));
+  }
+
+  /** Preserves the applicable qualification of a transition and its canonical support. */
+  static contextIds(
+    transition: Record_WorkflowTransition,
+    knowledge: Pick<RelationshipKnowledge, 'records' | 'contexts'> | undefined,
+    premises: readonly string[] = [],
+  ): readonly string[] {
+    const ids = new Set([transition.id, ...this.links(transition), ...premises]);
+    const qualified = new Set<string>();
+    if (knowledge !== undefined) {
+      for (const id of ids) {
+        const contextId = knowledge.records.get(id)?.contextId;
+        if (contextId !== undefined) qualified.add(contextId);
+        for (const support of knowledge.contexts(id)) qualified.add(support);
+      }
+    }
+    if (transition.contextId !== undefined) qualified.add(transition.contextId);
+    return [...qualified].sort();
+  }
+
+  /** Resolves the progression premises and any browser actions that apply to the scene. */
+  transition(
+    transition: Record_WorkflowTransition,
+    allows?: (id: string) => boolean,
+  ): readonly string[] | undefined {
+    const links = WorkflowProjectionPremises.links(transition);
+    if (transition.progressionKind !== 'request') {
+      const witness = this.records.get(transition.witnessId);
+      return witness === undefined
+        ? undefined
+        : [...links, ...WorkflowProjectionPremises.links(witness)];
+    }
+    const request = this.httpWitness(transition);
+    if (request === undefined) return undefined;
+    const actions =
+      allows === undefined
+        ? []
+        : request.browserPathAssociations.flatMap(({ id, sourceId }) =>
+            allows(id) && allows(sourceId) ? [id, sourceId] : [],
+          );
+    if (allows !== undefined && actions.length === 0) return undefined;
+    return [...links, ...request.premiseIds, ...request.routeAssociations, ...actions];
+  }
+
+  private httpWitness(transition: Record_WorkflowTransition) {
+    this.requests ??= new HttpRequestWitnesses(
+      this.records,
+      this.facts.associations,
+      this.facts.provenance,
+    );
+    return this.requests.forAssessment(transition.witnessId);
+  }
+
+  /** Returns the exact references that prove one canonical workflow record. */
+  static links(record: SirRecord): readonly RecordId[] {
+    if (record.kind === 'WorkflowDefinition') return [record.scopeId, ...record.entryStepIds];
+    if (record.kind === 'WorkflowStep') return [record.workflowId, record.participantId];
+    if (record.kind === 'TargetBinding') return [record.referenceId, record.callableId];
+    if (record.kind === 'WorkflowTransition')
+      return [
+        record.workflowId,
+        record.fromStepId,
+        record.toStepId,
+        record.witnessId,
+        ...record.conditionEvidenceIds,
+        ...(record.invocationId === undefined ? [] : [record.invocationId]),
+      ];
+    if (record.kind === 'BehaviorPath')
+      return record.nextPathId === undefined ? [] : [record.nextPathId];
+    if (record.kind === 'frontend_backend_bridge.ReceiverAssessment')
+      return this.extensions(record.extensions, [
+        'frontend_backend_bridge.assessedRequest',
+        'frontend_backend_bridge.receivingApplication',
+        'frontend_backend_bridge.receivingOperation',
+        'frontend_backend_bridge.selectedBrowserPath',
+      ]);
+    if (record.kind === 'background_work_and_events.StaticWorkHandoff')
+      return this.extensions(record.extensions, [
+        'background_work_and_events.handoffAdmission',
+        'background_work_and_events.handoffDefinition',
+        'background_work_and_events.handoffHandler',
+        'background_work_and_events.handoffMediator',
+        'background_work_and_events.handoffClaimSite',
+        'background_work_and_events.handoffDispatchSite',
+        'background_work_and_events.handoffCorrelationEvidence',
+        'background_work_and_events.handoffEligibilityEvidence',
+      ]);
+    return [];
+  }
+
+  private static extensions(
+    fields: Readonly<Record<string, readonly string[]>> | undefined,
+    keys: readonly string[],
+  ): RecordId[] {
+    return keys
+      .flatMap((key) => fields?.[key] ?? [])
+      .map((id) => CanonicalIdentity.decodeRecordId(id));
+  }
+}

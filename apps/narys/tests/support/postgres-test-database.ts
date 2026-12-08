@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
+import { sql } from 'drizzle-orm';
 import { DatabaseSettings } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-settings';
 import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { PostgresMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-postgres';
@@ -9,6 +10,7 @@ export class PostgresTestDatabase {
   readonly connectionString: string;
   readonly database: PostgresDatabase;
   private readonly name = `narys_test_${randomUUID().replaceAll('-', '')}`;
+  private readonly runtimeRoles: string[] = [];
 
   private constructor(
     private readonly admin: pg.Client,
@@ -60,10 +62,62 @@ export class PostgresTestDatabase {
     return this.database.db;
   }
 
+  /** Creates a distinct, unprivileged login for testing the scoped web boundary. */
+  async scopedReaderConnection(): Promise<string> {
+    return await this.runtimeConnection('reader');
+  }
+
+  /** Creates a publication login that can insert proof and read the payload epoch. */
+  async scopedWriterConnection(): Promise<string> {
+    return await this.runtimeConnection('writer');
+  }
+
+  private async runtimeConnection(kind: 'reader' | 'writer'): Promise<string> {
+    const role = `narys_${kind}_${randomUUID().replaceAll('-', '')}`;
+    const password = randomUUID();
+    await this.admin.query(
+      `CREATE ROLE ${pg.escapeIdentifier(role)} LOGIN PASSWORD ${pg.escapeLiteral(password)}`,
+    );
+    this.runtimeRoles.push(role);
+    const runtime = sql.identifier(role);
+    await this.db.transaction(async (tx) => {
+      await tx.execute(sql`GRANT USAGE ON SCHEMA public, drizzle TO ${runtime}`);
+      await tx.execute(sql`GRANT SELECT ON drizzle.__drizzle_migrations TO ${runtime}`);
+      await tx.execute(
+        sql`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ${runtime}`,
+      );
+      await tx.execute(sql`GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO ${runtime}`);
+      await tx.execute(sql`
+        REVOKE INSERT, UPDATE, DELETE ON sir_snapshot_verification, sir_snapshot_payload_version FROM ${runtime}`);
+      if (kind === 'writer') {
+        await tx.execute(sql`GRANT INSERT ON sir_snapshot_verification TO ${runtime}`);
+      } else {
+        await tx.execute(sql`
+          REVOKE INSERT, UPDATE, DELETE ON sir_snapshot, sir_record, sir_association, sir_context,
+            sir_coverage, sir_coverage_gap, sir_assertion, sir_assertion_support,
+            sir_support_evidence, sir_producer_run, sir_architecture_pair,
+            sir_completed_revision, sir_retained_excerpt, sir_workspace_head,
+            sir_revision, sir_comparison, merge_scan, merge_integration FROM ${runtime}`);
+        await tx.execute(sql`
+          REVOKE INSERT, UPDATE, DELETE ON sir_worker_job FROM ${runtime}`);
+        await tx.execute(sql`
+          GRANT INSERT (workspace_id, revision_identifier, created_at, next_attempt_at)
+          ON sir_worker_job TO ${runtime}`);
+      }
+    });
+    const url = new URL(this.connectionString);
+    url.username = role;
+    url.password = password;
+    return url.toString();
+  }
+
   async close(): Promise<void> {
     try {
       await this.database.close();
       await this.admin.query(`DROP DATABASE ${pg.escapeIdentifier(this.name)} WITH (FORCE)`);
+      for (const role of this.runtimeRoles) {
+        await this.admin.query(`DROP ROLE ${pg.escapeIdentifier(role)}`);
+      }
     } finally {
       await this.admin.end();
     }

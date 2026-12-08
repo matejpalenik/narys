@@ -23,6 +23,37 @@ export default async function HomePage() {
   }
 
   if (services.session === undefined) {
+    if (
+      services.workspaceId !== undefined &&
+      services.repositoryId !== undefined &&
+      services.targetSaved &&
+      services.canonicalReads.scopedStructureEnabled
+    ) {
+      const eligibility = await services.publication.authorize(
+        services.workspaceId,
+        services.repositoryId,
+        new AbortController().signal,
+      );
+      if (eligibility.kind === 'public')
+        return (
+          <CanonicalWorkspaceScreen
+            workspaceId={services.workspaceId}
+            repository={services.repositoryId}
+            branch={services.branch}
+            configured
+            canConfigure={false}
+            scopedProjection
+            signedIn={false}
+          />
+        );
+      if (eligibility.kind === 'unavailable')
+        return (
+          <WorkspaceEntry
+            message="The published workspace is temporarily unavailable."
+            action={<GitHubSessionAction />}
+          />
+        );
+    }
     return (
       <WorkspaceEntry
         message="Sign in with GitHub to open your private architecture workspace."
@@ -77,6 +108,7 @@ export default async function HomePage() {
       branch={services.branch}
       configured={services.targetSaved}
       canConfigure={permission.grant.role === 'maintainer'}
+      scopedProjection={services.canonicalReads.scopedStructureEnabled}
     />
   );
 }

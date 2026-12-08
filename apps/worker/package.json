@@ -12,6 +12,7 @@
     "start": "node --import tsx src/main.ts --watch",
     "once": "node --import tsx src/main.ts",
     "sir:export": "node --import tsx scripts/export-sir.ts",
+    "sir:correct": "node --import tsx scripts/request-correction.ts",
     "test": "vitest run tests/unit --maxWorkers=1",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0"

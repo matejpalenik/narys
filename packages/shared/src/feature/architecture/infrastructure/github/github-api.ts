@@ -2,7 +2,9 @@ import { z } from 'zod';
 import type { RepositoryChoice } from '../../repository-selection-contract';
 import { repositorySelectionId } from '../../repository-selection-contract';
 import type { GitHubUserAccess, RepositoryAccessResult } from '../../application/workspace-access';
+import type { RepositoryVisibility } from '../../application/workspace-publication';
 import type { ReadRepositoryAt, RepositoryBranchSource } from '../../application/repository-reader';
+import { BoundedBody } from '../adapters/http/bounded-body';
 
 const apiRoot = 'https://api.github.com';
 const repositoryIdPattern = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
@@ -17,6 +19,47 @@ const pickerRepositorySchema = z.object({
   default_branch: z.string().min(1).max(255),
 });
 const branchChoiceSchema = z.object({ name: z.string().min(1).max(255) });
+
+const publicRepositorySchema = z.object({
+  full_name: z.string(),
+  private: z.boolean(),
+  visibility: z.string(),
+});
+
+/** Checks and reads public GitHub repositories without accessing any signed-in credential. */
+export class GitHubPublicRepository {
+  constructor(private readonly fetcher: typeof fetch = fetch) {}
+
+  async verify(repositoryId: string, signal: AbortSignal): Promise<RepositoryVisibility> {
+    if (!repositoryIdPattern.test(repositoryId)) return 'private';
+    try {
+      const response = await this.fetcher(repositoryUrl(repositoryId), {
+        headers: githubHeaders(),
+        signal,
+        redirect: 'error',
+        cache: 'no-store',
+      });
+      if (response.status === 404) return 'private';
+      if (!response.ok) return 'unavailable';
+      const bytes = await BoundedBody.read(response.body, 128 * 1024, signal);
+      const repository = publicRepositorySchema.parse(JSON.parse(new TextDecoder().decode(bytes)));
+      return repository.full_name.toLowerCase() === repositoryId.toLowerCase() &&
+        !repository.private &&
+        repository.visibility === 'public'
+        ? 'public'
+        : 'private';
+    } catch {
+      return 'unavailable';
+    }
+  }
+
+  async readEvidenceAt(input: ReadRepositoryAt, maxBytes: number): Promise<Uint8Array | undefined> {
+    const endpoint = GitHubEvidenceFile.endpoint(input);
+    return endpoint === undefined
+      ? undefined
+      : GitHubEvidenceFile.read(this.fetcher, endpoint, input.signal, maxBytes);
+  }
+}
 /** Checks a caller's current token against the exact private repository. */
 export class GitHubUserRepositoryAccess implements GitHubUserAccess {
   constructor(private readonly fetcher: typeof fetch = fetch) {}
@@ -153,29 +196,14 @@ export class GitHubRepositoryReader implements RepositoryBranchSource {
   }
 
   /** Reads one authorized evidence file at its exact commit without applying selected-area quotas. */
-  async readEvidenceAt(input: ReadRepositoryAt): Promise<Uint8Array | undefined> {
-    const { repositoryId, revision, path, signal } = input;
-    const segments = path.split('/');
-    if (
-      !/^[a-f0-9]{40}$/i.test(revision) ||
-      segments.some(
-        (segment) =>
-          segment === '' || segment === '.' || segment === '..' || /[\\\u0000]/.test(segment),
-      )
-    ) {
-      return undefined;
-    }
+  async readEvidenceAt(
+    input: ReadRepositoryAt,
+    maxBytes?: number,
+  ): Promise<Uint8Array | undefined> {
+    const endpoint = GitHubEvidenceFile.endpoint(input);
+    if (endpoint === undefined) return undefined;
     const token = await this.requireToken();
-    const endpoint = `${repositoryUrl(repositoryId)}/contents/${segments.map(encodeURIComponent).join('/')}?ref=${revision}`;
-    const headers = new Headers(githubHeaders(token));
-    headers.set('Accept', 'application/vnd.github.raw+json');
-    const response = await this.fetcher(endpoint, {
-      headers,
-      signal,
-      redirect: 'error',
-      cache: 'no-store',
-    });
-    return response.ok ? new Uint8Array(await response.arrayBuffer()) : undefined;
+    return await GitHubEvidenceFile.read(this.fetcher, endpoint, input.signal, maxBytes, token);
   }
 
   private async requireToken(): Promise<string> {
@@ -203,16 +231,56 @@ export class GitHubRepositoryReader implements RepositoryBranchSource {
   }
 }
 
+class GitHubEvidenceFile {
+  static endpoint({ repositoryId, revision, path }: ReadRepositoryAt): string | undefined {
+    const segments = path.split('/');
+    if (
+      !/^[a-f0-9]{40}$/i.test(revision) ||
+      segments.some(
+        (segment) =>
+          segment === '' ||
+          segment === '.' ||
+          segment === '..' ||
+          segment.includes('\\') ||
+          segment.includes('\0'),
+      )
+    )
+      return undefined;
+    return `${repositoryUrl(repositoryId)}/contents/${segments.map(encodeURIComponent).join('/')}?ref=${revision}`;
+  }
+
+  static async read(
+    fetcher: typeof fetch,
+    endpoint: string,
+    signal: AbortSignal,
+    maxBytes?: number,
+    token?: string,
+  ): Promise<Uint8Array | undefined> {
+    const headers = new Headers(githubHeaders(token));
+    headers.set('Accept', 'application/vnd.github.raw+json');
+    const response = await fetcher(endpoint, {
+      headers,
+      signal,
+      redirect: 'error',
+      cache: 'no-store',
+    });
+    if (!response.ok) return undefined;
+    return maxBytes === undefined
+      ? new Uint8Array(await response.arrayBuffer())
+      : await BoundedBody.read(response.body, maxBytes, signal);
+  }
+}
+
 function repositoryUrl(repositoryId: string): string {
   if (!repositoryIdPattern.test(repositoryId)) throw new Error('Repository identity is invalid.');
   const [owner, name] = repositoryId.split('/');
   return `${apiRoot}/repos/${encodeURIComponent(owner ?? '')}/${encodeURIComponent(name ?? '')}`;
 }
 
-function githubHeaders(token: string): Record<string, string> {
+function githubHeaders(token?: string): Record<string, string> {
   return {
     Accept: 'application/vnd.github+json',
-    Authorization: `Bearer ${token}`,
+    ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
     'X-GitHub-Api-Version': '2022-11-28',
     'User-Agent': 'Narys',
   };

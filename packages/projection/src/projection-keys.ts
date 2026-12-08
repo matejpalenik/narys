@@ -2,8 +2,10 @@ import type {
   ProjectionRequest,
   RelationContribution,
   RelationEdge,
+  RouteStep,
   Scope,
 } from '../contract/generated/model';
+import type { ScopedProjectionScope } from '../contract/scoped/model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 
 /** Allocates the versioned projection identities independently of labels or presentation. */
@@ -11,7 +13,7 @@ export class ProjectionKeys {
   private constructor() {}
 
   /** Scope identity includes route semantics and excludes an evidence-only change to its witnesses. */
-  static scope(scope: Scope): string {
+  static scope(scope: Scope | ScopedProjectionScope): string {
     const context =
       scope.context.kind === 'selected'
         ? { kind: 'selected', ids: [...scope.context.ids].sort() }
@@ -20,8 +22,21 @@ export class ProjectionKeys {
     return this.key('scope', { ...scope, context, route });
   }
 
+  /** Identifies an architecture occurrence by its ordered membership path within the scope. */
+  static placement(scopeId: string, recordId: string, route: readonly RouteStep[]): string {
+    return this.key('node', [
+      scopeId,
+      'primary',
+      recordId,
+      route.map(({ kind, fromId, toId }) => [kind, fromId, toId]),
+    ]);
+  }
+
   /** Scene identity includes presentation selection parameters while preserving stable placements. */
-  static scene(scopeId: string, request: ProjectionRequest): string {
+  static scene(
+    scopeId: string,
+    request: Pick<ProjectionRequest, 'detail' | 'mode' | 'budget' | 'expandedNodeIds' | 'cursor'>,
+  ): string {
     return this.key('scene', [
       scopeId,
       request.detail,
@@ -48,6 +63,14 @@ export class ProjectionKeys {
       edge.targetNodeId,
       meanings.sort(),
     ]);
+  }
+
+  /** Binds one contribution identity to its exact scoped edge. */
+  static interaction(edgeId: string, contribution: RelationContribution): string {
+    return (
+      'contribution:' +
+      CanonicalIdentity.sha256(CanonicalIdentity.tuple([edgeId, this.contribution(contribution)]))
+    );
   }
 
   private static contribution(contribution: RelationContribution): string {

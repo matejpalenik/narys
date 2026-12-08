@@ -1,4 +1,10 @@
-import type { Lens, NavigationAction, Perspective, RouteStep } from '../contract/generated/model';
+import type {
+  Lens,
+  MemberEntry,
+  NavigationAction,
+  Perspective,
+  RouteStep,
+} from '../contract/generated/model';
 import registry from '../mapping-registry.json';
 import type { Association, SirRecord } from '@narys/semantic-model';
 import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
@@ -15,6 +21,13 @@ export type ArchitectureLens = Extract<Lens, 'structure' | 'capabilities' | 'imp
 
 /** Selects direct members and verifies navigation witnesses against the same immutable snapshot. */
 export class ProjectionNavigation {
+  /** Association kinds that the draft.2 architecture view can display directly. */
+  static readonly directRelationshipKinds = [
+    'DependsOn',
+    'ExposesOperation',
+    'ImplementedBy',
+  ] as const;
+
   private readonly outgoing = new Map<string, Association[]>();
   private readonly composition = new Map<
     string,
@@ -27,8 +40,13 @@ export class ProjectionNavigation {
   private readonly roots = new Map<string, string>();
 
   constructor(
-    private readonly snapshot: ReadableSirSnapshot,
+    private readonly snapshot: Pick<
+      ReadableSirSnapshot,
+      'records' | 'associations' | 'sourceRevisionId'
+    >,
     private readonly records: ReadonlyMap<string, SirRecord>,
+    private readonly resolvedContext = false,
+    private readonly hasWorkflowIndex = false,
   ) {
     for (const association of snapshot.associations) {
       const current = this.outgoing.get(association.sourceId) ?? [];
@@ -61,6 +79,38 @@ export class ProjectionNavigation {
     }
   }
 
+  /** Returns the same candidate kinds used by membership, for indexed readers. */
+  static membershipKinds(
+    lens: ArchitectureLens,
+    perspective: Perspective,
+  ): readonly Association['kind'][] {
+    return Object.keys(registry.associations)
+      .filter((kind): kind is Association['kind'] => Object.hasOwn(registry.associations, kind))
+      .filter((kind) => this.matches(kind, lens, perspective));
+  }
+
+  /** Checks the registry for records that can anchor a structural scene. */
+  static supportsStructuralAnchor(record: SirRecord, perspective: Perspective): boolean {
+    return (
+      registry.recordKinds[record.kind].disposition === 'component' ||
+      (record.kind === 'sql_database.SqlStatementDefinition' && perspective === 'data')
+    );
+  }
+
+  /** Labels a canonical subject using its admitted name or registered kind. */
+  static label(record: SirRecord): Pick<MemberEntry, 'label' | 'labelBasis'> {
+    return record.descriptiveName
+      ? { label: record.descriptiveName, labelBasis: 'descriptive-name' }
+      : { label: record.kind, labelBasis: 'registered-kind' };
+  }
+
+  /** Checks whether a canonical association supplies a direct architectural relationship. */
+  static isDirectRelationship(
+    kind: Association['kind'],
+  ): kind is (typeof ProjectionNavigation.directRelationshipKinds)[number] {
+    return this.directRelationshipKinds.some((allowed) => allowed === kind);
+  }
+
   /** Selects direct members using only associations admitted by the selected lens. */
   membership(
     root: string,
@@ -69,7 +119,7 @@ export class ProjectionNavigation {
   ): ReadonlyMap<string, readonly string[]> {
     const result = new Map<string, string[]>();
     for (const relation of this.outgoing.get(root) ?? []) {
-      if (!this.matches(relation, lens, perspective)) continue;
+      if (!ProjectionNavigation.matches(relation.kind, lens, perspective)) continue;
       const member = this.records.get(relation.targetId);
       if (member === undefined) throw new ProjectionScopeError('Membership has an unknown target');
       const rule = registry.recordKinds[member.kind];
@@ -81,6 +131,7 @@ export class ProjectionNavigation {
     }
     const record = this.records.get(root);
     if (
+      !this.resolvedContext &&
       lens === 'structure' &&
       record?.kind === 'System' &&
       record.semanticDescription !== undefined
@@ -101,7 +152,7 @@ export class ProjectionNavigation {
           result.set(member.id, [member.id]);
       }
     }
-    if (lens === 'capabilities' && record?.kind === 'Component') {
+    if (!this.resolvedContext && lens === 'capabilities' && record?.kind === 'Component') {
       for (const implementation of this.implementations) {
         if (!this.exposedOperations.has(implementation.sourceId)) continue;
         const path = this.compositionPath(root, implementation.targetId);
@@ -187,7 +238,10 @@ export class ProjectionNavigation {
         detail: 'detailed',
       });
     }
-    if (record?.kind === 'System' && this.workflowMembers(id).length > 0) {
+    if (
+      record?.kind === 'System' &&
+      (this.hasWorkflowIndex || this.workflowMembers(id).length > 0)
+    ) {
       actions.push({
         kind: 'open-focus',
         anchorId: id,
@@ -278,6 +332,13 @@ export class ProjectionNavigation {
       throw new ProjectionScopeError('Projection route does not end at its anchor');
   }
 
+  /** Supplies the exact canonical step that a projected action can carry to the next scope. */
+  step(kind: RouteStep['kind'], fromId: string, toId: string): RouteStep | undefined {
+    const step = { kind, fromId, toId, supportIds: [] };
+    const supportIds = this.witnesses(step).toSorted();
+    return supportIds.length === 0 ? undefined : { ...step, supportIds };
+  }
+
   private witnesses(step: RouteStep): readonly string[] {
     const origin = this.records.get(step.fromId);
     const target = this.records.get(step.toId);
@@ -326,7 +387,8 @@ export class ProjectionNavigation {
       const binding = this.records.get(id);
       return binding?.kind === 'TargetBinding' &&
         binding.referenceId === origin.targetReferenceId &&
-        binding.contextId === undefined
+        (this.resolvedContext || binding.contextId === undefined) &&
+        this.records.has(binding.callableId)
         ? [binding]
         : [];
     });
@@ -343,8 +405,11 @@ export class ProjectionNavigation {
 
   private compositionPath(ancestor: string, member: string): readonly string[] {
     const witnesses = [];
+    const seen = new Set<string>();
     let association = this.composition.get(member);
     while (association !== undefined) {
+      if (seen.has(association.id)) throw new ProjectionScopeError('Canonical containment cycles');
+      seen.add(association.id);
       witnesses.push(association.id);
       if (association.sourceId === ancestor) return witnesses;
       association = this.composition.get(association.sourceId);
@@ -352,19 +417,19 @@ export class ProjectionNavigation {
     return [];
   }
 
-  private matches(
-    relation: Association,
+  private static matches(
+    kind: Association['kind'],
     lens: ArchitectureLens,
     perspective: Perspective,
   ): boolean {
     switch (lens) {
       case 'capabilities':
-        return relation.kind === 'ExposesOperation';
+        return kind === 'ExposesOperation';
       case 'implementations':
-        return relation.kind === 'ImplementedBy';
+        return kind === 'ImplementedBy';
       case 'structure':
-        if (relation.kind === 'Declares') return perspective === 'implementation';
-        return registry.associations[relation.kind].disposition === 'containment';
+        if (kind === 'Declares') return perspective === 'implementation';
+        return registry.associations[kind].disposition === 'containment';
     }
   }
 }

@@ -16,7 +16,6 @@ import type {
   RecordId,
   IdentityKey,
   FactProvenance,
-  Record_ControlFlowTransition,
 } from '@narys/semantic-model';
 
 const sourceRoot = fileURLToPath(new URL('../taskboard/', import.meta.url));
@@ -243,6 +242,33 @@ for (const [index, method] of ['GET', 'POST', 'PATCH'].entries()) {
     handler.evidenceIds,
     { extensions: { 'backend.mountContext': [mount] } },
   );
+  const methodExport = span(route, `export async function ${method}(`);
+  const reference = record(
+    'WrittenCallableReference',
+    'source-occurrence',
+    [registration, methodExport],
+    [methodExport],
+    {
+      writtenReferenceText: method,
+      facets: [{ kind: 'backend.HttpHandlerReference', evidenceIds: [methodExport] }],
+    },
+  );
+  const binding = record(
+    'TargetBinding',
+    'contextual-finding',
+    [registration, reference, handler.id],
+    [methodExport],
+    { referenceId: reference, callableId: handler.id, bindingLevel: 'implementation' },
+  );
+  const operation = get(apis[index], 'Operation');
+  records.set(operation.id, {
+    ...operation,
+    extensions: {
+      ...operation.extensions,
+      'backend.httpHandlerReference': [reference],
+      'backend.httpHandlerBinding': [binding],
+    },
+  });
   link('backend.HasRouteRegistration', host, registration);
   link('backend.RegistersRoute', registration, declaration);
   link('backend.ExposesHttpOperation', registration, apis[index]);
@@ -524,240 +550,86 @@ for (const [action, sql] of [
   link('sql_database.SpecifiesStatementEffect', def, effect);
 }
 
-type Flow = Record_ControlFlowTransition;
-type Endpoint = Flow['sourceId'];
-function flow(name: string) {
-  const callable = named('Callable', name);
-  const ownerId = callable.id;
+function describeBody(callable: string, label: string) {
+  const subject = named('Callable', callable);
   const root = all('Sequence').find(
-    (item) => item.ownerId === ownerId && item.placement.kind === 'root',
+    (item) => item.ownerId === subject.id && item.placement.kind === 'root',
   );
-  assert(root, name);
-  records.set(root.id, {
-    ...root,
-    descriptiveName: name === 'PATCH' ? 'PATCH request body' : 'Task-operation service body',
-  });
-
-  function node<K extends RecordKind>(kind: K, starts: string, title?: string, at = 0) {
-    const item = all(kind)
-      .filter(
-        (rec) => 'ownerId' in rec && rec.ownerId === ownerId && excerpt(rec).startsWith(starts),
-      )
-      .sort(
-        (a, b) =>
-          get(a.evidenceIds[0], 'SourceSpan').startByte -
-          get(b.evidenceIds[0], 'SourceSpan').startByte,
-      )[at];
-    assert(item, `${name} · ${kind} · ${starts}`);
-    if (title) records.set(item.id, { ...item, descriptiveName: title });
-    return item;
-  }
-  function point(
-    region: Kind<'Sequence' | 'Decision' | 'CollectionIteration' | 'MultiWaySelection'>,
-    pointKind: Kind<'ControlPoint'>['pointKind'],
-    label: string,
-    evidenceIds = region.evidenceIds,
-  ) {
-    return record(
-      'ControlPoint',
-      'synthetic-control',
-      [ownerId, region.id, pointKind, label],
-      evidenceIds,
-      { ownerId, regionId: region.id, pointKind, descriptiveName: label },
+  assert(root, callable);
+  records.set(root.id, { ...root, descriptiveName: label });
+  return <K extends RecordKind>(kind: K, prefix: string, description: string): Kind<K> => {
+    const matches = all(kind).filter(
+      (item) =>
+        'ownerId' in item && item.ownerId === subject.id && excerpt(item).startsWith(prefix),
     );
-  }
-  function add(
-    from: Endpoint,
-    to: Endpoint,
-    transitionKind: Flow['transitionKind'] = 'normal',
-    qualifier: Pick<Flow, 'guardId' | 'caseExpression'> = {},
-  ) {
-    const evidence = [
-      ...(records.get(from)?.evidenceIds ?? []),
-      ...(records.get(to)?.evidenceIds ?? []),
-    ];
-    record(
-      'ControlFlowTransition',
-      'synthetic-control',
-      [ownerId, from, to, transitionKind, qualifier.guardId ?? '', qualifier.caseExpression ?? ''],
-      [...new Set(evidence)],
-      { ownerId, sourceId: from, targetId: to, transitionKind, ...qualifier },
+    assert.equal(
+      matches.length,
+      1,
+      `Unique source occurrence for ${callable} · ${kind} · ${prefix}`,
     );
-  }
-  function decision(starts: string, title: string) {
-    const region = node('Decision', starts, title);
-    assert(region.guardId);
-    return { region, test: point(region, 'test', title), guardId: region.guardId };
-  }
-  function when(from: Endpoint, to: Endpoint, truth: boolean, guardId: Flow['guardId']) {
-    assert(guardId);
-    add(from, to, truth ? 'true' : 'false', { guardId });
-  }
-  function line(...ids: Endpoint[]) {
-    for (let i = 1; i < ids.length; i++) add(ids[i - 1], ids[i]);
-  }
-  function guard(path: string, expression: string, anchor = expression) {
-    const evidence = span(path, anchor, expression.length);
-    return record('GuardCondition', 'contextual-finding', [ownerId, evidence], [evidence], {
-      checkedInputIds: [],
-      guardExpression: expression,
-    });
-  }
-  return {
-    root,
-    ownerId,
-    node,
-    point,
-    add,
-    decision,
-    when,
-    line,
-    guard,
-    entry: point(root, 'entry', 'Callable entry'),
-    exit: point(root, 'exit', 'Return exit'),
+    const match = matches[0];
+    assert(match);
+    records.set(match.id, { ...match, descriptiveName: description });
+    return match;
   };
 }
-{
-  const { entry, exit, node, decision, line, when, add } = flow('PATCH');
-  const session = node('CallSite', 'access.resolveSession', 'Resolve session');
-  node('Assignment', 'user = access.resolveSession', 'Resolve request identity');
-  const request = node('Assignment', 'command =', 'Validate task operations');
-  const project = node('Assignment', '{ projectId } = await params', 'Read project identity');
-  const apply = node('CallSite', 'apply.execute', 'Apply task operations service');
-  node('Assignment', 'result = await apply.execute', 'Request task operations');
-  const completion = node('Await', 'await apply.execute', 'Await application service');
+const handler = describeBody('PATCH', 'PATCH request body');
+handler('CallSite', 'access.resolveSession', 'Resolve session');
+handler('Assignment', 'command =', 'Validate task operations');
+handler('Assignment', '{ projectId } = await params', 'Read project identity');
+handler('CallSite', 'access.mayEdit', 'Check project access');
+handler('CallSite', 'apply.execute', 'Apply task operations service');
+handler('Assignment', 'result = await apply.execute', 'Request task operations');
+handler('Await', 'await apply.execute', 'Await application service');
+handler('Return', 'return new Response(null, { status: 401', 'Return unauthorized');
+handler('Return', 'return new Response(null, { status: 400', 'Return validation error');
+handler('Return', 'return new Response(null, { status: 403', 'Return forbidden');
+handler('Return', 'return Response.json(result)', 'Return processing result');
 
-  const complete = node('Return', 'return Response.json(result)', 'Return processing result');
-  const checks = [
-    [
-      decision('if (!user)', 'Session missing?'),
-      request.id,
-      node('Return', 'return new Response(null, { status: 401', 'Return unauthorized').id,
-    ],
-    [
-      decision('if (!command)', 'Task operations invalid?'),
-      project.id,
-      node('Return', 'return new Response(null, { status: 400', 'Return validation error').id,
-    ],
-    [
-      decision('if (!access.mayEdit', 'Project access denied?'),
-      apply.id,
-      node('Return', 'return new Response(null, { status: 403', 'Return forbidden').id,
-    ],
-  ] as const;
-  const accessCheck = node('CallSite', 'access.mayEdit', 'Check project access');
-  line(entry, session.id, checks[0][0].test);
-  line(request.id, checks[1][0].test);
-  line(project.id, accessCheck.id, checks[2][0].test);
-  for (const [check, proceed, reject] of checks) {
-    when(check.test, reject, true, check.guardId);
-    when(check.test, proceed, false, check.guardId);
-    add(reject, exit, 'return');
-  }
-  line(apply.id, completion.id, complete.id);
-  add(complete.id, exit, 'return');
-}
-{
-  const { entry, exit, node, decision, line, when, add, guard, point } = flow('execute');
-  const tasks = node('Assignment', 'tasks =', 'Load project tasks');
-  const changed = node('Assignment', 'changedTasks =', 'Track changed tasks');
-  const processed = node('Assignment', 'processed =', 'Initialize processed count');
-  const skipped = node('Assignment', 'skipped =', 'Initialize skipped count');
-  const loop = node('CollectionIteration', 'for (const operation', 'Process requested operations');
-  const iterationBody = all('Sequence').find(
-    (item) => item.placement.kind === 'child' && item.placement.parentId === loop.id,
-  );
-  assert(iterationBody);
-  records.set(iterationBody.id, { ...iterationBody, descriptiveName: 'Per-operation body' });
-
-  const iteration = point(loop, 'entry', 'Next requested operation');
-  const lookup = node('Assignment', 'task:', 'Find referenced task');
-  const invalid = decision('if (!task', 'Missing task or invalid operation?');
-  const skip = all('BranchRegion').find(
-    (item) => item.placement.kind === 'child' && item.placement.parentId === invalid.region.id,
-  );
-  assert(skip);
-  records.set(skip.id, { ...skip, descriptiveName: 'Skip invalid operation' });
-
-  const applicable = node('CallSite', 'task.canApply', 'Check allowed status transition');
-  const taskExists = guard(taskFile, '!task', '!task ||');
-  const cannotApply = guard(taskFile, '!task.canApply(operation.type)');
-  const check = point(
-    invalid.region,
-    'test',
-    'Task missing?',
-    get(taskExists, 'GuardCondition').evidenceIds,
-  );
-  const skippedStep = node('Assignment', 'skipped++', 'Increment skipped count');
-  const continueStep = node('Continue', 'continue', 'Continue with next operation');
-  const select = node('MultiWaySelection', 'switch (operation.type)', 'Select operation type');
-  for (const branch of all('BranchRegion')) {
-    if (
-      branch.placement.kind === 'child' &&
-      branch.placement.parentId === select.id &&
-      branch.caseExpression
-    )
-      records.set(branch.id, {
-        ...branch,
-        descriptiveName: `${branch.caseExpression.replaceAll("'", '')} case`,
-      });
-  }
-
-  const dispatch = point(select, 'dispatch', 'Requested operation');
-  const complete = node('CallSite', 'task.complete', 'Complete task');
-  const reopen = node('CallSite', 'task.reopen', 'Reopen task');
-  const breakComplete = node('Break', 'break', 'Exit complete case', 0);
-  const breakReopen = node('Break', 'break', 'Exit reopen case', 1);
-  const join = point(select, 'join', 'Operation cases rejoin');
-  const register = node('CallSite', 'changedTasks.set', 'Register changed task');
-  const increment = node('Assignment', 'processed++', 'Increment processed count');
-  const persist = decision('if (processed > 0', 'Changes to persist?');
-  const persistenceBranch = all('BranchRegion').find(
-    (item) => item.placement.kind === 'child' && item.placement.parentId === persist.region.id,
-  );
-  assert(persistenceBranch);
-  records.set(persistenceBranch.id, {
-    ...persistenceBranch,
-    descriptiveName: 'Persist changed tasks',
-  });
-
-  const processedGuard = guard(taskFile, 'processed > 0', 'processed > 0 &&');
-  const liveGuard = guard(taskFile, '!command.dryRun');
-  const dryRun = point(
-    persist.region,
-    'test',
-    'Is this a live run?',
-    get(liveGuard, 'GuardCondition').evidenceIds,
-  );
-  const saving = node('Await', 'await this.repository.saveAll', 'Await persistence');
-  node('CallSite', 'this.repository.saveAll', 'Save changed tasks');
-  const returning = node('Return', 'return { processed', 'Return processing result');
-
-  line(entry, tasks.id, changed.id, processed.id, skipped.id, iteration);
-  add(iteration, lookup.id, 'iteration-next');
-  add(iteration, persist.test, 'iteration-exhausted');
-  line(lookup.id, check);
-  when(check, skippedStep.id, true, taskExists);
-  when(check, applicable.id, false, taskExists);
-  line(applicable.id, invalid.test);
-  when(invalid.test, skippedStep.id, true, cannotApply);
-  when(invalid.test, dispatch, false, cannotApply);
-  line(skippedStep.id, continueStep.id);
-  add(continueStep.id, iteration, 'continue');
-  add(dispatch, complete.id, 'case', { caseExpression: "'COMPLETE'" });
-  add(dispatch, reopen.id, 'case', { caseExpression: "'REOPEN'" });
-  line(complete.id, breakComplete.id);
-  line(reopen.id, breakReopen.id);
-  add(breakComplete.id, join, 'break');
-  add(breakReopen.id, join, 'break');
-  line(join, register.id, increment.id, iteration);
-  when(persist.test, dryRun, true, processedGuard);
-  when(persist.test, returning.id, false, processedGuard);
-  when(dryRun, saving.id, true, liveGuard);
-  when(dryRun, returning.id, false, liveGuard);
-  line(saving.id, returning.id);
-  add(returning.id, exit, 'return');
-}
+const applicationService = describeBody('execute', 'Task-operation service body');
+const operationLoop = applicationService(
+  'CollectionIteration',
+  'for (const operation',
+  'Process requested operations',
+);
+const loopBody = all('Sequence').find(
+  (item) => item.placement.kind === 'child' && item.placement.parentId === operationLoop.id,
+);
+assert(loopBody);
+records.set(loopBody.id, { ...loopBody, descriptiveName: 'Per-operation body' });
+const invalidOperation = applicationService(
+  'Decision',
+  'if (!task',
+  'Missing task or invalid operation?',
+);
+const skipBranch = all('BranchRegion').find(
+  (branch) =>
+    branch.placement.kind === 'child' && branch.placement.parentId === invalidOperation.id,
+);
+assert(skipBranch);
+records.set(skipBranch.id, { ...skipBranch, descriptiveName: 'Skip invalid operation' });
+applicationService('Continue', 'continue', 'Continue with next operation');
+applicationService('MultiWaySelection', 'switch (operation.type)', 'Select operation type');
+applicationService('CallSite', 'changedTasks.set', 'Register changed task');
+const serviceOwner = named('Callable', 'execute').id;
+const caseExits = all('ControlFlowTransition').filter(
+  ({ ownerId, transitionKind }) => ownerId === serviceOwner && transitionKind === 'break',
+);
+assert.equal(caseExits.length, 2);
+assert.equal(caseExits[0]?.targetId, caseExits[1]?.targetId);
+const caseJoin = records.get(caseExits[0]?.targetId ?? '');
+assert(caseJoin);
+records.set(caseJoin.id, { ...caseJoin, descriptiveName: 'Operation cases rejoin' });
+applicationService('CallSite', 'task.complete', 'Complete task');
+applicationService('CallSite', 'task.reopen', 'Reopen task');
+const persistence = applicationService('Decision', 'if (processed > 0', 'Changes to persist?');
+const persistBranch = all('BranchRegion').find(
+  (branch) => branch.placement.kind === 'child' && branch.placement.parentId === persistence.id,
+);
+assert(persistBranch);
+records.set(persistBranch.id, { ...persistBranch, descriptiveName: 'Persist changed tasks' });
+applicationService('Await', 'await this.repository.saveAll', 'Await persistence');
+applicationService('CallSite', 'this.repository.saveAll', 'Save changed tasks');
 
 const service = named('Callable', 'execute');
 const serviceRoot = all('Sequence').find(
@@ -814,15 +686,6 @@ for (const status of [401, 400, 403]) {
     },
   );
   link('OperationHasOutcome', apis[2], outcome);
-}
-
-for (const gap of all('AnalysisGap')) {
-  if (gap.subjectId === patch.id || gap.subjectId === service.id)
-    records.set(gap.id, {
-      ...gap,
-      reason:
-        'The fixture covers the shown explicit transfers. Implicit exceptions and rejected promises have not been established.',
-    });
 }
 
 const { snapshotId: _seedId, ...body } = seed;
@@ -931,13 +794,16 @@ await new JenaSirOntology(jena, ontologyRoot, modules).verify(
   SirRdfStatements.assertedBy(snapshot),
 );
 const artifact = JSON.stringify(snapshot);
-const destination = new URL('../src/taskboard/taskboard.sir.json', import.meta.url);
-if (process.argv.includes('--check')) assert.equal(readFileSync(destination, 'utf8'), artifact);
-else writeFileSync(destination, artifact);
+const destination = new URL('../src/taskboard/taskboard.draft4.sir.json', import.meta.url);
+const artifactDigest = CanonicalIdentity.sha256(artifact);
+if (process.argv.includes('--check')) {
+  assert.equal(CanonicalIdentity.sha256(readFileSync(destination)), artifactDigest);
+} else writeFileSync(destination, artifact);
 console.log(
   JSON.stringify(
     {
       snapshotId: snapshot.snapshotId,
+      artifactDigest,
       files: source.size,
       records: snapshot.records.length,
       relationships: relations.length,

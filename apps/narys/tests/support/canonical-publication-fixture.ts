@@ -9,8 +9,10 @@ import {
   type SourceOrigin,
 } from '@narys/semantic-model/domain/canonical-identity';
 import { ExtractionRun } from '../../../worker/src/feature/semantic-model/domain/extraction-run';
+import { SemanticContributions } from '../../../worker/src/feature/semantic-model/domain/semantic-contributions';
 import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import { HttpBrowserSourceFixture } from './http-browser-source-fixture';
 
 /** Provides one checked architecture finding for tests of the real first-map gate. */
 export class CanonicalPublicationFixture {
@@ -19,6 +21,7 @@ export class CanonicalPublicationFixture {
     origin: SourceOrigin,
     path: string,
     bytes: Uint8Array,
+    systemName = 'Repository',
   ): SirDraft {
     const structure = draft.candidate();
     const span = { path, range: { kind: 'lines' as const, startLine: 1, endLine: 1 } };
@@ -42,13 +45,96 @@ export class CanonicalPublicationFixture {
         {
           id: 'system',
           kind: 'system-purpose',
-          name: 'Repository',
+          name: systemName,
           purpose: 'Provide the source-defined repository behavior.',
           basis: 'inferred',
           evidence: [span],
         },
       ],
     }).draft;
+  }
+
+  /** Gives the real registered methods one displayed backend responsibility in the browser fixture. */
+  static withItemsApi(draft: SirDraft, origin: SourceOrigin) {
+    const snapshot = draft.candidate();
+    const { workspaceRoot, route, sources } = HttpBrowserSourceFixture;
+    const records = new Map(snapshot.records.map((record) => [record.id, record]));
+    const operations = snapshot.records.flatMap((record) =>
+      record.kind === 'Operation' &&
+      record.evidenceIds.some((id) => {
+        const span = records.get(id);
+        return span?.kind === 'SourceSpan' && span.path === workspaceRoot + route;
+      })
+        ? [record]
+        : [],
+    );
+    const registrations = new Set(
+      snapshot.associations.flatMap((association) =>
+        association.kind === 'backend.ExposesHttpOperation' &&
+        operations.some(({ id }) => id === association.targetId)
+          ? [association.sourceId]
+          : [],
+      ),
+    );
+    const applications = new Set(
+      snapshot.associations.flatMap((association) =>
+        association.kind === 'backend.HasRouteRegistration' &&
+        registrations.has(association.targetId)
+          ? [association.sourceId]
+          : [],
+      ),
+    );
+    const [applicationId] = applications;
+    if (applicationId === undefined || applications.size !== 1 || operations.length !== 2)
+      throw new Error('Expected the checked application and both registered methods.');
+
+    const identity = {
+      policy: 'contextual-finding',
+      key: CanonicalIdentity.tuple([applicationId, 'items-api']),
+    } as const;
+    const backendId = CanonicalIdentity.recordId<'Component'>(origin, identity);
+    const writer = new SemanticContributions(snapshot, origin, {
+      id: 'checked-items-api',
+      producer: 'checked-items-api',
+      producerVersion: '1',
+      inputSha256: CanonicalIdentity.sha256(CanonicalIdentity.serialize(sources)),
+      startedAt: '2026-12-05T00:00:00Z',
+    });
+    const support = {
+      basis: 'source-supported',
+      evidenceIds: operations.flatMap(({ evidenceIds }) => evidenceIds),
+    } as const;
+    writer.record(
+      {
+        id: backendId,
+        identity,
+        kind: 'Component',
+        descriptiveName: 'Items API',
+        evidenceIds: support.evidenceIds,
+      },
+      support,
+    );
+    writer.associate(
+      {
+        id: CanonicalIdentity.associationId('StructuralPart', applicationId, backendId),
+        kind: 'StructuralPart',
+        sourceId: applicationId,
+        targetId: backendId,
+      },
+      support,
+    );
+    for (const operation of operations) {
+      writer.associate(
+        {
+          id: CanonicalIdentity.associationId('ExposesOperation', backendId, operation.id),
+          kind: 'ExposesOperation',
+          sourceId: backendId,
+          targetId: operation.id,
+        },
+        { ...support, evidenceIds: operation.evidenceIds },
+      );
+    }
+    return { draft: writer.finish(snapshot.ontology), requestApplicationId: applicationId };
   }
 
   static admitted(job: SirJob, snapshot: SirSnapshot, inventory: string, trackedEntries = 1) {

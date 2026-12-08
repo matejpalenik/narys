@@ -23,6 +23,8 @@
     "./legacy/workspace/evidence-panel": "./src/legacy/workspace/evidence-panel.tsx",
     "./legacy/workspace/github-session-action": "./src/legacy/workspace/github-session-action.tsx",
     "./legacy/workspace/projection-canvas/CanonicalWorkspace": "./src/legacy/workspace/projection-canvas/CanonicalWorkspace.tsx",
+    "./legacy/workspace/projection-canvas/ScopeReadNotice": "./src/legacy/workspace/projection-canvas/ScopeReadNotice.tsx",
+    "./legacy/workspace/projection-canvas/RelationshipContributions": "./src/legacy/workspace/projection-canvas/RelationshipContributions.tsx",
     "./legacy/workspace/projection-canvas/WorkspaceCanvas": "./src/legacy/workspace/projection-canvas/WorkspaceCanvas.tsx",
     "./legacy/workspace/projection-canvas/contracts": "./src/legacy/workspace/projection-canvas/contracts.ts",
     "./legacy/workspace/projection-canvas/graph": "./src/legacy/workspace/projection-canvas/graph.tsx",

@@ -33,7 +33,7 @@ import { CanvasRegionFrame } from '../repository-canvas/narys-repository/Compone
 import '../repository-canvas/posthog-purge-review.css';
 import '../repository-canvas/expandable-workflow.css';
 import { Button } from '../repository-canvas/narys-repository/Primitives/Button';
-import type { GraphScene } from '@narys/projection/model';
+import type { ProjectionGraphScene } from './contracts';
 import type { SceneAction, Selection } from './contracts';
 import { humanize } from './presentation';
 import type { toReactFlow, CanvasEdge, CanvasNode } from './react-flow-adapter';
@@ -341,7 +341,7 @@ export function ProjectionGraph({
   onMove,
   onOffsets,
 }: {
-  readonly scene: GraphScene;
+  readonly scene: ProjectionGraphScene;
   readonly graph: ReturnType<typeof toReactFlow>;
   readonly context: GraphControls;
   readonly selection: Selection | null;

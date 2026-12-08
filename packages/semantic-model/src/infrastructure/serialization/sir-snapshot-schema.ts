@@ -1,7 +1,7 @@
 import type { ErrorObject, ValidateFunction } from 'ajv';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import type { SirRecord, Snapshot } from '@narys/semantic-model';
+import type { Association, Context, Coverage, SirRecord, Snapshot } from '@narys/semantic-model';
 import legacySchema from '@narys/semantic-model/snapshot.draft3.schema.json';
 import schema from '@narys/semantic-model/snapshot.schema.json';
 import { sirSchemaVersion } from '../../domain/generated/sir-pins';
@@ -24,6 +24,10 @@ export class SirSnapshotSchema {
   private readonly validate: ValidateFunction<Snapshot>;
   private readonly documents: ReadonlyMap<string, ValidateFunction<ReadableSirSnapshot>>;
   private readonly records: ReadonlyMap<string, ValidateFunction<SirRecord>>;
+  private readonly scopedAssociation: ValidateFunction<Association>;
+  private readonly scopedCoverage: ValidateFunction<Coverage>;
+  private readonly scopedContext: ValidateFunction<Context>;
+  private readonly scopedProvenance: ValidateFunction<Snapshot['provenance']>;
 
   constructor() {
     const ajv = new Ajv2020({ strict: true, ownProperties: true, inlineRefs: false });
@@ -32,6 +36,10 @@ export class SirSnapshotSchema {
     // The generator annotates reference fields; resolving their targets requires graph admission.
     ajv.addKeyword({ keyword: 'x-sir-targetKinds', schemaType: 'array', valid: true });
     this.validate = ajv.compile<Snapshot>(schema);
+    this.scopedAssociation = this.fragment(ajv, 'Association');
+    this.scopedCoverage = this.fragment(ajv, 'Coverage');
+    this.scopedContext = this.fragment(ajv, 'Context');
+    this.scopedProvenance = this.fragment(ajv, 'Snapshot/properties/provenance');
     const legacy = ajv.compile<ReadableSirSnapshot>(legacySchema);
     this.documents = new Map([
       [sirSchemaVersion, this.validate],
@@ -75,6 +83,37 @@ export class SirSnapshotSchema {
     return this.decodeWith(validate, document);
   }
 
+  /** Validates a canonical association from the supported current release. */
+  association(value: unknown): Association {
+    return this.checked(this.scopedAssociation, value);
+  }
+
+  /** Validates a canonical coverage entry from the supported current release. */
+  coverage(value: unknown): Coverage {
+    return this.checked(this.scopedCoverage, value);
+  }
+
+  /** Validates an explicitly selected canonical context from the current release. */
+  context(document: string): Context {
+    return this.decodeWith(this.scopedContext, document);
+  }
+
+  /** Validates the canonical provenance included by a scoped reader. */
+  provenance(value: unknown): Snapshot['provenance'] {
+    return this.checked(this.scopedProvenance, value);
+  }
+
+  private fragment<Value>(ajv: Ajv2020, path: string): ValidateFunction<Value> {
+    const validate = ajv.getSchema<Value>(`${schema.$id}#/$defs/${path}`);
+    if (validate === undefined) throw new SirSchemaError([]);
+    return validate;
+  }
+
+  private checked<Value>(validate: ValidateFunction<Value>, value: unknown): Value {
+    if (!validate(value)) throw new SirSchemaError(validate.errors ?? []);
+    return value;
+  }
+
   private decodeWith<Value>(validate: ValidateFunction<Value>, document: string): Value {
     let decoded: unknown;
     try {
@@ -82,7 +121,6 @@ export class SirSnapshotSchema {
     } catch (cause) {
       throw new SirSchemaError([], { cause });
     }
-    if (!validate(decoded)) throw new SirSchemaError(validate.errors ?? []);
-    return decoded;
+    return this.checked(validate, decoded);
   }
 }

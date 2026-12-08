@@ -2,7 +2,7 @@ import manifest from '@narys/projection/fixtures/golden-journey.json';
 import additionalFocus from './additional-focus.json';
 import {
   canonicalId,
-  readScene,
+  readLegacyScene,
   sameBinding,
   selectionExists,
   type ProjectionProvider,
@@ -11,6 +11,10 @@ import {
   type SceneLocation,
   type Selection,
 } from '@narys/ui/legacy/workspace/projection-canvas/contracts';
+import type {
+  ProjectionRequest as LegacyProjectionRequest,
+  ProjectionScene as LegacyProjectionScene,
+} from '@narys/projection/model';
 
 const files = import.meta.glob<unknown>(
   [
@@ -67,7 +71,10 @@ function isSceneKey(value: string): value is GoldenSceneKey {
   return Object.hasOwn(labels, value);
 }
 
-function fixtureLocation(label: string, scene: ProjectionScene): SceneLocation {
+function fixtureLocation(
+  label: string,
+  scene: LegacyProjectionScene,
+): SceneLocation<LegacyProjectionRequest> {
   return { label, sceneId: scene.sceneId, request: scene.request };
 }
 
@@ -76,7 +83,7 @@ function loadGolden(key: GoldenSceneKey) {
   const file = pin.file.startsWith('../')
     ? `../../../../packages/projection/${pin.file.slice(3)}`
     : `../../../../packages/projection/golden/${pin.file}`;
-  const scene = readScene(files[file]);
+  const scene = readLegacyScene(files[file]);
   if (
     scene.sceneId !== pin.sceneId ||
     scene.scopeId !== pin.scopeId ||
@@ -95,7 +102,7 @@ const golden = new Map(
     .map((key) => [key, loadGolden(key)]),
 );
 const extras = additionalFocus.map((item) => {
-  const scene = readScene(item.scene);
+  const scene = readLegacyScene(item.scene);
   if (
     scene.request.scope.snapshotId !== manifest.snapshotId ||
     scene.sourceStatus !== manifest.sourceStatus
@@ -107,7 +114,7 @@ const extras = additionalFocus.map((item) => {
 
 const byId = new Map([...golden.values(), ...extras].map(({ scene }) => [scene.sceneId, scene]));
 
-export function goldenLocation(key: GoldenSceneKey): SceneLocation {
+export function goldenLocation(key: GoldenSceneKey): SceneLocation<LegacyProjectionRequest> {
   const entry = golden.get(key);
   if (!entry) throw new Error(`Unknown golden scene: ${key}`);
   return entry.location;
@@ -274,7 +281,7 @@ function fixtureActions(scene: ProjectionScene): readonly SceneAction[] {
   return actions;
 }
 
-export const goldenProvider: ProjectionProvider = {
+export const goldenProvider = {
   async load(location, signal) {
     signal.throwIfAborted();
     const scene = location.sceneId ? byId.get(location.sceneId) : undefined;
@@ -283,7 +290,7 @@ export const goldenProvider: ProjectionProvider = {
     return scene;
   },
   actions: fixtureActions,
-};
+} satisfies ProjectionProvider;
 
 export type RecordedInspection =
   (typeof manifest.inspections)[keyof typeof manifest.inspections]['response'];
@@ -325,4 +332,3 @@ export async function inspectGolden(
   }
   return entry.response;
 }
-

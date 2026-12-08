@@ -70,6 +70,8 @@ export interface WorkspaceAccessPort {
   authorize(input: AuthorizeWorkspaceOperation): Promise<AccessDecision>;
 }
 
+const repositoryVerificationMs = 60_000;
+
 /** Enforces session, current local role and due GitHub access checks for every protected operation. */
 export class WorkspaceAccess implements WorkspaceAccessPort {
   constructor(
@@ -80,6 +82,11 @@ export class WorkspaceAccess implements WorkspaceAccessPort {
       readonly now: () => number;
     },
   ) {}
+
+  /** Returns the earliest expiry of the current session and repository verification. */
+  static validUntil(grant: AccessGrant): number {
+    return Math.min(grant.sessionExpiresAt, grant.repositoryVerifiedAt + repositoryVerificationMs);
+  }
 
   /** Checks the current maintainer or bootstrap role before repository selection. */
   async canSelectRepository(workspaceId: string, sessionId: string): Promise<boolean> {
@@ -108,7 +115,7 @@ export class WorkspaceAccess implements WorkspaceAccessPort {
       repositoryId: input.repositoryId,
     });
     let repositoryVerifiedAt = lastVerifiedAt ?? 0;
-    if (lastVerifiedAt === undefined || now - lastVerifiedAt >= 60_000) {
+    if (lastVerifiedAt === undefined || now - lastVerifiedAt >= repositoryVerificationMs) {
       const accessToken = await this.deps.store.accessToken(before.session.userId);
       if (accessToken === undefined) return { kind: 'denied', reason: 'repo-access' };
       const result = await this.deps.github.verify({

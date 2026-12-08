@@ -11,6 +11,7 @@ export class StarterSettings {
       GITHUB_CLIENT_ID: 'narys-test-client',
       GITHUB_CLIENT_SECRET: randomBytes(24).toString('hex'),
       DATABASE_URL: databaseUrl,
+      NARYS_SCOPED_STRUCTURE_READS: 'off',
       NARYS_REPOSITORY_ARTIFACTS_DIR: '.data/repository-artifacts',
     };
   }

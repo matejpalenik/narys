@@ -11,6 +11,8 @@ pnpm --filter @narys/projection test
 
 Run `pnpm --filter @narys/projection generate` to regenerate the projection and inspector schemas. The checks verify the pinned registry, navigation and relationship rules, reference scenes, inspector responses, and golden journey. The subdirectories also contain the original reference notes and validation records.
 
+The [development guide](DEVELOPMENT.md) covers the scoped draft.3 contracts, offline fixtures, relationship rules, pinned evidence, and PostgreSQL measurements.
+
 ## Mapping registry
 
 Translate admitted software knowledge into a finite, recognizable vocabulary of canvas components. Preserve computational classification, source evidence, context, uncertainty, and canonical identity. Keep the SIR independent of presentation.
@@ -25,23 +27,23 @@ The registry pins the SIR release used for projection. The verifier checks the r
 
 ![Fifteen projection component kinds](assets/diagrams/component-catalogue.svg)
 
-| Projection kind | Purpose | Default representation |
-|---|---|---|
-| StructuralComponent | Source or logical structural boundary | Compact card or expandable region |
-| Resource | Data or infrastructure resource | Specialized card or region |
-| Operation | Exposed or defined capability | Capability card |
-| Callable | Executable declaration | Method/function card, expandable body |
-| Sequence | Ordered executable containment | Region, optionally transparent |
-| Loop | Repeated executable region | Recognizable loop card or region |
-| Decision | Conditional executable region | Decision glyph and branch regions |
-| Selection | Multi-way dispatch | Selection glyph/card and case regions |
-| BranchRegion | Branch, case, catch, finally | Region with qualified branch identity |
-| ExceptionBoundary | Protected behaviour and cleanup | Expandable exception region |
-| Action | Individual source-backed executable occurrence | Compact typed action |
-| ControlTransfer | Return, throw, break, continue | Distinct completion action |
-| Summary | Grouped software knowledge | Explicit abstraction, expandable |
-| BoundaryReference | Reference outside current scope | Navigation alias, never a new software identity |
-| ControlPoint | Synthetic execution endpoint | Minimal junction/test glyph, not a source statement |
+| Projection kind     | Purpose                                        | Default representation                              |
+| ------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| StructuralComponent | Source or logical structural boundary          | Compact card or expandable region                   |
+| Resource            | Data or infrastructure resource                | Specialized card or region                          |
+| Operation           | Exposed or defined capability                  | Capability card                                     |
+| Callable            | Executable declaration                         | Method/function card, expandable body               |
+| Sequence            | Ordered executable containment                 | Region, optionally transparent                      |
+| Loop                | Repeated executable region                     | Recognizable loop card or region                    |
+| Decision            | Conditional executable region                  | Decision glyph and branch regions                   |
+| Selection           | Multi-way dispatch                             | Selection glyph/card and case regions               |
+| BranchRegion        | Branch, case, catch, finally                   | Region with qualified branch identity               |
+| ExceptionBoundary   | Protected behaviour and cleanup                | Expandable exception region                         |
+| Action              | Individual source-backed executable occurrence | Compact typed action                                |
+| ControlTransfer     | Return, throw, break, continue                 | Distinct completion action                          |
+| Summary             | Grouped software knowledge                     | Explicit abstraction, expandable                    |
+| BoundaryReference   | Reference outside current scope                | Navigation alias, never a new software identity     |
+| ControlPoint        | Synthetic execution endpoint                   | Minimal junction/test glyph, not a source statement |
 
 The base projection kind owns the interaction contract. The variant provides presentation-specific terminology and illustrations. The icon is a recognizable computational marker, not a substitute for the kind or semantic role. A semantic role must never manufacture a resource or change a call into a write effect.
 
@@ -70,13 +72,13 @@ When several compatible facets apply, keep all applicable classifications in det
 
 ### Dispositions
 
-| Disposition | Meaning | Example |
-|---|---|---|
-| component | Candidate for a primary node | `Callable` |
-| conditional | Candidate requiring explicit selection/condition | `BehaviorGroup` |
-| contributor | Enrich an established primary representation or disclose context | `SemanticRoleClaim` |
-| relationship | Supplies qualified relationship or resolution evidence | `TargetBinding` |
-| inspector | On-demand knowledge; not an independent primary node by default | `SourceSpan` |
+| Disposition  | Meaning                                                          | Example             |
+| ------------ | ---------------------------------------------------------------- | ------------------- |
+| component    | Candidate for a primary node                                     | `Callable`          |
+| conditional  | Candidate requiring explicit selection/condition                 | `BehaviorGroup`     |
+| contributor  | Enrich an established primary representation or disclose context | `SemanticRoleClaim` |
+| relationship | Supplies qualified relationship or resolution evidence           | `TargetBinding`     |
+| inspector    | On-demand knowledge; not an independent primary node by default  | `SourceSpan`        |
 
 For typed associations, `containment` contributes membership, `edge-candidate` supplies a direct relationship candidate, `contributor` supplies context/qualified evidence, and `inspector` supplies supporting detail. These are separate from record dispositions. Not all typed references in a record are displayable relationships: evidence references, identity references, selected path references, and guard references have different meanings. There is deliberately no blanket rule that projects all references as graph edges.
 
@@ -92,15 +94,15 @@ For typed associations, `containment` contributes membership, `edge-candidate` s
 
 ## 3. Semantic and specialist examples
 
-| Primary knowledge | Facet or finding | Projection |
-|---|---|---|
-| `Operation` | `backend.HttpOperation` | HTTP endpoint variant of Operation; same identity |
-| `DataResource` | `sql_database.SqlDatabase` | Database variant of Resource; same identity |
-| `CallSite` | Inferred Persistence role | Invocation with a persistence annotation |
-| `Loop` | Inferred Retry role | Loop with a retry annotation |
-| SQL statement effect | Source-supported resolved target | Qualified effect edge candidate, not an observed write |
-| Outbound HTTP request | Resolved receiver assessment | Context-qualified request-to-operation edge candidate |
-| `SourceSpan` | Independently authorized immutable source | Inspector evidence, not a node |
+| Primary knowledge     | Facet or finding                          | Projection                                             |
+| --------------------- | ----------------------------------------- | ------------------------------------------------------ |
+| `Operation`           | `backend.HttpOperation`                   | HTTP endpoint variant of Operation; same identity      |
+| `DataResource`        | `sql_database.SqlDatabase`                | Database variant of Resource; same identity            |
+| `CallSite`            | Inferred Persistence role                 | Invocation with a persistence annotation               |
+| `Loop`                | Inferred Retry role                       | Loop with a retry annotation                           |
+| SQL statement effect  | Source-supported resolved target          | Qualified effect edge candidate, not an observed write |
+| Outbound HTTP request | Resolved receiver assessment              | Context-qualified request-to-operation edge candidate  |
+| `SourceSpan`          | Independently authorized immutable source | Inspector evidence, not a node                         |
 
 A bridge finding does not automatically produce an edge. Require matching scope, established source and destination, the actual outcome of the assessment, and an admitted assertion with the necessary support. If those requirements are missing, disclose the gap. A runtime-scenario-only record must not become an observed live component or event on a static repository map. Authored scenarios may be inspected as scenarios; a future runtime perspective would need its own observation and projection contract.
 
@@ -147,6 +149,10 @@ The primary record is a `CallSite`; the `Await`, semantic role claim, written re
 ## 5. Runtime boundaries
 
 The projector derives scene identities, navigation, and disclosure from the admitted SIR. The inspector binds a selection to its scene and canonical evidence. Narys supplies the workspace access decision and verified source reader. Storybook consumes the same contracts and can exercise the pinned fixture scenes without a repository connection.
+
+For the scoped source-module pilot, `VerifiedStructureFacts` uses the in-memory or PostgreSQL reader to collect the complete canonical inputs for an exact request. `SirProjection.forStructure` applies the existing draft.2 policy and cursor binding. The same engine and inspector also accept complete snapshots for the compatible routes. PostgreSQL verifies the exact seal and all origin access before a scoped result can be served. A reader limit returns a failure when the reader cannot prove an exact set. [Pilot operation](../../docs/how-to/postgresql.md#enable-the-protected-structure-pilot)
+
+Run the unit and PostgreSQL scope tests with the existing app test commands. The PostgreSQL cases admit deterministic TypeScript through the pinned Jena harness. No model credentials are needed. [Local PostgreSQL verification](../../docs/how-to/postgresql.md#verify-persistence-locally)
 
 ## 6. Registry verification
 

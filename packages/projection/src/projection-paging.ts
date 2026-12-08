@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { MemberEntry, MemberPage, ProjectionRequest } from '../contract/generated/model';
+import type { Coverage } from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { ProjectionKeys } from './projection-keys';
 import { ProjectionScopeError } from './projection-navigation';
@@ -18,15 +19,39 @@ const wireCoverageGapCount = 128;
 export class ProjectionPaging {
   constructor(private readonly context?: ProjectionPagingContext) {}
 
-  /** Bounds the coverage summary while keeping the remaining gap IDs available for disclosure. */
-  static coverageGaps<Id extends string>(ids: readonly Id[]) {
+  /** Builds a stable coverage entry and keeps remaining gap IDs available for disclosure. */
+  static coverageEntry<SubjectId extends string, GapId extends string>({
+    analysis,
+    gapIds,
+    status,
+    subjectId,
+  }: Pick<Coverage, 'analysis' | 'status'> & {
+    readonly subjectId: SubjectId;
+    readonly gapIds: readonly GapId[];
+  }) {
+    const ordered = gapIds.toSorted();
     return {
-      shown: ids.slice(0, wireCoverageGapCount),
-      omitted: ids.slice(wireCoverageGapCount),
+      entry: { analysis, gapIds: ordered.slice(0, wireCoverageGapCount), status, subjectId },
+      omitted: ordered.slice(wireCoverageGapCount),
     };
   }
 
-  page(scopeId: string, request: ProjectionRequest, members: readonly MemberEntry[]): MemberPage {
+  /** Orders coverage by canonical subject and analysis. */
+  static compareCoverage(
+    this: void,
+    a: { readonly subjectId: string; readonly analysis: string },
+    b: { readonly subjectId: string; readonly analysis: string },
+  ): number {
+    const left = `${a.subjectId}:${a.analysis}`;
+    const right = `${b.subjectId}:${b.analysis}`;
+    return left < right ? -1 : left > right ? 1 : 0;
+  }
+
+  page(
+    scopeId: string,
+    request: Pick<ProjectionRequest, 'detail' | 'mode' | 'budget' | 'expandedNodeIds' | 'cursor'>,
+    members: readonly MemberEntry[],
+  ): MemberPage {
     const { cursor, ...unpinnedPage } = request;
     const binding = ProjectionKeys.scene(scopeId, unpinnedPage);
     let offset = 0;

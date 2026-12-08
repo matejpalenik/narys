@@ -1,5 +1,6 @@
 import type { RecordId, Sha256, SnapshotId } from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import type { ArchitectureRevision } from '@narys/semantic-model/domain/architecture-comparison';
 
 /** Source-backed declaration identity and content for one revision. */
 export interface RevisionDeclaration {
@@ -17,6 +18,7 @@ export interface RevisionComparisonInput {
   readonly repository: string;
   readonly completeness: 'complete' | 'partial';
   readonly records: readonly RevisionDeclaration[];
+  readonly architecture?: ArchitectureRevision;
 }
 
 /** A path rename witnessed in the Git diff for this revision pair. */

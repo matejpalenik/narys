@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useGlobals } from 'storybook/preview-api';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { WorkspaceCanvas } from '@narys/ui/legacy/workspace/projection-canvas/WorkspaceCanvas';
+import type { WorkspaceArchitecturePair } from '@narys/ui/legacy/workspace/projection-canvas/workspace-provider';
 import { GitHubSessionControl, WorkspaceEntry } from '@narys/ui/legacy/workspace/workspace-entry';
 import { useCatalogColorScheme } from '../.storybook/preview-theme';
 import type { ColorScheme } from '../.storybook/theme';
@@ -15,11 +16,13 @@ const saveBranch = canonicalLocation('save-branch', 'Save account');
 type RepositoryCanvasArgs = {
   readonly initial: typeof overview;
   readonly showComparison?: boolean;
+  readonly architecture?: WorkspaceArchitecturePair;
 };
 
 function RepositoryCanvas({
   initial,
   showComparison = false,
+  architecture,
   setTheme,
 }: RepositoryCanvasArgs & { readonly setTheme: (theme: ColorScheme) => void }) {
   const [provider] = useState(canonicalFixture);
@@ -38,12 +41,13 @@ function RepositoryCanvas({
         comparison={
           showComparison
             ? {
-                baseline: 'fixture-baseline',
-                target: 'fixture-target',
+                baseline: architecture?.baseline ?? 'fixture-baseline',
+                target: architecture?.target ?? 'fixture-target',
                 selected: comparisonSelection,
                 open: comparisonOpen,
                 onToggle: setComparisonOpen,
                 onSelect: setComparisonSelection,
+                ...(architecture === undefined ? {} : { architecture }),
               }
             : undefined
         }
@@ -72,7 +76,9 @@ export const FullRepository: Story = {
     const canvas = within(canvasElement);
     const operation = await canvas.findByRole('button', { name: 'Inspect Process bank account' });
     await expect(operation).toBeVisible();
-    await expect(canvas.getByRole('heading', { name: 'Bank account repository', level: 1 })).toBeVisible();
+    await expect(
+      canvas.getByRole('heading', { name: 'Bank account repository', level: 1 }),
+    ).toBeVisible();
   },
 };
 
@@ -133,6 +139,66 @@ export const ComparisonControls: Story = {
     await userEvent.click(canvas.getByRole('button', { name: /^Before$/ }));
     await expect(canvas.getByRole('button', { name: 'Active map' })).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: /^After$/ }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Active map' }));
+    await expect(canvas.queryByRole('button', { name: 'Active map' })).not.toBeInTheDocument();
+  },
+};
+
+export const ArchitectureComparison: Story = {
+  args: {
+    showComparison: true,
+    architecture: {
+      schemaVersion: 'narys-architecture-comparison/v1',
+      policyVersion: 'narys-source-correspondence/v1',
+      pairId: `pair:${'f'.repeat(64)}`,
+      baseline: `urn:narys:sir:snapshot:${'1'.repeat(64)}`,
+      target: `urn:narys:sir:snapshot:${'2'.repeat(64)}`,
+      purpose: { kind: 'pull-request-contribution' },
+      nature: 'source-revision',
+      outcome: 'compared',
+      baselineCoverage: {
+        scopeId: `urn:narys:sir:record:${'1'.repeat(64)}`,
+        completeKinds: ['SourceModule'],
+        completePredicates: [],
+      },
+      targetCoverage: {
+        scopeId: `urn:narys:sir:record:${'2'.repeat(64)}`,
+        completeKinds: [],
+        completePredicates: [],
+      },
+      subjectCount: 6,
+      relationshipCount: 3,
+      changedSubjectCount: 2,
+      changedRelationshipCount: 1,
+      relationshipChanges: [],
+      subjectChanges: [
+        {
+          kind: 'source-only',
+          after: { id: `urn:narys:sir:record:${'a'.repeat(64)}`, label: 'Save account' },
+        },
+        {
+          kind: 'undetermined',
+          before: { id: `urn:narys:sir:record:${'b'.repeat(64)}`, label: 'Notification gateway' },
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByText('Latest comparison'));
+    const review = within(canvas.getByRole('region', { name: 'Architecture changes' }));
+    await expect(review.getByText('Before has complete coverage for source module.')).toBeVisible();
+    await expect(review.getByText('After coverage is unconfirmed.')).toBeVisible();
+    await expect(review.getByText('Pull request contribution')).toBeVisible();
+    await expect(
+      review.getByText('Save account · Source changed · Behavior undetermined'),
+    ).toBeVisible();
+    await expect(review.getByText(/Notification gateway · undetermined/i)).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: /^Before$/ }));
+    await expect(canvas.getByRole('button', { name: /^Before$/, pressed: true })).toBeVisible();
+    await userEvent.click(canvas.getByRole('button', { name: /^After$/ }));
+    await expect(canvas.getByRole('button', { name: /^After$/, pressed: true })).toBeVisible();
+    await expect(review.getByText('Pull request contribution')).toBeVisible();
     await userEvent.click(canvas.getByRole('button', { name: 'Active map' }));
     await expect(canvas.queryByRole('button', { name: 'Active map' })).not.toBeInTheDocument();
   },

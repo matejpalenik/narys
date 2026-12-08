@@ -12,7 +12,8 @@ import {
 } from '@narys/semantic-model/domain/canonical-identity';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import { type ExceptionRegion, TypeScriptControlFlow } from './typescript-control-flow';
-import { TypeScriptFlowExpressions } from './typescript-flow-expressions';
+import { TypeScriptFlowExpressions, type FlowExpression } from './typescript-flow-expressions';
+import { TypeScriptNumericLocals } from './typescript-numeric-locals';
 
 type ChildPlacement = Extract<Placement, { kind: 'child' }>;
 type Parent = ChildPlacement['parentId'];
@@ -63,6 +64,7 @@ export class TypeScriptBodyAnalysis {
       ts.CallExpression,
       readonly ImplementationTarget[]
     >,
+    private readonly checker: ts.TypeChecker,
   ) {}
 
   /** Keeps unsupported control flow separate from structurally established occurrences. */
@@ -75,6 +77,7 @@ export class TypeScriptBodyAnalysis {
       return;
     }
     this.statements(body.statements, root.id);
+    const numbers = new TypeScriptNumericLocals(body, this.checker);
     const flow = new TypeScriptControlFlow(body, root.id, {
       origin: this.origin,
       knowledge: this.knowledge,
@@ -88,6 +91,8 @@ export class TypeScriptBodyAnalysis {
       switches: this.switches,
       exceptions: this.exceptions,
       guard: (expression) => this.guard(expression),
+      mayThrow: (expression) =>
+        TypeScriptFlowExpressions.mayThrow(expression) && !numbers.provesNoException(expression),
     });
     const coverage = flow.establish();
     if (coverage === 'complete') {
@@ -282,7 +287,8 @@ export class TypeScriptBodyAnalysis {
     });
   }
 
-  private expression(node: ts.Expression, parent: Parent): void {
+  private expression(input: FlowExpression, parent: Parent): void {
+    const node = TypeScriptFlowExpressions.unwrap(input);
     if (ts.isFunctionLike(node)) return;
     let enclosing = parent;
     if (ts.isConditionalExpression(node)) {

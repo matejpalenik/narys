@@ -1,4 +1,16 @@
-import { browserWorkspace } from './workspace-data';
+import { existsSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
+import {
+  architectureComparisonFixture,
+  browserWorkspace,
+  groupedCallsFixture,
+  publicRepositoryReplay,
+  requestJourneyFiles,
+  structureLimitFixture,
+  structurePagingFixture,
+} from './workspace-data';
+import { TaskBoardPublicationFixture } from '../support/taskboard-publication-fixture';
 
 const identities = new Map([
   ['maintainer', 401],
@@ -8,8 +20,8 @@ const identities = new Map([
 const base = '/repos/' + browserWorkspace.repository;
 const originalFetch = globalThis.fetch;
 
-if (process.env.NARYS_TEST_FIXTURE_DIRECTORY === undefined)
-  throw new Error('Run through the disposable browser fixture harness.');
+const directory = process.env.NARYS_TEST_FIXTURE_DIRECTORY;
+if (directory === undefined) throw new Error('Run through the disposable browser fixture harness.');
 
 globalThis.fetch = async (input, init) => {
   const request = new Request(input, init);
@@ -27,8 +39,14 @@ globalThis.fetch = async (input, init) => {
   }
   const login = request.headers.get('authorization')?.replace(/^Bearer /i, '') ?? '';
   const id = identities.get(login);
-  if (id === undefined) return new Response(null, { status: 401 });
   const path = url.pathname;
+  const replaySource =
+    publicRepositoryReplay.has('repository') && path.startsWith(base + '/contents/');
+  if (replaySource) writeFileSync(join(directory, 'upstream-source-requested'), '');
+  const anonymousPublic = login === '' && existsSync(join(directory, 'repository-is-public'));
+  if (id === undefined && !anonymousPublic)
+    return new Response(null, { status: login === '' ? 404 : 401 });
+  if (replaySource) return new Response(null, { status: 503 });
   if (path === '/user') return Response.json({ id, login, name: login, email: null });
   if (path === '/user/emails')
     return Response.json([{ email: `${login}@example.test`, primary: true, verified: true }]);
@@ -37,6 +55,8 @@ globalThis.fetch = async (input, init) => {
       full_name: browserWorkspace.repository,
       html_url: 'https://github.com/' + browserWorkspace.repository,
       default_branch: 'main',
+      private: !existsSync(join(directory, 'repository-is-public')),
+      visibility: existsSync(join(directory, 'repository-is-public')) ? 'public' : 'private',
     });
   if (path === base + '/git/ref/heads/main')
     return Response.json({
@@ -44,10 +64,39 @@ globalThis.fetch = async (input, init) => {
       object: { type: 'commit', sha: browserWorkspace.initialRevision },
     });
   if (path === base + '/contents/' + browserWorkspace.path) {
+    const hold = join(directory, 'hold-source');
+    if (existsSync(hold)) {
+      writeFileSync(join(directory, 'source-held'), '');
+      while (existsSync(hold)) await wait(20, undefined, { signal: request.signal });
+    }
+    if (existsSync(join(directory, 'source-transport-failure')))
+      throw new TypeError('Fixture source transport disconnected.');
     const revision = url.searchParams.get('ref');
     if (revision === browserWorkspace.initialRevision) return new Response(browserWorkspace.source);
     if (revision === browserWorkspace.mergeRevision)
       return new Response(browserWorkspace.changedSource);
+  }
+  if (path === base + '/contents/' + architectureComparisonFixture.path) {
+    const revision = url.searchParams.get('ref');
+    if (revision === browserWorkspace.initialRevision)
+      return new Response(architectureComparisonFixture.source);
+    if (revision === browserWorkspace.mergeRevision)
+      return new Response(architectureComparisonFixture.changedSource);
+  }
+  if (
+    path.startsWith(base + '/contents/') &&
+    url.searchParams.get('ref') === browserWorkspace.initialRevision
+  ) {
+    const sourcePath = decodeURIComponent(path.slice((base + '/contents/').length));
+    const standalone = [
+      structurePagingFixture,
+      structureLimitFixture,
+      groupedCallsFixture,
+      ...requestJourneyFiles,
+    ].find((fixture) => fixture.path === sourcePath);
+    if (standalone !== undefined) return new Response(standalone.source);
+    const bytes = TaskBoardPublicationFixture.read(sourcePath);
+    if (bytes !== undefined) return new Response(new TextDecoder().decode(bytes));
   }
   return new Response(null, { status: 404 });
 };

@@ -9,7 +9,17 @@ import {
 import { PostgresQuery } from '@narys/shared/architecture/infrastructure/adapters/postgres/postgres-query';
 import { z } from 'zod';
 import type { SnapshotId } from '@narys/semantic-model';
-import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import {
+  CanonicalIdentity,
+  type SourceOrigin,
+} from '@narys/semantic-model/domain/canonical-identity';
+import {
+  ArchitectureComparison,
+  architectureComparisonPolicy,
+  type ArchitectureComparisonResult,
+  type ArchitectureComparisonPurpose,
+  type ArchitectureRevision,
+} from '@narys/semantic-model/domain/architecture-comparison';
 import {
   type CanonicalAnalysisJobs,
   type CanonicalJobEvidence,
@@ -20,12 +30,15 @@ import {
 import { ExtractionPhase, type ExtractionRun } from '../../domain/extraction-run';
 import { RevisionComparison, type RevisionComparisonInput } from '../../domain/revision-comparison';
 import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import type { RetainedSourceEvidence } from '@narys/semantic-model/domain/retained-source-evidence';
 import {
   type BranchIntervalCoverage,
+  type PublicationTarget,
   WorkspaceModelHead,
 } from '@narys/shared/workspace-publication/domain/workspace-model-head';
 import type { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { PostgresComparisonIntervals } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-comparison-intervals';
+import { ArchitectureRevisionSchema } from './architecture-revision-schema';
 
 /** The accepted initial branch and repository associated with this workspace. */
 export interface SirJobTarget {
@@ -34,10 +47,19 @@ export interface SirJobTarget {
   readonly revision: string;
 }
 
+/** A privileged correction request checked against the exact displayed seal and desired generation. */
+export interface SirCorrectionRequest {
+  readonly workspaceId: string;
+  readonly origin: SourceOrigin;
+  readonly expectedGeneration: number;
+  readonly expectedSnapshotId: SnapshotId;
+}
+
 const leaseDurationMs = 10 * 60 * 1000;
 const declarationsSchema = z.strictObject({
   snapshotId: z.string().regex(/^urn:narys:sir:snapshot:[a-f0-9]{64}$/),
   repository: z.string().min(1),
+  architecture: z.unknown().optional(),
   completeness: z.enum(['complete', 'partial']),
   records: z.array(
     z.strictObject({
@@ -123,6 +145,43 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
     });
   }
 
+  /** Requeues the current commit under a new attempt without changing its selected evidence. */
+  requestCorrection(
+    request: SirCorrectionRequest,
+    now: number,
+  ): Promise<PublicationTarget | undefined> {
+    const { workspaceId, origin, expectedGeneration, expectedSnapshotId } = request;
+    return PostgresDatabase.transaction(this.db, async (tx) => {
+      await PostgresQuery.lockWorkspace(tx, workspaceId);
+      const current = await PostgresQuery.first(
+        tx,
+        sql`
+        SELECT 1 FROM sir_workspace_head h JOIN architecture_workspace w ON w.id = h.workspace_id
+        JOIN sir_snapshot active ON active.snapshot_pk = h.active_snapshot_pk
+          AND active.workspace_id = h.workspace_id AND active.state = 'sealed'
+          AND active.admission_mode = 'production'
+        LEFT JOIN merge_scan scan ON scan.workspace_id = h.workspace_id
+        WHERE h.workspace_id = ${workspaceId} AND w.repository_id = ${origin.repository}
+          AND active.snapshot_id = ${expectedSnapshotId} AND active.revision_identifier = ${origin.revision}
+          AND h.desired_revision_identifier = ${origin.revision}
+          AND h.target_generation = ${expectedGeneration}
+          AND coalesce(scan.frontier, w.initial_revision) = ${origin.revision}`,
+      );
+      if (current === undefined) return undefined;
+      const target = await this.snapshots.request(workspaceId, origin, tx);
+      const requeued = await tx.execute(sql`
+        UPDATE sir_worker_job SET attempt_generation = attempt_generation + 1,
+          state = 'queued', created_at = ${now}, next_attempt_at = ${now},
+          lease_token = NULL, lease_expires_at = NULL, submission_digest = NULL,
+          submitted_at = NULL, receipt_json = NULL, snapshot_id = NULL,
+          declarations_json = NULL, outcome_json = NULL, failure = NULL
+        WHERE workspace_id = ${workspaceId} AND revision_identifier = ${origin.revision}`);
+      if (requeued.rowCount !== 1)
+        throw new Error('The active revision has no worker job to correct');
+      return target;
+    });
+  }
+
   /** Claims work without taking over a lease that is still active. */
   claim(workspaceId: string, now: number): Promise<SirJob | undefined> {
     const token = randomUUID();
@@ -140,6 +199,7 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
       UPDATE sir_worker_job j SET lease_token = ${token}, lease_expires_at = ${now + leaseDurationMs}
       FROM claim WHERE j.workspace_id = ${workspaceId} AND j.revision_identifier = claim.revision_identifier
       RETURNING j.workspace_id AS "workspaceId", j.revision_identifier AS revision, j.lease_token AS token,
+        j.attempt_generation::float8 AS "attemptGeneration",
         j.created_at::float8 AS "createdAt", j.submission_digest AS submission, j.submitted_at::float8 AS "submittedAt",
         (j.outcome_json->>'publicationGeneration')::float8 AS "submissionGeneration", j.receipt_json::text AS receipt,
         (SELECT target_generation::float8 FROM sir_workspace_head h WHERE h.workspace_id = j.workspace_id
@@ -197,7 +257,10 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
     now: number,
     extraction: ExtractionRun,
     evidence: CanonicalJobEvidence,
+    retained?: RetainedSourceEvidence,
   ): Promise<void> {
+    const started = performance.now();
+    const currentTime = () => now + Math.floor(performance.now() - started);
     const status = extraction.status();
     const candidate = snapshot.serialize();
     const primary = snapshot.record(candidate.sourceRevisionId);
@@ -206,17 +269,26 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
       status.phase !== ExtractionPhase.Admitted ||
       status.candidateId !== candidate.snapshotId ||
       status.target.workspaceId !== job.workspaceId ||
+      status.target.publicationGeneration !==
+        (job.submission === null ? job.generation : job.submissionGeneration) ||
       primary?.kind !== 'SourceRevision' ||
-      primary.revisionIdentifier !== job.revision
+      primary.revisionIdentifier !== job.revision ||
+      status.target.origin.repository !== primary.repositoryIdentifier ||
+      status.target.origin.revision !== primary.revisionIdentifier ||
+      (declarations.architecture !== undefined &&
+        (declarations.architecture.snapshotId !== candidate.snapshotId ||
+          declarations.architecture.revision !== job.revision ||
+          declarations.architecture.repository !== primary.repositoryIdentifier))
     )
       throw new Error('Comparison descriptors do not belong to this snapshot');
     const eligible = FirstMapEligibility.eligible(candidate, { extraction: status, evidence });
+    const attempt = job.attemptGeneration ?? 1;
     const activated = await PostgresDatabase.transaction(this.db, async (tx) => {
       await PostgresQuery.lockWorkspace(tx, job.workspaceId);
       if (
         (await PostgresQuery.first(
           tx,
-          sql`SELECT 1 FROM sir_worker_job WHERE ${this.current(job, now)} FOR UPDATE`,
+          sql`SELECT 1 FROM sir_worker_job WHERE ${this.current(job, currentTime())} FOR UPDATE`,
         )) === undefined
       )
         throw new Error('Canonical job lease was lost before publication');
@@ -224,14 +296,49 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
       const current =
         eligible &&
         desired?.origin.revision === job.revision &&
+        desired.origin.repository === status.target.origin.repository &&
         desired.generation === status.target.publicationGeneration &&
-        (await this.canActivate(tx, job.workspaceId, job.revision))
+        (await this.canActivate(tx, job.workspaceId, job.revision, attempt > 1))
           ? desired
           : undefined;
       if (current !== undefined) {
-        await this.snapshots.publish(current, snapshot, tx);
+        const previous =
+          attempt > 1 ? await this.correctionBaseline(tx, job.workspaceId) : undefined;
+        await this.snapshots.publish(current, snapshot, tx, retained);
+        if (previous !== undefined && previous.id !== candidate.snapshotId) {
+          const known = (
+            side: 'before' | 'after',
+            snapshotId: SnapshotId,
+            scope: string,
+          ): ArchitectureRevision => ({
+            snapshotId,
+            repository: current.origin.repository,
+            revision: current.origin.revision,
+            compatibility: `unavailable:${side}`,
+            scopeId: CanonicalIdentity.decodeRecordId(scope),
+            subjects: [],
+            relationships: [],
+            completeKinds: [],
+            completePredicates: [],
+          });
+          const beforeId = CanonicalIdentity.decodeSnapshotId(previous.id);
+          const baseline =
+            previous.declarations === null
+              ? undefined
+              : this.declarations(previous.declarations).architecture;
+          const pair = ArchitectureComparison.compare(
+            baseline ?? known('before', beforeId, previous.scope),
+            declarations.architecture ??
+              known('after', candidate.snapshotId, candidate.sourceRevisionId),
+            {
+              kind: 'same-revision-correction',
+              integrationId: `correction/${String(current.generation).padStart(16, '0')}`,
+            },
+          );
+          await this.storePair(tx, job.workspaceId, pair);
+        }
       } else {
-        await this.snapshots.retain(job.workspaceId, snapshot, tx);
+        await this.snapshots.retain(job.workspaceId, snapshot, tx, retained);
       }
       const outcome = JSON.stringify({
         extraction: {
@@ -239,15 +346,26 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
           phase: current === undefined ? ExtractionPhase.Retained : ExtractionPhase.Published,
         },
         evidence,
-        eligibility: eligible ? 'eligible' : 'withheld',
+        eligibility: eligible && (attempt === 1 || current !== undefined) ? 'eligible' : 'withheld',
       });
       const complete = await tx.execute(sql`UPDATE sir_worker_job SET state = 'complete',
         snapshot_id = ${snapshot.serialize().snapshotId}, failure = NULL,
         declarations_json = ${JSON.stringify(declarations)},
         outcome_json = ${outcome},
-        lease_token = NULL, lease_expires_at = NULL WHERE ${this.current(job, now)}`);
+        lease_token = NULL, lease_expires_at = NULL WHERE ${this.current(job, currentTime())}`);
       if (complete.rowCount !== 1)
         throw new Error('Canonical job lease was lost during publication');
+      if (attempt === 1 || current !== undefined)
+        await tx.execute(sql`
+          INSERT INTO sir_completed_revision (
+            workspace_id, revision_identifier, attempt_generation, snapshot_id, declarations_json, outcome_json
+          ) VALUES (
+            ${job.workspaceId}, ${job.revision}, ${attempt}, ${candidate.snapshotId},
+            ${JSON.stringify(declarations)}, ${outcome}
+          ) ON CONFLICT (workspace_id, revision_identifier) DO UPDATE SET
+            attempt_generation = excluded.attempt_generation, snapshot_id = excluded.snapshot_id,
+            declarations_json = excluded.declarations_json, outcome_json = excluded.outcome_json
+          WHERE sir_completed_revision.attempt_generation < excluded.attempt_generation`);
       return current;
     });
     if (activated === undefined) extraction.markRetained(candidate.snapshotId);
@@ -258,17 +376,33 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
   compareNext(workspaceId: string): Promise<boolean> {
     return PostgresDatabase.transaction(this.db, async (tx) => {
       await PostgresQuery.lockWorkspace(tx, workspaceId);
-      const entry = await PostgresQuery.first<{ id: string; baseline: string; target: string }>(
+      const entry = await PostgresQuery.first<{
+        id: string;
+        purpose: ArchitectureComparisonPurpose['kind'];
+        baseline: string;
+        target: string;
+      }>(
         tx,
         sql`
-        SELECT i.id AS id, baseline.declarations_json::text AS baseline, target.declarations_json::text AS target
-        FROM (${PostgresComparisonIntervals.forWorkspace(workspaceId)}) i JOIN sir_worker_job baseline
+        SELECT i.id AS id, i.purpose, baseline.declarations_json::text AS baseline,
+          target.declarations_json::text AS target
+        FROM (${PostgresComparisonIntervals.forWorkspace(workspaceId)}) i JOIN sir_completed_revision baseline
           ON baseline.workspace_id = i.workspace_id AND baseline.revision_identifier = i.baseline
-        JOIN sir_worker_job target
+        JOIN sir_completed_revision target
           ON target.workspace_id = i.workspace_id AND target.revision_identifier = i.target
-        WHERE baseline.state = 'complete' AND target.state = 'complete' AND NOT EXISTS (
+        WHERE (NOT EXISTS (
             SELECT 1 FROM sir_comparison c WHERE c.workspace_id = i.workspace_id AND c.integration_id = i.id
               AND c.baseline_snapshot_id = baseline.snapshot_id AND c.target_snapshot_id = target.snapshot_id
+          ) OR (
+            baseline.declarations_json->'architecture' IS NOT NULL
+            AND target.declarations_json->'architecture' IS NOT NULL AND NOT EXISTS (
+              SELECT 1 FROM sir_architecture_pair p
+              WHERE p.workspace_id = i.workspace_id AND p.integration_id = i.id
+                AND p.purpose = i.purpose
+                AND p.baseline_snapshot_id = baseline.snapshot_id AND p.target_snapshot_id = target.snapshot_id
+                AND p.policy_version = ${architectureComparisonPolicy}
+            )
+          )
           )
         ORDER BY i.id LIMIT 1`,
       );
@@ -276,6 +410,13 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
       const baseline = this.declarations(entry.baseline);
       const target = this.declarations(entry.target);
       const result = RevisionComparison.between(baseline, target);
+      if (baseline.architecture !== undefined && target.architecture !== undefined) {
+        const pair = ArchitectureComparison.compare(baseline.architecture, target.architecture, {
+          kind: entry.purpose,
+          integrationId: entry.id,
+        });
+        await this.storePair(tx, workspaceId, pair);
+      }
       await tx.execute(sql`INSERT INTO sir_comparison
         (workspace_id, integration_id, baseline_snapshot_id, target_snapshot_id, result_json)
         VALUES (${workspaceId}, ${entry.id}, ${result.baseline}, ${result.target}, ${JSON.stringify(result)})
@@ -292,16 +433,55 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
     const row = await PostgresQuery.first<{ snapshotId: string }>(
       this.db,
       sql`SELECT snapshot_id AS "snapshotId"
-      FROM sir_worker_job WHERE workspace_id = ${workspaceId} AND revision_identifier = ${revision} AND state = 'complete'`,
+      FROM sir_completed_revision WHERE workspace_id = ${workspaceId} AND revision_identifier = ${revision}`,
     );
     return row === undefined ? undefined : CanonicalIdentity.decodeSnapshotId(row.snapshotId);
   }
 
+  private correctionBaseline(tx: NarysTransaction, workspaceId: string) {
+    return PostgresQuery.first<{ id: string; scope: string; declarations: string | null }>(
+      tx,
+      sql`
+        SELECT s.snapshot_id AS id, s.source_revision_id AS scope,
+          c.declarations_json::text AS declarations
+        FROM sir_workspace_head h JOIN sir_snapshot s ON s.workspace_id = h.workspace_id
+          AND s.snapshot_pk = h.active_snapshot_pk
+        LEFT JOIN sir_completed_revision c ON c.workspace_id = s.workspace_id
+          AND c.snapshot_id = s.snapshot_id AND c.revision_identifier = s.revision_identifier
+        WHERE h.workspace_id = ${workspaceId}`,
+    );
+  }
+
+  private async storePair(
+    tx: NarysTransaction,
+    workspaceId: string,
+    pair: ArchitectureComparisonResult,
+  ): Promise<void> {
+    await tx.execute(sql`
+      INSERT INTO sir_architecture_pair (
+        workspace_id, pair_id, integration_id, purpose, baseline_snapshot_id,
+        target_snapshot_id, policy_version, result_json
+      ) VALUES (
+        ${workspaceId}, ${pair.pairId}, ${pair.purpose.integrationId}, ${pair.purpose.kind}, ${pair.baseline},
+        ${pair.target}, ${pair.policyVersion}, ${JSON.stringify(pair)}
+      ) ON CONFLICT DO NOTHING`);
+  }
+
   private declarations(json: string): RevisionComparisonInput {
-    const { snapshotId, records, ...scope } = declarationsSchema.parse(JSON.parse(json));
+    const { architecture, snapshotId, records, ...scope } = declarationsSchema.parse(
+      JSON.parse(json),
+    );
+    const revision =
+      architecture === undefined ? undefined : ArchitectureRevisionSchema.read(architecture);
+    if (
+      revision !== undefined &&
+      (revision.snapshotId !== snapshotId || revision.repository !== scope.repository)
+    )
+      throw new Error('Stored architecture observations identify a different comparison side');
     return {
       ...scope,
       snapshotId: CanonicalIdentity.decodeSnapshotId(snapshotId),
+      ...(revision === undefined ? {} : { architecture: revision }),
       records: records.map(({ id, digest, ...anchor }) => ({
         ...anchor,
         id: CanonicalIdentity.decodeRecordId(id),
@@ -314,17 +494,25 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
     tx: NarysTransaction,
     workspaceId: string,
     revision: string,
+    correction = false,
   ): Promise<boolean> {
-    const head = await PostgresQuery.first<{ initial: string; displayed: string | null }>(
+    const head = await PostgresQuery.first<{
+      initial: string;
+      displayed: string | null;
+      frontier: string;
+    }>(
       tx,
       sql`
-      SELECT w.initial_revision AS initial, s.revision_identifier AS displayed
+      SELECT w.initial_revision AS initial, s.revision_identifier AS displayed,
+        coalesce(scan.frontier, w.initial_revision) AS frontier
       FROM architecture_workspace w
       LEFT JOIN sir_workspace_head h ON h.workspace_id = w.id
       LEFT JOIN sir_snapshot s ON s.workspace_id = h.workspace_id AND s.snapshot_pk = h.active_snapshot_pk
+      LEFT JOIN merge_scan scan ON scan.workspace_id = w.id
       WHERE w.id = ${workspaceId}`,
     );
     if (head === undefined) return false;
+    if (correction) return head.displayed === revision && head.frontier === revision;
     if (head.displayed === null) return revision === head.initial;
     if (head.displayed === revision) return true;
     const intervals = await PostgresQuery.rows<
@@ -335,6 +523,7 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
 
   private current(job: SirJob, now: number) {
     return sql`workspace_id = ${job.workspaceId} AND revision_identifier = ${job.revision}
+      AND attempt_generation = ${job.attemptGeneration ?? 1}
       AND state = 'queued' AND lease_token = ${job.token} AND lease_expires_at > ${now}`;
   }
 }

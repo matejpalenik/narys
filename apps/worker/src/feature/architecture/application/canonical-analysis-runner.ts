@@ -27,6 +27,7 @@ import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirRevisionDeclarations } from '../../semantic-model/domain/sir-revision-declarations';
 import type { SirOntologyAdmission } from '@narys/semantic-model/domain/sir-snapshot';
 import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
+import { RetainedSourceEvidence } from '@narys/semantic-model/domain/retained-source-evidence';
 import type { WorkflowEvidencePolicy } from '../../semantic-model/domain/workflow-evidence-policy';
 import {
   PinnedSourceTemporarilyUnavailable,
@@ -203,15 +204,25 @@ export class CanonicalAnalysisRunner {
         extraction,
         origin,
       );
+      const retained = RetainedSourceEvidence.capture(snapshot.serialize(), {
+        read: (sourceOrigin, path) =>
+          sourceOrigin.repository === origin.repository && sourceOrigin.revision === origin.revision
+            ? prepared.source.get(path)
+            : undefined,
+      });
       await authorize(signal);
       signal.throwIfAborted();
       await this.deps.jobs.publish(
         job,
         snapshot,
-        SirRevisionDeclarations.collect(snapshot.serialize(), prepared.source),
+        SirRevisionDeclarations.collect(snapshot.serialize(), prepared.source, {
+          digest: inventory,
+          entries,
+        }),
         Date.now(),
         extraction,
         evidence,
+        retained,
       );
     } catch (error) {
       if (signal.aborted || this.deps.persistenceUnavailable?.(error)) throw error;

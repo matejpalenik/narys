@@ -32,6 +32,7 @@ import {
   type Selection,
 } from './contracts';
 import { ProjectionGraph } from './graph';
+import { ScopeReadNotice, type ScopeReadNoticeProps } from './ScopeReadNotice';
 import { Inspector, type InspectionContext } from './inspector';
 import { edgePresentation, humanize, nodePresentation } from './presentation';
 import type { CanvasEdge, CanvasNode } from './react-flow-adapter';
@@ -64,11 +65,13 @@ function MapList({
   select,
   open,
   actions,
+  continuation,
 }: {
   readonly scene: ProjectionScene;
   readonly select: (selection: Selection) => void;
   readonly open: (action: SceneAction) => void;
   readonly actions: readonly SceneAction[];
+  readonly continuation?: (() => void) | undefined;
 }) {
   const [query, setQuery] = useState('');
   const entries = useMemo(() => {
@@ -157,6 +160,7 @@ function MapList({
               .filter(
                 ({ selection }) => selection?.id === entry.id && selection.kind === entry.kind,
               )
+              .filter(({ requiresChoice }) => !requiresChoice)
               .map((action) => (
                 <Button
                   key={action.label}
@@ -171,6 +175,11 @@ function MapList({
           </li>
         ))}
       </ul>
+      {continuation !== undefined && (
+        <Button variant="outline" size="sm" onClick={continuation}>
+          Next page
+        </Button>
+      )}
     </section>
   );
 }
@@ -203,21 +212,27 @@ export function ProjectionCanvas({
   const scopeHeading = useRef<HTMLHeadingElement>(null);
   const focusOnCommit = useRef<'scope' | 'selection' | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
+  const recoveryOpener = useRef<HTMLElement | null>(null);
+  const continuationTrigger = useRef<HTMLElement | null>(null);
   const workspace = useRef<HTMLElement>(null);
-  const [outline, setOutline] = useState(false);
+  const [outlinedRevision, setOutlinedRevision] = useState<number>();
   const [localTheme, setLocalTheme] = useState(initialTheme);
   const theme = themeControl?.value ?? localTheme;
   const setTheme = themeControl?.onChange ?? setLocalTheme;
   const [zoom, setZoom] = useState(1);
-  const { current, revision } = session;
+  const { current, revision, recovery } = session;
+  const outline = outlinedRevision === revision;
   const activeSelection = current?.selection;
   const scene = current?.scene;
+  const continuation = scene === undefined ? undefined : provider.continuation?.(scene);
   const actions = useMemo(() => (scene ? provider.actions(scene) : []), [provider, scene]);
   const nodeActions = useMemo(
     () =>
       new Map(
         actions.flatMap((action) =>
-          action.selection?.kind === 'node' ? [[action.selection.id, action]] : [],
+          action.selection?.kind === 'node' && !action.requiresChoice
+            ? [[action.selection.id, action]]
+            : [],
         ),
       ),
     [actions],
@@ -236,22 +251,71 @@ export function ProjectionCanvas({
     focusOnCommit.current = null;
   }, [revision, activeSelection]);
 
+  useEffect(() => {
+    if (recovery !== null) focusOnCommit.current = null;
+  }, [recovery]);
+
+  useEffect(() => {
+    if (session.pending) return;
+    const continuedFrom = continuationTrigger.current;
+    continuationTrigger.current = null;
+    if (continuedFrom !== null) {
+      if (continuedFrom.isConnected || document.activeElement !== document.body) return;
+      const opener = recoveryOpener.current;
+      const target =
+        opener?.isConnected && workspace.current?.contains(opener) ? opener : scopeHeading.current;
+      target?.focus({ preventScroll: true });
+      return;
+    }
+    if (recovery?.problem.result?.continuation !== undefined && !recovery.resolved) {
+      const focused = document.activeElement;
+      recoveryOpener.current =
+        focused instanceof HTMLElement && workspace.current?.contains(focused) ? focused : null;
+    }
+  }, [recovery, session.pending]);
+
+  let recoveryAction: ScopeReadNoticeProps['action'];
+  if (recovery?.problem.state === 'context-refused' && current !== null) {
+    recoveryAction = {
+      label: 'Return to open context',
+      disabled: recovery.resolved,
+      run: session.returnToOpenContext,
+    };
+  }
+  const partial = recovery?.problem.result;
+  if (recovery !== null && partial?.continuation !== undefined) {
+    const request = { ...partial.request, continuation: partial.continuation };
+    recoveryAction = {
+      label: 'Continue reading',
+      disabled: session.pending || recovery.resolved,
+      run: () => {
+        const focused = document.activeElement;
+        continuationTrigger.current =
+          focused instanceof HTMLElement && workspace.current?.contains(focused) ? focused : null;
+        void session.run({
+          kind: 'continue',
+          destination: { label: recovery.problem.destination.label, request },
+        });
+      },
+    };
+  }
+
   function open(action: SceneAction) {
     if (action.targetSelection) {
-      select(action.targetSelection);
+      if (action.recordSelectionHistory) focusOnCommit.current = 'selection';
+      select(action.targetSelection, action.recordSelectionHistory);
       return;
     }
     if (action.treatment !== 'inline') {
       focusOnCommit.current = 'scope';
-      setOutline(false);
     }
     void session.run({ kind: 'open', action });
   }
 
-  function select(selection: Selection | null) {
+  function select(selection: Selection | null, recordHistory = false) {
     if (selection && document.activeElement instanceof HTMLElement)
       trigger.current = document.activeElement;
-    session.select(selection);
+    session.select(selection, recordHistory);
   }
 
   function close() {
@@ -315,7 +379,6 @@ export function ProjectionCanvas({
             disabled={!session.previous.length}
             onClick={() => {
               focusOnCommit.current = 'selection';
-              setOutline(false);
               void session.run({ kind: 'back' });
             }}
           >
@@ -327,7 +390,6 @@ export function ProjectionCanvas({
             disabled={!session.next.length}
             onClick={() => {
               focusOnCommit.current = 'selection';
-              setOutline(false);
               void session.run({ kind: 'forward' });
             }}
           >
@@ -386,7 +448,7 @@ export function ProjectionCanvas({
                 variant="ghost"
                 size="sm"
                 aria-pressed={outline}
-                onClick={() => setOutline(!outline)}
+                onClick={() => setOutlinedRevision(outline ? undefined : revision)}
               >
                 <ListTree aria-hidden="true" />
                 {outline ? 'Show graph' : 'Map outline'}
@@ -417,13 +479,42 @@ export function ProjectionCanvas({
                 />
               </div>
             )}
+            {recovery && (
+              <div className="projection-scope-result">
+                <ScopeReadNotice
+                  scopeLabel={recovery.problem.destination.label}
+                  state={recovery.resolved ? 'available' : recovery.problem.state}
+                  entries={partial?.entries ?? []}
+                  {...(recoveryAction === undefined ? {} : { action: recoveryAction })}
+                />
+              </div>
+            )}
             {scene && (scene.kind === 'member-list' || outline) && (
-              <MapList key={revision} scene={scene} select={select} open={open} actions={actions} />
+              <MapList
+                key={revision}
+                scene={scene}
+                select={select}
+                open={open}
+                actions={actions}
+                continuation={
+                  continuation === undefined
+                    ? undefined
+                    : () => {
+                        open({
+                          label: 'Next page',
+                          destination: {
+                            ...continuation,
+                            label: current?.location.label ?? continuation.label,
+                          },
+                        });
+                      }
+                }
+              />
             )}
             {scene?.kind === 'graph' && scene.nodes.length === 0 && !outline && (
               <p className="projection-empty">This scope has no visual components.</p>
             )}
-            {session.pending && (
+            {session.pending && recovery === null && (
               <div className="projection-notice" role="status">
                 Loading projection…{' '}
                 <Button variant="ghost" size="sm" onClick={session.cancel}>
@@ -445,7 +536,7 @@ export function ProjectionCanvas({
                 </Button>
               </div>
             )}
-            {!session.pending && !scene && !session.error && (
+            {!session.pending && !scene && !session.error && recovery === null && (
               <div className="projection-notice">
                 <Button
                   variant="outline"

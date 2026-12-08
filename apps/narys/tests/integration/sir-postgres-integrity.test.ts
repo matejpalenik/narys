@@ -229,6 +229,7 @@ describe('PostgreSQL SIR storage constraints', () => {
 
   it('rejects unsupported assertions, inconsistent coverage, duplicate edges and foreign endpoints', async () => {
     const key = await SnapshotFixture.write(fixture, 'a', golden, { seal: false });
+    await SnapshotFixture.write(fixture, 'b', golden);
     const association = golden.associations[0];
     const partial = golden.coverage.find(({ status }) => status === 'partial');
     if (association === undefined || partial === undefined)
@@ -249,6 +250,11 @@ describe('PostgreSQL SIR storage constraints', () => {
       sql`DELETE FROM sir_coverage_gap WHERE snapshot_pk = ${key} AND subject_id = ${partial.subjectId} AND analysis = ${partial.analysis}`,
     );
     await expect(db.execute(seal)).rejects.toMatchObject(databaseMessage(/coverage/));
+    await PostgresQuery.insertRows(
+      db,
+      sql`INSERT INTO sir_coverage_gap (snapshot_pk, subject_id, analysis, gap_id)`,
+      partial.gapIds.map((gap) => [key, partial.subjectId, partial.analysis, gap]),
+    );
     await db.execute(
       sql`DELETE FROM sir_support_evidence WHERE snapshot_pk = ${key} AND assertion_key = ${association.id}`,
     );
@@ -256,6 +262,12 @@ describe('PostgreSQL SIR storage constraints', () => {
       sql`DELETE FROM sir_assertion_support WHERE snapshot_pk = ${key} AND assertion_key = ${association.id}`,
     );
     await expect(db.execute(seal)).rejects.toMatchObject(databaseMessage(/without support/));
+    await db.execute(
+      sql`DELETE FROM sir_assertion WHERE snapshot_pk = ${key} AND association_id = ${association.id}`,
+    );
+    await expect(db.execute(seal)).rejects.toMatchObject(
+      databaseMessage(/association without provenance/),
+    );
     const rootRecord = golden.records.find(({ id }) => id === golden.sourceRevisionId);
     const other = golden.records.find(({ kind }) => kind === 'Callable');
     if (rootRecord === undefined || other === undefined)

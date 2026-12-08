@@ -1,8 +1,11 @@
 import { createHash } from 'node:crypto';
-import { link, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ArtifactDigest } from '../../application/repository-analysis-contract';
 import type { GitInventoryOrigin } from './git-inventory';
+
+/** A committed artifact exceeded the caller's remaining read allowance. */
+export class ArtifactReadLimit extends Error {}
 
 /** Retains worker-owned artifacts under their verified content digest. */
 export class LocalExtractionArtifacts {
@@ -25,11 +28,41 @@ export class LocalExtractionArtifacts {
   }
 
   /** Validates persisted identity and exact bytes before returning an artifact. */
-  async read(digest: ArtifactDigest): Promise<Buffer> {
+  async read(
+    digest: ArtifactDigest,
+    budget?: { readonly maxBytes: number; readonly signal: AbortSignal },
+  ): Promise<Buffer> {
     if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error('Invalid artifact identity.');
-    const bytes = await readFile(join(this.directory, digest));
+    const path = join(this.directory, digest);
+    const bytes =
+      budget === undefined ? await readFile(path) : await this.readBounded(path, budget);
     if (this.digest(bytes) !== digest) throw new Error('Artifact content changed.');
     return bytes;
+  }
+
+  private async readBounded(
+    path: string,
+    { maxBytes, signal }: { readonly maxBytes: number; readonly signal: AbortSignal },
+  ): Promise<Buffer> {
+    signal.throwIfAborted();
+    const file = await open(path, 'r');
+    try {
+      const { size } = await file.stat();
+      if (size > maxBytes) throw new ArtifactReadLimit('Artifact exceeds the read allowance.');
+      const bytes = Buffer.alloc(size);
+      let offset = 0;
+      while (offset < size) {
+        signal.throwIfAborted();
+        const { bytesRead } = await file.read(bytes, offset, size - offset, offset);
+        if (bytesRead === 0) throw new Error('Artifact content changed.');
+        offset += bytesRead;
+      }
+      signal.throwIfAborted();
+      if ((await file.stat()).size !== size) throw new Error('Artifact content changed.');
+      return bytes;
+    } finally {
+      await file.close();
+    }
   }
 
   /** Publishes one immutable inventory digest after the complete tracked tree is stored. */

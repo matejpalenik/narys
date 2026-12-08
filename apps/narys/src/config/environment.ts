@@ -21,6 +21,7 @@ const environmentSchema = z.object({
   GITHUB_CLIENT_ID: z.string().trim().min(1),
   GITHUB_CLIENT_SECRET: z.string().trim().min(1),
   DATABASE_URL: databaseUrl,
+  NARYS_SCOPED_STRUCTURE_READS: z.enum(['off', 'pilot']).default('off'),
   NARYS_REPOSITORY_ARTIFACTS_DIR: z.string().trim().min(1).default('.data/repository-artifacts'),
   NARYS_WORKSPACE_ID: z.string().trim().min(1).optional(),
   NARYS_REPOSITORY_ID: z
@@ -36,6 +37,7 @@ const environmentSchema = z.object({
 });
 
 const optionalSettings = [
+  'NARYS_SCOPED_STRUCTURE_READS',
   'NARYS_REPOSITORY_ARTIFACTS_DIR',
   'NARYS_WORKSPACE_ID',
   'NARYS_REPOSITORY_ID',

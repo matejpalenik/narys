@@ -2,6 +2,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import { PostgresTestDatabase } from '../support/postgres-test-database';
 import { PostgresQuery } from '@narys/shared/architecture/infrastructure/adapters/postgres/postgres-query';
 import { spawnSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { sql } from 'drizzle-orm';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,12 +21,19 @@ import { ExtractionPhase } from '../../../worker/src/feature/semantic-model/doma
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { CanonicalPublicationFixture } from '../support/canonical-publication-fixture';
 import { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import {
+  architectureComparisonPolicy,
+  legacyArchitectureComparisonPolicy,
+} from '@narys/semantic-model/domain/architecture-comparison';
+import { RetainedSourceEvidence } from '@narys/semantic-model/domain/retained-source-evidence';
 import { SirRevisionDeclarations } from '../../../worker/src/feature/semantic-model/domain/sir-revision-declarations';
 import { StaleSnapshotPublication } from '@narys/shared/workspace-publication/domain/workspace-model-head';
 import { PostgresSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/postgres-sir-jobs';
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { ProjectionWire } from '@narys/projection/wire';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { PostgresStructureReads } from '../../src/feature/semantic-model/infrastructure/persistence/postgres-structure-reads';
+import { ScopedStructureFixture } from '../support/scoped-structure-fixture';
 
 const schema = new SirSnapshotSchema();
 const inventory = CanonicalIdentity.sha256('publication fixture inventory');
@@ -34,6 +42,7 @@ class PublicationCandidate {
   static async forOrigin(
     origin: SourceOrigin,
     bytes = Buffer.from('export function entry() { return 1; }'),
+    systemName?: string,
   ): Promise<SirSnapshot> {
     const path = 'example.ts';
     const structure = new TypeScriptSirAnalysis().extract({
@@ -41,7 +50,13 @@ class PublicationCandidate {
       files: [{ path, bytes }],
       startedAt: '2026-12-05T00:00:00Z',
     });
-    const draft = CanonicalPublicationFixture.withArchitecture(structure, origin, path, bytes);
+    const draft = CanonicalPublicationFixture.withArchitecture(
+      structure,
+      origin,
+      path,
+      bytes,
+      systemName,
+    );
     return SirSnapshot.admit(
       draft,
       { primary: origin, dependencies: [], source: { read: () => bytes } },
@@ -52,6 +67,199 @@ class PublicationCandidate {
 }
 
 describe('PostgreSQL canonical snapshot publication', () => {
+  it('keeps the active seal while two corrections compete at the same source revision', async () => {
+    const origin = { repository: 'sample/repository', revision: 'a'.repeat(40) };
+    const before = await PublicationCandidate.forOrigin(origin);
+    const corrected = await PublicationCandidate.forOrigin(
+      origin,
+      undefined,
+      'Repository behavior',
+    );
+    const beforeId = before.serialize().snapshotId;
+    const correctedId = corrected.serialize().snapshotId;
+    expect(correctedId).not.toBe(beforeId);
+    const fixture = await PostgresTestDatabase.create();
+    try {
+      await fixture.db.execute(sql`
+        INSERT INTO architecture_workspace
+          (id, repository_id, repository_owner, repository_name, repository_url, selected_path,
+          tracked_branch, initial_revision, configured_by, created_at)
+        VALUES ('workspace', ${origin.repository}, 'sample', 'repository',
+          'https://github.com/sample/repository', '.', 'main', ${origin.revision}, 'owner', 1)`);
+      const store = new PostgresSirStore(fixture.db, schema);
+      const jobs = new PostgresSirJobs(fixture.db, store);
+      await jobs.synchronize({ id: 'workspace', ...origin }, 10);
+      const lease = async (now: number) => {
+        const job = await jobs.claim('workspace', now);
+        if (job === undefined || job.generation === null)
+          throw new Error('Missing publication lease.');
+        return job;
+      };
+      const initial = await lease(10);
+      const publish = (job: typeof initial, snapshot: SirSnapshot, now: number) => {
+        const admitted = CanonicalPublicationFixture.admitted(job, snapshot, inventory);
+        return jobs.publish(
+          job,
+          snapshot,
+          SirRevisionDeclarations.collect(
+            snapshot.serialize(),
+            new Map([['example.ts', Buffer.from('export function entry() { return 1; }')]]),
+          ),
+          now,
+          admitted.extraction,
+          admitted.evidence,
+        );
+      };
+      await publish(initial, before, 11);
+      const correction = (expectedGeneration: number) =>
+        jobs.requestCorrection(
+          {
+            workspaceId: 'workspace',
+            origin,
+            expectedGeneration,
+            expectedSnapshotId: beforeId,
+          },
+          12,
+        );
+      const first = await correction(initial.generation ?? 0);
+      if (first === undefined) throw new Error('Missing first correction generation.');
+      const stale = await lease(12);
+      expect(await correction(initial.generation ?? 0)).toBeUndefined();
+      const second = await correction(first.generation);
+      if (second === undefined) throw new Error('Missing superseding correction generation.');
+      expect(second.generation).toBe(first.generation + 1);
+      expect(await jobs.snapshot('workspace', origin.revision)).toBe(beforeId);
+      expect((await store.active('workspace'))?.snapshotId).toBe(beforeId);
+      await expect(publish(stale, corrected, 13)).rejects.toThrow(/lease/i);
+      expect(await store.find('workspace', correctedId)).toBeUndefined();
+      const newest = await lease(13);
+      await publish(newest, corrected, 14);
+      expect((await store.active('workspace'))?.snapshotId).toBe(correctedId);
+      expect(await jobs.snapshot('workspace', origin.revision)).toBe(correctedId);
+      expect((await store.find('workspace', beforeId))?.snapshotId).toBe(beforeId);
+      const scoped = new PostgresStructureReads(fixture.db, schema);
+      const pair = await scoped.architecturePair(
+        'workspace',
+        undefined,
+        ScopedStructureFixture.budget(),
+      );
+      if (pair.kind !== 'ready') throw new Error('Missing published correction pair.');
+      expect(pair.value).toMatchObject({ baseline: beforeId, target: correctedId });
+      const legacyPairId = `pair:${'0'.repeat(64)}`;
+      await fixture.db.execute(sql`
+        INSERT INTO sir_architecture_pair (
+          workspace_id, pair_id, integration_id, purpose, baseline_snapshot_id,
+          target_snapshot_id, policy_version, result_json
+        )
+        SELECT workspace_id, ${legacyPairId}, integration_id, purpose, baseline_snapshot_id,
+          target_snapshot_id, ${legacyArchitectureComparisonPolicy}, result_json || jsonb_build_object(
+            'pairId', ${legacyPairId}::text, 'policyVersion', ${legacyArchitectureComparisonPolicy}::text
+          )
+        FROM sir_architecture_pair
+        WHERE workspace_id = 'workspace' AND pair_id = ${pair.value.pairId}`);
+      const legacy = await scoped.architecturePair(
+        'workspace',
+        legacyPairId,
+        ScopedStructureFixture.budget(),
+      );
+      if (legacy.kind !== 'ready') throw new Error('Missing retained correction pair.');
+      expect(legacy.value).toEqual({ ...pair.value, pairId: legacyPairId });
+      await expect(
+        scoped.architecturePreview('workspace', legacy.value, ScopedStructureFixture.budget()),
+      ).resolves.toMatchObject({
+        kind: 'ready',
+        value: { policyVersion: legacyArchitectureComparisonPolicy, pairId: legacyPairId },
+      });
+      await expect(
+        scoped.architecturePair('workspace', undefined, ScopedStructureFixture.budget()),
+      ).resolves.toEqual(pair);
+      await expect(
+        scoped.architecturePreview('workspace', pair.value, ScopedStructureFixture.budget()),
+      ).resolves.toMatchObject({
+        kind: 'ready',
+        value: {
+          policyVersion: architectureComparisonPolicy,
+          outcome: 'compared',
+          nature: 'same-revision-knowledge',
+          purpose: { kind: 'same-revision-correction' },
+        },
+      });
+      await expect(publish(stale, before, 15)).rejects.toThrow(/lease/i);
+      expect((await store.active('workspace'))?.snapshotId).toBe(correctedId);
+
+      const requestNext = (expectedGeneration: number, now: number) =>
+        jobs.requestCorrection(
+          {
+            workspaceId: 'workspace',
+            origin,
+            expectedGeneration,
+            expectedSnapshotId: correctedId,
+          },
+          now,
+        );
+      const shortly = await requestNext(second.generation, 16);
+      if (shortly === undefined) throw new Error('Missing correction with an expiring lease.');
+      const expiring = await lease(16);
+      await fixture.db.execute(sql`
+        UPDATE sir_worker_job SET lease_expires_at = 40
+        WHERE workspace_id = 'workspace' AND revision_identifier = ${origin.revision}`);
+      const locked = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const holding = fixture.db.transaction(async (tx) => {
+        await PostgresQuery.lockWorkspace(tx, 'workspace');
+        locked.resolve();
+        await release.promise;
+      });
+      await locked.promise;
+      const pending = expect(publish(expiring, before, 17)).rejects.toThrow(/lease/i);
+      try {
+        await delay(80);
+      } finally {
+        release.resolve();
+      }
+      await holding;
+      await pending;
+      expect((await store.active('workspace'))?.snapshotId).toBe(correctedId);
+
+      const wanted = await requestNext(shortly.generation, 41);
+      if (wanted === undefined) throw new Error('Missing correction before frontier advance.');
+      const overtaken = await lease(41);
+      const discovery = new PostgresIntegrationDiscoveryStore(fixture.db);
+      const scan = await discovery.claimScan('workspace', 42);
+      if (scan === undefined) throw new Error('Missing branch frontier scan.');
+      const frontier = 'b'.repeat(40);
+      expect(
+        await discovery.finishScan(
+          scan,
+          {
+            frontier,
+            integrations: [
+              {
+                branch: 'main',
+                revisions: { before: origin.revision, after: frontier },
+                committedAt: '2026-12-05T00:00:00Z',
+                records: [],
+                attribution: {
+                  kind: 'branch',
+                  reason: 'GitHub verified the first-parent interval.',
+                },
+              },
+            ],
+          },
+          42,
+        ),
+      ).toBe(true);
+      await publish(overtaken, before, 43);
+      expect((await store.active('workspace'))?.snapshotId).toBe(correctedId);
+      expect(await jobs.snapshot('workspace', origin.revision)).toBe(correctedId);
+      await expect(
+        scoped.architecturePair('workspace', undefined, ScopedStructureFixture.budget()),
+      ).resolves.toEqual(pair);
+    } finally {
+      await fixture.close();
+    }
+  });
+
   it('keeps an independent comparison visible while the preceding interval is being recovered', async () => {
     const database = await PostgresTestDatabase.create();
     try {
@@ -74,12 +282,17 @@ describe('PostgreSQL canonical snapshot publication', () => {
       const store = new PostgresSirStore(db, schema);
       const jobs = new PostgresSirJobs(db, store);
       const discovery = new PostgresIntegrationDiscoveryStore(db);
-      const complete = async (revision: string, value: number, now: number) => {
+      const complete = async (
+        revision: string,
+        value: number,
+        now: number,
+        systemName?: string,
+      ) => {
         const job = await jobs.claim(workspace.id, now);
         if (job?.revision !== revision) throw new Error('Expected work for the pinned revision');
         const origin = { repository: workspace.repository, revision };
         const bytes = Buffer.from(`export function entry() { return ${value}; }`);
-        const snapshot = await PublicationCandidate.forOrigin(origin, bytes);
+        const snapshot = await PublicationCandidate.forOrigin(origin, bytes, systemName);
         const declarations = SirRevisionDeclarations.collect(
           snapshot.serialize(),
           new Map([['example.ts', bytes]]),
@@ -94,7 +307,20 @@ describe('PostgreSQL canonical snapshot publication', () => {
       };
 
       await jobs.synchronize(workspace, 10);
-      const initial = await complete(workspace.revision, 1, 10);
+      const previous = await complete(workspace.revision, 1, 10);
+      const desired = await store.desired(workspace.id);
+      if (desired === undefined) throw new Error('Missing historical generation.');
+      const correction = await jobs.requestCorrection(
+        {
+          workspaceId: workspace.id,
+          origin: { repository: workspace.repository, revision: workspace.revision },
+          expectedGeneration: desired.generation,
+          expectedSnapshotId: previous,
+        },
+        11,
+      );
+      if (correction === undefined) throw new Error('Missing correction for the initial revision.');
+      const initial = await complete(workspace.revision, 1, 11, 'Corrected behavior');
       const firstScan = await discovery.claimScan(workspace.id, 20);
       if (firstScan === undefined) throw new Error('Missing first branch scan');
       expect(
@@ -169,6 +395,18 @@ describe('PostgreSQL canonical snapshot publication', () => {
       expect(await store.comparisons(workspace.id)).toMatchObject([independent]);
       expect(headAfterPublication).toBe(initial);
       expect((await store.active(workspace.id))?.snapshotId).toBe(initial);
+      const scoped = new PostgresStructureReads(db, schema);
+      await expect(
+        scoped.architecturePair(workspace.id, undefined, ScopedStructureFixture.budget()),
+      ).resolves.toMatchObject({ kind: 'ready', value: { baseline: before, target: after } });
+      await expect(
+        scoped.architecturePair(
+          workspace.id,
+          undefined,
+          ScopedStructureFixture.budget(),
+          'correction',
+        ),
+      ).resolves.toMatchObject({ kind: 'ready', value: { baseline: previous, target: initial } });
 
       const recoveryAt = now + 5_000;
       const recovered = await complete(earlier, 2, recoveryAt);
@@ -275,7 +513,9 @@ describe('PostgreSQL canonical snapshot publication', () => {
 
   it('rejects expired and replaced worker leases and rolls back if job completion fails', async () => {
     const origin = { repository: 'sample/repository', revision: 'a'.repeat(40) };
-    const admitted = await PublicationCandidate.forOrigin(origin);
+    const bytes = Buffer.from('export function entry() { return 1; }');
+    const admitted = await PublicationCandidate.forOrigin(origin, bytes);
+    const retained = RetainedSourceEvidence.capture(admitted.serialize(), { read: () => bytes });
     const snapshotId = admitted.serialize().snapshotId;
     const declarations = {
       snapshotId,
@@ -335,11 +575,18 @@ describe('PostgreSQL canonical snapshot publication', () => {
           expiry + 1,
           after.extraction,
           after.evidence,
+          retained,
         ),
       ).rejects.toThrow(expect.objectContaining({ cause }));
       expect(await store.active('workspace')).toBeUndefined();
       expect(await store.find('workspace', snapshotId)).toBeUndefined();
       expect(await jobs.snapshot('workspace', origin.revision)).toBeUndefined();
+      expect(
+        await PostgresQuery.rows(db, sql`SELECT snapshot_id FROM sir_snapshot_verification`),
+      ).toEqual([]);
+      expect(await PostgresQuery.rows(db, sql`SELECT span_id FROM sir_retained_excerpt`)).toEqual(
+        [],
+      );
       expect(after.extraction.status().phase).toBe(ExtractionPhase.Admitted);
       await db.execute(sql`DROP TRIGGER fail_job_completion ON sir_worker_job`);
       const preparations = vi.spyOn(PostgresQuery, 'insertRows');
@@ -350,6 +597,7 @@ describe('PostgreSQL canonical snapshot publication', () => {
         expiry + 2,
         after.extraction,
         after.evidence,
+        retained,
       );
       const assertionInserts = preparations.mock.calls.filter(([, statement]) =>
         /INSERT INTO sir_assertion\s*\(/u.test(new PgDialect().sqlToQuery(statement).sql),
@@ -359,6 +607,24 @@ describe('PostgreSQL canonical snapshot publication', () => {
       expect(after.extraction.status().phase).toBe(ExtractionPhase.Published);
       expect((await store.active('workspace'))?.snapshotId).toBe(snapshotId);
       expect(await jobs.snapshot('workspace', origin.revision)).toBe(snapshotId);
+      expect(
+        await PostgresQuery.rows(db, sql`SELECT span_id FROM sir_retained_excerpt`),
+      ).toHaveLength(retained.entries().length);
+      expect(
+        await PostgresQuery.rows(
+          db,
+          sql`
+          SELECT workspace_id, snapshot_id, payload_version::text AS payload_version, verifier_version
+          FROM sir_snapshot_verification`,
+        ),
+      ).toEqual([
+        {
+          workspace_id: 'workspace',
+          snapshot_id: snapshotId,
+          payload_version: '0',
+          verifier_version: 1,
+        },
+      ]);
     } finally {
       await fixture.close();
     }
@@ -383,7 +649,12 @@ describe('PostgreSQL canonical snapshot publication', () => {
       const initial = await store.request('workspace-1', first);
       expect(await store.active('workspace-1')).toBeUndefined();
       await store.publish(initial, old);
+      // Simulate an existing verified PostgreSQL seal from before this migration.
+      await db.execute(sql`DELETE FROM sir_snapshot_verification`);
       await store.publish(initial, old);
+      expect(
+        await PostgresQuery.rows(db, sql`SELECT snapshot_id FROM sir_snapshot_verification`),
+      ).toEqual([{ snapshot_id: old.serialize().snapshotId }]);
       const next = await store.request('workspace-1', second);
       expect((await store.active('workspace-1'))?.snapshotId).toBe(old.serialize().snapshotId);
       await expect(store.publish(initial, old)).rejects.toThrow(StaleSnapshotPublication);

@@ -3,9 +3,15 @@ import { describe, expect, it } from 'vitest';
 import type { ProjectionRequest, ProjectionScene, RouteStep } from '@narys/projection/model';
 import { SirInspector } from '@narys/projection/inspector';
 import { ProjectionScopeError, SirProjection } from '@narys/projection/engine';
+import { InMemoryStructureFacts } from '@narys/projection/in-memory-structure-facts';
+import {
+  StructureReadBudget,
+  VerifiedStructureFacts,
+} from '@narys/projection/structural-projection-read';
 import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { ProjectionWire } from '@narys/projection/wire';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
@@ -39,6 +45,151 @@ describe('canonical golden projection', () => {
 
 describe('canonical recursive projection', () => {
   const overview = JSON.parse(readFileSync(serviceCapabilities, 'utf8')) as ProjectionScene;
+
+  it.each(['architecture', 'membership'] as const)(
+    'matches the complete engine for bounded module %s',
+    async (mode) => {
+      const root = snapshot.records.find((entry) => entry.kind === 'SourceModule');
+      if (root === undefined) throw new Error('Missing fixture module.');
+      const request: ProjectionRequest = {
+        ...overview.request,
+        mode,
+        scope: {
+          ...overview.request.scope,
+          anchor: { kind: 'record', recordId: root.id },
+          lens: 'structure',
+          perspective: 'implementation',
+          route: [],
+        },
+        expandedNodeIds: [],
+      };
+      const budget = new StructureReadBudget({
+        statements: 40,
+        rows: 1024,
+        bytes: 2_000_000,
+        items: 4096,
+        timeoutMs: 3000,
+      });
+      const selection = await VerifiedStructureFacts.collect(
+        new InMemoryStructureFacts(snapshot, budget),
+        request,
+        budget,
+      );
+      if (selection.kind !== 'ready') throw new Error(selection.reason);
+      expect(selection.value.facts.records.length).toBeLessThan(snapshot.records.length);
+      const scoped = SirProjection.forStructure(selection.value, 'fixture');
+      expect(scoped.scene(request)).toEqual(new SirProjection(snapshot, 'fixture').scene(request));
+      expect(() => scoped.scene({ ...request, detail: 'detailed' })).toThrow(ProjectionScopeError);
+    },
+  );
+
+  it('refuses module membership when the first row cannot fit the reader budget', async () => {
+    const root = snapshot.records.find((entry) => entry.kind === 'SourceModule');
+    if (root === undefined) throw new Error('Missing fixture module.');
+    const request: ProjectionRequest = {
+      ...overview.request,
+      mode: 'membership',
+      scope: {
+        ...overview.request.scope,
+        anchor: { kind: 'record', recordId: root.id },
+        lens: 'structure',
+        perspective: 'implementation',
+        route: [],
+      },
+      expandedNodeIds: [],
+    };
+    const budget = new StructureReadBudget({
+      statements: 40,
+      rows: 0,
+      bytes: 2_000_000,
+      items: 4096,
+      timeoutMs: 3000,
+    });
+    await expect(
+      VerifiedStructureFacts.collect(new InMemoryStructureFacts(snapshot, budget), request, budget),
+    ).resolves.toEqual({ kind: 'failed', reason: 'reader-limit' });
+  });
+
+  it('emits identical scoped coverage for equivalent canonical gap orders', async () => {
+    const root = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+    const coverage = snapshot.coverage.find(({ gapIds }) => gapIds.length > 1);
+    const knownDeclaration = snapshot.associations.find(
+      ({ sourceId, kind }) => sourceId === root?.id && kind === 'Declares',
+    );
+    const support = snapshot.provenance.associations.find(
+      ({ associationId }) => associationId === knownDeclaration?.id,
+    );
+    if (root === undefined || coverage === undefined || support === undefined)
+      throw new Error('Missing fixture definition or coverage.');
+    const association = {
+      kind: 'Declares',
+      id: CanonicalIdentity.associationId('Declares', root.id, coverage.subjectId),
+      sourceId: root.id,
+      targetId: coverage.subjectId,
+    } as const;
+    const { snapshotId: originalId, ...fixture } = snapshot;
+    const body = {
+      ...fixture,
+      associations: [...fixture.associations, association],
+      provenance: {
+        ...fixture.provenance,
+        associations: [
+          ...fixture.provenance.associations,
+          { ...support, associationId: association.id },
+        ],
+      },
+    };
+    const snapshotId = CanonicalIdentity.snapshotId(body);
+    expect(snapshotId).not.toBe(originalId);
+    const project = async (reversed: boolean) => {
+      const input = SirDraft.reconstruct(
+        new SirSnapshotSchema().payload({
+          ...body,
+          snapshotId,
+          coverage: reversed
+            ? body.coverage.toReversed().map((entry) => ({
+                ...entry,
+                gapIds: entry.gapIds.toReversed(),
+              }))
+            : body.coverage,
+        }),
+      ).candidate();
+      const request: ProjectionRequest = {
+        ...overview.request,
+        mode: 'membership',
+        scope: {
+          ...overview.request.scope,
+          snapshotId,
+          anchor: { kind: 'record', recordId: root.id },
+          lens: 'structure',
+          perspective: 'implementation',
+          route: [],
+        },
+        expandedNodeIds: [],
+      };
+      const budget = new StructureReadBudget({
+        statements: 40,
+        rows: 1024,
+        bytes: 2_000_000,
+        items: 4096,
+        timeoutMs: 3000,
+      });
+      const selection = await VerifiedStructureFacts.collect(
+        new InMemoryStructureFacts(input, budget),
+        request,
+        budget,
+      );
+      if (selection.kind !== 'ready') throw new Error(selection.reason);
+      return new ProjectionWire().scene(
+        SirProjection.forStructure(selection.value, 'fixture').scene(request),
+      );
+    };
+    const [normal, reordered] = await Promise.all([project(false), project(true)]);
+    expect(normal.coverage.find(({ gapIds }) => gapIds.length > 1)?.gapIds).toEqual(
+      coverage.gapIds,
+    );
+    expect(JSON.stringify(reordered)).toBe(JSON.stringify(normal));
+  });
 
   it('keeps behavior groups and exact call targets reachable from a focused branch', () => {
     const bytes = Buffer.from(

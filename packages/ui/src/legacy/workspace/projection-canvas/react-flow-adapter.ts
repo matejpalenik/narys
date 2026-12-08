@@ -1,11 +1,6 @@
 import type { Edge as FlowEdge, Node as FlowNode } from '@xyflow/react';
-import type {
-  Edge,
-  GraphScene,
-  Node,
-  Port,
-} from '@narys/projection/model';
-import { edgeEndpoints } from './contracts';
+import type { Edge, Node, Port } from '@narys/projection/model';
+import { edgeEndpoints, type ProjectionGraphScene } from './contracts';
 import { layoutGraph, routeOuterEdges } from './layout';
 import { edgePresentation, nodePresentation } from './presentation';
 
@@ -42,7 +37,7 @@ function indexById<T extends { id: string }>(values: readonly T[], name: string)
   return index;
 }
 
-export function toReactFlow(scene: GraphScene) {
+export function toReactFlow(scene: ProjectionGraphScene) {
   const nodes = indexById(scene.nodes, 'placement');
   const ports = indexById(scene.ports, 'port');
   indexById(scene.edges, 'relationship');

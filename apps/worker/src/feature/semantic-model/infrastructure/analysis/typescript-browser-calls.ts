@@ -52,18 +52,10 @@ export class TypeScriptBrowserCalls {
     );
   }
 
-  static truth(expression: ts.Expression): boolean | undefined {
-    const node = TypeScriptFlowExpressions.unwrap(expression);
-    if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword)
-      return node.kind === ts.SyntaxKind.TrueKeyword;
-    if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.ExclamationToken) {
-      const truth = this.truth(node.operand);
-      return truth === undefined ? undefined : !truth;
-    }
-    return undefined;
-  }
-
-  of(callable: BrowserCallable): readonly BrowserInvocation[] {
+  of(
+    callable: BrowserCallable,
+    renderedTruth: (condition: ts.Expression) => boolean | undefined,
+  ): readonly BrowserInvocation[] {
     const owner = this.findCallable(callable);
     if (owner === undefined) return [];
     const found: BrowserInvocation[] = [];
@@ -76,7 +68,7 @@ export class TypeScriptBrowserCalls {
             TypeScriptBodyAnalysis.occurrenceKey(owner.id, node, 'CallSite'),
           ),
         );
-        const conditions = this.conditions(callable.body, owner, node);
+        const conditions = this.conditions(callable.body, owner, node, renderedTruth);
         if (site?.kind === 'CallSite' && conditions !== undefined)
           found.push({ expression: node, site, ...conditions });
       }
@@ -101,12 +93,19 @@ export class TypeScriptBrowserCalls {
       : undefined;
   }
 
-  private conditions(body: ts.ConciseBody, owner: Record_Callable, call: ts.CallExpression) {
+  private conditions(
+    body: ts.ConciseBody,
+    owner: Record_Callable,
+    call: ts.CallExpression,
+    renderedTruth: (condition: ts.Expression) => boolean | undefined,
+  ) {
     const positive = new Map<string, Record_GuardCondition>();
     const negative = new Map<string, Record_GuardCondition>();
     const require = (condition: ts.Expression, value: boolean): boolean => {
-      const constant = TypeScriptBrowserCalls.truth(condition);
+      const constant = TypeScriptFlowExpressions.literalTruth(condition);
       if (constant !== undefined) return constant === value;
+      const supplied = renderedTruth(condition);
+      if (supplied !== undefined && supplied !== value) return false;
       const key = TypeScriptBodyAnalysis.occurrenceKey(owner.id, condition, 'GuardCondition');
       const guard = this.knowledge.find(CanonicalIdentity.recordId(this.origin, key));
       if (guard?.kind !== 'GuardCondition') return false;

@@ -1,3 +1,12 @@
+import type { Snapshot } from '@narys/semantic-model';
+import {
+  CanonicalIdentity,
+  type SourceOrigin,
+} from '@narys/semantic-model/domain/canonical-identity';
+import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
+import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
+import { TypeScriptSqlHandoffs } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
+
 const path = 'queue.ts';
 const anchor = (startLine: number, endLine = startLine) => ({
   path,
@@ -12,6 +21,57 @@ export class WorkHandoffFixture {
   static readonly path = path;
   static readonly claim =
     "UPDATE jobs SET status = 'running' WHERE id = (SELECT id FROM jobs WHERE kind = 'index' AND status = 'queued') RETURNING id";
+
+  /** Reconciles authored findings through the same source-first binding service as the worker. */
+  static bind(input: {
+    readonly origin: SourceOrigin;
+    readonly structure: Snapshot;
+    readonly bytes: Uint8Array;
+    readonly findings: readonly unknown[];
+    readonly background: boolean;
+    readonly startedAt: string;
+  }) {
+    const { origin, structure, bytes, findings, background, startedAt } = input;
+    const identity = {
+      runId: 'offline/workflow',
+      federationSha256: structure.ontology.federationSha256,
+    };
+    const raw = Buffer.from(
+      JSON.stringify({
+        ...identity,
+        version: 'narys-semantic-findings/v1',
+        ontologySelection: [
+          { module: 'software', applicability: 'applicable', evidence: [anchor(1)] },
+          ...(background
+            ? [
+                {
+                  module: 'background_work_and_events',
+                  applicability: 'applicable',
+                  evidence: [anchor(2)],
+                },
+              ]
+            : []),
+        ],
+        findings,
+      }),
+    );
+    const pinned = {
+      read: (_origin: SourceOrigin, name: string) => (name === path ? bytes : undefined),
+    };
+    return new SemanticBindingService({
+      origin,
+      structure,
+      source: pinned,
+      workflowEvidence: new TypeScriptSqlHandoffs(origin, pinned),
+      producer: {
+        id: 'offline-workflow',
+        producer: 'codex',
+        producerVersion: 'fixture',
+        startedAt,
+        inputSha256: CanonicalIdentity.sha256(raw),
+      },
+    }).bind(SemanticFindingsContract.decode(raw, identity));
+  }
 
   static source(query = this.claim, argument = 'claimed.id'): string {
     return [

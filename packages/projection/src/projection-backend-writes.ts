@@ -1,0 +1,321 @@
+import type { Association, RecordId, SirRecord } from '@narys/semantic-model';
+import type { RelationContribution } from '../contract/generated/model';
+import { ProjectionRelations, type RelationshipKnowledge } from './projection-relations';
+import { ProjectionSqlEffects } from './projection-sql-effects';
+import { ProjectionBackendPaths } from './projection-backend-paths';
+
+const writeActions = new Set(['insert', 'update', 'delete']);
+const writePremises = new Set<Association['kind']>([
+  'backend.HasDataAccessHandoff',
+  'sql_database.SpecifiesStatementEffect',
+  'sql_database.ContainsSchemaNamespace',
+  'sql_database.ContainsSchemaObject',
+  'sql_database.DefinesSchemaObject',
+]);
+
+type Claim = Extract<SirRecord, { kind: 'backend_sql_bridge.WriteClaim' }>;
+type Direction = (source: string, target: string) => RelationContribution['scopeRelation'];
+
+/** Supplies an applicable write or the canonical claim whose targets remain unresolved. */
+interface BackendWrite {
+  readonly applicationId: string;
+  readonly claimId: string;
+  readonly subjects?: readonly RecordId[];
+  readonly effect?: {
+    readonly action: string;
+    readonly databaseId: string;
+    readonly contribution: RelationContribution;
+  };
+}
+
+/** Derives potential writes from selected operation paths and checked SQL targets. */
+export class ProjectionBackendWrites {
+  private readonly incoming = new Map<string, Association[]>();
+  private readonly outgoing = new Map<string, Association[]>();
+  private readonly claims = new Map<string, Claim[]>();
+  private readonly paths: ProjectionBackendPaths | undefined;
+
+  constructor(
+    private readonly knowledge: RelationshipKnowledge,
+    associations: readonly Association[],
+    excludedDeclarations?: ReadonlySet<string>,
+  ) {
+    for (const claim of knowledge.records.values()) {
+      if (claim.kind !== 'backend_sql_bridge.WriteClaim') continue;
+      const handoffs = claim.extensions?.['backend_sql_bridge.backendHandoff'] ?? [];
+      const [handoff] = handoffs;
+      if (handoffs.length === 1 && handoff !== undefined) this.add(this.claims, handoff, claim);
+    }
+    if (this.claims.size === 0) return;
+    this.paths = new ProjectionBackendPaths(knowledge, associations, excludedDeclarations);
+    for (const link of associations) {
+      if (!writePremises.has(link.kind)) continue;
+      this.add(this.incoming, link.targetId, link);
+      this.add(this.outgoing, link.sourceId, link);
+    }
+  }
+
+  /** Returns the exact SQL effects referenced by a bridge claim. */
+  static effectIds(this: void, record: SirRecord): readonly RecordId[] {
+    return record.kind === 'backend_sql_bridge.WriteClaim'
+      ? (record.extensions?.['backend_sql_bridge.sqlWriteEffect'] ?? [])
+      : [];
+  }
+
+  /** Returns the source spans used as qualified write premises and inspector citations. */
+  static evidenceIds(
+    this: void,
+    claim: Claim,
+    includeTable = true,
+  ): readonly RecordId<'SourceSpan'>[] {
+    const ext = claim.extensions;
+    return [
+      ...(ext?.['backend_sql_bridge.writePathEvidence'] ?? []).toSorted(),
+      ...(ext?.['backend_sql_bridge.sqlEffectEvidence'] ?? []).toSorted(),
+      ...(includeTable ? (ext?.['backend_sql_bridge.tableBindingEvidence'] ?? []).toSorted() : []),
+    ];
+  }
+
+  /** Places canonical writes on their visible operations, tables, or witnessed owners. */
+  *forScope(members: ReadonlySet<string>, direction: Direction) {
+    for (const operationId of this.paths?.operations() ?? []) {
+      for (const write of this.forOperation(operationId)) {
+        const sourceOwner =
+          members.has(write.applicationId) && !members.has(operationId)
+            ? write.applicationId
+            : operationId;
+        const { effect } = write;
+        if (effect === undefined) {
+          if (members.has(sourceOwner))
+            yield { claimId: write.claimId, sourceOwner, subjects: write.subjects };
+          continue;
+        }
+        const { targetId } = effect.contribution;
+        const targetOwner =
+          members.has(effect.databaseId) && !members.has(targetId) ? effect.databaseId : targetId;
+        if (!members.has(sourceOwner) && !members.has(targetOwner)) continue;
+        yield {
+          claimId: write.claimId,
+          sourceOwner,
+          targetOwner,
+          action: effect.action,
+          contribution: {
+            ...effect.contribution,
+            scopeRelation: direction(sourceOwner, targetOwner),
+          },
+        };
+      }
+    }
+  }
+
+  private *forOperation(operationId: string): Iterable<BackendWrite> {
+    if (this.paths === undefined) return;
+    const writes = new Map<string, BackendWrite>();
+    const handoffs = (id: string) => this.links(this.outgoing, id, 'backend.HasDataAccessHandoff');
+    const traced = this.paths.steps(operationId, (step) =>
+      handoffs(step.id).some((link) => this.claims.has(link.targetId)),
+    );
+    for (const { step, applicationId, premises, qualifiers, implementation } of traced) {
+      for (const handoff of handoffs(step.id)) {
+        for (const claim of this.claims.get(handoff.targetId) ?? []) {
+          const result =
+            implementation === undefined
+              ? undefined
+              : this.effect(operationId, handoff, implementation, claim, premises, qualifiers);
+          writes.set(claim.id, {
+            applicationId,
+            claimId: claim.id,
+            ...(writes.has(claim.id) ? {} : result),
+          });
+        }
+      }
+    }
+    yield* writes.values();
+  }
+
+  private effect(
+    sourceId: string,
+    handoffLink: Association,
+    bindingId: string,
+    claim: Claim,
+    path: readonly string[],
+    conditions: readonly string[],
+  ): Pick<BackendWrite, 'effect' | 'subjects'> | undefined {
+    const { records } = this.knowledge;
+    const handoff = records.get(handoffLink.targetId);
+    if (handoff?.kind !== 'backend.DataAccessHandoff') return undefined;
+    const binding = handoff.extensions?.['backend.handoffUsesBinding'] ?? [];
+    const effects = ProjectionBackendWrites.effectIds(claim);
+    const [effectId] = effects;
+    const ext = claim.extensions;
+    const tableEvidence = ext?.['backend_sql_bridge.tableBindingEvidence'] ?? [];
+    if (
+      binding.length !== 1 ||
+      binding[0] !== bindingId ||
+      effects.length !== 1 ||
+      effectId === undefined ||
+      !ext?.['backend_sql_bridge.writePathEvidence']?.length ||
+      !ext['backend_sql_bridge.sqlEffectEvidence']?.length
+    )
+      return undefined;
+    const definitions = this.links(
+      this.incoming,
+      effectId,
+      'sql_database.SpecifiesStatementEffect',
+    );
+    const [definition] = definitions;
+    if (definitions.length !== 1 || definition === undefined) return undefined;
+    const written = this.writtenTarget(effectId, definition.sourceId);
+    if (written === undefined) return undefined;
+    const evidence = ProjectionBackendWrites.evidenceIds(claim, false);
+    const [first] = evidence;
+    const span = first === undefined ? undefined : records.get(first);
+    if (span?.kind !== 'SourceSpan') return undefined;
+    const revision = span.revisionId;
+    const sameRevision = (id: string) => {
+      const cited = records.get(id);
+      return cited?.kind === 'SourceSpan' && cited.revisionId === revision;
+    };
+    const anchors = handoff.evidenceIds.filter(sameRevision).sort();
+    if (anchors.length === 0 || !evidence.every(sameRevision)) return undefined;
+    const prerequisites = [
+      claim.id,
+      ...path,
+      handoffLink.id,
+      handoff.id,
+      ...anchors,
+      definition.id,
+      definition.sourceId,
+      effectId,
+      written,
+      ...evidence,
+    ];
+    if (prerequisites.some((id) => this.knowledge.bases(id).length === 0)) return undefined;
+    const retained = { subjects: [claim.id, effectId, written] };
+    const sql = ProjectionSqlEffects.derive(definition, this.knowledge, () => 'outgoing');
+    if (sql === undefined || !tableEvidence.every(sameRevision)) return retained;
+    const { targetId, qualifierIds, witness } = sql.contribution;
+    const scope = this.table(targetId, tableEvidence);
+    if (witness.kind !== 'qualified' || scope === undefined) return retained;
+    const orderedWitness = [
+      ...new Set([
+        ...path,
+        handoffLink.id,
+        handoff.id,
+        ...anchors,
+        effectId,
+        ...witness.orderedWitness,
+        ...scope.premises,
+        ...evidence,
+        ...tableEvidence.toSorted(),
+      ]),
+    ];
+    const support = [claim.id, ...orderedWitness];
+    if (support.some((id) => this.knowledge.bases(id).length === 0)) return retained;
+    return {
+      effect: {
+        action: sql.action,
+        databaseId: scope.databaseId,
+        contribution: ProjectionRelations.withPremiseSupport(
+          {
+            sourceId,
+            targetId,
+            scopeRelation: 'outgoing',
+            modality: 'potential-effect',
+            witness: {
+              kind: 'qualified',
+              recordKind: claim.kind,
+              recordId: claim.id,
+              orderedWitness,
+            },
+            supportBases: [],
+            contextIds: [],
+            qualifierIds: [...new Set([...conditions, ...qualifierIds])].sort(),
+          },
+          support,
+          this.knowledge,
+        ),
+      },
+    };
+  }
+
+  private writtenTarget(
+    effectId: string,
+    definitionId: string,
+  ): RecordId<'sql_database.TargetReference'> | undefined {
+    const { records } = this.knowledge;
+    if (records.get(definitionId)?.kind !== 'sql_database.SqlStatementDefinition') return undefined;
+    const effect = records.get(effectId);
+    if (effect?.kind !== 'sql_database.StatementEffect') return undefined;
+    const actions = effect.extensions?.['sql_database.actionKind'] ?? [];
+    const targets = effect.extensions?.['sql_database.actionTargetReference'] ?? [];
+    const [action] = actions;
+    const [id] = targets;
+    if (
+      actions.length !== 1 ||
+      action === undefined ||
+      !writeActions.has(action) ||
+      targets.length !== 1 ||
+      id === undefined
+    )
+      return undefined;
+    const target = records.get(id);
+    const name =
+      target?.kind === 'sql_database.TargetReference'
+        ? (target.extensions?.['sql_database.writtenTargetExpression'] ?? [])
+        : [];
+    return name.length === 1 && name[0]?.trim() ? id : undefined;
+  }
+
+  private table(target: string, evidence: readonly string[]) {
+    const { records } = this.knowledge;
+    if (records.get(target)?.kind !== 'sql_database.Table') return undefined;
+    const cited = new Set(evidence);
+    const allocations = this.links(
+      this.incoming,
+      target,
+      'sql_database.ContainsSchemaObject',
+    ).flatMap((placement) => {
+      const namespace = records.get(placement.sourceId);
+      if (namespace?.kind !== 'sql_database.SchemaNamespace') return [];
+      return this.links(
+        this.incoming,
+        namespace.id,
+        'sql_database.ContainsSchemaNamespace',
+      ).flatMap((ownership) => {
+        const database = records.get(ownership.sourceId);
+        return database?.kind === 'DataResource' && database.evidenceIds.some((id) => cited.has(id))
+          ? [
+              {
+                databaseId: database.id,
+                premises: [placement.id, namespace.id, ownership.id, database.id],
+              },
+            ]
+          : [];
+      });
+    });
+    const schema = this.links(this.incoming, target, 'sql_database.DefinesSchemaObject')
+      .flatMap((definition) => {
+        const record = records.get(definition.sourceId);
+        return record?.kind === 'sql_database.SchemaDefinition' &&
+          record.evidenceIds.some((id) => cited.has(id))
+          ? [definition.id, record.id]
+          : [];
+      })
+      .sort();
+    const [allocation] = allocations;
+    return allocations.length === 1 && allocation !== undefined && schema.length > 0
+      ? { databaseId: allocation.databaseId, premises: [...allocation.premises, ...schema] }
+      : undefined;
+  }
+
+  private links(index: ReadonlyMap<string, Association[]>, id: string, kind: Association['kind']) {
+    return (index.get(id) ?? []).filter((link) => link.kind === kind);
+  }
+
+  private add<Value>(index: Map<string, Value[]>, id: string, value: Value): void {
+    const values = index.get(id) ?? [];
+    values.push(value);
+    index.set(id, values);
+  }
+}

@@ -2,13 +2,16 @@ import type { AppEnvironment } from '@/config/environment';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { betterAuth } from 'better-auth';
 import { and, eq } from 'drizzle-orm';
-import type { NarysDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import type {
+  NarysDatabase,
+  NarysTransaction,
+} from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import * as schema from '@narys/shared/architecture/infrastructure/access/schema-auth-postgres';
 
 /** Supplies the validated GitHub App credentials and an already-open authentication store. */
 export interface CreateGitHubAuth {
   readonly environment: AppEnvironment;
-  readonly database: NarysDatabase;
+  readonly database: NarysDatabase | NarysTransaction;
 }
 
 /** Creates the Better Auth starter with GitHub OAuth and PostgreSQL-backed sessions. */

@@ -3,10 +3,23 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ProjectionScene } from '@narys/projection/model';
 import type { InspectorRequest } from '@narys/projection/inspector-model';
 import type { AccessGrant } from '@narys/shared/architecture/application/workspace-access';
-import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
+import {
+  SirWorkspaceReads,
+  type ScopedStructureAccess,
+  type ScopedStructureStore,
+} from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
+import { InMemoryStructureFacts } from '@narys/projection/in-memory-structure-facts';
+import { StructureReadBudget } from '@narys/projection/structural-projection-read';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import {
+  architectureComparisonPolicy,
+  architectureComparisonVersion,
+  type ArchitecturePairPreview,
+} from '@narys/semantic-model/domain/architecture-comparison';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { ProjectionWire } from '@narys/projection/wire';
+import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
+import scopedPins from '@narys/projection/scoped-policy-pins.json';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 
 const sourceFile = new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.ts'));
@@ -40,6 +53,509 @@ const access: AccessGrant = {
 };
 
 describe('canonical workspace reads', () => {
+  it.each(['deadline', 'storage-failure', 'cancelled'] as const)(
+    'retains a typed %s failure while resolving the scoped snapshot',
+    async (reason) => {
+      const read = vi.fn();
+      const rememberIssued = vi.fn();
+      const store: ScopedStructureStore = {
+        resolve: () => Promise.resolve({ kind: 'failed', reason }),
+        read,
+        issuedRequest: vi.fn(),
+        rememberIssued,
+      };
+      const wire = new ScopedProjectionWire();
+      const request = wire.request({
+        ...scene.request,
+        schemaVersion: scopedPins.version,
+        scope: {
+          ...scene.request.scope,
+          policyVersion: scopedPins.version,
+          policyDigest: scopedPins.policyDigest,
+        },
+      });
+      const reads = new SirWorkspaceReads(
+        new ProjectionWire(),
+        { find: vi.fn(), rememberScene: vi.fn(), sceneRequest: vi.fn() },
+        'test-secret',
+        undefined,
+        store,
+      );
+      await expect(
+        reads.projectScoped(access, request, wire, {
+          control: new StructureReadBudget({
+            statements: 40,
+            rows: 1024,
+            bytes: 2_000_000,
+            items: 4096,
+            timeoutMs: 3000,
+          }),
+          authorize: () => Promise.resolve(Date.now() + 1000),
+          now: Date.now,
+        }),
+      ).rejects.toMatchObject({ reason });
+      expect(read).not.toHaveBeenCalled();
+      expect(rememberIssued).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['baseline', 'target'] as const)(
+    'withholds an immutable pair after access to a %s-only origin is revoked',
+    async (exclusive) => {
+      const primary = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
+      if (primary?.kind !== 'SourceRevision') throw new Error('Missing primary fixture proof.');
+      const origin = { repository: 'private/comparison-dependency', revision: 'd'.repeat(40) };
+      const identity = CanonicalIdentity.revisionKey(origin);
+      const dependency = {
+        ...primary,
+        id: CanonicalIdentity.recordId<'SourceRevision'>(origin, identity),
+        identity,
+        repositoryIdentifier: origin.repository,
+        revisionIdentifier: origin.revision,
+      };
+      const pair = {
+        pairId: `pair:${'a'.repeat(64)}`,
+        baseline: snapshot.snapshotId,
+        target: CanonicalIdentity.snapshotId('protected comparison target'),
+      };
+      const coverage = { scopeId: primary.id, completeKinds: [], completePredicates: [] };
+      const preview = {
+        ...pair,
+        schemaVersion: architectureComparisonVersion,
+        policyVersion: architectureComparisonPolicy,
+        purpose: { kind: 'branch-landing', integrationId: 'published-merge' },
+        nature: 'source-revision',
+        outcome: 'compared',
+        baselineCoverage: coverage,
+        targetCoverage: coverage,
+        subjectChanges: [],
+        relationshipChanges: [],
+        subjectCount: 0,
+        relationshipCount: 0,
+        changedSubjectCount: 0,
+        changedRelationshipCount: 0,
+      } satisfies ArchitecturePairPreview;
+      let revokeDuringRead = false;
+      let limitedDuringRead = false;
+      let revoked = false;
+      const architecturePreview = vi.fn(async () => {
+        await Promise.resolve();
+        if (revokeDuringRead) revoked = true;
+        return limitedDuringRead
+          ? { kind: 'failed' as const, reason: 'reader-limit' as const }
+          : { kind: 'ready' as const, value: preview };
+      });
+      const issuedRequests = new Map<string, unknown>();
+      const store: ScopedStructureStore = {
+        architecturePair: () => Promise.resolve({ kind: 'ready', value: pair }),
+        architecturePreview,
+        resolve: (_workspace, snapshotId) =>
+          Promise.resolve({
+            kind: 'ready',
+            value: {
+              seal: {
+                workspaceId: access.workspaceId,
+                snapshotKey: snapshotId === pair.baseline ? '19' : '20',
+                snapshotId,
+                schemaVersion: snapshot.schemaVersion,
+                sourceRevisionId: primary.id,
+                headerDigest: 'a'.repeat(64),
+                payloadVersion: '0',
+                verifierVersion: 1,
+              },
+              snapshot: { ...snapshot, snapshotId },
+              origins: snapshotId === pair[exclusive] ? [primary, dependency] : [primary],
+            },
+          }),
+        read: (target, control, project) =>
+          project(
+            new InMemoryStructureFacts(
+              { ...snapshot, snapshotId: target.snapshot.snapshotId },
+              control,
+            ),
+          ),
+        issuedRequest: (_workspace, _snapshot, sceneId) =>
+          Promise.resolve({ kind: 'ready', value: issuedRequests.get(sceneId) }),
+        rememberIssued: (_target, scene) => {
+          issuedRequests.set(scene.sceneId, scene.request);
+          return Promise.resolve({ kind: 'ready', value: undefined });
+        },
+      };
+      const reads = new SirWorkspaceReads(
+        new ProjectionWire(),
+        { find: vi.fn(), rememberScene: vi.fn(), sceneRequest: vi.fn() },
+        'comparison-secret',
+        undefined,
+        store,
+      );
+      const check = () => ({
+        control: new StructureReadBudget({
+          statements: 400,
+          rows: 24_000,
+          bytes: 24_000_000,
+          items: 48_000,
+          timeoutMs: 10_000,
+        }),
+        authorize: ({ repository }: { repository: string }) =>
+          Promise.resolve(
+            revoked && repository === origin.repository ? undefined : Date.now() + 60_000,
+          ),
+        now: Date.now,
+      });
+      await expect(reads.architectureComparison(access, pair.pairId, check())).resolves.toEqual(
+        preview,
+      );
+      const comparison = {
+        pairId: pair.pairId,
+        side: exclusive === 'baseline' ? 'target' : 'baseline',
+      } as const;
+      const sourceModule = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+      if (sourceModule === undefined) throw new Error('Missing fixture module.');
+      const wire = new ScopedProjectionWire();
+      const request = wire.request({
+        schemaVersion: scopedPins.version,
+        scope: {
+          snapshotId: pair[comparison.side],
+          anchor: { kind: 'record', recordId: sourceModule.id },
+          lens: 'structure',
+          perspective: 'implementation',
+          context: { kind: 'contextless' },
+          route: [],
+          policyVersion: scopedPins.version,
+          policyDigest: scopedPins.policyDigest,
+        },
+        detail: 'overview',
+        mode: 'architecture',
+        budget: { maxPrimary: 12, maxNodes: 24, maxEdges: 48 },
+        expandedNodeIds: [],
+      });
+      const shown = await reads.projectComparisonSide(access, comparison, request, wire, check());
+      if (shown?.kind !== 'exact') throw new Error('Missing authorized comparison side.');
+      const selected =
+        shown.view.kind === 'graph'
+          ? shown.view.nodes[0]?.id
+          : shown.view.page.entries[0]?.recordId;
+      if (selected === undefined) throw new Error('Missing authorized comparison selection.');
+      const read = vi.fn();
+      const inspection = wire.inspectorRequest({
+        schemaVersion: scopedPins.version,
+        snapshotId: request.scope.snapshotId,
+        sceneId: shown.view.sceneId,
+        resultHandle: shown.resultHandle,
+        selection: { kind: shown.view.kind === 'graph' ? 'node' : 'member', id: selected },
+        section: 'overview',
+      });
+      await expect(
+        reads.inspectScoped(access, inspection, wire, read, check(), comparison),
+      ).resolves.toMatchObject({ section: 'overview', resultId: shown.resultId });
+      if (shown.view.kind !== 'graph') throw new Error('Missing fixture graph.');
+      const placedModule = shown.view.nodes.find(
+        (node) => node.identity === 'primary' && node.primaryId === sourceModule.id,
+      );
+      const evidenceId = sourceModule.evidenceIds[0];
+      if (!placedModule || !evidenceId) throw new Error('Missing versioned fixture citation.');
+      const sourceRequest = wire.inspectorRequest({
+        ...inspection,
+        selection: { kind: 'node', id: placedModule.id },
+        section: 'source',
+        citation: { kind: 'record', recordId: sourceModule.id },
+        evidenceId,
+      });
+      for (const [bytes, status] of [
+        ['too-large', 'too-large'],
+        [Buffer.from('different source bytes'), 'integrity-failure'],
+        [undefined, 'unavailable'],
+      ] as const) {
+        await expect(
+          reads.inspectScoped(
+            access,
+            sourceRequest,
+            wire,
+            () => Promise.resolve(bytes),
+            check(),
+            comparison,
+          ),
+        ).resolves.toMatchObject({
+          section: 'source',
+          resultId: shown.resultId,
+          data: { status, location: { id: evidenceId } },
+        });
+      }
+      await expect(
+        reads.inspectScoped(access, inspection, wire, read, check()),
+      ).resolves.toBeUndefined();
+      await expect(
+        reads.inspectScoped(access, inspection, wire, read, check(), {
+          ...comparison,
+          side: exclusive,
+        }),
+      ).resolves.toBeUndefined();
+
+      limitedDuringRead = true;
+      await expect(
+        reads.architectureComparison(access, pair.pairId, check()),
+      ).rejects.toHaveProperty('reason', 'reader-limit');
+      revokeDuringRead = true;
+      await expect(
+        reads.architectureComparison(access, pair.pairId, check()),
+      ).resolves.toBeUndefined();
+      expect(architecturePreview).toHaveBeenCalledTimes(3);
+      await expect(
+        reads.inspectScoped(access, inspection, wire, read, check(), comparison),
+      ).resolves.toBeUndefined();
+      await expect(
+        reads.architectureComparison(access, pair.pairId, check()),
+      ).resolves.toBeUndefined();
+      expect(architecturePreview).toHaveBeenCalledTimes(3);
+    },
+  );
+
+  it('reauthorizes a compatibility result before registration and disclosure in pilot mode', async () => {
+    const root = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+    if (root === undefined) throw new Error('Missing fixture module.');
+    const wire = new ProjectionWire();
+    const request = wire.projectionRequest({
+      ...scene.request,
+      mode: 'membership',
+      expandedNodeIds: [],
+      scope: {
+        ...scene.request.scope,
+        anchor: { kind: 'record', recordId: root.id },
+        lens: 'structure',
+        perspective: 'implementation',
+        route: [],
+      },
+    });
+    const find = vi.fn(async () => {
+      await Promise.resolve();
+      revoked = true;
+      return snapshot;
+    });
+    let revoked = false;
+    const rememberScene = vi.fn();
+    const reads = new SirWorkspaceReads(wire, {
+      find,
+      rememberScene,
+      sceneRequest: () => undefined,
+    });
+    const control = new StructureReadBudget({
+      statements: 40,
+      rows: 1024,
+      bytes: 2_000_000,
+      items: 4096,
+      timeoutMs: 3000,
+    });
+    const authorize = vi.fn(() => Promise.resolve(revoked ? undefined : Date.now() + 1000));
+    await expect(
+      reads.project(access, request, undefined, { control, authorize, now: Date.now }),
+    ).resolves.toBeUndefined();
+    expect(find).toHaveBeenCalledOnce();
+    expect(authorize).toHaveBeenCalledOnce();
+    expect(rememberScene).not.toHaveBeenCalled();
+  });
+
+  it('withholds a compatibility selection error when access changes during registry lookup', async () => {
+    let revoked = false;
+    const reads = new SirWorkspaceReads(new ProjectionWire(), {
+      find: () => snapshot,
+      rememberScene: vi.fn(),
+      sceneRequest: async () => {
+        await Promise.resolve();
+        revoked = true;
+        return scene.request;
+      },
+    });
+    const control = new StructureReadBudget({
+      statements: 40,
+      rows: 1024,
+      bytes: 2_000_000,
+      items: 4096,
+      timeoutMs: 3000,
+    });
+    const authorize = vi.fn(() => Promise.resolve(revoked ? undefined : Date.now() + 1000));
+    const read = vi.fn(() => Promise.resolve(undefined));
+    await expect(
+      reads.inspect(
+        access,
+        {
+          schemaVersion: scene.schemaVersion,
+          snapshotId: snapshot.snapshotId,
+          sceneId: scene.sceneId,
+          section: 'overview',
+          selection: { kind: 'member', id: snapshot.sourceRevisionId },
+        },
+        read,
+        undefined,
+        { control, authorize, now: Date.now },
+      ),
+    ).resolves.toBeUndefined();
+    expect(authorize).toHaveBeenCalledOnce();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it.each(['revoked', 'expired'] as const)(
+    'withholds a scoped result when origin access is %s before registration',
+    async (state) => {
+      const root = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+      const primary = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
+      if (root === undefined || primary?.kind !== 'SourceRevision')
+        throw new Error('Missing fixture records.');
+      const origin = { repository: 'private/dependency', revision: 'd'.repeat(40) };
+      const identity = CanonicalIdentity.revisionKey(origin);
+      const dependency = {
+        ...primary,
+        id: CanonicalIdentity.recordId<'SourceRevision'>(origin, identity),
+        identity,
+        repositoryIdentifier: origin.repository,
+        revisionIdentifier: origin.revision,
+      };
+      const find = vi.fn(() => snapshot);
+      const rememberIssued = vi.fn(() =>
+        Promise.resolve({ kind: 'ready' as const, value: undefined }),
+      );
+      const store: ScopedStructureStore = {
+        resolve: () =>
+          Promise.resolve({
+            kind: 'ready',
+            value: {
+              seal: {
+                workspaceId: access.workspaceId,
+                snapshotKey: '19',
+                snapshotId: snapshot.snapshotId,
+                schemaVersion: snapshot.schemaVersion,
+                sourceRevisionId: primary.id,
+                headerDigest: 'a'.repeat(64),
+                payloadVersion: '0',
+                verifierVersion: 1,
+              },
+              snapshot,
+              origins: [primary, dependency],
+            },
+          }),
+        read: async (_target, control, project) =>
+          await project(new InMemoryStructureFacts(snapshot, control)),
+        issuedRequest: () => Promise.resolve({ kind: 'failed', reason: 'unavailable' }),
+        rememberIssued,
+      };
+      const reads = new SirWorkspaceReads(
+        new ProjectionWire(),
+        { find, rememberScene: vi.fn(), sceneRequest: () => undefined },
+        'test-secret',
+        undefined,
+        store,
+      );
+      const request = {
+        ...scene.request,
+        mode: 'architecture',
+        expandedNodeIds: [],
+        scope: {
+          ...scene.request.scope,
+          anchor: { kind: 'record', recordId: root.id },
+          lens: 'structure',
+          perspective: 'implementation',
+          route: [],
+        },
+      } as const;
+      const control = new StructureReadBudget({
+        statements: 40,
+        rows: 1024,
+        bytes: 2_000_000,
+        items: 4096,
+        timeoutMs: 3000,
+      });
+      let now = 1000;
+      const authorize = vi
+        .fn<ScopedStructureAccess['authorize']>()
+        .mockResolvedValueOnce(now + 100)
+        .mockResolvedValueOnce(now + 100)
+        .mockResolvedValueOnce(now + 1)
+        .mockImplementationOnce(() => {
+          now += 2;
+          return Promise.resolve(state === 'revoked' ? undefined : now + 100);
+        });
+      await expect(
+        reads.project(access, request, undefined, { control, authorize, now: () => now }),
+      ).resolves.toBeUndefined();
+      expect(authorize).toHaveBeenNthCalledWith(4, {
+        repository: dependency.repositoryIdentifier,
+        revision: dependency.revisionIdentifier,
+      });
+      expect(find).not.toHaveBeenCalled();
+      expect(rememberIssued).not.toHaveBeenCalled();
+    },
+  );
+
+  it('reserves live access checks before disclosing a deterministic reader limit', async () => {
+    const root = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+    const primary = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
+    if (root === undefined || primary?.kind !== 'SourceRevision')
+      throw new Error('Missing fixture origin or module.');
+    const rememberIssued = vi.fn();
+    const store: ScopedStructureStore = {
+      resolve: () =>
+        Promise.resolve({
+          kind: 'ready',
+          value: {
+            seal: {
+              workspaceId: access.workspaceId,
+              snapshotKey: '19',
+              snapshotId: snapshot.snapshotId,
+              schemaVersion: snapshot.schemaVersion,
+              sourceRevisionId: primary.id,
+              headerDigest: 'a'.repeat(64),
+              payloadVersion: '0',
+              verifierVersion: 1,
+            },
+            snapshot,
+            origins: [primary],
+          },
+        }),
+      read: (_target, control) => {
+        control.charge('rows', control.remaining('rows'));
+        return Promise.resolve({ kind: 'failed', reason: 'reader-limit' });
+      },
+      issuedRequest: () => Promise.resolve({ kind: 'failed', reason: 'unavailable' }),
+      rememberIssued,
+    };
+    const wire = new ProjectionWire();
+    const request = wire.projectionRequest({
+      ...scene.request,
+      mode: 'membership',
+      expandedNodeIds: [],
+      scope: {
+        ...scene.request.scope,
+        anchor: { kind: 'record', recordId: root.id },
+        lens: 'structure',
+        perspective: 'implementation',
+        route: [],
+      },
+    });
+    const reads = new SirWorkspaceReads(
+      wire,
+      { find: vi.fn(), rememberScene: vi.fn(), sceneRequest: () => undefined },
+      undefined,
+      undefined,
+      store,
+    );
+    const control = new StructureReadBudget({
+      statements: 40,
+      rows: 1024,
+      bytes: 2_000_000,
+      items: 4096,
+      timeoutMs: 3000,
+    });
+    const authorize = vi.fn(() => {
+      control.charge('rows', 1);
+      return Promise.resolve(Date.now() + 1000);
+    });
+    await expect(
+      reads.project(access, request, undefined, { control, authorize, now: Date.now }),
+    ).rejects.toMatchObject({ reason: 'reader-limit' });
+    expect(authorize).toHaveBeenCalledTimes(2);
+    expect(rememberIssued).not.toHaveBeenCalled();
+    expect(control.metrics().rows).toBeLessThanOrEqual(1024);
+  });
+
   it('projects only admitted modules in the exact authorized Files inventory', async () => {
     const inventoryId = 'c'.repeat(64);
     const rememberScene = vi.fn();

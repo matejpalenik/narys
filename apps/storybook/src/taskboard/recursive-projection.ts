@@ -15,17 +15,13 @@ import type {
   RelationFamily,
   RelationWitness,
 } from '@narys/projection/model';
-import type {
-  Snapshot,
-  SirRecord,
-  Association,
-  Record_CallSite,
-} from '@narys/semantic-model';
+import type { Snapshot, SirRecord, Association, Record_CallSite } from '@narys/semantic-model';
 import {
-  readRequest,
-  readScene,
+  readLegacyRequest,
+  readLegacyScene,
   type ProjectionProvider,
   type SceneAction,
+  type SceneDestination,
   type SceneLocation,
 } from '@narys/ui/legacy/workspace/projection-canvas/contracts';
 
@@ -321,8 +317,8 @@ export class RecursiveProjection implements ProjectionProvider {
     return [...new Set(sources.filter((item) => !item.contextId).map((item) => item.basis))].sort();
   }
 
-  async initial(anchor: string, label: string): Promise<SceneLocation> {
-    const request = readRequest({
+  async initial(anchor: string, label: string): Promise<SceneLocation<ProjectionRequest>> {
+    const request = readLegacyRequest({
       schemaVersion: pins.version,
       scope: {
         snapshotId: this.snapshot.snapshotId,
@@ -353,7 +349,9 @@ export class RecursiveProjection implements ProjectionProvider {
     };
   }
 
-  actions(scene: Awaited<ReturnType<RecursiveProjection['load']>>): readonly SceneAction[] {
+  actions(
+    scene: Awaited<ReturnType<RecursiveProjection['load']>>,
+  ): readonly SceneAction<ProjectionRequest>[] {
     if (scene.kind !== 'graph') {
       return scene.page.nextCursor
         ? [
@@ -399,8 +397,9 @@ export class RecursiveProjection implements ProjectionProvider {
     });
   }
 
-  async load({ request }: { request: ProjectionRequest }, signal: AbortSignal) {
+  async load(location: Pick<SceneDestination, 'request'>, signal: AbortSignal) {
     signal.throwIfAborted();
+    const request = readLegacyRequest(location.request);
     if (
       request.scope.snapshotId !== this.snapshot.snapshotId ||
       request.scope.policyDigest !== pins.policyDigest ||
@@ -683,7 +682,7 @@ export class RecursiveProjection implements ProjectionProvider {
       const end = start + budget.maxPrimary;
       const next = end < entries.length ? await key('cursor', [binding, end]) : undefined;
       if (next) this.pages.set(next, { binding, start: end });
-      return readScene({
+      return readLegacyScene({
         ...common,
         kind: 'member-list',
         reason: 'budget',
@@ -709,6 +708,6 @@ export class RecursiveProjection implements ProjectionProvider {
       flowInventory: inventory,
     };
     signal.throwIfAborted();
-    return readScene(scene);
+    return readLegacyScene(scene);
   }
 }

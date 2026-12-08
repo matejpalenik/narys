@@ -10,6 +10,59 @@ const origin = {
   revision: `sha256:${CanonicalIdentity.sha256(bytes)}`,
 };
 
+it('keeps possible exceptions off proved numeric local updates and comparisons', () => {
+  const source = Buffer.from(`
+    export function checked() {
+      let counter = 0;
+      counter++;
+      if (counter > 0) return counter;
+      return 0;
+    }
+    export function unknown(getValue: () => number) {
+      let reassigned = 0;
+      reassigned = getValue();
+      reassigned++;
+      return reassigned;
+    }
+    export function checkedByClosure() {
+      let captured = 0;
+      const mutate = () => (eval as typeof eval)("captured = Symbol()");
+      mutate();
+      captured++;
+      return captured;
+    }
+  `);
+  const snapshot = new TypeScriptSirAnalysis()
+    .extract({
+      origin,
+      files: [{ path: 'counter.ts', bytes: source }],
+      startedAt: '2026-12-05T00:00:00Z',
+    })
+    .candidate();
+  const recordById = new Map<string, (typeof snapshot.records)[number]>(
+    snapshot.records.map((record) => [record.id, record]),
+  );
+  const from = (text: string) =>
+    snapshot.records
+      .filter((row) => row.kind === 'ControlFlowTransition')
+      .filter(({ sourceId }) => {
+        const record = recordById.get(sourceId);
+        if (record?.kind !== 'Evaluation' && record?.kind !== 'Assignment') return false;
+        return record.evidenceIds.some((id) => {
+          const span = recordById.get(id);
+          return (
+            span?.kind === 'SourceSpan' &&
+            source.subarray(span.startByte, span.endByteExclusive).toString('utf8') === text
+          );
+        });
+      })
+      .map(({ transitionKind }) => transitionKind);
+  expect(from('counter++')).toEqual(['normal']);
+  expect(from('counter > 0')).toEqual(['normal']);
+  expect(from('reassigned++').toSorted()).toEqual(['exception', 'normal']);
+  expect(from('captured++').toSorted()).toEqual(['exception', 'normal']);
+});
+
 it('derives await failure, loop transfer, and qualified cleanup from the pinned bank-account source', () => {
   const snapshot = new TypeScriptSirAnalysis()
     .extract({
@@ -100,6 +153,52 @@ it('visits a conditional inside a template substitution before returning', () =>
   expect(flow.some((record) => record.transitionKind === 'true')).toBe(true);
   expect(flow.some((record) => record.transitionKind === 'false')).toBe(true);
   expect(flow.some((record) => record.transitionKind === 'return')).toBe(true);
+});
+
+it('preserves guarded calls under a parenthesized conditional spread argument', () => {
+  const source = Buffer.from(`
+    function yes() { return 'yes'; }
+    function no() { return 'no'; }
+    function join(...parts: string[]) { return parts.join(''); }
+    export function label(flag: boolean) {
+      return join(...(flag ? [yes()] : [no()]));
+    }
+  `);
+  const snapshot = new TypeScriptSirAnalysis()
+    .extract({
+      origin,
+      startedAt: '2026-12-05T00:00:00Z',
+      files: [{ path: 'parenthesized.ts', bytes: source }],
+    })
+    .candidate();
+  const label = snapshot.records.find(
+    (row) => row.kind === 'Callable' && row.callableName === 'label',
+  );
+  const decision = snapshot.records.find(
+    (row) => row.kind === 'Decision' && row.ownerId === label?.id,
+  );
+  if (decision?.kind !== 'Decision') throw new Error('Missing conditional decision.');
+  const flow = snapshot.records.filter((row) => row.kind === 'ControlFlowTransition');
+  const branches = flow.filter(({ guardId }) => guardId === decision.guardId);
+  expect(branches.map(({ transitionKind }) => transitionKind).toSorted()).toEqual([
+    'false',
+    'true',
+  ]);
+  const text = (evidenceId: string | undefined) => {
+    const span = snapshot.records.find(({ id }) => id === evidenceId);
+    return span?.kind === 'SourceSpan'
+      ? source.subarray(span.startByte, span.endByteExclusive).toString('utf8')
+      : undefined;
+  };
+  for (const [kind, call] of [
+    ['true', 'yes()'],
+    ['false', 'no()'],
+  ] as const) {
+    const endpoint = branches.find(({ transitionKind }) => transitionKind === kind)?.targetId;
+    const target = snapshot.records.find(({ id }) => id === endpoint);
+    expect(target?.kind).toBe('CallSite');
+    expect(text(target?.evidenceIds[0])).toBe(call);
+  }
 });
 
 it('resolves a call reached through an awaited typed service factory', () => {

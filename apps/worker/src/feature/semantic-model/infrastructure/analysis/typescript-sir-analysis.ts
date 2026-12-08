@@ -20,6 +20,7 @@ import { type ImplementationTarget, TypeScriptBodyAnalysis } from './typescript-
 import { TypeScriptCallbackTargets } from './typescript-callback-targets';
 import { TypeScriptConstructedReceivers } from './typescript-constructed-receivers';
 import { TypeScriptNextBrowserRequests } from './typescript-next-browser-requests';
+import { TypeScriptModuleReferences } from './typescript-module-references';
 import {
   NextAppRouterKnowledge,
   TypeScriptNextRoutes,
@@ -138,11 +139,14 @@ export class TypeScriptSirAnalysis {
       for (const source of sources) declarations.establishTypes(source);
     for (const { declarations, sources } of programs)
       for (const source of sources) declarations.establishCallables(source);
+    for (const { declarations, sources } of programs)
+      declarations.establishModuleReferences(sources);
     for (const { declarations } of programs) {
       declarations.establishBodies();
     }
     for (const { declarations, sources } of programs)
       declarations.establishBrowserRequests(sources);
+    nextKnowledge.establishApplications();
     const unexamined = defaultRoots.filter((path) => !examined.has(path));
     if (unexamined.length > 0 || selection.issues.length > 0) {
       const configurations =
@@ -370,6 +374,19 @@ class TypeScriptDeclarations {
     });
   }
 
+  establishModuleReferences(sources: readonly ts.SourceFile[]): void {
+    new TypeScriptModuleReferences(
+      this.origin,
+      this.checker,
+      this.knowledge,
+      (source) => this.moduleIds.get(TypeScriptSirAnalysis.repositoryPath(source.fileName)),
+      (node) => {
+        const source = node.getSourceFile();
+        return this.evidence.establish(source, node.getStart(source), node.getEnd());
+      },
+    ).establish(sources);
+  }
+
   establishBodies(): void {
     for (const { source, body, owner } of this.bodies) {
       this.discoverFunctionExpressions(source, body, (callable) => {
@@ -385,6 +402,7 @@ class TypeScriptDeclarations {
         (node) => this.evidence.establish(source, node.getStart(source), node.getEnd()),
         (call) => this.declaredTarget(call),
         implementations,
+        this.checker,
       ).analyze(body);
     }
   }

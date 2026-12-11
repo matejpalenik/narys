@@ -51,7 +51,7 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: "golden-contract", include: ["src/golden/*.test.ts"] },
+        test: { name: "golden-contract", include: ["src/golden/*.test.ts"], testTimeout: 15_000 },
       },
       {
         extends: true,

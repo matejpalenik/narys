@@ -361,9 +361,9 @@ export const DeleteAccountExpiredSession: Story = {
       await userEvent.click(
         within(dialog).getByRole("button", { name: "Delete account" })
       )
-      await expect(
-        await body.findByRole("button", { name: "Sign in again" })
-      ).toBeVisible()
+      await waitFor(async () => {
+        await expect(body.getByRole("button", { name: "Sign in again" })).toBeVisible()
+      })
       await expect(reauthenticationActions.deleteUser).toHaveBeenCalledTimes(1)
     })
 

@@ -3,14 +3,6 @@ import { useEffect, type RefObject } from 'react';
 
 type PinchControls = Pick<ReactFlowInstance, 'screenToFlowPosition' | 'getZoom' | 'setViewport'>;
 
-function gestureBetween(first: Touch, second: Touch) {
-  return {
-    x: (first.clientX + second.clientX) / 2,
-    y: (first.clientY + second.clientY) / 2,
-    distance: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
-  };
-}
-
 export function useCanvasPinch(
   surface: RefObject<HTMLElement | null>,
   graph: PinchControls | null,
@@ -20,6 +12,14 @@ export function useCanvasPinch(
   useEffect(() => {
     const element = surface.current;
     if (!element || !graph) return;
+
+    function gestureBetween(first: Touch, second: Touch) {
+      return {
+        x: (first.clientX + second.clientX) / 2,
+        y: (first.clientY + second.clientY) / 2,
+        distance: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
+      };
+    }
 
     let pinch:
       | {

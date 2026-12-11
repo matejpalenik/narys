@@ -11,7 +11,7 @@ const migrationConfig = {
 
 /** Applies the checked-in PostgreSQL history on one direct connection during operator setup. */
 export class PostgresMigrations {
-  static async apply(connectionString: string): Promise<void> {
+  public static async apply(connectionString: string): Promise<void> {
     const database = PostgresDatabase.open(connectionString);
     try {
       const client = await database.db.$client.connect();
@@ -19,7 +19,7 @@ export class PostgresMigrations {
         // Drizzle reads the journal before opening its migration transaction.
         await client.query("SET lock_timeout = '30s'");
         await client.query('SELECT pg_advisory_lock(796784162792112201)');
-        await this.requireCompatibleHistory(client);
+        await PostgresMigrations.#requireCompatibleHistory(client);
         await migrate(drizzle(client), migrationConfig);
       } finally {
         // Destroy the dedicated connection and release its session lock, even on failure.
@@ -30,7 +30,7 @@ export class PostgresMigrations {
     }
   }
 
-  private static async requireCompatibleHistory(client: PoolClient): Promise<void> {
+  static async #requireCompatibleHistory(client: PoolClient): Promise<void> {
     const { rows } = await client.query<{ readonly journal: string | null }>(
       "SELECT to_regclass('drizzle.__drizzle_migrations') AS journal",
     );

@@ -86,7 +86,10 @@ export interface VariantIdentity {
 
 /** Selects metadata and binds every independent call to a case, variant, mode and repetition. */
 export class ExecutionPlan {
-  static select<Case extends Selectable>(cases: readonly Case[], selection: Selection): Case[] {
+  public static select<Case extends Selectable>(
+    cases: readonly Case[],
+    selection: Selection,
+  ): Case[] {
     const classifications =
       selection.classification === undefined
         ? [
@@ -105,14 +108,14 @@ export class ExecutionPlan {
     );
   }
 
-  static limits(
+  public static limits(
     profile: ProfileName,
     overrides: { readonly [Key in keyof Limits]?: Limits[Key] | undefined },
   ): Limits {
     return limitsSchema.parse({ ...profiles[profile].limits, ...overrides });
   }
 
-  static create(
+  public static create(
     cases: readonly Pick<CaseManifest, 'id' | 'requirements'>[],
     variants: readonly VariantIdentity[],
     limits: Limits,
@@ -124,7 +127,7 @@ export class ExecutionPlan {
     const perVariant = cases.length * limits.repetitions;
     if (perVariant * variants.length > limits.maxExecutions)
       throw new Error('Plan exceeds the logical execution limit.');
-    if (reserveRemote) this.reserve(cases.length * limits.repetitions, variants, limits);
+    if (reserveRemote) ExecutionPlan.#reserve(cases.length * limits.repetitions, variants, limits);
     const plan: ExecutionIdentity[] = [];
     for (const entry of cases) {
       for (const variant of variants) {
@@ -147,11 +150,7 @@ export class ExecutionPlan {
     return plan;
   }
 
-  private static reserve(
-    perVariant: number,
-    variants: readonly VariantIdentity[],
-    limits: Limits,
-  ): void {
+  static #reserve(perVariant: number, variants: readonly VariantIdentity[], limits: Limits): void {
     const sessions = variants.reduce(
       (total, variant) => total + variant.sessionLimit * perVariant,
       0,

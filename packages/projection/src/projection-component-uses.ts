@@ -1,5 +1,6 @@
 import type {
   Record_nextjs_app_router_ComponentUse,
+  Record_WrittenModuleReference,
   RecordId,
   SirRecord,
 } from '@narys/semantic-model';
@@ -10,7 +11,7 @@ import { ProjectionRelations, type RelationshipKnowledge } from './projection-re
 /** Projects source-written component uses through the checked value import chain. */
 export class ProjectionComponentUses {
   /** Loads the resolution and selected client entry named by the occurrence. */
-  static links(this: void, record: SirRecord): readonly RecordId[] {
+  public static links(this: void, record: SirRecord): readonly RecordId[] {
     if (record.kind === 'nextjs_app_router.ComponentUse') {
       const ext = record.extensions;
       return [
@@ -32,10 +33,10 @@ export class ProjectionComponentUses {
   }
 
   /** Resolves the occurrence's issuing module even when its client target is unresolved. */
-  static reference(
+  public static reference(
     record: Record_nextjs_app_router_ComponentUse,
     records: ReadonlyMap<string, SirRecord>,
-  ) {
+  ): Record_WrittenModuleReference | undefined {
     const ids = record.extensions?.['nextjs_app_router.componentReference'] ?? [];
     const [id] = ids;
     const reference = id !== undefined && ids.length === 1 ? records.get(id) : undefined;
@@ -46,7 +47,7 @@ export class ProjectionComponentUses {
   }
 
   /** Requires the same checked application and export at every applicable resolution step. */
-  static derive(
+  public static derive(
     record: Record_nextjs_app_router_ComponentUse,
     knowledge: RelationshipKnowledge,
     direction: (source: string, target: string) => RelationContribution['scopeRelation'],
@@ -112,7 +113,11 @@ export class ProjectionComponentUses {
         for (const span of premise.evidenceIds) chainEvidence.add(span);
       } else if (premise?.kind === 'WrittenModuleReference') {
         if (premise.moduleReferenceUsage !== 'value') return undefined;
-        const cited = this.citations(premise.evidenceIds, premise.moduleId, knowledge);
+        const cited = ProjectionComponentUses.#citations(
+          premise.evidenceIds,
+          premise.moduleId,
+          knowledge,
+        );
         if (cited.length === 0) return undefined;
         for (const span of cited) chainEvidence.add(span);
       }
@@ -125,9 +130,17 @@ export class ProjectionComponentUses {
     )
       return undefined;
 
-    const source = this.citations(record.evidenceIds, chain.sourceId, knowledge);
-    const definition = this.citations(entry.evidenceIds, chain.targetId, knowledge);
-    const directive = this.citations(
+    const source = ProjectionComponentUses.#citations(
+      record.evidenceIds,
+      chain.sourceId,
+      knowledge,
+    );
+    const definition = ProjectionComponentUses.#citations(
+      entry.evidenceIds,
+      chain.targetId,
+      knowledge,
+    );
+    const directive = ProjectionComponentUses.#citations(
       client['nextjs_app_router.clientDirectiveEvidence'] ?? [],
       chain.targetId,
       knowledge,
@@ -163,7 +176,7 @@ export class ProjectionComponentUses {
     );
   }
 
-  private static citations(
+  static #citations(
     ids: readonly RecordId<'SourceSpan'>[],
     moduleId: string,
     knowledge: RelationshipKnowledge,

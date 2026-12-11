@@ -29,54 +29,6 @@ export const components = {
   ControlPoint: { label: 'Control point', tone: 'neutral' },
 } satisfies Record<ProjectionKind, { label: string; tone: Tone }>;
 
-export function humanize(value: string) {
-  const label = value
-    .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replaceAll('-', ' ')
-    .replaceAll('_', ' ');
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
-export function nodePresentation(node: Node) {
-  const family = components[node.kind];
-  const base = mapping.recordKinds[node.recordKind];
-  const facet =
-    node.identity === 'primary' &&
-    node.facets
-      .map((key) => mapping.facets[key])
-      .find(
-        (item) =>
-          'iconOverride' in item &&
-          item.variant === node.variant &&
-          'allowedPrimaryCoreKinds' in item &&
-          item.allowedPrimaryCoreKinds.includes(node.recordKind),
-      );
-  const icon =
-    node.identity === 'alias'
-      ? mapping.projectionKinds.BoundaryReference.icon
-      : facet && 'iconOverride' in facet
-        ? facet.iconOverride
-        : 'icon' in base && base.variant === node.variant
-          ? base.icon
-          : undefined;
-  if (!icon) throw new Error(`Unregistered visual variant: ${node.recordKind}/${node.variant}`);
-  const tone =
-    node.variant === 'return'
-      ? 'success'
-      : node.variant === 'throw' || node.variant === 'catch'
-        ? 'exception'
-        : node.variant === 'finally'
-          ? 'repeat'
-          : node.variant === 'invocation' || node.variant === 'await'
-            ? 'invocation'
-            : family.tone;
-  return { icon, tone, label: node.identity === 'alias' ? family.label : humanize(node.variant) };
-}
-
-export function roleLabel(role: RoleAnnotation) {
-  return mapping.semanticRoles[role.roleIri].label;
-}
-
 const relations = {
   contract: ['neutral', 'dotted'],
   declaration: ['neutral', 'dotted'],
@@ -125,47 +77,143 @@ const flow = {
   'finally-resume': ['repeat', 'dash-dot', 'Finally resume'],
 } satisfies Record<FlowQualifier['transitionKind'], readonly [Tone, string, string]>;
 
-export function edgePresentation(edge: Edge) {
-  if (edge.kind === 'relation') {
-    const [tone, pattern] = relations[edge.family];
-    const conditional = edge.contributions.some(
-      (item) =>
-        item.qualifierIds.length > 0 ||
-        ['possible-implementation', 'potential-effect', 'configured'].includes(item.modality),
-    );
-    const name = humanize(edge.family);
-    const label = [
-      name,
-      conditional ? 'qualified' : '',
-      edge.derivation === 'aggregated' ? 'aggregate' : '',
-    ]
-      .filter(Boolean)
-      .join(' · ');
+const relationshipVerbs = {
+  StructuralPart: 'contains',
+  Declares: 'declares',
+  DependsOn: 'depends on',
+  ExposesOperation: 'exposes',
+  ImplementedBy: 'is implemented by',
+};
+
+class ProjectionPresentation {
+  private constructor() {}
+
+  public static placementLabel(
+    this: void,
+    nodes: readonly Pick<Node, 'id' | 'label'>[],
+    nodeId: string,
+  ): string {
+    return nodes.find(({ id }) => id === nodeId)?.label ?? 'Unknown placement';
+  }
+
+  public static describeArchitectureRelationship(
+    this: void,
+    side: 'Before' | 'After',
+    relationship: { kind: keyof typeof relationshipVerbs; sourceId: string; targetId: string },
+    labels: ReadonlyMap<string, string>,
+  ): string {
+    const source = labels.get(relationship.sourceId) ?? 'Endpoint label unavailable';
+    const target = labels.get(relationship.targetId) ?? 'Endpoint label unavailable';
+    return `${side} · ${source} ${relationshipVerbs[relationship.kind]} ${target}`;
+  }
+
+  public static humanize(this: void, value: string): string {
+    const label = value
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replaceAll('-', ' ')
+      .replaceAll('_', ' ');
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  }
+
+  public static nodePresentation(
+    this: void,
+    node: Node,
+  ): { icon: string; tone: string; label: string } {
+    const family = components[node.kind];
+    const base = mapping.recordKinds[node.recordKind];
+    const facet =
+      node.identity === 'primary' &&
+      node.facets
+        .map((key) => mapping.facets[key])
+        .find(
+          (item) =>
+            'iconOverride' in item &&
+            item.variant === node.variant &&
+            'allowedPrimaryCoreKinds' in item &&
+            item.allowedPrimaryCoreKinds.includes(node.recordKind),
+        );
+    const icon =
+      node.identity === 'alias'
+        ? mapping.projectionKinds.BoundaryReference.icon
+        : facet && 'iconOverride' in facet
+          ? facet.iconOverride
+          : 'icon' in base && base.variant === node.variant
+            ? base.icon
+            : undefined;
+    if (!icon) throw new Error(`Unregistered visual variant: ${node.recordKind}/${node.variant}`);
+    const tone =
+      node.variant === 'return'
+        ? 'success'
+        : node.variant === 'throw' || node.variant === 'catch'
+          ? 'exception'
+          : node.variant === 'finally'
+            ? 'repeat'
+            : node.variant === 'invocation' || node.variant === 'await'
+              ? 'invocation'
+              : family.tone;
     return {
+      icon,
       tone,
-      pattern: conditional && pattern === 'solid' ? 'dashed' : pattern,
-      label,
-      name: label,
+      label:
+        node.identity === 'alias' ? family.label : ProjectionPresentation.humanize(node.variant),
     };
   }
-  const qualifier = edge.qualifier;
-  const [tone, pattern, base] = flow[qualifier.transitionKind];
-  const label = [qualifier.caseExpression ?? base, qualifier.cleanup?.token]
-    .filter(Boolean)
-    .join(' · ');
-  return { tone, pattern, label, name: label || 'Normal flow' };
+
+  public static roleLabel(this: void, role: RoleAnnotation): string {
+    return mapping.semanticRoles[role.roleIri].label;
+  }
+
+  public static edgePresentation(this: void, edge: Edge) {
+    if (edge.kind === 'relation') {
+      const [tone, pattern] = relations[edge.family];
+      const conditional = edge.contributions.some(
+        (item) =>
+          item.qualifierIds.length > 0 ||
+          ['possible-implementation', 'potential-effect', 'configured'].includes(item.modality),
+      );
+      const name = ProjectionPresentation.humanize(edge.family);
+      const label = [
+        name,
+        conditional ? 'qualified' : '',
+        edge.derivation === 'aggregated' ? 'aggregate' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      return {
+        tone,
+        pattern: conditional && pattern === 'solid' ? 'dashed' : pattern,
+        label,
+        name: label,
+      };
+    }
+    const qualifier = edge.qualifier;
+    const [tone, pattern, base] = flow[qualifier.transitionKind];
+    const label = [qualifier.caseExpression ?? base, qualifier.cleanup?.token]
+      .filter(Boolean)
+      .join(' · ');
+    return { tone, pattern, label, name: label || 'Normal flow' };
+  }
+
+  public static contributesToForwardLayout(this: void, edge: Edge): boolean {
+    return (
+      edge.kind === 'relation' ||
+      !(
+        [
+          'exception',
+          'throw',
+          'continue',
+          'finally-resume',
+        ] satisfies FlowQualifier['transitionKind'][]
+      ).some((kind) => kind === edge.qualifier.transitionKind)
+    );
+  }
 }
 
-export function contributesToForwardLayout(edge: Edge) {
-  return (
-    edge.kind === 'relation' ||
-    !(
-      [
-        'exception',
-        'throw',
-        'continue',
-        'finally-resume',
-      ] satisfies FlowQualifier['transitionKind'][]
-    ).some((kind) => kind === edge.qualifier.transitionKind)
-  );
-}
+export const humanize = ProjectionPresentation.humanize;
+export const nodePresentation = ProjectionPresentation.nodePresentation;
+export const roleLabel = ProjectionPresentation.roleLabel;
+export const edgePresentation = ProjectionPresentation.edgePresentation;
+export const contributesToForwardLayout = ProjectionPresentation.contributesToForwardLayout;
+export const placementLabel = ProjectionPresentation.placementLabel;
+export const describeArchitectureRelationship =
+  ProjectionPresentation.describeArchitectureRelationship;

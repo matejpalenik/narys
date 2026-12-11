@@ -60,8 +60,31 @@ const supported = {
   view: ['port', 'no-open'],
 } satisfies Record<z.output<typeof commands>, readonly string[]>;
 
+const optionalLimits = limitsSchema.partial();
+
+export type EvaluationArguments = {
+  readonly command: z.output<typeof commands>;
+  readonly selection: Selection;
+  readonly limits: z.output<typeof optionalLimits>;
+  readonly help: boolean;
+  readonly feature: string;
+  readonly variants: readonly string[];
+  readonly variantFile: string | undefined;
+  readonly profileFile: string | undefined;
+  readonly mode: string | undefined;
+  readonly dryRun: boolean;
+  readonly live: boolean;
+  readonly run: string | undefined;
+  readonly baseline: string | undefined;
+  readonly candidate: string | undefined;
+  readonly baselineVariant: string | undefined;
+  readonly candidateVariant: string | undefined;
+  readonly port: number | undefined;
+  readonly noOpen: boolean;
+};
+
 export class Arguments {
-  static read(args: readonly string[]) {
+  public static read(args: readonly string[]): EvaluationArguments {
     const { values, positionals } = parseArgs({
       args: args.filter((argument, index) => argument !== '--' || index > 1),
       options,
@@ -80,7 +103,7 @@ export class Arguments {
     const selection: Selection = {
       ...(values.profile === undefined ? {} : { profile: profileName.parse(values.profile) }),
       ...(values.case === undefined ? {} : { id: identifier.parse(values.case) }),
-      ...(values.tier === undefined ? {} : { tier: tier.parse(this.integer(values.tier)) }),
+      ...(values.tier === undefined ? {} : { tier: tier.parse(Arguments.#integer(values.tier)) }),
       ...(values.capability === undefined
         ? {}
         : { capability: identifier.parse(values.capability) }),
@@ -88,7 +111,7 @@ export class Arguments {
         ? {}
         : { classification: classification.parse(values.classification) }),
     };
-    const limits = limitsSchema.partial().parse(
+    const limits = optionalLimits.parse(
       Object.fromEntries(
         [
           ['repetitions', values.repetitions],
@@ -99,14 +122,14 @@ export class Arguments {
           ['maxSessions', values['max-sessions']],
           ['maxModelCents', values['max-model-cents']],
         ].flatMap(([key, value]) =>
-          key === undefined || value === undefined ? [] : [[key, this.integer(value)]],
+          key === undefined || value === undefined ? [] : [[key, Arguments.#integer(value)]],
         ),
       ),
     );
     const port =
       values.port === undefined
         ? undefined
-        : z.int().min(1).max(65_535).parse(this.integer(values.port));
+        : z.int().min(1).max(65_535).parse(Arguments.#integer(values.port));
     return {
       command,
       selection,
@@ -129,14 +152,12 @@ export class Arguments {
     };
   }
 
-  private static integer(text: string): number {
+  static #integer(text: string): number {
     if (!/^\d+$/u.test(text))
       throw new Error('Expected a positive whole number for an evaluation limit or tier.');
     return Number(text);
   }
 }
-
-export type EvaluationArguments = ReturnType<typeof Arguments.read>;
 
 export const help = `Narys evaluation harness
 

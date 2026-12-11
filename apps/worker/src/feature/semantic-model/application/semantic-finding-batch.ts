@@ -11,27 +11,27 @@ interface BindingOrder {
 
 /** Indexes the producer-local graph and protects allocation against missing or ambiguous aliases. */
 export class SemanticFindingBatch {
-  private readonly byId = new Map<string, SemanticFinding>();
+  readonly #byId = new Map<string, SemanticFinding>();
 
-  constructor(artifact: SemanticFindingsArtifact) {
+  public constructor(artifact: SemanticFindingsArtifact) {
     for (const finding of artifact.findings) {
-      if (this.byId.has(finding.id)) throw new TypeError('Duplicate semantic finding identifier');
-      this.byId.set(finding.id, finding);
+      if (this.#byId.has(finding.id)) throw new TypeError('Duplicate semantic finding identifier');
+      this.#byId.set(finding.id, finding);
     }
   }
 
   /** Iterates in deterministic reference order independently of producer serialization. */
-  findings(): readonly SemanticFinding[] {
-    return [...this.byId.values()].sort((first, second) => first.id.localeCompare(second.id));
+  public findings(): readonly SemanticFinding[] {
+    return [...this.#byId.values()].sort((first, second) => first.id.localeCompare(second.id));
   }
 
   /** Visits the graph without using the JavaScript call stack for chains of findings. */
-  bindingOrder(): BindingOrder {
+  public bindingOrder(): BindingOrder {
     const remaining = new Map<string, number>();
     const downstream = new Map<string, SemanticFinding[]>();
     const ready: SemanticFinding[] = [];
     for (const finding of this.findings()) {
-      const dependencies = [...new Set(this.dependsOn(finding))].filter((id) => this.byId.has(id));
+      const dependencies = [...new Set(this.dependsOn(finding))].filter((id) => this.#byId.has(id));
       if (dependencies.length === 0) ready.push(finding);
       else remaining.set(finding.id, dependencies.length);
       for (const id of dependencies) {
@@ -53,13 +53,13 @@ export class SemanticFindingBatch {
   }
 
   /** Local dependencies which must remain established for a finding to contribute knowledge. */
-  dependsOn(finding: SemanticFinding): readonly string[] {
-    return this.references(finding).flatMap((reference) =>
+  public dependsOn(finding: SemanticFinding): readonly string[] {
+    return this.#references(finding).flatMap((reference) =>
       reference.kind === 'finding' ? [reference.id] : [],
     );
   }
 
-  private references(finding: SemanticFinding): readonly FindingReference[] {
+  #references(finding: SemanticFinding): readonly FindingReference[] {
     switch (finding.kind) {
       case 'responsibility':
         return finding.scope === undefined ? [] : [finding.scope];

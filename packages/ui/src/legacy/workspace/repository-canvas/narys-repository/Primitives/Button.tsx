@@ -10,23 +10,33 @@ export type ButtonAppearance = {
   readonly className?: string | undefined;
 };
 
-export function buttonAppearance({
-  variant = 'default',
-  size = 'default',
-  className,
-}: ButtonAppearance = {}) {
-  return {
-    'data-slot': 'button',
-    'data-variant': variant,
-    'data-size': size,
-    className: cn(
-      buttonVariants({ variant, size }),
-      'narys-ui-button',
-      'transition-colors',
-      className,
-    ),
-  } as const;
+class ButtonPresentation {
+  private constructor() {}
+
+  public static from(
+    this: void,
+    { variant = 'default', size = 'default', className }: ButtonAppearance = {},
+  ): {
+    readonly 'data-slot': 'button';
+    readonly 'data-variant': Exclude<ButtonAppearance['variant'], undefined>;
+    readonly 'data-size': Exclude<ButtonAppearance['size'], undefined>;
+    readonly className: string;
+  } {
+    return {
+      'data-slot': 'button',
+      'data-variant': variant,
+      'data-size': size,
+      className: cn(
+        buttonVariants({ variant, size }),
+        'narys-ui-button',
+        'transition-colors',
+        className,
+      ),
+    } as const;
+  }
 }
+
+export const buttonAppearance = ButtonPresentation.from;
 
 export function Button({
   variant,

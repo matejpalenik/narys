@@ -1,28 +1,38 @@
 import { sql } from 'drizzle-orm';
-import type { AccessGrant } from '@narys/shared/architecture/application/workspace-access';
-import type { WorkspacePublicationSetting } from '@narys/shared/architecture/application/workspace-publication';
+import type { AccessGrant, WorkspacePublicationSetting } from '@narys/shared/architecture';
+
 import { PostgresQuery } from '@narys/shared/architecture/infrastructure/adapters/postgres/postgres-query';
 import {
   PostgresDatabase,
   type NarysDatabase,
 } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 
-/** Reads the current opt-in and changes it only under the current maintainer and generation. */
-export class PostgresWorkspacePublication {
-  constructor(private readonly db: NarysDatabase) {}
+import type {
+  PublicationChange,
+  WorkspacePublicationSettingsStore,
+} from '../../application/workspace-publication-settings';
 
-  load(workspaceId: string): Promise<WorkspacePublicationSetting | undefined> {
+/** Reads the current opt-in and changes it only under the current maintainer and generation. */
+export class PostgresWorkspacePublication implements WorkspacePublicationSettingsStore {
+  readonly #db: NarysDatabase;
+
+  public constructor(db: NarysDatabase) {
+    this.#db = db;
+  }
+
+  public load(workspaceId: string): Promise<WorkspacePublicationSetting | undefined> {
     return PostgresQuery.first<WorkspacePublicationSetting>(
-      this.db,
+      this.#db,
       sql`
       SELECT repository_id AS "repositoryId", published, publication_generation::float8 AS generation
       FROM architecture_workspace WHERE id = ${workspaceId}`,
     );
   }
 
-  set(grant: AccessGrant, published: boolean, expectedGeneration: number): Promise<boolean> {
+  public set(grant: AccessGrant, change: PublicationChange): Promise<boolean> {
     if (grant.role !== 'maintainer') return Promise.resolve(false);
-    return PostgresDatabase.transaction(this.db, async (tx) => {
+    const { published, generation: expectedGeneration } = change;
+    return PostgresDatabase.transaction(this.#db, async (tx) => {
       await PostgresQuery.lockWorkspace(tx, grant.workspaceId);
       const current = Date.now();
       if (current >= Math.min(grant.sessionExpiresAt, grant.repositoryVerifiedAt + 60_000))

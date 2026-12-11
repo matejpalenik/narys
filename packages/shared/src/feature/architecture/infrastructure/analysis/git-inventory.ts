@@ -26,7 +26,7 @@ const storedInventory = z.object({
 
 /** Decodes the same verified inventory for extraction and Files browsing. */
 export class GitInventory {
-  static origin(run: AnalysisRunReference): GitInventoryOrigin {
+  public static origin(run: AnalysisRunReference): GitInventoryOrigin {
     return {
       workspaceId: run.workspaceId,
       repositoryId: run.source.sourceCodeRepository.id,
@@ -34,7 +34,10 @@ export class GitInventory {
     };
   }
 
-  static read(bytes: Uint8Array, origin: GitInventoryOrigin) {
+  public static read(
+    bytes: Uint8Array,
+    origin: GitInventoryOrigin,
+  ): z.output<typeof storedInventory> {
     const parsed = storedInventory.parse(
       JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)),
     );

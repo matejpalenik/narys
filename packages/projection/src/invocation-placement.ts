@@ -8,13 +8,19 @@ interface CallablePlacement {
 
 /** Resolves invocation endpoints to a unique displayed architecture responsibility. */
 export class InvocationPlacement {
-  private readonly candidates = new Map<string, Map<string, Set<string>>>();
+  readonly #candidates: Map<string, Map<string, Set<string>>> = new Map<
+    string,
+    Map<string, Set<string>>
+  >();
+  readonly #visible: ReadonlySet<string>;
 
-  constructor(
-    private readonly visible: ReadonlySet<string>,
+  public constructor(
+    visible: ReadonlySet<string>,
     records: ReadonlyMap<string, SirRecord>,
     associations: Iterable<Association>,
   ) {
+    this.#visible = visible;
+
     const exposures = new Map<string, Association[]>();
     const implementations = [];
     for (const association of associations) {
@@ -28,7 +34,7 @@ export class InvocationPlacement {
           owner?.kind === 'ClassDeclaration' ||
           owner?.kind === 'InterfaceDeclaration'
         ) {
-          this.add(targetId, sourceId, [sourceId, association.id]);
+          this.#add(targetId, sourceId, [sourceId, association.id]);
         }
       } else if (
         kind === 'ExposesOperation' &&
@@ -44,16 +50,16 @@ export class InvocationPlacement {
       if (records.get(sourceId)?.kind !== 'Operation' || records.get(targetId)?.kind !== 'Callable')
         continue;
       if (visible.has(sourceId)) {
-        this.add(targetId, sourceId, [sourceId, id]);
+        this.#add(targetId, sourceId, [sourceId, id]);
       } else {
         for (const exposure of exposures.get(sourceId) ?? [])
-          this.add(targetId, exposure.sourceId, [exposure.sourceId, exposure.id, sourceId, id]);
+          this.#add(targetId, exposure.sourceId, [exposure.sourceId, exposure.id, sourceId, id]);
       }
     }
   }
 
   /** Uses responsibility routes in the architecture overview with its member placements. */
-  static supports(scope: Pick<Scope, 'lens' | 'perspective'>): boolean {
+  public static supports(scope: Pick<Scope, 'lens' | 'perspective'>): boolean {
     return (
       scope.lens === 'structure' &&
       (scope.perspective === 'architecture' || scope.perspective === 'implementation')
@@ -61,34 +67,34 @@ export class InvocationPlacement {
   }
 
   /** Identifies records that can own architecture responsibilities. */
-  static responsibility(record: SirRecord | undefined): boolean {
+  public static responsibility(record: SirRecord | undefined): boolean {
     return (
       record?.kind === 'System' || record?.kind === 'Application' || record?.kind === 'Component'
     );
   }
 
   /** Prefers the exact displayed callable, then a uniquely supported displayed owner. */
-  owner(callable: string): CallablePlacement | undefined {
-    if (this.visible.has(callable)) return { ownerId: callable, supportIds: [] };
-    const owners = this.candidates.get(callable);
+  public owner(callable: string): CallablePlacement | undefined {
+    if (this.#visible.has(callable)) return { ownerId: callable, supportIds: [] };
+    const owners = this.#candidates.get(callable);
     if (owners?.size !== 1) return undefined;
     for (const [ownerId, support] of owners) return { ownerId, supportIds: [...support].sort() };
     return undefined;
   }
 
   /** Retains competing route premises so replay cannot promote an ambiguous ownership. */
-  premises(callable: string): readonly string[] {
-    if (this.visible.has(callable)) return [];
+  public premises(callable: string): readonly string[] {
+    if (this.#visible.has(callable)) return [];
     return [
-      ...new Set([...(this.candidates.get(callable)?.values() ?? [])].flatMap((ids) => [...ids])),
+      ...new Set([...(this.#candidates.get(callable)?.values() ?? [])].flatMap((ids) => [...ids])),
     ].sort();
   }
 
-  private add(callable: string, owner: string, support: readonly string[]): void {
-    const owners = this.candidates.get(callable) ?? new Map<string, Set<string>>();
+  #add(callable: string, owner: string, support: readonly string[]): void {
+    const owners = this.#candidates.get(callable) ?? new Map<string, Set<string>>();
     const ids = owners.get(owner) ?? new Set<string>();
     for (const id of support) ids.add(id);
     owners.set(owner, ids);
-    this.candidates.set(callable, owners);
+    this.#candidates.set(callable, owners);
   }
 }

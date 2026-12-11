@@ -2,6 +2,7 @@ import type {
   Association,
   AssertionSupport,
   Record_CallSite,
+  RecordId,
   Record_ModuleReferenceResolution,
   SirRecord,
 } from '@narys/semantic-model';
@@ -27,17 +28,20 @@ export interface RelationshipKnowledge {
 
 /** Derives scoped relationships from the registered, checked canonical witness shapes. */
 export class ProjectionRelations {
-  static readonly workImplementationKinds = [
+  public static readonly workImplementationKinds: readonly [
+    'background_work_and_events.HasHandlerCallable',
+    'background_work_and_events.HasWorkOperation',
+  ] = [
     'background_work_and_events.HasHandlerCallable',
     'background_work_and_events.HasWorkOperation',
   ] as const satisfies readonly Association['kind'][];
 
-  static isWorkImplementation(kind: Association['kind']): boolean {
+  public static isWorkImplementation(kind: Association['kind']): boolean {
     return this.workImplementationKinds.some((candidate) => candidate === kind);
   }
 
   /** Keeps alternate supports whose complete cited source applies to this selection. */
-  static sourceBackedSupports(
+  public static sourceBackedSupports(
     supports: readonly AssertionSupport[],
     hasSource: (id: AssertionSupport['evidenceIds'][number]) => boolean,
   ): readonly AssertionSupport[] {
@@ -47,7 +51,7 @@ export class ProjectionRelations {
   }
 
   /** Preserves the declared work implementation and the applicable source-defined endpoints. */
-  static workImplementation(
+  public static workImplementation(
     link: Association,
     knowledge: RelationshipKnowledge,
     direction: (source: string, target: string) => RelationContribution['scopeRelation'],
@@ -109,7 +113,7 @@ export class ProjectionRelations {
   }
 
   /** Resolves a written module reference through its exact admitted re-export chain. */
-  static resolvedModule(
+  public static resolvedModule(
     first: Record_ModuleReferenceResolution,
     knowledge: RelationshipKnowledge,
     scopeRelation: (source: string, target: string) => RelationContribution['scopeRelation'],
@@ -146,10 +150,17 @@ export class ProjectionRelations {
   }
 
   /** Returns the admitted records in the exact resolution sequence before applying support. */
-  static modulePath(
+  public static modulePath(
     first: Record_ModuleReferenceResolution,
     records: ReadonlyMap<string, SirRecord>,
-  ) {
+  ):
+    | {
+        readonly sourceId: RecordId<'SourceModule'>;
+        readonly targetId: RecordId<'SourceModule'>;
+        readonly orderedWitness: string[];
+        readonly qualifierIds: string[];
+      }
+    | undefined {
     const written = records.get(first.referenceId);
     if (
       written?.kind !== 'WrittenModuleReference' ||
@@ -198,7 +209,7 @@ export class ProjectionRelations {
   }
 
   /** Traces physical ownership through the call's checked lexical parents. */
-  static callPath(
+  public static callPath(
     call: Record_CallSite,
     records: ReadonlyMap<string, SirRecord>,
   ): readonly SirRecord[] | undefined {
@@ -226,7 +237,7 @@ export class ProjectionRelations {
   }
 
   /** Keeps enclosing branches, iteration and cleanup qualifications available for inspection. */
-  static qualifiers(path: readonly SirRecord[]): readonly string[] {
+  public static qualifiers(path: readonly SirRecord[]): readonly string[] {
     const ids = new Set<string>();
     for (const [index, region] of path.entries()) {
       if (qualifiedRegions.has(region.kind)) ids.add(region.id);
@@ -239,7 +250,7 @@ export class ProjectionRelations {
   }
 
   /** Indexes the admitted selected facts so inspection can replay the same rule. */
-  static knowledge(
+  public static knowledge(
     records: ReadonlyMap<string, SirRecord>,
     facts: ReadableSirSnapshot['provenance']['facts'],
     associations: ReadableSirSnapshot['provenance']['associations'] = [],
@@ -268,7 +279,7 @@ export class ProjectionRelations {
   }
 
   /** Preserves declared and possible implementation targets as distinct interactions. */
-  static invocations(
+  public static invocations(
     call: Record_CallSite,
     knowledge: RelationshipKnowledge,
     scopeRelation: (caller: string, target: string) => RelationContribution['scopeRelation'],
@@ -311,7 +322,7 @@ export class ProjectionRelations {
         ...path.map(({ id }) => id),
         ...qualifierIds,
       ];
-      const contextIds = this.contextIds(premises, knowledge);
+      const contextIds = ProjectionRelations.#contextIds(premises, knowledge);
       const key = CanonicalIdentity.tuple([
         binding.callableId,
         binding.bindingLevel,
@@ -344,7 +355,7 @@ export class ProjectionRelations {
   }
 
   /** Carries the applicable bases and contexts of additional required premises. */
-  static withPremiseSupport(
+  public static withPremiseSupport(
     contribution: RelationContribution,
     ids: readonly string[],
     knowledge: RelationshipKnowledge,
@@ -356,15 +367,15 @@ export class ProjectionRelations {
         ...new Set([...contribution.supportBases, ...ids.flatMap(knowledge.bases)]),
       ].sort(),
       contextIds: [
-        ...new Set([...contribution.contextIds, ...this.contextIds(ids, knowledge)]),
+        ...new Set([
+          ...contribution.contextIds,
+          ...ProjectionRelations.#contextIds(ids, knowledge),
+        ]),
       ].sort(),
     };
   }
 
-  private static contextIds(
-    ids: readonly string[],
-    knowledge: RelationshipKnowledge,
-  ): readonly string[] {
+  static #contextIds(ids: readonly string[], knowledge: RelationshipKnowledge): readonly string[] {
     return [
       ...new Set(
         ids.flatMap((id) => {

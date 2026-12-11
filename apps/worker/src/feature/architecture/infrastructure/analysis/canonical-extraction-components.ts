@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import type { Snapshot } from '@narys/semantic-model';
-import type { PinnedSourceCodeRepositorySource } from '@narys/shared/architecture/application/pinned-repository-source';
+import type { PinnedSourceCodeRepositorySource } from '@narys/shared/architecture';
 import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
 import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
@@ -13,13 +13,17 @@ import { PinnedRepositoryInvestigation } from './pinned-repository-investigation
 
 /** Composes the same pinned preparation, compiler and admission dependencies for both callers. */
 export class CanonicalExtractionComponents {
-  private constructor(
-    private readonly root: string,
-    private readonly ontologyRoot: string,
-    private readonly release: PinnedOntologyRelease,
-  ) {}
+  readonly #root: string;
+  readonly #ontologyRoot: string;
+  readonly #release: PinnedOntologyRelease;
 
-  static async load(root: string): Promise<CanonicalExtractionComponents> {
+  private constructor(root: string, ontologyRoot: string, release: PinnedOntologyRelease) {
+    this.#root = root;
+    this.#ontologyRoot = ontologyRoot;
+    this.#release = release;
+  }
+
+  public static async load(root: string): Promise<CanonicalExtractionComponents> {
     const ontologyRoot = dirname(
       createRequire(import.meta.url).resolve('@narys/ontology/federation.json'),
     );
@@ -30,28 +34,33 @@ export class CanonicalExtractionComponents {
     );
   }
 
-  investigation(source: PinnedSourceCodeRepositorySource, skill?: ReadonlyMap<string, Uint8Array>) {
-    return new PinnedRepositoryInvestigation(this.root, source, this.release, skill);
+  public investigation(
+    source: PinnedSourceCodeRepositorySource,
+    skill?: ReadonlyMap<string, Uint8Array>,
+  ): PinnedRepositoryInvestigation {
+    return new PinnedRepositoryInvestigation(this.#root, source, this.#release, skill);
   }
 
-  admission(options: {
+  public admission(options: {
     readonly jena: string;
     readonly signal?: AbortSignal;
     readonly schema?: SirSnapshotSchema;
   }) {
     const schema = options.schema ?? new SirSnapshotSchema();
     return {
-      investigable: this.release.investigation,
+      investigable: this.#release.investigation,
       structure: (
         origin: SourceOrigin,
         files: ReadonlyMap<string, Uint8Array>,
         startedAt: string,
         inventoryPaths: readonly string[],
+        workspaceRoots: readonly string[],
       ) =>
         new TypeScriptSirAnalysis().extract({
           origin,
           startedAt,
           inventoryPaths,
+          workspaceRoots,
           files: [...files].map(([path, bytes]) => ({ path, bytes })),
         }),
       workflowEvidence: (origin: SourceOrigin, source: PinnedSourceReader) =>
@@ -61,8 +70,8 @@ export class CanonicalExtractionComponents {
       },
       ontology: new JenaSirOntology(
         options.jena,
-        this.ontologyRoot,
-        this.release.admission,
+        this.#ontologyRoot,
+        this.#release.admission,
         options.signal,
       ),
     };

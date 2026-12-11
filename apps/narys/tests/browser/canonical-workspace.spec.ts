@@ -5,25 +5,34 @@ import { browserWorkspace } from './workspace-data';
 const api = '/api/workspaces/' + browserWorkspace.id;
 const control = 'http://127.0.0.1:4319';
 
-async function changeFixture(page: Page, path: string, status = 204) {
-  const result = await page.request.post(control + path, {
-    headers: { Origin: control },
-    maxRedirects: 0,
-  });
-  expect(result.status()).toBe(status);
+class ComparisonBrowserFixture {
+  private constructor() {}
+
+  public static async changeFixture(
+    this: void,
+    page: Page,
+    path: string,
+    status = 204,
+  ): Promise<void> {
+    const result = await page.request.post(control + path, {
+      headers: { Origin: control },
+      maxRedirects: 0,
+    });
+    expect(result.status()).toBe(status);
+  }
 }
 
 test('queues repository setup, opens sealed source and comparisons, and enforces the current viewer grant', async ({
   page,
   browser,
 }) => {
-  await changeFixture(page, '/sign-in/maintainer', 303);
+  await ComparisonBrowserFixture.changeFixture(page, '/sign-in/maintainer', 303);
   await page.goto('/');
   await page.getByRole('button', { name: 'Analyze repository' }).click();
   await expect(page.getByText('Waiting for the first admitted snapshot.')).toBeVisible();
   expect((await page.request.get(api + '/projection')).status()).toBe(202);
   expect((await page.request.get(api + '/files')).status()).toBe(404);
-  await changeFixture(page, '/publish');
+  await ComparisonBrowserFixture.changeFixture(page, '/publish');
   await expect(page.getByRole('heading', { name: browserWorkspace.repository })).toBeVisible();
   const firstScene = await page.request.get(api + '/projection');
   expect(firstScene.ok()).toBe(true);
@@ -31,7 +40,7 @@ test('queues repository setup, opens sealed source and comparisons, and enforces
 
   const viewer = await browser.newPage();
   try {
-    await changeFixture(viewer, '/sign-in/viewer', 303);
+    await ComparisonBrowserFixture.changeFixture(viewer, '/sign-in/viewer', 303);
     await viewer.goto(page.url());
     await expect(viewer.getByRole('heading', { name: browserWorkspace.repository })).toBeVisible();
     await viewer.getByRole('button', { name: 'Inspect Sequence', exact: true }).click();
@@ -52,7 +61,7 @@ test('queues repository setup, opens sealed source and comparisons, and enforces
     if (sourceBody === null) throw new Error('Expected the exact pinned source citation.');
     await expect(inspector).toContainText('return 100');
 
-    await changeFixture(page, '/merge');
+    await ComparisonBrowserFixture.changeFixture(page, '/merge');
     await viewer.reload();
     await viewer.getByText('Latest comparison', { exact: true }).click();
     const historicalScene = () =>
@@ -80,7 +89,7 @@ test('queues repository setup, opens sealed source and comparisons, and enforces
     }
     await expect(viewer.getByRole('heading', { name: browserWorkspace.repository })).toBeVisible();
 
-    await changeFixture(page, '/revoke-viewer');
+    await ComparisonBrowserFixture.changeFixture(page, '/revoke-viewer');
     const denied = await viewer.request.get(api + '/projection');
     expect(denied.status()).toBe(404);
     expect(await denied.json()).toEqual({ error: 'unavailable' });

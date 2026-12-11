@@ -61,7 +61,7 @@ export interface RecordedRun {
 
 /** Determines the terminal state using observed results and the planned logical executions. */
 export class RunLifecycle {
-  static finish(input: {
+  public static finish(input: {
     readonly results: readonly ExecutionResult[];
     readonly planned: number;
     readonly interrupted: boolean;

@@ -104,10 +104,10 @@ export const RefusedContext: Story = {
 
 /** Supplies two checked prefixes for the shared canvas recovery story. */
 class TwoPrefixProvider extends WorkspaceProjectionProvider {
-  private readonly wire = new ScopedProjectionWire();
-  private readonly largeModuleId = `urn:narys:sir:record:${'d'.repeat(64)}`;
-  private readonly smallModuleId = `urn:narys:sir:record:${'e'.repeat(64)}`;
-  private readonly indexRequest = this.wire.request({
+  readonly #wire = new ScopedProjectionWire();
+  readonly #largeModuleId = `urn:narys:sir:record:${'d'.repeat(64)}`;
+  readonly #smallModuleId = `urn:narys:sir:record:${'e'.repeat(64)}`;
+  readonly #indexRequest = this.#wire.request({
     ...scope.request,
     schemaVersion: scopedProjectionVersion,
     mode: 'membership',
@@ -120,30 +120,30 @@ class TwoPrefixProvider extends WorkspaceProjectionProvider {
       policyVersion: scopedProjectionVersion,
     },
   });
-  private readonly limitedRequest = this.wire.request({
-    ...this.indexRequest,
+  readonly #limitedRequest = this.#wire.request({
+    ...this.#indexRequest,
     scope: {
-      ...this.indexRequest.scope,
-      anchor: { kind: 'record', recordId: this.largeModuleId },
+      ...this.#indexRequest.scope,
+      anchor: { kind: 'record', recordId: this.#largeModuleId },
       lens: 'structure',
     },
   });
-  private readonly index = this.wire.scene({
+  readonly #index = this.#wire.scene({
     schemaVersion: scopedProjectionVersion,
-    request: this.indexRequest,
+    request: this.#indexRequest,
     scopeId: `scope:${'f'.repeat(64)}`,
     sceneId: `scene:${'f'.repeat(64)}`,
     sourceStatus: 'fixture',
     coverage: [],
     disclosures: [],
-    scopeMembers: { kind: 'inline', ids: [this.smallModuleId, this.largeModuleId] },
+    scopeMembers: { kind: 'inline', ids: [this.#smallModuleId, this.#largeModuleId] },
     kind: 'member-list',
     reason: 'requested-membership',
     page: {
       totalKnown: 2,
       entries: [
-        { recordId: this.smallModuleId, label: 'example.ts' },
-        { recordId: this.largeModuleId, label: 'large-module.ts' },
+        { recordId: this.#smallModuleId, label: 'example.ts' },
+        { recordId: this.#largeModuleId, label: 'large-module.ts' },
       ].map((entry) => ({
         ...entry,
         recordKind: 'SourceModule',
@@ -152,41 +152,41 @@ class TwoPrefixProvider extends WorkspaceProjectionProvider {
       })),
     },
   });
-  readonly indexLocation = {
+  public readonly indexLocation = {
     label: 'demo/projection-recovery',
-    request: this.indexRequest,
-    sceneId: this.index.sceneId,
+    request: this.#indexRequest,
+    sceneId: this.#index.sceneId,
   };
 
-  constructor() {
+  public constructor() {
     super('storybook-fixture');
   }
 
-  override actions() {
+  public override actions() {
     return [
       {
         label: 'Open large-module.ts structure',
-        selection: { kind: 'member' as const, id: this.largeModuleId },
-        destination: { label: 'large-module.ts', request: this.limitedRequest },
+        selection: { kind: 'member' as const, id: this.#largeModuleId },
+        destination: { label: 'large-module.ts', request: this.#limitedRequest },
       },
     ];
   }
 
-  override async load(location: SceneDestination, signal: AbortSignal) {
+  public override async load(location: SceneDestination, signal: AbortSignal) {
     signal.throwIfAborted();
-    if (location.request.scope.anchor.kind === 'workspace-index') return this.index;
+    if (location.request.scope.anchor.kind === 'workspace-index') return this.#index;
     if (location.request.schemaVersion !== scopedProjectionVersion)
       throw new Error('Expected the scoped module request.');
     const last = location.request.continuation !== undefined;
     const id = (last ? 'b' : 'a').repeat(64);
-    const result = this.wire.result({
-      schemaVersion: this.limitedRequest.schemaVersion,
+    const result = this.#wire.result({
+      schemaVersion: this.#limitedRequest.schemaVersion,
       scopeId: `scope:${'c'.repeat(64)}`,
       resultId: `result:${id}`,
       resultHandle: `fixture.${id}`,
       expiresAt: Number.MAX_SAFE_INTEGER,
       kind: 'limited',
-      request: this.limitedRequest,
+      request: this.#limitedRequest,
       entries: Array.from({ length: 16 }, (_, index) => ({
         recordId: `urn:narys:sir:record:${id.slice(0, 62)}${index.toString(16).padStart(2, '0')}`,
         recordKind: 'SourceModule',

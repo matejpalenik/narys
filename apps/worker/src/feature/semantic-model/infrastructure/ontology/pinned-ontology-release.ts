@@ -3,6 +3,7 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { z } from 'zod';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { sirPins } from '@narys/semantic-model/domain/generated/sir-pins';
+import type { InvestigationOntology } from '../../application/investigation-ontology';
 import { OntologySelection, type OntologyModule } from '../../domain/ontology-selection';
 import {
   type PinnedOntologyAsset,
@@ -78,16 +79,20 @@ const integrity: Partial<Record<OntologyModule, readonly PinnedOntologyAsset[]>>
 };
 
 /** Provides one authored release to artifact assembly and mandatory ontology admission. */
-export class PinnedOntologyRelease {
+export class PinnedOntologyRelease implements InvestigationOntology {
+  readonly #root: string;
+
   private constructor(
-    private readonly root: string,
+    root: string,
     readonly investigation: readonly OntologyModule[],
     readonly admission: Readonly<Partial<Record<OntologyModule, PinnedOntologyModule>>>,
-  ) {}
+  ) {
+    this.#root = root;
+  }
 
-  static async load(directory: string): Promise<PinnedOntologyRelease> {
+  public static async load(directory: string): Promise<PinnedOntologyRelease> {
     const root = await realpath(directory);
-    const manifest = await this.read(root, {
+    const manifest = await PinnedOntologyRelease.#read(root, {
       path: 'federation.json',
       sha256: sirPins.federationSha256,
     });
@@ -109,15 +114,15 @@ export class PinnedOntologyRelease {
   }
 
   /** Includes every investigable authored ontology in the one semantic session. */
-  async inputs(): Promise<ReadonlyMap<string, Uint8Array>> {
+  public async inputs(): Promise<ReadonlyMap<string, Uint8Array>> {
     const result = new Map<string, Uint8Array>();
     for (const profile of Object.values(this.admission))
       for (const asset of [profile.graph, profile.shapes, ...profile.integrity])
-        result.set(asset.path, await PinnedOntologyRelease.read(this.root, asset));
+        result.set(asset.path, await PinnedOntologyRelease.#read(this.#root, asset));
     return result;
   }
 
-  private static async read(root: string, asset: PinnedOntologyAsset): Promise<Buffer> {
+  static async #read(root: string, asset: PinnedOntologyAsset): Promise<Buffer> {
     const path = await realpath(resolve(root, asset.path));
     const scoped = relative(root, path);
     if (isAbsolute(scoped) || scoped.split(sep)[0] === '..')

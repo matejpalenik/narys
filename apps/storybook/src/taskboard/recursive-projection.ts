@@ -39,35 +39,43 @@ type Candidate = {
   qualifiers?: readonly string[];
 };
 
-export async function digest(text: string) {
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
+class TaskBoardFixture {
+  private constructor() {}
 
-function normalized(input: unknown): unknown {
-  if (Array.isArray(input)) return input.map(normalized);
-  if (!input || typeof input !== 'object') return input;
-  return Object.fromEntries(
-    Object.entries(input)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([key, value]) => [key, normalized(value)]),
-  );
-}
-async function key(kind: string, value: unknown) {
-  return `${kind}:${await digest(JSON.stringify(normalized(value)))}`;
-}
-
-export function freezeSnapshot(snapshot: Snapshot) {
-  const copy = structuredClone(snapshot);
-  function freeze(value: unknown): void {
-    if (value && typeof value === 'object') {
-      Object.values(value).forEach(freeze);
-      Object.freeze(value);
-    }
+  public static async digest(this: void, text: string): Promise<string> {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
   }
-  freeze(copy);
-  return copy;
+
+  public static async key(this: void, kind: string, value: unknown): Promise<string> {
+    return `${kind}:${await TaskBoardFixture.digest(JSON.stringify(TaskBoardFixture.#normalized(value)))}`;
+  }
+
+  public static freezeSnapshot(this: void, snapshot: Snapshot): Snapshot {
+    const copy = structuredClone(snapshot);
+    function freeze(value: unknown): void {
+      if (value && typeof value === 'object') {
+        Object.values(value).forEach(freeze);
+        Object.freeze(value);
+      }
+    }
+    freeze(copy);
+    return copy;
+  }
+
+  static #normalized(input: unknown): unknown {
+    if (Array.isArray(input)) return input.map(TaskBoardFixture.#normalized);
+    if (!input || typeof input !== 'object') return input;
+    return Object.fromEntries(
+      Object.entries(input)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([key, value]) => [key, TaskBoardFixture.#normalized(value)]),
+    );
+  }
 }
+
+export const digest = TaskBoardFixture.digest;
+export const freezeSnapshot = TaskBoardFixture.freezeSnapshot;
 
 function append<T>(map: Map<string, T[]>, id: string, item: T) {
   const existing = map.get(id);
@@ -77,50 +85,53 @@ function append<T>(map: Map<string, T[]>, id: string, item: T) {
 
 /** Contextless inline projection for a pinned, independently validated fixture. */
 export class RecursiveProjection implements ProjectionProvider {
-  private readonly records: ReadonlyMap<string, SirRecord>;
-  private readonly structural = new Map<string, Child[]>();
-  private readonly exposure = new Map<string, Child[]>();
-  private readonly behaviours = new Map<string, Child[]>();
-  private readonly implementations = new Map<string, Child[]>();
-  private readonly relations: Candidate[] = [];
-  private readonly transitions: Extract<SirRecord, { kind: 'ControlFlowTransition' }>[] = [];
-  private readonly roles = new Map<string, Extract<SirRecord, { kind: 'SemanticRoleClaim' }>[]>();
-  readonly manifest = new Map<string, readonly string[]>();
-  private readonly pages = new Map<string, { readonly binding: string; readonly start: number }>();
+  readonly #records: ReadonlyMap<string, SirRecord>;
+  readonly #structural: Map<string, Child[]> = new Map<string, Child[]>();
+  readonly #exposure: Map<string, Child[]> = new Map<string, Child[]>();
+  readonly #behaviours: Map<string, Child[]> = new Map<string, Child[]>();
+  readonly #implementations: Map<string, Child[]> = new Map<string, Child[]>();
+  readonly #relations: Candidate[] = [];
+  readonly #transitions: Extract<SirRecord, { kind: 'ControlFlowTransition' }>[] = [];
+  readonly #roles = new Map<string, Extract<SirRecord, { kind: 'SemanticRoleClaim' }>[]>();
+  public readonly manifest: Map<string, readonly string[]> = new Map<string, readonly string[]>();
+  readonly #pages: Map<string, { readonly binding: string; readonly start: number }> = new Map<
+    string,
+    { readonly binding: string; readonly start: number }
+  >();
 
-  constructor(readonly snapshot: Snapshot) {
-    this.records = new Map(snapshot.records.map((record) => [record.id, record]));
+  public constructor(readonly snapshot: Snapshot) {
+    this.#records = new Map(snapshot.records.map((record) => [record.id, record]));
     for (const record of snapshot.records) {
       if ('placement' in record && record.placement) {
         const owner =
           record.placement.kind === 'child' ? record.placement.parentId : record.ownerId;
-        if (owner) append(this.behaviours, owner, { id: record.id });
+        if (owner) append(this.#behaviours, owner, { id: record.id });
       }
       if (record.kind === 'ControlPoint')
-        append(this.behaviours, record.regionId, { id: record.id });
-      if (record.kind === 'ControlFlowTransition') this.transitions.push(record);
-      if (record.kind === 'SemanticRoleClaim') append(this.roles, record.subjectId, record);
+        append(this.#behaviours, record.regionId, { id: record.id });
+      if (record.kind === 'ControlFlowTransition') this.#transitions.push(record);
+      if (record.kind === 'SemanticRoleClaim') append(this.#roles, record.subjectId, record);
     }
-    for (const association of snapshot.associations) this.indexAssociation(association);
+    for (const association of snapshot.associations) this.#indexAssociation(association);
     for (const record of snapshot.records)
-      if (record.kind === 'frontend_backend_bridge.ReceiverAssessment') this.indexReceiver(record);
+      if (record.kind === 'frontend_backend_bridge.ReceiverAssessment') this.#indexReceiver(record);
   }
 
-  private indexAssociation(relation: Association) {
+  #indexAssociation(relation: Association): void {
     const { kind, id, sourceId, targetId } = relation;
     const membership =
       kind === 'StructuralPart' ||
       kind === 'frontend.HasInterfaceElement' ||
       kind === 'frontend.OffersUserAction'
-        ? this.structural
+        ? this.#structural
         : kind === 'ExposesOperation'
-          ? this.exposure
+          ? this.#exposure
           : kind === 'ImplementedBy'
-            ? this.implementations
+            ? this.#implementations
             : undefined;
     if (membership) append(membership, sourceId, { id: targetId, support: id });
     if (kind === 'DependsOn' || kind === 'ImplementedBy' || kind === 'ExposesOperation')
-      this.relations.push({
+      this.#relations.push({
         source: sourceId,
         target: targetId,
         family:
@@ -134,9 +145,9 @@ export class RecursiveProjection implements ProjectionProvider {
       });
   }
 
-  private indexReceiver(
+  #indexReceiver(
     assessment: Extract<SirRecord, { kind: 'frontend_backend_bridge.ReceiverAssessment' }>,
-  ) {
+  ): void {
     const data = assessment.extensions;
     const outgoing = data?.['frontend_backend_bridge.assessedRequest'];
     const receivers = data?.['frontend_backend_bridge.receivingOperation'];
@@ -154,9 +165,9 @@ export class RecursiveProjection implements ProjectionProvider {
       !data['frontend_backend_bridge.receivingOperationEvidence']?.length
     )
       return;
-    const request = this.read(outgoing[0]);
-    const receiver = this.read(receivers[0]);
-    const path = this.read(paths[0]);
+    const request = this.#read(outgoing[0]);
+    const receiver = this.#read(receivers[0]);
+    const path = this.#read(paths[0]);
     if (
       request.kind !== 'frontend.OutboundHttpRequest' ||
       receiver.kind !== 'Operation' ||
@@ -197,7 +208,7 @@ export class RecursiveProjection implements ProjectionProvider {
       ).length !== 1
     )
       return;
-    this.relations.push({
+    this.#relations.push({
       source,
       target: receiver.id,
       family: 'request',
@@ -219,14 +230,14 @@ export class RecursiveProjection implements ProjectionProvider {
     });
   }
 
-  private read(id: string) {
-    const record = this.records.get(id);
+  #read(id: string): SirRecord {
+    const record = this.#records.get(id);
     if (!record) throw new Error(`Unknown canonical record ${id}`);
     return record;
   }
 
-  private label(id: string): Pick<MemberEntry, 'label' | 'labelBasis'> {
-    const node = this.read(id);
+  #label(id: string): Pick<MemberEntry, 'label' | 'labelBasis'> {
+    const node = this.#read(id);
     if (node.descriptiveName) {
       const http =
         node.kind === 'Operation' &&
@@ -243,27 +254,27 @@ export class RecursiveProjection implements ProjectionProvider {
     return { label: node.kind, labelBasis: 'registered-kind' };
   }
 
-  private children(id: string): readonly Child[] {
-    const record = this.read(id);
+  #children(id: string): readonly Child[] {
+    const record = this.#read(id);
     const candidates = [
-      ...(this.structural.get(id) ?? []),
-      ...(this.exposure.get(id) ?? []),
-      ...(this.implementations.get(id) ?? []),
-      ...(this.behaviours.get(id) ?? []),
+      ...(this.#structural.get(id) ?? []),
+      ...(this.#exposure.get(id) ?? []),
+      ...(this.#implementations.get(id) ?? []),
+      ...(this.#behaviours.get(id) ?? []),
       ...(record.kind === 'BehaviorGroup' ? record.memberIds.map((id) => ({ id })) : []),
     ];
     const placed = new Map(
       candidates
-        .filter(({ id }) => registry.recordKinds[this.read(id).kind].projectionKind !== null)
+        .filter(({ id }) => registry.recordKinds[this.#read(id).kind].projectionKind !== null)
         .map((child) => [child.id, child]),
     );
     return [...placed.values()];
   }
 
-  private target(record: Record_CallSite): Binding[] {
+  #target(record: Record_CallSite): Binding[] {
     const witnesses = new Map<string, Binding>();
     for (const id of record.applicableBindingIds) {
-      const binding = this.read(id);
+      const binding = this.#read(id);
       if (
         binding.kind !== 'TargetBinding' ||
         binding.contextId ||
@@ -287,25 +298,25 @@ export class RecursiveProjection implements ProjectionProvider {
     return [...witnesses.values()];
   }
 
-  private lens(id: string): Lens {
-    const kind = this.read(id).kind;
+  #lens(id: string): Lens {
+    const kind = this.#read(id).kind;
     if (kind === 'Operation') return 'implementations';
     if (kind === 'Callable') return 'body';
     if (kind === 'BehaviorGroup') return 'summary';
-    if (this.exposure.has(id)) return 'capabilities';
-    return this.behaviours.has(id) ? 'behaviour' : 'structure';
+    if (this.#exposure.has(id)) return 'capabilities';
+    return this.#behaviours.has(id) ? 'behaviour' : 'structure';
   }
 
-  private async set(ids: Iterable<string>): Promise<RecordSet> {
+  async #set(ids: Iterable<string>): Promise<RecordSet> {
     const unique = [...new Set(ids)].sort();
     if (unique.length <= 256) return { kind: 'inline', ids: unique };
-    const hash = await digest(JSON.stringify(unique));
+    const hash = await TaskBoardFixture.digest(JSON.stringify(unique));
     const handle = `fixture:${hash}`;
     this.manifest.set(handle, unique);
     return { kind: 'manifest', count: unique.length, digest: hash, handle };
   }
 
-  private support(id: string) {
+  #support(id: string): ('fixture' | 'inferred' | 'deterministic' | 'source-supported')[] {
     const relation = this.snapshot.provenance.associations.find(
       (item) => item.associationId === id,
     );
@@ -317,7 +328,7 @@ export class RecursiveProjection implements ProjectionProvider {
     return [...new Set(sources.filter((item) => !item.contextId).map((item) => item.basis))].sort();
   }
 
-  async initial(anchor: string, label: string): Promise<SceneLocation<ProjectionRequest>> {
+  public async initial(anchor: string, label: string): Promise<SceneLocation<ProjectionRequest>> {
     const request = readLegacyRequest({
       schemaVersion: pins.version,
       scope: {
@@ -338,8 +349,8 @@ export class RecursiveProjection implements ProjectionProvider {
     return {
       label,
       request,
-      sceneId: await key('scene', [
-        await key('scope', request.scope),
+      sceneId: await TaskBoardFixture.key('scene', [
+        await TaskBoardFixture.key('scope', request.scope),
         request.detail,
         request.mode,
         request.budget,
@@ -349,7 +360,7 @@ export class RecursiveProjection implements ProjectionProvider {
     };
   }
 
-  actions(
+  public actions(
     scene: Awaited<ReturnType<RecursiveProjection['load']>>,
   ): readonly SceneAction<ProjectionRequest>[] {
     if (scene.kind !== 'graph') {
@@ -381,7 +392,7 @@ export class RecursiveProjection implements ProjectionProvider {
         {
           label: `${expanded ? 'Collapse' : reference ? 'Reveal implementation from' : 'Expand'} ${node.label}`,
           destination: {
-            label: this.label(
+            label: this.#label(
               scene.request.scope.anchor.kind === 'record'
                 ? scene.request.scope.anchor.recordId
                 : node.primaryId,
@@ -397,7 +408,7 @@ export class RecursiveProjection implements ProjectionProvider {
     });
   }
 
-  async load(location: Pick<SceneDestination, 'request'>, signal: AbortSignal) {
+  public async load(location: Pick<SceneDestination, 'request'>, signal: AbortSignal) {
     signal.throwIfAborted();
     const request = readLegacyRequest(location.request);
     if (
@@ -410,8 +421,8 @@ export class RecursiveProjection implements ProjectionProvider {
     )
       throw new Error('The local fixture supports contextless direct-record exploration.');
     const root = request.scope.anchor.recordId;
-    const scopeId = await key('scope', request.scope);
-    const sceneId = await key('scene', [
+    const scopeId = await TaskBoardFixture.key('scope', request.scope);
+    const sceneId = await TaskBoardFixture.key('scene', [
       scopeId,
       request.detail,
       request.mode,
@@ -429,7 +440,7 @@ export class RecursiveProjection implements ProjectionProvider {
     const members = (id: string, seen = new Set<string>()): Set<string> => {
       if (seen.has(id)) return seen;
       seen.add(id);
-      for (const child of this.children(id)) members(child.id, seen);
+      for (const child of this.#children(id)) members(child.id, seen);
       return seen;
     };
     const visit = async (
@@ -437,12 +448,12 @@ export class RecursiveProjection implements ProjectionProvider {
       parent?: string,
       trail: readonly string[] = [],
     ): Promise<void> => {
-      const record = this.read(child.id);
+      const record = this.#read(child.id);
       const styles = registry.recordKinds[record.kind];
       if (!styles.projectionKind || visible.has(child.id) || trail.includes(child.id)) return;
-      const id = await key('node', [scopeId, 'primary', child.id]);
-      const direct = this.children(child.id);
-      const bindings = record.kind === 'CallSite' ? this.target(record) : [];
+      const id = await TaskBoardFixture.key('node', [scopeId, 'primary', child.id]);
+      const direct = this.#children(child.id);
+      const bindings = record.kind === 'CallSite' ? this.#target(record) : [];
       const references = bindings.filter((binding) => !trail.includes(binding.target));
       const expandable = direct.length > 0 || references.length > 0;
       const expanded = expandable && opened.has(id);
@@ -452,7 +463,7 @@ export class RecursiveProjection implements ProjectionProvider {
         if (!hidden.has(member)) hidden.set(member, id);
       }
       const navigation: NavigationAction[] = direct.length
-        ? [{ kind: 'expand-inline', anchorId: child.id, lens: this.lens(child.id) }]
+        ? [{ kind: 'expand-inline', anchorId: child.id, lens: this.#lens(child.id) }]
         : [];
       for (const { target, witness } of references)
         navigation.push({
@@ -480,26 +491,26 @@ export class RecursiveProjection implements ProjectionProvider {
         kind: styles.projectionKind,
         recordKind: record.kind,
         variant: specialization?.variant ?? styles.variant,
-        ...this.label(child.id),
+        ...this.#label(child.id),
         primaryId: child.id,
         mode: expanded ? 'expanded' : expandable ? 'collapsed' : 'leaf',
         ...(parent ? { parentNodeId: parent } : {}),
-        represented: await this.set(represented),
-        endpointMembers: await this.set([child.id]),
+        represented: await this.#set(represented),
+        endpointMembers: await this.#set([child.id]),
         contributingRecordIds: [],
         membershipSupportIds: child.support ? [child.support] : [],
         facets: classes.map(({ kind }) => kind),
-        roles: (this.roles.get(child.id) ?? []).map((role) => ({
+        roles: (this.#roles.get(child.id) ?? []).map((role) => ({
           claimId: role.id,
           roleIri: role.roleIri,
           basis: role.basis,
         })),
-        supportBases: this.support(child.id),
+        supportBases: this.#support(child.id),
         navigation,
         disclosures: [
           ...(expandable && !expanded ? [{ reason: 'opaque-interior', subjectId: child.id }] : []),
           ...(gaps.length
-            ? [{ reason: 'analysis-gap', subjectId: child.id, related: await this.set(gaps) }]
+            ? [{ reason: 'analysis-gap', subjectId: child.id, related: await this.#set(gaps) }]
             : []),
           ...(record.kind === 'CallSite' && !bindings.length
             ? [{ reason: 'unresolved-target', subjectId: child.id }]
@@ -526,7 +537,7 @@ export class RecursiveProjection implements ProjectionProvider {
           ]);
       }
     };
-    const roots = this.children(root);
+    const roots = this.#children(root);
     for (const child of roots) await visit(child, undefined, [root]);
     const owner = (id: string) => visible.get(id)?.id ?? hidden.get(id);
     for (const id of all) {
@@ -536,14 +547,14 @@ export class RecursiveProjection implements ProjectionProvider {
     for (const [index, node] of nodes.entries()) {
       nodes[index] = {
         ...node,
-        endpointMembers: await this.set([...all].filter((member) => owner(member) === node.id)),
+        endpointMembers: await this.#set([...all].filter((member) => owner(member) === node.id)),
       };
     }
     const ports: Port[] = [];
     const edges: Edge[] = [];
     const incident: string[] = [];
     const internal: string[] = [];
-    for (const transition of this.transitions) {
+    for (const transition of this.#transitions) {
       const {
         id,
         ownerId,
@@ -572,7 +583,7 @@ export class RecursiveProjection implements ProjectionProvider {
             ['in', to, targetId],
           ] as const
         ).map(async ([direction, nodeId, endpointId]) => ({
-          id: await key('port', [scopeId, nodeId, endpointId, direction, id]),
+          id: await TaskBoardFixture.key('port', [scopeId, nodeId, endpointId, direction, id]),
           nodeId,
           endpointId,
           direction,
@@ -583,7 +594,7 @@ export class RecursiveProjection implements ProjectionProvider {
       ports.push(...endpoints);
       edges.push({
         kind: 'control-flow',
-        id: await key('edge', [scopeId, id, ...endpoints.map((port) => port.id)]),
+        id: await TaskBoardFixture.key('edge', [scopeId, id, ...endpoints.map((port) => port.id)]),
         derivation: 'direct',
         scopeRelation: 'internal',
         sourcePortId: endpoints[0].id,
@@ -596,10 +607,10 @@ export class RecursiveProjection implements ProjectionProvider {
           ...(caseExpression && { caseExpression }),
           ...(cleanup && { cleanup }),
         },
-        supportBases: this.support(id),
+        supportBases: this.#support(id),
       });
     }
-    for (const candidate of [...this.relations, ...visibleBindings]) {
+    for (const candidate of [...this.#relations, ...visibleBindings]) {
       const { source, target, family, witness, modality, qualifiers } = candidate;
       const from = owner(source),
         to = owner(target);
@@ -619,13 +630,13 @@ export class RecursiveProjection implements ProjectionProvider {
         scopeRelation: 'internal',
         modality,
         witness,
-        supportBases: [...new Set(supportIds.flatMap((id) => this.support(id)))],
+        supportBases: [...new Set(supportIds.flatMap((id) => this.#support(id)))],
         contextIds: [],
         qualifierIds: qualifiers ?? [],
       };
       edges.push({
         kind: 'relation',
-        id: await key('edge', [scopeId, from, to, witness]),
+        id: await TaskBoardFixture.key('edge', [scopeId, from, to, witness]),
         family,
         derivation: witness.kind === 'association' ? 'direct' : 'derived',
         sourceNodeId: from,
@@ -640,13 +651,13 @@ export class RecursiveProjection implements ProjectionProvider {
       sceneId,
       sourceStatus: 'fixture' as const,
       coverage: this.snapshot.coverage.filter((item) => visible.has(item.subjectId)),
-      scopeMembers: await this.set(all),
+      scopeMembers: await this.#set(all),
       disclosures: [],
     };
     const inventory: FlowInventory = {
-      incident: await this.set(incident),
-      hiddenInternal: await this.set(internal),
-      omitted: await this.set([]),
+      incident: await this.#set(incident),
+      hiddenInternal: await this.#set(internal),
+      omitted: await this.#set([]),
       internalReachability: 'not-projected',
     };
     const budget = request.budget;
@@ -656,32 +667,33 @@ export class RecursiveProjection implements ProjectionProvider {
     ) {
       const entries: MemberEntry[] = roots.map(({ id }) => ({
         recordId: id,
-        recordKind: this.read(id).kind,
-        ...this.label(id),
+        recordKind: this.#read(id).kind,
+        ...this.#label(id),
         navigation: [
           {
             kind: 'open-focus',
             anchorId: id,
-            lens: this.lens(id),
+            lens: this.#lens(id),
             perspective: 'architecture',
             detail: 'overview',
           },
         ],
       }));
-      const binding = await key('page', [
+      const binding = await TaskBoardFixture.key('page', [
         scopeId,
         request.detail,
         request.mode,
         budget,
         [...opened].sort(),
       ]);
-      const cursor = request.cursor ? this.pages.get(request.cursor) : undefined;
+      const cursor = request.cursor ? this.#pages.get(request.cursor) : undefined;
       if (request.cursor && cursor?.binding !== binding)
         throw new Error('The membership cursor belongs to a different projection.');
       const start = cursor?.start ?? 0;
       const end = start + budget.maxPrimary;
-      const next = end < entries.length ? await key('cursor', [binding, end]) : undefined;
-      if (next) this.pages.set(next, { binding, start: end });
+      const next =
+        end < entries.length ? await TaskBoardFixture.key('cursor', [binding, end]) : undefined;
+      if (next) this.#pages.set(next, { binding, start: end });
       return readLegacyScene({
         ...common,
         kind: 'member-list',
@@ -694,8 +706,8 @@ export class RecursiveProjection implements ProjectionProvider {
         },
         flowInventory: {
           ...inventory,
-          hiddenInternal: await this.set([]),
-          omitted: await this.set(incident),
+          hiddenInternal: await this.#set([]),
+          omitted: await this.#set(incident),
         },
       });
     }

@@ -1,3 +1,4 @@
+import type { FindingSourceAnchor } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
 import { describe, expect, it } from 'vitest';
 import { SemanticBindingService } from '../../src/feature/semantic-model/application/semantic-binding';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
@@ -47,50 +48,177 @@ const producer = {
   inputSha256: CanonicalIdentity.sha256('semantic artifact'),
 };
 
-function lines(path: string, startLine: number, endLine = startLine) {
-  return { path, range: { kind: 'lines' as const, startLine, endLine } };
+class SemanticBindingFixture {
+  private constructor() {}
+
+  public static lines(
+    this: void,
+    path: string,
+    startLine: number,
+    endLine = startLine,
+  ): {
+    readonly path: string;
+    readonly range: Extract<FindingSourceAnchor['range'], { kind: 'lines' }>;
+  } {
+    return { path, range: { kind: 'lines' as const, startLine, endLine } };
+  }
+
+  public static bind(
+    this: void,
+    findings: readonly unknown[],
+  ): ReturnType<SemanticBindingService['bind']> {
+    const artifact = SemanticFindingsContract.decode(
+      Buffer.from(
+        JSON.stringify({
+          ...attempt,
+          version: 'narys-semantic-findings/v1',
+          ontologySelection: [
+            {
+              module: 'software',
+              applicability: 'applicable',
+              evidence: [SemanticBindingFixture.lines('queue.ts', 1)],
+            },
+          ],
+          findings,
+        }),
+      ),
+      attempt,
+    );
+    return new SemanticBindingService({ origin, structure: candidate, source, producer }).bind(
+      artifact,
+    );
+  }
 }
-const queue = { ...lines('queue.ts', 1, 4), kind: 'callable', qualifiedSymbol: 'put' };
-const submit = { ...lines('start.ts', 2, 4), kind: 'callable', qualifiedSymbol: 'submit' };
-const retry = { ...lines('start.ts', 5, 7), kind: 'callable', qualifiedSymbol: 'retry' };
+
+const queue = {
+  ...SemanticBindingFixture.lines('queue.ts', 1, 4),
+  kind: 'callable',
+  qualifiedSymbol: 'put',
+};
+const submit = {
+  ...SemanticBindingFixture.lines('start.ts', 2, 4),
+  kind: 'callable',
+  qualifiedSymbol: 'submit',
+};
+const retry = {
+  ...SemanticBindingFixture.lines('start.ts', 5, 7),
+  kind: 'callable',
+  qualifiedSymbol: 'retry',
+};
 const owners = [queue, submit, retry].map((anchor) => ({ anchor, role: 'owner' }));
-const support = { basis: 'source-supported', evidence: [lines('queue.ts', 2)] };
+const support = {
+  basis: 'source-supported',
+  evidence: [SemanticBindingFixture.lines('queue.ts', 2)],
+};
 const source = { read: (_origin: typeof origin, path: string) => files.get(path) };
 const invocation = {
   id: 'submit-queue',
   kind: 'qualified-relationship',
   basis: 'source-supported',
-  evidence: [lines('start.ts', 3)],
+  evidence: [SemanticBindingFixture.lines('start.ts', 3)],
   relationship: {
     kind: 'invokes',
     source: { kind: 'source', anchor: submit },
     target: { kind: 'source', anchor: queue },
-    callOrRegistration: lines('start.ts', 3),
+    callOrRegistration: SemanticBindingFixture.lines('start.ts', 3),
   },
 };
 
-function bind(findings: readonly unknown[]) {
-  const artifact = SemanticFindingsContract.decode(
-    Buffer.from(
-      JSON.stringify({
-        ...attempt,
-        version: 'narys-semantic-findings/v1',
-        ontologySelection: [
-          { module: 'software', applicability: 'applicable', evidence: [lines('queue.ts', 1)] },
-        ],
-        findings,
-      }),
-    ),
-    attempt,
-  );
-  return new SemanticBindingService({ origin, structure: candidate, source, producer }).bind(
-    artifact,
-  );
-}
-
 describe('canonical knowledge contributed by source findings', () => {
+  it('records each workflow progression from its own source check', () => {
+    const advances = (line: number) => ({
+      from: 'submit',
+      to: 'queue',
+      basis: 'source-supported',
+      evidence: [SemanticBindingFixture.lines('start.ts', line)],
+      progression: {
+        kind: 'invocation',
+        witness: {
+          path: 'start.ts',
+          kind: 'invocation',
+          range: {
+            kind: 'columns',
+            startLine: line,
+            startColumn: 10,
+            endLine: line,
+            endColumn: 14,
+          },
+        },
+      },
+    });
+    const id = 'submit-workflow';
+    const result = SemanticBindingFixture.bind([
+      {
+        ...support,
+        evidence: [SemanticBindingFixture.lines('start.ts', 3)],
+        id,
+        kind: 'workflow',
+        name: 'Submit work to the queue',
+        objective: 'Write the submitted work.',
+        entries: ['submit'],
+        steps: [
+          {
+            id: 'submit',
+            name: 'Submit work',
+            participant: { kind: 'source', anchor: submit },
+            occurrence: SemanticBindingFixture.lines('start.ts', 3),
+          },
+          {
+            id: 'queue',
+            name: 'Write work',
+            participant: { kind: 'source', anchor: queue },
+            occurrence: SemanticBindingFixture.lines('queue.ts', 2),
+          },
+          {
+            id: 'unverified',
+            name: 'Unverified step',
+            participant: {
+              kind: 'source',
+              anchor: {
+                ...SemanticBindingFixture.lines('worker.ts', 3),
+                kind: 'callable',
+                qualifiedSymbol: 'Worker.debug',
+              },
+            },
+            occurrence: SemanticBindingFixture.lines('start.ts', 5),
+          },
+        ],
+        transitions: [advances(3), advances(6)],
+      },
+    ]);
+    const snapshot = result.draft.candidate();
+    const [bound] = snapshot.records.filter(({ kind }) => kind === 'WorkflowTransition');
+    expect(bound).toBeDefined();
+    expect(result.dispositions[0]).toMatchObject({ id, status: 'bound' });
+    expect(result.transitionDispositions).toMatchObject([
+      { findingId: id, index: 0, status: 'bound', recordIds: [bound?.id] },
+      {
+        findingId: id,
+        index: 1,
+        status: 'withheld',
+        reason: 'workflow-invocation-binding-not-established',
+      },
+    ]);
+    const denied = result.transitionDispositions[1];
+    const [span] = denied?.status === 'withheld' ? denied.evidenceIds : [];
+    expect(snapshot.records.find(({ id }) => id === span)).toMatchObject({
+      kind: 'SourceSpan',
+      path: 'start.ts',
+      startLine: 6,
+    });
+    const evidence = result.findingEvidence.get(id);
+    const pathOf = (span: string) => {
+      const record = snapshot.records.find(({ id }) => id === span);
+      return record?.kind === 'SourceSpan' ? record.path : undefined;
+    };
+    expect(new Set(evidence?.evidenceIds.map(pathOf))).toEqual(new Set(['start.ts', 'queue.ts']));
+    expect(
+      new Set(evidence?.limitations.flatMap(({ evidenceIds }) => evidenceIds.map(pathOf))),
+    ).toEqual(new Set(['start.ts', 'worker.ts']));
+  });
+
   it('corroborates the existing invocation facts and preserves the compiler records', () => {
-    const result = bind([invocation]);
+    const result = SemanticBindingFixture.bind([invocation]);
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
     const submitCallable = candidate.records.find(
       (record) => record.kind === 'Callable' && record.callableName === 'submit',
@@ -106,6 +234,11 @@ describe('canonical knowledge contributed by source findings', () => {
     expect(result.dispositions).toEqual([
       { id: invocation.id, status: 'bound', recordId: target.id },
     ]);
+    const callee = candidate.records.find(({ id }) => id === target.callableId);
+    expect(callee).toMatchObject({ kind: 'Callable', callableName: 'put' });
+    expect(result.findingEvidence.get(invocation.id)?.evidenceIds).toContain(
+      callee?.evidenceIds[0],
+    );
     const computational = ({ kind }: { kind: string }) =>
       kind === 'CallSite' || kind === 'TargetBinding';
     expect(snapshot.records.filter(computational)).toEqual(candidate.records.filter(computational));
@@ -125,9 +258,10 @@ describe('canonical knowledge contributed by source findings', () => {
         expect.arrayContaining([...call.evidenceIds, ...target.evidenceIds]),
       );
     }
-    expect(bind([{ ...invocation, id: 'reported-again' }]).draft.candidate().snapshotId).toBe(
-      snapshot.snapshotId,
-    );
+    expect(
+      SemanticBindingFixture.bind([{ ...invocation, id: 'reported-again' }]).draft.candidate()
+        .snapshotId,
+    ).toBe(snapshot.snapshotId);
   });
 
   it('connects capability references through their exact compiled implementations', () => {
@@ -149,31 +283,46 @@ describe('canonical knowledge contributed by source findings', () => {
         target: { kind: 'finding', id: 'queue' },
       },
     };
-    const result = bind([proposal, capability('submit', submit), capability('queue', queue)]);
+    const result = SemanticBindingFixture.bind([
+      proposal,
+      capability('submit', submit),
+      capability('queue', queue),
+    ]);
     expect(result.dispositions.every(({ status }) => status === 'bound')).toBe(true);
     const target = result.dispositions.find(({ id }) => id === proposal.id);
-    expect(target).toEqual(bind([invocation]).dispositions[0]);
-    const mismatched = bind([proposal, capability('submit', retry), capability('queue', queue)]);
+    expect(target).toEqual(SemanticBindingFixture.bind([invocation]).dispositions[0]);
+    const mismatched = SemanticBindingFixture.bind([
+      proposal,
+      capability('submit', retry),
+      capability('queue', queue),
+    ]);
     expect(mismatched.dispositions.find(({ id }) => id === proposal.id)).toMatchObject({
       status: 'withheld',
     });
   });
 
   it.each([
-    ['a citation from another caller', { callOrRegistration: lines('start.ts', 6) }],
+    [
+      'a citation from another caller',
+      { callOrRegistration: SemanticBindingFixture.lines('start.ts', 6) },
+    ],
     ['a different callable target', { target: { kind: 'source', anchor: retry } }],
     [
       'two calls on the cited line',
       {
         source: {
           kind: 'source',
-          anchor: { ...lines('start.ts', 8), kind: 'callable', qualifiedSymbol: 'twice' },
+          anchor: {
+            ...SemanticBindingFixture.lines('start.ts', 8),
+            kind: 'callable',
+            qualifiedSymbol: 'twice',
+          },
         },
-        callOrRegistration: lines('start.ts', 8),
+        callOrRegistration: SemanticBindingFixture.lines('start.ts', 8),
       },
     ],
   ])('withholds qualified invocations with %s', (_description, change) => {
-    const result = bind([
+    const result = SemanticBindingFixture.bind([
       { ...invocation, relationship: { ...invocation.relationship, ...change } },
     ]);
     expect(result.dispositions).toMatchObject([{ id: invocation.id, status: 'withheld' }]);
@@ -189,7 +338,11 @@ describe('canonical knowledge contributed by source findings', () => {
   });
 
   it('links a class implementation to the evidenced method reached from the capability entry', () => {
-    const launch = { ...lines('worker.ts', 5), kind: 'callable', qualifiedSymbol: 'launch' };
+    const launch = {
+      ...SemanticBindingFixture.lines('worker.ts', 5),
+      kind: 'callable',
+      qualifiedSymbol: 'launch',
+    };
     const finding = {
       basis: 'source-supported',
       kind: 'capability',
@@ -198,18 +351,28 @@ describe('canonical knowledge contributed by source findings', () => {
       purpose: 'Invoke the work handler.',
       exposedBy: { kind: 'source', anchor: launch },
       entries: [launch],
-      implementations: [{ ...lines('worker.ts', 1, 4), kind: 'class', qualifiedSymbol: 'Worker' }],
-      evidence: [lines('worker.ts', 2)],
+      implementations: [
+        {
+          ...SemanticBindingFixture.lines('worker.ts', 1, 4),
+          kind: 'class',
+          qualifiedSymbol: 'Worker',
+        },
+      ],
+      evidence: [SemanticBindingFixture.lines('worker.ts', 2)],
     };
-    const snapshot = new SirSnapshotSchema().payload(bind([finding]).draft.candidate());
+    const snapshot = new SirSnapshotSchema().payload(
+      SemanticBindingFixture.bind([finding]).draft.candidate(),
+    );
     const implementation = snapshot.associations.find(({ kind }) => kind === 'ImplementedBy');
     expect(snapshot.records.find(({ id }) => id === implementation?.targetId)).toMatchObject({
       kind: 'Callable',
       callableName: 'run',
     });
-    expect(bind([{ ...finding, evidence: [lines('worker.ts', 3)] }]).dispositions).toMatchObject([
-      { status: 'withheld' },
-    ]);
+    expect(
+      SemanticBindingFixture.bind([
+        { ...finding, evidence: [SemanticBindingFixture.lines('worker.ts', 3)] },
+      ]).dispositions,
+    ).toMatchObject([{ status: 'withheld' }]);
   });
 
   it('binds forward references, multi-file ownership, and distinct entries with shared implementations', () => {
@@ -242,9 +405,9 @@ describe('canonical knowledge contributed by source findings', () => {
         enclosing: { range: queue.range, qualifiedSymbol: 'put' },
         range: { kind: 'columns', startLine: 1, startColumn: 23, endLine: 4, endColumn: 1 },
       },
-      members: [{ ...lines('queue.ts', 2), kind: 'assignment' }],
+      members: [{ ...SemanticBindingFixture.lines('queue.ts', 2), kind: 'assignment' }],
     };
-    const result = bind([
+    const result = SemanticBindingFixture.bind([
       capability,
       group,
       { ...capability, id: 'retry', name: 'Retry a job', entries: [retry] },
@@ -295,10 +458,10 @@ describe('canonical knowledge contributed by source findings', () => {
       ...first,
       id: 'second',
       members: [...owners].reverse(),
-      evidence: [lines('start.ts', 3)],
+      evidence: [SemanticBindingFixture.lines('start.ts', 3)],
     };
-    const one = bind([first, second]).draft.candidate();
-    const two = bind([
+    const one = SemanticBindingFixture.bind([first, second]).draft.candidate();
+    const two = SemanticBindingFixture.bind([
       { ...second, id: 'renamed' },
       { ...first, id: 'also-renamed' },
     ]).draft.candidate();
@@ -306,7 +469,7 @@ describe('canonical knowledge contributed by source findings', () => {
     const component = one.records.find(({ kind }) => kind === 'Component');
     expect(component?.evidenceIds).toHaveLength(2);
     expect(
-      bind([{ ...first, name: 'Another display name' }])
+      SemanticBindingFixture.bind([{ ...first, name: 'Another display name' }])
         .draft.candidate()
         .records.find(({ kind }) => kind === 'Component')?.id,
     ).toBe(component?.id);
@@ -339,7 +502,7 @@ describe('canonical knowledge contributed by source findings', () => {
       name: 'Queue service',
       purpose: 'Store jobs',
     };
-    const result = bind([capability, first, independent, second]);
+    const result = SemanticBindingFixture.bind([capability, first, independent, second]);
     const snapshot = result.draft.candidate();
     expect(snapshot.records.some(({ kind }) => kind === 'System')).toBe(true);
     expect(snapshot.records.some(({ kind }) => kind === 'Component' || kind === 'Operation')).toBe(
@@ -368,16 +531,24 @@ describe('canonical knowledge contributed by source findings', () => {
       id: 'invalid',
       name: 'Return value',
       purpose: 'Wrong boundary',
-      members: [{ role: 'owner', anchor: { ...lines('queue.ts', 3), kind: 'return' } }],
+      members: [
+        {
+          role: 'owner',
+          anchor: { ...SemanticBindingFixture.lines('queue.ts', 3), kind: 'return' },
+        },
+      ],
     };
     const interpretation = {
       ...support,
       kind: 'interpretation',
       id: 'type',
-      subject: { kind: 'source', anchor: { ...lines('queue.ts', 2), kind: 'assignment' } },
+      subject: {
+        kind: 'source',
+        anchor: { ...SemanticBindingFixture.lines('queue.ts', 2), kind: 'assignment' },
+      },
       description: 'Initialize attempt counter',
     };
-    const result = bind([missing, invalid, interpretation]);
+    const result = SemanticBindingFixture.bind([missing, invalid, interpretation]);
     expect(
       result.draft.candidate().records.find(({ kind }) => kind === 'Assignment'),
     ).toMatchObject({ semanticDescription: 'Initialize attempt counter' });
@@ -385,7 +556,7 @@ describe('canonical knowledge contributed by source findings', () => {
   });
 
   it('retains independently established capability claims and records unsupported claims as gaps', () => {
-    const result = bind([
+    const result = SemanticBindingFixture.bind([
       {
         ...support,
         kind: 'capability',
@@ -394,7 +565,10 @@ describe('canonical knowledge contributed by source findings', () => {
         purpose: 'Accept work through the public entry point',
         exposedBy: { kind: 'source', anchor: submit },
         entries: [submit, { ...retry, qualifiedSymbol: 'unestablished' }],
-        implementations: [queue, { ...lines('start.ts', 3), kind: 'module' }],
+        implementations: [
+          queue,
+          { ...SemanticBindingFixture.lines('start.ts', 3), kind: 'module' },
+        ],
       },
     ]);
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
@@ -431,7 +605,9 @@ describe('canonical knowledge contributed by source findings', () => {
       subject: { kind: 'source', anchor: queue },
       description: 'Store pending work',
     };
-    const snapshot = new SirSnapshotSchema().payload(bind([interpretation]).draft.candidate());
+    const snapshot = new SirSnapshotSchema().payload(
+      SemanticBindingFixture.bind([interpretation]).draft.candidate(),
+    );
     const put = snapshot.records.find(
       (record) => record.kind === 'Callable' && record.callableName === 'put',
     );
@@ -452,8 +628,10 @@ describe('canonical knowledge contributed by source findings', () => {
       purpose: 'Accept work',
       members: owners,
     };
-    expect(() => bind([responsibility, responsibility])).toThrow(/duplicate semantic finding/i);
-    const result = bind([
+    expect(() => SemanticBindingFixture.bind([responsibility, responsibility])).toThrow(
+      /duplicate semantic finding/i,
+    );
+    const result = SemanticBindingFixture.bind([
       { ...responsibility, scope: { kind: 'finding', id: 'two' } },
       { ...responsibility, id: 'two', scope: { kind: 'finding', id: 'one' } },
       {

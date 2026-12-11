@@ -1,3 +1,4 @@
+import type { ScopedExactScene, ScopedProjectionRequest } from '@narys/projection/scoped-model';
 import { expect, it } from 'vitest';
 import type { Snapshot } from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
@@ -19,70 +20,93 @@ import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-mode
 import { HttpBrowserSourceFixture } from '../support/http-browser-source-fixture';
 import { SemanticContributions } from '../../../worker/src/feature/semantic-model/domain/semantic-contributions';
 const origin = { repository: 'sample/independent', revision: '6'.repeat(40) };
-const compiler = (files: Record<string, string>) =>
-  new TypeScriptSirAnalysis()
-    .extract({
-      origin,
-      startedAt: '2026-12-05T00:00:00Z',
-      files: Object.entries(files).map(([path, text]) => ({ path, bytes: Buffer.from(text) })),
-    })
-    .candidate();
-const wire = new ScopedProjectionWire();
-function scope(snapshot: Snapshot, anchor: string) {
-  return wire.request({
-    schemaVersion: pins.version,
-    scope: {
-      snapshotId: snapshot.snapshotId,
-      anchor: { kind: 'record', recordId: anchor },
-      lens: 'structure',
-      perspective: 'implementation',
-      context: { kind: 'contextless' },
-      route: [],
-      policyVersion: pins.version,
-      policyDigest: pins.policyDigest,
-    },
-    detail: 'overview',
-    mode: 'architecture',
-    expandedNodeIds: [],
-    budget: { maxPrimary: 24, maxNodes: 48, maxEdges: 96 },
-  });
-}
-async function graph(snapshot: Snapshot, anchor: string) {
-  const request = scope(snapshot, anchor);
-  const control = new StructureReadBudget({
-    statements: 100,
-    rows: 10000,
-    items: 10000,
-    bytes: 5_000_000,
-    timeoutMs: 10000,
-  });
-  const reader = new InMemoryStructureFacts(snapshot, control);
-  const facts = await VerifiedStructureFacts.collect(reader, request, control);
-  if (facts.kind !== 'ready') throw new Error(facts.reason);
-  const exact = wire.scene(
-    SirProjection.forScopedRequest(facts.value, request, 'fixture').scene(request),
-  );
-  const full = wire.scene(
-    SirProjection.forScopedRequest(snapshot, request, 'fixture').scene(request),
-  );
-  expect(exact).toEqual(full);
-  if (exact.kind !== 'graph') throw new Error('expected graph');
-  return exact;
+
+class RelationshipPremiseFixture {
+  private constructor() {}
+
+  public static compiler(this: void, files: Record<string, string>): Snapshot {
+    return new TypeScriptSirAnalysis()
+      .extract({
+        origin,
+        startedAt: '2026-12-05T00:00:00Z',
+        files: Object.entries(files).map(([path, text]) => ({ path, bytes: Buffer.from(text) })),
+      })
+      .candidate();
+  }
+
+  public static scope(this: void, snapshot: Snapshot, anchor: string): ScopedProjectionRequest {
+    return wire.request({
+      schemaVersion: pins.version,
+      scope: {
+        snapshotId: snapshot.snapshotId,
+        anchor: { kind: 'record', recordId: anchor },
+        lens: 'structure',
+        perspective: 'implementation',
+        context: { kind: 'contextless' },
+        route: [],
+        policyVersion: pins.version,
+        policyDigest: pins.policyDigest,
+      },
+      detail: 'overview',
+      mode: 'architecture',
+      expandedNodeIds: [],
+      budget: { maxPrimary: 24, maxNodes: 48, maxEdges: 96 },
+    });
+  }
+
+  public static async graph(
+    this: void,
+    snapshot: Snapshot,
+    anchor: string,
+  ): Promise<Extract<ScopedExactScene, { kind: 'graph' }>> {
+    const request = RelationshipPremiseFixture.scope(snapshot, anchor);
+    const control = new StructureReadBudget({
+      statements: 100,
+      rows: 10000,
+      items: 10000,
+      bytes: 5_000_000,
+      timeoutMs: 10000,
+    });
+    const reader = new InMemoryStructureFacts(snapshot, control);
+    const facts = await VerifiedStructureFacts.collect(reader, request, control);
+    if (facts.kind !== 'ready') throw new Error(facts.reason);
+    const exact = wire.scene(
+      SirProjection.forScopedRequest(facts.value, request, 'fixture').scene(request),
+    );
+    const full = wire.scene(
+      SirProjection.forScopedRequest(snapshot, request, 'fixture').scene(request),
+    );
+    expect(exact).toEqual(full);
+    if (exact.kind !== 'graph') throw new Error('expected graph');
+    return exact;
+  }
+
+  public static replace(this: void, { snapshotId: previousId, ...body }: Snapshot): Snapshot {
+    const snapshotId = CanonicalIdentity.snapshotId(body);
+    expect(snapshotId).not.toBe(previousId);
+    return SirDraft.reconstruct({
+      ...body,
+      snapshotId,
+    }).candidate();
+  }
+
+  public static evidence(this: void, files: Readonly<Record<string, string>>): PinnedEvidence {
+    const pinned = new Map(Object.entries(files));
+    return new PinnedEvidence(EvidenceRevisions.create(origin, []), {
+      read: (_origin, path) => {
+        const source = pinned.get(path);
+        return source === undefined ? undefined : Buffer.from(source);
+      },
+    });
+  }
 }
 
-function replace({ snapshotId: previousId, ...body }: Snapshot): Snapshot {
-  const snapshotId = CanonicalIdentity.snapshotId(body);
-  expect(snapshotId).not.toBe(previousId);
-  return SirDraft.reconstruct({
-    ...body,
-    snapshotId,
-  }).candidate();
-}
+const wire = new ScopedProjectionWire();
 
 it('preserves bounded progress when the first canonical membership window is context-withheld', async () => {
   const path = 'prefix.ts';
   const text = 'export function first() {} export function second() {} export function third() {}';
-  const checked = compiler({ [path]: text });
+  const checked = RelationshipPremiseFixture.compiler({ [path]: text });
   const sourceModule = checked.records.find(
     (row) => row.kind === 'SourceModule' && row.descriptiveName === path,
   );
@@ -99,7 +123,7 @@ it('preserves bounded progress when the first canonical membership window is con
     kind: 'application-resolution' as const,
     evidenceIds: premise.supports[0].evidenceIds,
   };
-  const snapshot = replace({
+  const snapshot = RelationshipPremiseFixture.replace({
     ...checked,
     contexts: [...checked.contexts, context],
     provenance: {
@@ -123,7 +147,7 @@ it('preserves bounded progress when the first canonical membership window is con
     [],
   );
   const request = wire.request({
-    ...scope(snapshot, sourceModule.id),
+    ...RelationshipPremiseFixture.scope(snapshot, sourceModule.id),
     mode: 'membership',
     budget: { maxPrimary: 1, maxNodes: 1, maxEdges: 1 },
   });
@@ -146,7 +170,7 @@ it('preserves bounded progress when the first canonical membership window is con
 });
 
 it('discloses a scoped canonical unresolved module reference', async () => {
-  const x = compiler({
+  const x = RelationshipPremiseFixture.compiler({
     'entry.ts': "import { unavailable } from './lib'; export const value = unavailable;",
     'lib.ts': 'export const present = 1;',
   });
@@ -157,7 +181,7 @@ it('discloses a scoped canonical unresolved module reference', async () => {
     (r) => r.kind === 'ModuleReferenceResolution' && r.outcome === 'unresolved',
   );
   if (!entry || !resolution) throw new Error('expected unresolved admitted reference');
-  const projected = await graph(x, entry.id);
+  const projected = await RelationshipPremiseFixture.graph(x, entry.id);
   expect(
     projected.edges.some((e) => e.kind === 'relation' && e.family === 'module-reference'),
   ).toBe(false);
@@ -173,7 +197,7 @@ it('groups two calls at their lexical owners and preserves the exact bindings on
     'export class B { static target(x: number) { return x; } }',
   ].join('\n');
   const canonical = SirDraft.reconstruct(
-    new SirSnapshotSchema().payload(compiler({ [path]: text })),
+    new SirSnapshotSchema().payload(RelationshipPremiseFixture.compiler({ [path]: text })),
   );
   canonical.verifyEvidence(
     { read: (_origin, name) => (name === path ? Buffer.from(text) : undefined) },
@@ -185,7 +209,7 @@ it('groups two calls at their lexical owners and preserves the exact bindings on
     (row) => row.kind === 'SourceModule' && row.descriptiveName === path,
   );
   if (!sourceModule) throw new Error('Missing fixture module.');
-  const overview = await graph(snapshot, sourceModule.id);
+  const overview = await RelationshipPremiseFixture.graph(snapshot, sourceModule.id);
   const a = overview.nodes.find(({ label }) => label === 'A');
   const b = overview.nodes.find(({ label }) => label === 'B');
   if (!a || !b) throw new Error('Missing lexical owner placements.');
@@ -248,7 +272,7 @@ it('groups two calls at their lexical owners and preserves the exact bindings on
     kind: 'application-resolution' as const,
     evidenceIds: binding.evidenceIds,
   };
-  const qualified = replace({
+  const qualified = RelationshipPremiseFixture.replace({
     ...snapshot,
     contexts: [...snapshot.contexts, context],
     provenance: {
@@ -268,7 +292,7 @@ it('groups two calls at their lexical owners and preserves the exact bindings on
     origin,
     [],
   );
-  const withheld = await graph(qualified, sourceModule.id);
+  const withheld = await RelationshipPremiseFixture.graph(qualified, sourceModule.id);
   expect(
     withheld.edges.some((edge) => edge.kind === 'relation' && edge.family === 'invocation'),
   ).toBe(false);
@@ -287,7 +311,9 @@ it('keeps bounded reads and materialization constant as the unrelated fixture gr
       files[`unrelated/${index}.ts`] =
         `export interface Item${index} { id: string } export function item${index}() { return ${index}; }`;
     }
-    const validated = SirDraft.reconstruct(new SirSnapshotSchema().payload(compiler(files)));
+    const validated = SirDraft.reconstruct(
+      new SirSnapshotSchema().payload(RelationshipPremiseFixture.compiler(files)),
+    );
     validated.verifyEvidence(
       {
         read: (_origin, name) => (files[name] === undefined ? undefined : Buffer.from(files[name])),
@@ -300,7 +326,7 @@ it('keeps bounded reads and materialization constant as the unrelated fixture gr
       (row) => row.kind === 'SourceModule' && row.descriptiveName === path,
     );
     if (!root) throw new Error('Missing local source module.');
-    const request = scope(input, root.id);
+    const request = RelationshipPremiseFixture.scope(input, root.id);
     const control = new StructureReadBudget({
       statements: 100,
       rows: 10000,
@@ -334,7 +360,7 @@ it('keeps bounded reads and materialization constant as the unrelated fixture gr
 });
 
 it('discloses a relevant HTTP receiver withheld by context', async () => {
-  const x = compiler(HttpBrowserSourceFixture.sources);
+  const x = RelationshipPremiseFixture.compiler(HttpBrowserSourceFixture.sources);
   const sending = x.records.find((r) => r.kind === 'Callable' && r.callableName === 'send');
   const assessment = x.records.find((r) => r.kind === 'frontend_backend_bridge.ReceiverAssessment');
   if (!sending || !assessment) throw new Error('expected sender and receiver witness');
@@ -343,7 +369,7 @@ it('discloses a relevant HTTP receiver withheld by context', async () => {
     kind: 'application-resolution',
     evidenceIds: assessment.evidenceIds,
   } as const;
-  const snapshot = replace({
+  const snapshot = RelationshipPremiseFixture.replace({
     ...x,
     contexts: [...x.contexts, context],
     provenance: {
@@ -355,9 +381,9 @@ it('discloses a relevant HTTP receiver withheld by context', async () => {
       ),
     },
   });
-  const positive = await graph(x, sending.id);
+  const positive = await RelationshipPremiseFixture.graph(x, sending.id);
   expect(positive.edges.some((e) => e.kind === 'relation' && e.family === 'request')).toBe(true);
-  const withheld = await graph(snapshot, sending.id);
+  const withheld = await RelationshipPremiseFixture.graph(snapshot, sending.id);
   expect(withheld.edges.some((e) => e.kind === 'relation' && e.family === 'request')).toBe(false);
   expect(withheld.disclosures).toContainEqual(
     expect.objectContaining({ reason: 'context-excluded' }),
@@ -365,7 +391,7 @@ it('discloses a relevant HTTP receiver withheld by context', async () => {
 });
 
 it('does not repoint an HTTP receiver to an unrelated owner which exposes the same operation', async () => {
-  const x = compiler(HttpBrowserSourceFixture.sources);
+  const x = RelationshipPremiseFixture.compiler(HttpBrowserSourceFixture.sources);
   const panel = x.records.find(
     (r) => r.kind === 'SourceModule' && r.descriptiveName === HttpBrowserSourceFixture.panel,
   );
@@ -422,7 +448,7 @@ it('does not repoint an HTTP receiver to an unrelated owner which exposes the sa
     producerEvidence,
   );
   const snapshot = writer.finish(x.ontology).candidate();
-  const view = await graph(snapshot, panel.id);
+  const view = await RelationshipPremiseFixture.graph(snapshot, panel.id);
   const edge = view.edges.find((e) => e.kind === 'relation' && e.family === 'request');
   if (edge?.kind !== 'relation') throw new Error('Expected the routed request.');
   const target = view.nodes.find((n) => n.id === edge.targetNodeId);
@@ -430,7 +456,7 @@ it('does not repoint an HTTP receiver to an unrelated owner which exposes the sa
 });
 
 it('does not count two witnesses for one compatible HTTP occurrence as two interactions', async () => {
-  const x = compiler(HttpBrowserSourceFixture.sources);
+  const x = RelationshipPremiseFixture.compiler(HttpBrowserSourceFixture.sources);
   const assessment = x.records.find((r) => r.kind === 'frontend_backend_bridge.ReceiverAssessment');
   const sender = x.records.find((r) => r.kind === 'Callable' && r.callableName === 'send');
   const producer = x.provenance.runs[0];
@@ -453,7 +479,7 @@ it('does not count two witnesses for one compatible HTTP occurrence as two inter
     { basis: 'source-supported', evidenceIds: assessment.evidenceIds },
   );
   const snapshot = writer.finish(x.ontology).candidate();
-  const view = await graph(snapshot, sender.id);
+  const view = await RelationshipPremiseFixture.graph(snapshot, sender.id);
   const edges = view.edges.filter((e) => e.kind === 'relation' && e.family === 'request');
   expect(edges).toHaveLength(1);
   const [edge] = edges;
@@ -462,7 +488,7 @@ it('does not count two witnesses for one compatible HTTP occurrence as two inter
   const inspected = new SirInspector(
     snapshot,
     view,
-    evidence(HttpBrowserSourceFixture.sources),
+    RelationshipPremiseFixture.evidence(HttpBrowserSourceFixture.sources),
   ).inspect({
     schemaVersion: view.schemaVersion,
     snapshotId: snapshot.snapshotId,
@@ -480,11 +506,13 @@ it('does not count two witnesses for one compatible HTTP occurrence as two inter
 });
 
 it('discloses a scoped unresolved invocation occurrence', async () => {
-  const x = compiler({ 'entry.ts': 'export function origin() { missing(); }' });
+  const x = RelationshipPremiseFixture.compiler({
+    'entry.ts': 'export function origin() { missing(); }',
+  });
   const owner = x.records.find((r) => r.kind === 'Callable' && r.callableName === 'origin');
   const call = x.records.find((r) => r.kind === 'CallSite' && r.applicableBindingIds.length === 0);
   if (!owner || !call) throw new Error('expected unresolved invocation');
-  const projected = await graph(x, owner.id);
+  const projected = await RelationshipPremiseFixture.graph(x, owner.id);
   expect(projected.edges.some((e) => e.kind === 'relation' && e.family === 'invocation')).toBe(
     false,
   );
@@ -494,7 +522,7 @@ it('discloses a scoped unresolved invocation occurrence', async () => {
 });
 
 it('withholds names supplied only by competing wildcard re-exports', async () => {
-  const snapshot = compiler({
+  const snapshot = RelationshipPremiseFixture.compiler({
     'entry.ts': "import { x } from './barrel'; export const value = x;",
     'barrel.ts': "export * from './a'; export * from './b';",
     'a.ts': 'export const x = 1;',
@@ -504,7 +532,7 @@ it('withholds names supplied only by competing wildcard re-exports', async () =>
     (row) => row.kind === 'SourceModule' && row.descriptiveName === 'entry.ts',
   );
   if (entry === undefined) throw new Error('Missing source entry.');
-  const view = await graph(snapshot, entry.id);
+  const view = await RelationshipPremiseFixture.graph(snapshot, entry.id);
   expect(
     view.edges.some((edge) => edge.kind === 'relation' && edge.family === 'module-reference'),
   ).toBe(false);
@@ -517,12 +545,12 @@ it('refuses to inspect a re-export whose ordered witness was reversed', async ()
     'barrel.ts': "export { source as mapped } from './a';",
     'a.ts': 'export const source = 1;',
   };
-  const snapshot = compiler(files);
+  const snapshot = RelationshipPremiseFixture.compiler(files);
   const entry = snapshot.records.find(
     (row) => row.kind === 'SourceModule' && row.descriptiveName === 'entry.ts',
   );
   if (entry === undefined) throw new Error('Missing source entry.');
-  const exact = await graph(snapshot, entry.id);
+  const exact = await RelationshipPremiseFixture.graph(snapshot, entry.id);
   const selected = exact.edges.find(
     (edge) => edge.kind === 'relation' && edge.family === 'module-reference',
   );
@@ -555,26 +583,19 @@ it('refuses to inspect a re-export whose ordered witness was reversed', async ()
     selection: { kind: 'edge', id: selected.id },
     section: 'overview',
   } as const;
-  expect(new SirInspector(snapshot, exact, evidence(files)).inspect(request).section).toBe(
-    'overview',
-  );
-  expect(() => new SirInspector(snapshot, reversed, evidence(files)).inspect(request)).toThrow(
-    'Module premises',
-  );
+  expect(
+    new SirInspector(snapshot, exact, RelationshipPremiseFixture.evidence(files)).inspect(request)
+      .section,
+  ).toBe('overview');
+  expect(() =>
+    new SirInspector(snapshot, reversed, RelationshipPremiseFixture.evidence(files)).inspect(
+      request,
+    ),
+  ).toThrow('Module premises');
 });
 
-function evidence(files: Readonly<Record<string, string>>): PinnedEvidence {
-  const pinned = new Map(Object.entries(files));
-  return new PinnedEvidence(EvidenceRevisions.create(origin, []), {
-    read: (_origin, path) => {
-      const source = pinned.get(path);
-      return source === undefined ? undefined : Buffer.from(source);
-    },
-  });
-}
-
 it('discloses that context excludes a checked invocation target', async () => {
-  const compiled = compiler({
+  const compiled = RelationshipPremiseFixture.compiler({
     'entry.ts': 'function target() { return 1; } export function origin() { return target(); }',
   });
   const owner = compiled.records.find(
@@ -590,7 +611,7 @@ it('discloses that context excludes a checked invocation target', async () => {
     kind: 'application-resolution',
     evidenceIds: target.evidenceIds,
   } as const;
-  const snapshot = replace({
+  const snapshot = RelationshipPremiseFixture.replace({
     ...compiled,
     contexts: [...compiled.contexts, context],
     provenance: {
@@ -605,11 +626,11 @@ it('discloses that context excludes a checked invocation target', async () => {
       ),
     },
   });
-  const original = await graph(compiled, owner.id);
+  const original = await RelationshipPremiseFixture.graph(compiled, owner.id);
   expect(
     original.edges.some((edge) => edge.kind === 'relation' && edge.family === 'invocation'),
   ).toBe(true);
-  const view = await graph(snapshot, owner.id);
+  const view = await RelationshipPremiseFixture.graph(snapshot, owner.id);
   expect(view.edges.some((edge) => edge.kind === 'relation' && edge.family === 'invocation')).toBe(
     false,
   );
@@ -625,7 +646,7 @@ it('returns a budget fallback when a proved re-export witness exceeds the graph 
       index === 43 ? 'export const x = 1;' : `export { x } from './barrel${index + 1}';`,
     ]),
   );
-  const snapshot = compiler({
+  const snapshot = RelationshipPremiseFixture.compiler({
     'entry.ts': "import { x } from './barrel0'; export const value = x;",
     ...files,
   });
@@ -642,7 +663,7 @@ it('returns a budget fallback when a proved re-export witness exceeds the graph 
       (row) => row.kind === 'ModuleReferenceResolution' && row.referenceId === original.id,
     ),
   ).toMatchObject({ outcome: 'resolved' });
-  const request = scope(snapshot, entry.id);
+  const request = RelationshipPremiseFixture.scope(snapshot, entry.id);
   const work = new StructureReadBudget({
     statements: 240,
     rows: 10000,
@@ -670,7 +691,7 @@ it('returns a budget fallback when a proved re-export witness exceeds the graph 
 });
 
 it('returns a budget fallback when a single invocation has too many admitted binding witnesses', async () => {
-  const compiled = compiler({
+  const compiled = RelationshipPremiseFixture.compiler({
     'entry.ts': 'function target() { return 1; } export function origin() { return target(); }',
   });
   const owner = compiled.records.find(
@@ -730,13 +751,13 @@ it('returns a budget fallback when a single invocation has too many admitted bin
       },
     ];
   });
-  const snapshot = replace(
+  const snapshot = RelationshipPremiseFixture.replace(
     new SirSnapshotSchema().payload({
       ...body,
       provenance: { ...compiled.provenance, facts: [...compiled.provenance.facts, ...added] },
     }),
   );
-  const request = scope(snapshot, owner.id);
+  const request = RelationshipPremiseFixture.scope(snapshot, owner.id);
   const control = new StructureReadBudget({
     statements: 100,
     rows: 10000,

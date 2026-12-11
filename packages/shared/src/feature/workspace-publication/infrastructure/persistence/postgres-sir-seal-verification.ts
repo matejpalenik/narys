@@ -8,23 +8,16 @@ import type {
   NarysTransaction,
 } from '../../../architecture/infrastructure/adapters/postgres/database-postgres';
 import { PostgresQuery } from '../../../architecture/infrastructure/adapters/postgres/postgres-query';
+import {
+  sealVerifierVersion,
+  type VerifiedSirSeal,
+} from '../../application/verified-sir-seal.contract';
 import type { PostgresSirRows } from './postgres-sir-rows';
 
+// Retain the former export for callers using the PostgreSQL adapter entry point.
+export type { VerifiedSirSeal } from '../../application/verified-sir-seal.contract';
+
 type Executor = Pick<NarysDatabase, 'execute'>;
-const verifierVersion = 1;
-
-/** Identifies the persisted payload certified by full verification of an admitted seal. */
-export interface VerifiedSirSeal {
-  readonly workspaceId: string;
-  readonly snapshotKey: string;
-  readonly snapshotId: SnapshotId;
-  readonly schemaVersion: ReadableSirSnapshot['schemaVersion'];
-  readonly sourceRevisionId: string;
-  readonly headerDigest: string;
-  readonly payloadVersion: string;
-  readonly verifierVersion: typeof verifierVersion;
-}
-
 /** Supplies the original source of production seal authority. */
 export type SirSealVerificationAuthority =
   | { readonly kind: 'fresh-admission'; readonly snapshot: SirSnapshot }
@@ -55,38 +48,42 @@ type SealRow = {
 
 /** Verifies complete stored production seals and owns the corresponding durable proof. */
 export class PostgresSirSealVerification {
-  constructor(private readonly rows: PostgresSirRows) {}
+  readonly #rows: PostgresSirRows;
+
+  public constructor(rows: PostgresSirRows) {
+    this.#rows = rows;
+  }
 
   /** Reuses the canonical receipt definition for fresh admission and historical verification. */
-  static receipt(snapshot: ReadableSirSnapshot): string {
+  public static receipt(snapshot: ReadableSirSnapshot): string {
     return CanonicalIdentity.sha256(
       CanonicalIdentity.serialize({ snapshotId: snapshot.snapshotId, ontology: snapshot.ontology }),
     );
   }
 
   /** Reads a proof only if it matches the exact sealed header and current payload version. */
-  static async current(
+  public static async current(
     executor: Executor,
     workspaceId: string,
     snapshotId: SnapshotId,
   ): Promise<VerifiedSirSeal | undefined> {
-    const row = await this.header(executor, workspaceId, snapshotId);
+    const row = await PostgresSirSealVerification.#header(executor, workspaceId, snapshotId);
     if (row === undefined) return undefined;
-    const proof = this.proof(row);
+    const proof = PostgresSirSealVerification.#proof(row);
     return proof?.headerDigest === row.storedHeaderDigest ? proof : undefined;
   }
 
   /** Checks the full stored digest before inserting proof on the caller's transaction. */
-  async verifyAndStamp(
+  public async verifyAndStamp(
     transaction: NarysTransaction,
     input: VerifyStoredSirSeal,
   ): Promise<VerifiedSirSeal> {
-    const before = await PostgresSirSealVerification.header(
+    const before = await PostgresSirSealVerification.#header(
       transaction,
       input.workspaceId,
       input.snapshotId,
     );
-    const proof = before === undefined ? undefined : PostgresSirSealVerification.proof(before);
+    const proof = before === undefined ? undefined : PostgresSirSealVerification.#proof(before);
     if (before === undefined || proof?.snapshotKey !== input.snapshotKey)
       throw new SirIntegrityError(
         input.snapshotId,
@@ -108,7 +105,7 @@ export class PostgresSirSealVerification {
         'The stored seal does not match its production authority',
       );
 
-    const payload = await this.rows.read(transaction, input.snapshotKey);
+    const payload = await this.#rows.read(transaction, input.snapshotKey);
     if (
       payload.snapshotId !== proof.snapshotId ||
       payload.schemaVersion !== proof.schemaVersion ||
@@ -119,12 +116,12 @@ export class PostgresSirSealVerification {
         'The stored payload does not match its production receipt',
       );
 
-    const after = await PostgresSirSealVerification.header(
+    const after = await PostgresSirSealVerification.#header(
       transaction,
       input.workspaceId,
       input.snapshotId,
     );
-    const checked = after === undefined ? undefined : PostgresSirSealVerification.proof(after);
+    const checked = after === undefined ? undefined : PostgresSirSealVerification.#proof(after);
     if (
       checked?.snapshotKey !== proof.snapshotKey ||
       checked.headerDigest !== proof.headerDigest ||
@@ -157,7 +154,7 @@ export class PostgresSirSealVerification {
     return proof;
   }
 
-  private static header(
+  static #header(
     executor: Executor,
     workspaceId: string,
     snapshotId: SnapshotId,
@@ -176,13 +173,13 @@ export class PostgresSirSealVerification {
       LEFT JOIN sir_snapshot_verification p ON p.snapshot_pk = s.snapshot_pk
         AND p.workspace_id = s.workspace_id AND p.snapshot_id = s.snapshot_id
         AND p.schema_version = s.schema_version AND p.payload_version = COALESCE(v.version, 0)
-        AND p.verifier_version = ${verifierVersion}
+        AND p.verifier_version = ${sealVerifierVersion}
       WHERE s.workspace_id = ${workspaceId} AND s.snapshot_id = ${snapshotId}
         AND s.admission_mode = 'production' AND s.state = 'sealed'`,
     );
   }
 
-  private static proof(row: SealRow): VerifiedSirSeal | undefined {
+  static #proof(row: SealRow): VerifiedSirSeal | undefined {
     const { workspaceId, snapshotKey, snapshotId, schemaVersion, payloadVersion } = row;
     if (schemaVersion !== '0.1.0-draft.3' && schemaVersion !== '0.1.0-draft.4') return undefined;
     return {
@@ -192,7 +189,7 @@ export class PostgresSirSealVerification {
       schemaVersion,
       sourceRevisionId: row.sourceRevisionId,
       payloadVersion,
-      verifierVersion,
+      verifierVersion: sealVerifierVersion,
       headerDigest: CanonicalIdentity.sha256(
         CanonicalIdentity.serialize({
           workspaceId,

@@ -1,6 +1,6 @@
 import { and, eq, gt, sql } from 'drizzle-orm';
 import type { WorkspaceConfigurationStore } from '../../application/configure-canonical-workspace';
-import type { AccessGrant } from '@narys/shared/architecture/application/workspace-access';
+import type { AccessGrant } from '@narys/shared/architecture';
 import {
   WorkspaceConfiguration,
   type ConfigureWorkspaceState,
@@ -18,10 +18,14 @@ import {
 
 /** Persists repository setup, the bootstrap grant, and initial canonical work atomically. */
 export class PostgresWorkspaceConfiguration implements WorkspaceConfigurationStore {
-  constructor(private readonly db: NarysDatabase) {}
+  readonly #db: NarysDatabase;
 
-  async load(workspaceId: string): Promise<ConfigureWorkspaceState | undefined> {
-    const [row] = await this.db
+  public constructor(db: NarysDatabase) {
+    this.#db = db;
+  }
+
+  public async load(workspaceId: string): Promise<ConfigureWorkspaceState | undefined> {
+    const [row] = await this.#db
       .select()
       .from(architectureWorkspace)
       .where(eq(architectureWorkspace.id, workspaceId))
@@ -37,7 +41,7 @@ export class PostgresWorkspaceConfiguration implements WorkspaceConfigurationSto
     return state;
   }
 
-  async save(
+  public async save(
     state: ConfigureWorkspaceState,
     actor: AccessGrant,
   ): Promise<'saved' | 'conflict' | 'denied'> {
@@ -49,7 +53,7 @@ export class PostgresWorkspaceConfiguration implements WorkspaceConfigurationSto
     )
       return 'denied';
 
-    return PostgresDatabase.transaction(this.db, async (transaction) => {
+    return PostgresDatabase.transaction(this.#db, async (transaction) => {
       await PostgresQuery.lockWorkspace(transaction, state.id);
       const now = Date.now();
       if (actor.sessionExpiresAt <= now || now - actor.repositoryVerifiedAt >= 60_000)

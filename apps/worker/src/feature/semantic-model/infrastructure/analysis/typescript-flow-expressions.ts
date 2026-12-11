@@ -7,15 +7,15 @@ export type FlowExpression = ts.Expression | ts.SpreadAssignment;
 export class TypeScriptFlowExpressions {
   private constructor() {}
 
-  static unwrap(expression: ts.Expression): ts.Expression;
-  static unwrap(expression: FlowExpression): FlowExpression;
-  static unwrap(expression: FlowExpression): FlowExpression {
+  public static unwrap(expression: ts.Expression): ts.Expression;
+  public static unwrap(expression: FlowExpression): FlowExpression;
+  public static unwrap(expression: FlowExpression): FlowExpression {
     while (ts.isParenthesizedExpression(expression)) expression = expression.expression;
     return expression;
   }
 
   /** Evaluates the truth of a supported literal condition without running source code. */
-  static literalTruth(expression: ts.Expression): boolean | undefined {
+  public static literalTruth(expression: ts.Expression): boolean | undefined {
     const node = this.unwrap(expression);
     if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword)
       return node.kind === ts.SyntaxKind.TrueKeyword;
@@ -28,7 +28,7 @@ export class TypeScriptFlowExpressions {
     return undefined;
   }
 
-  static operands(expression: FlowExpression): readonly FlowExpression[] | undefined {
+  public static operands(expression: FlowExpression): readonly FlowExpression[] | undefined {
     const node = this.unwrap(expression);
     if (
       ts.isIdentifier(node) ||
@@ -79,7 +79,7 @@ export class TypeScriptFlowExpressions {
       if (
         operator === ts.SyntaxKind.EqualsEqualsEqualsToken ||
         operator === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
-        this.relationalOperator(operator)
+        TypeScriptFlowExpressions.#relationalOperator(operator)
       )
         return [node.left, node.right];
     }
@@ -87,7 +87,7 @@ export class TypeScriptFlowExpressions {
   }
 
   /** Exposes an operation when ECMAScript can invoke user code or raise an exception. */
-  static mayThrow(node: FlowExpression): boolean {
+  public static mayThrow(node: FlowExpression): boolean {
     return (
       ts.isCallExpression(node) ||
       ts.isNewExpression(node) ||
@@ -99,11 +99,11 @@ export class TypeScriptFlowExpressions {
       this.localUpdate(node) ||
       (ts.isBinaryExpression(node) &&
         (node.operatorToken.kind === ts.SyntaxKind.EqualsToken ||
-          this.relationalOperator(node.operatorToken.kind)))
+          TypeScriptFlowExpressions.#relationalOperator(node.operatorToken.kind)))
     );
   }
 
-  private static relationalOperator(kind: ts.SyntaxKind): boolean {
+  static #relationalOperator(kind: ts.SyntaxKind): boolean {
     return (
       kind === ts.SyntaxKind.LessThanToken ||
       kind === ts.SyntaxKind.LessThanEqualsToken ||
@@ -113,7 +113,7 @@ export class TypeScriptFlowExpressions {
     );
   }
 
-  private static accessesMember(
+  static #accessesMember(
     node: ts.Node,
     receiver: ts.Expression,
   ): node is ts.PropertyAccessExpression | ts.ElementAccessExpression {
@@ -124,12 +124,12 @@ export class TypeScriptFlowExpressions {
   }
 
   /** Checks whether a member expression supplies the target of an update. */
-  static writesMember(first: ts.Expression): boolean {
+  public static writesMember(first: ts.Expression): boolean {
     let subject = first;
     while (true) {
       const outer = subject.parent;
       if (
-        this.accessesMember(outer, subject) ||
+        TypeScriptFlowExpressions.#accessesMember(outer, subject) ||
         ((ts.isParenthesizedExpression(outer) ||
           ts.isAsExpression(outer) ||
           ts.isNonNullExpression(outer) ||
@@ -153,7 +153,7 @@ export class TypeScriptFlowExpressions {
     );
   }
 
-  static localUpdate(node: FlowExpression): boolean {
+  public static localUpdate(node: FlowExpression): boolean {
     return (
       (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
       (node.operator === ts.SyntaxKind.PlusPlusToken ||

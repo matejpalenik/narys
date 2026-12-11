@@ -1,41 +1,73 @@
+import type { APIResponse } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { z } from 'zod';
+import { ProjectionWire } from '@narys/projection/wire';
+import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
+import { scopedProjectionVersion } from '@narys/projection/scoped-model';
 import { expect, test, type Page, type Route } from '@playwright/test';
-import type { ProjectionRequest, ProjectionScene } from '@narys/projection/model';
+import type { ProjectionRequest } from '@narys/projection/model';
 import type {
   ScopedInspectorRequest,
-  ScopedInspectorResponse,
-  ScopedContributionPageResponse,
   ScopedExactScene,
   ScopedProjectionRequest,
-  ScopedProjectionResult,
 } from '@narys/projection/scoped-model';
-import type { InspectorRequest, InspectorResponse } from '@narys/projection/inspector-model';
+import type { InspectorRequest } from '@narys/projection/inspector-model';
 import { browserWorkspace, groupedCallsFixture } from './workspace-data';
 
 const api = '/api/workspaces/' + browserWorkspace.id;
 const control = 'http://127.0.0.1:4329';
-const template = JSON.parse(
-  readFileSync(
-    new URL(
-      import.meta.resolve('@narys/projection/fixtures/contract/service-capabilities.scene.json'),
+const legacyWire = new ProjectionWire();
+const scopedWire = new ScopedProjectionWire();
+const template = legacyWire.scene(
+  JSON.parse(
+    readFileSync(
+      new URL(
+        import.meta.resolve('@narys/projection/fixtures/contract/service-capabilities.scene.json'),
+      ),
+      'utf8',
     ),
-    'utf8',
   ),
-) as ProjectionScene;
-const scopedPins = JSON.parse(
-  readFileSync(new URL(import.meta.resolve('@narys/projection/scoped-policy-pins.json')), 'utf8'),
-) as {
-  readonly version: ScopedProjectionRequest['schemaVersion'];
-  readonly policyDigest: string;
-};
+);
+const scopedPins = z
+  .object({
+    version: z.literal(scopedProjectionVersion),
+    policyDigest: z.string().regex(/^[a-f0-9]{64}$/u),
+  })
+  .parse(
+    JSON.parse(
+      readFileSync(
+        new URL(import.meta.resolve('@narys/projection/scoped-policy-pins.json')),
+        'utf8',
+      ),
+    ),
+  );
+const snapshotIdSchema = z.string().regex(/^urn:narys:sir:snapshot:[a-f0-9]{64}$/u);
+const recordIdSchema = z.string().regex(/^urn:narys:sir:record:[a-f0-9]{64}$/u);
+const mergeFixture = z.object({ moduleId: recordIdSchema, snapshotId: snapshotIdSchema });
+const pairLabel = z.object({ id: recordIdSchema, label: z.string() });
+const comparisonPins = z.object({
+  pairId: z.string().regex(/^pair:[a-f0-9]{64}$/u),
+  baseline: snapshotIdSchema,
+  target: snapshotIdSchema,
+  relationshipLabels: z.object({ baseline: z.array(pairLabel), target: z.array(pairLabel) }),
+});
 
-async function fixture(page: Page, path: string, status: number) {
-  const response = await page.request.post(control + path, {
-    headers: { Origin: control },
-    maxRedirects: 0,
-  });
-  expect(response.status()).toBe(status);
-  return response;
+class ScopedBrowserFixture {
+  private constructor() {}
+
+  public static async fixture(
+    this: void,
+    page: Page,
+    path: string,
+    status: number,
+  ): Promise<APIResponse> {
+    const response = await page.request.post(control + path, {
+      headers: { Origin: control },
+      maxRedirects: 0,
+    });
+    expect(response.status()).toBe(status);
+    return response;
+  }
 }
 
 test('serves exact scoped pages and a pinned witness under the restricted web role', async ({
@@ -43,11 +75,11 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
   page,
 }) => {
   test.setTimeout(90_000);
-  await fixture(page, '/sign-in/maintainer', 303);
+  await ScopedBrowserFixture.fixture(page, '/sign-in/maintainer', 303);
   await page.goto('/');
   await page.getByRole('button', { name: 'Analyze repository' }).click();
   await expect(page.getByText('Waiting for the first admitted snapshot.')).toBeVisible();
-  const publication = await fixture(page, '/publish-structure', 200);
+  const publication = await ScopedBrowserFixture.fixture(page, '/publish-structure', 200);
   const data: unknown = await publication.json();
   if (
     typeof data !== 'object' ||
@@ -69,7 +101,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     throw new Error('Missing fixture snapshot and module identities.');
   const { snapshotId, moduleId, pagingModuleId, groupedCallsModuleId, requestApplicationId } = data;
   const taskboard = (name: string): string => {
-    const value = Object.getOwnPropertyDescriptor(data.journey, name)?.value as unknown;
+    const value: unknown = Object.getOwnPropertyDescriptor(data.journey, name)?.value;
     if (typeof value !== 'string') throw new Error(`Missing TaskBoard journey record ${name}.`);
     return value;
   };
@@ -103,7 +135,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
   const savedViewport = await viewport.evaluate((element) => element.style.transform);
   const refused = async (route: Route) => {
     if (route.request().method() !== 'POST') return route.continue();
-    const request = route.request().postDataJSON() as ScopedProjectionRequest;
+    const request = scopedWire.request(route.request().postDataJSON());
     return route.continue({
       postData: JSON.stringify({
         ...request,
@@ -150,13 +182,13 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
   const handlerRead = page.waitForResponse((response) => {
     if (response.request().method() !== 'POST' || !response.url().endsWith(api + '/projection'))
       return false;
-    const request = response.request().postDataJSON() as ScopedProjectionRequest;
+    const request = scopedWire.request(response.request().postDataJSON());
     return request.scope.lens === 'body';
   });
   await page.getByRole('button', { name: 'Open PATCH body', exact: true }).click();
   const handler = await handlerRead;
   expect(handler.status()).toBe(200);
-  const body = (await handler.json()) as ScopedProjectionResult;
+  const body = scopedWire.result(await handler.json());
   if (body.kind !== 'exact') throw new Error('Expected the admitted TaskBoard handler cut.');
   expect(body.view.flowInventory?.incident).toMatchObject({
     kind: 'inline',
@@ -179,7 +211,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     );
   const issuedScene = async (response: Awaited<ReturnType<typeof projectionResponse>>) => {
     expect(response.status()).toBe(200);
-    const result = (await response.json()) as ScopedProjectionResult;
+    const result = scopedWire.result(await response.json());
     if (result.kind !== 'exact') throw new Error('Expected the authorized exact executable scope.');
     return result.view;
   };
@@ -266,7 +298,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     const response = await page.request.post(api + '/projection', { data: input });
     expect(response.status()).toBe(200);
     expect(response.headers()['cache-control']).toBe('private, no-store');
-    return (await response.json()) as ProjectionScene;
+    return legacyWire.scene(await response.json());
   };
   const group = request(pagingModuleId, 'membership');
   const first = await sceneFor(group);
@@ -406,14 +438,16 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
       const contributionRead = calls.waitForResponse((response) => {
         if (!response.url().endsWith(api + '/inspector') || response.request().method() !== 'POST')
           return false;
-        const input = response.request().postDataJSON() as ScopedInspectorRequest;
+        const input = scopedWire.inspectorRequest(response.request().postDataJSON());
         return input.section === 'contributions' && input.page.offset === 12;
       });
       await next.press('Enter');
       await expect(status).toHaveText('Contributions 13–18 of 20');
       const contributionResponse = await contributionRead;
       expect(contributionResponse.status()).toBe(200);
-      const contribution = (await contributionResponse.json()) as ScopedContributionPageResponse;
+      const contribution = scopedWire.inspectionResponse(await contributionResponse.json());
+      if (contribution.section !== 'contributions')
+        throw new Error('Expected the contribution page.');
       const selected = contribution.page.entries[0];
       if (selected === undefined) throw new Error('Missing a contribution beyond the preview.');
       expect(edge.contributions.map(({ sourceId }) => sourceId)).not.toContain(
@@ -422,7 +456,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
       const selectedEvidence = calls.waitForResponse((response) => {
         if (!response.url().endsWith(api + '/inspector') || response.request().method() !== 'POST')
           return false;
-        const input = response.request().postDataJSON() as ScopedInspectorRequest;
+        const input = scopedWire.inspectorRequest(response.request().postDataJSON());
         return input.section === 'evidence' && input.contributionId === selected.id;
       });
       await detail
@@ -448,7 +482,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     const response = await page.request.post(api + '/projection', { data: input });
     expect(response.status()).toBe(200);
     expect(response.headers()['cache-control']).toBe('private, no-store');
-    const result = (await response.json()) as ScopedProjectionResult;
+    const result = scopedWire.result(await response.json());
     if (result.kind !== 'exact' || result.view.kind !== 'member-list')
       throw new Error('Expected the versioned member page.');
     return { ...result, view: result.view };
@@ -477,7 +511,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     const response = await page.request.post(api + '/inspector' + query, { data: input });
     expect(response.status()).toBe(200);
     expect(response.headers()['cache-control']).toBe('private, no-store');
-    return (await response.json()) as ScopedInspectorResponse;
+    return scopedWire.inspectionResponse(await response.json());
   };
   const cited = await scopedInspect({
     ...selectedMember,
@@ -538,7 +572,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     const response = await page.request.post(api + '/inspector', { data: input });
     expect(response.status()).toBe(200);
     expect(response.headers()['cache-control']).toBe('private, no-store');
-    return (await response.json()) as InspectorResponse;
+    return legacyWire.inspectionResponse(await response.json());
   };
   const slice = { offset: 0, limit: 64 };
   for (const memberPage of [first, second]) {
@@ -605,22 +639,15 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     data: { status: 'verified', excerpt: expect.stringContaining('return 100') },
   });
 
-  const updated = (await (await fixture(page, '/merge-structure', 200)).json()) as {
-    readonly moduleId: string;
-    readonly snapshotId: string;
-  };
+  const updated = mergeFixture.parse(
+    await (await ScopedBrowserFixture.fixture(page, '/merge-structure', 200)).json(),
+  );
   const comparisonPath = api + '/comparison?format=architecture';
   const comparison = await page.request.get(comparisonPath);
   expect(comparison.status()).toBe(200);
-  const pair = (await comparison.json()) as {
-    readonly pairId: string;
-    readonly baseline: string;
-    readonly target: string;
-    readonly relationshipLabels?: Partial<
-      Record<'baseline' | 'target', readonly { readonly id: string; readonly label: string }[]>
-    >;
-  };
-  expect(pair).toMatchObject({
+  const comparisonDocument: unknown = await comparison.json();
+  const pair = comparisonPins.parse(comparisonDocument);
+  expect(comparisonDocument).toMatchObject({
     pairId: expect.stringMatching(/^pair:[a-f0-9]{64}$/),
     baseline: snapshotId,
     target: updated.snapshotId,
@@ -633,12 +660,12 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     ['baseline', 'before', 'legacyReport'],
     ['target', 'after', 'renderReport'],
   ] as const) {
-    const labels = pair.relationshipLabels?.[side];
+    const labels = pair.relationshipLabels[side];
     const sourceId = labels?.find(({ label }) => label === 'reporting.ts')?.id;
     const targetId = labels?.find(({ label }) => label === callable)?.id;
     if (sourceId === undefined || targetId === undefined)
       throw new Error(`Missing exact comparison endpoint labels on ${side}.`);
-    expect(pair).toMatchObject({
+    expect(comparisonDocument).toMatchObject({
       relationshipChanges: expect.arrayContaining([
         expect.objectContaining({
           kind: 'undetermined',
@@ -678,7 +705,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     await page.getByRole('button', { name: label, exact: true }).click();
     const issuedSide = await sideRead;
     expect(issuedSide.status()).toBe(200);
-    const loaded = (await issuedSide.json()) as ScopedProjectionResult;
+    const loaded = scopedWire.result(await issuedSide.json());
     if (loaded.kind !== 'exact') throw new Error('Expected the authorized exact side.');
     expect(loaded.view.request.scope.snapshotId).toBe(expectedSnapshot);
     await expect(
@@ -701,7 +728,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
       },
     });
     expect(sourceGraph.status()).toBe(200);
-    const issuedSource = (await sourceGraph.json()) as ScopedProjectionResult;
+    const issuedSource = scopedWire.result(await sourceGraph.json());
     if (issuedSource.kind !== 'exact' || issuedSource.view.kind !== 'graph')
       throw new Error('Expected the verified source module on the exact side.');
     const callable = issuedSource.view.nodes.find(
@@ -753,7 +780,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     const updatePublication = async (enabled: boolean, status: number) => {
       const read = await page.request.get(publicationPath);
       expect(read.status()).toBe(200);
-      const setting = (await read.json()) as { readonly generation: number };
+      const setting = z.object({ generation: z.int().nonnegative() }).parse(await read.json());
       const response = await page.request.patch(publicationPath, {
         headers: { Origin: new URL(page.url()).origin },
         data: { published: enabled, generation: setting.generation },
@@ -761,7 +788,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
       expect(response.status()).toBe(status);
     };
     await updatePublication(true, 409);
-    await fixture(page, '/public-repository', 204);
+    await ScopedBrowserFixture.fixture(page, '/public-repository', 204);
     await updatePublication(true, 200);
     await guest.reload();
     await expect(
@@ -782,7 +809,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
       },
     });
     expect(guestRead.status()).toBe(200);
-    const own = (await guestRead.json()) as ScopedProjectionResult;
+    const own = scopedWire.result(await guestRead.json());
     if (own.kind !== 'exact' || own.view.kind !== 'graph')
       throw new Error('Missing guest architecture.');
     const declared = own.view.nodes.find(
@@ -801,7 +828,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
       data: { ...selection, section: 'evidence', page: slice },
     });
     expect(evidence.status()).toBe(200);
-    const citations = (await evidence.json()) as ScopedInspectorResponse;
+    const citations = scopedWire.inspectionResponse(await evidence.json());
     if (citations.section !== 'evidence' || citations.page.entries[0] === undefined)
       throw new Error('Missing guest source citation.');
     const guestCitation = {
@@ -831,8 +858,8 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
   const viewerContext = await browser.newContext({ baseURL: new URL(page.url()).origin });
   try {
     const viewer = await viewerContext.newPage();
-    await fixture(viewer, '/sign-in/viewer', 303);
-    await fixture(page, '/hold-source', 204);
+    await ScopedBrowserFixture.fixture(viewer, '/sign-in/viewer', 303);
+    await ScopedBrowserFixture.fixture(page, '/hold-source', 204);
     const pending = viewer.request.post(api + '/inspector', { data: sourceRequest });
     try {
       await expect
@@ -843,9 +870,9 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
           return status.status();
         })
         .toBe(204);
-      await fixture(page, '/revoke-viewer', 204);
+      await ScopedBrowserFixture.fixture(page, '/revoke-viewer', 204);
     } finally {
-      await fixture(page, '/release-source', 204);
+      await ScopedBrowserFixture.fixture(page, '/release-source', 204);
     }
     const withheld = await pending;
     expect(withheld.status()).toBe(404);
@@ -857,7 +884,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
   } finally {
     await viewerContext.close();
   }
-  await fixture(page, '/fail-source', 204);
+  await ScopedBrowserFixture.fixture(page, '/fail-source', 204);
   expect(await inspect(sourceRequest)).toMatchObject({
     section: 'source',
     data: { status: 'unavailable' },
@@ -868,7 +895,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     data: ' '.repeat(4 * 1024 * 1024 + 1),
   });
   expect(oversized.status()).toBe(413);
-  await fixture(page, '/remove-structure-proof', 204);
+  await ScopedBrowserFixture.fixture(page, '/remove-structure-proof', 204);
   expect((await page.request.get(`${comparisonPath}&pairId=${pair.pairId}`)).status()).toBe(404);
   for (const [path, body] of [
     ['projection', graphRequest],

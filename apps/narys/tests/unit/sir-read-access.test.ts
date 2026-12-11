@@ -5,10 +5,8 @@ import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
 import { ProjectionWire } from '@narys/projection/wire';
 import { SirReadEndpoint } from '../../src/feature/semantic-model/api/sir-read-endpoint';
 
-const mocks = vi.hoisted(() => ({ services: vi.fn() }));
-vi.mock('../../src/feature/architecture/infrastructure/runtime/workspace-runtime', () => ({
-  createWorkspaceRequestServices: mocks.services,
-}));
+const mocks = { services: vi.fn() };
+const endpoint = new SirReadEndpoint({ forRequest: mocks.services });
 
 const workspaceId = 'repository-map';
 const repositoryId = 'sample/revision-source';
@@ -45,8 +43,8 @@ beforeEach(() => {
 });
 
 it.each([
-  ['legacy comparisons', 'comparison', SirReadEndpoint.comparisons.bind(SirReadEndpoint)],
-  ['unpinned Files', 'files', SirReadEndpoint.files.bind(SirReadEndpoint)],
+  ['legacy comparisons', 'comparison', endpoint.comparisons.bind(endpoint)],
+  ['unpinned Files', 'files', endpoint.files.bind(endpoint)],
 ] as const)(
   'withholds %s if the original signed-in session has expired during the read',
   async (_title, path, read) => {
@@ -114,7 +112,7 @@ it('treats a disconnected inspector request body as a cancelled scoped read', as
     `https://narys.example/api/workspaces/${workspaceId}/inspector`,
     options,
   );
-  const response = await SirReadEndpoint.inspect(request, workspaceId);
+  const response = await endpoint.inspect(request, workspaceId);
   expect(response.status).toBe(503);
   await expect(response.json()).resolves.toEqual({ error: 'reader-cancelled' });
 });
@@ -136,13 +134,13 @@ it('logs the initial scoped result and marks a successful limited response as li
   const url = `https://narys.example/api/workspaces/${workspaceId}/projection`;
   const untrustedId = 'unsafe-supplied-request-id';
   try {
-    const opened = await SirReadEndpoint.initial(
+    const opened = await endpoint.initial(
       new Request(`${url}?projectionVersion=${pins.version}`, {
         headers: { 'x-request-id': untrustedId },
       }),
       workspaceId,
     );
-    const limited = await SirReadEndpoint.project(
+    const limited = await endpoint.project(
       new Request(url, { method: 'POST', body: JSON.stringify(projection) }),
       workspaceId,
     );
@@ -199,7 +197,7 @@ it('logs bounded diagnostics when an unexpected scoped error still propagates', 
   const logs = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
   try {
     await expect(
-      SirReadEndpoint.comparisons(
+      endpoint.comparisons(
         new Request(
           `https://narys.example/api/workspaces/${workspaceId}/comparison?format=architecture`,
         ),

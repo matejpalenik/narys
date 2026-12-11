@@ -1,3 +1,4 @@
+import type { ScopedExactScene } from '@narys/projection/scoped-model';
 import { describe, expect, it } from 'vitest';
 import { SirProjection } from '@narys/projection/engine';
 import { SirInspector, VerifiedStructureSelection } from '@narys/projection/inspector';
@@ -26,73 +27,95 @@ const declaration = [
   '    <urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> "declared" .',
 ].join('\n');
 
-function qualify(fixture: Fixture, ids: ReadonlySet<string>, contextId: string): Fixture {
-  const { snapshotId: previous, ...original } = fixture.draft.candidate();
-  const body = {
-    ...original,
-    contexts: [
-      {
-        kind: 'application-resolution' as const,
-        id: contextId,
-        evidenceIds: [fixture.id('source-insertSql')],
-      },
-    ],
-    records: original.records.map((record) =>
-      ids.has(record.id) ? { ...record, contextId } : record,
-    ),
-  };
-  const snapshotId = CanonicalIdentity.snapshotId(body);
-  expect(snapshotId).not.toBe(previous);
-  const draft = SirDraft.reconstruct(new SirSnapshotSchema().payload({ ...body, snapshotId }));
-  draft.verifyEvidence(fixture.source, fixture.primary, []);
-  return { ...fixture, draft };
-}
+class BackendSqlProjectionFixture {
+  private constructor() {}
 
-async function operation(fixture: Fixture, name: string, contextId?: string) {
-  const snapshot = fixture.draft.candidate();
-  const request = wire.request({
-    schemaVersion: pins.version,
-    scope: {
-      snapshotId: snapshot.snapshotId,
-      anchor: { kind: 'record', recordId: fixture.id(name) },
-      lens: 'structure',
-      perspective: 'architecture',
-      context:
-        contextId === undefined ? { kind: 'contextless' } : { kind: 'selected', ids: [contextId] },
-      route: [],
-      policyDigest: pins.policyDigest,
-      policyVersion: pins.version,
-    },
-    detail: 'overview',
-    mode: 'architecture',
-    expandedNodeIds: [],
-    budget: { maxPrimary: 12, maxNodes: 24, maxEdges: 48 },
-  });
-  const control = new StructureReadBudget({
-    statements: 120,
-    rows: 5000,
-    items: 20000,
-    bytes: 5_000_000,
-    timeoutMs: 3000,
-  });
-  const reader = new InMemoryStructureFacts(snapshot, control);
-  const proved = await VerifiedStructureFacts.collect(reader, request, control);
-  if (proved.kind !== 'ready') throw new Error(proved.reason);
-  const view = wire.scene(
-    SirProjection.forScopedRequest(proved.value, request, 'fixture').scene(request),
-  );
-  const complete = wire.scene(
-    SirProjection.forScopedRequest(snapshot, request, 'fixture').scene(request),
-  );
-  expect(view).toEqual(complete);
-  if (view.kind !== 'graph') throw new Error('Expected operations to project as graphs.');
-  return {
-    facts: proved.value,
-    reader,
-    control,
-    view,
-    effects: view.edges.filter((edge) => edge.kind === 'relation' && edge.family === 'effect'),
-  };
+  public static qualify(
+    this: void,
+    fixture: Fixture,
+    ids: ReadonlySet<string>,
+    contextId: string,
+  ): Fixture {
+    const { snapshotId: previous, ...original } = fixture.draft.candidate();
+    const body = {
+      ...original,
+      contexts: [
+        {
+          kind: 'application-resolution' as const,
+          id: contextId,
+          evidenceIds: [fixture.id('source-insertSql')],
+        },
+      ],
+      records: original.records.map((record) =>
+        ids.has(record.id) ? { ...record, contextId } : record,
+      ),
+    };
+    const snapshotId = CanonicalIdentity.snapshotId(body);
+    expect(snapshotId).not.toBe(previous);
+    const draft = SirDraft.reconstruct(new SirSnapshotSchema().payload({ ...body, snapshotId }));
+    draft.verifyEvidence(fixture.source, fixture.primary, []);
+    return { ...fixture, draft };
+  }
+
+  public static async operation(
+    this: void,
+    fixture: Fixture,
+    name: string,
+    contextId?: string,
+  ): Promise<{
+    readonly view: Extract<ScopedExactScene, { kind: 'graph' }>;
+    readonly facts: VerifiedStructureFacts;
+    readonly reader: InMemoryStructureFacts;
+    readonly control: StructureReadBudget;
+    readonly effects: Extract<ScopedExactScene, { kind: 'graph' }>['edges'];
+  }> {
+    const snapshot = fixture.draft.candidate();
+    const request = wire.request({
+      schemaVersion: pins.version,
+      scope: {
+        snapshotId: snapshot.snapshotId,
+        anchor: { kind: 'record', recordId: fixture.id(name) },
+        lens: 'structure',
+        perspective: 'architecture',
+        context:
+          contextId === undefined
+            ? { kind: 'contextless' }
+            : { kind: 'selected', ids: [contextId] },
+        route: [],
+        policyDigest: pins.policyDigest,
+        policyVersion: pins.version,
+      },
+      detail: 'overview',
+      mode: 'architecture',
+      expandedNodeIds: [],
+      budget: { maxPrimary: 12, maxNodes: 24, maxEdges: 48 },
+    });
+    const control = new StructureReadBudget({
+      statements: 120,
+      rows: 5000,
+      items: 20000,
+      bytes: 5_000_000,
+      timeoutMs: 3000,
+    });
+    const reader = new InMemoryStructureFacts(snapshot, control);
+    const proved = await VerifiedStructureFacts.collect(reader, request, control);
+    if (proved.kind !== 'ready') throw new Error(proved.reason);
+    const view = wire.scene(
+      SirProjection.forScopedRequest(proved.value, request, 'fixture').scene(request),
+    );
+    const complete = wire.scene(
+      SirProjection.forScopedRequest(snapshot, request, 'fixture').scene(request),
+    );
+    expect(view).toEqual(complete);
+    if (view.kind !== 'graph') throw new Error('Expected operations to project as graphs.');
+    return {
+      facts: proved.value,
+      reader,
+      control,
+      view,
+      effects: view.edges.filter((edge) => edge.kind === 'relation' && edge.family === 'effect'),
+    };
+  }
 }
 
 describe('backend SQL writes in the scoped graph', () => {
@@ -100,7 +123,10 @@ describe('backend SQL writes in the scoped graph', () => {
     const fixture = BackendSqlFixture.open('fastify');
     const { id } = fixture;
     const operationId = id('apiPost');
-    const { effects, reader, control, view, facts } = await operation(fixture, 'apiPost');
+    const { effects, reader, control, view, facts } = await BackendSqlProjectionFixture.operation(
+      fixture,
+      'apiPost',
+    );
     expect(effects).toHaveLength(1);
     const edge = effects[0];
     if (edge?.kind !== 'relation') throw new Error('Missing the witnessed insertion into files.');
@@ -166,17 +192,28 @@ describe('backend SQL writes in the scoped graph', () => {
   });
 
   it('withholds writes for the logging application and missing implementation', async () => {
-    expect((await operation(BackendSqlFixture.open('fastify'), 'loggingPost')).effects).toEqual([]);
     expect(
-      (await operation(BackendSqlFixture.open('fastify-unresolved-implementation'), 'apiPost'))
-        .effects,
+      (
+        await BackendSqlProjectionFixture.operation(
+          BackendSqlFixture.open('fastify'),
+          'loggingPost',
+        )
+      ).effects,
+    ).toEqual([]);
+    expect(
+      (
+        await BackendSqlProjectionFixture.operation(
+          BackendSqlFixture.open('fastify-unresolved-implementation'),
+          'apiPost',
+        )
+      ).effects,
     ).toEqual([]);
   });
 
   it('keeps the mounted Flask operations distinct and discloses a withheld table binding', async () => {
     const fixture = BackendSqlFixture.open('flask');
-    const api = await operation(fixture, 'apiPost');
-    const v2 = await operation(fixture, 'v2Post');
+    const api = await BackendSqlProjectionFixture.operation(fixture, 'apiPost');
+    const v2 = await BackendSqlProjectionFixture.operation(fixture, 'v2Post');
     expect(api.effects).toMatchObject([
       {
         contributions: [
@@ -192,7 +229,7 @@ describe('backend SQL writes in the scoped graph', () => {
       },
     ]);
     const unresolved = BackendSqlFixture.open('flask-unresolved');
-    const { effects, view } = await operation(unresolved, 'apiPost');
+    const { effects, view } = await BackendSqlProjectionFixture.operation(unresolved, 'apiPost');
     expect(effects).toEqual([]);
     expect(view.disclosures).toContainEqual({
       reason: 'unresolved-target',
@@ -202,19 +239,22 @@ describe('backend SQL writes in the scoped graph', () => {
 
   it('uses the selected implementation alongside a declaration of the same call', async () => {
     const fixture = BackendSqlFixture.open('fastify', (rdf) => `${rdf}\n${declaration}`);
-    expect((await operation(fixture, 'apiPost')).effects).toMatchObject([
-      { contributions: [{ witness: { recordId: fixture.id('apiClaim') } }] },
-    ]);
+    expect((await BackendSqlProjectionFixture.operation(fixture, 'apiPost')).effects).toMatchObject(
+      [{ contributions: [{ witness: { recordId: fixture.id('apiClaim') } }] }],
+    );
   });
 
   it('keeps global writes eligible when only the optional declaration is contextual', async () => {
     const fixture = BackendSqlFixture.open('fastify', (rdf) => `${rdf}\n${declaration}`);
-    const input = qualify(
+    const input = BackendSqlProjectionFixture.qualify(
       fixture,
       new Set([fixture.id('saveDeclaration')]),
       'application-declaration',
     );
-    const { effects, reader, control, view, facts } = await operation(input, 'apiPost');
+    const { effects, reader, control, view, facts } = await BackendSqlProjectionFixture.operation(
+      input,
+      'apiPost',
+    );
     expect(effects).toMatchObject([
       { contributions: [{ contextIds: [], witness: { recordId: fixture.id('apiClaim') } }] },
     ]);
@@ -252,14 +292,22 @@ describe('backend SQL writes in the scoped graph', () => {
     'requires the selected context for %s on the write path',
     async (required) => {
       const fixture = BackendSqlFixture.open('fastify');
-      const input = qualify(fixture, new Set([fixture.id(required)]), 'application-service');
-      const global = await operation(input, 'apiPost');
+      const input = BackendSqlProjectionFixture.qualify(
+        fixture,
+        new Set([fixture.id(required)]),
+        'application-service',
+      );
+      const global = await BackendSqlProjectionFixture.operation(input, 'apiPost');
       expect(global.effects).toEqual([]);
       expect(global.view.disclosures).toContainEqual({
         reason: 'context-excluded',
         related: { kind: 'inline', ids: [fixture.id('apiPost')] },
       });
-      const applicable = await operation(input, 'apiPost', 'application-service');
+      const applicable = await BackendSqlProjectionFixture.operation(
+        input,
+        'apiPost',
+        'application-service',
+      );
       expect(applicable.effects).toMatchObject([
         {
           contributions: [{ contextIds: ['application-service'] }],
@@ -280,8 +328,15 @@ describe('backend SQL writes in the scoped graph', () => {
         `${rdf}\n:apiClaim <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> :source-created .\n`,
     );
     const optional = fixture.id('source-created');
-    const input = qualify(fixture, new Set([optional]), 'application-observation');
-    const { effects, reader, control, view, facts } = await operation(input, 'apiPost');
+    const input = BackendSqlProjectionFixture.qualify(
+      fixture,
+      new Set([optional]),
+      'application-observation',
+    );
+    const { effects, reader, control, view, facts } = await BackendSqlProjectionFixture.operation(
+      input,
+      'apiPost',
+    );
     const [edge] = effects;
     if (!edge) throw new Error('Missing global write.');
     const inspection = {
@@ -317,7 +372,10 @@ describe('backend SQL writes in the scoped graph', () => {
 
   it('opens the written target and source of a retained write with unresolved allocation', async () => {
     const fixture = BackendSqlFixture.open('flask-unresolved');
-    const { reader, control, view, facts, effects } = await operation(fixture, 'apiPost');
+    const { reader, control, view, facts, effects } = await BackendSqlProjectionFixture.operation(
+      fixture,
+      'apiPost',
+    );
     expect(effects).toEqual([]);
     const node = view.nodes.find(
       (node) => node.identity === 'primary' && node.primaryId === fixture.id('apiPost'),
@@ -394,20 +452,20 @@ describe('backend SQL writes in the scoped graph', () => {
     const draft = SirDraft.reconstruct(new SirSnapshotSchema().payload({ ...body, snapshotId }));
     draft.verifyEvidence(fixture.source, fixture.primary, []);
     const input = { ...fixture, draft };
-    const global = await operation(input, 'apiPost');
+    const global = await BackendSqlProjectionFixture.operation(input, 'apiPost');
     expect(global.effects).toEqual([]);
     expect(global.view.disclosures).toContainEqual({
       reason: 'context-excluded',
       related: { kind: 'inline', ids: [fixture.id('apiPost')] },
     });
-    expect((await operation(input, 'apiPost', contextId)).effects).toMatchObject([
-      { contributions: [{ contextIds: [contextId] }] },
-    ]);
+    expect(
+      (await BackendSqlProjectionFixture.operation(input, 'apiPost', contextId)).effects,
+    ).toMatchObject([{ contributions: [{ contextIds: [contextId] }] }]);
   });
 
   it('finds the same two Flask write claims from the exact table', async () => {
     const fixture = BackendSqlFixture.open('flask');
-    const { effects } = await operation(fixture, 'filesTable');
+    const { effects } = await BackendSqlProjectionFixture.operation(fixture, 'filesTable');
     const targetId = fixture.id('filesTable');
     expect(effects).toHaveLength(2);
     for (const mount of ['api', 'v2']) {
@@ -438,19 +496,21 @@ describe('backend SQL writes in the scoped graph', () => {
       expect(rdf).toContain(resolution);
       return rdf.replace(resolution, resolution.replace(' :filesTable', ' :otherFilesTable'));
     });
-    const { effects, view } = await operation(fixture, 'apiPost');
+    const { effects, view } = await BackendSqlProjectionFixture.operation(fixture, 'apiPost');
     expect(effects).toEqual([]);
     expect(view.disclosures).toContainEqual({
       reason: 'unresolved-target',
       related: { kind: 'inline', ids: [fixture.id('apiClaim')] },
     });
-    expect((await operation(fixture, 'otherFilesTable')).effects).toEqual([]);
+    expect(
+      (await BackendSqlProjectionFixture.operation(fixture, 'otherFilesTable')).effects,
+    ).toEqual([]);
   });
 
   it('uses the registered application and allocated database as collapsed placements', async () => {
     const fixture = BackendSqlFixture.open('fastify');
-    const from = await operation(fixture, 'storageApp');
-    const into = await operation(fixture, 'database');
+    const from = await BackendSqlProjectionFixture.operation(fixture, 'storageApp');
+    const into = await BackendSqlProjectionFixture.operation(fixture, 'database');
     expect(from.effects).toHaveLength(1);
     expect(into.effects).toHaveLength(1);
     const source = from.effects[0];

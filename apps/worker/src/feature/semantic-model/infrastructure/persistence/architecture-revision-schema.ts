@@ -69,7 +69,7 @@ const schema = z.strictObject({
 
 /** Revalidates exact stored comparison descriptors before the worker evaluates a pair. */
 export class ArchitectureRevisionSchema {
-  static read(value: unknown): ArchitectureRevision {
+  public static read(value: unknown): ArchitectureRevision {
     const { sourceInventory, ...checked } = schema.parse(value);
     return {
       ...checked,

@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import type { Snapshot } from '@narys/semantic-model';
 import { SirProjection } from '@narys/projection/engine';
 import { SirInspector, VerifiedStructureSelection } from '@narys/projection/inspector';
 import { InMemoryStructureFacts } from '@narys/projection/in-memory-structure-facts';
@@ -65,75 +66,122 @@ const initial = wire.request({
   expandedNodeIds: [],
 });
 
-async function project(request: ScopedProjectionRequest) {
-  const control = new StructureReadBudget({
-    statements: 400,
-    rows: 5000,
-    items: 10000,
-    bytes: 5_000_000,
-    timeoutMs: 3000,
-  });
-  const reader = new InMemoryStructureFacts(snapshot, control);
-  const facts = await VerifiedStructureFacts.collect(reader, request, control);
-  assert(facts.kind === 'ready');
-  const engine = SirProjection.forScopedRequest(facts.value, request, 'fixture');
-  const view = wire.scene(engine.scene(request));
-  const digest = CanonicalIdentity.sha256(CanonicalIdentity.serialize(view));
-  const result = wire.result({
-    kind: 'exact',
-    schemaVersion: pins.version,
-    view,
-    scopeId: view.scopeId,
-    resultId: `result:${digest}`,
-    resultHandle: `${digest}.fixture`,
-    expiresAt: Number.MAX_SAFE_INTEGER,
-  });
-  async function inspect(
-    fields: Pick<ProjectionInspectionRequest, 'selection'> &
-      (
-        | { readonly section: 'overview' }
-        | Pick<
-            Extract<ProjectionInspectionRequest, { section: 'evidence' }>,
-            'section' | 'citation' | 'page'
-          >
-        | Pick<
-            Extract<ProjectionInspectionRequest, { section: 'source' }>,
-            'section' | 'citation' | 'evidenceId'
-          >
-      ),
-  ) {
+type WorkflowInspectionFields = Pick<ProjectionInspectionRequest, 'selection'> &
+  (
+    | { readonly section: 'overview' }
+    | Pick<
+        Extract<ProjectionInspectionRequest, { section: 'evidence' }>,
+        'section' | 'citation' | 'page'
+      >
+    | Pick<
+        Extract<ProjectionInspectionRequest, { section: 'source' }>,
+        'section' | 'citation' | 'evidenceId'
+      >
+  );
+
+type WorkflowInspection = {
+  readonly request: ReturnType<ScopedProjectionWire['inspectorRequest']>;
+  readonly response: ReturnType<ScopedProjectionWire['inspection']>;
+};
+
+type WorkflowCapture = {
+  readonly view: ScopedExactScene;
+  readonly result: ReturnType<ScopedProjectionWire['result']>;
+  readonly inspect: (fields: WorkflowInspectionFields) => Promise<WorkflowInspection>;
+};
+
+class WorkflowProjectionJourney {
+  readonly #snapshot: Snapshot;
+  readonly #evidence: PinnedEvidence;
+  readonly #wire: ScopedProjectionWire;
+  readonly #provider: WorkspaceProjectionProvider;
+
+  public constructor(input: {
+    readonly snapshot: Snapshot;
+    readonly evidence: PinnedEvidence;
+    readonly wire: ScopedProjectionWire;
+    readonly provider: WorkspaceProjectionProvider;
+  }) {
+    this.#snapshot = input.snapshot;
+    this.#evidence = input.evidence;
+    this.#wire = input.wire;
+    this.#provider = input.provider;
+  }
+
+  public async project(request: ScopedProjectionRequest): Promise<WorkflowCapture> {
+    const control = new StructureReadBudget({
+      statements: 400,
+      rows: 5000,
+      items: 10000,
+      bytes: 5_000_000,
+      timeoutMs: 3000,
+    });
+    const reader = new InMemoryStructureFacts(this.#snapshot, control);
+    const facts = await VerifiedStructureFacts.collect(reader, request, control);
+    assert(facts.kind === 'ready');
+    const engine = SirProjection.forScopedRequest(facts.value, request, 'fixture');
+    const view = this.#wire.scene(engine.scene(request));
+    const digest = CanonicalIdentity.sha256(CanonicalIdentity.serialize(view));
+    const result = this.#wire.result({
+      kind: 'exact',
+      schemaVersion: pins.version,
+      view,
+      scopeId: view.scopeId,
+      resultId: `result:${digest}`,
+      resultHandle: `${digest}.fixture`,
+      expiresAt: Number.MAX_SAFE_INTEGER,
+    });
+    return {
+      view,
+      result,
+      inspect: (fields) =>
+        this.#inspect({ reader, facts: facts.value, view, result, control }, fields),
+    };
+  }
+
+  public open(view: ScopedExactScene, label: string): Promise<WorkflowCapture> {
+    const action = this.#provider.actions(view).find((candidate) => candidate.label === label);
+    assert(action, label);
+    return this.project(this.#wire.request(action.destination.request));
+  }
+
+  async #inspect(
+    read: {
+      readonly reader: InMemoryStructureFacts;
+      readonly facts: VerifiedStructureFacts;
+      readonly view: ScopedExactScene;
+      readonly result: ReturnType<ScopedProjectionWire['result']>;
+      readonly control: StructureReadBudget;
+    },
+    fields: WorkflowInspectionFields,
+  ): Promise<WorkflowInspection> {
+    const { reader, facts, view, result, control } = read;
     const request = {
       ...fields,
       schemaVersion: view.schemaVersion,
-      snapshotId: snapshot.snapshotId,
+      snapshotId: this.#snapshot.snapshotId,
       sceneId: view.sceneId,
     };
     const verified = await VerifiedStructureSelection.collect(
       reader,
-      facts.value,
+      facts,
       view,
       request,
       control,
     );
     assert(verified.kind === 'ready');
-    const inspector = SirInspector.forStructure(verified.value, evidence);
+    const inspector = SirInspector.forStructure(verified.value, this.#evidence);
     return {
-      request: wire.inspectorRequest({ ...request, resultHandle: result.resultHandle }),
-      response: wire.inspection({ ...inspector.inspect(request), resultId: result.resultId }),
+      request: this.#wire.inspectorRequest({ ...request, resultHandle: result.resultHandle }),
+      response: this.#wire.inspection({ ...inspector.inspect(request), resultId: result.resultId }),
     };
   }
-  return { view, result, inspect };
 }
 
-function open(view: ScopedExactScene, label: string) {
-  const action = provider.actions(view).find((candidate) => candidate.label === label);
-  assert(action, label);
-  return project(wire.request(action.destination.request));
-}
-
-const home = await project(initial);
-const index = await open(home.view, 'Open Storage commands workflows');
-const workflow = await open(index.view, 'Open Write workflows');
+const journey = new WorkflowProjectionJourney({ snapshot, evidence, wire, provider });
+const home = await journey.project(initial);
+const index = await journey.open(home.view, 'Open Storage commands workflows');
+const workflow = await journey.open(index.view, 'Open Write workflows');
 assert(workflow.view.kind === 'graph');
 assert.equal(workflow.view.edges.length, 3);
 const edge = workflow.view.edges.find(
@@ -173,13 +221,14 @@ assert(definition);
 inspections.push(
   await index.inspect({ section: 'overview', selection: { kind: 'node', id: definition.id } }),
 );
-writeFileSync(
-  new URL('../src/golden/scoped-workflow.json', import.meta.url),
+const destination = new URL('../src/golden/scoped-workflow.json', import.meta.url);
+const output =
   JSON.stringify({
     initial,
     definitionId: definition.id,
     transitionEdgeId: edge.id,
     projections: [home.result, index.result, workflow.result],
     inspections,
-  }) + '\n',
-);
+  }) + '\n';
+if (process.argv.includes('--check')) assert.equal(readFileSync(destination, 'utf8'), output);
+else writeFileSync(destination, output);

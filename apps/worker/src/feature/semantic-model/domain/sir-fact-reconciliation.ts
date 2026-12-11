@@ -17,19 +17,19 @@ export interface ReconciledFacts {
 
 /** Combines already authorized facts without overwriting established source knowledge. */
 export class SirFactReconciliation {
-  private readonly singleValued: ReadonlySet<string>;
+  readonly #singleValued: ReadonlySet<string>;
 
-  constructor(singleValued: ReadonlySet<string>) {
-    this.singleValued = new Set(singleValued);
+  public constructor(singleValued: ReadonlySet<string>) {
+    this.#singleValued = new Set(singleValued);
   }
 
   /** Reuses an assertion when values agree, preserves independent support and withholds conflicts. */
-  reconcile(
+  public reconcile(
     established: readonly FactProvenance[],
     authorized: readonly FactProvenance[],
   ): ReconciledFacts {
-    const source = this.group(established);
-    const proposed = this.group(authorized);
+    const source = this.#group(established);
+    const proposed = this.#group(authorized);
     const facts: FactProvenance[] = [];
     const withheld: WithheldFact[] = [];
     for (const key of [...new Set([...source.keys(), ...proposed.keys()])].sort()) {
@@ -38,9 +38,9 @@ export class SirFactReconciliation {
       const first = current[0] ?? pending[0];
       if (first === undefined) continue;
       const { subjectId, predicateIri } = first;
-      const original = this.byValue(current);
-      const suggestions = this.byValue(pending);
-      if (this.singleValued.has(predicateIri)) {
+      const original = this.#byValue(current);
+      const suggestions = this.#byValue(pending);
+      if (this.#singleValued.has(predicateIri)) {
         if (original.size > 1)
           throw new SirIntegrityError(
             subjectId,
@@ -70,21 +70,23 @@ export class SirFactReconciliation {
     return { facts, withheld };
   }
 
-  private group(facts: readonly FactProvenance[]): ReadonlyMap<string, FactProvenance[]> {
+  #group(facts: readonly FactProvenance[]): ReadonlyMap<string, FactProvenance[]> {
     const grouped = new Map<string, FactProvenance[]>();
     for (const fact of facts)
-      this.append(grouped, CanonicalIdentity.tuple([fact.subjectId, fact.predicateIri]), fact);
+      this.#append(grouped, CanonicalIdentity.tuple([fact.subjectId, fact.predicateIri]), fact);
     return grouped;
   }
 
-  private byValue(facts: readonly FactProvenance[]): Map<string, FactProvenance[]> {
+  #byValue(facts: readonly FactProvenance[]): Map<string, FactProvenance[]> {
     const grouped = new Map<string, FactProvenance[]>();
-    for (const fact of facts) this.append(grouped, CanonicalIdentity.serialize(fact.object), fact);
+    for (const fact of facts) this.#append(grouped, CanonicalIdentity.serialize(fact.object), fact);
     return grouped;
   }
 
   /** Combines evidence for equivalent facts or associations within each independent support basis. */
-  static combineSupports(assertions: readonly AssertionSupport[]): readonly AssertionSupport[] {
+  public static combineSupports(
+    assertions: readonly AssertionSupport[],
+  ): readonly AssertionSupport[] {
     const support = new Map<string, AssertionSupport>();
     for (const entry of assertions) {
       const key = CanonicalIdentity.tuple([entry.runId, entry.contextId ?? null, entry.basis]);
@@ -100,7 +102,7 @@ export class SirFactReconciliation {
     });
   }
 
-  private append<Value>(map: Map<string, Value[]>, key: string, value: Value): void {
+  #append<Value>(map: Map<string, Value[]>, key: string, value: Value): void {
     const entries = map.get(key) ?? [];
     entries.push(value);
     map.set(key, entries);

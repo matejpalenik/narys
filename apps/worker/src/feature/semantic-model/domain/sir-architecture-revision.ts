@@ -31,7 +31,7 @@ const predicates: ReadonlySet<string> = new Set(architecturePredicates);
 /** Freezes comparison observations from the admitted snapshot and checked source in the worker. */
 export class SirArchitectureRevision {
   /** Selects globally applicable declaration, membership and relationship premises. */
-  static contextlessFacts(snapshot: Snapshot): ContextlessArchitectureFacts {
+  public static contextlessFacts(snapshot: Snapshot): ContextlessArchitectureFacts {
     const withheld = new Set(
       snapshot.provenance.facts.flatMap(({ subjectId, supports }) =>
         supports.some(({ contextId }) => contextId === undefined) ? [] : [subjectId],
@@ -55,7 +55,7 @@ export class SirArchitectureRevision {
     return { records, associations, supports };
   }
 
-  static collect(
+  public static collect(
     snapshot: Snapshot,
     source: ReadonlyMap<string, Uint8Array>,
     repository: string,
@@ -98,7 +98,7 @@ export class SirArchitectureRevision {
       }
     }
     const subjects = [...records.values()].flatMap((record) => {
-      if (!this.isArchitectureRecord(record)) return [];
+      if (!SirArchitectureRevision.#isArchitectureRecord(record)) return [];
       const evidence = record.evidenceIds
         .flatMap((id) => {
           const span = records.get(id);
@@ -106,9 +106,9 @@ export class SirArchitectureRevision {
             ? [span]
             : [];
         })
-        .sort(this.byLocation);
+        .sort(SirArchitectureRevision.#byLocation);
       return [
-        this.observe(
+        SirArchitectureRevision.#observe(
           record,
           evidence,
           source,
@@ -122,7 +122,7 @@ export class SirArchitectureRevision {
     const relationships = associations.flatMap(({ id, kind, sourceId, targetId }) => {
       const applicable = supports.get(id) ?? [];
       if (
-        !this.isPredicate(kind) ||
+        !SirArchitectureRevision.#isPredicate(kind) ||
         applicable.length === 0 ||
         !visible.has(sourceId) ||
         !visible.has(targetId)
@@ -177,7 +177,7 @@ export class SirArchitectureRevision {
     };
   }
 
-  private static observe(
+  static #observe(
     record: ArchitectureRecord,
     evidence: readonly Record_SourceSpan[],
     source: ReadonlyMap<string, Uint8Array>,
@@ -251,15 +251,15 @@ export class SirArchitectureRevision {
     };
   }
 
-  private static isArchitectureRecord(record: SirRecord): record is ArchitectureRecord {
+  static #isArchitectureRecord(record: SirRecord): record is ArchitectureRecord {
     return kinds.has(record.kind);
   }
 
-  private static isPredicate(kind: string): kind is ArchitecturePredicate {
+  static #isPredicate(kind: string): kind is ArchitecturePredicate {
     return predicates.has(kind);
   }
 
-  private static byLocation(this: void, left: Record_SourceSpan, right: Record_SourceSpan) {
+  static #byLocation(this: void, left: Record_SourceSpan, right: Record_SourceSpan): number {
     return (
       (left.path < right.path ? -1 : Number(left.path > right.path)) ||
       left.startByte - right.startByte ||

@@ -1,3 +1,5 @@
+import type { ScopedExactScene } from '@narys/projection/scoped-model';
+import type { SnapshotId } from '@narys/semantic-model';
 import { describe, expect, it } from 'vitest';
 import { SirProjection } from '@narys/projection/engine';
 import { SirInspector, VerifiedStructureSelection } from '@narys/projection/inspector';
@@ -17,67 +19,89 @@ const wire = new ScopedProjectionWire();
 type Fixture =
   ReturnType<typeof EventBindingFixture.open> | ReturnType<typeof WorkImplementationFixture.open>;
 
-async function open(fixture: Fixture, recordId: string, context?: string) {
-  const snapshot = fixture.draft.candidate();
-  const request = wire.request({
-    schemaVersion: pins.version,
-    scope: {
-      snapshotId: snapshot.snapshotId,
-      anchor: { kind: 'record', recordId },
-      lens: 'structure',
-      perspective: 'architecture',
-      route: [],
-      context: context ? { kind: 'selected', ids: [context] } : { kind: 'contextless' },
-      policyVersion: pins.version,
-      policyDigest: pins.policyDigest,
-    },
-    detail: 'overview',
-    mode: 'architecture',
-    expandedNodeIds: [],
-    budget: { maxPrimary: 12, maxNodes: 24, maxEdges: 48 },
-  });
-  const control = new StructureReadBudget({
-    statements: 120,
-    rows: 5000,
-    items: 20000,
-    bytes: 5_000_000,
-    timeoutMs: 3000,
-  });
-  const reader = new InMemoryStructureFacts(snapshot, control);
-  const collected = await VerifiedStructureFacts.collect(reader, request, control);
-  if (collected.kind !== 'ready') throw new Error(collected.reason);
-  const facts = collected.value;
-  const scene = wire.scene(
-    SirProjection.forScopedRequest(facts, request, 'fixture').scene(request),
-  );
-  expect(scene).toEqual(
-    wire.scene(SirProjection.forScopedRequest(snapshot, request, 'fixture').scene(request)),
-  );
-  if (scene.kind !== 'graph') throw new Error('Expected the checked handler graph.');
-  const pinned = new PinnedEvidence(EvidenceRevisions.create(fixture.primary, []), fixture.source);
-  const complete = new SirInspector(snapshot, scene, pinned);
-  async function inspect(request: ProjectionInspectionRequest) {
-    const selection = await VerifiedStructureSelection.collect(
-      reader,
-      facts,
-      scene,
-      request,
-      control,
+class HandlerFixture {
+  private constructor() {}
+
+  public static async open(
+    this: void,
+    fixture: Fixture,
+    recordId: string,
+    context?: string,
+  ): Promise<{
+    readonly scene: Extract<ScopedExactScene, { kind: 'graph' }>;
+    readonly inspect: (
+      request: ProjectionInspectionRequest,
+    ) => Promise<ReturnType<SirInspector['inspect']>>;
+    readonly binding: {
+      readonly schemaVersion: ScopedExactScene['schemaVersion'];
+      readonly snapshotId: SnapshotId;
+      readonly sceneId: ScopedExactScene['sceneId'];
+    };
+  }> {
+    const snapshot = fixture.draft.candidate();
+    const request = wire.request({
+      schemaVersion: pins.version,
+      scope: {
+        snapshotId: snapshot.snapshotId,
+        anchor: { kind: 'record', recordId },
+        lens: 'structure',
+        perspective: 'architecture',
+        route: [],
+        context: context ? { kind: 'selected', ids: [context] } : { kind: 'contextless' },
+        policyVersion: pins.version,
+        policyDigest: pins.policyDigest,
+      },
+      detail: 'overview',
+      mode: 'architecture',
+      expandedNodeIds: [],
+      budget: { maxPrimary: 12, maxNodes: 24, maxEdges: 48 },
+    });
+    const control = new StructureReadBudget({
+      statements: 120,
+      rows: 5000,
+      items: 20000,
+      bytes: 5_000_000,
+      timeoutMs: 3000,
+    });
+    const reader = new InMemoryStructureFacts(snapshot, control);
+    const collected = await VerifiedStructureFacts.collect(reader, request, control);
+    if (collected.kind !== 'ready') throw new Error(collected.reason);
+    const facts = collected.value;
+    const scene = wire.scene(
+      SirProjection.forScopedRequest(facts, request, 'fixture').scene(request),
     );
-    if (selection.kind !== 'ready') throw new Error(selection.reason);
-    const result = SirInspector.forStructure(selection.value, pinned).inspect(request);
-    expect(result).toEqual(complete.inspect(request));
-    return result;
+    expect(scene).toEqual(
+      wire.scene(SirProjection.forScopedRequest(snapshot, request, 'fixture').scene(request)),
+    );
+    if (scene.kind !== 'graph') throw new Error('Expected the checked handler graph.');
+    const pinned = new PinnedEvidence(
+      EvidenceRevisions.create(fixture.primary, []),
+      fixture.source,
+    );
+    const complete = new SirInspector(snapshot, scene, pinned);
+    async function inspect(request: ProjectionInspectionRequest) {
+      const selection = await VerifiedStructureSelection.collect(
+        reader,
+        facts,
+        scene,
+        request,
+        control,
+      );
+      if (selection.kind !== 'ready') throw new Error(selection.reason);
+      const result = SirInspector.forStructure(selection.value, pinned).inspect(request);
+      expect(result).toEqual(complete.inspect(request));
+      return result;
+    }
+    return {
+      scene,
+      inspect,
+      binding: {
+        schemaVersion: scene.schemaVersion,
+        snapshotId: snapshot.snapshotId,
+        sceneId: scene.sceneId,
+      },
+    };
   }
-  return {
-    scene,
-    inspect,
-    binding: {
-      schemaVersion: scene.schemaVersion,
-      snapshotId: snapshot.snapshotId,
-      sceneId: scene.sceneId,
-    },
-  };
 }
 
 describe('configured browser events', () => {
@@ -88,7 +112,7 @@ describe('configured browser events', () => {
       ['submit', 'derived'],
       ['frontend', 'aggregated'],
     ] as const) {
-      const { scene, inspect, binding } = await open(fixture, fixture.id(anchor));
+      const { scene, inspect, binding } = await HandlerFixture.open(fixture, fixture.id(anchor));
       const edge = scene.edges.find(
         (candidate) => candidate.kind === 'relation' && candidate.family === 'event-binding',
       );
@@ -130,7 +154,7 @@ describe('configured browser events', () => {
 
   it('discloses a written listener when the callable binding is withheld', async () => {
     const fixture = EventBindingFixture.open(false);
-    const { scene } = await open(fixture, fixture.id('submit'));
+    const { scene } = await HandlerFixture.open(fixture, fixture.id('submit'));
     expect(
       scene.edges.some((edge) => edge.kind === 'relation' && edge.family === 'event-binding'),
     ).toBe(false);
@@ -150,7 +174,7 @@ describe('configured browser events', () => {
       const context = 'browser-action';
       const fixture = EventBindingFixture.open(true, context, span);
       const anchor = fixture.id('submit');
-      const global = await open(fixture, anchor);
+      const global = await HandlerFixture.open(fixture, anchor);
       expect(
         global.scene.edges.some(
           (edge) => edge.kind === 'relation' && edge.family === 'event-binding',
@@ -160,7 +184,7 @@ describe('configured browser events', () => {
         reason: 'context-excluded',
         related: { kind: 'inline', ids: [anchor] },
       });
-      const selected = await open(fixture, anchor, context);
+      const selected = await HandlerFixture.open(fixture, anchor, context);
       const edge = selected.scene.edges.find(
         (candidate) => candidate.kind === 'relation' && candidate.family === 'event-binding',
       );
@@ -191,7 +215,7 @@ describe('configured work implementations', () => {
     'shows the witnessed incoming relation to the %s',
     async (kind) => {
       const fixture = WorkImplementationFixture.open(true);
-      const { scene, inspect, binding } = await open(fixture, fixture[kind]);
+      const { scene, inspect, binding } = await HandlerFixture.open(fixture, fixture[kind]);
       const association = kind === 'callable' ? fixture.callableLink : fixture.operationLink;
       const edge = scene.edges.find(
         (candidate) =>
@@ -248,7 +272,7 @@ describe('configured work implementations', () => {
 
   it('does not infer an implementation from similarly named work and callables', async () => {
     const fixture = WorkImplementationFixture.open(false);
-    const { scene } = await open(fixture, fixture.callable);
+    const { scene } = await HandlerFixture.open(fixture, fixture.callable);
     expect(
       scene.edges.some((edge) => edge.kind === 'relation' && edge.family === 'implementation'),
     ).toBe(false);
@@ -259,7 +283,7 @@ describe('configured work implementations', () => {
     async (scope) => {
       const context = 'application-work';
       const fixture = WorkImplementationFixture.open(true, { id: context, scope });
-      const global = await open(fixture, fixture.callable);
+      const global = await HandlerFixture.open(fixture, fixture.callable);
       expect(
         global.scene.edges.some(
           (edge) => edge.kind === 'relation' && edge.family === 'implementation',
@@ -269,7 +293,7 @@ describe('configured work implementations', () => {
         reason: 'context-excluded',
         related: { kind: 'inline', ids: [fixture.callable] },
       });
-      const selected = await open(fixture, fixture.callable, context);
+      const selected = await HandlerFixture.open(fixture, fixture.callable, context);
       expect(
         selected.scene.edges.filter(
           (edge) => edge.kind === 'relation' && edge.family === 'implementation',
@@ -284,8 +308,8 @@ describe('configured work implementations', () => {
       id: context,
       scope: 'alternate-association-source',
     });
-    const global = await open(fixture, fixture.callable);
-    const selected = await open(fixture, fixture.callable, context);
+    const global = await HandlerFixture.open(fixture, fixture.callable);
+    const selected = await HandlerFixture.open(fixture, fixture.callable, context);
     const supports = async (result: typeof global) => {
       const edge = result.scene.edges.find(
         (candidate) => candidate.kind === 'relation' && candidate.family === 'implementation',

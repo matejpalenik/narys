@@ -231,15 +231,19 @@ export class SemanticFindingsContract {
   private constructor() {}
 
   /** Exposes finding shapes to consumers that validate partial envelope inputs. */
-  static readonly findings = schema.shape.findings;
-  static readonly selection = schema.shape.ontologySelection;
+  public static readonly findings: typeof schema.shape.findings = schema.shape.findings;
+  public static readonly selection: typeof schema.shape.ontologySelection =
+    schema.shape.ontologySelection;
 
-  static jsonSchema(): z.core.JSONSchema.BaseSchema {
+  public static jsonSchema(): z.core.JSONSchema.BaseSchema {
     return z.toJSONSchema(schema, { target: 'draft-2020-12', reused: 'ref' });
   }
 
   /** Decodes exactly one UTF-8 artifact and checks its run and federation binding. */
-  static decode(bytes: Uint8Array, identity: SemanticFindingsIdentity): SemanticFindingsArtifact {
+  public static decode(
+    bytes: Uint8Array,
+    identity: SemanticFindingsIdentity,
+  ): SemanticFindingsArtifact {
     const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     const result = schema.parse(parsed);
     if (result.runId !== identity.runId || result.federationSha256 !== identity.federationSha256)

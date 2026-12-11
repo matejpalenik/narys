@@ -28,22 +28,30 @@ interface HttpFactClosure {
 
 /** Loads the named browser and registration premises using indexed canonical buckets. */
 export class StructureHttpClosure {
-  static async collect(
+  public static async collect(
     scope: HttpFactClosure,
     reader: HttpPremiseReader,
     subjects: readonly RecordId[],
     calls: readonly SirRecord[],
   ): Promise<void> {
     const frontend = subjects.filter((id) => scope.record(id).kind === 'Application');
-    const elements = await this.targets(scope, frontend, 'frontend.HasInterfaceElement');
+    const elements = await StructureHttpClosure.#targets(
+      scope,
+      frontend,
+      'frontend.HasInterfaceElement',
+    );
     const actions = [
       ...subjects.filter((id) => scope.record(id).kind === 'frontend.UserAction'),
-      ...(await this.targets(scope, elements, 'frontend.OffersUserAction')),
+      ...(await StructureHttpClosure.#targets(scope, elements, 'frontend.OffersUserAction')),
     ];
-    await this.events(scope, actions);
-    const paths = await this.targets(scope, actions, 'frontend.HasBrowserBehaviorPath');
-    const visiblePaths = await this.paths(scope, paths);
-    const requests = await this.targets(
+    await StructureHttpClosure.#events(scope, actions);
+    const paths = await StructureHttpClosure.#targets(
+      scope,
+      actions,
+      'frontend.HasBrowserBehaviorPath',
+    );
+    const visiblePaths = await StructureHttpClosure.#paths(scope, paths);
+    const requests = await StructureHttpClosure.#targets(
       scope,
       visiblePaths.filter(({ nextPathId }) => nextPathId === undefined).map(({ id }) => id),
       'frontend.CanInitiateOutboundRequest',
@@ -56,7 +64,7 @@ export class StructureHttpClosure {
     await this.assessments(scope, reader, assessments, subjects);
   }
 
-  private static async events(scope: HttpFactClosure, actions: readonly RecordId[]): Promise<void> {
+  static async #events(scope: HttpFactClosure, actions: readonly RecordId[]): Promise<void> {
     const links = await scope.relations('out', actions, ['frontend.HasEventHandlerBinding']);
     const bindings = await scope.load(links.map(({ targetId }) => targetId));
     if (bindings.length === 0) return;
@@ -85,7 +93,7 @@ export class StructureHttpClosure {
   }
 
   /** Loads the same route and browser premises for exact workflow-selected assessments. */
-  static async assessments(
+  public static async assessments(
     scope: HttpFactClosure,
     reader: HttpPremiseReader,
     assessments: readonly SirRecord[],
@@ -95,11 +103,14 @@ export class StructureHttpClosure {
     scope.add(assessments);
     for (const { id } of assessments) scope.coverageSubjects.add(id);
 
-    const selected = this.ids(assessments, 'frontend_backend_bridge.selectedBrowserPath');
-    const browser = await this.paths(scope, selected);
+    const selected = StructureHttpClosure.#ids(
+      assessments,
+      'frontend_backend_bridge.selectedBrowserPath',
+    );
+    const browser = await StructureHttpClosure.#paths(scope, selected);
     const actionLinks = await scope.relations('in', selected, ['frontend.HasBrowserBehaviorPath']);
     await scope.load(actionLinks.map(({ sourceId }) => sourceId));
-    await this.targets(
+    await StructureHttpClosure.#targets(
       scope,
       browser.filter(({ nextPathId }) => nextPathId === undefined).map(({ id }) => id),
       'frontend.CanInitiateOutboundRequest',
@@ -124,16 +135,22 @@ export class StructureHttpClosure {
     );
 
     const outbound = await scope.load(
-      this.ids(assessments, 'frontend_backend_bridge.assessedRequest'),
+      StructureHttpClosure.#ids(assessments, 'frontend_backend_bridge.assessedRequest'),
     );
     await scope.load([
-      ...this.ids(outbound, 'frontend.requestCallSite'),
-      ...this.ids(outbound, 'frontend.writtenRequestDestination'),
-      ...this.ids(outbound, 'frontend.resolvedRequestDestination'),
+      ...StructureHttpClosure.#ids(outbound, 'frontend.requestCallSite'),
+      ...StructureHttpClosure.#ids(outbound, 'frontend.writtenRequestDestination'),
+      ...StructureHttpClosure.#ids(outbound, 'frontend.resolvedRequestDestination'),
     ]);
 
-    const applications = this.ids(assessments, 'frontend_backend_bridge.receivingApplication');
-    const operations = this.ids(assessments, 'frontend_backend_bridge.receivingOperation');
+    const applications = StructureHttpClosure.#ids(
+      assessments,
+      'frontend_backend_bridge.receivingApplication',
+    );
+    const operations = StructureHttpClosure.#ids(
+      assessments,
+      'frontend_backend_bridge.receivingOperation',
+    );
     await scope.load(applications);
     const operationLinks = await scope.relations('in', operations, [
       'backend.ExposesHttpOperation',
@@ -155,15 +172,15 @@ export class StructureHttpClosure {
     );
     const handlers = await scope.load(operations);
     const bindings = await scope.load([
-      ...this.ids(handlers, 'backend.httpHandlerReference'),
-      ...this.ids(handlers, 'backend.httpHandlerBinding'),
+      ...StructureHttpClosure.#ids(handlers, 'backend.httpHandlerReference'),
+      ...StructureHttpClosure.#ids(handlers, 'backend.httpHandlerBinding'),
     ]);
     await scope.load(
       bindings.flatMap((record) => (record.kind === 'TargetBinding' ? [record.callableId] : [])),
     );
   }
 
-  private static async targets(
+  static async #targets(
     scope: HttpFactClosure,
     sources: readonly RecordId[],
     kind: Association['kind'],
@@ -174,7 +191,7 @@ export class StructureHttpClosure {
     return ids;
   }
 
-  private static async paths(
+  static async #paths(
     scope: HttpFactClosure,
     start: readonly RecordId[],
   ): Promise<readonly Record_BehaviorPath[]> {
@@ -191,7 +208,7 @@ export class StructureHttpClosure {
     return [...seen.values()];
   }
 
-  private static ids(records: readonly SirRecord[], property: string): RecordId[] {
+  static #ids(records: readonly SirRecord[], property: string): RecordId[] {
     const ids = records.flatMap((record) => {
       if (
         record.kind !== 'frontend_backend_bridge.ReceiverAssessment' &&

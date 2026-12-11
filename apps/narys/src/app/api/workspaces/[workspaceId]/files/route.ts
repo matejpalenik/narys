@@ -1,5 +1,5 @@
 import type { NextResponse } from 'next/server';
-import { SirReadEndpoint } from '@/feature/semantic-model/api/sir-read-endpoint';
+import { workspaceReadEndpoint } from '../read-endpoint';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,5 +10,5 @@ export async function GET(
   context: { readonly params: Promise<{ readonly workspaceId: string }> },
 ): Promise<NextResponse> {
   const { workspaceId } = await context.params;
-  return SirReadEndpoint.files(request, workspaceId);
+  return workspaceReadEndpoint.files(request, workspaceId);
 }

@@ -13,7 +13,7 @@ export class ProjectionKeys {
   private constructor() {}
 
   /** Scope identity includes route semantics and excludes an evidence-only change to its witnesses. */
-  static scope(scope: Scope | ScopedProjectionScope): string {
+  public static scope(scope: Scope | ScopedProjectionScope): string {
     const context =
       scope.context.kind === 'selected'
         ? { kind: 'selected', ids: [...scope.context.ids].sort() }
@@ -23,7 +23,7 @@ export class ProjectionKeys {
   }
 
   /** Identifies an architecture occurrence by its ordered membership path within the scope. */
-  static placement(scopeId: string, recordId: string, route: readonly RouteStep[]): string {
+  public static placement(scopeId: string, recordId: string, route: readonly RouteStep[]): string {
     return this.key('node', [
       scopeId,
       'primary',
@@ -33,7 +33,7 @@ export class ProjectionKeys {
   }
 
   /** Scene identity includes presentation selection parameters while preserving stable placements. */
-  static scene(
+  public static scene(
     scopeId: string,
     request: Pick<ProjectionRequest, 'detail' | 'mode' | 'budget' | 'expandedNodeIds' | 'cursor'>,
   ): string {
@@ -48,13 +48,15 @@ export class ProjectionKeys {
   }
 
   /** Creates a typed visual identity from the approved ordered tuple or descriptor. */
-  static key(kind: 'scope' | 'scene' | 'node' | 'port' | 'edge', basis: unknown): string {
+  public static key(kind: 'scope' | 'scene' | 'node' | 'port' | 'edge', basis: unknown): string {
     return `${kind}:${CanonicalIdentity.sha256(CanonicalIdentity.serialize(basis, 'preserve'))}`;
   }
 
   /** Keeps distinct contributions and qualifiers even when they share visible endpoints. */
-  static relation(scopeId: string, edge: Omit<RelationEdge, 'id'>): string {
-    const meanings = edge.contributions.map((contribution) => this.contribution(contribution));
+  public static relation(scopeId: string, edge: Omit<RelationEdge, 'id'>): string {
+    const meanings = edge.contributions.map((contribution) =>
+      ProjectionKeys.#contribution(contribution),
+    );
     return this.key('edge', [
       scopeId,
       edge.family,
@@ -66,14 +68,16 @@ export class ProjectionKeys {
   }
 
   /** Binds one contribution identity to its exact scoped edge. */
-  static interaction(edgeId: string, contribution: RelationContribution): string {
+  public static interaction(edgeId: string, contribution: RelationContribution): string {
     return (
       'contribution:' +
-      CanonicalIdentity.sha256(CanonicalIdentity.tuple([edgeId, this.contribution(contribution)]))
+      CanonicalIdentity.sha256(
+        CanonicalIdentity.tuple([edgeId, ProjectionKeys.#contribution(contribution)]),
+      )
     );
   }
 
-  private static contribution(contribution: RelationContribution): string {
+  static #contribution(contribution: RelationContribution): string {
     const { sourceId, targetId, scopeRelation, modality, witness, contextIds, qualifierIds } =
       contribution;
     const meaning =

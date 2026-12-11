@@ -52,16 +52,19 @@ export interface PostgresCheckoutTiming {
 
 /** Owns one bounded connection pool for the calling process or operator command. */
 export class PostgresDatabase {
-  readonly db: NarysDatabase;
+  public readonly db: NarysDatabase;
+  readonly #pool: pg.Pool;
 
-  private constructor(private readonly pool: pg.Pool) {
+  private constructor(pool: pg.Pool) {
+    this.#pool = pool;
+
     this.db = drizzle(pool, { schema });
     // Driver promises report query failures. A checked-out client's error event must not exit the process.
     pool.on('connect', (client) => client.on('error', () => {}));
     pool.on('error', () => process.stderr.write('An idle Narys PostgreSQL connection was lost.\n'));
   }
 
-  static open(connectionString: string): PostgresDatabase {
+  public static open(connectionString: string): PostgresDatabase {
     return new PostgresDatabase(
       new pg.Pool({
         connectionString: DatabaseSettings.url(connectionString),
@@ -74,7 +77,7 @@ export class PostgresDatabase {
   }
 
   /** Reserves and releases one client even when starting the transaction fails. */
-  static async transaction<Result>(
+  public static async transaction<Result>(
     database: NarysDatabase,
     operation: (transaction: NarysTransaction) => Promise<Result>,
     config?: PgTransactionConfig,
@@ -88,7 +91,7 @@ export class PostgresDatabase {
   }
 
   /** Bounds a transaction using the existing pool and rejects late checkout without issuing SQL. */
-  static async boundedTransaction<Result>(
+  public static async boundedTransaction<Result>(
     database: NarysDatabase,
     deadline: PostgresDeadline,
     operation: (transaction: NarysTransaction) => Promise<Result>,
@@ -100,7 +103,7 @@ export class PostgresDatabase {
     const started = checkoutTiming === undefined ? undefined : performance.now();
     let acquiredAt: number | undefined;
     try {
-      const client = await this.checkout(database, signal);
+      const client = await PostgresDatabase.#checkout(database, signal);
       if (started !== undefined) acquiredAt = performance.now();
       let released = false;
       const abort = () => {
@@ -135,7 +138,7 @@ export class PostgresDatabase {
     }
   }
 
-  private static checkout(database: NarysDatabase, signal: AbortSignal): Promise<pg.PoolClient> {
+  static #checkout(database: NarysDatabase, signal: AbortSignal): Promise<pg.PoolClient> {
     return new Promise((resolve, reject) => {
       const abort = () => {
         const reason: unknown = signal.reason;
@@ -167,7 +170,7 @@ export class PostgresDatabase {
   }
 
   /** Identifies database failures for which a fenced job can safely be recovered by its next lease. */
-  static retryable(this: void, error: unknown): boolean {
+  public static retryable(this: void, error: unknown): boolean {
     const cause = error instanceof Error ? error.cause : undefined;
     return [error, cause].some((failure) => {
       if (failure instanceof Error && retryableDriverMessages.has(failure.message)) return true;
@@ -178,10 +181,10 @@ export class PostgresDatabase {
   }
 
   /** Checks that the operator applied this release's full migration history. */
-  async verify(): Promise<void> {
+  public async verify(): Promise<void> {
     let applied: readonly { readonly created_at: string }[];
     try {
-      const history = await this.pool.query<{ created_at: string }>(
+      const history = await this.#pool.query<{ created_at: string }>(
         'SELECT created_at FROM drizzle.__drizzle_migrations ORDER BY created_at',
       );
       applied = history.rows;
@@ -200,7 +203,7 @@ export class PostgresDatabase {
     }
   }
 
-  async close(): Promise<void> {
-    await this.pool.end();
+  public async close(): Promise<void> {
+    await this.#pool.end();
   }
 }

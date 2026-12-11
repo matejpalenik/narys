@@ -1,3 +1,4 @@
+import type { FindingSourceAnchor } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
 import { PostgresTestDatabase } from '../support/postgres-test-database';
 import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { PostgresQuery } from '@narys/shared/architecture/infrastructure/adapters/postgres/postgres-query';
@@ -10,9 +11,10 @@ import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
 import type { Snapshot } from '@narys/semantic-model';
 import { RecordedSnapshotEvidence } from '../../../evals/legacy/extraction/recorded-snapshot-evidence';
-import type {
-  AnalysisRunReference,
-  ArtifactDigest,
+import {
+  ArtifactIdentity,
+  type AnalysisRunReference,
+  type ArtifactDigest,
 } from '@narys/shared/architecture/application/repository-analysis-contract';
 
 import { CanonicalAnalysisRunner } from '../../../worker/src/feature/architecture/application/canonical-analysis-runner';
@@ -53,128 +55,143 @@ const jena = process.env.NARYS_JENA_BIN;
 const path = 'example.ts';
 const empty = 'f'.repeat(40);
 const invalidFindings = Buffer.from('{ invalid findings');
-const anchor = (kind: 'module' | 'callable') => ({
-  path,
-  kind,
-  range: { kind: 'lines', startLine: 1, endLine: 1 },
-  ...(kind === 'callable' ? { qualifiedSymbol: 'Account.balance' } : {}),
-});
-const citation = { path, range: anchor('module').range };
-function bytesFor(revision: string) {
-  return Buffer.from(`export class Account { balance() { return ${revision === old ? 1 : 2} } }`);
-}
 
-function findingsFor(identity: ManagedSemanticInputs['identity']): Buffer {
-  return Buffer.from(
-    JSON.stringify({
-      ...identity,
-      version: SEMANTIC_FINDINGS_VERSION,
-      ontologySelection: [
-        { module: 'software', applicability: 'applicable', evidence: [citation] },
-      ],
-      findings: identity.runId.endsWith(empty)
-        ? []
-        : [
-            {
-              kind: 'responsibility',
-              id: 'accounts',
-              name: 'Accounts',
-              purpose: 'Own account balances.',
-              basis: 'inferred',
-              evidence: [citation],
-              members: [{ role: 'owner', anchor: anchor('module') }],
-            },
-            {
-              kind: 'capability',
-              id: 'balance',
-              name: 'Read balance',
-              purpose: 'Report the account balance.',
-              basis: 'source-supported',
-              evidence: [citation],
-              exposedBy: { kind: 'finding', id: 'accounts' },
-              entries: [anchor('callable')],
-              implementations: [anchor('callable')],
-            },
-            {
-              kind: 'interpretation',
-              id: 'unverified',
-              description: 'Unverified effect.',
-              subject: {
-                kind: 'source',
-                anchor: {
-                  ...anchor('callable'),
-                  range: { kind: 'lines', startLine: 99, endLine: 99 },
-                },
+class WorkerCutoverFixture {
+  private constructor() {}
+
+  public static anchor(this: void, kind: 'module' | 'callable'): FindingSourceAnchor {
+    return {
+      path,
+      kind,
+      range: { kind: 'lines', startLine: 1, endLine: 1 },
+      ...(kind === 'callable' ? { qualifiedSymbol: 'Account.balance' } : {}),
+    };
+  }
+
+  public static bytesFor(this: void, revision: string): Buffer {
+    return Buffer.from(`export class Account { balance() { return ${revision === old ? 1 : 2} } }`);
+  }
+
+  public static findingsFor(this: void, identity: ManagedSemanticInputs['identity']): Buffer {
+    return Buffer.from(
+      JSON.stringify({
+        ...identity,
+        version: SEMANTIC_FINDINGS_VERSION,
+        ontologySelection: [
+          { module: 'software', applicability: 'applicable', evidence: [citation] },
+        ],
+        findings: identity.runId.endsWith(empty)
+          ? []
+          : [
+              {
+                kind: 'responsibility',
+                id: 'accounts',
+                name: 'Accounts',
+                purpose: 'Own account balances.',
+                basis: 'inferred',
+                evidence: [citation],
+                members: [{ role: 'owner', anchor: WorkerCutoverFixture.anchor('module') }],
               },
-              basis: 'inferred',
-              evidence: [citation],
-            },
-          ],
-    }),
-  );
-}
-
-function pinnedSource(
-  content: (revision: string) => Buffer,
-  read: (revision: string) => Promise<Buffer> = (revision) => Promise.resolve(content(revision)),
-  otherFiles: (revision: string) => ReadonlyMap<string, Buffer> = () => new Map(),
-): PinnedSourceCodeRepositorySource {
-  return {
-    inventory: ({ source }) =>
-      Promise.resolve(CanonicalIdentity.sha256(source.commit) as unknown as ArtifactDigest),
-    readInventory: ({ source }) =>
-      Promise.resolve(
-        [[path, content(source.commit)] as const, ...otherFiles(source.commit)].map(
-          ([path, bytes]) => ({
-            path,
-            mode: '100644' as const,
-            objectId: createHash('sha1')
-              .update(`blob ${bytes.length}\0`)
-              .update(bytes)
-              .digest('hex'),
-          }),
-        ),
-      ),
-    readFile: ({ run, path: requested }) =>
-      requested.value === path
-        ? read(run.source.commit)
-        : Promise.resolve(otherFiles(run.source.commit).get(requested.value)),
-  };
-}
-
-async function workerDependencies(
-  directory: string,
-  jena: string,
-  source: PinnedSourceCodeRepositorySource,
-  schema: SirSnapshotSchema,
-) {
-  const release = await PinnedOntologyRelease.load(join(root, 'packages/ontology'));
-  return {
-    source,
-    artifacts: new LocalExtractionArtifacts(join(directory, 'artifacts')),
-    model: 'recorded-codex',
-    ontology: new JenaSirOntology(jena, join(root, 'packages/ontology'), release.admission),
-    investigable: release.investigation,
-    investigation: new PinnedRepositoryInvestigation(root, source, release),
-    structure: (
-      origin: SourceOrigin,
-      files: ReadonlyMap<string, Uint8Array>,
-      startedAt: string,
-      inventoryPaths: readonly string[],
-    ) =>
-      new TypeScriptSirAnalysis().extract({
-        origin,
-        startedAt,
-        inventoryPaths,
-        files: [...files].map(([path, bytes]) => ({ path, bytes })),
+              {
+                kind: 'capability',
+                id: 'balance',
+                name: 'Read balance',
+                purpose: 'Report the account balance.',
+                basis: 'source-supported',
+                evidence: [citation],
+                exposedBy: { kind: 'finding', id: 'accounts' },
+                entries: [WorkerCutoverFixture.anchor('callable')],
+                implementations: [WorkerCutoverFixture.anchor('callable')],
+              },
+              {
+                kind: 'interpretation',
+                id: 'unverified',
+                description: 'Unverified effect.',
+                subject: {
+                  kind: 'source',
+                  anchor: {
+                    ...WorkerCutoverFixture.anchor('callable'),
+                    range: { kind: 'lines', startLine: 99, endLine: 99 },
+                  },
+                },
+                basis: 'inferred',
+                evidence: [citation],
+              },
+            ],
       }),
-    workflowEvidence: (origin: SourceOrigin, source: PinnedSourceReader) =>
-      new TypeScriptSqlHandoffs(origin, source),
-    validate: (candidate: Snapshot) => {
-      schema.payload(candidate);
-    },
-  };
+    );
+  }
+
+  public static pinnedSource(
+    this: void,
+    content: (revision: string) => Buffer,
+    read: (revision: string) => Promise<Buffer> = (revision) => Promise.resolve(content(revision)),
+    otherFiles: (revision: string) => ReadonlyMap<string, Buffer> = () => new Map(),
+  ): PinnedSourceCodeRepositorySource {
+    return {
+      inventory: ({ source }) => Promise.resolve(ArtifactIdentity.digest(source.commit)),
+      readInventory: ({ source }) =>
+        Promise.resolve(
+          [[path, content(source.commit)] as const, ...otherFiles(source.commit)].map(
+            ([path, bytes]) => ({
+              path,
+              mode: '100644' as const,
+              objectId: createHash('sha1')
+                .update(`blob ${bytes.length}\0`)
+                .update(bytes)
+                .digest('hex'),
+            }),
+          ),
+        ),
+      readFile: ({ run, path: requested }) =>
+        requested.value === path
+          ? read(run.source.commit)
+          : Promise.resolve(otherFiles(run.source.commit).get(requested.value)),
+    };
+  }
+
+  public static async workerDependencies(
+    this: void,
+    directory: string,
+    jena: string,
+    source: PinnedSourceCodeRepositorySource,
+    schema: SirSnapshotSchema,
+  ): Promise<
+    Omit<
+      ConstructorParameters<typeof CanonicalAnalysisRunner>[0],
+      'authorize' | 'sessions' | 'jobs' | 'accessDenied' | 'persistenceUnavailable' | 'artifacts'
+    > & { readonly artifacts: LocalExtractionArtifacts }
+  > {
+    const release = await PinnedOntologyRelease.load(join(root, 'packages/ontology'));
+    return {
+      source,
+      artifacts: new LocalExtractionArtifacts(join(directory, 'artifacts')),
+      model: 'recorded-codex',
+      ontology: new JenaSirOntology(jena, join(root, 'packages/ontology'), release.admission),
+      investigable: release.investigation,
+      investigation: new PinnedRepositoryInvestigation(root, source, release),
+      structure: (
+        origin: SourceOrigin,
+        files: ReadonlyMap<string, Uint8Array>,
+        startedAt: string,
+        inventoryPaths: readonly string[],
+      ) =>
+        new TypeScriptSirAnalysis().extract({
+          origin,
+          startedAt,
+          inventoryPaths,
+          files: [...files].map(([path, bytes]) => ({ path, bytes })),
+        }),
+      workflowEvidence: (origin: SourceOrigin, source: PinnedSourceReader) =>
+        new TypeScriptSqlHandoffs(origin, source),
+      validate: (candidate: Snapshot) => {
+        schema.payload(candidate);
+      },
+    };
+  }
 }
+
+const citation = { path, range: WorkerCutoverFixture.anchor('module').range };
 
 describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => {
   it('resumes one hosted session per revision, seals real source, and compares verified merge endpoints', async () => {
@@ -211,18 +228,23 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
         ['ignored.ts', Buffer.from('export const ignored = true')],
       ]);
       const ignoredRepo = new Map(otherFiles).set('.narysignore', Buffer.from('/*\n'));
-      const source = pinnedSource(
-        bytesFor,
+      const source = WorkerCutoverFixture.pinnedSource(
+        WorkerCutoverFixture.bytesFor,
         (revision) => {
           if (revision === next && interrupted) {
             interrupted = false;
             return Promise.reject(new PinnedSourceTemporarilyUnavailable());
           }
-          return Promise.resolve(bytesFor(revision));
+          return Promise.resolve(WorkerCutoverFixture.bytesFor(revision));
         },
         (revision) => (revision === noSourceRevision ? ignoredRepo : otherFiles),
       );
-      const dependencies = await workerDependencies(directory, jena, source, schema);
+      const dependencies = await WorkerCutoverFixture.workerDependencies(
+        directory,
+        jena,
+        source,
+        schema,
+      );
       const start = vi.fn(async (input: ManagedSemanticInputs) => {
         await input.authorize(new AbortController().signal);
         expect(input.files.has('source/example.ts')).toBe(true);
@@ -289,7 +311,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
               consumedCents: null,
               findings: session.identity.runId.endsWith(next)
                 ? invalidFindings
-                : findingsFor(session.identity),
+                : WorkerCutoverFixture.findingsFor(session.identity),
             });
           },
           verifyInputs: (receipt, input) => {
@@ -321,28 +343,39 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       await jobs.synchronize(workspace, Date.now());
       await advance(Date.now());
       expect(await snapshots.active(workspace.id)).toBeUndefined();
-      const pendingScope = await PostgresQuery.first<{ digest: ArtifactDigest | null }>(
+      const pendingScope = await PostgresQuery.first<{
+        digest: ArtifactDigest | null;
+        coverageDigest: string | null;
+      }>(
         db,
-        sql`SELECT outcome_json#>>'{evidence,sourceScope,digest}' AS digest
+        sql`SELECT outcome_json#>>'{evidence,sourceScope,digest}' AS digest,
+          outcome_json#>>'{evidence,coverageDigest}' AS "coverageDigest"
           FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${old}`,
       );
       if (pendingScope?.digest == null)
         throw new Error('Missing source scope during session recovery');
+      expect(pendingScope.coverageDigest).toBeNull();
       await advance(Date.now() + 6_000);
       await db.execute(sql`CREATE FUNCTION refuse_job_write() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN RAISE EXCEPTION 'fixture lock timeout' USING ERRCODE = '55P03'; END; $$`);
       await db.execute(sql`CREATE TRIGGER refuse_job_write BEFORE UPDATE OF state ON sir_worker_job
         FOR EACH ROW WHEN (NEW.state = 'complete') EXECUTE FUNCTION refuse_job_write()`);
       await expect(advance(Date.now() + 6_000)).rejects.toMatchObject({ cause: { code: '55P03' } });
-      const retry = await PostgresQuery.first<{ due: number; state: string }>(
+      const retry = await PostgresQuery.first<{
+        due: number;
+        state: string;
+        coverageDigest: string | null;
+      }>(
         db,
         sql`
-        SELECT lease_expires_at::float8 AS due, state FROM sir_worker_job
+        SELECT lease_expires_at::float8 AS due, state,
+          outcome_json#>>'{evidence,coverageDigest}' AS "coverageDigest" FROM sir_worker_job
         WHERE workspace_id = ${workspace.id} AND revision_identifier = ${old}`,
       );
       if (retry === undefined)
         throw new Error('Missing work after the transient database failure.');
       expect(retry.state).toBe('queued');
+      expect(retry.coverageDigest).toBeNull();
       expect(await snapshots.active(workspace.id)).toBeUndefined();
       await db.execute(sql`DROP TRIGGER refuse_job_write ON sir_worker_job`);
       await advance(retry.due);
@@ -404,10 +437,62 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
               sha256: CanonicalIdentity.sha256(ignore),
               bytes: ignore.length,
             },
-            { path, sha256: CanonicalIdentity.sha256(bytesFor(old)), bytes: bytesFor(old).length },
+            {
+              path,
+              sha256: CanonicalIdentity.sha256(WorkerCutoverFixture.bytesFor(old)),
+              bytes: WorkerCutoverFixture.bytesFor(old).length,
+            },
           ],
           excluded: [{ inventoryPath: 'ignored.ts', reason: 'ignored' }],
         },
+      });
+      const coverageFor = async (revision: string): Promise<unknown> => {
+        const row = await PostgresQuery.first<{ digest: ArtifactDigest | null }>(
+          db,
+          sql`SELECT outcome_json#>>'{evidence,coverageDigest}' AS digest
+            FROM sir_worker_job WHERE workspace_id = ${workspace.id} AND revision_identifier = ${revision}`,
+        );
+        if (row?.digest == null) throw new Error('Missing retained coverage evidence');
+        return JSON.parse((await dependencies.artifacts.read(row.digest)).toString());
+      };
+      const verifiedModule = initial?.records.find(
+        (record) => record.kind === 'SourceModule' && record.descriptiveName === path,
+      );
+      const rejectedFinding = initial?.records.find(
+        (record) => record.kind === 'AnalysisGap' && record.reason === 'source-anchor-invalid',
+      );
+      if (verifiedModule === undefined || rejectedFinding === undefined)
+        throw new Error('Missing canonical evidence for the coverage comparison');
+      const accepted: unknown = expect.objectContaining({ id: 'accounts', status: 'bound' });
+      const withheld: unknown = expect.objectContaining({
+        id: 'unverified',
+        status: 'withheld',
+        evidenceIds: rejectedFinding.evidenceIds,
+      });
+      const reviewedFindings: unknown = expect.arrayContaining([accepted, withheld]);
+      const boundEvidenceIds: unknown = expect.arrayContaining([...verifiedModule.evidenceIds]);
+      expect(await coverageFor(old)).toMatchObject({
+        version: 'narys-investigation-review/v1',
+        origin: { repository: workspace.repository, revision: old },
+        sourceScopeDigest: sourceScope.digest,
+        candidateSnapshotId: initial?.snapshotId,
+        findings: reviewedFindings,
+        paths: [
+          {
+            path: '.narysignore',
+            compiler: { status: 'unexamined', reason: 'no-structural-module' },
+            semantic: { status: 'unexamined', reason: 'no-verified-finding-citation' },
+          },
+          {
+            path,
+            compiler: { status: 'recorded', moduleId: verifiedModule.id },
+            semantic: {
+              status: 'checked-citations',
+              boundEvidenceIds,
+              withheldEvidenceIds: rejectedFinding.evidenceIds,
+            },
+          },
+        ],
       });
       const scan = await discovery.claimScan(workspace.id, Date.now());
       if (scan === undefined) throw new Error('Canonical snapshot must permit GitHub discovery');
@@ -497,10 +582,24 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
         recordedSnapshot: retainedId,
         artifact: CanonicalIdentity.sha256(invalidFindings),
       });
-      if (completion === undefined) throw new Error('Missing artifact outcome');
-      await expect(
-        dependencies.artifacts.read(completion.artifact as ArtifactDigest),
-      ).resolves.toEqual(invalidFindings);
+      if (completion === undefined || !ArtifactIdentity.isDigest(completion.artifact))
+        throw new Error('Missing artifact outcome');
+      await expect(dependencies.artifacts.read(completion.artifact)).resolves.toEqual(
+        invalidFindings,
+      );
+      expect(await coverageFor(next)).toMatchObject({
+        origin: { repository: workspace.repository, revision: next },
+        candidateSnapshotId: retainedId,
+        findingsDigest: completion.artifact,
+        findings: [],
+        paths: [
+          {
+            path: '.narysignore',
+            semantic: { status: 'unexamined', reason: 'semantic-artifact-invalid' },
+          },
+          { path, semantic: { status: 'unexamined', reason: 'semantic-artifact-invalid' } },
+        ],
+      });
       expect(stored.size).toBe(2);
       expect(start).toHaveBeenCalledTimes(3);
       const read = new SirWorkspaceReads(new ProjectionWire(), snapshots);
@@ -669,7 +768,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
           `export class Account { balance() { return ${Number.parseInt(revision.slice(0, 1), 16)} } }`,
         );
       let restored = false;
-      const source = pinnedSource(content, (revision) =>
+      const source = WorkerCutoverFixture.pinnedSource(content, (revision) =>
         revision === earlier && !restored
           ? Promise.reject(new PinnedSourceTemporarilyUnavailable())
           : Promise.resolve(content(revision)),
@@ -699,7 +798,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
             turnId: 'offline-turn',
             usage: null,
             consumedCents: null,
-            findings: findingsFor(identity),
+            findings: WorkerCutoverFixture.findingsFor(identity),
           });
         },
         verifyInputs: (receipt, input) => {
@@ -708,7 +807,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
         },
       };
       const runner = new CanonicalAnalysisRunner({
-        ...(await workerDependencies(directory, jena, source, schema)),
+        ...(await WorkerCutoverFixture.workerDependencies(directory, jena, source, schema)),
         jobs,
         sessions: managed,
         authorize: () => Promise.resolve(),

@@ -25,7 +25,7 @@ export interface PinnedOntologyModule {
 
 /** A required ontology check rejected the candidate or could not run. */
 export class SirOntologyError extends Error {
-  constructor(message: string, options?: ErrorOptions) {
+  public constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = 'SirOntologyError';
   }
@@ -33,34 +33,41 @@ export class SirOntologyError extends Error {
 
 /** Runs pinned RDF, SHACL and SPARQL checks through the adopted offline Apache Jena toolchain. */
 export class JenaSirOntology {
-  private readonly modules: ReadonlyMap<string, PinnedOntologyModule>;
+  readonly #modules: ReadonlyMap<string, PinnedOntologyModule>;
+  readonly #tools: string;
+  readonly #assets: string;
+  readonly #signal: AbortSignal | undefined;
 
-  constructor(
-    private readonly tools: string,
-    private readonly assets: string,
+  public constructor(
+    tools: string,
+    assets: string,
     modules: Readonly<
       Partial<Record<Snapshot['ontology']['modules'][number], PinnedOntologyModule>>
     >,
-    private readonly signal?: AbortSignal,
+    signal?: AbortSignal,
   ) {
-    this.modules = new Map(Object.entries(structuredClone(modules)));
+    this.#tools = tools;
+    this.#assets = assets;
+    this.#signal = signal;
+
+    this.#modules = new Map(Object.entries(structuredClone(modules)));
   }
 
   /** Checks each selected module and the foundation's mandatory relationship integrity query. */
-  async verify(
+  public async verify(
     ontology: Snapshot['ontology'],
     asserted: readonly SirRdfStatement[],
   ): Promise<void> {
-    const root = await realpath(this.assets);
+    const root = await realpath(this.#assets);
     const workspace = await mkdtemp(join(tmpdir(), 'narys-sir-ontology-'));
     try {
-      await this.validate(workspace, root, ontology, asserted);
+      await this.#validate(workspace, root, ontology, asserted);
     } finally {
       await rm(workspace, { recursive: true, force: true });
     }
   }
 
-  private async validate(
+  async #validate(
     workspace: string,
     root: string,
     ontology: Snapshot['ontology'],
@@ -76,26 +83,26 @@ export class JenaSirOntology {
     }
     const canonical = SirRdfStatements.closure(asserted);
     const instance = join(workspace, 'snapshot.nt');
-    await writeFile(instance, canonical.map((statement) => this.serialize(statement)).join('\n'));
+    await writeFile(instance, canonical.map((statement) => this.#serialize(statement)).join('\n'));
     const graphs: string[] = [instance];
     const shapes: string[] = [];
     const queries: string[] = [];
     for (const name of ontology.modules) {
-      const inputs = this.modules.get(name);
+      const inputs = this.#modules.get(name);
       if (inputs === undefined || (name === 'software' && inputs.integrity.length === 0)) {
         throw new SirOntologyError(`Missing validation pins for ontology ${name}`);
       }
-      graphs.push(await this.stage(root, workspace, name, inputs.graph));
-      shapes.push(await this.stage(root, workspace, name, inputs.shapes));
+      graphs.push(await this.#stage(root, workspace, name, inputs.graph));
+      shapes.push(await this.#stage(root, workspace, name, inputs.shapes));
       for (const query of inputs.integrity)
-        queries.push(await this.stage(root, workspace, name, query));
+        queries.push(await this.#stage(root, workspace, name, query));
     }
     const dataGraph = join(workspace, 'data.ttl');
     const shapeGraph = join(workspace, 'shapes.ttl');
     const report = join(workspace, 'report.ttl');
-    await this.run('riot', ['--output=TTL', ...graphs], dataGraph);
-    await this.run('riot', ['--output=TTL', ...shapes], shapeGraph);
-    await this.run('shacl', ['validate', '--shapes', shapeGraph, '--data', dataGraph], report);
+    await this.#run('riot', ['--output=TTL', ...graphs], dataGraph);
+    await this.#run('riot', ['--output=TTL', ...shapes], shapeGraph);
+    await this.#run('shacl', ['validate', '--shapes', shapeGraph, '--data', dataGraph], report);
     const conforms = join(workspace, 'conforms.rq');
     await writeFile(
       conforms,
@@ -106,12 +113,12 @@ ASK {
 }
 `,
     );
-    const shacl = await this.query(workspace, report, conforms);
+    const shacl = await this.#query(workspace, report, conforms);
     if (!('boolean' in shacl) || shacl.boolean !== true) {
       throw new SirOntologyError('SHACL rejected the canonical snapshot');
     }
     for (const query of queries) {
-      const result = await this.query(workspace, dataGraph, query);
+      const result = await this.#query(workspace, dataGraph, query);
       const results = 'results' in result ? result.results : undefined;
       if (
         typeof results !== 'object' ||
@@ -127,7 +134,7 @@ ASK {
     }
   }
 
-  private async stage(
+  async #stage(
     root: string,
     workspace: string,
     module: string,
@@ -149,16 +156,16 @@ ASK {
     return staged;
   }
 
-  private async query(workspace: string, data: string, query: string): Promise<object> {
+  async #query(workspace: string, data: string, query: string): Promise<object> {
     const output = join(workspace, 'query.json');
-    await this.run('sparql', ['--data', data, '--query', query, '--results=JSON'], output);
+    await this.#run('sparql', ['--data', data, '--query', query, '--results=JSON'], output);
     const parsed: unknown = JSON.parse(await readFile(output, 'utf8'));
     if (typeof parsed !== 'object' || parsed === null)
       throw new SirOntologyError('Invalid SPARQL result');
     return parsed;
   }
 
-  private async run(
+  async #run(
     tool: 'riot' | 'shacl' | 'sparql',
     args: readonly string[],
     output: string,
@@ -166,9 +173,9 @@ ASK {
     const file = await open(output, 'w');
     try {
       await new Promise<void>((complete, fail) => {
-        const child = spawn(resolve(this.tools, tool), args, {
+        const child = spawn(resolve(this.#tools, tool), args, {
           stdio: ['ignore', file.fd, 'ignore'],
-          ...(this.signal === undefined ? {} : { signal: this.signal }),
+          ...(this.#signal === undefined ? {} : { signal: this.#signal }),
         });
         child.once('error', (cause) =>
           fail(new SirOntologyError(`Pinned ontology tool ${tool} is unavailable`, { cause })),
@@ -186,15 +193,15 @@ ASK {
     }
   }
 
-  private serialize({ subject, predicate, object }: SirRdfStatement): string {
+  #serialize({ subject, predicate, object }: SirRdfStatement): string {
     const value =
       object.kind === 'iri'
-        ? this.iri(object.value)
-        : `${JSON.stringify(String(object.value))}^^${this.iri(object.datatype)}`;
-    return `${this.iri(subject)} ${this.iri(predicate)} ${value} .`;
+        ? this.#iri(object.value)
+        : `${JSON.stringify(String(object.value))}^^${this.#iri(object.datatype)}`;
+    return `${this.#iri(subject)} ${this.#iri(predicate)} ${value} .`;
   }
 
-  private iri(value: string): string {
+  #iri(value: string): string {
     if (!/^[a-z][a-z0-9+.-]*:/i.test(value) || /[\s\p{Cc}<>"{}|^`\\]/u.test(value)) {
       throw new SirOntologyError('Invalid RDF identifier in the canonical snapshot');
     }

@@ -1,3 +1,6 @@
+import type { Snapshot } from '@narys/semantic-model';
+import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
 import { describe, expect, it } from 'vitest';
 import { SemanticBindingService } from '../../src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
@@ -11,24 +14,40 @@ const route = 'export function PUT() { return Response.json({ accepted: true });
 const routePath = 'products/src/app/(public)/items/[itemId]/route.ts';
 const startedAt = '2026-12-05T00:00:00.000Z';
 
-function extract(sources: Readonly<Record<string, string>>, hiddenPaths: readonly string[] = []) {
-  const files = Object.entries(sources).map(([path, text]) => ({ path, bytes: Buffer.from(text) }));
-  const origin = {
-    repository: 'fixture:route-registration',
-    revision: CanonicalIdentity.sha256(CanonicalIdentity.serialize(sources)),
-  };
-  const source = {
-    read: (_origin: typeof origin, path: string) => files.find((item) => item.path === path)?.bytes,
-  };
-  const structure = new TypeScriptSirAnalysis()
-    .extract({
-      origin,
-      files,
-      startedAt,
-      inventoryPaths: [...Object.keys(sources), ...hiddenPaths],
-    })
-    .candidate();
-  return { origin, source, structure };
+class NextAppRouterFixture {
+  private constructor() {}
+
+  public static extract(
+    this: void,
+    sources: Readonly<Record<string, string>>,
+    hiddenPaths: readonly string[] = [],
+  ): {
+    readonly origin: SourceOrigin;
+    readonly source: PinnedSourceReader;
+    readonly structure: Snapshot;
+  } {
+    const files = Object.entries(sources).map(([path, text]) => ({
+      path,
+      bytes: Buffer.from(text),
+    }));
+    const origin = {
+      repository: 'fixture:route-registration',
+      revision: CanonicalIdentity.sha256(CanonicalIdentity.serialize(sources)),
+    };
+    const source = {
+      read: (_origin: typeof origin, path: string) =>
+        files.find((item) => item.path === path)?.bytes,
+    };
+    const structure = new TypeScriptSirAnalysis()
+      .extract({
+        origin,
+        files,
+        startedAt,
+        inventoryPaths: [...Object.keys(sources), ...hiddenPaths],
+      })
+      .candidate();
+    return { origin, source, structure };
+  }
 }
 
 describe('Next.js App Router registration', () => {
@@ -38,7 +57,7 @@ describe('Next.js App Router registration', () => {
       'products/next.config.mjs': config,
       [routePath]: route,
     };
-    const { structure, origin, source } = extract(sources);
+    const { structure, origin, source } = NextAppRouterFixture.extract(sources);
     const snapshot = new SirSnapshotSchema().payload(structure);
     const records = new Map(snapshot.records.map((record) => [record.id, record]));
     const app = snapshot.records.find((record) => record.kind === 'Application');
@@ -151,12 +170,13 @@ describe('Next.js App Router registration', () => {
       snapshot.coverage.filter(({ analysis }) => analysis === 'nextjs_app_router'),
     );
     expect(
-      extract(Object.fromEntries(Object.entries(sources).reverse())).structure.snapshotId,
+      NextAppRouterFixture.extract(Object.fromEntries(Object.entries(sources).reverse())).structure
+        .snapshotId,
     ).toEqual(snapshot.snapshotId);
   });
 
   it('keeps the same method and address in two independently configured applications', () => {
-    const { structure } = extract({
+    const { structure } = NextAppRouterFixture.extract({
       'one/package.json': manifest,
       'one/app/items/[first]/route.ts': route,
       'two/package.json': manifest,
@@ -174,9 +194,10 @@ describe('Next.js App Router registration', () => {
   });
 
   it('records an assessed route gap for a competing outlet outside authorized source', () => {
-    const { structure } = extract({ 'products/package.json': manifest, [routePath]: route }, [
-      'products/src/app/items/[slug]/route.js',
-    ]);
+    const { structure } = NextAppRouterFixture.extract(
+      { 'products/package.json': manifest, [routePath]: route },
+      ['products/src/app/items/[slug]/route.js'],
+    );
     const snapshot = new SirSnapshotSchema().payload(structure);
     const sourceModule = snapshot.records.find(({ kind }) => kind === 'SourceModule');
     const coverage = snapshot.coverage.find(({ analysis }) => analysis === 'nextjs_app_router');
@@ -191,7 +212,7 @@ describe('Next.js App Router registration', () => {
   });
 
   it('records the checked method when another export in the same file is unsupported', () => {
-    const { structure } = extract({
+    const { structure } = NextAppRouterFixture.extract({
       'products/package.json': manifest,
       [routePath]: `${route}\nconst post = () => Response.json({});\nexport { post as POST };`,
     });
@@ -230,7 +251,7 @@ describe('Next.js App Router registration', () => {
     ],
     ['inactive HTTP export', { [routePath]: 'function PUT() { return Response.json({}); }' }, []],
   ] as const)('withholds the registration for %s', (_reason, overrides, hiddenPaths) => {
-    const { structure } = extract(
+    const { structure } = NextAppRouterFixture.extract(
       { 'products/package.json': manifest, [routePath]: route, ...overrides },
       hiddenPaths,
     );

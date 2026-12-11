@@ -1,3 +1,4 @@
+import type { RecordId } from '@narys/semantic-model';
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import {
@@ -13,26 +14,42 @@ import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serializ
 const repository = 'fixture/architecture-revisions';
 const baselineOrigin = { repository, revision: '1'.repeat(40) };
 const targetOrigin = { repository, revision: '2'.repeat(40) };
-const record = (origin: typeof baselineOrigin, key: string) =>
-  CanonicalIdentity.recordId(origin, { policy: 'logical-boundary', key });
-const one = (origin: typeof baselineOrigin, label: string, path: string, changed = false) => ({
-  id: record(origin, label),
-  kind: 'Component' as const,
-  label,
-  anchor: { path, symbol: label, rule: 'source-anchored-role' as const },
-  shape: CanonicalIdentity.sha256(label),
-  source: CanonicalIdentity.sha256(changed ? label + ' changed bytes' : label),
-  evidenceIds: [record(origin, label + ':evidence')],
-});
-const site = one(baselineOrigin, 'Site', 'src/site.ts');
-const moved = one(targetOrigin, 'Site', 'src/web.ts', true);
-const removed = one(baselineOrigin, 'Queue', 'src/queue.ts');
-const added = one(targetOrigin, 'Cache', 'src/cache.ts');
-const uncertain = one(targetOrigin, 'Store', 'src/store.ts');
-const another = { ...moved, id: record(targetOrigin, 'second Site') };
-const leaf = one(baselineOrigin, 'Jobs', 'src/jobs.ts');
-const targetLeaf = one(targetOrigin, 'Jobs', 'src/jobs.ts');
-const unrelated = one(targetOrigin, 'Formatter', 'src/formatter.ts');
+
+class ArchitectureComparisonFixture {
+  private constructor() {}
+
+  public static record(this: void, origin: typeof baselineOrigin, key: string): RecordId {
+    return CanonicalIdentity.recordId(origin, { policy: 'logical-boundary', key });
+  }
+
+  public static one(
+    this: void,
+    origin: typeof baselineOrigin,
+    label: string,
+    path: string,
+    changed = false,
+  ): ArchitectureRevision['subjects'][number] {
+    return {
+      id: ArchitectureComparisonFixture.record(origin, label),
+      kind: 'Component' as const,
+      label,
+      anchor: { path, symbol: label, rule: 'source-anchored-role' as const },
+      shape: CanonicalIdentity.sha256(label),
+      source: CanonicalIdentity.sha256(changed ? label + ' changed bytes' : label),
+      evidenceIds: [ArchitectureComparisonFixture.record(origin, label + ':evidence')],
+    };
+  }
+}
+
+const site = ArchitectureComparisonFixture.one(baselineOrigin, 'Site', 'src/site.ts');
+const moved = ArchitectureComparisonFixture.one(targetOrigin, 'Site', 'src/web.ts', true);
+const removed = ArchitectureComparisonFixture.one(baselineOrigin, 'Queue', 'src/queue.ts');
+const added = ArchitectureComparisonFixture.one(targetOrigin, 'Cache', 'src/cache.ts');
+const uncertain = ArchitectureComparisonFixture.one(targetOrigin, 'Store', 'src/store.ts');
+const another = { ...moved, id: ArchitectureComparisonFixture.record(targetOrigin, 'second Site') };
+const leaf = ArchitectureComparisonFixture.one(baselineOrigin, 'Jobs', 'src/jobs.ts');
+const targetLeaf = ArchitectureComparisonFixture.one(targetOrigin, 'Jobs', 'src/jobs.ts');
+const unrelated = ArchitectureComparisonFixture.one(targetOrigin, 'Formatter', 'src/formatter.ts');
 const beforeRelation = {
   id: CanonicalIdentity.associationId('DependsOn', site.id, leaf.id),
   kind: 'DependsOn' as const,
@@ -45,7 +62,7 @@ const baseline: ArchitectureRevision = {
   repository,
   revision: baselineOrigin.revision,
   compatibility: 'verified-fixture-v1',
-  scopeId: record(baselineOrigin, 'source scope'),
+  scopeId: ArchitectureComparisonFixture.record(baselineOrigin, 'source scope'),
   subjects: [site, leaf, removed],
   relationships: [beforeRelation],
   completeKinds: [],
@@ -56,7 +73,7 @@ const target: ArchitectureRevision = {
   repository,
   revision: targetOrigin.revision,
   compatibility: baseline.compatibility,
-  scopeId: record(targetOrigin, 'source scope'),
+  scopeId: ArchitectureComparisonFixture.record(targetOrigin, 'source scope'),
   subjects: [added, unrelated, moved, targetLeaf],
   relationships: [],
   completeKinds: ['Component'],

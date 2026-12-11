@@ -84,15 +84,15 @@ export class SourceAnchor {
     Object.freeze(this);
   }
 
-  static at({ path, range, excerpt }: SourceLocation): SourceAnchor {
+  public static at({ path, range, excerpt }: SourceLocation): SourceAnchor {
     PinnedEvidence.assertPath(path);
     if (
-      !this.positive(range.startLine) ||
-      !this.positive(range.endLine) ||
+      !SourceAnchor.#positive(range.startLine) ||
+      !SourceAnchor.#positive(range.endLine) ||
       range.startLine > range.endLine ||
       (range.kind === 'columns' &&
-        (!this.positive(range.startColumn) ||
-          !this.positive(range.endColumn) ||
+        (!SourceAnchor.#positive(range.startColumn) ||
+          !SourceAnchor.#positive(range.endColumn) ||
           (range.startLine === range.endLine && range.startColumn > range.endColumn)))
     ) {
       throw new EvidenceVerificationError(EvidenceIssue.InvalidRange);
@@ -100,7 +100,7 @@ export class SourceAnchor {
     return new SourceAnchor(path, Object.freeze({ ...range }), excerpt);
   }
 
-  private static positive(value: number): boolean {
+  static #positive(value: number): boolean {
     return Number.isSafeInteger(value) && value > 0;
   }
 }

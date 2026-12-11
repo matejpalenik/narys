@@ -36,15 +36,15 @@ export type GroundTruth = z.output<typeof groundTruth> & {
 
 /** Validates evaluator annotations against production finding and vocabulary contracts. */
 export class GroundTruthContract {
-  static parse(value: unknown, equivalents?: unknown): GroundTruth {
+  public static parse(value: unknown, equivalents?: unknown): GroundTruth {
     const truth = groundTruth.parse(value);
-    this.unique(truth.scope.paths, 'annotation path');
+    GroundTruthContract.#unique(truth.scope.paths, 'annotation path');
     for (const path of truth.scope.paths) if (path !== '.') PinnedEvidence.assertPath(path);
-    this.unique(
+    GroundTruthContract.#unique(
       truth.expectations.map(({ id }) => id),
       'expectation id',
     );
-    this.unique(
+    GroundTruthContract.#unique(
       [...(truth.ontology?.required ?? []), ...(truth.ontology?.forbidden ?? [])],
       'ontology expectation',
     );
@@ -58,7 +58,7 @@ export class GroundTruthContract {
         throw new Error(`Invalid unresolved expectation ${entry.id}.`);
       return entry.limitation === undefined ? [entry.finding] : [entry.finding, entry.limitation];
     });
-    this.unique(
+    GroundTruthContract.#unique(
       findings.map(({ id }) => id),
       'expected finding alias',
     );
@@ -75,7 +75,7 @@ export class GroundTruthContract {
       findings.some((finding) => batch.dependsOn(finding).some((id) => !aliases.has(id)))
     )
       throw new Error('Expected finding aliases must resolve without cycles.');
-    for (const finding of findings) this.workflowAliases(finding, aliases);
+    for (const finding of findings) GroundTruthContract.#workflowAliases(finding, aliases);
     return equivalents === undefined
       ? truth
       : {
@@ -84,7 +84,7 @@ export class GroundTruthContract {
         };
   }
 
-  private static workflowAliases(finding: SemanticFinding, aliases: ReadonlySet<string>): void {
+  static #workflowAliases(finding: SemanticFinding, aliases: ReadonlySet<string>): void {
     if (finding.kind !== 'workflow') return;
     const steps = new Set(finding.steps.map(({ id }) => id));
     if (
@@ -100,7 +100,7 @@ export class GroundTruthContract {
       throw new Error(`Invalid workflow aliases in expected finding ${finding.id}.`);
   }
 
-  private static unique(items: readonly string[], label: string): void {
+  static #unique(items: readonly string[], label: string): void {
     if (new Set(items).size !== items.length) throw new Error(`Duplicate ${label}.`);
   }
 }

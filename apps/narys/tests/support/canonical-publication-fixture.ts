@@ -1,3 +1,4 @@
+import type { RecordId } from '@narys/semantic-model';
 import type {
   CanonicalJobEvidence,
   SirJob,
@@ -16,7 +17,7 @@ import { HttpBrowserSourceFixture } from './http-browser-source-fixture';
 
 /** Provides one checked architecture finding for tests of the real first-map gate. */
 export class CanonicalPublicationFixture {
-  static withArchitecture(
+  public static withArchitecture(
     draft: SirDraft,
     origin: SourceOrigin,
     path: string,
@@ -55,7 +56,10 @@ export class CanonicalPublicationFixture {
   }
 
   /** Gives the real registered methods one displayed backend responsibility in the browser fixture. */
-  static withItemsApi(draft: SirDraft, origin: SourceOrigin) {
+  public static withItemsApi(
+    draft: SirDraft,
+    origin: SourceOrigin,
+  ): { readonly draft: SirDraft; readonly requestApplicationId: RecordId<'Application'> } {
     const snapshot = draft.candidate();
     const { workspaceRoot, route, sources } = HttpBrowserSourceFixture;
     const records = new Map(snapshot.records.map((record) => [record.id, record]));
@@ -137,7 +141,12 @@ export class CanonicalPublicationFixture {
     return { draft: writer.finish(snapshot.ontology), requestApplicationId: applicationId };
   }
 
-  static admitted(job: SirJob, snapshot: SirSnapshot, inventory: string, trackedEntries = 1) {
+  public static admitted(
+    job: SirJob,
+    snapshot: SirSnapshot,
+    inventory: string,
+    trackedEntries = 1,
+  ): { readonly extraction: ExtractionRun; readonly evidence: CanonicalJobEvidence } {
     const data = snapshot.serialize();
     const revision = snapshot.record(data.sourceRevisionId);
     if (revision?.kind !== 'SourceRevision') throw new Error('Missing fixture revision');

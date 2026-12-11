@@ -81,61 +81,64 @@ interface BrowserAnalysisInput {
 
 /** Proves source-defined browser request paths in the context of a rendered Next.js page. */
 export class TypeScriptNextBrowserRequests {
-  private readonly checker: ts.TypeChecker;
-  private readonly calls: TypeScriptBrowserCalls;
-  private readonly bindings: TypeScriptBrowserBindings;
+  readonly #checker: ts.TypeChecker;
+  readonly #calls: TypeScriptBrowserCalls;
+  readonly #bindings: TypeScriptBrowserBindings;
+  readonly #input: BrowserAnalysisInput;
 
-  constructor(private readonly input: BrowserAnalysisInput) {
-    this.checker = input.program.getTypeChecker();
-    this.bindings = new TypeScriptBrowserBindings(
-      this.checker,
+  public constructor(input: BrowserAnalysisInput) {
+    this.#input = input;
+
+    this.#checker = input.program.getTypeChecker();
+    this.#bindings = new TypeScriptBrowserBindings(
+      this.#checker,
       (source) => input.routes.packageManifest(input.path(source)),
       input.program.getSourceFiles().filter(({ isDeclarationFile }) => !isDeclarationFile),
     );
-    this.calls = new TypeScriptBrowserCalls(
+    this.#calls = new TypeScriptBrowserCalls(
       input.origin,
       input.knowledge,
-      this.checker,
+      this.#checker,
       input.callable,
     );
   }
 
-  establish(source: ts.SourceFile): void {
-    const application = this.input.routes.page(this.input.path(source));
-    if (application === undefined || this.input.program.getSyntacticDiagnostics(source).length > 0)
+  public establish(source: ts.SourceFile): void {
+    const application = this.#input.routes.page(this.#input.path(source));
+    if (application === undefined || this.#input.program.getSyntacticDiagnostics(source).length > 0)
       return;
-    const symbol = this.checker.getSymbolAtLocation(source);
+    const symbol = this.#checker.getSymbolAtLocation(source);
     if (symbol === undefined) return;
-    const declaration = this.checker
+    const declaration = this.#checker
       .getExportsOfModule(symbol)
       .find(({ name }) => name === 'default')?.valueDeclaration;
-    const page = this.bindings.componentDeclaration(declaration);
+    const page = this.#bindings.componentDeclaration(declaration);
     if (page === undefined) return;
-    this.component(page, { application, client: false, rendered: [page.name ?? page] }, new Set());
+    this.#component(page, { application, client: false, rendered: [page.name ?? page] }, new Set());
   }
 
-  private component(
+  #component(
     component: BrowserCallable,
     context: BrowserContext,
     seen: ReadonlySet<BrowserCallable>,
   ): void {
-    if (seen.has(component) || this.input.callable(component) === undefined) return;
-    const directives = this.directives(component.getSourceFile());
+    if (seen.has(component) || this.#input.callable(component) === undefined) return;
+    const directives = this.#directives(component.getSourceFile());
     if (directives.has('use server')) return;
     const nested = { ...context, client: context.client || directives.has('use client') };
     const stack = new Set([...seen, component]);
     if (!ts.isBlock(component.body)) {
-      this.render(component.body, nested, stack);
+      this.#render(component.body, nested, stack);
       return;
     }
     const visit = (statement: ts.Statement): boolean => {
       if (ts.isReturnStatement(statement)) {
-        if (statement.expression !== undefined) this.render(statement.expression, nested, stack);
+        if (statement.expression !== undefined) this.#render(statement.expression, nested, stack);
         return false;
       }
       if (ts.isThrowStatement(statement)) return false;
       if (ts.isIfStatement(statement)) {
-        const truth = this.renderedTruth(statement.expression, context.use);
+        const truth = this.#renderedTruth(statement.expression, context.use);
         const whenTrue = truth !== false && visit(statement.thenStatement);
         const whenFalse =
           truth !== true &&
@@ -155,7 +158,7 @@ export class TypeScriptNextBrowserRequests {
     visit(component.body);
   }
 
-  private render(
+  #render(
     expression: ts.Expression,
     context: BrowserContext,
     seen: ReadonlySet<BrowserCallable>,
@@ -172,11 +175,11 @@ export class TypeScriptNextBrowserRequests {
     if (native && tag.text === 'template') return;
     const outlet =
       use !== undefined && use.children.length > 0
-        ? this.bindings.childrenOutlet(node, use)
+        ? this.#bindings.childrenOutlet(node, use)
         : undefined;
-    if (native && element !== undefined && this.inactiveMarkup(element, use, outlet)) return;
+    if (native && element !== undefined && this.#inactiveMarkup(element, use, outlet)) return;
     if (use !== undefined && outlet !== undefined) {
-      this.children(
+      this.#children(
         use.children,
         { ...use.suppliedIn, rendered: [...context.rendered, outlet.node] },
         use.suppliers,
@@ -185,7 +188,7 @@ export class TypeScriptNextBrowserRequests {
     }
     if (element !== undefined) {
       if (native) {
-        if (context.client) this.events(element, context);
+        if (context.client) this.#events(element, context);
         if (
           ts.isJsxElement(node) &&
           !element.attributes.properties.some(
@@ -193,9 +196,9 @@ export class TypeScriptNextBrowserRequests {
               ts.isJsxAttribute(property) && property.name.getText() === 'dangerouslySetInnerHTML',
           )
         )
-          this.children(node.children, context, seen);
+          this.#children(node.children, context, seen);
       } else {
-        this.renderComponent(
+        this.#renderComponent(
           element.tagName,
           context,
           {
@@ -209,9 +212,9 @@ export class TypeScriptNextBrowserRequests {
       return;
     }
     if (ts.isCallExpression(node)) {
-      const factory = this.bindings.reactElement(node);
+      const factory = this.#bindings.reactElement(node);
       if (factory !== undefined)
-        this.renderComponent(
+        this.#renderComponent(
           factory.component,
           context,
           {
@@ -221,29 +224,29 @@ export class TypeScriptNextBrowserRequests {
           },
           factory.evidence,
         );
-    } else if (ts.isJsxFragment(node)) this.children(node.children, context, seen);
+    } else if (ts.isJsxFragment(node)) this.#children(node.children, context, seen);
     else if (ts.isConditionalExpression(node)) {
-      const truth = this.renderedTruth(node.condition, use);
-      if (truth !== false) this.render(node.whenTrue, context, seen);
-      if (truth !== true) this.render(node.whenFalse, context, seen);
+      const truth = this.#renderedTruth(node.condition, use);
+      if (truth !== false) this.#render(node.whenTrue, context, seen);
+      if (truth !== true) this.#render(node.whenFalse, context, seen);
     } else if (
       ts.isBinaryExpression(node) &&
       node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
-      this.renderedTruth(node.left, use) !== false
+      this.#renderedTruth(node.left, use) !== false
     ) {
-      this.render(node.right, context, seen);
+      this.#render(node.right, context, seen);
     }
   }
 
-  private renderComponent(
+  #renderComponent(
     type: ts.Node,
     context: BrowserContext,
     use: Omit<BrowserComponentUse, 'component' | 'suppliedIn'>,
     evidence: readonly ts.Node[],
   ): void {
-    const component = this.bindings.component(type);
+    const component = this.#bindings.component(type);
     if (component === undefined) return;
-    this.component(
+    this.#component(
       component,
       {
         ...context,
@@ -254,7 +257,7 @@ export class TypeScriptNextBrowserRequests {
     );
   }
 
-  private inactiveMarkup(
+  #inactiveMarkup(
     element: Element,
     use: BrowserComponentUse | undefined,
     outlet: BrowserChildrenOutlet | undefined,
@@ -268,7 +271,7 @@ export class TypeScriptNextBrowserRequests {
       return (
         ts.isJsxExpression(value) &&
         value.expression !== undefined &&
-        this.renderedTruth(value.expression, context) === true
+        this.#renderedTruth(value.expression, context) === true
       );
     };
     for (const property of [...element.attributes.properties].reverse()) {
@@ -285,26 +288,29 @@ export class TypeScriptNextBrowserRequests {
     return false;
   }
 
-  private renderedTruth(expression: ts.Expression, use: BrowserComponentUse | undefined) {
+  #renderedTruth(
+    expression: ts.Expression,
+    use: BrowserComponentUse | undefined,
+  ): boolean | undefined {
     return (
       TypeScriptFlowExpressions.literalTruth(expression) ??
-      (use === undefined ? undefined : this.bindings.propTruth(expression, use))
+      (use === undefined ? undefined : this.#bindings.propTruth(expression, use))
     );
   }
 
-  private children(
+  #children(
     children: readonly ts.JsxChild[],
     context: BrowserContext,
     seen: ReadonlySet<BrowserCallable>,
   ): void {
     for (const child of children) {
       if (ts.isJsxExpression(child)) {
-        if (child.expression !== undefined) this.render(child.expression, context, seen);
-      } else if (!ts.isJsxText(child)) this.render(child, context, seen);
+        if (child.expression !== undefined) this.#render(child.expression, context, seen);
+      } else if (!ts.isJsxText(child)) this.#render(child, context, seen);
     }
   }
 
-  private directives(source: ts.SourceFile): ReadonlySet<string> {
+  #directives(source: ts.SourceFile): ReadonlySet<string> {
     const values = new Set<string>();
     for (const statement of source.statements) {
       if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) break;
@@ -313,14 +319,14 @@ export class TypeScriptNextBrowserRequests {
     return values;
   }
 
-  private events(control: Element, context: BrowserContext): void {
+  #events(control: Element, context: BrowserContext): void {
     const properties = control.attributes.properties;
     for (const [index, property] of properties.entries()) {
       if (!ts.isJsxAttribute(property) || !ts.isIdentifier(property.name)) continue;
       const type = events.get(property.name.text);
       if (type === undefined || (type === 'submit' && control.tagName.getText() !== 'form'))
         continue;
-      if (type === 'click' && this.disabled(control)) continue;
+      if (type === 'click' && this.#disabled(control)) continue;
       if (
         properties
           .slice(index + 1)
@@ -335,11 +341,11 @@ export class TypeScriptNextBrowserRequests {
         continue;
       const callable = TypeScriptBrowserCalls.callable(value.expression)
         ? value.expression
-        : this.bindings.component(value.expression);
+        : this.#bindings.component(value.expression);
       if (callable === undefined) continue;
-      const handler = this.input.callable(callable);
+      const handler = this.#input.callable(callable);
       if (handler !== undefined)
-        this.trace(
+        this.#trace(
           callable,
           { control, attribute: property, type, handler },
           context,
@@ -350,7 +356,7 @@ export class TypeScriptNextBrowserRequests {
     }
   }
 
-  private disabled(control: Element): boolean {
+  #disabled(control: Element): boolean {
     if (!['button', 'input', 'select', 'textarea'].includes(control.tagName.getText()))
       return false;
     return control.attributes.properties.some((property) => {
@@ -366,7 +372,7 @@ export class TypeScriptNextBrowserRequests {
     });
   }
 
-  private trace(
+  #trace(
     callable: BrowserCallable,
     event: BrowserEvent,
     context: BrowserContext,
@@ -376,17 +382,17 @@ export class TypeScriptNextBrowserRequests {
   ): void {
     if (active.has(callable)) return;
     const stack = new Set([...active, callable]);
-    for (const invocation of this.calls.of(callable, (condition) =>
-      use === undefined ? undefined : this.bindings.propTruth(condition, use),
+    for (const invocation of this.#calls.of(callable, (condition) =>
+      use === undefined ? undefined : this.#bindings.propTruth(condition, use),
     )) {
-      const site = this.request(invocation.expression);
+      const site = this.#request(invocation.expression);
       if (site !== undefined) {
-        this.contribute(event, context, [...prefix, { invocation }], site);
+        this.#contribute(event, context, [...prefix, { invocation }], site);
         continue;
       }
-      const target = this.calls.target(invocation);
+      const target = this.#calls.target(invocation);
       if (target !== undefined) {
-        this.trace(
+        this.#trace(
           target.callable,
           event,
           context,
@@ -397,16 +403,16 @@ export class TypeScriptNextBrowserRequests {
         continue;
       }
       const prop = use?.suppliedIn.client
-        ? this.bindings.callbackProp(invocation.expression, use)
+        ? this.#bindings.callbackProp(invocation.expression, use)
         : undefined;
-      const dispatched = prop ?? this.bindings.mutation(invocation.expression);
+      const dispatched = prop ?? this.#bindings.mutation(invocation.expression);
       if (dispatched === undefined) continue;
-      const callback = this.input.callable(dispatched.callable);
+      const callback = this.#input.callable(dispatched.callable);
       if (callback === undefined) continue;
       const continuationEvidence = [
-        ...new Set([...dispatched.evidence.map(this.input.span), ...callback.evidenceIds]),
+        ...new Set([...dispatched.evidence.map(this.#input.span), ...callback.evidenceIds]),
       ].sort();
-      this.trace(
+      this.#trace(
         dispatched.callable,
         event,
         context,
@@ -417,8 +423,8 @@ export class TypeScriptNextBrowserRequests {
     }
   }
 
-  private request(call: ts.CallExpression): BrowserRequestSite | undefined {
-    if (!this.global(call.expression, 'fetch')) return undefined;
+  #request(call: ts.CallExpression): BrowserRequestSite | undefined {
+    if (!this.#global(call.expression, 'fetch')) return undefined;
     const [input, options] = call.arguments;
     if (input === undefined) return undefined;
     let method = 'GET';
@@ -436,7 +442,7 @@ export class TypeScriptNextBrowserRequests {
       }
     }
     if (!browserMethods.has(method)) return undefined;
-    const pattern = this.address(input);
+    const pattern = this.#address(input);
     const address =
       pattern?.startsWith('/') === true && !pattern.startsWith('//')
         ? pattern === '/'
@@ -451,14 +457,14 @@ export class TypeScriptNextBrowserRequests {
     return { input, method, ...(supported ? { address } : {}) };
   }
 
-  private address(expression: ts.Expression): string | undefined {
+  #address(expression: ts.Expression): string | undefined {
     const node = TypeScriptFlowExpressions.unwrap(expression);
     const literal = (text: string) => (/^[\w./~-]*$/u.test(text) ? text : undefined);
     if (ts.isStringLiteralLike(node)) return literal(node.text);
     const argument = ts.isCallExpression(node) ? node.arguments[0] : undefined;
     if (
       ts.isCallExpression(node) &&
-      this.global(node.expression, 'encodeURIComponent') &&
+      this.#global(node.expression, 'encodeURIComponent') &&
       node.arguments.length === 1 &&
       argument !== undefined
     ) {
@@ -467,14 +473,14 @@ export class TypeScriptNextBrowserRequests {
       return /^[\w.~-]*$/u.test(value.text) ? value.text : undefined;
     }
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-      const left = this.address(node.left);
-      const right = this.address(node.right);
+      const left = this.#address(node.left);
+      const right = this.#address(node.right);
       return left === undefined || right === undefined ? undefined : left + right;
     }
     if (!ts.isTemplateExpression(node)) return undefined;
     let pattern = literal(node.head.text);
     for (const span of node.templateSpans) {
-      const value = this.address(span.expression);
+      const value = this.#address(span.expression);
       const following = literal(span.literal.text);
       if (pattern === undefined || value === undefined || following === undefined) return undefined;
       pattern += value + following;
@@ -482,19 +488,19 @@ export class TypeScriptNextBrowserRequests {
     return pattern;
   }
 
-  private global(expression: ts.Expression, name: string): boolean {
+  #global(expression: ts.Expression, name: string): boolean {
     if (!ts.isIdentifier(expression) || expression.text !== name) return false;
-    const declarations = this.checker.getSymbolAtLocation(expression)?.declarations;
+    const declarations = this.#checker.getSymbolAtLocation(expression)?.declarations;
     return (
       declarations !== undefined &&
       declarations.length > 0 &&
       declarations.every((node) =>
-        this.input.program.isSourceFileDefaultLibrary(node.getSourceFile()),
+        this.#input.program.isSourceFileDefaultLibrary(node.getSourceFile()),
       )
     );
   }
 
-  private contribute(
+  #contribute(
     event: BrowserEvent,
     context: BrowserContext,
     segments: readonly RequestSegment[],
@@ -502,7 +508,7 @@ export class TypeScriptNextBrowserRequests {
   ): void {
     const final = segments.at(-1);
     if (final === undefined) return;
-    const { knowledge, backend, routes, span } = this.input;
+    const { knowledge, backend, routes, span } = this.#input;
     const { application } = context;
     const receiver =
       request.address === undefined ? undefined : routes.receiver(application, request.address);
@@ -520,22 +526,22 @@ export class TypeScriptNextBrowserRequests {
       ...new Set([...(app?.evidenceIds ?? []), ...renderEvidence]),
     ].sort();
     const origin = application.packageSource.fileName;
-    const control = this.identity('frontend.UserInterfaceElement', 'source-occurrence', [
+    const control = this.#identity('frontend.UserInterfaceElement', 'source-occurrence', [
       origin,
       controlEvidence,
     ]);
-    const action = this.identity('frontend.UserAction', 'source-occurrence', [
+    const action = this.#identity('frontend.UserAction', 'source-occurrence', [
       control.id,
       triggerEvidence,
     ]);
-    const eventBinding = this.identity('frontend.EventHandlerBinding', 'contextual-finding', [
+    const eventBinding = this.#identity('frontend.EventHandlerBinding', 'contextual-finding', [
       action.id,
       event.handler.id,
     ]);
-    const written = this.identity('frontend.WrittenRequestDestination', 'source-occurrence', [
+    const written = this.#identity('frontend.WrittenRequestDestination', 'source-occurrence', [
       addressEvidence,
     ]);
-    const outbound = this.identity('frontend.OutboundHttpRequest', 'source-occurrence', [
+    const outbound = this.#identity('frontend.OutboundHttpRequest', 'source-occurrence', [
       origin,
       final.invocation.site.id,
     ]);
@@ -587,7 +593,7 @@ export class TypeScriptNextBrowserRequests {
     const destination =
       relative === undefined
         ? undefined
-        : this.identity('frontend.ResolvedRequestDestination', 'contextual-finding', [
+        : this.#identity('frontend.ResolvedRequestDestination', 'contextual-finding', [
             outbound.id,
             relative,
           ]);
@@ -624,7 +630,7 @@ export class TypeScriptNextBrowserRequests {
     let next: Record_BehaviorPath | undefined;
     for (const { invocation, binding, continuationEvidence } of [...segments].reverse()) {
       const path = {
-        ...this.identity('BehaviorPath', 'contextual-finding', [
+        ...this.#identity('BehaviorPath', 'contextual-finding', [
           action.id,
           invocation.site.id,
           binding?.id ?? '',
@@ -663,7 +669,7 @@ export class TypeScriptNextBrowserRequests {
       sourceId: action.id,
       targetId: next.id,
     });
-    const assessment = this.identity(
+    const assessment = this.#identity(
       'frontend_backend_bridge.ReceiverAssessment',
       'contextual-finding',
       [outbound.id, next.id, operation?.id ?? '', ...applicationEvidence],
@@ -710,12 +716,12 @@ export class TypeScriptNextBrowserRequests {
     }
   }
 
-  private identity<Kind extends RecordKind>(
+  #identity<Kind extends RecordKind>(
     kind: Kind,
     policy: IdentityKey['policy'],
     parts: readonly string[],
   ) {
     const identity = { policy, key: CanonicalIdentity.tuple([kind, ...parts]) };
-    return { id: CanonicalIdentity.recordId<Kind>(this.input.origin, identity), kind, identity };
+    return { id: CanonicalIdentity.recordId<Kind>(this.#input.origin, identity), kind, identity };
   }
 }

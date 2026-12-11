@@ -1,5 +1,8 @@
 import { resolve } from 'node:path';
-import type { ArtifactDigest } from '@narys/shared/architecture/application/repository-analysis-contract';
+import {
+  ArtifactIdentity,
+  type ArtifactDigest,
+} from '@narys/shared/architecture/application/repository-analysis-contract';
 import { CommitSha } from '@narys/shared/architecture/domain/identity';
 import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import {
@@ -12,7 +15,8 @@ import { PostgresSirJobs } from '../../../worker/src/feature/semantic-model/infr
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { z } from 'zod';
-import { ExtractionEvidence } from './extraction-evidence';
+import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import { ExtractionEvidence, type SnapshotExtractionEvidence } from './extraction-evidence';
 
 import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 
@@ -52,14 +56,70 @@ const jobOutcomeSchema = z.object({
     .optional(),
 });
 
+interface SourceRange {
+  readonly path: string;
+  readonly from: number;
+  readonly to: number;
+}
+
+interface ProposedOccurrence extends SourceRange {
+  readonly kind: FindingSourceAnchor['kind'];
+  readonly qualifiedSymbol: string | undefined;
+  readonly columns?: { readonly from: number; readonly to: number };
+}
+
+interface ProposedEvidence {
+  readonly behaviorGroups: readonly {
+    readonly region: SourceRange;
+    readonly members: readonly ProposedOccurrence[];
+    readonly evidence: readonly SourceRange[];
+  }[];
+  readonly interpretations: readonly {
+    readonly subject: ProposedOccurrence | null;
+    readonly evidence: readonly SourceRange[];
+  }[];
+}
+
+interface CoverageCounts {
+  readonly complete: number;
+  readonly partial: number;
+  readonly 'not-assessed': number;
+}
+
+interface RecordedSnapshotOutput {
+  readonly revision: string;
+  readonly snapshotId: ReadableSirSnapshot['snapshotId'];
+  readonly schemaVersion: ReadableSirSnapshot['schemaVersion'];
+  readonly mode: 'recorded';
+  readonly admission: 'sealed';
+  readonly published: boolean;
+  readonly ontology: ReadableSirSnapshot['ontology'];
+  readonly evidence: SnapshotExtractionEvidence;
+  readonly proposals?: ProposedEvidence;
+  readonly runtimeWorkItems: number;
+  readonly outcome?: z.output<typeof jobOutcomeSchema>;
+  readonly coverage: {
+    readonly partial: number;
+    readonly complete: number;
+    readonly byAnalysis: Readonly<Record<string, CoverageCounts>>;
+  };
+}
+
+type RecordedSnapshotResult =
+  | { readonly error: string }
+  | {
+      readonly output: RecordedSnapshotOutput;
+      readonly metadata: { readonly evaluationDurationMs: number };
+    };
+
 /** Reads the previous evaluator's sealed PostgreSQL inputs without scheduling workspace work. */
 export class RecordedSnapshotEvidence {
-  async read(input: {
+  public async read(input: {
     readonly workspaceId: string;
     readonly databaseUrl: string;
     readonly revision: string;
     readonly artifactDirectory?: string;
-  }) {
+  }): Promise<RecordedSnapshotResult> {
     const { workspaceId, databaseUrl, artifactDirectory } = input;
     const revision = CommitSha.decode(input.revision)?.value;
     if (revision === undefined) throw new Error('Expected a pinned revision.');
@@ -86,13 +146,13 @@ export class RecordedSnapshotEvidence {
       );
       const outcome = jobOutcomeSchema.safeParse(row?.outcome);
       const findings = outcome.success ? outcome.data.evidence?.findings : undefined;
-      let proposals;
+      let proposals: ProposedEvidence | undefined;
       if (artifactDirectory !== undefined) {
-        if (findings === undefined)
+        const digest = findings?.digest;
+        if (digest === undefined || !ArtifactIdentity.isDigest(digest))
           return { error: 'The completed job has no retained semantic findings to grade.' };
         try {
-          // The completed job schema validates the content-addressed SHA-256 digest.
-          proposals = await this.proposals(artifactDirectory, findings.digest as ArtifactDigest, {
+          proposals = await this.#proposals(artifactDirectory, digest, {
             runId: `${workspaceId}/${revision}`,
             federationSha256: snapshot.ontology.federationSha256,
           });
@@ -130,7 +190,7 @@ export class RecordedSnapshotEvidence {
           revision,
           snapshotId: snapshot.snapshotId,
           schemaVersion: snapshot.schemaVersion,
-          mode: 'recorded' as const,
+          mode: 'recorded',
           admission: 'sealed',
           published,
           ontology: snapshot.ontology,
@@ -155,11 +215,11 @@ export class RecordedSnapshotEvidence {
     }
   }
 
-  private async proposals(
+  async #proposals(
     directory: string,
     digest: ArtifactDigest,
     identity: SemanticFindingsIdentity,
-  ) {
+  ): Promise<ProposedEvidence> {
     const bytes = await new LocalExtractionArtifacts(resolve(directory)).read(digest);
     const { findings } = SemanticFindingsContract.decode(bytes, identity);
     return {
@@ -167,9 +227,9 @@ export class RecordedSnapshotEvidence {
         finding.kind === 'behavior-group'
           ? [
               {
-                region: this.span(finding.region),
-                members: finding.members.map((anchor) => this.occurrence(anchor)),
-                evidence: finding.evidence.map((anchor) => this.span(anchor)),
+                region: this.#span(finding.region),
+                members: finding.members.map((anchor) => this.#occurrence(anchor)),
+                evidence: finding.evidence.map((anchor) => this.#span(anchor)),
               },
             ]
           : [],
@@ -180,9 +240,9 @@ export class RecordedSnapshotEvidence {
               {
                 subject:
                   finding.subject.kind === 'source'
-                    ? this.occurrence(finding.subject.anchor)
+                    ? this.#occurrence(finding.subject.anchor)
                     : null,
-                evidence: finding.evidence.map((anchor) => this.span(anchor)),
+                evidence: finding.evidence.map((anchor) => this.#span(anchor)),
               },
             ]
           : [],
@@ -190,14 +250,14 @@ export class RecordedSnapshotEvidence {
     };
   }
 
-  private span({ path, range }: FindingEvidenceAnchor) {
+  #span({ path, range }: FindingEvidenceAnchor): SourceRange {
     return { path, from: range.startLine, to: range.endLine };
   }
 
-  private occurrence(anchor: FindingSourceAnchor) {
+  #occurrence(anchor: FindingSourceAnchor): ProposedOccurrence {
     const { kind, qualifiedSymbol, range } = anchor;
     return {
-      ...this.span(anchor),
+      ...this.#span(anchor),
       kind,
       qualifiedSymbol,
       ...(range.kind === 'columns'

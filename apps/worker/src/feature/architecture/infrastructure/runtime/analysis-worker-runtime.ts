@@ -1,18 +1,18 @@
 import OpenAI from 'openai';
 import { resolve } from 'node:path';
 import { and, eq } from 'drizzle-orm';
-import {
-  WorkerEnvironmentParser,
-  type WorkerEnvironment,
-} from '../../../../config/worker-environment';
+import type { WorkerEnvironment } from '../../../../config/worker-environment';
 import { ManagedSemanticSession } from '../../../semantic-model/infrastructure/inference/managed-semantic-session';
 import { PostgresSirJobs } from '../../../semantic-model/infrastructure/persistence/postgres-sir-jobs';
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { CanonicalAnalysisRunner } from '../../application/canonical-analysis-runner';
 import { WorkerRunKind, type WorkerRunResult } from '../../application/worker-result';
-import type { AnalysisRunReference } from '@narys/shared/architecture/application/repository-analysis-contract';
-import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import type { AnalysisRunReference } from '@narys/shared/architecture';
+import {
+  PostgresDatabase,
+  type NarysDatabase,
+} from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { architectureWorkspace } from '@narys/shared/architecture/infrastructure/adapters/postgres/canonical-schema-postgres';
 import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { PinnedGitSource } from '../analysis/pinned-git-source';
@@ -24,23 +24,22 @@ import {
 import { GitHubIntegrationHistory } from '../github/github-integration-history';
 import { PostgresIntegrationDiscoveryStore } from '@narys/shared/architecture/infrastructure/stores/integration-discovery-postgres';
 
-/** Runs one canonical workspace operation without an interactive user session. */
-export async function runWorkspaceWorkerOnce(
-  input: {
-    readonly environment?: WorkerEnvironment;
-    readonly database?: PostgresDatabase;
-    readonly signal?: AbortSignal;
-    readonly now?: number;
-  } = {},
-): Promise<WorkerRunResult> {
-  const environment = input.environment ?? WorkerEnvironmentParser.parse(process.env);
-  const database = input.database ?? PostgresDatabase.open(environment.DATABASE_URL);
-  const signal = input.signal ?? new AbortController().signal;
-  const now = input.now ?? Date.now();
-  const workspaceId = environment.NARYS_WORKSPACE_ID;
-  try {
-    if (input.database === undefined) await database.verify();
-    const db = database.db;
+/** Wires one claimed operation into the canonical workspace worker. */
+export class WorkspaceWorker {
+  readonly #environment: WorkerEnvironment;
+  readonly #db: NarysDatabase;
+
+  public constructor(environment: WorkerEnvironment, db: NarysDatabase) {
+    this.#environment = environment;
+    this.#db = db;
+  }
+
+  /** Processes due workspace work using the database owned by the worker process. */
+  public async runOnce(signal: AbortSignal): Promise<WorkerRunResult> {
+    const environment = this.#environment;
+    const db = this.#db;
+    const now = Date.now();
+    const workspaceId = environment.NARYS_WORKSPACE_ID;
     const [target] = await db
       .select()
       .from(architectureWorkspace)
@@ -166,7 +165,5 @@ export async function runWorkspaceWorkerOnce(
       await source.close();
     }
     return { kind: WorkerRunKind.processed };
-  } finally {
-    if (input.database === undefined) await database.close();
   }
 }

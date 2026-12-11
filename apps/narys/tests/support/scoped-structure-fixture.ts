@@ -19,18 +19,18 @@ import { PinnedOntologyRelease } from '../../../worker/src/feature/semantic-mode
 
 /** Reproduces deterministic source admission for protected structure tests. */
 export class ScopedStructureFixture {
-  static readonly workspaceId = 'scope-fixture';
-  static readonly origin: SourceOrigin = {
+  public static readonly workspaceId = 'scope-fixture' as const;
+  public static readonly origin: SourceOrigin = {
     repository: 'sample/projection',
     revision: '9'.repeat(40),
   };
-  static readonly path = 'types.ts';
-  static readonly paging = {
+  public static readonly path: string = 'types.ts';
+  public static readonly paging: { workspaceId: string; cursorSecret: string } = {
     workspaceId: this.workspaceId,
     cursorSecret: 'projection-test-cursor',
   };
 
-  static budget(rows = 24_000, requestSignal?: AbortSignal): StructureReadBudget {
+  public static budget(rows = 24_000, requestSignal?: AbortSignal): StructureReadBudget {
     return new StructureReadBudget(
       {
         statements: 400,
@@ -43,7 +43,7 @@ export class ScopedStructureFixture {
     );
   }
 
-  static async admitted(
+  public static async admitted(
     files: ReadonlyMap<string, Uint8Array>,
     origin = this.origin,
     reconcile?: (structure: SirDraft) => SirDraft,
@@ -85,7 +85,7 @@ export class ScopedStructureFixture {
     );
   }
 
-  static async publish(
+  public static async publish(
     db: NarysDatabase,
     snapshot: SirSnapshot,
     retained?: RetainedSourceEvidence,
@@ -114,7 +114,10 @@ export class ScopedStructureFixture {
     return store;
   }
 
-  static request(snapshot: SirSnapshot, mode: 'architecture' | 'membership'): ProjectionRequest {
+  public static request(
+    snapshot: SirSnapshot,
+    mode: 'architecture' | 'membership',
+  ): ProjectionRequest {
     const { snapshotId, records } = snapshot.serialize();
     const anchor = records.find(
       (record) =>

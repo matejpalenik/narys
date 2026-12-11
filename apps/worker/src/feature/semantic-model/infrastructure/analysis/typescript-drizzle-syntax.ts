@@ -53,10 +53,14 @@ export interface DrizzleCursorRead {
 
 /** Recognizes source-defined SQLite query syntax using only pinned TypeScript. */
 export class TypeScriptDrizzleSyntax {
-  constructor(private readonly source: (path: string) => ts.SourceFile | undefined) {}
+  readonly #source: (path: string) => ts.SourceFile | undefined;
 
-  table(call: ts.CallExpression): DrizzleTable | undefined {
-    const definition = this.definition(call);
+  public constructor(source: (path: string) => ts.SourceFile | undefined) {
+    this.#source = source;
+  }
+
+  public table(call: ts.CallExpression): DrizzleTable | undefined {
+    const definition = this.#definition(call);
     return definition?.key === undefined
       ? undefined
       : {
@@ -66,12 +70,12 @@ export class TypeScriptDrizzleSyntax {
         };
   }
 
-  relationNamed(identifier: ts.Identifier): DrizzleRelation | undefined {
-    const call = this.tableInitializer(identifier);
-    return call === undefined ? undefined : this.definition(call)?.relation;
+  public relationNamed(identifier: ts.Identifier): DrizzleRelation | undefined {
+    const call = this.#tableInitializer(identifier);
+    return call === undefined ? undefined : this.#definition(call)?.relation;
   }
 
-  private definition(call: ts.CallExpression) {
+  #definition(call: ts.CallExpression) {
     if (!this.imported(call.expression, 'drizzle-orm/sqlite-core', 'sqliteTable')) return undefined;
     const { parent } = call;
     const [name, shape] = call.arguments;
@@ -130,12 +134,12 @@ export class TypeScriptDrizzleSyntax {
       : undefined;
   }
 
-  tableNamed(identifier: ts.Identifier): DrizzleTable | undefined {
-    const call = this.tableInitializer(identifier);
+  public tableNamed(identifier: ts.Identifier): DrizzleTable | undefined {
+    const call = this.#tableInitializer(identifier);
     return call === undefined ? undefined : this.table(call);
   }
 
-  foreignPrimary(table: DrizzleRelation, field: string): DrizzleTable | undefined {
+  public foreignPrimary(table: DrizzleRelation, field: string): DrizzleTable | undefined {
     const link = table.references.get(field);
     const target =
       link !== undefined && ts.isPropertyAccessExpression(link) && ts.isIdentifier(link.expression)
@@ -146,7 +150,7 @@ export class TypeScriptDrizzleSyntax {
       : undefined;
   }
 
-  privateMethod(call: ts.CallExpression, owner: ts.Node): ts.MethodDeclaration | undefined {
+  public privateMethod(call: ts.CallExpression, owner: ts.Node): ts.MethodDeclaration | undefined {
     if (
       !ts.isClassDeclaration(owner) ||
       !ts.isPropertyAccessExpression(call.expression) ||
@@ -166,7 +170,7 @@ export class TypeScriptDrizzleSyntax {
   }
 
   /** Reads a single persisted cursor through the declared row key and a literal fallback. */
-  cursorRead(lookup: ts.CallExpression): DrizzleCursorRead | undefined {
+  public cursorRead(lookup: ts.CallExpression): DrizzleCursorRead | undefined {
     const projectionAccess = lookup.parent;
     const fallback = projectionAccess.parent;
     const declaration = fallback.parent;
@@ -225,7 +229,7 @@ export class TypeScriptDrizzleSyntax {
   }
 
   /** Recognizes unconditional exits in straight-line code and literal branches. */
-  terminates(statement: ts.Statement): boolean {
+  public terminates(statement: ts.Statement): boolean {
     if (
       ts.isReturnStatement(statement) ||
       ts.isThrowStatement(statement) ||
@@ -245,7 +249,7 @@ export class TypeScriptDrizzleSyntax {
     );
   }
 
-  truth(expression: ts.Expression): boolean | undefined {
+  public truth(expression: ts.Expression): boolean | undefined {
     while (ts.isParenthesizedExpression(expression)) expression = expression.expression;
     if (expression.kind === ts.SyntaxKind.TrueKeyword) return true;
     if (expression.kind === ts.SyntaxKind.FalseKeyword) return false;
@@ -253,7 +257,7 @@ export class TypeScriptDrizzleSyntax {
   }
 
   /** Excludes occurrences that local exits or literal branches prevent from executing. */
-  unreachable(origin: ts.Node): boolean {
+  public unreachable(origin: ts.Node): boolean {
     for (let node = origin; node.parent !== undefined; node = node.parent) {
       const parent: ts.Node = node.parent;
       if (ts.isFunctionLike(parent)) {
@@ -290,15 +294,15 @@ export class TypeScriptDrizzleSyntax {
     return false;
   }
 
-  definesTable(identifier: ts.Identifier): boolean {
-    const call = this.tableInitializer(identifier);
+  public definesTable(identifier: ts.Identifier): boolean {
+    const call = this.#tableInitializer(identifier);
     return (
       call !== undefined && this.imported(call.expression, 'drizzle-orm/sqlite-core', 'sqliteTable')
     );
   }
 
   /** Locates a declared SQLite column whose adapter round-trips JSON objects. */
-  jsonColumn(table: DrizzleRelation, field: string): ts.CallExpression | undefined {
+  public jsonColumn(table: DrizzleRelation, field: string): ts.CallExpression | undefined {
     const column = this.properties(table.declaration.arguments[1])?.get(field);
     if (column === undefined) return undefined;
     const { receiver } = this.chain(column);
@@ -314,7 +318,7 @@ export class TypeScriptDrizzleSyntax {
       : undefined;
   }
 
-  column(expression: ts.Expression | undefined, table: DrizzleRelation): string | undefined {
+  public column(expression: ts.Expression | undefined, table: DrizzleRelation): string | undefined {
     return expression !== undefined &&
       ts.isPropertyAccessExpression(expression) &&
       expression.questionDotToken === undefined &&
@@ -325,7 +329,10 @@ export class TypeScriptDrizzleSyntax {
       : undefined;
   }
 
-  uniqueBy(table: DrizzleRelation, columns: readonly string[]): ts.CallExpression | undefined {
+  public uniqueBy(
+    table: DrizzleRelation,
+    columns: readonly string[],
+  ): ts.CallExpression | undefined {
     if (
       new Set(columns).size !== columns.length ||
       columns.some((field) => table.nullable.has(field))
@@ -362,19 +369,19 @@ export class TypeScriptDrizzleSyntax {
     });
   }
 
-  private tableInitializer(identifier: ts.Identifier): ts.CallExpression | undefined {
+  #tableInitializer(identifier: ts.Identifier): ts.CallExpression | undefined {
     let value: ts.Expression | undefined = identifier;
     const visited = new Set<ts.Node>();
     while (value !== undefined && ts.isIdentifier(value)) {
       if (visited.has(value)) return undefined;
       visited.add(value);
-      value = this.constantInitializer(value);
+      value = this.#constantInitializer(value);
     }
     return value !== undefined && ts.isCallExpression(value) ? value : undefined;
   }
 
-  classNamed(identifier: ts.Identifier): ts.ClassDeclaration | undefined {
-    if (this.lexicalBinding(identifier, identifier.text, false) !== undefined) return undefined;
+  public classNamed(identifier: ts.Identifier): ts.ClassDeclaration | undefined {
+    if (this.#lexicalBinding(identifier, identifier.text, false) !== undefined) return undefined;
     const binding = this.imports(identifier);
     const file =
       binding === undefined
@@ -391,7 +398,7 @@ export class TypeScriptDrizzleSyntax {
       : undefined;
   }
 
-  returnedMethod(call: ts.CallExpression): ts.MethodDeclaration | undefined {
+  public returnedMethod(call: ts.CallExpression): ts.MethodDeclaration | undefined {
     const statement = call.parent;
     return ts.isReturnStatement(statement) &&
       ts.isBlock(statement.parent) &&
@@ -401,14 +408,14 @@ export class TypeScriptDrizzleSyntax {
       : undefined;
   }
 
-  split(expression: ts.Expression, operator: 'and' | 'or'): readonly ts.Expression[] {
+  public split(expression: ts.Expression, operator: 'and' | 'or'): readonly ts.Expression[] {
     return ts.isCallExpression(expression) &&
       this.imported(expression.expression, 'drizzle-orm', operator)
       ? expression.arguments.flatMap((argument) => this.split(argument, operator))
       : [expression];
   }
 
-  operands(
+  public operands(
     expression: ts.Expression | undefined,
     operator: string,
     arity?: number,
@@ -421,8 +428,8 @@ export class TypeScriptDrizzleSyntax {
       : [];
   }
 
-  precedingConst(reference: ts.Node, name: string): ts.Expression | undefined {
-    const declaration = this.lexicalBinding(reference, name, true);
+  public precedingConst(reference: ts.Node, name: string): ts.Expression | undefined {
+    const declaration = this.#lexicalBinding(reference, name, true);
     return declaration !== undefined &&
       ts.isVariableDeclaration(declaration) &&
       ts.isIdentifier(declaration.name) &&
@@ -432,7 +439,14 @@ export class TypeScriptDrizzleSyntax {
       : undefined;
   }
 
-  transaction(
+  public awaitedInvocation(expression: ts.Expression): ts.CallExpression | undefined {
+    const value = ts.isParenthesizedExpression(expression) ? expression.expression : expression;
+    return ts.isAwaitExpression(value) && ts.isCallExpression(value.expression)
+      ? value.expression
+      : undefined;
+  }
+
+  public transaction(
     node: ts.Node,
     options: { readonly allowDeferred?: boolean } = {},
   ): DrizzleTransaction | undefined {
@@ -465,7 +479,7 @@ export class TypeScriptDrizzleSyntax {
       : undefined;
   }
 
-  insert(
+  public insert(
     call: ts.CallExpression,
     options: { readonly allowConflict?: boolean } = {},
   ): DrizzleInsert | undefined {
@@ -486,27 +500,27 @@ export class TypeScriptDrizzleSyntax {
     return { call, receiver, table, values };
   }
 
-  constantNumber(
+  public constantNumber(
     expression: ts.Expression,
     seen: ReadonlySet<ts.Node> = new Set(),
   ): number | undefined {
     if (seen.has(expression)) return undefined;
     const visited = new Set([...seen, expression]);
     if (ts.isNumericLiteral(expression)) return Number(expression.text);
-    if (
-      ts.isBinaryExpression(expression) &&
-      expression.operatorToken.kind === ts.SyntaxKind.PlusToken
-    ) {
+    if (ts.isBinaryExpression(expression)) {
       const left = this.constantNumber(expression.left, visited);
       const right = this.constantNumber(expression.right, visited);
-      return left === undefined || right === undefined ? undefined : left + right;
+      if (left === undefined || right === undefined) return undefined;
+      if (expression.operatorToken.kind === ts.SyntaxKind.PlusToken) return left + right;
+      if (expression.operatorToken.kind === ts.SyntaxKind.AsteriskToken) return left * right;
+      return undefined;
     }
     if (!ts.isIdentifier(expression)) return undefined;
-    const value = this.constantInitializer(expression);
+    const value = this.#constantInitializer(expression);
     return value === undefined ? undefined : this.constantNumber(value, visited);
   }
 
-  private constantInitializer(identifier: ts.Identifier): ts.Expression | undefined {
+  #constantInitializer(identifier: ts.Identifier): ts.Expression | undefined {
     const local = this.precedingConst(identifier, identifier.text);
     if (local !== undefined) return local;
     const imported = this.imports(identifier);
@@ -526,7 +540,7 @@ export class TypeScriptDrizzleSyntax {
       : undefined;
   }
 
-  guardsMissingRow(
+  public guardsMissingRow(
     statement: ts.Statement | undefined,
     row: string,
     options: { readonly allowAlternatives?: boolean } = {},
@@ -565,7 +579,7 @@ export class TypeScriptDrizzleSyntax {
     );
   }
 
-  literal(expression: ts.Expression | undefined): string | number | undefined {
+  public literal(expression: ts.Expression | undefined): string | number | undefined {
     if (expression === undefined) return undefined;
     if (ts.isStringLiteralLike(expression)) return expression.text;
     if (ts.isNumericLiteral(expression)) return Number(expression.text);
@@ -606,7 +620,7 @@ export class TypeScriptDrizzleSyntax {
     return undefined;
   }
 
-  chain(node: ts.Expression) {
+  public chain(node: ts.Expression): { receiver: ts.Expression; calls: DrizzleQueryCall[] } {
     let receiver = node;
     const calls: DrizzleQueryCall[] = [];
     while (
@@ -621,7 +635,7 @@ export class TypeScriptDrizzleSyntax {
     return { receiver, calls };
   }
 
-  properties(
+  public properties(
     shape: ts.Expression | undefined,
     conditionalFields = false,
   ): ReadonlyMap<string, ts.Expression> | undefined {
@@ -657,7 +671,7 @@ export class TypeScriptDrizzleSyntax {
     return result;
   }
 
-  path(expression: ts.Expression | undefined): RowPath | undefined {
+  public path(expression: ts.Expression | undefined): RowPath | undefined {
     if (expression === undefined) return undefined;
     const parts: string[] = [];
     let node = expression;
@@ -669,43 +683,43 @@ export class TypeScriptDrizzleSyntax {
     return ts.isIdentifier(node) ? [node.text, ...parts] : undefined;
   }
 
-  field(expression: ts.Expression | undefined, root: string): string | undefined {
+  public field(expression: ts.Expression | undefined, root: string): string | undefined {
     const path = this.path(expression);
     return path?.length === 2 && path[0] === root ? path[1] : undefined;
   }
 
-  pathsMatch(expression: ts.Expression | undefined, expected: RowPath): boolean {
+  public pathsMatch(expression: ts.Expression | undefined, expected: RowPath): boolean {
     const path = this.path(expression);
     return (
       path?.length === expected.length && path.every((part, index) => part === expected[index])
     );
   }
 
-  sameValue(first: ts.Expression, second: ts.Expression): boolean {
+  public sameValue(first: ts.Expression, second: ts.Expression): boolean {
     const path = this.path(first);
     if (path !== undefined) return this.pathsMatch(second, path);
     const value = this.literal(first);
     return value !== undefined && value === this.literal(second);
   }
 
-  sameLocalValue(first: ts.Expression, second: ts.Expression): boolean {
+  public sameLocalValue(first: ts.Expression, second: ts.Expression): boolean {
     const path = this.path(first);
     const root = path?.[0];
     if (root === undefined || root === 'this' || !this.sameValue(first, second)) return false;
-    const binding = this.lexicalBinding(first, root, true);
-    return binding !== undefined && binding === this.lexicalBinding(second, root, true);
+    const binding = this.#lexicalBinding(first, root, true);
+    return binding !== undefined && binding === this.#lexicalBinding(second, root, true);
   }
 
   /** Traces plain paths through preceding const aliases and object destructuring. */
-  localValue(expression: ts.Expression | undefined): DrizzleLocalValue | undefined {
+  public localValue(expression: ts.Expression | undefined): DrizzleLocalValue | undefined {
     const path = this.path(expression);
     const root = path?.[0];
     if (expression === undefined || path === undefined || root === undefined || root === 'this')
       return undefined;
-    const binding = this.lexicalBinding(expression, root, true);
+    const binding = this.#lexicalBinding(expression, root, true);
     if (binding === undefined || !(ts.isVariableDeclaration(binding) || ts.isParameter(binding)))
       return undefined;
-    const fields = this.boundFields(binding.name, root);
+    const fields = this.#boundFields(binding.name, root);
     if (fields === undefined) return undefined;
     const read = [...fields, ...path.slice(1)];
     if (ts.isParameter(binding))
@@ -719,10 +733,10 @@ export class TypeScriptDrizzleSyntax {
       : { declaration: previous.declaration, path: [...previous.path, ...read] };
   }
 
-  private boundFields(name: ts.BindingName, root: string): RowPath | undefined {
+  #boundFields(name: ts.BindingName, root: string): RowPath | undefined {
     if (ts.isIdentifier(name)) return name.text === root ? [] : undefined;
     if (!ts.isObjectBindingPattern(name)) return undefined;
-    const [branch, ...other] = name.elements.filter((element) => this.binds(element.name, root));
+    const [branch, ...other] = name.elements.filter((element) => this.#binds(element.name, root));
     const field = branch?.propertyName ?? branch?.name;
     if (
       branch === undefined ||
@@ -733,38 +747,38 @@ export class TypeScriptDrizzleSyntax {
       branch.dotDotDotToken !== undefined
     )
       return undefined;
-    const nested = this.boundFields(branch.name, root);
+    const nested = this.#boundFields(branch.name, root);
     return nested === undefined ? undefined : [field.text, ...nested];
   }
 
   /** Checks for writes to the lease or a constant alias before a witnessed use. */
-  changesLease(body: ts.ConciseBody, lease: ts.Identifier, claim: ts.Node, use: ts.Node): boolean {
-    return this.changesBetween(body, claim.getEnd(), use, (value) =>
-      this.leaseMember(value, lease),
+  public changesLease(body: ts.Node, lease: ts.Identifier, claim: ts.Node, use: ts.Node): boolean {
+    return this.#changesBetween(body, claim.getEnd(), use, (value) =>
+      this.#leaseMember(value, lease),
     );
   }
 
-  changesLocal(body: ts.Node, local: DrizzleLocalValue, use: ts.Node): boolean {
-    return this.changesBetween(body, local.declaration.getEnd(), use, (target) =>
-      this.writesLocal(target, local),
+  public changesLocal(body: ts.Node, local: DrizzleLocalValue, use: ts.Node): boolean {
+    return this.#changesBetween(body, local.declaration.getEnd(), use, (target) =>
+      this.#writesLocal(target, local),
     );
   }
 
-  private writesLocal(target: ts.Expression, local: DrizzleLocalValue): boolean {
+  #writesLocal(target: ts.Expression, local: DrizzleLocalValue): boolean {
     if (ts.isObjectLiteralExpression(target))
       return target.properties.some((field) => {
-        if (ts.isShorthandPropertyAssignment(field)) return this.writesLocal(field.name, local);
-        if (ts.isPropertyAssignment(field)) return this.writesLocal(field.initializer, local);
-        return ts.isSpreadAssignment(field) && this.writesLocal(field.expression, local);
+        if (ts.isShorthandPropertyAssignment(field)) return this.#writesLocal(field.name, local);
+        if (ts.isPropertyAssignment(field)) return this.#writesLocal(field.initializer, local);
+        return ts.isSpreadAssignment(field) && this.#writesLocal(field.expression, local);
       });
     if (ts.isArrayLiteralExpression(target))
-      return target.elements.some((field) => this.writesLocal(field, local));
+      return target.elements.some((field) => this.#writesLocal(field, local));
     if (
       ts.isParenthesizedExpression(target) ||
       ts.isSpreadElement(target) ||
       ts.isElementAccessExpression(target)
     )
-      return this.writesLocal(target.expression, local);
+      return this.#writesLocal(target.expression, local);
     const value = this.localValue(target);
     return (
       value !== undefined &&
@@ -773,7 +787,7 @@ export class TypeScriptDrizzleSyntax {
     );
   }
 
-  private changesBetween(
+  #changesBetween(
     body: ts.Node,
     from: number,
     use: ts.Node,
@@ -807,7 +821,7 @@ export class TypeScriptDrizzleSyntax {
     return false;
   }
 
-  private leaseMember(value: ts.Expression, lease: ts.Identifier): boolean {
+  #leaseMember(value: ts.Expression, lease: ts.Identifier): boolean {
     let subject = value;
     while (
       ts.isPropertyAccessExpression(subject) ||
@@ -818,11 +832,14 @@ export class TypeScriptDrizzleSyntax {
     if (!ts.isIdentifier(subject)) return false;
     if (this.sameLocalValue(subject, lease)) return true;
     const alias = this.precedingConst(subject, subject.text);
-    return alias !== undefined && this.leaseMember(alias, lease);
+    return alias !== undefined && this.#leaseMember(alias, lease);
   }
 
-  imports(identifier: ts.Identifier) {
-    if (this.lexicalBinding(identifier, identifier.text, true) !== undefined) return undefined;
+  public imports(
+    identifier: ts.Identifier,
+    includeTypes = false,
+  ): { name: string; module: string } | undefined {
+    if (this.#lexicalBinding(identifier, identifier.text, true) !== undefined) return undefined;
     const bindings = identifier
       .getSourceFile()
       .statements.filter(ts.isImportDeclaration)
@@ -831,14 +848,14 @@ export class TypeScriptDrizzleSyntax {
         const named = clause?.namedBindings;
         const specifier = statement.moduleSpecifier;
         if (
-          clause?.isTypeOnly ||
+          (!includeTypes && clause?.isTypeOnly) ||
           named === undefined ||
           !ts.isNamedImports(named) ||
           !ts.isStringLiteral(specifier)
         )
           return [];
         return named.elements.flatMap((binding) =>
-          !binding.isTypeOnly && binding.name.text === identifier.text
+          (includeTypes || !binding.isTypeOnly) && binding.name.text === identifier.text
             ? [{ name: (binding.propertyName ?? binding.name).text, module: specifier.text }]
             : [],
         );
@@ -846,13 +863,47 @@ export class TypeScriptDrizzleSyntax {
     return bindings.length === 1 ? bindings[0] : undefined;
   }
 
-  imported(expression: ts.Expression, module: string, name: string): boolean {
+  public imported(expression: ts.Expression, module: string, name: string): boolean {
     if (!ts.isIdentifier(expression)) return false;
     const binding = this.imports(expression);
     return binding?.module === module && binding.name === name;
   }
 
-  importFile(from: ts.Identifier, specifier: string): ts.SourceFile | undefined {
+  public importedDefault(identifier: ts.Identifier, module: string): boolean {
+    return (
+      this.#lexicalBinding(identifier, identifier.text, true) === undefined &&
+      identifier.getSourceFile().statements.some((statement) => {
+        if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier))
+          return false;
+        const clause = statement.importClause;
+        return (
+          statement.moduleSpecifier.text === module &&
+          clause?.isTypeOnly === false &&
+          clause.name?.text === identifier.text
+        );
+      })
+    );
+  }
+
+  /** Checks whether a standard global is free of a local declaration or import. */
+  public isGlobal(identifier: ts.Identifier, name: string): boolean {
+    return (
+      identifier.text === name &&
+      this.#lexicalBinding(identifier, name, true) === undefined &&
+      this.imports(identifier, true) === undefined &&
+      !identifier.getSourceFile().statements.some((statement) => {
+        if (ts.isImportEqualsDeclaration(statement)) return statement.name.text === name;
+        if (!ts.isImportDeclaration(statement)) return false;
+        const bindings = statement.importClause?.namedBindings;
+        return (
+          statement.importClause?.name?.text === name ||
+          (bindings !== undefined && ts.isNamespaceImport(bindings) && bindings.name.text === name)
+        );
+      })
+    );
+  }
+
+  public importFile(from: ts.Identifier, specifier: string): ts.SourceFile | undefined {
     if (!specifier.startsWith('./') && !specifier.startsWith('../')) return undefined;
     const path = posix.normalize(
       posix.join(posix.dirname(from.getSourceFile().fileName), specifier),
@@ -861,17 +912,17 @@ export class TypeScriptDrizzleSyntax {
     const base = path.replace(/\.[cm]?[jt]sx?$/u, '');
     const possibilities = [
       ...new Set([path, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`]),
-    ].flatMap((candidate) => this.present(this.source(candidate)));
+    ].flatMap((candidate) => this.present(this.#source(candidate)));
     return possibilities.length === 1 ? possibilities[0] : undefined;
   }
 
-  names(reference: ts.Identifier, declaration: ts.Identifier): boolean {
+  public names(reference: ts.Identifier, declaration: ts.Identifier): boolean {
     const owner = declaration.parent;
     if (ts.isVariableDeclaration(owner) && owner.name === declaration) {
-      const call = this.tableInitializer(reference);
+      const call = this.#tableInitializer(reference);
       return call !== undefined && call === owner.initializer;
     }
-    if (this.lexicalBinding(reference, reference.text, false) !== undefined) return false;
+    if (this.#lexicalBinding(reference, reference.text, false) !== undefined) return false;
     if (reference.getSourceFile() === declaration.getSourceFile())
       return reference.text === declaration.text;
     const binding = this.imports(reference);
@@ -881,18 +932,14 @@ export class TypeScriptDrizzleSyntax {
     );
   }
 
-  private lexicalBinding(
-    reference: ts.Node,
-    name: string,
-    moduleScope: boolean,
-  ): ts.Node | undefined {
+  #lexicalBinding(reference: ts.Node, name: string, moduleScope: boolean): ts.Node | undefined {
     let node = reference.parent;
     while (node !== undefined) {
       if (ts.isBlock(node) || (moduleScope && ts.isSourceFile(node))) {
         for (const statement of node.statements) {
           if (ts.isVariableStatement(statement)) {
             const declaration = statement.declarationList.declarations.find((entry) =>
-              this.binds(entry.name, name),
+              this.#binds(entry.name, name),
             );
             if (declaration !== undefined) return declaration;
           } else if (
@@ -905,13 +952,13 @@ export class TypeScriptDrizzleSyntax {
         }
       }
       if (ts.isFunctionLike(node)) {
-        const parameter = node.parameters.find((entry) => this.binds(entry.name, name));
+        const parameter = node.parameters.find((entry) => this.#binds(entry.name, name));
         if (parameter !== undefined) return parameter;
       }
       if (
         ts.isCatchClause(node) &&
         node.variableDeclaration !== undefined &&
-        this.binds(node.variableDeclaration.name, name)
+        this.#binds(node.variableDeclaration.name, name)
       )
         return node.variableDeclaration;
       if (
@@ -920,7 +967,7 @@ export class TypeScriptDrizzleSyntax {
         ts.isVariableDeclarationList(node.initializer)
       ) {
         const declaration = node.initializer.declarations.find((entry) =>
-          this.binds(entry.name, name),
+          this.#binds(entry.name, name),
         );
         if (declaration !== undefined) return declaration;
       }
@@ -929,15 +976,15 @@ export class TypeScriptDrizzleSyntax {
     return undefined;
   }
 
-  private binds(binding: ts.BindingName, name: string): boolean {
+  #binds(binding: ts.BindingName, name: string): boolean {
     return ts.isIdentifier(binding)
       ? binding.text === name
       : binding.elements.some(
-          (element) => ts.isBindingElement(element) && this.binds(element.name, name),
+          (element) => ts.isBindingElement(element) && this.#binds(element.name, name),
         );
   }
 
-  sameIdentifier(node: ts.Node | undefined, expected: ts.Identifier | string): boolean {
+  public sameIdentifier(node: ts.Node | undefined, expected: ts.Identifier | string): boolean {
     return (
       node !== undefined &&
       ts.isIdentifier(node) &&
@@ -945,13 +992,13 @@ export class TypeScriptDrizzleSyntax {
     );
   }
 
-  isConst(node: ts.VariableDeclaration): boolean {
+  public isConst(node: ts.VariableDeclaration): boolean {
     return (
       ts.isVariableDeclarationList(node.parent) && (node.parent.flags & ts.NodeFlags.Const) !== 0
     );
   }
 
-  present<Value>(value: Value | undefined): readonly Value[] {
+  public present<Value>(value: Value | undefined): readonly Value[] {
     return value === undefined ? [] : [value];
   }
 }

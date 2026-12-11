@@ -3,14 +3,13 @@ import {
   IntegrationHistoryPlanner,
   type BranchCommit,
 } from '../../application/integration-history-planner';
-import type {
-  IntegrationDiscovery,
-  IntegrationScanLease,
-} from '@narys/shared/architecture/application/merge-ports';
 import {
   GitHubSignalKind,
+  type IntegrationDiscovery,
+  type IntegrationScanLease,
   type TrackedIntegration,
-} from '@narys/shared/architecture/domain/integration';
+} from '@narys/shared/architecture';
+
 import type { GitHubRepositoryReaderOptions } from '@narys/shared/architecture/infrastructure/github/github-api';
 
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
@@ -63,47 +62,54 @@ interface GitHubBranchHistory {
 class UnverifiedBranchHistory extends Error {}
 
 class GitHubHistoryRequestError extends Error {
-  constructor(readonly status: number) {
+  public constructor(readonly status: number) {
     super(`GitHub history request returned ${status}.`);
   }
 }
 
 /** Reconciles the tracked branch with GitHub using first-parent history and authoritative PR records. */
 export class GitHubIntegrationHistory {
-  constructor(private readonly options: GitHubRepositoryReaderOptions) {}
+  readonly #options: GitHubRepositoryReaderOptions;
+
+  public constructor(options: GitHubRepositoryReaderOptions) {
+    this.#options = options;
+  }
 
   /** Pins the branch tip and establishes comparison intervals independent of delivery order. */
-  async discover(lease: IntegrationScanLease, signal: AbortSignal): Promise<IntegrationDiscovery> {
-    const context = await this.context(lease.repositoryId, signal);
-    const metadata = await this.read(context, '', metadataSchema);
+  public async discover(
+    lease: IntegrationScanLease,
+    signal: AbortSignal,
+  ): Promise<IntegrationDiscovery> {
+    const context = await this.#context(lease.repositoryId, signal);
+    const metadata = await this.#read(context, '', metadataSchema);
     if (metadata.full_name.toLowerCase() !== lease.repositoryId)
       throw new Error('Tracked repository identity changed.');
     const branch = lease.trackedBranch ?? metadata.default_branch;
-    const tip = await this.read(context, `/commits/${encodeURIComponent(branch)}`, commitSchema);
-    const lateBranch = this.revisitCoarseInterval(lease, branch);
+    const tip = await this.#read(context, `/commits/${encodeURIComponent(branch)}`, commitSchema);
+    const lateBranch = this.#revisitCoarseInterval(lease, branch);
     if (tip.sha === lease.frontier && lateBranch === undefined) {
       return {
         frontier: tip.sha,
-        ...(await this.retryPullAttribution(context, lease, branch, tip)),
+        ...(await this.#retryPullAttribution(context, lease, branch, tip)),
       };
     }
     let branchHistory: GitHubBranchHistory;
     let gap: string | undefined;
     try {
-      branchHistory = await this.firstParent(context, tip, lateBranch ?? lease.frontier);
+      branchHistory = await this.#firstParent(context, tip, lateBranch ?? lease.frontier);
     } catch (error) {
       if (!(error instanceof UnverifiedBranchHistory)) throw error;
       if (lateBranch !== undefined) {
         try {
-          branchHistory = await this.firstParent(context, tip, lease.frontier);
+          branchHistory = await this.#firstParent(context, tip, lease.frontier);
         } catch (anchoredError) {
           if (!(anchoredError instanceof UnverifiedBranchHistory)) throw anchoredError;
-          branchHistory = await this.recoverIndependentHistory(context, tip, lease, branch);
+          branchHistory = await this.#recoverIndependentHistory(context, tip, lease, branch);
           gap =
             'The earlier branch history is unresolved. Verified later revisions remain available separately.';
         }
       } else {
-        branchHistory = await this.recoverIndependentHistory(context, tip, lease, branch);
+        branchHistory = await this.#recoverIndependentHistory(context, tip, lease, branch);
         gap =
           'The earlier branch history is unresolved. Verified later revisions remain available separately.';
       }
@@ -111,11 +117,11 @@ export class GitHubIntegrationHistory {
     return {
       frontier: gap === undefined ? tip.sha : lease.frontier,
       ...(gap === undefined ? {} : { gap }),
-      integrations: await this.planHistory(context, lease, branch, branchHistory),
+      integrations: await this.#planHistory(context, lease, branch, branchHistory),
     };
   }
 
-  private async retryPullAttribution(
+  async #retryPullAttribution(
     context: GitHubReadContext,
     lease: IntegrationScanLease,
     branch: string,
@@ -146,15 +152,15 @@ export class GitHubIntegrationHistory {
     const batch = pending.slice(offset, offset + maxRevisitedIntervals);
     const last = batch.at(-1);
     if (last === undefined) return { integrations: [] };
-    const results = await this.inBatches(batch, async ({ revisions: { before, after } }) => {
+    const results = await this.#inBatches(batch, async ({ revisions: { before, after } }) => {
       try {
-        if ((await this.associatedPullNumbers(context, after)).length !== 1) return [];
+        if ((await this.#associatedPullNumbers(context, after)).length !== 1) return [];
         const end =
-          tip.sha === after ? tip : await this.read(context, `/commits/${after}`, commitSchema);
+          tip.sha === after ? tip : await this.#read(context, `/commits/${after}`, commitSchema);
         if (end.sha !== after)
           throw new UnverifiedBranchHistory('GitHub did not return the pinned interval end.');
-        const history = await this.firstParent(context, end, before);
-        const intervals = await this.planHistory(context, lease, branch, history);
+        const history = await this.#firstParent(context, end, before);
+        const intervals = await this.#planHistory(context, lease, branch, history);
         return intervals.some(({ attribution }) => attribution.kind === 'pull-request')
           ? intervals
           : [];
@@ -172,15 +178,15 @@ export class GitHubIntegrationHistory {
     return { integrations: results.flat(), attributionCursor: last.key };
   }
 
-  private async planHistory(
+  async #planHistory(
     context: GitHubReadContext,
     lease: IntegrationScanLease,
     branch: string,
     { previous, commits }: GitHubBranchHistory,
   ): Promise<readonly TrackedIntegration[]> {
     const [branchCommits, previousCommit] = await Promise.all([
-      this.inBatches(commits, (commit) => this.withPullNumbers(context, commit)),
-      this.withPullNumbers(context, previous),
+      this.#inBatches(commits, (commit) => this.#withPullNumbers(context, commit)),
+      this.#withPullNumbers(context, previous),
     ]);
     const endShas = new Set(branchCommits.map(({ sha }) => sha));
     const numbers = [
@@ -196,10 +202,10 @@ export class GitHubIntegrationHistory {
         ),
       ]),
     ];
-    const pulls = await this.inBatches(numbers, (number) =>
-      this.read(context, `/pulls/${number}`, pullSchema),
+    const pulls = await this.#inBatches(numbers, (number) =>
+      this.#read(context, `/pulls/${number}`, pullSchema),
     );
-    const eligible = await this.inBatches(pulls, async (pull) => {
+    const eligible = await this.#inBatches(pulls, async (pull) => {
       if (
         !pull.merged ||
         pull.merge_commit_sha === null ||
@@ -207,7 +213,7 @@ export class GitHubIntegrationHistory {
         pull.base.ref !== branch
       )
         return undefined;
-      const comparisonRevisions = await this.pullComparison(context, lease.repositoryId, pull);
+      const comparisonRevisions = await this.#pullComparison(context, lease.repositoryId, pull);
       return {
         number: pull.number,
         mergeCommit: pull.merge_commit_sha,
@@ -228,11 +234,11 @@ export class GitHubIntegrationHistory {
     });
   }
 
-  private async pullComparison(
+  async #pullComparison(
     context: GitHubReadContext,
     repository: string,
     pull: z.infer<typeof pullSchema>,
-  ) {
+  ): Promise<{ before: string; after: string } | undefined> {
     const base = pull.base.sha;
     const head = pull.head?.sha;
     if (
@@ -242,7 +248,7 @@ export class GitHubIntegrationHistory {
     )
       return undefined;
     try {
-      const verified = await this.read(
+      const verified = await this.#read(
         context,
         `/compare/${base}...${head}?per_page=1`,
         comparisonSchema,
@@ -256,7 +262,7 @@ export class GitHubIntegrationHistory {
     }
   }
 
-  private revisitCoarseInterval(lease: IntegrationScanLease, branch: string): string | undefined {
+  #revisitCoarseInterval(lease: IntegrationScanLease, branch: string): string | undefined {
     const fresh = lease.newSignals.filter((signal) => signal.branch === branch);
     const unresolved = fresh.some(
       (signal) =>
@@ -288,7 +294,7 @@ export class GitHubIntegrationHistory {
     return branchEntries.at(-1)?.revisions.before;
   }
 
-  private async recoverIndependentHistory(
+  async #recoverIndependentHistory(
     context: GitHubReadContext,
     tip: GitHubCommit,
     lease: IntegrationScanLease,
@@ -304,10 +310,10 @@ export class GitHubIntegrationHistory {
     );
     if (boundary === undefined || boundary.kind !== GitHubSignalKind.branchPush)
       throw new UnverifiedBranchHistory('No independent branch interval is confirmed.');
-    return this.firstParent(context, tip, boundary.revisions.before);
+    return this.#firstParent(context, tip, boundary.revisions.before);
   }
 
-  private async firstParent(
+  async #firstParent(
     context: GitHubReadContext,
     tip: GitHubCommit,
     frontier: string,
@@ -326,7 +332,7 @@ export class GitHubIntegrationHistory {
       visited.add(current.sha);
       queue.push(current);
       if (!cached.has(predecessor)) {
-        const batch = await this.read(
+        const batch = await this.#read(
           context,
           `/commits?sha=${encodeURIComponent(predecessor)}&per_page=${reconciliationBatch}`,
           z.array(commitSchema),
@@ -341,24 +347,21 @@ export class GitHubIntegrationHistory {
     }
   }
 
-  private async withPullNumbers(
-    context: GitHubReadContext,
-    commit: GitHubCommit,
-  ): Promise<BranchCommit> {
+  async #withPullNumbers(context: GitHubReadContext, commit: GitHubCommit): Promise<BranchCommit> {
     return {
       sha: commit.sha,
       parents: commit.parents.map(({ sha: parent }) => parent),
       committedAt: commit.commit.committer.date,
       message: commit.commit.message,
-      pullNumbers: await this.associatedPullNumbers(context, commit.sha),
+      pullNumbers: await this.#associatedPullNumbers(context, commit.sha),
     };
   }
 
-  private async associatedPullNumbers(
+  async #associatedPullNumbers(
     context: GitHubReadContext,
     revision: string,
   ): Promise<readonly number[]> {
-    const pulls = await this.read(
+    const pulls = await this.#read(
       context,
       `/commits/${revision}/pulls?per_page=100`,
       pullNumbersSchema,
@@ -367,7 +370,7 @@ export class GitHubIntegrationHistory {
     return [...new Set(pulls.map(({ number }) => number))];
   }
 
-  private async inBatches<Input, Output>(
+  async #inBatches<Input, Output>(
     items: readonly Input[],
     action: (item: Input) => Promise<Output>,
   ): Promise<readonly Output[]> {
@@ -378,10 +381,10 @@ export class GitHubIntegrationHistory {
     return results;
   }
 
-  private async context(repositoryId: string, signal: AbortSignal): Promise<GitHubReadContext> {
+  async #context(repositoryId: string, signal: AbortSignal): Promise<GitHubReadContext> {
     if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repositoryId))
       throw new Error('Invalid tracked repository identity.');
-    const token = await this.options.accessToken();
+    const token = await this.#options.accessToken();
     if (!token) throw new Error('GitHub App installation access is unavailable.');
     return {
       base: `${githubApi}/repos/${repositoryId.split('/').map(encodeURIComponent).join('/')}`,
@@ -390,13 +393,13 @@ export class GitHubIntegrationHistory {
     };
   }
 
-  private async read<T>(
+  async #read<T>(
     context: GitHubReadContext,
     path: string,
     schema: z.ZodType<T>,
     missing?: 'pinned-predecessor',
   ): Promise<T> {
-    const response = await (this.options.fetcher ?? fetch)(context.base + path, {
+    const response = await (this.#options.fetcher ?? fetch)(context.base + path, {
       headers: {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${context.token}`,

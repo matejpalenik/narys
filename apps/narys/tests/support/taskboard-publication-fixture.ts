@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
-import type { RecordKind, SirRecord, Snapshot } from '@narys/semantic-model';
+import type { RecordId, RecordKind, SirRecord, Snapshot } from '@narys/semantic-model';
 import {
   CanonicalIdentity,
   type SourceOrigin,
@@ -10,9 +10,9 @@ import { SEMANTIC_FINDINGS_VERSION } from '../../../worker/src/feature/semantic-
 
 /** Supplies checked findings over the independent TaskBoard source for protected browser publication. */
 export class TaskBoardPublicationFixture {
-  private static readonly sourceRoot = new URL('../../../storybook/taskboard/', import.meta.url);
-  static readonly handler = 'src/app/api/projects/[projectId]/tasks/route.ts';
-  private static readonly paths = [
+  static readonly #sourceRoot: URL = new URL('../../../storybook/taskboard/', import.meta.url);
+  public static readonly handler: string = 'src/app/api/projects/[projectId]/tasks/route.ts';
+  static readonly #paths: readonly string[] = [
     this.handler,
     'src/app/projects/[projectId]/page.tsx',
     'src/auth.ts',
@@ -21,18 +21,31 @@ export class TaskBoardPublicationFixture {
     'src/tasks.ts',
   ];
 
-  static read(path: string): Uint8Array | undefined {
-    return this.paths.includes(path) ? readFileSync(new URL(path, this.sourceRoot)) : undefined;
+  public static read(path: string): Uint8Array | undefined {
+    return this.#paths.includes(path) ? readFileSync(new URL(path, this.#sourceRoot)) : undefined;
   }
 
-  static files(): readonly { readonly path: string; readonly bytes: Uint8Array }[] {
-    return this.paths.map((path) => ({
+  public static files(): readonly { readonly path: string; readonly bytes: Uint8Array }[] {
+    return this.#paths.map((path) => ({
       path,
-      bytes: readFileSync(new URL(path, this.sourceRoot)),
+      bytes: readFileSync(new URL(path, this.#sourceRoot)),
     }));
   }
 
-  static journeyRecords(snapshot: Snapshot) {
+  public static journeyRecords(snapshot: Snapshot): {
+    readonly handlerAssignment: RecordId;
+    readonly handlerAwait: RecordId;
+    readonly handlerCall: RecordId;
+    readonly loop: RecordId;
+    readonly loopBody: RecordId;
+    readonly continued: RecordId;
+    readonly switchId: RecordId;
+    readonly join: RecordId;
+    readonly persist: RecordId;
+    readonly guarded: RecordId;
+    readonly saveAwait: RecordId;
+    readonly saveCall: RecordId;
+  } {
     const records = new Map<string, SirRecord>(
       snapshot.records.map((record) => [record.id, record]),
     );
@@ -100,7 +113,7 @@ export class TaskBoardPublicationFixture {
     };
   }
 
-  static bind(draft: SirDraft, origin: SourceOrigin): SirDraft {
+  public static bind(draft: SirDraft, origin: SourceOrigin): SirDraft {
     const structure = draft.candidate();
     const byId = new Map(structure.records.map((record) => [record.id, record]));
     const span = (path: string, callableName: string) => {

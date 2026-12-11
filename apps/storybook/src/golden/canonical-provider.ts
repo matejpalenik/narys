@@ -46,31 +46,39 @@ const inspectionCases = [
   },
 ];
 
-export function canonicalLocation(
-  key: keyof typeof fixtures,
-  label: string,
-): SceneLocation<ProjectionRequest> {
-  const scene = readLegacyScene(fixtures[key]);
-  return { label, sceneId: scene.sceneId, request: scene.request };
+class RecordedProjection {
+  private constructor() {}
+
+  public static canonicalLocation(
+    this: void,
+    key: keyof typeof fixtures,
+    label: string,
+  ): SceneLocation<ProjectionRequest> {
+    const scene = readLegacyScene(fixtures[key]);
+    return { label, sceneId: scene.sceneId, request: scene.request };
+  }
+
+  public static canonicalFixture(this: void): WorkspaceProjectionProvider {
+    return new WorkspaceProjectionProvider('storybook-fixture', async (input, init) => {
+      init?.signal?.throwIfAborted();
+      if (init?.method !== 'POST' || typeof init.body !== 'string') {
+        return new Response(null, { status: 405 });
+      }
+      const request: unknown = JSON.parse(init.body);
+      if (input === '/api/workspaces/storybook-fixture/projection') {
+        const scene = Object.values(fixtures).find((fixture) =>
+          sameBinding(request, fixture.request),
+        );
+        if (scene) return Response.json(scene);
+      }
+      if (input === '/api/workspaces/storybook-fixture/inspector') {
+        const inspection = inspectionCases.find((fixture) => sameBinding(request, fixture.request));
+        if (inspection) return Response.json(inspection.response);
+      }
+      return new Response(null, { status: 404 });
+    });
+  }
 }
 
-export function canonicalFixture() {
-  return new WorkspaceProjectionProvider('storybook-fixture', async (input, init) => {
-    init?.signal?.throwIfAborted();
-    if (init?.method !== 'POST' || typeof init.body !== 'string') {
-      return new Response(null, { status: 405 });
-    }
-    const request: unknown = JSON.parse(init.body);
-    if (input === '/api/workspaces/storybook-fixture/projection') {
-      const scene = Object.values(fixtures).find((fixture) =>
-        sameBinding(request, fixture.request),
-      );
-      if (scene) return Response.json(scene);
-    }
-    if (input === '/api/workspaces/storybook-fixture/inspector') {
-      const inspection = inspectionCases.find((fixture) => sameBinding(request, fixture.request));
-      if (inspection) return Response.json(inspection.response);
-    }
-    return new Response(null, { status: 404 });
-  });
-}
+export const canonicalLocation = RecordedProjection.canonicalLocation;
+export const canonicalFixture = RecordedProjection.canonicalFixture;

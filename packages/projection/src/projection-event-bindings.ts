@@ -16,22 +16,22 @@ const ownershipKinds: ReadonlySet<Association['kind']> = new Set([
 
 /** Projects the configured handler of a source-defined browser action. */
 export class ProjectionEventBindings {
-  private readonly incoming = new Map<string, Association[]>();
+  readonly #incoming: Map<string, Association[]> = new Map<string, Association[]>();
+  readonly #knowledge: RelationshipKnowledge;
 
-  constructor(
-    private readonly knowledge: RelationshipKnowledge,
-    associations: readonly Association[],
-  ) {
+  public constructor(knowledge: RelationshipKnowledge, associations: readonly Association[]) {
+    this.#knowledge = knowledge;
+
     for (const association of associations) {
       if (!ownershipKinds.has(association.kind)) continue;
-      const links = this.incoming.get(association.targetId) ?? [];
+      const links = this.#incoming.get(association.targetId) ?? [];
       links.push(association);
-      this.incoming.set(association.targetId, links);
+      this.#incoming.set(association.targetId, links);
     }
   }
 
   /** Reads the explicit registration target and callable regardless of current context. */
-  static links(this: void, record: SirRecord): readonly RecordId[] {
+  public static links(this: void, record: SirRecord): readonly RecordId[] {
     return record.kind === 'frontend.EventHandlerBinding'
       ? [
           ...(record.extensions?.['frontend.eventTargetElement'] ?? []),
@@ -41,7 +41,7 @@ export class ProjectionEventBindings {
   }
 
   /** Includes source for the frontend facet that establishes membership in this recipe. */
-  static sourceIds(this: void, record: SirRecord): readonly RecordId<'SourceSpan'>[] {
+  public static sourceIds(this: void, record: SirRecord): readonly RecordId<'SourceSpan'>[] {
     return [
       ...record.evidenceIds,
       ...(record.kind === 'Application'
@@ -53,15 +53,24 @@ export class ProjectionEventBindings {
   }
 
   /** Retains the original action when collapsing into its witnessed frontend application. */
-  *forBinding(
+  public *forBinding(
     binding: Record_frontend_EventHandlerBinding,
     members: ReadonlySet<string>,
     direction: (source: string, target: string) => RelationContribution['scopeRelation'],
-  ) {
-    for (const link of this.linksInto(binding.id, 'frontend.HasEventHandlerBinding')) {
-      const action = this.knowledge.records.get(link.sourceId);
+  ): Generator<
+    {
+      event?: string;
+      contribution?: RelationContribution;
+      owner: string;
+      bindingId: RecordId<'frontend.EventHandlerBinding'>;
+    },
+    void,
+    unknown
+  > {
+    for (const link of this.#linksInto(binding.id, 'frontend.HasEventHandlerBinding')) {
+      const action = this.#knowledge.records.get(link.sourceId);
       if (action?.kind !== 'frontend.UserAction') continue;
-      const applications = this.applications(action.id);
+      const applications = this.#applications(action.id);
       const [application] = applications.keys();
       const owner = members.has(action.id)
         ? action.id
@@ -69,18 +78,18 @@ export class ProjectionEventBindings {
           ? application
           : undefined;
       if (owner === undefined) continue;
-      const checked = this.derive(binding, link, applications, owner, direction);
+      const checked = this.#derive(binding, link, applications, owner, direction);
       yield { owner, bindingId: binding.id, ...checked };
     }
   }
 
-  private derive(
+  #derive(
     binding: Record_frontend_EventHandlerBinding,
     action: Association,
     owners: ReadonlyMap<string, readonly string[]>,
     owner: string,
     direction: (source: string, target: string) => RelationContribution['scopeRelation'],
-  ) {
+  ): { event: string; contribution: RelationContribution } | undefined {
     const ext = binding.extensions;
     const [event] = ext?.['frontend.eventType'] ?? [];
     const [targetId] = ext?.['frontend.eventTargetElement'] ?? [];
@@ -94,12 +103,12 @@ export class ProjectionEventBindings {
       handlerId === undefined
     )
       return undefined;
-    const { records, bases } = this.knowledge;
+    const { records, bases } = this.#knowledge;
     const element = records.get(targetId);
     const handler = records.get(handlerId);
     if (element?.kind !== 'frontend.UserInterfaceElement' || handler?.kind !== 'Callable')
       return undefined;
-    const shared = this.linksInto(element.id, 'frontend.HasInterfaceElement').filter(
+    const shared = this.#linksInto(element.id, 'frontend.HasInterfaceElement').filter(
       ({ sourceId }) => owners.has(sourceId),
     );
     const [frontend] = shared;
@@ -129,7 +138,7 @@ export class ProjectionEventBindings {
       if (record !== undefined) witnessRecords.push(record);
       else {
         const supports = ProjectionRelations.sourceBackedSupports(
-          this.knowledge.supports(id),
+          this.#knowledge.supports(id),
           hasSource,
         );
         if (supports.length === 0) return undefined;
@@ -175,17 +184,17 @@ export class ProjectionEventBindings {
           qualifierIds: [element.id],
         },
         [...witnessRecords.map(({ id }) => id), ...evidence],
-        this.knowledge,
+        this.#knowledge,
       ),
     };
   }
 
-  private applications(actionId: string): ReadonlyMap<string, readonly string[]> {
+  #applications(actionId: string): ReadonlyMap<string, readonly string[]> {
     const result = new Map<string, string[]>();
-    const { records } = this.knowledge;
-    for (const offered of this.linksInto(actionId, 'frontend.OffersUserAction')) {
+    const { records } = this.#knowledge;
+    for (const offered of this.#linksInto(actionId, 'frontend.OffersUserAction')) {
       if (records.get(offered.sourceId)?.kind !== 'frontend.UserInterfaceElement') continue;
-      for (const owns of this.linksInto(offered.sourceId, 'frontend.HasInterfaceElement')) {
+      for (const owns of this.#linksInto(offered.sourceId, 'frontend.HasInterfaceElement')) {
         const app = records.get(owns.sourceId);
         if (
           app?.kind !== 'Application' ||
@@ -201,7 +210,7 @@ export class ProjectionEventBindings {
     return result;
   }
 
-  private linksInto(id: string, kind: Association['kind']): readonly Association[] {
-    return (this.incoming.get(id) ?? []).filter((link) => link.kind === kind);
+  #linksInto(id: string, kind: Association['kind']): readonly Association[] {
+    return (this.#incoming.get(id) ?? []).filter((link) => link.kind === kind);
   }
 }

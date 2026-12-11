@@ -92,7 +92,7 @@ const comparisonResponse = {
 };
 
 class TaskBoardJourneyProvider extends WorkspaceProjectionProvider {
-  override actions(scene: ProjectionScene) {
+  public override actions(scene: ProjectionScene) {
     return super
       .actions(scene)
       .filter((action) =>

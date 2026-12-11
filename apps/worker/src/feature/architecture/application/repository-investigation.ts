@@ -1,9 +1,9 @@
-import type { SemanticFindingsIdentity } from '../../semantic-model/contract/semantic-findings-contract';
-import type { TrackedRepositoryEntry } from '@narys/shared/architecture/domain/repository-analysis';
+import type { SemanticFindingsIdentity } from '../../semantic-model/index';
 import type {
   AnalysisRunReference,
   ArtifactDigest,
-} from '@narys/shared/architecture/application/repository-analysis-contract';
+  TrackedRepositoryEntry,
+} from '@narys/shared/architecture';
 
 /** Source selected for the investigation and the reasons that other tracked paths were omitted. */
 export interface InvestigationScope {

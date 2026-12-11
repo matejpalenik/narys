@@ -1,14 +1,17 @@
+import type {
+  FindingEvidenceAnchor,
+  SemanticFinding,
+} from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
 import { WorkHandoffFixture } from './work-handoff-fixture';
 
 const { path } = WorkHandoffFixture;
-const anchor = (startLine: number, endLine = startLine) => ({
-  path,
-  range: { kind: 'lines' as const, startLine, endLine },
-});
+type WorkflowFinding = Extract<SemanticFinding, { kind: 'workflow' }>;
 
 /** Supplies pinned source and authored assertions for the contextual workflow regression. */
 export class ContextualWorkflowFixture {
-  static source(): string {
+  private constructor() {}
+
+  public static source(): string {
     return [
       'interface Storage { save(): string; }',
       'class Disk implements Storage { save() { return "disk"; } }',
@@ -34,17 +37,31 @@ export class ContextualWorkflowFixture {
     ].join('\n');
   }
 
-  static step = (id: string, name: string, line: number) => ({
-    id,
-    name,
-    participant: {
-      kind: 'source',
-      anchor: { ...anchor(line), kind: 'callable', qualifiedSymbol: name },
-    },
-    occurrence: anchor(line),
-  });
+  public static step(
+    this: void,
+    id: string,
+    name: string,
+    line: number,
+  ): WorkflowFinding['steps'][number] {
+    return {
+      id,
+      name,
+      participant: {
+        kind: 'source',
+        anchor: {
+          ...ContextualWorkflowFixture.#anchor(line),
+          kind: 'callable',
+          qualifiedSymbol: name,
+        },
+      },
+      occurrence: ContextualWorkflowFixture.#anchor(line),
+    };
+  }
 
-  static findings(implementation: string, line: number) {
+  public static findings(
+    implementation: string,
+    line: number,
+  ): readonly Extract<SemanticFinding, { kind: 'system-purpose' | 'workflow' }>[] {
     const { step } = ContextualWorkflowFixture;
     return [
       {
@@ -53,7 +70,7 @@ export class ContextualWorkflowFixture {
         name: 'Storage commands',
         purpose: 'Write or simulate a value through the entry factory.',
         basis: 'inferred',
-        evidence: [anchor(14, 21)],
+        evidence: [this.#anchor(14, 21)],
       },
       {
         kind: 'workflow',
@@ -61,7 +78,7 @@ export class ContextualWorkflowFixture {
         name: 'Write',
         objective: 'Persist a value.',
         basis: 'inferred',
-        evidence: [anchor(14), anchor(7), anchor(line)],
+        evidence: [this.#anchor(14), this.#anchor(7), this.#anchor(line)],
         entries: ['write'],
         steps: [
           step('write', 'write', 14),
@@ -73,18 +90,27 @@ export class ContextualWorkflowFixture {
             from: 'write',
             to: 'persist',
             basis: 'source-supported',
-            evidence: [anchor(16)],
-            progression: { kind: 'invocation', witness: { ...anchor(16), kind: 'invocation' } },
+            evidence: [this.#anchor(16)],
+            progression: {
+              kind: 'invocation',
+              witness: { ...this.#anchor(16), kind: 'invocation' },
+            },
           },
           {
             from: 'persist',
             to: 'save',
             basis: 'source-supported',
-            evidence: [anchor(7)],
-            progression: { kind: 'invocation', witness: { ...anchor(7), kind: 'invocation' } },
+            evidence: [this.#anchor(7)],
+            progression: {
+              kind: 'invocation',
+              witness: { ...this.#anchor(7), kind: 'invocation' },
+            },
           },
         ],
       },
     ];
+  }
+  static #anchor(startLine: number, endLine = startLine): FindingEvidenceAnchor {
+    return { path, range: { kind: 'lines', startLine, endLine } };
   }
 }

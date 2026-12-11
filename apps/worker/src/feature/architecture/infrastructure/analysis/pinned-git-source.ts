@@ -8,19 +8,17 @@ import { promisify } from 'node:util';
 import { GitInventory } from '@narys/shared/architecture/infrastructure/analysis/git-inventory';
 import type { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import {
-  PinnedSourceTemporarilyUnavailable,
-  RepositoryInventory,
+  type AnalysisRunReference,
+  type ArtifactDigest,
+  CommitSha,
+  GitTreePath,
   type PinnedSourceCodeRepositorySource,
+  PinnedSourceTemporarilyUnavailable,
   type PinnedSourceWindow,
   type ReadPinnedSourceWindow,
-} from '@narys/shared/architecture/application/pinned-repository-source';
-import type {
-  ArtifactDigest,
-  AnalysisRunReference,
-} from '@narys/shared/architecture/application/repository-analysis-contract';
-import { GitTreePath } from '@narys/shared/architecture/domain/git-tree-path';
-import { CommitSha } from '@narys/shared/architecture/domain/identity';
-import type { TrackedRepositoryEntry } from '@narys/shared/architecture/domain/repository-analysis';
+  RepositoryInventory,
+  type TrackedRepositoryEntry,
+} from '@narys/shared/architecture';
 
 const runFile = promisify(execFile);
 const regularModes = new Set(['100644', '100755']);
@@ -28,9 +26,9 @@ const objectHeader = /^(040000|100644|100755|120000|160000) (?:tree|blob|commit)
 
 /** Fetches Git objects under installation access and reads exact objects without checking out or running source. */
 export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
-  private stage: { readonly directory: string; readonly run: AnalysisRunReference } | undefined;
+  #stage: { readonly directory: string; readonly run: AnalysisRunReference } | undefined;
 
-  private inventoryCache:
+  #inventoryCache:
     | {
         readonly runId: string;
         readonly workspaceId: string;
@@ -40,19 +38,21 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
         readonly entries: ReadonlyMap<string, TrackedRepositoryEntry>;
       }
     | undefined;
+  readonly #token: (run: AnalysisRunReference, signal: AbortSignal) => Promise<string | undefined>;
+  readonly #artifacts: LocalExtractionArtifacts;
 
-  constructor(
-    private readonly token: (
-      run: AnalysisRunReference,
-      signal: AbortSignal,
-    ) => Promise<string | undefined>,
-    private readonly artifacts: LocalExtractionArtifacts,
-  ) {}
+  public constructor(
+    token: (run: AnalysisRunReference, signal: AbortSignal) => Promise<string | undefined>,
+    artifacts: LocalExtractionArtifacts,
+  ) {
+    this.#token = token;
+    this.#artifacts = artifacts;
+  }
 
   /** Enumerates files and tree entries from the checked commit rather than a bounded source selection. */
-  async inventory(run: AnalysisRunReference, signal: AbortSignal): Promise<ArtifactDigest> {
-    const directory = await this.open(run, signal);
-    const bytes = await this.git(
+  public async inventory(run: AnalysisRunReference, signal: AbortSignal): Promise<ArtifactDigest> {
+    const directory = await this.#open(run, signal);
+    const bytes = await this.#git(
       directory,
       ['ls-tree', '-r', '-t', '--full-tree', '-z', run.source.commit],
       signal,
@@ -65,14 +65,14 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
       const separator = entry.indexOf(9);
       const header = objectHeader.exec(entry.subarray(0, separator).toString('ascii'));
       const [mode, objectId] = [header?.[1], header?.[2]];
-      if (separator <= 0 || !isGitMode(mode) || objectId === undefined)
+      if (separator <= 0 || !PinnedGitSource.#isGitMode(mode) || objectId === undefined)
         throw new Error('Unsupported Git tree entry.');
       entries.push({ path: GitTreePath.fromBytes(entry.subarray(separator + 1)), mode, objectId });
       start = end + 1;
     }
     RepositoryInventory.verify(entries);
     const origin = GitInventory.origin(run);
-    const digest = await this.artifacts.write(
+    const digest = await this.#artifacts.write(
       Buffer.from(
         JSON.stringify({
           pathEncoding: 1,
@@ -82,23 +82,23 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
         }),
       ),
     );
-    await this.artifacts.pinInventory(origin, digest);
+    await this.#artifacts.pinInventory(origin, digest);
     return digest;
   }
 
   /** Resolves the durable, verified inventory only for its original run. */
-  async readInventory(
+  public async readInventory(
     run: AnalysisRunReference,
     digest: ArtifactDigest,
     signal: AbortSignal,
   ): Promise<readonly TrackedRepositoryEntry[]> {
-    await this.open(run, signal);
-    const bytes = await this.artifacts.read(digest);
+    await this.#open(run, signal);
+    const bytes = await this.#artifacts.read(digest);
     const parsed = GitInventory.read(bytes, GitInventory.origin(run));
     if (parsed.runId !== run.runId)
       throw new Error('The inventory does not belong to the accepted revision.');
     const { entries } = parsed;
-    this.inventoryCache = {
+    this.#inventoryCache = {
       ...parsed,
       digest,
       entries: new Map(entries.map((entry) => [entry.path, entry])),
@@ -107,18 +107,20 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
   }
 
   /** Reads the regular blob identified by the original, sealed inventory. */
-  async readFile({
+  public async readFile({
     run,
     inventory,
     path,
     signal,
   }: Parameters<PinnedSourceCodeRepositorySource['readFile']>[0]): Promise<Uint8Array | undefined> {
-    const blob = await this.trackedBlob(run, inventory, path, signal);
-    return blob && this.git(blob.directory, ['cat-file', 'blob', blob.objectId], signal);
+    const blob = await this.#trackedBlob(run, inventory, path, signal);
+    return blob && this.#git(blob.directory, ['cat-file', 'blob', blob.objectId], signal);
   }
 
   /** Streams the original object without materializing the full blob in worker memory. */
-  async readFileWindow(input: ReadPinnedSourceWindow): Promise<PinnedSourceWindow | undefined> {
+  public async readFileWindow(
+    input: ReadPinnedSourceWindow,
+  ): Promise<PinnedSourceWindow | undefined> {
     const { run, inventory, path, signal, startByte, maximumBytes } = input;
     if (
       !Number.isSafeInteger(startByte) ||
@@ -128,11 +130,11 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
       maximumBytes > 1024 * 1024
     )
       throw new Error('Invalid pinned source window.');
-    const blob = await this.trackedBlob(run, inventory, path, signal);
+    const blob = await this.#trackedBlob(run, inventory, path, signal);
     if (!blob) return undefined;
     const { directory, objectId } = blob;
     const size = Number(
-      (await this.git(directory, ['cat-file', '-s', objectId], signal)).toString().trim(),
+      (await this.#git(directory, ['cat-file', '-s', objectId], signal)).toString().trim(),
     );
     if (
       !Number.isSafeInteger(size) ||
@@ -217,14 +219,14 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     };
   }
 
-  private async trackedBlob(
+  async #trackedBlob(
     run: AnalysisRunReference,
     inventory: ArtifactDigest,
     path: ReadPinnedSourceWindow['path'],
     signal: AbortSignal,
-  ) {
-    const directory = await this.open(run, signal);
-    const cached = this.inventoryCache;
+  ): Promise<{ directory: string; objectId: string } | undefined> {
+    const directory = await this.#open(run, signal);
+    const cached = this.#inventoryCache;
     if (
       cached?.digest !== inventory ||
       cached.runId !== run.runId ||
@@ -234,27 +236,27 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     )
       await this.readInventory(run, inventory, signal);
     const inventoryPath = path.kind === 'inventory' ? path.value : GitTreePath.fromText(path.value);
-    const entry = this.inventoryCache?.entries.get(inventoryPath);
+    const entry = this.#inventoryCache?.entries.get(inventoryPath);
     if (entry === undefined || !regularModes.has(entry.mode)) return undefined;
     return { directory, objectId: entry.objectId };
   }
 
   /** Releases the temporary object database after each worker invocation. */
-  async close(): Promise<void> {
-    const stage = this.stage;
-    this.stage = undefined;
-    this.inventoryCache = undefined;
+  public async close(): Promise<void> {
+    const stage = this.#stage;
+    this.#stage = undefined;
+    this.#inventoryCache = undefined;
     if (stage !== undefined) await rm(stage.directory, { force: true, recursive: true });
   }
 
-  private async open(run: AnalysisRunReference, signal: AbortSignal): Promise<string> {
+  async #open(run: AnalysisRunReference, signal: AbortSignal): Promise<string> {
     if (
-      this.stage?.run.runId === run.runId &&
-      this.stage.run.workspaceId === run.workspaceId &&
-      this.stage.run.source.sourceCodeRepository.id === run.source.sourceCodeRepository.id &&
-      this.stage.run.source.commit === run.source.commit
+      this.#stage?.run.runId === run.runId &&
+      this.#stage.run.workspaceId === run.workspaceId &&
+      this.#stage.run.source.sourceCodeRepository.id === run.source.sourceCodeRepository.id &&
+      this.#stage.run.source.commit === run.source.commit
     )
-      return this.stage.directory;
+      return this.#stage.directory;
     const repositoryId = run.source.sourceCodeRepository.id;
     if (
       !/^[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(repositoryId) ||
@@ -264,17 +266,17 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     await this.close();
     const directory = await mkdtemp(join(tmpdir(), 'narys-git-'));
     try {
-      await this.git(directory, ['init', '--bare', '--template='], signal);
-      const token = await this.token(run, signal);
-      await this.fetchRevision(directory, repositoryId, run.source.commit, signal, token);
-      const fetched = await this.git(
+      await this.#git(directory, ['init', '--bare', '--template='], signal);
+      const token = await this.#token(run, signal);
+      await this.#fetchRevision(directory, repositoryId, run.source.commit, signal, token);
+      const fetched = await this.#git(
         directory,
         ['rev-parse', '--verify', 'FETCH_HEAD^{commit}'],
         signal,
       );
       if (fetched.toString('utf8').trim() !== run.source.commit)
         throw new Error('Git fetch changed the pinned revision.');
-      this.stage = { directory, run };
+      this.#stage = { directory, run };
       return directory;
     } catch (error) {
       await rm(directory, { recursive: true, force: true });
@@ -282,7 +284,7 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     }
   }
 
-  private async fetchRevision(
+  async #fetchRevision(
     directory: string,
     repositoryId: string,
     revision: string,
@@ -290,7 +292,7 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     token: string | undefined,
   ): Promise<void> {
     try {
-      await this.git(
+      await this.#git(
         directory,
         [
           'fetch',
@@ -316,12 +318,12 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     }
   }
 
-  private async git(
+  async #git(
     directory: string,
     command: readonly string[],
     signal: AbortSignal,
     token?: string,
-  ) {
+  ): Promise<NonSharedBuffer> {
     const { stdout } = await runFile(
       'git',
       [
@@ -360,14 +362,14 @@ export class PinnedGitSource implements PinnedSourceCodeRepositorySource {
     );
     return stdout;
   }
-}
 
-function isGitMode(mode: string | undefined): mode is TrackedRepositoryEntry['mode'] {
-  return (
-    mode === '040000' ||
-    mode === '100644' ||
-    mode === '100755' ||
-    mode === '120000' ||
-    mode === '160000'
-  );
+  static #isGitMode(mode: string | undefined): mode is TrackedRepositoryEntry['mode'] {
+    return (
+      mode === '040000' ||
+      mode === '100644' ||
+      mode === '100755' ||
+      mode === '120000' ||
+      mode === '160000'
+    );
+  }
 }

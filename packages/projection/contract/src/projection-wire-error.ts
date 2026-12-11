@@ -1,6 +1,6 @@
 /** A request or response does not satisfy its pinned projection transport contract. */
 export class ProjectionWireError extends Error {
-  constructor(
+  public constructor(
     readonly field: string | undefined,
     readonly boundary: 'request' | 'response',
   ) {

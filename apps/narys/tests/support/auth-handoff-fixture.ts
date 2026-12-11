@@ -1,6 +1,11 @@
+import type { PinnedSourceFixture } from './pinned-source-fixture';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
 import { strict as assert } from 'node:assert';
 import type { Association, RecordId, RecordKind, SirRecord } from '@narys/semantic-model';
-import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import {
+  CanonicalIdentity,
+  type SourceOrigin,
+} from '@narys/semantic-model/domain/canonical-identity';
 import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SourceCoordinates } from '../../../../packages/semantic-model/executable/src/identity';
 import { SemanticContributions } from '../../../worker/src/feature/semantic-model/domain/semantic-contributions';
@@ -22,24 +27,35 @@ const bytes = Buffer.from(
   ].join('\n'),
 );
 
+interface AuthorizationWitnesses {
+  readonly draft: SirDraft;
+  readonly operation: RecordId<'Operation'>;
+  readonly call: RecordId<'CallSite'>;
+  readonly sourceSpan: RecordId<'SourceSpan'>;
+  readonly claim: RecordId<'auth_backend_bridge.AuthHandoffAssessment'>;
+  readonly binding: RecordId<'TargetBinding'> | undefined;
+  readonly target: RecordId<'Callable'>;
+  readonly gates: readonly RecordId<'auth.AuthorizationGate'>[];
+}
+
 /** Checks authored authorization assertions against the small compiled route and its source. */
 export class AuthHandoffFixture {
-  static readonly origin = {
+  public static readonly origin: SourceOrigin = {
     repository: 'fixture/authorization-handoff',
     revision: '4'.repeat(40),
   };
-  static readonly files = new Map([
+  public static readonly files: Map<string, Buffer<ArrayBuffer>> = new Map([
     ['package.json', Buffer.from('{"dependencies":{"next":"16.0.0"}}')],
     [path, bytes],
   ]);
-  static readonly source = {
+  public static readonly source: PinnedSourceReader = {
     read: (origin: typeof this.origin, path: string) =>
       origin.repository === this.origin.repository && origin.revision === this.origin.revision
         ? this.files.get(path)
         : undefined,
   };
 
-  static open(resolved: boolean) {
+  public static open(resolved: boolean): PinnedSourceFixture & AuthorizationWitnesses {
     const structure = new TypeScriptSirAnalysis().extract({
       origin: this.origin,
       files: [...this.files].map(([path, bytes]) => ({ path, bytes })),
@@ -50,7 +66,11 @@ export class AuthHandoffFixture {
     return { ...result, primary: this.origin, source: this.source };
   }
 
-  static attach(structure: SirDraft, origin: typeof this.origin, resolved: boolean) {
+  public static attach(
+    structure: SirDraft,
+    origin: SourceOrigin,
+    resolved: boolean,
+  ): AuthorizationWitnesses {
     const snapshot = structure.candidate();
     const writer = new SemanticContributions(snapshot, origin, {
       id: 'checked-authorization-case',

@@ -1,5 +1,6 @@
+import type { PinnedSourceFixture } from './pinned-source-fixture';
 import { strict as assert } from 'node:assert';
-import type { Association } from '@narys/semantic-model';
+import type { Association, AssociationId, RecordId } from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
@@ -18,15 +19,26 @@ const bytes = Buffer.from(
   ].join('\n'),
 );
 
+interface WorkImplementationEvidence extends PinnedSourceFixture {
+  readonly registration: RecordId<'SourceSpan'>;
+  readonly linkEvidence: RecordId<'SourceSpan'>;
+  readonly define: RecordId<'background_work_and_events.WorkDefinition'>;
+  readonly handler: RecordId<'background_work_and_events.WorkHandler'>;
+  readonly operation: RecordId<'Operation'>;
+  readonly callable: RecordId<'Callable'>;
+  readonly callableLink: AssociationId;
+  readonly operationLink: AssociationId;
+}
+
 /** Supplies a configured work declaration and the exact callable named by its handler. */
 export class WorkImplementationFixture {
-  static open(
+  public static open(
     linked: boolean,
     context?: {
       readonly id: string;
       readonly scope: 'handler' | 'association-source' | 'alternate-association-source';
     },
-  ) {
+  ): WorkImplementationEvidence {
     const source = {
       read: (requested: typeof origin, path: string) =>
         requested.repository === repository &&

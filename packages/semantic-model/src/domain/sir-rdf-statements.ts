@@ -12,74 +12,87 @@ export interface SirRdfStatement {
 
 /** Maps canonical software records and relationships into their registered ontology assertions. */
 export class SirRdfStatements {
-  private static readonly classes = new Map(Object.entries(mapping.classes));
-  private static readonly associations = new Map(
-    mapping.associations.map((rule) => [rule.kind, rule]),
-  );
-  private static readonly extensions = new Map(
+  static readonly #classes: ReadonlyMap<
+    string,
+    (typeof mapping.classes)[keyof typeof mapping.classes]
+  > = new Map(Object.entries(mapping.classes));
+  static readonly #associations: Map<
+    string,
+    { kind: string; iri: string; sourceIris: string[]; targetIris: string[]; module: string }
+  > = new Map(mapping.associations.map((rule) => [rule.kind, rule]));
+  static readonly #extensions: ReadonlyMap<string, (typeof mapping.extensions)[number]> = new Map(
     mapping.extensions.map((rule) => [rule.field, rule]),
   );
-  private static readonly supers = new Map(Object.entries(mapping.superPredicates));
+  static readonly #supers: Map<string, string[] | never[]> = new Map(
+    Object.entries(mapping.superPredicates),
+  );
 
   private constructor() {}
 
   /** Exports explicitly asserted knowledge from canonical fields independently of support metadata. */
-  static assertedBy(snapshot: Snapshot): readonly SirRdfStatement[] {
+  public static assertedBy(snapshot: Snapshot): readonly SirRdfStatement[] {
     const statements = new Map<string, SirRdfStatement>();
-    for (const record of snapshot.records) this.writeRecord(record, statements);
+    for (const record of snapshot.records) SirRdfStatements.#writeRecord(record, statements);
     for (const association of snapshot.associations) {
-      const rule = this.associations.get(association.kind);
+      const rule = SirRdfStatements.#associations.get(association.kind);
       if (rule === undefined)
         throw new SirIntegrityError(association.id, 'Unregistered association');
-      this.add(statements, association.sourceId, rule.iri, this.iri(association.targetId));
+      SirRdfStatements.#add(
+        statements,
+        association.sourceId,
+        rule.iri,
+        SirRdfStatements.#iri(association.targetId),
+      );
     }
     return [...statements.values()];
   }
 
   /** Expands only registered type and subproperty implications. */
-  static closure(asserted: readonly SirRdfStatement[]): readonly SirRdfStatement[] {
+  public static closure(asserted: readonly SirRdfStatement[]): readonly SirRdfStatement[] {
     const closed = new Map(asserted.map((statement) => [this.key(statement), statement]));
-    const classesByIri = new Map([...this.classes.values()].map((entry) => [entry.iri, entry]));
+    const classesByIri = new Map(
+      [...SirRdfStatements.#classes.values()].map((entry) => [entry.iri, entry]),
+    );
     for (const { subject, predicate, object } of asserted) {
       if (predicate === mapping.rdfType && object.kind === 'iri') {
         for (const ancestor of classesByIri.get(object.value)?.ancestors ?? []) {
-          this.add(closed, subject, predicate, this.iri(ancestor));
+          SirRdfStatements.#add(closed, subject, predicate, SirRdfStatements.#iri(ancestor));
         }
       }
-      const supers = [...(this.supers.get(predicate) ?? [])];
+      const supers = [...(SirRdfStatements.#supers.get(predicate) ?? [])];
       const visited = new Set<string>();
       for (const parent of supers) {
         if (visited.has(parent)) continue;
         visited.add(parent);
-        this.add(closed, subject, parent, object);
-        for (const inherited of this.supers.get(parent) ?? []) supers.push(inherited);
+        SirRdfStatements.#add(closed, subject, parent, object);
+        for (const inherited of SirRdfStatements.#supers.get(parent) ?? []) supers.push(inherited);
       }
     }
     return [...closed.values()];
   }
 
   /** Defines assertion equality independently of the producing analysis run. */
-  static key(this: void, statement: SirRdfStatement): string {
+  public static key(this: void, statement: SirRdfStatement): string {
     return CanonicalIdentity.serialize(statement);
   }
 
   /** Resolves the registered RDF statement for an ordinary association. */
-  static association(association: Snapshot['associations'][number]): SirRdfStatement {
-    const rule = this.associations.get(association.kind);
+  public static association(association: Snapshot['associations'][number]): SirRdfStatement {
+    const rule = SirRdfStatements.#associations.get(association.kind);
     if (rule === undefined) throw new SirIntegrityError(association.id, 'Unregistered association');
     return {
       subject: association.sourceId,
       predicate: rule.iri,
-      object: this.iri(association.targetId),
+      object: SirRdfStatements.#iri(association.targetId),
     };
   }
 
-  private static writeRecord(record: SirRecord, statements: Map<string, SirRdfStatement>): void {
-    const primary = this.classes.get(record.kind);
+  static #writeRecord(record: SirRecord, statements: Map<string, SirRdfStatement>): void {
+    const primary = SirRdfStatements.#classes.get(record.kind);
     if (primary === undefined) throw new SirIntegrityError(record.id, 'Unregistered record class');
     const facets = 'facets' in record ? (record.facets ?? []) : [];
     const facetClasses = facets.map((facet) => {
-      const classification = this.classes.get(facet.kind);
+      const classification = SirRdfStatements.#classes.get(facet.kind);
       if (classification === undefined)
         throw new SirIntegrityError(record.id, 'Unregistered facet');
       return classification;
@@ -87,54 +100,84 @@ export class SirRdfStatements {
     if (
       !facetClasses.some((facet) => facet.ancestors.some((ancestor) => ancestor === primary.iri))
     ) {
-      this.add(statements, record.id, mapping.rdfType, this.iri(primary.iri));
+      SirRdfStatements.#add(
+        statements,
+        record.id,
+        mapping.rdfType,
+        SirRdfStatements.#iri(primary.iri),
+      );
     }
     for (const facet of facetClasses)
-      this.add(statements, record.id, mapping.rdfType, this.iri(facet.iri));
+      SirRdfStatements.#add(
+        statements,
+        record.id,
+        mapping.rdfType,
+        SirRdfStatements.#iri(facet.iri),
+      );
     for (const rule of mapping.fields) {
       if (rule.kinds !== '*' && !rule.kinds.includes(record.kind)) continue;
-      const value = this.read(record, rule.path);
+      const value = SirRdfStatements.#read(record, rule.path);
       if (value === undefined) continue;
       for (const item of Array.isArray(value) ? value : [value]) {
-        const object = this.object(record.id, item, rule.datatype);
+        const object = SirRdfStatements.#object(record.id, item, rule.datatype);
         if (rule.inverse && object.kind === 'iri') {
-          this.add(statements, object.value, rule.predicate, this.iri(record.id));
+          SirRdfStatements.#add(
+            statements,
+            object.value,
+            rule.predicate,
+            SirRdfStatements.#iri(record.id),
+          );
         } else {
-          this.add(statements, record.id, rule.predicate, object);
+          SirRdfStatements.#add(statements, record.id, rule.predicate, object);
         }
       }
     }
     if ('placement' in record && record.placement !== undefined) {
       if (record.placement.kind === 'root' && record.ownerId !== undefined) {
-        this.add(statements, record.ownerId, mapping.derived.body, this.iri(record.id));
+        SirRdfStatements.#add(
+          statements,
+          record.ownerId,
+          mapping.derived.body,
+          SirRdfStatements.#iri(record.id),
+        );
       }
       if (record.placement.kind === 'child') {
         const { parentId, exceptionRole } = record.placement;
-        this.add(statements, parentId, mapping.derived.contains, this.iri(record.id));
+        SirRdfStatements.#add(
+          statements,
+          parentId,
+          mapping.derived.contains,
+          SirRdfStatements.#iri(record.id),
+        );
         if (exceptionRole !== undefined) {
-          this.add(statements, parentId, mapping.derived[exceptionRole], this.iri(record.id));
+          SirRdfStatements.#add(
+            statements,
+            parentId,
+            mapping.derived[exceptionRole],
+            SirRdfStatements.#iri(record.id),
+          );
         }
       }
     }
     if ('extensions' in record && record.extensions !== undefined) {
       for (const [field, values] of Object.entries(record.extensions)) {
-        const rule = this.extensions.get(field);
+        const rule = SirRdfStatements.#extensions.get(field);
         if (rule === undefined || !Array.isArray(values)) {
           throw new SirIntegrityError(record.id, 'Unregistered specialist field');
         }
         for (const value of values) {
-          this.add(
+          SirRdfStatements.#add(
             statements,
             record.id,
             rule.predicate,
-            this.object(record.id, value, rule.datatype),
+            SirRdfStatements.#object(record.id, value, rule.datatype),
           );
         }
       }
     }
   }
 
-  private static read(root: unknown, path: string): unknown {
+  static #read(root: unknown, path: string): unknown {
     let value = root;
     for (const field of path.split('.')) {
       if (typeof value !== 'object' || value === null) return undefined;
@@ -143,12 +186,12 @@ export class SirRdfStatements {
     return value;
   }
 
-  private static iri(value: string): FactObject {
+  static #iri(value: string): FactObject {
     return { kind: 'iri', value };
   }
 
-  private static object(subject: string, value: unknown, datatype: string | null): FactObject {
-    if (datatype === null && typeof value === 'string') return this.iri(value);
+  static #object(subject: string, value: unknown, datatype: string | null): FactObject {
+    if (datatype === null && typeof value === 'string') return SirRdfStatements.#iri(value);
     if (datatype === 'http://www.w3.org/2001/XMLSchema#string' && typeof value === 'string') {
       return { kind: 'literal', datatype, value };
     }
@@ -168,7 +211,7 @@ export class SirRdfStatements {
     );
   }
 
-  private static add(
+  static #add(
     statements: Map<string, SirRdfStatement>,
     subject: string,
     predicate: string,

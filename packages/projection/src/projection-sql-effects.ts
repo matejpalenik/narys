@@ -12,7 +12,7 @@ const relationKinds = new Set<SirRecord['kind']>([
 /** Applies the supported SQL statement rule to one admitted definition and target binding. */
 export class ProjectionSqlEffects {
   /** Loads only the references in a statement effect or its written target. */
-  static links(this: void, record: SirRecord): readonly RecordId[] {
+  public static links(this: void, record: SirRecord): readonly RecordId[] {
     if (record.kind === 'sql_database.StatementEffect') {
       return [
         ...(record.extensions?.['sql_database.actionTargetReference'] ?? []),
@@ -26,7 +26,7 @@ export class ProjectionSqlEffects {
   }
 
   /** Establishes a potential data effect without claiming statement execution. */
-  static derive(
+  public static derive(
     definition: Association,
     knowledge: RelationshipKnowledge,
     direction: (source: string, target: string) => RelationContribution['scopeRelation'],

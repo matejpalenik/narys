@@ -1,7 +1,7 @@
 import { CommitSha, RepositoryPath } from '@narys/shared/architecture/domain/identity';
 import { TrackedBranch } from '@narys/shared/architecture/domain/repository-analysis';
 
-export interface ConfigureWorkspaceState {
+export type ConfigureWorkspaceState = {
   readonly id: string;
   readonly repositoryId: string;
   readonly repositoryOwner: string;
@@ -11,15 +11,11 @@ export interface ConfigureWorkspaceState {
   readonly trackedBranch?: string;
   readonly initialRevision: string;
   readonly configuredBy: string;
-}
-
-function isNonEmpty(value: string): boolean {
-  return value.trim().length > 0;
-}
+};
 
 /** Validates the configured repository identity, path, branch and immutable Git revision. */
 export class WorkspaceConfiguration {
-  static decode(input: ConfigureWorkspaceState): ConfigureWorkspaceState | undefined {
+  public static decode(input: ConfigureWorkspaceState): ConfigureWorkspaceState | undefined {
     const path =
       input.trackedBranch === undefined
         ? RepositoryPath.decode(input.path)?.value
@@ -28,13 +24,13 @@ export class WorkspaceConfiguration {
           : undefined;
     const revision = CommitSha.decode(input.initialRevision);
     const validRepository =
-      isNonEmpty(input.id) &&
-      isNonEmpty(input.repositoryId) &&
+      input.id.trim().length > 0 &&
+      input.repositoryId.trim().length > 0 &&
       /^[a-z0-9-]+$/i.test(input.repositoryOwner) &&
       /^[a-z0-9_.-]+$/i.test(input.repositoryName) &&
       input.repositoryUrl ===
         `https://github.com/${input.repositoryOwner}/${input.repositoryName}` &&
-      isNonEmpty(input.configuredBy);
+      input.configuredBy.trim().length > 0;
     if (!validRepository || path === undefined || revision === undefined) return undefined;
     return { ...input, path, initialRevision: revision.value };
   }

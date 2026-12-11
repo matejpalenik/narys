@@ -9,6 +9,7 @@ const directory = import.meta.dirname;
 const module = join(directory, "../..");
 const ontologyFile = join(module, "ontology.ttl");
 const ontology = readFileSync(ontologyFile, "utf8");
+const coreOntology = readFileSync(join(module, "../software/ontology.ttl"), "utf8");
 const index = JSON.parse(readFileSync(join(directory, "source-evidence.json"), "utf8"));
 const expected = JSON.parse(readFileSync(join(directory, "expected-answers.json"), "utf8"));
 const questionFiles = {
@@ -18,7 +19,7 @@ const questionFiles = {
   "CQ-016": "cq-016-unresolved.rq",
 };
 const property = new Map(
-  Array.from(ontology.matchAll(/<(urn:uuid:[\da-f-]+)> a owl:(?:ObjectProperty|DatatypeProperty|Class) ;\n(?:    [^\n]*\n)*?    rdfs:label "([^"]+)"@en/g),
+  Array.from((coreOntology + "\n" + ontology).matchAll(/<(urn:uuid:[\da-f-]+)> a owl:(?:ObjectProperty|DatatypeProperty|Class) ;\n(?:    [^\n]*\n)*?    rdfs:label "([^"]+)"@en/g),
     ([, iri, label]) => [label, `<${iri}>`]),
 );
 const term = (name) => {

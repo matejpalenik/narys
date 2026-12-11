@@ -15,7 +15,7 @@ export type ProjectionContextFailure =
 
 /** Reports context eligibility independently of request syntax and source availability. */
 export class ProjectionContextError extends Error {
-  constructor(readonly reason: ProjectionContextFailure) {
+  public constructor(readonly reason: ProjectionContextFailure) {
     super('The selected projection context is unavailable');
     this.name = 'ProjectionContextError';
   }
@@ -23,10 +23,14 @@ export class ProjectionContextError extends Error {
 
 /** Resolves applicable records and evidence within one exact projection context. */
 export class ProjectionContextPolicy {
-  private constructor(private readonly contextId: string | undefined) {}
+  readonly #contextId: string | undefined;
+
+  private constructor(contextId: string | undefined) {
+    this.#contextId = contextId;
+  }
 
   /** Resolves global support or one explicit admitted application-resolution context. */
-  static resolve(
+  public static resolve(
     selection: ContextSelection,
     definitions: readonly Context[],
   ): ProjectionContextPolicy {
@@ -42,17 +46,17 @@ export class ProjectionContextPolicy {
   }
 
   /** Tests whether a record is global or specific to the effective selection. */
-  allows(record: Pick<SirRecord, 'contextId'>): boolean {
-    return record.contextId === undefined || record.contextId === this.contextId;
+  public allows(record: Pick<SirRecord, 'contextId'>): boolean {
+    return record.contextId === undefined || record.contextId === this.#contextId;
   }
 
   /** Keeps support that is applicable to the selected context. */
-  supports(premises: readonly AssertionSupport[]): readonly AssertionSupport[] {
+  public supports(premises: readonly AssertionSupport[]): readonly AssertionSupport[] {
     return premises.filter((premise) => this.allows(premise));
   }
 
   /** Excludes records with unproved fields and relationships without applicable support. */
-  knowledge(knowledge: StructureFactSet): ContextualProjectionKnowledge {
+  public knowledge(knowledge: StructureFactSet): ContextualProjectionKnowledge {
     const withheld = new Set<string>();
     const facts = knowledge.provenance.facts.flatMap((fact) => {
       const supports = this.supports(fact.supports);

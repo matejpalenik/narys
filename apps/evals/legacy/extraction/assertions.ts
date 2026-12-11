@@ -140,6 +140,8 @@ const envelope = z.object({
   }),
 });
 
+export type RecordedEvaluationInput = z.input<typeof envelope>;
+
 type Evidence = z.infer<typeof envelope>['evidence'];
 
 interface CallableExpectation {
@@ -206,9 +208,166 @@ interface Expected {
   readonly transferCounts?: Readonly<Record<string, number>>;
 }
 
-/** Checks source-supported relationships independently of names chosen by the producer. */
+interface ExtractionGrade {
+  readonly pass: boolean;
+  readonly score: 0 | 1;
+  readonly reason: string;
+  readonly namedScores?: Readonly<Record<string, number>>;
+}
+
+/** Grades source-supported relationships independently of names chosen by the producer. */
 class ExtractionChecks {
-  static expected(
+  private constructor() {}
+
+  /** Grades admitted findings, source binding, publication and computational evidence separately. */
+  public static verify(this: void, output: unknown): ExtractionGrade {
+    let payload = output;
+    if (typeof output === 'string') {
+      try {
+        payload = JSON.parse(output);
+      } catch {
+        payload = undefined;
+      }
+    }
+    const parsed = envelope.safeParse(payload);
+    if (!parsed.success)
+      return { pass: false, score: 0, reason: 'Missing validated extraction evidence.' };
+    const { dataset, revision, mode, published, evidence, outcome, runtimeWorkItems, proposals } =
+      parsed.data;
+    const expected = ExtractionChecks.#expected(dataset, revision);
+    if (
+      expected === undefined ||
+      (expected.revision !== undefined && expected.revision !== revision)
+    )
+      return {
+        pass: false,
+        score: 0,
+        reason: 'The evaluation has no independent reference for this revision.',
+      };
+
+    const namedScores: Record<string, number> = {};
+    const failures: string[] = [];
+    const check = (name: string, pass: boolean, reason: string) => {
+      namedScores[name] = Number(pass);
+      if (!pass) failures.push(reason);
+    };
+    const findings = outcome?.evidence?.findings;
+    check(
+      'discovery',
+      (findings?.count ?? 0) > 0,
+      'No retained semantic findings were established.',
+    );
+    check('binding', (findings?.bound ?? 0) > 0, 'No finding bound to admitted knowledge.');
+    check(
+      'admission',
+      mode !== 'live' || published,
+      'The live snapshot did not advance the workspace head.',
+    );
+    const missing = ExtractionChecks.#capabilities(evidence, expected);
+    const grouped = ExtractionChecks.#responsibility(
+      evidence,
+      expected.responsibilityMembers ?? [],
+    );
+    check(
+      'architecture',
+      missing.length === 0 && grouped,
+      [
+        ...(missing.length === 0
+          ? []
+          : [
+              'Missing evidenced capability exposure and implementation for ' +
+                missing.join(', ') +
+                '.',
+            ]),
+        ...(grouped ? [] : ['Missing the expected source-backed responsibility grouping.']),
+      ].join(' '),
+    );
+    if (expected.workflow !== undefined) {
+      const workflow = expected.workflow;
+      check(
+        'workflow',
+        ExtractionChecks.#workflow(evidence, workflow),
+        'Missing evidence-backed progression between the expected workflow participants.',
+      );
+      const continuation = workflow.continuation;
+      if (continuation !== undefined) {
+        check(
+          'workflowContinuation',
+          ExtractionChecks.#workflow(evidence, {
+            ...workflow,
+            participant: continuation.participant,
+            handoffClaims: continuation.handoffClaims,
+          }),
+          'The expected ordered handoffs do not connect the entry to the verification callable.',
+        );
+        if (continuation.publications !== undefined) {
+          check(
+            'workflowPublication',
+            continuation.publications.some(({ participant, checkpoint }) =>
+              ExtractionChecks.#workflow(evidence, {
+                ...workflow,
+                participant,
+                handoffClaims: continuation.handoffClaims,
+                through: { participant: continuation.participant, checkpoint },
+              }),
+            ),
+            'Missing a qualified checkpoint claim between verification and the publication decision.',
+          );
+        }
+      }
+    }
+    if (expected.implementationMeaning !== undefined) {
+      if (proposals !== undefined) {
+        check(
+          'discoveredBehaviorGroup',
+          ExtractionChecks.#proposedBehaviorGroup(proposals, expected.implementationMeaning),
+          'The retained Codex findings did not propose a group for the pinned runnable and due selection.',
+        );
+        check(
+          'discoveredInterpretation',
+          ExtractionChecks.#proposedInterpretation(proposals, expected.implementationMeaning),
+          'The retained Codex findings did not propose an interpretation of the pinned due-selection call.',
+        );
+      }
+      check(
+        'behaviorGroup',
+        ExtractionChecks.#behaviorGroup(evidence, expected.implementationMeaning),
+        'Missing an admitted behaviour group that connects runnable work with its due-time selection.',
+      );
+      check(
+        'interpretation',
+        ExtractionChecks.#interpretation(evidence, expected.implementationMeaning),
+        'Missing an admitted semantic interpretation of the due-selection invocation.',
+      );
+    }
+    const writtenCall = expected.writtenCall;
+    const hasCall =
+      writtenCall === undefined ||
+      evidence.invocations.some(
+        ({ written, source }) => written === writtenCall && source.length > 0,
+      );
+    check(
+      'computation',
+      hasCall &&
+        runtimeWorkItems === 0 &&
+        (expected.transfers ?? []).every((kind) => (evidence.controlTransfers[kind] ?? 0) > 0) &&
+        Object.entries(expected.transferCounts ?? {}).every(
+          ([kind, count]) => evidence.controlTransfers[kind] === count,
+        ),
+      'The canonical computation or repository-static restrictions failed the expected checks.',
+    );
+    return {
+      pass: failures.length === 0,
+      score: failures.length === 0 ? 1 : 0,
+      namedScores,
+      reason:
+        failures.length === 0
+          ? 'The admitted evidence meets the checked expectations.'
+          : failures.join(' '),
+    };
+  }
+
+  static #expected(
     dataset: z.infer<typeof envelope>['dataset'],
     revision: string,
   ): Expected | undefined {
@@ -216,16 +375,16 @@ class ExtractionChecks {
     return Object.entries(expectations.narys).find(([pin]) => pin === revision)?.[1];
   }
 
-  static capabilities(evidence: Evidence, expected: Expected): readonly string[] {
+  static #capabilities(evidence: Evidence, expected: Expected): readonly string[] {
     const owners = new Set(
-      evidence.architecture.filter((component) => this.described(component)).map(({ id }) => id),
+      evidence.architecture.filter((component) => this.#described(component)).map(({ id }) => id),
     );
     return expected.capabilities.flatMap(({ path, callable, exposedAt }) => {
       const match = evidence.capabilities.some(
         ({ id, label, implementations }) =>
           Boolean(label?.trim()) &&
           implementations.some(
-            ({ name, source }) => name === callable && this.atPath(source, path),
+            ({ name, source }) => name === callable && this.#atPath(source, path),
           ) &&
           evidence.exposures.some(
             ({ owner, operation, callables }) =>
@@ -234,7 +393,7 @@ class ExtractionChecks {
                 ? owners.has(owner)
                 : callables.some(
                     ({ name, source }) =>
-                      name === exposedAt.callable && this.atPath(source, exposedAt.path),
+                      name === exposedAt.callable && this.#atPath(source, exposedAt.path),
                   )),
           ),
       );
@@ -242,25 +401,25 @@ class ExtractionChecks {
     });
   }
 
-  static responsibility(evidence: Evidence, members: readonly string[]): boolean {
+  static #responsibility(evidence: Evidence, members: readonly string[]): boolean {
     return (
       members.length === 0 ||
       evidence.architecture.some(
         (candidate) =>
           candidate.kind === 'Component' &&
-          this.described(candidate) &&
+          this.#described(candidate) &&
           members.every((path) =>
-            candidate.members.some(({ source }) => this.atPath(source, path)),
+            candidate.members.some(({ source }) => this.#atPath(source, path)),
           ),
       )
     );
   }
 
-  private static described({ label, description }: Evidence['architecture'][number]): boolean {
+  static #described({ label, description }: Evidence['architecture'][number]): boolean {
     return Boolean(label?.trim()) && Boolean(description?.trim());
   }
 
-  static workflow(evidence: Evidence, expected: WorkflowExpectation): boolean {
+  static #workflow(evidence: Evidence, expected: WorkflowExpectation): boolean {
     const links = new Map<string, Evidence['transitions']>();
     for (const transition of evidence.transitions) {
       if (transition.witness === null || transition.evidence.length === 0) continue;
@@ -277,7 +436,7 @@ class ExtractionChecks {
         .filter(
           (entry) =>
             steps.get(entry)?.workflow === workflow.id &&
-            this.matchesParticipant(steps.get(entry), expected.entry),
+            this.#matchesParticipant(steps.get(entry), expected.entry),
         )
         .map((id) => ({
           id,
@@ -304,7 +463,7 @@ class ExtractionChecks {
           (!expected.handoff || state.handoff) &&
           state.matchedClaims === claims.length &&
           state.resumed &&
-          this.matchesParticipant(steps.get(state.id), participant)
+          this.#matchesParticipant(steps.get(state.id), participant)
         )
           return true;
         for (const link of links.get(state.id) ?? []) {
@@ -324,7 +483,7 @@ class ExtractionChecks {
             (expected.correlationKeys ?? []).every((key) => handoff.keys.includes(key));
           const nextClaim = claims[state.matchedClaims];
           const matches =
-            correlated && nextClaim !== undefined && this.atPath(handoff.claimedAt, nextClaim);
+            correlated && nextClaim !== undefined && this.#atPath(handoff.claimedAt, nextClaim);
           const matchedClaims = state.matchedClaims + Number(matches);
           visits.push({
             id: link.to,
@@ -335,13 +494,13 @@ class ExtractionChecks {
               state.reachedThrough ||
               (through !== undefined &&
                 matchedClaims === claims.length &&
-                this.matchesParticipant(steps.get(link.to), through.participant)),
+                this.#matchesParticipant(steps.get(link.to), through.participant)),
             resumed:
               state.resumed ||
               (through !== undefined &&
                 state.reachedThrough &&
                 qualified &&
-                this.resumes(handoff, through.checkpoint)),
+                this.#resumes(handoff, through.checkpoint)),
           });
         }
       }
@@ -349,18 +508,18 @@ class ExtractionChecks {
     return false;
   }
 
-  private static resumes(
+  static #resumes(
     handoff: NonNullable<Evidence['transitions'][number]['handoff']>,
     checkpoint: CheckpointExpectation,
   ): boolean {
     return (
       checkpoint.correlationKeys.every((key) => handoff.keys.includes(key)) &&
-      this.atOccurrence(handoff.admittedAt, checkpoint.write) &&
-      this.atOccurrence(handoff.claimedAt, checkpoint.read)
+      this.#atOccurrence(handoff.admittedAt, checkpoint.write) &&
+      this.#atOccurrence(handoff.claimedAt, checkpoint.read)
     );
   }
 
-  private static atOccurrence(
+  static #atOccurrence(
     evidence: readonly z.infer<typeof source>[],
     expected: PinnedOccurrences,
   ): boolean {
@@ -374,22 +533,22 @@ class ExtractionChecks {
     );
   }
 
-  private static matchesParticipant(
+  static #matchesParticipant(
     step: Evidence['steps'][number] | undefined,
     expected: string | CallableExpectation,
   ): boolean {
     if (step === undefined) return false;
     return typeof expected === 'string'
-      ? this.atPath(step.source, expected) ||
-          step.callable.some(({ source }) => this.atPath(source, expected))
+      ? this.#atPath(step.source, expected) ||
+          step.callable.some(({ source }) => this.#atPath(source, expected))
       : step.callable.some(
-          ({ name, source }) => name === expected.callable && this.atPath(source, expected.path),
+          ({ name, source }) => name === expected.callable && this.#atPath(source, expected.path),
         ) &&
           (expected.occurrence === undefined ||
-            this.atOccurrence(step.source, expected.occurrence));
+            this.#atOccurrence(step.source, expected.occurrence));
   }
 
-  static proposedBehaviorGroup(
+  static #proposedBehaviorGroup(
     proposals: z.infer<typeof proposalEvidence>,
     expected: ImplementationMeaningExpectation,
   ): boolean {
@@ -398,13 +557,13 @@ class ExtractionChecks {
       ({ region, members, evidence }) =>
         expected.groupMembers.every(
           (member) =>
-            this.citesOccurrence([region], member, path) &&
-            members.some((actual) => this.matchesProposedCall(actual, member, path)),
-        ) && expected.groupMembers.some((member) => this.citesOccurrence(evidence, member, path)),
+            this.#citesOccurrence([region], member, path) &&
+            members.some((actual) => this.#matchesProposedCall(actual, member, path)),
+        ) && expected.groupMembers.some((member) => this.#citesOccurrence(evidence, member, path)),
     );
   }
 
-  static proposedInterpretation(
+  static #proposedInterpretation(
     proposals: z.infer<typeof proposalEvidence>,
     expected: ImplementationMeaningExpectation,
   ): boolean {
@@ -412,12 +571,12 @@ class ExtractionChecks {
     return proposals.interpretations.some(
       ({ subject, evidence }) =>
         subject !== null &&
-        this.matchesProposedCall(subject, expected.interpretation, path) &&
-        this.citesOccurrence(evidence, expected.interpretation, path),
+        this.#matchesProposedCall(subject, expected.interpretation, path) &&
+        this.#citesOccurrence(evidence, expected.interpretation, path),
     );
   }
 
-  private static matchesProposedCall(
+  static #matchesProposedCall(
     anchor: z.infer<typeof proposedOccurrence>,
     expected: ComputationalExpectation,
     path: string,
@@ -426,7 +585,7 @@ class ExtractionChecks {
     return (
       anchor.kind === 'invocation' &&
       expected.kind === 'CallSite' &&
-      this.atOccurrence([anchor], { path, ranges: expected.ranges }) &&
+      this.#atOccurrence([anchor], { path, ranges: expected.ranges }) &&
       (anchor.columns === undefined
         ? anchor.qualifiedSymbol === expected.written
         : columns !== undefined &&
@@ -435,40 +594,40 @@ class ExtractionChecks {
     );
   }
 
-  static behaviorGroup(evidence: Evidence, expected: ImplementationMeaningExpectation): boolean {
+  static #behaviorGroup(evidence: Evidence, expected: ImplementationMeaningExpectation): boolean {
     return evidence.behaviorGroups.some(
       ({ label, purpose, scope, members, support }) =>
         Boolean(label?.trim() || purpose?.trim()) &&
-        this.ownsComputationalOccurrence(scope, expected.scope) &&
+        this.#ownsComputationalOccurrence(scope, expected.scope) &&
         expected.groupMembers.every((member) =>
-          members.some((actual) => this.matchesOccurrence(actual, member, expected.scope.path)),
+          members.some((actual) => this.#matchesOccurrence(actual, member, expected.scope.path)),
         ) &&
         expected.groupMembers.some((member) =>
-          this.citesOccurrence(support, member, expected.scope.path),
+          this.#citesOccurrence(support, member, expected.scope.path),
         ),
     );
   }
 
-  static interpretation(evidence: Evidence, expected: ImplementationMeaningExpectation): boolean {
+  static #interpretation(evidence: Evidence, expected: ImplementationMeaningExpectation): boolean {
     return evidence.interpretations.some(
       ({ description, occurrence, scope, support }) =>
         description.trim().length > 0 &&
-        this.ownsComputationalOccurrence(scope, expected.scope) &&
-        this.matchesOccurrence(occurrence, expected.interpretation, expected.scope.path) &&
-        this.citesOccurrence(support, expected.interpretation, expected.scope.path),
+        this.#ownsComputationalOccurrence(scope, expected.scope) &&
+        this.#matchesOccurrence(occurrence, expected.interpretation, expected.scope.path) &&
+        this.#citesOccurrence(support, expected.interpretation, expected.scope.path),
     );
   }
 
-  private static ownsComputationalOccurrence(
+  static #ownsComputationalOccurrence(
     scope: readonly z.infer<typeof callable>[],
     expected: CallableExpectation,
   ): boolean {
     return scope.some(
-      ({ name, source }) => name === expected.callable && this.atPath(source, expected.path),
+      ({ name, source }) => name === expected.callable && this.#atPath(source, expected.path),
     );
   }
 
-  private static matchesOccurrence(
+  static #matchesOccurrence(
     actual: z.infer<typeof occurrence>,
     expected: ComputationalExpectation,
     path: string,
@@ -476,11 +635,11 @@ class ExtractionChecks {
     return (
       actual.kind === expected.kind &&
       actual.written === expected.written &&
-      this.atOccurrence(actual.source, { path, ranges: expected.ranges })
+      this.#atOccurrence(actual.source, { path, ranges: expected.ranges })
     );
   }
 
-  private static citesOccurrence(
+  static #citesOccurrence(
     evidence: readonly z.infer<typeof sourceRange>[],
     expected: ComputationalExpectation,
     path: string,
@@ -493,145 +652,9 @@ class ExtractionChecks {
     );
   }
 
-  private static atPath(evidence: readonly { readonly path: string }[], expected: string): boolean {
+  static #atPath(evidence: readonly { readonly path: string }[], expected: string): boolean {
     return evidence.some(({ path }) => path === expected || path.endsWith('/' + expected));
   }
 }
 
-/** Grades admitted findings, source binding, publication and computational evidence separately. */
-export default function verifyExtraction(output: unknown) {
-  let payload = output;
-  if (typeof output === 'string') {
-    try {
-      payload = JSON.parse(output);
-    } catch {
-      payload = undefined;
-    }
-  }
-  const parsed = envelope.safeParse(payload);
-  if (!parsed.success)
-    return { pass: false, score: 0, reason: 'Missing validated extraction evidence.' };
-  const { dataset, revision, mode, published, evidence, outcome, runtimeWorkItems, proposals } =
-    parsed.data;
-  const expected = ExtractionChecks.expected(dataset, revision);
-  if (expected === undefined || (expected.revision !== undefined && expected.revision !== revision))
-    return {
-      pass: false,
-      score: 0,
-      reason: 'The evaluation has no independent reference for this revision.',
-    };
-
-  const namedScores: Record<string, number> = {};
-  const failures: string[] = [];
-  const check = (name: string, pass: boolean, reason: string) => {
-    namedScores[name] = Number(pass);
-    if (!pass) failures.push(reason);
-  };
-  const findings = outcome?.evidence?.findings;
-  check('discovery', (findings?.count ?? 0) > 0, 'No retained semantic findings were established.');
-  check('binding', (findings?.bound ?? 0) > 0, 'No finding bound to admitted knowledge.');
-  check(
-    'admission',
-    mode !== 'live' || published,
-    'The live snapshot did not advance the workspace head.',
-  );
-  const missing = ExtractionChecks.capabilities(evidence, expected);
-  const grouped = ExtractionChecks.responsibility(evidence, expected.responsibilityMembers ?? []);
-  check(
-    'architecture',
-    missing.length === 0 && grouped,
-    [
-      ...(missing.length === 0
-        ? []
-        : [
-            'Missing evidenced capability exposure and implementation for ' +
-              missing.join(', ') +
-              '.',
-          ]),
-      ...(grouped ? [] : ['Missing the expected source-backed responsibility grouping.']),
-    ].join(' '),
-  );
-  if (expected.workflow !== undefined) {
-    const workflow = expected.workflow;
-    check(
-      'workflow',
-      ExtractionChecks.workflow(evidence, workflow),
-      'Missing evidence-backed progression between the expected workflow participants.',
-    );
-    const continuation = workflow.continuation;
-    if (continuation !== undefined) {
-      check(
-        'workflowContinuation',
-        ExtractionChecks.workflow(evidence, {
-          ...workflow,
-          participant: continuation.participant,
-          handoffClaims: continuation.handoffClaims,
-        }),
-        'The expected ordered handoffs do not connect the entry to the verification callable.',
-      );
-      if (continuation.publications !== undefined) {
-        check(
-          'workflowPublication',
-          continuation.publications.some(({ participant, checkpoint }) =>
-            ExtractionChecks.workflow(evidence, {
-              ...workflow,
-              participant,
-              handoffClaims: continuation.handoffClaims,
-              through: { participant: continuation.participant, checkpoint },
-            }),
-          ),
-          'Missing a qualified checkpoint claim between verification and the publication decision.',
-        );
-      }
-    }
-  }
-  if (expected.implementationMeaning !== undefined) {
-    if (proposals !== undefined) {
-      check(
-        'discoveredBehaviorGroup',
-        ExtractionChecks.proposedBehaviorGroup(proposals, expected.implementationMeaning),
-        'The retained Codex findings did not propose a group for the pinned runnable and due selection.',
-      );
-      check(
-        'discoveredInterpretation',
-        ExtractionChecks.proposedInterpretation(proposals, expected.implementationMeaning),
-        'The retained Codex findings did not propose an interpretation of the pinned due-selection call.',
-      );
-    }
-    check(
-      'behaviorGroup',
-      ExtractionChecks.behaviorGroup(evidence, expected.implementationMeaning),
-      'Missing an admitted behaviour group that connects runnable work with its due-time selection.',
-    );
-    check(
-      'interpretation',
-      ExtractionChecks.interpretation(evidence, expected.implementationMeaning),
-      'Missing an admitted semantic interpretation of the due-selection invocation.',
-    );
-  }
-  const writtenCall = expected.writtenCall;
-  const hasCall =
-    writtenCall === undefined ||
-    evidence.invocations.some(
-      ({ written, source }) => written === writtenCall && source.length > 0,
-    );
-  check(
-    'computation',
-    hasCall &&
-      runtimeWorkItems === 0 &&
-      (expected.transfers ?? []).every((kind) => (evidence.controlTransfers[kind] ?? 0) > 0) &&
-      Object.entries(expected.transferCounts ?? {}).every(
-        ([kind, count]) => evidence.controlTransfers[kind] === count,
-      ),
-    'The canonical computation or repository-static restrictions failed the expected checks.',
-  );
-  return {
-    pass: failures.length === 0,
-    score: failures.length === 0 ? 1 : 0,
-    namedScores,
-    reason:
-      failures.length === 0
-        ? 'The admitted evidence meets the checked expectations.'
-        : failures.join(' '),
-  };
-}
+export default ExtractionChecks.verify;

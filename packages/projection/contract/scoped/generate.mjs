@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { relationshipPreviewLimit, scopedProjectionVersion as version } from './model.ts';
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -8,33 +10,32 @@ const sceneBytes = read('../generated/projection-scene.schema.json');
 const legacy = JSON.parse(sceneBytes);
 const inspectorRequestBytes = read('../../inspector/schemas/inspector-request.schema.json');
 const inspectorResponseBytes = read('../../inspector/schemas/inspector-response.schema.json');
-const sources = {
+// Draft.3 already issued requests with this manifest. Its source hashes describe the
+// original implementation and belong to that historical policy identity.
+const policy = JSON.parse(read('./generated/policy-pins.json'));
+const policyDigest = policy.policyDigest;
+const legacyPolicyBytes = read('../generated/policy-pins.json');
+const legacyPolicy = JSON.parse(legacyPolicyBytes);
+const contractInputs = {
   legacyScene: digest(sceneBytes),
   legacyInspectorRequest: digest(inspectorRequestBytes),
   legacyInspectorResponse: digest(inspectorResponseBytes),
-  legacyPolicy: digest(read('../generated/policy-pins.json')),
-  contextPolicy: digest(read('../../src/projection-context.ts')),
-  navigationPolicy: digest(read('../../src/projection-navigation.ts')),
-  placementPolicy: digest(read('../../src/projection-keys.ts')),
-  readPolicy: digest(read('../../src/structural-projection-read.ts')),
-  workflowPremises: digest(read('../../src/workflow-projection-premises.ts')),
-  materializationPolicy: digest(read('../../src/sir-projection.ts')),
-  inspectorPolicy: digest(read('../../src/sir-inspector.ts')),
-  relationshipPolicy: digest(read('../../src/projection-relations.ts')),
-  invocationPlacement: digest(read('../../src/invocation-placement.ts')),
-  sqlRelationshipPolicy: digest(read('../../src/projection-sql-effects.ts')),
-  backendWritePolicy: digest(read('../../src/projection-backend-writes.ts')),
-  backendPathPolicy: digest(read('../../src/projection-backend-paths.ts')),
-  authorizationPolicy: digest(read('../../src/projection-authorization.ts')),
-  eventBindingPolicy: digest(read('../../src/projection-event-bindings.ts')),
-  componentUsePolicy: digest(read('../../src/projection-component-uses.ts')),
-  httpRelationshipPolicy: digest(read('../../src/projection-http-relations.ts')),
-  httpReadPolicy: digest(read('../../src/structure-http-closure.ts')),
-  httpWitnesses: digest(read('../../../semantic-model/src/domain/http-request-witnesses.ts')),
-  scopedGenerator: digest(read('./generate.mjs')),
-  scopedModel: digest(read('./model.ts')),
+  legacyPolicy: digest(legacyPolicyBytes),
 };
-const policyDigest = digest(JSON.stringify([version, sources]));
+const declaredRules = {
+  mapping: digest(read('../../mapping-registry.json')),
+  navigation: digest(read('../../navigation/README.md')),
+  relationships: digest(read('../../relationships/edge-policy.json')),
+};
+if (
+  policy.version !== version ||
+  digest(JSON.stringify([version, policy.sources])) !== policyDigest ||
+  Object.entries(contractInputs).some(([name, hash]) => policy.sources[name] !== hash) ||
+  Object.entries(declaredRules).some(([name, hash]) => legacyPolicy.pins[name] !== hash)
+) {
+  throw new Error('The published scoped policy inputs changed. Review a new policy identity.');
+}
+
 const id = `urn:narys:projection:${version}:scoped`;
 const prefix = '#/$defs/';
 const ref = (name) => ({ $ref: prefix + name });
@@ -264,18 +265,48 @@ const schema = {
   },
 };
 
-const directory = new URL('./generated/', import.meta.url);
-const checking = process.argv.includes('--check');
-if (!checking) mkdirSync(directory, { recursive: true });
-for (const [file, value] of [
-  ['policy-pins.json', { version, policyDigest, sources }],
-  ['projection.schema.json', schema],
-]) {
-  const bytes = JSON.stringify(value, null, 2) + '\n';
-  const path = new URL(file, directory);
-  if (checking) {
-    if (readFileSync(path, 'utf8') !== bytes) throw new Error(`Regenerate the scoped ${file}.`);
-  } else {
-    writeFileSync(path, bytes);
+const schemaBytes = JSON.stringify(schema, null, 2) + '\n';
+// Preserve the published schema, including the accepted digest on persisted requests.
+const draft3SchemaSha256 = 'd8d8aa8e6c936c4320cb0a80a638d6f972dda81763dfb3ed455a9826b77ac796';
+const publishedSchema = new URL('./generated/projection.schema.json', import.meta.url);
+if (
+  digest(schemaBytes) !== draft3SchemaSha256 ||
+  digest(readFileSync(publishedSchema)) !== draft3SchemaSha256
+) {
+  throw new Error('The published draft.3 wire schema changed. Review a new policy identity.');
+}
+
+const workspace = fileURLToPath(new URL('../../../../', import.meta.url));
+const implementationFiles = [
+  'packages/projection/contract/scoped/generate.mjs',
+  'packages/projection/contract/scoped/model.ts',
+  'packages/projection/contract/scoped/wire.ts',
+  'packages/projection/contract/src/projection-wire-error.ts',
+  'packages/projection/contract/src/wire-document.ts',
+];
+for (const directory of ['packages/projection/src', 'packages/semantic-model/src']) {
+  for (const entry of readdirSync(join(workspace, directory), {
+    recursive: true,
+    withFileTypes: true,
+  })) {
+    if (entry.isFile() && entry.name.endsWith('.ts')) {
+      const file = relative(workspace, join(entry.parentPath, entry.name));
+      implementationFiles.push(file.split(sep).join('/'));
+    }
   }
+}
+
+const sources = Object.fromEntries(
+  implementationFiles.sort().map((file) => [file, digest(readFileSync(join(workspace, file)))]),
+);
+const implementationDigest = digest(JSON.stringify([version, policyDigest, sources]));
+const implementation =
+  JSON.stringify({ version, policyDigest, implementationDigest, sources }, null, 2) + '\n';
+const provenancePath = new URL('./generated/implementation-provenance.json', import.meta.url);
+if (process.argv.includes('--check')) {
+  if (readFileSync(provenancePath, 'utf8') !== implementation) {
+    throw new Error('Regenerate the scoped implementation provenance.');
+  }
+} else {
+  writeFileSync(provenancePath, implementation);
 }

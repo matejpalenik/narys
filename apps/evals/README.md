@@ -38,7 +38,7 @@ Configure the following environment variables before executing live semantic eva
 | -------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `OPENAI_API_KEY`                       | Authentication with the OpenAI Agents API.                                                   |
 | `NARYS_MODEL_NAME`                     | Model used by the managed Codex extraction harness.                                          |
-| `NARYS_MANAGED_EXTRACTION_LIMIT_CENTS` | Model spending limit per managed session, expressed in cents.                                |
+| `NARYS_MANAGED_EXTRACTION_LIMIT_CENTS` | Model spending limit per managed session as a positive decimal integer in cents.             |
 | `NARYS_JENA_BIN`                       | Absolute path to the configured Apache Jena tools. Required for production-mode evaluations. |
 | `NARYS_EVAL_GITHUB_TOKEN`              | Optional credential for repository acquisition when required.                                |
 

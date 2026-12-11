@@ -10,14 +10,21 @@ type GraphLink = readonly [from: RecordId, to: RecordId];
 
 /** Enforces registered reference types, containment and coverage across the candidate graph. */
 export class SirGraphIntegrity {
-  private readonly classifications = new Map<string, ReadonlySet<string>>();
-  private readonly registry = new Map(Object.entries(mapping.classes));
-  private readonly dependencies = new Map(Object.entries(mapping.dependencies));
+  readonly #classifications: Map<string, ReadonlySet<string>> = new Map<
+    string,
+    ReadonlySet<string>
+  >();
+  readonly #registry: ReadonlyMap<string, (typeof mapping.classes)[keyof typeof mapping.classes]> =
+    new Map(Object.entries(mapping.classes));
+  readonly #dependencies: Map<string, string[]> = new Map(Object.entries(mapping.dependencies));
+  readonly #records: ReadonlyMap<RecordId, SirRecord>;
 
-  constructor(private readonly records: ReadonlyMap<RecordId, SirRecord>) {}
+  public constructor(records: ReadonlyMap<RecordId, SirRecord>) {
+    this.#records = records;
+  }
 
   /** Checks effective ontology types and graph-wide conditions not expressible in JSON Schema. */
-  verify(snapshot: Snapshot): void {
+  public verify(snapshot: Snapshot): void {
     const active: ReadonlySet<string> = new Set(snapshot.ontology.modules);
     if (
       !active.has('software') ||
@@ -25,7 +32,7 @@ export class SirGraphIntegrity {
       [...active].some(
         (module) =>
           module !== 'software' &&
-          !this.dependencies.get(module)?.every((dependency) => active.has(dependency)),
+          !this.#dependencies.get(module)?.every((dependency) => active.has(dependency)),
       )
     ) {
       throw new SirIntegrityError(
@@ -33,40 +40,40 @@ export class SirGraphIntegrity {
         'Ontology selection is not dependency-closed',
       );
     }
-    this.verifyTopology(snapshot);
-    this.verifyCoverage(snapshot);
-    for (const record of this.records.values())
-      this.classify(record, active, snapshot.analysisMode);
-    this.verifyReferences(snapshot, active);
-    this.verifyWorkflows(snapshot);
+    this.#verifyTopology(snapshot);
+    this.#verifyCoverage(snapshot);
+    for (const record of this.#records.values())
+      this.#classify(record, active, snapshot.analysisMode);
+    this.#verifyReferences(snapshot, active);
+    this.#verifyWorkflows(snapshot);
   }
 
-  private verifyWorkflows(snapshot: Snapshot): void {
+  #verifyWorkflows(snapshot: Snapshot): void {
     const witnesses = new WorkflowWitnesses(
-      this.records,
+      this.#records,
       snapshot.associations,
       snapshot.provenance,
       undefined,
       snapshot.contexts,
     );
-    const structural = this.registry.get('StructuralElement')?.iri ?? '';
-    for (const record of this.records.values()) {
+    const structural = this.#registry.get('StructuralElement')?.iri ?? '';
+    for (const record of this.#records.values()) {
       if (record.kind === 'WorkflowDefinition') {
-        const scope = this.records.get(record.scopeId);
+        const scope = this.#records.get(record.scopeId);
         if (
           scope === undefined ||
           (scope.kind !== 'SourceRevision' &&
-            !this.classifications.get(scope.id)?.has(structural)) ||
+            !this.#classifications.get(scope.id)?.has(structural)) ||
           record.evidenceIds.length === 0 ||
           record.entryStepIds.some((id) => {
-            const step = this.records.get(id);
+            const step = this.#records.get(id);
             return step?.kind !== 'WorkflowStep' || step.workflowId !== record.id;
           })
         )
           throw new SirIntegrityError(record.id, 'Invalid workflow scope or entry');
       }
       if (record.kind === 'WorkflowStep') {
-        const participant = this.records.get(record.participantId);
+        const participant = this.#records.get(record.participantId);
         if (
           participant === undefined ||
           !WorkflowWitnesses.participant(participant) ||
@@ -85,12 +92,8 @@ export class SirGraphIntegrity {
     }
   }
 
-  private classify(
-    record: SirRecord,
-    active: ReadonlySet<string>,
-    mode: Snapshot['analysisMode'],
-  ): void {
-    const registered = this.registry.get(record.kind);
+  #classify(record: SirRecord, active: ReadonlySet<string>, mode: Snapshot['analysisMode']): void {
+    const registered = this.#registry.get(record.kind);
     if (
       registered === undefined ||
       !active.has(registered.module) ||
@@ -113,7 +116,7 @@ export class SirGraphIntegrity {
     const seen = new Set<string>();
     const permitted: readonly string[] = registered.permittedFacets;
     for (const facet of facets) {
-      const rule = this.registry.get(facet.kind);
+      const rule = this.#registry.get(facet.kind);
       if (
         rule === undefined ||
         !active.has(rule.module) ||
@@ -128,12 +131,12 @@ export class SirGraphIntegrity {
       }
       seen.add(facet.kind);
       for (const ancestor of rule.ancestors) classification.add(ancestor);
-      this.verifyEvidenceIds(record.id, facet.evidenceIds);
+      this.#verifyEvidenceIds(record.id, facet.evidenceIds);
     }
-    this.classifications.set(record.id, classification);
+    this.#classifications.set(record.id, classification);
   }
 
-  private verifyReferences(snapshot: Snapshot, active: ReadonlySet<string>): void {
+  #verifyReferences(snapshot: Snapshot, active: ReadonlySet<string>): void {
     const fields = new Map(mapping.fields.map((field) => [field.predicate, field]));
     const extensions = new Map(mapping.extensions.map((field) => [field.predicate, field]));
     const associations = new Map(
@@ -150,29 +153,29 @@ export class SirGraphIntegrity {
           'Analysis context is incomplete or conflicts with the snapshot mode',
         );
       }
-      this.verifyEvidenceIds(context.id, context.evidenceIds);
+      this.#verifyEvidenceIds(context.id, context.evidenceIds);
     }
-    for (const record of this.records.values()) {
+    for (const record of this.#records.values()) {
       if (record.contextId !== undefined && !contexts.has(record.contextId)) {
         throw new SirIntegrityError(
           record.id,
           'Source record references an unknown analysis context',
         );
       }
-      this.verifyEvidenceIds(record.id, record.evidenceIds);
+      this.#verifyEvidenceIds(record.id, record.evidenceIds);
     }
     for (const assertion of SirRdfStatements.assertedBy(snapshot)) {
       const { subject, object, predicate } = assertion;
       const field = fields.get(predicate);
       if (field !== undefined && object.kind === 'iri' && !field.vocabulary) {
-        this.verifyEndpoint(subject, field.inverse ? subject : object.value, field.targets);
+        this.#verifyEndpoint(subject, field.inverse ? subject : object.value, field.targets);
       }
       const extension = extensions.get(predicate);
       if (extension === undefined) continue;
       if (!active.has(extension.module))
         throw new SirIntegrityError(subject, 'Inactive specialist predicate');
-      this.verifyEndpoint(subject, subject, extension.sources);
-      if (object.kind === 'iri') this.verifyEndpoint(subject, object.value, extension.targets);
+      this.#verifyEndpoint(subject, subject, extension.sources);
+      if (object.kind === 'iri') this.#verifyEndpoint(subject, object.value, extension.targets);
     }
     for (const association of snapshot.associations) {
       const rule = associations.get(association.kind);
@@ -182,13 +185,13 @@ export class SirGraphIntegrity {
           'Association kind is not available in this snapshot',
         );
       }
-      this.verifyEndpoint(association.id, association.sourceId, rule.sourceIris);
-      this.verifyEndpoint(association.id, association.targetId, rule.targetIris);
+      this.#verifyEndpoint(association.id, association.sourceId, rule.sourceIris);
+      this.#verifyEndpoint(association.id, association.targetId, rule.targetIris);
     }
   }
 
-  private verifyEndpoint(subject: string, endpoint: string, allowed: readonly string[]): void {
-    const effective = this.classifications.get(endpoint);
+  #verifyEndpoint(subject: string, endpoint: string, allowed: readonly string[]): void {
+    const effective = this.#classifications.get(endpoint);
     if (
       effective === undefined ||
       (allowed.length > 0 && !allowed.some((iri) => effective.has(iri)))
@@ -197,7 +200,7 @@ export class SirGraphIntegrity {
     }
   }
 
-  private verifyTopology(snapshot: Snapshot): void {
+  #verifyTopology(snapshot: Snapshot): void {
     const structural: GraphLink[] = [];
     const behavioural: GraphLink[] = [];
     const paths: GraphLink[] = [];
@@ -206,7 +209,7 @@ export class SirGraphIntegrity {
       if (relation.kind === 'StructuralPart')
         structural.push([relation.sourceId, relation.targetId]);
     }
-    for (const record of this.records.values()) {
+    for (const record of this.#records.values()) {
       if ('placement' in record && record.placement?.kind === 'child') {
         behavioural.push([record.id, record.placement.parentId]);
       }
@@ -215,20 +218,20 @@ export class SirGraphIntegrity {
       if (record.kind === 'ModuleReferenceResolution' && record.nextResolutionId !== undefined)
         modules.push([record.id, record.nextResolutionId]);
     }
-    this.verifyAcyclic(structural, 'Structural containment');
-    this.verifyAcyclic(behavioural, 'Behavioural containment');
-    for (const record of this.records.values()) {
+    this.#verifyAcyclic(structural, 'Structural containment');
+    this.#verifyAcyclic(behavioural, 'Behavioural containment');
+    for (const record of this.#records.values()) {
       if (
         record.kind === 'BehaviorGroup' &&
-        !record.memberIds.every((id) => SirControlFlow.contains(this.records, record.regionId, id))
+        !record.memberIds.every((id) => SirControlFlow.contains(this.#records, record.regionId, id))
       )
         throw new SirIntegrityError(record.id, 'Behaviour group has a member outside its region');
     }
-    this.verifyAcyclic(paths, 'Behaviour path continuation');
-    this.verifyAcyclic(modules, 'Module reference resolution');
+    this.#verifyAcyclic(paths, 'Behaviour path continuation');
+    this.#verifyAcyclic(modules, 'Module reference resolution');
   }
 
-  private verifyAcyclic(links: readonly GraphLink[], meaning: string): void {
+  #verifyAcyclic(links: readonly GraphLink[], meaning: string): void {
     const incoming = new Map<RecordId, number>();
     const outgoing = new Map<RecordId, RecordId[]>();
     for (const [source, target] of links) {
@@ -251,14 +254,14 @@ export class SirGraphIntegrity {
     if (!cyclic.done) throw new SirIntegrityError(cyclic.value, `${meaning} cycle`);
   }
 
-  private verifyCoverage(snapshot: Snapshot): void {
+  #verifyCoverage(snapshot: Snapshot): void {
     const scopes = new Set<string>();
     const gaps = new Set<RecordId>();
     for (const entry of snapshot.coverage) {
       const scope = CanonicalIdentity.tuple([entry.subjectId, entry.analysis]);
       if (
         scopes.has(scope) ||
-        !this.records.has(entry.subjectId) ||
+        !this.#records.has(entry.subjectId) ||
         (entry.status === 'complete' && entry.gapIds.length > 0) ||
         (entry.status === 'partial' && entry.gapIds.length === 0)
       ) {
@@ -269,23 +272,23 @@ export class SirGraphIntegrity {
       }
       scopes.add(scope);
       for (const id of entry.gapIds) {
-        const gap = this.records.get(id);
+        const gap = this.#records.get(id);
         if (gap?.kind !== 'AnalysisGap' || gap.subjectId !== entry.subjectId) {
           throw new SirIntegrityError(id, 'Coverage refers to a gap in a different scope');
         }
         gaps.add(id);
       }
     }
-    for (const record of this.records.values()) {
+    for (const record of this.#records.values()) {
       if (record.kind === 'AnalysisGap' && !gaps.has(record.id)) {
         throw new SirIntegrityError(record.id, 'Analysis gap is missing from coverage');
       }
     }
   }
 
-  private verifyEvidenceIds(subject: string, evidenceIds: readonly RecordId<'SourceSpan'>[]): void {
+  #verifyEvidenceIds(subject: string, evidenceIds: readonly RecordId<'SourceSpan'>[]): void {
     for (const id of evidenceIds) {
-      if (this.records.get(id)?.kind !== 'SourceSpan') {
+      if (this.#records.get(id)?.kind !== 'SourceSpan') {
         throw new SirIntegrityError(subject, 'Source evidence reference is absent or not a span');
       }
     }

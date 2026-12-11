@@ -242,7 +242,7 @@ export function RepositoryOnboarding({
                     {analysis.coverage.map(({ project, status, reason }) => (
                       <li key={`${project}:${status}:${reason ?? ''}`}>
                         <strong>{project === '.' ? 'Repository root' : project}</strong>
-                        <span>{coverageLabel(status, reason)}</span>
+                        <span>{CoveragePresentation.label(status, reason)}</span>
                       </li>
                     ))}
                   </ul>
@@ -278,19 +278,23 @@ export function RepositoryOnboarding({
   );
 }
 
-function coverageLabel(status: string, reason: string | null): string {
-  switch (reason ?? '') {
-    case 'missing-build-context':
-      return 'Missing build context';
-    case 'unsupported-language':
-      return 'Unsupported language';
-    case 'outside-typescript-project':
-      return 'Outside TypeScript project';
-    case 'excluded-by-narysignore':
-      return 'Excluded by .narysignore';
-    case 'index-unavailable':
-      return status === 'unexamined' ? 'Not examined · indexer unavailable' : 'Index unavailable';
-    default:
-      return status === 'checked' ? 'Indexed' : 'Not examined';
+class CoveragePresentation {
+  private constructor() {}
+
+  public static label(status: string, reason: string | null): string {
+    switch (reason ?? '') {
+      case 'missing-build-context':
+        return 'Missing build context';
+      case 'unsupported-language':
+        return 'Unsupported language';
+      case 'outside-typescript-project':
+        return 'Outside TypeScript project';
+      case 'excluded-by-narysignore':
+        return 'Excluded by .narysignore';
+      case 'index-unavailable':
+        return status === 'unexamined' ? 'Not examined · indexer unavailable' : 'Index unavailable';
+      default:
+        return status === 'checked' ? 'Indexed' : 'Not examined';
+    }
   }
 }

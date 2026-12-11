@@ -93,22 +93,29 @@ interface HandoffReturn {
   readonly label: string;
 }
 
-function pathToStep(states: readonly ExpandableState[], id: string): readonly ExpandableState[] {
-  for (const state of states) {
-    if (state.id === id) return [state];
-    if (!state.body) continue;
-    const path = pathToStep(state.body.states, id);
-    if (path.length) return [state, ...path];
-  }
-  return [];
-}
+class WorkflowNavigation {
+  private constructor() {}
 
-function collectHandoffs(flow: ExpandableFlow): readonly FlowTransition[] {
-  const handoffs = flow.transitions.filter((edge) => edge.handoff);
-  for (const state of flow.states) {
-    if (state.body) handoffs.push(...collectHandoffs(state.body));
+  public static pathToStep(
+    states: readonly ExpandableState[],
+    id: string,
+  ): readonly ExpandableState[] {
+    for (const state of states) {
+      if (state.id === id) return [state];
+      if (!state.body) continue;
+      const path = WorkflowNavigation.pathToStep(state.body.states, id);
+      if (path.length) return [state, ...path];
+    }
+    return [];
   }
-  return handoffs;
+
+  public static collectHandoffs(flow: ExpandableFlow): readonly FlowTransition[] {
+    const handoffs = flow.transitions.filter((edge) => edge.handoff);
+    for (const state of flow.states) {
+      if (state.body) handoffs.push(...WorkflowNavigation.collectHandoffs(state.body));
+    }
+    return handoffs;
+  }
 }
 
 export function ExpandableWorkflowCanvas({
@@ -169,7 +176,7 @@ export function ExpandableWorkflowCanvas({
     return parents;
   }, [flow, movableNodes]);
   const handoffs = useMemo(
-    () => (handoffNavigation ? collectHandoffs(flow) : []),
+    () => (handoffNavigation ? WorkflowNavigation.collectHandoffs(flow) : []),
     [flow, handoffNavigation],
   );
   const layout = useMemo(
@@ -189,7 +196,7 @@ export function ExpandableWorkflowCanvas({
   const revision = merge?.commits[side] ?? snapshot?.revision;
   const path = location
     ? (sourceNavigation?.pathTo(location) ??
-      (handoffNavigation ? pathToStep(flow.states, location) : []))
+      (handoffNavigation ? WorkflowNavigation.pathToStep(flow.states, location) : []))
     : [];
   const displayedPath =
     sourceNavigation && path.length > 5 ? [...path.slice(0, 1), ...path.slice(-3)] : path;
@@ -383,7 +390,9 @@ export function ExpandableWorkflowCanvas({
   if (relationships && relationships.mode !== 'arrows') {
     for (const relation of relationships.items) {
       const path =
-        relationships.mode === 'inline-toggle' ? pathToStep(flow.states, relation.open) : [];
+        relationships.mode === 'inline-toggle'
+          ? WorkflowNavigation.pathToStep(flow.states, relation.open)
+          : [];
       const destination = path.at(-1);
       const target = path.filter((step) => step.body);
       // The reference body reads the viewport only when activated.
@@ -417,7 +426,7 @@ export function ExpandableWorkflowCanvas({
     const handoff = handoffs.find((edge) => edge.handoff?.id === id);
     const viewport = viewportReader.current?.();
     if (!handoff || !viewport) return;
-    const target = pathToStep(flow.states, handoff.to);
+    const target = WorkflowNavigation.pathToStep(flow.states, handoff.to);
     if (!target.length) return;
     const label = path.at(-1)?.title ?? 'overview';
     setReturns((current) => [

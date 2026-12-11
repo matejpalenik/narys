@@ -11,61 +11,93 @@ database.exec(`
 const endpoint = 'http://taskboard.example/api/projects/p/tasks';
 const context = { params: Promise.resolve({ projectId: 'p' }) };
 const headers = { cookie: 'taskboard_session=valid', 'Content-Type': 'application/json' };
-const request = (method: string, body?: object) =>
-  new Request(endpoint, { method, headers, body: body && JSON.stringify(body) });
+
+class TaskBoardRouteFixture {
+  private constructor() {}
+
+  public static request(this: void, method: string, body?: object): Request {
+    return new Request(endpoint, { method, headers, body: body && JSON.stringify(body) });
+  }
+
+  public static apply(this: void, type: string, dryRun: boolean): Promise<Response> {
+    return PATCH(
+      TaskBoardRouteFixture.request('PATCH', {
+        operations: [
+          { taskId: id, type },
+          { taskId: 'missing', type },
+        ],
+        dryRun,
+      }),
+      context,
+    );
+  }
+
+  public static async current(this: void): Promise<boolean> {
+    const response = await GET(TaskBoardRouteFixture.request('GET'), context);
+    const document: unknown = await response.json();
+    assert(Array.isArray(document));
+    const row: unknown = document[0];
+    assert(
+      typeof row === 'object' &&
+        row !== null &&
+        'completed' in row &&
+        typeof row.completed === 'boolean',
+    );
+    return row.completed;
+  }
+}
+
 assert.equal((await PATCH(new Request(endpoint, { method: 'PATCH' }), context)).status, 401);
 assert.equal(
   (await GET(new Request(endpoint, { headers: { cookie: 'taskboard_session=expired' } }), context))
     .status,
   401,
 );
-assert.equal((await PATCH(request('PATCH', {}), context)).status, 400);
+assert.equal((await PATCH(TaskBoardRouteFixture.request('PATCH', {}), context)).status, 400);
 assert.equal(
   (
-    await PATCH(request('PATCH', { operations: [], dryRun: false }), {
+    await PATCH(TaskBoardRouteFixture.request('PATCH', { operations: [], dryRun: false }), {
       params: Promise.resolve({ projectId: 'other' }),
     })
   ).status,
   403,
 );
-const created = await POST(request('POST', { title: 'Test the canvas' }), context);
+const created = await POST(
+  TaskBoardRouteFixture.request('POST', { title: 'Test the canvas' }),
+  context,
+);
 assert.equal(created.status, 201);
-const { id } = await created.json();
-const apply = (type: string, dryRun: boolean) =>
-  PATCH(
-    request('PATCH', {
-      operations: [
-        { taskId: id, type },
-        { taskId: 'missing', type },
-      ],
-      dryRun,
-    }),
-    context,
-  );
-const current = async () => (await (await GET(request('GET'), context)).json())[0].completed;
-assert.deepEqual(await (await apply('COMPLETE', true)).json(), {
+const createdTask: unknown = await created.json();
+assert(
+  typeof createdTask === 'object' &&
+    createdTask !== null &&
+    'id' in createdTask &&
+    typeof createdTask.id === 'string',
+);
+const { id } = createdTask;
+assert.deepEqual(await (await TaskBoardRouteFixture.apply('COMPLETE', true)).json(), {
   processed: 1,
   skipped: 1,
   dryRun: true,
 });
-assert.equal(await current(), false);
-assert.deepEqual(await (await apply('COMPLETE', false)).json(), {
+assert.equal(await TaskBoardRouteFixture.current(), false);
+assert.deepEqual(await (await TaskBoardRouteFixture.apply('COMPLETE', false)).json(), {
   processed: 1,
   skipped: 1,
   dryRun: false,
 });
-assert.equal(await current(), true);
-assert.deepEqual(await (await apply('COMPLETE', false)).json(), {
+assert.equal(await TaskBoardRouteFixture.current(), true);
+assert.deepEqual(await (await TaskBoardRouteFixture.apply('COMPLETE', false)).json(), {
   processed: 0,
   skipped: 2,
   dryRun: false,
 });
-assert.deepEqual(await (await apply('REOPEN', false)).json(), {
+assert.deepEqual(await (await TaskBoardRouteFixture.apply('REOPEN', false)).json(), {
   processed: 1,
   skipped: 1,
   dryRun: false,
 });
-assert.equal(await current(), false);
+assert.equal(await TaskBoardRouteFixture.current(), false);
 console.log(
   'TaskBoard source passed authentication, authorization, request validation, creation, listing, duplicate, dry-run, complete and reopen checks.',
 );

@@ -54,55 +54,61 @@ interface NextRouteAssessment {
 
 /** Establishes App Router registrations using pinned application configuration and method exports. */
 export class TypeScriptNextRoutes {
-  private readonly paths: ReadonlySet<string>;
-  private readonly applications = new Map<string, NextRoutingApplication | undefined>();
-  private readonly manifests = new Map<string, ts.SourceFile | undefined>();
-  private readonly entries = new Map<string, Map<string, string[]>>();
+  readonly #paths: ReadonlySet<string>;
+  readonly #applications: Map<string, NextRoutingApplication | undefined> = new Map<
+    string,
+    NextRoutingApplication | undefined
+  >();
+  readonly #manifests: Map<string, ts.SourceFile | undefined> = new Map<
+    string,
+    ts.SourceFile | undefined
+  >();
+  readonly #entries: Map<string, Map<string, string[]>> = new Map<string, Map<string, string[]>>();
+  readonly #files: ReadonlyMap<string, string>;
 
-  constructor(
-    private readonly files: ReadonlyMap<string, string>,
-    inventoryPaths: readonly string[],
-  ) {
-    this.paths = new Set(inventoryPaths);
-    for (const path of this.paths) {
+  public constructor(files: ReadonlyMap<string, string>, inventoryPaths: readonly string[]) {
+    this.#files = files;
+
+    this.#paths = new Set(inventoryPaths);
+    for (const path of this.#paths) {
       if (!entryFile.test(path)) continue;
-      const application = this.application(path);
+      const application = this.#application(path);
       if (application === undefined) continue;
-      const route = this.routePath(path, application.directory);
+      const route = this.#routePath(path, application.directory);
       if (route === undefined) continue;
-      const patterns = this.entries.get(application.root) ?? new Map<string, string[]>();
+      const patterns = this.#entries.get(application.root) ?? new Map<string, string[]>();
       const matches = patterns.get(route.pattern) ?? [];
       matches.push(path);
       patterns.set(route.pattern, matches);
-      this.entries.set(application.root, patterns);
+      this.#entries.set(application.root, patterns);
     }
   }
 
-  static isConfiguration(path: string): boolean {
+  public static isConfiguration(path: string): boolean {
     return configFile.test(path);
   }
 
   /** Evaluates a pinned route module's supported registrations and any unresolved routing input. */
-  forModule(
+  public forModule(
     path: string,
     source: ts.SourceFile,
     checker: ts.TypeChecker,
   ): NextRouteAssessment | undefined {
     if (!/\/route\.tsx?$/u.test(path)) return undefined;
-    const application = this.application(path);
+    const application = this.#application(path);
     if (application === undefined) {
       const manifest = this.packageManifest(path);
-      if (manifest === undefined || !this.usesNext(manifest.text)) return undefined;
-      const directory = this.routingDirectory(posix.dirname(manifest.fileName));
+      if (manifest === undefined || !this.#usesNext(manifest.text)) return undefined;
+      const directory = this.#routingDirectory(posix.dirname(manifest.fileName));
       return path.startsWith(directory + '/')
         ? { limitation: 'The pinned Next.js inputs did not establish the routing configuration.' }
         : undefined;
     }
     if (!path.startsWith(application.directory + '/')) return undefined;
-    const route = this.routePath(path, application.directory);
+    const route = this.#routePath(path, application.directory);
     if (route === undefined)
       return { limitation: 'The App Router path uses an unsupported route segment.' };
-    if (this.entries.get(application.root)?.get(route.pattern)?.length !== 1)
+    if (this.#entries.get(application.root)?.get(route.pattern)?.length !== 1)
       return { limitation: 'The tracked paths did not establish a unique App Router entry.' };
     const moduleSymbol = checker.getSymbolAtLocation(source);
     const exports =
@@ -134,42 +140,47 @@ export class TypeScriptNextRoutes {
   }
 
   /** Locates a page in the active app directory of its checked Next.js package. */
-  page(path: string): NextRoutingApplication | undefined {
+  public page(path: string): NextRoutingApplication | undefined {
     if (!/\/page\.tsx?$/u.test(path)) return undefined;
-    const application = this.application(path);
+    const application = this.#application(path);
     if (application === undefined) return undefined;
-    const route = this.routePath(path, application.directory);
+    const route = this.#routePath(path, application.directory);
     return route !== undefined &&
-      this.entries.get(application.root)?.get(route.pattern)?.length === 1
+      this.#entries.get(application.root)?.get(route.pattern)?.length === 1
       ? application
       : undefined;
   }
 
   /** Checks the tracked routing surface before choosing a same-origin receiver. */
-  receiver(application: NextRoutingApplication, address: readonly string[]): string | undefined {
+  public receiver(
+    application: NextRoutingApplication,
+    address: readonly string[],
+  ): string | undefined {
     const prefix = application.basePath.split('/').filter(Boolean);
     if (!prefix.every((part, index) => address[index] === part)) return undefined;
     if (
       ['', 'src'].some((dir) =>
         ['proxy', 'middleware'].some((name) =>
           ['.ts', '.js', '.mts', '.mjs'].some((extension) =>
-            this.paths.has(posix.join(application.root, dir, name + extension)),
+            this.#paths.has(posix.join(application.root, dir, name + extension)),
           ),
         ),
       )
     )
       return undefined;
     const request = address.slice(prefix.length);
-    const matches = [...(this.entries.get(application.root) ?? [])].flatMap(([template, paths]) => {
-      const parts = template.split('/').filter(Boolean);
-      return parts.length === request.length &&
-        parts.every(
-          (segment, index) =>
-            segment === request[index] || segment === '{}' || request[index] === '{}',
-        )
-        ? paths.map((path) => ({ path, parts }))
-        : [];
-    });
+    const matches = [...(this.#entries.get(application.root) ?? [])].flatMap(
+      ([template, paths]) => {
+        const parts = template.split('/').filter(Boolean);
+        return parts.length === request.length &&
+          parts.every(
+            (segment, index) =>
+              segment === request[index] || segment === '{}' || request[index] === '{}',
+          )
+          ? paths.map((path) => ({ path, parts }))
+          : [];
+      },
+    );
     const [match] = matches;
     return matches.length === 1 &&
       match !== undefined &&
@@ -179,15 +190,15 @@ export class TypeScriptNextRoutes {
   }
 
   /** Reads the manifest that owns an import, including a package distinct from the rendering app. */
-  packageManifest(path: string): ts.SourceFile | undefined {
-    const manifest = this.manifestPath(path);
+  public packageManifest(path: string): ts.SourceFile | undefined {
+    const manifest = this.#manifestPath(path);
     if (manifest === undefined) return undefined;
-    if (!this.manifests.has(manifest)) this.manifests.set(manifest, this.readManifest(manifest));
-    return this.manifests.get(manifest);
+    if (!this.#manifests.has(manifest)) this.#manifests.set(manifest, this.#readManifest(manifest));
+    return this.#manifests.get(manifest);
   }
 
-  private readManifest(path: string): ts.SourceFile | undefined {
-    const text = this.files.get(path);
+  #readManifest(path: string): ts.SourceFile | undefined {
+    const text = this.#files.get(path);
     if (text === undefined) return undefined;
     try {
       JSON.parse(text);
@@ -198,36 +209,36 @@ export class TypeScriptNextRoutes {
     }
   }
 
-  private manifestPath(path: string): string | undefined {
+  #manifestPath(path: string): string | undefined {
     let directory = posix.dirname(path);
     while (true) {
       const manifest = posix.join(directory, 'package.json');
-      if (this.paths.has(manifest)) return manifest;
+      if (this.#paths.has(manifest)) return manifest;
       if (directory === '.') return undefined;
       directory = posix.dirname(directory);
     }
   }
 
-  private application(path: string): NextRoutingApplication | undefined {
-    const manifest = this.manifestPath(path);
+  #application(path: string): NextRoutingApplication | undefined {
+    const manifest = this.#manifestPath(path);
     if (manifest === undefined) return undefined;
     const directory = posix.dirname(manifest);
-    if (!this.applications.has(directory))
-      this.applications.set(directory, this.readApplication(directory, manifest));
-    return this.applications.get(directory);
+    if (!this.#applications.has(directory))
+      this.#applications.set(directory, this.#readApplication(directory, manifest));
+    return this.#applications.get(directory);
   }
 
-  private readApplication(root: string, manifest: string): NextRoutingApplication | undefined {
+  #readApplication(root: string, manifest: string): NextRoutingApplication | undefined {
     const packageSource = this.packageManifest(manifest);
-    if (packageSource === undefined || !this.usesNext(packageSource.text)) return undefined;
-    const directory = this.routingDirectory(root);
-    const configs = [...this.paths].filter(
+    if (packageSource === undefined || !this.#usesNext(packageSource.text)) return undefined;
+    const directory = this.#routingDirectory(root);
+    const configs = [...this.#paths].filter(
       (path) => posix.dirname(path) === root && configFile.test(path),
     );
     if (configs.length > 1) return undefined;
     const [config] = configs;
     if (config === undefined) return { root, directory, packageSource, basePath: '' };
-    const source = this.files.get(config);
+    const source = this.#files.get(config);
     if (source === undefined) return undefined;
     const { diagnostics } = ts.transpileModule(source, {
       fileName: config,
@@ -236,20 +247,20 @@ export class TypeScriptNextRoutes {
     if (diagnostics?.some(({ category }) => category === ts.DiagnosticCategory.Error))
       return undefined;
     const configSource = ts.createSourceFile(config, source, ts.ScriptTarget.Latest, true);
-    const basePath = this.configuredBasePath(configSource);
+    const basePath = this.#configuredBasePath(configSource);
     return basePath === undefined
       ? undefined
       : { root, directory, packageSource, configSource, basePath };
   }
 
-  private routingDirectory(root: string): string {
+  #routingDirectory(root: string): string {
     const rootApp = posix.join(root, 'app');
-    return [...this.paths].some((path) => path === rootApp || path.startsWith(rootApp + '/'))
+    return [...this.#paths].some((path) => path === rootApp || path.startsWith(rootApp + '/'))
       ? rootApp
       : posix.join(root, 'src/app');
   }
 
-  private usesNext(text: string): boolean {
+  #usesNext(text: string): boolean {
     try {
       const value: unknown = JSON.parse(text);
       if (value === null || typeof value !== 'object') return false;
@@ -269,7 +280,7 @@ export class TypeScriptNextRoutes {
     }
   }
 
-  private configuredBasePath(source: ts.SourceFile): string | undefined {
+  #configuredBasePath(source: ts.SourceFile): string | undefined {
     const exports = source.statements.filter(
       (statement) =>
         ts.isExportAssignment(statement) ||
@@ -293,7 +304,7 @@ export class TypeScriptNextRoutes {
     if (ts.isExportAssignment(configuration))
       return configuration.isExportEquals
         ? undefined
-        : this.literalBasePath(configuration.expression);
+        : this.#literalBasePath(configuration.expression);
     if (
       !ts.isFunctionDeclaration(configuration) ||
       configuration.body === undefined ||
@@ -310,7 +321,7 @@ export class TypeScriptNextRoutes {
       ts.isFunctionDeclaration(statement);
     const continues = (statement: ts.Statement): boolean => {
       if (ts.isReturnStatement(statement)) {
-        prefixes.add(this.literalBasePath(statement.expression));
+        prefixes.add(this.#literalBasePath(statement.expression));
         return false;
       }
       if (ts.isThrowStatement(statement)) return false;
@@ -337,7 +348,7 @@ export class TypeScriptNextRoutes {
     return prefixes.size === 1 ? [...prefixes][0] : undefined;
   }
 
-  private literalBasePath(expression: ts.Expression | undefined): string | undefined {
+  #literalBasePath(expression: ts.Expression | undefined): string | undefined {
     while (
       expression !== undefined &&
       (ts.isParenthesizedExpression(expression) ||
@@ -371,7 +382,7 @@ export class TypeScriptNextRoutes {
     return prefix;
   }
 
-  private routePath(path: string, appDirectory: string): RoutePath | undefined {
+  #routePath(path: string, appDirectory: string): RoutePath | undefined {
     if (!path.startsWith(appDirectory + '/')) return undefined;
     const parts = path
       .slice(appDirectory.length + 1)
@@ -404,41 +415,51 @@ export class TypeScriptNextRoutes {
 
 /** Maps an evaluated route into the registered backend and Next.js records. */
 export class NextAppRouterKnowledge {
-  private readonly operations = new Map<string, Record_Operation>();
-  private readonly applications = new Map<
+  readonly #operations: Map<string, Record_Operation> = new Map<string, Record_Operation>();
+  readonly #applications: Map<
+    RecordId<'Application'>,
+    { readonly backend: Record_Application; readonly renderEvidence: Set<RecordId<'SourceSpan'>> }
+  > = new Map<
     RecordId<'Application'>,
     { readonly backend: Record_Application; readonly renderEvidence: Set<RecordId<'SourceSpan'>> }
   >();
+  readonly #origin: SourceOrigin;
+  readonly #knowledge: StructuralKnowledge;
+  readonly #span: (node: ts.Node, wholeFile?: boolean) => RecordId<'SourceSpan'>;
 
-  constructor(
-    private readonly origin: SourceOrigin,
-    private readonly knowledge: StructuralKnowledge,
-    private readonly span: (node: ts.Node, wholeFile?: boolean) => RecordId<'SourceSpan'>,
-  ) {}
+  public constructor(
+    origin: SourceOrigin,
+    knowledge: StructuralKnowledge,
+    span: (node: ts.Node, wholeFile?: boolean) => RecordId<'SourceSpan'>,
+  ) {
+    this.#origin = origin;
+    this.#knowledge = knowledge;
+    this.#span = span;
+  }
 
   /** Adds evidence of a rendered control in the same pinned application. */
-  renderedApplication(
+  public renderedApplication(
     application: NextRoutingApplication,
     evidence: readonly RecordId<'SourceSpan'>[],
   ): Record_Application | undefined {
-    const identity = this.identity('Application', 'logical-boundary', [
+    const identity = this.#identity('Application', 'logical-boundary', [
       application.packageSource.fileName,
     ]);
-    const known = this.applications.get(identity.id);
+    const known = this.#applications.get(identity.id);
     if (known === undefined) return undefined;
     for (const id of evidence) known.renderEvidence.add(id);
     return known.backend;
   }
 
   /** Establishes each application after routing and browser analysis have supplied its evidence. */
-  establishApplications(): void {
-    for (const { backend, renderEvidence } of this.applications.values()) {
+  public establishApplications(): void {
+    for (const { backend, renderEvidence } of this.#applications.values()) {
       if (renderEvidence.size === 0) {
-        this.knowledge.establish(backend);
+        this.#knowledge.establish(backend);
         continue;
       }
       const evidenceIds = [...renderEvidence].sort();
-      this.knowledge.establish({
+      this.#knowledge.establish({
         ...backend,
         evidenceIds: [...new Set([...backend.evidenceIds, ...evidenceIds])].sort(),
         facets: [...(backend.facets ?? []), { kind: 'frontend.WebFrontend', evidenceIds }],
@@ -446,11 +467,11 @@ export class NextAppRouterKnowledge {
     }
   }
 
-  operation(file: string, method: string): Record_Operation | undefined {
-    return this.operations.get(CanonicalIdentity.tuple([file, method]));
+  public operation(file: string, method: string): Record_Operation | undefined {
+    return this.#operations.get(CanonicalIdentity.tuple([file, method]));
   }
 
-  establish(
+  public establish(
     route: NextRoute,
     module: Record_SourceModule,
     handler: Record_Callable,
@@ -462,37 +483,37 @@ export class NextAppRouterKnowledge {
       route.path.template === '/' && basePath !== '' ? basePath : basePath + route.path.template;
     const contextSpans =
       configSource === undefined
-        ? [this.span(packageSource, true)]
-        : [this.span(packageSource, true), this.span(configSource, true)];
-    const methodSpan = this.span(name);
-    const app = this.identity('Application', 'logical-boundary', [packageSource.fileName]);
-    const mount = this.identity('backend.MountContext', 'contextual-finding', [app.id, basePath]);
-    const declaration = this.identity('backend.RouteDeclaration', 'source-declaration', [
+        ? [this.#span(packageSource, true)]
+        : [this.#span(packageSource, true), this.#span(configSource, true)];
+    const methodSpan = this.#span(name);
+    const app = this.#identity('Application', 'logical-boundary', [packageSource.fileName]);
+    const mount = this.#identity('backend.MountContext', 'contextual-finding', [app.id, basePath]);
+    const declaration = this.#identity('backend.RouteDeclaration', 'source-declaration', [
       module.id,
     ]);
-    const registration = this.identity('backend.RouteRegistration', 'contextual-finding', [
+    const registration = this.#identity('backend.RouteRegistration', 'contextual-finding', [
       app.id,
       declaration.id,
       mount.id,
     ]);
-    const operation = this.identity('Operation', 'logical-boundary', [registration.id, method]);
-    const reference = this.identity('WrittenCallableReference', 'source-occurrence', [
+    const operation = this.#identity('Operation', 'logical-boundary', [registration.id, method]);
+    const reference = this.#identity('WrittenCallableReference', 'source-occurrence', [
       module.id,
       methodSpan,
     ]);
-    const binding = this.identity('TargetBinding', 'contextual-finding', [
+    const binding = this.#identity('TargetBinding', 'contextual-finding', [
       registration.id,
       reference.id,
       handler.id,
     ]);
-    const framework = this.identity(
+    const framework = this.#identity(
       'nextjs_app_router.FrameworkRegistrationEvidence',
       'contextual-finding',
       [registration.id, operation.id],
     );
-    this.knowledge.useOntology('nextjs_app_router');
-    if (!this.applications.has(app.id))
-      this.applications.set(app.id, {
+    this.#knowledge.useOntology('nextjs_app_router');
+    if (!this.#applications.has(app.id))
+      this.#applications.set(app.id, {
         backend: {
           ...app,
           descriptiveName: route.application.root,
@@ -501,12 +522,12 @@ export class NextAppRouterKnowledge {
         },
         renderEvidence: new Set(),
       });
-    this.knowledge.establish({
+    this.#knowledge.establish({
       ...mount,
       evidenceIds: contextSpans,
       extensions: { 'backend.mountPrefix': [basePath] },
     });
-    this.knowledge.establish({
+    this.#knowledge.establish({
       ...declaration,
       evidenceIds: module.evidenceIds,
       extensions: {
@@ -514,18 +535,18 @@ export class NextAppRouterKnowledge {
         'backend.declaresHttpMethod': route.handlers.map(({ name }) => name.text).sort(),
       },
     });
-    this.knowledge.establish({
+    this.#knowledge.establish({
       ...registration,
       evidenceIds: module.evidenceIds,
       extensions: { 'backend.mountContext': [mount.id] },
     });
-    this.knowledge.establish({
+    this.#knowledge.establish({
       ...reference,
       evidenceIds: [methodSpan],
       writtenReferenceText: method,
       facets: [{ kind: 'backend.HttpHandlerReference', evidenceIds: [methodSpan] }],
     });
-    this.knowledge.establish({
+    this.#knowledge.establish({
       ...binding,
       evidenceIds: [methodSpan, ...contextSpans],
       referenceId: reference.id,
@@ -544,9 +565,9 @@ export class NextAppRouterKnowledge {
         'backend.httpHandlerBinding': [binding.id],
       },
     } satisfies Record_Operation;
-    this.knowledge.establish(httpOperation);
-    this.operations.set(CanonicalIdentity.tuple([route.file, method]), httpOperation);
-    this.knowledge.establish({
+    this.#knowledge.establish(httpOperation);
+    this.#operations.set(CanonicalIdentity.tuple([route.file, method]), httpOperation);
+    this.#knowledge.establish({
       ...framework,
       evidenceIds: module.evidenceIds,
       extensions: {
@@ -557,34 +578,34 @@ export class NextAppRouterKnowledge {
         'nextjs_app_router.routeContextEvidence': contextSpans,
       },
     });
-    this.knowledge.relate({
+    this.#knowledge.relate({
       kind: 'backend.HasRouteRegistration',
       sourceId: app.id,
       targetId: registration.id,
     });
-    this.knowledge.relate({
+    this.#knowledge.relate({
       kind: 'backend.RegistersRoute',
       sourceId: registration.id,
       targetId: declaration.id,
     });
-    this.knowledge.relate({
+    this.#knowledge.relate({
       kind: 'backend.ExposesHttpOperation',
       sourceId: registration.id,
       targetId: operation.id,
     });
-    this.knowledge.relate({ kind: 'ExposesOperation', sourceId: app.id, targetId: operation.id });
-    this.knowledge.relate({ kind: 'ImplementedBy', sourceId: operation.id, targetId: handler.id });
-    this.knowledge.relate({
+    this.#knowledge.relate({ kind: 'ExposesOperation', sourceId: app.id, targetId: operation.id });
+    this.#knowledge.relate({ kind: 'ImplementedBy', sourceId: operation.id, targetId: handler.id });
+    this.#knowledge.relate({
       kind: 'nextjs_app_router.SupportsRouteRegistration',
       sourceId: framework.id,
       targetId: registration.id,
     });
-    this.knowledge.relate({
+    this.#knowledge.relate({
       kind: 'nextjs_app_router.SupportsRegisteredOperation',
       sourceId: framework.id,
       targetId: operation.id,
     });
-    this.knowledge.assess({
+    this.#knowledge.assess({
       subjectId: operation.id,
       analysis: 'nextjs_app_router',
       status: 'complete',
@@ -592,12 +613,12 @@ export class NextAppRouterKnowledge {
     });
   }
 
-  private identity<Kind extends RecordKind>(
+  #identity<Kind extends RecordKind>(
     kind: Kind,
     policy: IdentityKey['policy'],
     parts: readonly string[],
   ) {
     const identity = { policy, key: CanonicalIdentity.tuple([kind, ...parts]) };
-    return { id: CanonicalIdentity.recordId<Kind>(this.origin, identity), kind, identity };
+    return { id: CanonicalIdentity.recordId<Kind>(this.#origin, identity), kind, identity };
   }
 }

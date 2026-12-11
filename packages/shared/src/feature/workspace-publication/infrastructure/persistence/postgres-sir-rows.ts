@@ -62,10 +62,71 @@ export type SirCoverageGapRow = {
 
 /** Maps canonical SIR onto the PostgreSQL rows owned by a single snapshot transaction. */
 export class PostgresSirRows {
-  constructor(private readonly schema: SirSnapshotSchema) {}
+  readonly #schema: SirSnapshotSchema;
+
+  public constructor(schema: SirSnapshotSchema) {
+    this.#schema = schema;
+  }
+
+  /** Reconstructs canonical coverage fields from normalized rows in one read view. */
+  public static coverage(
+    entries: readonly SirCoverageRow[],
+    gaps: readonly SirCoverageGapRow[],
+  ): readonly unknown[] {
+    const bySubject = new Map<string, string[]>();
+    for (const { subjectId, analysis, gapId } of gaps) {
+      this.#append(bySubject, CanonicalIdentity.tuple([subjectId, analysis]), gapId);
+    }
+    return entries.map((entry) => ({
+      ...entry,
+      gapIds: bySubject.get(CanonicalIdentity.tuple([entry.subjectId, entry.analysis])) ?? [],
+    }));
+  }
+
+  /** Reconstructs canonical assertion support from normalized rows in one read view. */
+  public static provenance(
+    runs: readonly unknown[],
+    assertions: readonly SirAssertionRow[],
+    supports: readonly SirSupportRow[],
+    evidence: readonly SirSupportEvidenceRow[],
+  ): object {
+    const bySupport = new Map<string, string[]>();
+    const byAssertion = new Map<string, unknown[]>();
+    for (const { assertion, support, evidenceId } of evidence) {
+      this.#append(bySupport, CanonicalIdentity.tuple([assertion, support]), evidenceId);
+    }
+    for (const { assertion, support, runId, contextId, basis } of supports) {
+      this.#append(byAssertion, assertion, {
+        runId,
+        ...(contextId === null ? {} : { contextId }),
+        basis,
+        evidenceIds: bySupport.get(CanonicalIdentity.tuple([assertion, support])) ?? [],
+      });
+    }
+    const associations: unknown[] = [];
+    const facts: unknown[] = [];
+    for (const assertion of assertions) {
+      const support = byAssertion.get(assertion.key) ?? [];
+      if (assertion.kind === 'association')
+        associations.push({ associationId: assertion.associationId, supports: support });
+      else if (assertion.kind === 'fact' && assertion.objectJson !== null) {
+        facts.push({
+          subjectId: assertion.subjectId,
+          predicateIri: assertion.predicateIri,
+          object: PostgresSirRows.#parse(assertion.objectJson),
+          supports: support,
+        });
+      } else throw new SirIntegrityError(assertion.key, 'Stored assertion has an invalid shape');
+    }
+    return { runs, facts, associations };
+  }
 
   /** Writes canonical contents and rebuildable indexes into an existing building snapshot. */
-  async write(transaction: NarysTransaction, key: string, snapshot: Snapshot): Promise<void> {
+  public async write(
+    transaction: NarysTransaction,
+    key: string,
+    snapshot: Snapshot,
+  ): Promise<void> {
     await PostgresQuery.insertRows(
       transaction,
       sql`INSERT INTO sir_record (snapshot_pk, record_id, payload)`,
@@ -92,13 +153,13 @@ export class PostgresSirRows {
       sql`INSERT INTO sir_producer_run (snapshot_pk, run_id, payload)`,
       snapshot.provenance.runs.map((run) => [key, run.id, CanonicalIdentity.serialize(run)]),
     );
-    await this.writeCoverage(transaction, key, snapshot.coverage);
-    await this.writeProvenance(transaction, key, snapshot.provenance);
-    await this.rebuildIndexes(transaction, key, snapshot);
+    await this.#writeCoverage(transaction, key, snapshot.coverage);
+    await this.#writeProvenance(transaction, key, snapshot.provenance);
+    await this.#rebuildIndexes(transaction, key, snapshot);
   }
 
-  /** Reconstructs all canonical fields and rejects a payload whose stored digest no longer matches. */
-  async read(transaction: NarysTransaction, key: string): Promise<ReadableSirSnapshot> {
+  /** Restores immutable canonical data after validating its release and stored digest. */
+  public async read(transaction: NarysTransaction, key: string): Promise<ReadableSirSnapshot> {
     const header = await PostgresQuery.first<SnapshotRow>(
       transaction,
       sql`SELECT snapshot_id AS "snapshotId", source_revision_id AS "sourceRevisionId",
@@ -110,8 +171,8 @@ export class PostgresSirRows {
     const { ontologyJson, ...identity } = header;
     const persisted = {
       ...identity,
-      ontology: PostgresSirRows.parse(ontologyJson),
-      records: this.parseRows(
+      ontology: PostgresSirRows.#parse(ontologyJson),
+      records: this.#parseRows(
         await PostgresQuery.rows<{ payload: string }>(
           transaction,
           sql`SELECT payload::text AS payload FROM sir_record WHERE snapshot_pk = ${key}`,
@@ -122,25 +183,25 @@ export class PostgresSirRows {
         sql`SELECT association_id AS id, kind, source_id AS "sourceId", target_id AS "targetId"
         FROM sir_association WHERE snapshot_pk = ${key}`,
       ),
-      contexts: this.parseRows(
+      contexts: this.#parseRows(
         await PostgresQuery.rows<{ payload: string }>(
           transaction,
           sql`SELECT payload::text AS payload FROM sir_context WHERE snapshot_pk = ${key}`,
         ),
       ),
-      coverage: await this.readCoverage(transaction, key),
-      provenance: await this.readProvenance(transaction, key),
+      coverage: await this.#readCoverage(transaction, key),
+      provenance: await this.#readProvenance(transaction, key),
     };
-    const snapshot = this.schema.persisted(header.schemaVersion, persisted);
+    const snapshot = this.#schema.persisted(header.schemaVersion, persisted);
     const { snapshotId, ...body } = snapshot;
     if (CanonicalIdentity.snapshotId(body) !== snapshotId) {
       throw new SirIntegrityError(snapshotId, 'Stored canonical snapshot digest does not match');
     }
-    return snapshot;
+    return CanonicalIdentity.freeze(snapshot);
   }
 
   /** Queries one record in an already authorized and resolved snapshot. */
-  async record(
+  public async record(
     transaction: NarysTransaction,
     key: string,
     id: RecordId,
@@ -151,11 +212,12 @@ export class PostgresSirRows {
         JOIN sir_snapshot s ON s.snapshot_pk = r.snapshot_pk
         WHERE r.snapshot_pk = ${key} AND r.record_id = ${id}`,
     );
-    return row === undefined ? undefined : this.schema.record(row.payload, row.version);
+    if (row === undefined) return undefined;
+    return CanonicalIdentity.freeze(this.#schema.record(row.payload, row.version));
   }
 
   /** Rebuilds traversal indexes from admitted records without changing the canonical digest. */
-  private async rebuildIndexes(
+  async #rebuildIndexes(
     transaction: NarysTransaction,
     key: string,
     snapshot: Snapshot,
@@ -190,7 +252,7 @@ export class PostgresSirRows {
     );
   }
 
-  private async writeCoverage(
+  async #writeCoverage(
     transaction: NarysTransaction,
     key: string,
     coverage: Snapshot['coverage'],
@@ -209,7 +271,7 @@ export class PostgresSirRows {
     );
   }
 
-  private async writeProvenance(
+  async #writeProvenance(
     transaction: NarysTransaction,
     key: string,
     provenance: Snapshot['provenance'],
@@ -228,11 +290,11 @@ export class PostgresSirRows {
         CanonicalIdentity.serialize(fact.object),
         null,
       ]);
-      this.collectSupports(key, assertion, factSupports, supports, evidence);
+      this.#collectSupports(key, assertion, factSupports, supports, evidence);
     }
     for (const { associationId, supports: associationSupports } of provenance.associations) {
       assertions.push([key, associationId, 'association', null, null, null, associationId]);
-      this.collectSupports(key, associationId, associationSupports, supports, evidence);
+      this.#collectSupports(key, associationId, associationSupports, supports, evidence);
     }
     await PostgresQuery.insertRows(
       transaction,
@@ -251,7 +313,7 @@ export class PostgresSirRows {
     );
   }
 
-  private collectSupports(
+  #collectSupports(
     key: string,
     assertion: string,
     supports: readonly AssertionSupport[],
@@ -267,10 +329,7 @@ export class PostgresSirRows {
     }
   }
 
-  private async readCoverage(
-    transaction: NarysTransaction,
-    key: string,
-  ): Promise<readonly unknown[]> {
+  async #readCoverage(transaction: NarysTransaction, key: string): Promise<readonly unknown[]> {
     const entries = await PostgresQuery.rows<SirCoverageRow>(
       transaction,
       sql`
@@ -284,23 +343,8 @@ export class PostgresSirRows {
     return PostgresSirRows.coverage(entries, gaps);
   }
 
-  /** Reconstructs canonical coverage fields from normalized rows in one read view. */
-  static coverage(
-    entries: readonly SirCoverageRow[],
-    gaps: readonly SirCoverageGapRow[],
-  ): readonly unknown[] {
-    const bySubject = new Map<string, string[]>();
-    for (const { subjectId, analysis, gapId } of gaps) {
-      this.append(bySubject, CanonicalIdentity.tuple([subjectId, analysis]), gapId);
-    }
-    return entries.map((entry) => ({
-      ...entry,
-      gapIds: bySubject.get(CanonicalIdentity.tuple([entry.subjectId, entry.analysis])) ?? [],
-    }));
-  }
-
-  private async readProvenance(transaction: NarysTransaction, key: string): Promise<object> {
-    const runs = this.parseRows(
+  async #readProvenance(transaction: NarysTransaction, key: string): Promise<object> {
+    const runs = this.#parseRows(
       await PostgresQuery.rows<{ payload: string }>(
         transaction,
         sql`SELECT payload::text AS payload FROM sir_producer_run WHERE snapshot_pk = ${key}`,
@@ -327,53 +371,15 @@ export class PostgresSirRows {
     return PostgresSirRows.provenance(runs, assertions, supports, evidence);
   }
 
-  /** Reconstructs canonical assertion support from normalized rows in one read view. */
-  static provenance(
-    runs: readonly unknown[],
-    assertions: readonly SirAssertionRow[],
-    supports: readonly SirSupportRow[],
-    evidence: readonly SirSupportEvidenceRow[],
-  ): object {
-    const bySupport = new Map<string, string[]>();
-    const byAssertion = new Map<string, unknown[]>();
-    for (const { assertion, support, evidenceId } of evidence) {
-      this.append(bySupport, CanonicalIdentity.tuple([assertion, support]), evidenceId);
-    }
-    for (const { assertion, support, runId, contextId, basis } of supports) {
-      this.append(byAssertion, assertion, {
-        runId,
-        ...(contextId === null ? {} : { contextId }),
-        basis,
-        evidenceIds: bySupport.get(CanonicalIdentity.tuple([assertion, support])) ?? [],
-      });
-    }
-    const associations: unknown[] = [];
-    const facts: unknown[] = [];
-    for (const assertion of assertions) {
-      const support = byAssertion.get(assertion.key) ?? [];
-      if (assertion.kind === 'association')
-        associations.push({ associationId: assertion.associationId, supports: support });
-      else if (assertion.kind === 'fact' && assertion.objectJson !== null) {
-        facts.push({
-          subjectId: assertion.subjectId,
-          predicateIri: assertion.predicateIri,
-          object: PostgresSirRows.parse(assertion.objectJson),
-          supports: support,
-        });
-      } else throw new SirIntegrityError(assertion.key, 'Stored assertion has an invalid shape');
-    }
-    return { runs, facts, associations };
+  #parseRows(rows: readonly { readonly payload: string }[]): readonly unknown[] {
+    return rows.map(({ payload }) => PostgresSirRows.#parse(payload));
   }
 
-  private parseRows(rows: readonly { readonly payload: string }[]): readonly unknown[] {
-    return rows.map(({ payload }) => PostgresSirRows.parse(payload));
-  }
-
-  private static parse(serialized: string): unknown {
+  static #parse(serialized: string): unknown {
     return JSON.parse(serialized);
   }
 
-  private static append<Value>(map: Map<string, Value[]>, key: string, value: Value): void {
+  static #append<Value>(map: Map<string, Value[]>, key: string, value: Value): void {
     const values = map.get(key) ?? [];
     values.push(value);
     map.set(key, values);

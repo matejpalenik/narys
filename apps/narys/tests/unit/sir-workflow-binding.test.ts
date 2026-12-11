@@ -1,3 +1,5 @@
+import type { FindingSourceAnchor } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
+import type { Snapshot } from '@narys/semantic-model';
 import { describe, expect, it } from 'vitest';
 import type { ProjectionRequest } from '@narys/projection/model';
 import pins from '@narys/projection/policy-pins.json';
@@ -24,32 +26,64 @@ import { ContextualWorkflowFixture } from '../support/contextual-workflow-fixtur
 
 const path = WorkHandoffFixture.path;
 const start = '2026-12-05T00:00:00.000Z';
-const range = (startLine: number, endLine = startLine) => ({
-  kind: 'lines' as const,
-  startLine,
-  endLine,
-});
-const anchor = (line: number) => ({ path, range: range(line) });
-const source = (kind: 'invocation' | 'callable', line: number) => ({
-  kind: 'source',
-  anchor: { ...anchor(line), kind },
-});
 
-function bind(code: string, findings: readonly unknown[], background = false) {
-  const bytes = Buffer.from(code);
-  const origin = { repository: 'fixture:workflow', revision: CanonicalIdentity.sha256(bytes) };
-  const structure = new TypeScriptSirAnalysis()
-    .extract({ origin, files: [{ path, bytes }], startedAt: start })
-    .candidate();
-  const result = WorkHandoffFixture.bind({
-    origin,
-    structure,
-    bytes,
-    findings,
-    background,
-    startedAt: start,
-  });
-  return { ...result, snapshot: new SirSnapshotSchema().payload(result.draft.candidate()) };
+class WorkflowBindingFixture {
+  private constructor() {}
+
+  public static range(
+    this: void,
+    startLine: number,
+    endLine = startLine,
+  ): Extract<FindingSourceAnchor['range'], { kind: 'lines' }> {
+    return {
+      kind: 'lines' as const,
+      startLine,
+      endLine,
+    };
+  }
+
+  public static anchor(
+    this: void,
+    line: number,
+  ): {
+    readonly path: string;
+    readonly range: Extract<FindingSourceAnchor['range'], { kind: 'lines' }>;
+  } {
+    return { path, range: WorkflowBindingFixture.range(line) };
+  }
+
+  public static source(
+    this: void,
+    kind: 'invocation' | 'callable',
+    line: number,
+  ): { readonly kind: 'source'; readonly anchor: FindingSourceAnchor } {
+    return {
+      kind: 'source',
+      anchor: { ...WorkflowBindingFixture.anchor(line), kind },
+    };
+  }
+
+  public static bind(
+    this: void,
+    code: string,
+    findings: readonly unknown[],
+    background = false,
+  ): ReturnType<typeof WorkHandoffFixture.bind> & { readonly snapshot: Snapshot } {
+    const bytes = Buffer.from(code);
+    const origin = { repository: 'fixture:workflow', revision: CanonicalIdentity.sha256(bytes) };
+    const structure = new TypeScriptSirAnalysis()
+      .extract({ origin, files: [{ path, bytes }], startedAt: start })
+      .candidate();
+    const result = WorkHandoffFixture.bind({
+      origin,
+      structure,
+      bytes,
+      findings,
+      background,
+      startedAt: start,
+    });
+    return { ...result, snapshot: new SirSnapshotSchema().payload(result.draft.candidate()) };
+  }
 }
 
 describe('canonical workflow binding', () => {
@@ -57,7 +91,7 @@ describe('canonical workflow binding', () => {
     'offers independently supported contexts for %s and refuses to combine their assertions',
     async (qualifiedKind) => {
       const code = WorkHandoffFixture.source();
-      const { snapshot } = bind(
+      const { snapshot } = WorkflowBindingFixture.bind(
         code,
         [
           ...WorkHandoffFixture.findings(),
@@ -67,7 +101,7 @@ describe('canonical workflow binding', () => {
             name: 'Queue',
             purpose: 'Run queued jobs.',
             basis: 'inferred',
-            evidence: [{ path, range: range(1, 7) }],
+            evidence: [{ path, range: WorkflowBindingFixture.range(1, 7) }],
           },
         ],
         true,
@@ -203,7 +237,7 @@ describe('canonical workflow binding', () => {
 
   it('projects and inspects a checked workflow through the bounded draft.3 reader', async () => {
     const code = WorkHandoffFixture.source();
-    const { snapshot } = bind(code, WorkHandoffFixture.findings(), true);
+    const { snapshot } = WorkflowBindingFixture.bind(code, WorkHandoffFixture.findings(), true);
     const workflow = snapshot.records.find(({ kind }) => kind === 'WorkflowDefinition');
     const revision = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
     if (workflow === undefined || revision?.kind !== 'SourceRevision')
@@ -297,15 +331,18 @@ describe('canonical workflow binding', () => {
         ...additionalEvidence.map(({ text }) => text),
       ].join('\n');
       const findings = WorkHandoffFixture.findings();
-      const proposal = findings.find((finding) => finding.transitions !== undefined);
-      if (proposal?.transitions === undefined) throw new Error('Missing workflow fixture');
+      const proposal = findings.find((finding) => finding.kind === 'workflow');
+      if (proposal === undefined) throw new Error('Missing workflow fixture');
       const rejected = {
         from: 'queue',
         to: 'claim',
         basis: 'inferred',
-        progression: { kind: 'invocation', witness: { ...anchor(2), kind: 'invocation' } },
+        progression: {
+          kind: 'invocation',
+          witness: { ...WorkflowBindingFixture.anchor(2), kind: 'invocation' },
+        },
       };
-      const { snapshot } = bind(
+      const { snapshot } = WorkflowBindingFixture.bind(
         code,
         [
           ...findings.filter((finding) => finding !== proposal),
@@ -313,10 +350,16 @@ describe('canonical workflow binding', () => {
             ...proposal,
             transitions: [
               ...proposal.transitions,
-              { ...rejected, evidence: [anchor(2), anchor(8 + additionalEvidence.length)] },
+              {
+                ...rejected,
+                evidence: [
+                  WorkflowBindingFixture.anchor(2),
+                  WorkflowBindingFixture.anchor(8 + additionalEvidence.length),
+                ],
+              },
               ...additionalEvidence.map(({ endLine }) => ({
                 ...rejected,
-                evidence: [{ path, range: range(2, endLine) }],
+                evidence: [{ path, range: WorkflowBindingFixture.range(2, endLine) }],
               })),
             ],
           },
@@ -326,14 +369,14 @@ describe('canonical workflow binding', () => {
             name: 'Dispatch a selected job',
             objective: 'Return the selected job identity.',
             basis: 'inferred',
-            evidence: [anchor(7)],
+            evidence: [WorkflowBindingFixture.anchor(7)],
             entries: ['dispatch'],
             steps: [
               {
                 id: 'dispatch',
                 name: 'Dispatch',
-                participant: source('callable', 7),
-                occurrence: anchor(7),
+                participant: WorkflowBindingFixture.source('callable', 7),
+                occurrence: WorkflowBindingFixture.anchor(7),
               },
             ],
             transitions: [],
@@ -551,12 +594,12 @@ describe('canonical workflow binding', () => {
       '}',
       'function unrelated() { return false; }',
     ].join('\n');
-    const citation = { path, range: range(1, 3) };
+    const citation = { path, range: WorkflowBindingFixture.range(1, 3) };
     const participant = {
       kind: 'source',
       anchor: { ...citation, kind: 'callable', qualifiedSymbol: 'start' },
     };
-    const result = bind(code, [
+    const result = WorkflowBindingFixture.bind(code, [
       {
         kind: 'workflow',
         id: 'perform-operation',
@@ -567,7 +610,12 @@ describe('canonical workflow binding', () => {
         entries: ['start'],
         steps: [
           { id: 'start', name: 'Start', participant, occurrence: citation },
-          { id: 'unrelated', name: 'Unrelated', participant, occurrence: anchor(5) },
+          {
+            id: 'unrelated',
+            name: 'Unrelated',
+            participant,
+            occurrence: WorkflowBindingFixture.anchor(5),
+          },
         ],
         transitions: [],
       },
@@ -585,17 +633,17 @@ describe('canonical workflow binding', () => {
       'function finish() { return true; }',
       'function unrelated() { return false; }',
     ].join('\n');
-    const result = bind(code, [
+    const result = WorkflowBindingFixture.bind(code, [
       {
         kind: 'capability',
         id: 'public-start',
         name: 'Start a task',
         purpose: 'Accept work',
         basis: 'inferred',
-        evidence: [anchor(1)],
-        exposedBy: source('callable', 1),
-        entries: [source('callable', 1).anchor],
-        implementations: [source('callable', 1).anchor],
+        evidence: [WorkflowBindingFixture.anchor(1)],
+        exposedBy: WorkflowBindingFixture.source('callable', 1),
+        entries: [WorkflowBindingFixture.source('callable', 1).anchor],
+        implementations: [WorkflowBindingFixture.source('callable', 1).anchor],
       },
       {
         kind: 'workflow',
@@ -603,25 +651,34 @@ describe('canonical workflow binding', () => {
         name: 'Complete a task',
         objective: 'Finish queued work',
         basis: 'inferred',
-        evidence: [anchor(1), anchor(2)],
+        evidence: [WorkflowBindingFixture.anchor(1), WorkflowBindingFixture.anchor(2)],
         scope: { kind: 'finding', id: 'public-start' },
         entries: ['start'],
         steps: [
-          { id: 'start', name: 'Start', participant: source('callable', 1), occurrence: anchor(1) },
+          {
+            id: 'start',
+            name: 'Start',
+            participant: WorkflowBindingFixture.source('callable', 1),
+            occurrence: WorkflowBindingFixture.anchor(1),
+          },
           {
             id: 'finish',
             name: 'Finish',
-            participant: source('callable', 2),
-            occurrence: anchor(2),
-            outcome: anchor(3),
+            participant: WorkflowBindingFixture.source('callable', 2),
+            occurrence: WorkflowBindingFixture.anchor(2),
+            outcome: WorkflowBindingFixture.anchor(3),
           },
           {
             id: 'unverified',
             name: 'Unverified',
-            occurrence: anchor(2),
+            occurrence: WorkflowBindingFixture.anchor(2),
             participant: {
               kind: 'source',
-              anchor: { ...anchor(2), kind: 'callable', qualifiedSymbol: 'unverified' },
+              anchor: {
+                ...WorkflowBindingFixture.anchor(2),
+                kind: 'callable',
+                qualifiedSymbol: 'unverified',
+              },
             },
           },
         ],
@@ -630,15 +687,21 @@ describe('canonical workflow binding', () => {
             from: 'start',
             to: 'finish',
             basis: 'source-supported',
-            evidence: [anchor(1)],
-            progression: { kind: 'invocation', witness: { ...anchor(1), kind: 'invocation' } },
+            evidence: [WorkflowBindingFixture.anchor(1)],
+            progression: {
+              kind: 'invocation',
+              witness: { ...WorkflowBindingFixture.anchor(1), kind: 'invocation' },
+            },
           },
           {
             from: 'finish',
             to: 'unverified',
             basis: 'inferred',
-            evidence: [anchor(2)],
-            progression: { kind: 'invocation', witness: { ...anchor(2), kind: 'invocation' } },
+            evidence: [WorkflowBindingFixture.anchor(2)],
+            progression: {
+              kind: 'invocation',
+              witness: { ...WorkflowBindingFixture.anchor(2), kind: 'invocation' },
+            },
           },
         ],
       },
@@ -661,32 +724,40 @@ describe('canonical workflow binding', () => {
       'export function start() { finish(); }',
       'function finish() { return true; }',
     ].join('\n');
-    const result = bind(code, [
+    const result = WorkflowBindingFixture.bind(code, [
       {
         kind: 'workflow',
         id: 'start-flow',
         name: 'Start and finish',
         objective: 'Complete an operation.',
         basis: 'inferred',
-        evidence: [anchor(1), anchor(2)],
+        evidence: [WorkflowBindingFixture.anchor(1), WorkflowBindingFixture.anchor(2)],
         entries: ['start'],
         steps: [
-          { id: 'start', name: 'Start', participant: source('callable', 1), occurrence: anchor(1) },
+          {
+            id: 'start',
+            name: 'Start',
+            participant: WorkflowBindingFixture.source('callable', 1),
+            occurrence: WorkflowBindingFixture.anchor(1),
+          },
           {
             id: 'finish',
             name: 'Finish',
-            participant: source('callable', 2),
-            occurrence: anchor(2),
-            outcome: anchor(2),
+            participant: WorkflowBindingFixture.source('callable', 2),
+            occurrence: WorkflowBindingFixture.anchor(2),
+            outcome: WorkflowBindingFixture.anchor(2),
           },
         ],
         transitions: [
           {
             from: 'start',
             to: 'finish',
-            progression: { kind: 'invocation', witness: { ...anchor(1), kind: 'invocation' } },
+            progression: {
+              kind: 'invocation',
+              witness: { ...WorkflowBindingFixture.anchor(1), kind: 'invocation' },
+            },
             basis: 'source-supported',
-            evidence: [anchor(1), anchor(2)],
+            evidence: [WorkflowBindingFixture.anchor(1), WorkflowBindingFixture.anchor(2)],
           },
         ],
       },
@@ -780,7 +851,7 @@ describe('canonical workflow binding', () => {
   });
 
   it('represents a delegated invocation as two checked transitions through the real callable', () => {
-    const result = bind(
+    const result = WorkflowBindingFixture.bind(
       [
         'export function launch(flag: boolean) { return forward(flag); }',
         'function forward(flag: boolean) { if (flag) return finish(); return false; }',
@@ -793,20 +864,24 @@ describe('canonical workflow binding', () => {
           basis: 'inferred',
           name: 'Delegate completion',
           objective: 'Complete when the flag permits it.',
-          evidence: [anchor(1), anchor(2), anchor(3)],
+          evidence: [
+            WorkflowBindingFixture.anchor(1),
+            WorkflowBindingFixture.anchor(2),
+            WorkflowBindingFixture.anchor(3),
+          ],
           entries: ['launch'],
           steps: [
             {
               id: 'launch',
               name: 'Launch',
-              participant: source('callable', 1),
-              occurrence: anchor(1),
+              participant: WorkflowBindingFixture.source('callable', 1),
+              occurrence: WorkflowBindingFixture.anchor(1),
             },
             {
               id: 'finish',
               name: 'Finish',
-              participant: source('callable', 3),
-              occurrence: anchor(3),
+              participant: WorkflowBindingFixture.source('callable', 3),
+              occurrence: WorkflowBindingFixture.anchor(3),
             },
           ],
           transitions: [
@@ -814,8 +889,11 @@ describe('canonical workflow binding', () => {
               from: 'launch',
               to: 'finish',
               basis: 'source-supported',
-              evidence: [anchor(1)],
-              progression: { kind: 'invocation', witness: { ...anchor(1), kind: 'invocation' } },
+              evidence: [WorkflowBindingFixture.anchor(1)],
+              progression: {
+                kind: 'invocation',
+                witness: { ...WorkflowBindingFixture.anchor(1), kind: 'invocation' },
+              },
             },
           ],
         },
@@ -846,7 +924,7 @@ describe('canonical workflow binding', () => {
     const code = ContextualWorkflowFixture.source();
     const { step } = ContextualWorkflowFixture;
     const attempt = (implementation: string, line: number, input = code) =>
-      bind(input, ContextualWorkflowFixture.findings(implementation, line));
+      WorkflowBindingFixture.bind(input, ContextualWorkflowFixture.findings(implementation, line));
     const { snapshot: positive, draft } = attempt('Disk.save', 2);
     const transitions = positive.records.filter((record) => record.kind === 'WorkflowTransition');
     expect(transitions).toHaveLength(3);
@@ -1031,15 +1109,15 @@ describe('canonical workflow binding', () => {
       id,
       kind: 'qualified-relationship',
       basis: 'source-supported',
-      evidence: [anchor(7), anchor(line)],
+      evidence: [WorkflowBindingFixture.anchor(7), WorkflowBindingFixture.anchor(line)],
       relationship: {
         kind: 'invokes',
         source: step('persist', 'Command.persist', 7).participant,
         target: step(id, name, line).participant,
-        callOrRegistration: anchor(7),
+        callOrRegistration: WorkflowBindingFixture.anchor(7),
       },
     });
-    const qualified = bind(code, [
+    const qualified = WorkflowBindingFixture.bind(code, [
       invocation('concrete', 'Disk.save', 2),
       invocation('declared', 'Storage.save', 1),
     ]);
@@ -1081,43 +1159,56 @@ describe('canonical workflow binding', () => {
     ].join('\n');
     const bound = (name: string, from: number, to: number) => ({
       kind: 'source',
-      anchor: { path, kind: 'callable', qualifiedSymbol: name, range: range(from, to) },
+      anchor: {
+        path,
+        kind: 'callable',
+        qualifiedSymbol: name,
+        range: WorkflowBindingFixture.range(from, to),
+      },
     });
     const edge = (from: string, to: string, line: number) => ({
       from,
       to,
       basis: 'source-supported',
-      evidence: [anchor(line)],
-      progression: { kind: 'invocation', witness: { ...anchor(line), kind: 'invocation' } },
+      evidence: [WorkflowBindingFixture.anchor(line)],
+      progression: {
+        kind: 'invocation',
+        witness: { ...WorkflowBindingFixture.anchor(line), kind: 'invocation' },
+      },
     });
-    const result = bind(code, [
+    const result = WorkflowBindingFixture.bind(code, [
       {
         kind: 'workflow',
         id: 'dispatch',
         name: 'Dispatch entries',
         objective: 'Dispatch a request.',
         basis: 'inferred',
-        evidence: [anchor(1), anchor(5)],
+        evidence: [WorkflowBindingFixture.anchor(1), WorkflowBindingFixture.anchor(5)],
         entries: ['first'],
         steps: [
-          { id: 'first', name: 'Begin', participant: bound('first', 1, 4), occurrence: anchor(1) },
+          {
+            id: 'first',
+            name: 'Begin',
+            participant: bound('first', 1, 4),
+            occurrence: WorkflowBindingFixture.anchor(1),
+          },
           {
             id: 'second',
             name: 'First request',
             participant: bound('second', 5, 7),
-            occurrence: anchor(2),
+            occurrence: WorkflowBindingFixture.anchor(2),
           },
           {
             id: 'repeated',
             name: 'Second request',
             participant: bound('second', 5, 7),
-            occurrence: anchor(3),
+            occurrence: WorkflowBindingFixture.anchor(3),
           },
           {
             id: 'common',
             name: 'Resolve a request',
             participant: bound('second', 5, 7),
-            occurrence: anchor(5),
+            occurrence: WorkflowBindingFixture.anchor(5),
           },
         ],
         transitions: [
@@ -1201,7 +1292,7 @@ describe('canonical workflow binding', () => {
   ])(
     'tests correlation for %s without asserting a runtime work item',
     (_label, query, argument, expected) => {
-      const result = bind(
+      const result = WorkflowBindingFixture.bind(
         WorkHandoffFixture.source(query, argument),
         WorkHandoffFixture.findings(),
         true,

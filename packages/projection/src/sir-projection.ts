@@ -112,38 +112,50 @@ export interface ProjectionInventory {
 
 /** Derives scenes from a revision-pinned set of SIR records and assertion supports. */
 export class SirProjection {
-  private readonly snapshot: StructureFactSet &
+  readonly #snapshot: StructureFactSet &
     Pick<ReadableSirSnapshot, 'snapshotId' | 'sourceRevisionId'>;
-  private readonly scoped: VerifiedStructureFacts | undefined;
-  private readonly records: ReadonlyMap<string, SirRecord>;
-  private readonly children = new Map<string, string[]>();
-  private readonly roles = new Map<string, RoleAnnotation[]>();
-  private readonly gaps = new Map<string, string[]>();
-  private readonly support = new Map<string, Set<SupportBasis>>();
-  private readonly supportContexts = new Map<string, Set<string>>();
-  private relationKnowledge: RelationshipKnowledge | undefined;
-  private readonly unsupportedContext: boolean;
-  private readonly contextExclusions: ReadonlySet<string> | undefined;
-  private readonly contextFacts: StructureFactSet | undefined;
-  private readonly workflowPremises: WorkflowProjectionPremises | undefined;
-  private readonly workflowDefinitions: readonly string[];
-  private readonly contexts: readonly Context[];
-  private readonly unprovedFlow = new Set<string>();
-  private readonly excludedDeclarations: ReadonlySet<string> | undefined;
-  private readonly navigation: ProjectionNavigation;
-  private readonly paging: ProjectionPaging;
-  private readonly manifests = new Map<string, readonly string[]>();
-  private readonly interactionGroups = new Map<string, readonly ScopedContributionEntry[]>();
+  readonly #scoped: VerifiedStructureFacts | undefined;
+  readonly #records: ReadonlyMap<string, SirRecord>;
+  readonly #children: Map<string, string[]> = new Map<string, string[]>();
+  readonly #roles: Map<string, RoleAnnotation[]> = new Map<string, RoleAnnotation[]>();
+  readonly #gaps: Map<string, string[]> = new Map<string, string[]>();
+  readonly #support: Map<string, Set<SupportBasis>> = new Map<string, Set<SupportBasis>>();
+  readonly #supportContexts: Map<string, Set<string>> = new Map<string, Set<string>>();
+  #relationKnowledge: RelationshipKnowledge | undefined;
+  readonly #unsupportedContext: boolean;
+  readonly #contextExclusions: ReadonlySet<string> | undefined;
+  readonly #contextFacts: StructureFactSet | undefined;
+  readonly #workflowPremises: WorkflowProjectionPremises | undefined;
+  readonly #workflowDefinitions: readonly string[];
+  readonly #contexts: readonly Context[];
+  readonly #unprovedFlow: Set<string> = new Set<string>();
+  readonly #excludedDeclarations: ReadonlySet<string> | undefined;
+  readonly #navigation: ProjectionNavigation;
+  readonly #paging: ProjectionPaging;
+  readonly #manifests: Map<string, readonly string[]> = new Map<string, readonly string[]>();
+  readonly #interactionGroups: Map<string, readonly ScopedContributionEntry[]> = new Map<
+    string,
+    readonly ScopedContributionEntry[]
+  >();
+  readonly #sourceStatus: GraphScene['sourceStatus'];
+  readonly #inventory: ProjectionInventory | undefined;
+  readonly #scopedRequest: ScopedProjectionRequest | undefined;
+  readonly #scopedCursor: string | undefined;
 
-  constructor(
+  public constructor(
     input: ReadableSirSnapshot | VerifiedStructureFacts,
-    private readonly sourceStatus: GraphScene['sourceStatus'],
+    sourceStatus: GraphScene['sourceStatus'],
     paging?: ProjectionPagingContext,
-    private readonly inventory?: ProjectionInventory,
-    private readonly scopedRequest?: ScopedProjectionRequest,
-    private readonly scopedCursor?: string,
+    inventory?: ProjectionInventory,
+    scopedRequest?: ScopedProjectionRequest,
+    scopedCursor?: string,
   ) {
-    this.scoped = input instanceof VerifiedStructureFacts ? input : undefined;
+    this.#sourceStatus = sourceStatus;
+    this.#inventory = inventory;
+    this.#scopedRequest = scopedRequest;
+    this.#scopedCursor = scopedCursor;
+
+    this.#scoped = input instanceof VerifiedStructureFacts ? input : undefined;
     const complete =
       input instanceof VerifiedStructureFacts ? { ...input.snapshot, ...input.facts } : input;
     const eligible =
@@ -152,28 +164,28 @@ export class SirProjection {
         : ProjectionContextPolicy.resolve(scopedRequest.scope.context, input.contexts).knowledge(
             complete,
           );
-    this.snapshot = eligible === undefined ? complete : { ...complete, ...eligible.facts };
-    this.contextExclusions = eligible?.withheld;
-    this.excludedDeclarations = ProjectionBackendPaths.excludedDeclarations(
+    this.#snapshot = eligible === undefined ? complete : { ...complete, ...eligible.facts };
+    this.#contextExclusions = eligible?.withheld;
+    this.#excludedDeclarations = ProjectionBackendPaths.excludedDeclarations(
       complete.records,
       eligible?.excludedRecords,
     );
-    this.contextFacts =
+    this.#contextFacts =
       eligible !== undefined && (eligible.withheld.size > 0 || eligible.excludedRecords.size > 0)
         ? complete
         : undefined;
-    this.workflowPremises =
+    this.#workflowPremises =
       scopedRequest?.scope.lens === 'workflow'
         ? new WorkflowProjectionPremises(complete)
         : undefined;
-    this.contexts = input.contexts;
+    this.#contexts = input.contexts;
     if (eligible !== undefined && eligible.excludedRecords.size > 0) {
       const excluded = eligible.excludedRecords;
       for (const record of complete.records) {
         if (excluded.has(record.id)) {
-          if (record.kind === 'ControlPoint') this.unprovedFlow.add(record.regionId);
+          if (record.kind === 'ControlPoint') this.#unprovedFlow.add(record.regionId);
           if ('placement' in record && record.placement?.kind === 'child')
-            this.unprovedFlow.add(record.placement.parentId);
+            this.#unprovedFlow.add(record.placement.parentId);
         }
         if (
           record.kind === 'ControlFlowTransition' &&
@@ -183,41 +195,41 @@ export class SirProjection {
             (record.guardId !== undefined && excluded.has(record.guardId)) ||
             (record.cleanup !== undefined && excluded.has(record.cleanup.boundaryId)))
         ) {
-          this.unprovedFlow.add(record.sourceId);
-          this.unprovedFlow.add(record.targetId);
+          this.#unprovedFlow.add(record.sourceId);
+          this.#unprovedFlow.add(record.targetId);
         }
       }
     }
-    const snapshot = this.snapshot;
-    this.paging = new ProjectionPaging(paging);
-    this.records = new Map(snapshot.records.map((record) => [record.id, record]));
-    this.workflowDefinitions =
+    const snapshot = this.#snapshot;
+    this.#paging = new ProjectionPaging(paging);
+    this.#records = new Map(snapshot.records.map((record) => [record.id, record]));
+    this.#workflowDefinitions =
       scopedRequest !== undefined && complete.records.some(({ kind }) => kind === 'System')
         ? WorkflowProjectionPremises.definitions(
             eligible?.excludedRecords.size
               ? new Map(complete.records.map((record) => [record.id, record]))
-              : this.records,
+              : this.#records,
             snapshot.sourceRevisionId,
           )
         : [];
-    this.navigation = new ProjectionNavigation(
+    this.#navigation = new ProjectionNavigation(
       snapshot,
-      this.records,
+      this.#records,
       eligible !== undefined,
-      this.workflowDefinitions.length > 0,
+      this.#workflowDefinitions.length > 0,
     );
     let unsupportedContext =
       !(input instanceof VerifiedStructureFacts) &&
       input.contexts.some(({ kind }) => kind !== 'application-resolution');
     for (const record of snapshot.records) {
-      if (record.contextId !== undefined && !this.qualifiedInWorkflow(record))
+      if (record.contextId !== undefined && !this.#qualifiedInWorkflow(record))
         unsupportedContext = true;
       if ('placement' in record && record.placement?.kind === 'child')
-        this.append(this.children, record.placement.parentId, record.id);
-      if (record.kind === 'ControlPoint') this.append(this.children, record.regionId, record.id);
-      if (record.kind === 'AnalysisGap') this.append(this.gaps, record.subjectId, record.id);
+        this.#append(this.#children, record.placement.parentId, record.id);
+      if (record.kind === 'ControlPoint') this.#append(this.#children, record.regionId, record.id);
+      if (record.kind === 'AnalysisGap') this.#append(this.#gaps, record.subjectId, record.id);
       if (record.kind === 'SemanticRoleClaim') {
-        this.append(this.roles, record.subjectId, {
+        this.#append(this.#roles, record.subjectId, {
           claimId: record.id,
           roleIri: record.roleIri,
           basis: record.basis,
@@ -227,21 +239,21 @@ export class SirProjection {
     for (const fact of snapshot.provenance.facts) {
       if (
         fact.supports.some(({ contextId }) => contextId !== undefined) &&
-        !this.qualifiedInWorkflow(this.records.get(fact.subjectId))
+        !this.#qualifiedInWorkflow(this.#records.get(fact.subjectId))
       )
         unsupportedContext = true;
-      this.registerSupport(fact.subjectId, fact.supports);
+      this.#registerSupport(fact.subjectId, fact.supports);
     }
     for (const relation of snapshot.provenance.associations) {
       if (relation.supports.some(({ contextId }) => contextId !== undefined))
         unsupportedContext = true;
-      this.registerSupport(relation.associationId, relation.supports);
+      this.#registerSupport(relation.associationId, relation.supports);
     }
-    this.unsupportedContext = unsupportedContext;
+    this.#unsupportedContext = unsupportedContext;
   }
 
   /** Uses the existing structural materializer with facts proved for the exact request. */
-  static forStructure(
+  public static forStructure(
     facts: VerifiedStructureFacts,
     sourceStatus: GraphScene['sourceStatus'],
     paging?: ProjectionPagingContext,
@@ -250,7 +262,7 @@ export class SirProjection {
   }
 
   /** Uses the same engine for one resolved context and versioned request. */
-  static forScopedRequest(
+  public static forScopedRequest(
     snapshot: ReadableSirSnapshot | VerifiedStructureFacts,
     request: ScopedProjectionRequest,
     sourceStatus: GraphScene['sourceStatus'],
@@ -269,18 +281,18 @@ export class SirProjection {
   }
 
   /** Builds an exact control-flow or capability scene. The transport boundary validates mapped variants. */
-  scene<Request extends EngineRequest>(request: Request): EngineScene<Request> {
-    this.manifests.clear();
-    this.interactionGroups.clear();
+  public scene<Request extends EngineRequest>(request: Request): EngineScene<Request> {
+    this.#manifests.clear();
+    this.#interactionGroups.clear();
     const scoped = request.schemaVersion === scopedProjectionVersion;
-    if (this.scoped !== undefined && !this.scoped.accepts(request))
+    if (this.#scoped !== undefined && !this.#scoped.accepts(request))
       throw new ProjectionScopeError('Projection request does not match the verified scope');
     if (
-      scoped !== (this.scopedRequest !== undefined) ||
+      scoped !== (this.#scopedRequest !== undefined) ||
       (scoped &&
         (request.continuation !== undefined ||
           CanonicalIdentity.serialize(request, 'preserve') !==
-            CanonicalIdentity.serialize(this.scopedRequest, 'preserve')))
+            CanonicalIdentity.serialize(this.#scopedRequest, 'preserve')))
     )
       throw new ProjectionScopeError('Projection request does not match its resolved context');
     const { scope } = request;
@@ -289,25 +301,25 @@ export class SirProjection {
       request.schemaVersion !== policy.version ||
       scope.policyVersion !== policy.version ||
       scope.policyDigest !== policy.policyDigest ||
-      scope.snapshotId !== this.snapshot.snapshotId ||
+      scope.snapshotId !== this.#snapshot.snapshotId ||
       request.budget.maxPrimary > request.budget.maxNodes
     )
       throw new ProjectionScopeError('Incompatible projection request');
-    if (!scoped && (scope.context.kind !== 'contextless' || this.unsupportedContext)) {
+    if (!scoped && (scope.context.kind !== 'contextless' || this.#unsupportedContext)) {
       throw new ProjectionScopeError('The selected analysis context is unavailable');
     }
     if (scope.anchor.kind === 'workspace-index')
-      return this.workspaceIndex(request, scope.anchor.inventoryId);
+      return this.#workspaceIndex(request, scope.anchor.inventoryId);
     const rootId = scope.anchor.recordId;
     if (
       scoped &&
       scope.lens === 'workflow' &&
-      !this.records.has(rootId) &&
-      this.contextFacts?.records.some(({ id }) => id === rootId)
+      !this.#records.has(rootId) &&
+      this.#contextFacts?.records.some(({ id }) => id === rootId)
     )
       throw new ProjectionContextError('unsupported-context');
-    const root = this.record(rootId);
-    this.navigation.verifyRoute(scope.route, root.id);
+    const root = this.#record(rootId);
+    this.#navigation.verifyRoute(scope.route, root.id);
     const scopeId = ProjectionKeys.scope(scope);
     if (
       scope.lens === 'workflow' &&
@@ -316,25 +328,25 @@ export class SirProjection {
     ) {
       if (root.kind !== 'System' && root.kind !== 'WorkflowDefinition')
         throw new ProjectionScopeError('Workflow navigation requires a system or workflow anchor');
-      return this.workflow(request, scopeId, root.id);
+      return this.#workflow(request, scopeId, root.id);
     }
     if (scope.lens === 'referenced-target') {
       if (scope.route.at(-1)?.kind !== 'referenced-target')
         throw new ProjectionScopeError('Reference navigation requires a witnessed target');
       if (request.mode === 'control-flow' && root.kind === 'Callable')
-        return this.flow(request, scopeId, this.navigation.body(root.id));
+        return this.#flow(request, scopeId, this.#navigation.body(root.id));
       if (request.mode === 'control-flow' && 'placement' in root && root.placement !== undefined)
-        return this.flow(request, scopeId, root.id);
+        return this.#flow(request, scopeId, root.id);
       if (request.mode === 'membership' && root.kind === 'BehaviorGroup') {
-        return this.fallback(
-          this.common(request, scopeId, root.id, new Set(root.memberIds)),
+        return this.#fallback(
+          this.#common(request, scopeId, root.id, new Set(root.memberIds)),
           root.id,
           root.memberIds,
           'requested-membership',
         );
       }
       if (request.mode === 'architecture' || request.mode === 'membership')
-        return this.architecture(
+        return this.#architecture(
           request,
           scopeId,
           root.id,
@@ -342,14 +354,14 @@ export class SirProjection {
         );
     }
     if (request.mode === 'control-flow' && scope.lens === 'body')
-      return this.flow(request, scopeId, this.navigation.body(root.id));
+      return this.#flow(request, scopeId, this.#navigation.body(root.id));
     if (
       request.mode === 'control-flow' &&
       scope.lens === 'behaviour' &&
       'placement' in root &&
       root.placement !== undefined
     ) {
-      return this.flow(request, scopeId, root.id);
+      return this.#flow(request, scopeId, root.id);
     }
     if (
       (request.mode === 'architecture' || request.mode === 'membership') &&
@@ -359,7 +371,7 @@ export class SirProjection {
     ) {
       if (scope.lens === 'implementations' && root.kind !== 'Operation')
         throw new ProjectionScopeError('Implementation navigation requires an operation anchor');
-      return this.architecture(request, scopeId, root.id, scope.lens);
+      return this.#architecture(request, scopeId, root.id, scope.lens);
     }
     if (
       request.mode === 'membership' &&
@@ -369,8 +381,8 @@ export class SirProjection {
       if (request.expandedNodeIds.length !== 0)
         throw new ProjectionScopeError('This scope is a membership list');
       const members = new Set<string>(root.memberIds);
-      return this.fallback(
-        this.common(request, scopeId, root.id, members),
+      return this.#fallback(
+        this.#common(request, scopeId, root.id, members),
         root.id,
         root.memberIds,
         'requested-membership',
@@ -380,15 +392,15 @@ export class SirProjection {
   }
 
   /** Returns the complete ordered interactions of a relationship in this materialized graph. */
-  contributions(edgeId: string): readonly ScopedContributionEntry[] | undefined {
-    return this.interactionGroups.get(edgeId);
+  public contributions(edgeId: string): readonly ScopedContributionEntry[] | undefined {
+    return this.#interactionGroups.get(edgeId);
   }
 
-  private qualifiedInWorkflow(record: SirRecord | undefined): boolean {
+  #qualifiedInWorkflow(record: SirRecord | undefined): boolean {
     return record?.kind === 'TargetBinding' || record?.kind === 'WorkflowTransition';
   }
 
-  private workflow<Request extends EngineRequest>(
+  #workflow<Request extends EngineRequest>(
     request: Request,
     scopeId: string,
     root: string,
@@ -398,27 +410,27 @@ export class SirProjection {
         'Workflow steps open their canonical participation by reference',
       );
     const scoped = request.schemaVersion === scopedProjectionVersion;
-    const rootKind = this.record(root).kind;
+    const rootKind = this.#record(root).kind;
     const witnesses = new Map<string, readonly string[]>();
-    if (rootKind === 'WorkflowDefinition' && this.workflowPremises !== undefined) {
-      const required = this.workflowPremises.required(root);
+    if (rootKind === 'WorkflowDefinition' && this.#workflowPremises !== undefined) {
+      const required = this.#workflowPremises.required(root);
       if (required === undefined)
         throw new ProjectionScopeError('Workflow has unavailable canonical premises');
-      const associations = new Set<string>(this.snapshot.associations.map(({ id }) => id));
-      const available = (id: string) => this.records.has(id) || associations.has(id);
+      const associations = new Set<string>(this.#snapshot.associations.map(({ id }) => id));
+      const available = (id: string) => this.#records.has(id) || associations.has(id);
       for (const id of required) {
         if (!available(id)) throw new ProjectionContextError('unsupported-context');
-        const transition = this.records.get(id);
+        const transition = this.#records.get(id);
         if (transition?.kind !== 'WorkflowTransition') continue;
-        const support = this.workflowPremises.transition(transition, available);
+        const support = this.#workflowPremises.transition(transition, available);
         if (support === undefined) throw new ProjectionContextError('unsupported-context');
         witnesses.set(transition.id, support);
       }
     }
-    const membership = this.navigation.workflowMembers(root);
+    const membership = this.#navigation.workflowMembers(root);
     const contexts = new Map<string, WorkflowContextEligibility>();
     let hiddenDefinitions = false;
-    if (rootKind === 'System' && this.workflowPremises !== undefined) {
+    if (rootKind === 'System' && this.#workflowPremises !== undefined) {
       const routeWitnesses = [
         root,
         ...request.scope.route.flatMap(({ fromId, toId, supportIds }) => [
@@ -428,13 +440,13 @@ export class SirProjection {
         ]),
       ];
       for (const { id } of membership)
-        contexts.set(id, this.workflowPremises.eligibility(id, this.contexts, routeWitnesses));
+        contexts.set(id, this.#workflowPremises.eligibility(id, this.#contexts, routeWitnesses));
       const visible = new Set<string>(membership.map(({ id }) => id));
       const alternatives = new Set<string>();
-      for (const id of this.workflowDefinitions) {
+      for (const id of this.#workflowDefinitions) {
         if (visible.has(id)) continue;
         hiddenDefinitions = true;
-        const eligibility = this.workflowPremises.eligibility(id, this.contexts, routeWitnesses);
+        const eligibility = this.#workflowPremises.eligibility(id, this.#contexts, routeWitnesses);
         if (eligibility.kind === 'qualified')
           for (const contextId of eligibility.ids) alternatives.add(contextId);
       }
@@ -442,8 +454,8 @@ export class SirProjection {
         contexts.set(root, { kind: 'qualified', ids: [...alternatives].sort() });
     }
     const members = new Set([root, ...membership.map(({ id }) => id)]);
-    const common = this.common(request, scopeId, root, members);
-    const gaps = this.gaps.get(this.snapshot.sourceRevisionId);
+    const common = this.#common(request, scopeId, root, members);
+    const gaps = this.#gaps.get(this.#snapshot.sourceRevisionId);
     const unavailable = [...contexts].flatMap(([id, choice]) =>
       choice.kind === 'unavailable' ? [id] : [],
     );
@@ -456,8 +468,8 @@ export class SirProjection {
           : [
               {
                 reason: 'analysis-gap',
-                subjectId: this.snapshot.sourceRevisionId,
-                related: this.set(gaps),
+                subjectId: this.#snapshot.sourceRevisionId,
+                related: this.#set(gaps),
               } as const,
             ]),
         ...(unavailable.length === 0
@@ -465,7 +477,7 @@ export class SirProjection {
           : [
               {
                 reason: 'context-excluded',
-                related: this.set(unavailable),
+                related: this.#set(unavailable),
               } as const,
             ]),
         ...(hiddenDefinitions ? [{ reason: 'context-excluded', subjectId: root } as const] : []),
@@ -473,21 +485,21 @@ export class SirProjection {
     };
     const route = (id: string) => {
       if (id === root) return request.scope.route;
-      const step = this.navigation.step('workflow', root, id);
+      const step = this.#navigation.step('workflow', root, id);
       return step === undefined ? undefined : [...request.scope.route, step];
     };
     const memberIds = [...(contexts.has(root) ? [root] : []), ...membership.map(({ id }) => id)];
     const fallback = (reason?: 'requested-membership') =>
-      this.withDestinations(
-        this.fallback(coverage, root, memberIds, reason),
+      this.#withDestinations(
+        this.#fallback(coverage, root, memberIds, reason),
         new Map(memberIds.map((id) => [id, route(id)])),
         contexts,
       );
     if (request.mode === 'membership') return fallback('requested-membership');
     const nodes = [
-      this.primary(common, root, 'leaf', [root]),
+      this.#primary(common, root, 'leaf', [root]),
       ...membership.map((member) => ({
-        ...this.primary(common, member.id, 'leaf', [member.id]),
+        ...this.#primary(common, member.id, 'leaf', [member.id]),
         membershipSupportIds: [member.id],
         navigation:
           member.kind === 'WorkflowDefinition'
@@ -500,12 +512,12 @@ export class SirProjection {
                   detail: 'overview',
                 } as const,
               ]
-            : this.navigation.referenceActions(member),
+            : this.#navigation.referenceActions(member),
       })),
     ];
     const placements = new Map(nodes.map((node) => [node.primaryId, node.id]));
     const edges: RelationEdge[] = [];
-    for (const transition of this.snapshot.records) {
+    for (const transition of this.#snapshot.records) {
       if (transition.kind !== 'WorkflowTransition' || transition.workflowId !== root) continue;
       if (scoped && transition.conditionEvidenceIds.length > 128) return fallback();
       const sourceNodeId = placements.get(transition.fromStepId);
@@ -539,11 +551,11 @@ export class SirProjection {
                 ...(transition.invocationId === undefined ? [] : [transition.invocationId]),
               ],
             },
-            supportBases: this.bases(transition.id),
+            supportBases: this.#bases(transition.id),
             contextIds: WorkflowProjectionPremises.contextIds(
               transition,
               scoped
-                ? { records: this.records, contexts: (id) => this.contextsFor(id) }
+                ? { records: this.#records, contexts: (id) => this.#contextsFor(id) }
                 : undefined,
               witnesses.get(transition.id),
             ),
@@ -553,15 +565,15 @@ export class SirProjection {
       } as const satisfies Omit<RelationEdge, 'id'>;
       edges.push({ ...edge, id: ProjectionKeys.relation(scopeId, edge) });
     }
-    if (this.exceeds(request, members.size, nodes.length, edges.length)) return fallback();
-    if (request.cursor !== undefined || this.scopedCursor !== undefined)
+    if (this.#exceeds(request, members.size, nodes.length, edges.length)) return fallback();
+    if (request.cursor !== undefined || this.#scopedCursor !== undefined)
       throw new ProjectionScopeError('A graph does not accept a member-list cursor');
-    return this.withDestinations(
+    return this.#withDestinations(
       {
-        ...this.presentCoverage(coverage, members),
+        ...this.#presentCoverage(coverage, members),
         kind: 'graph',
-        nodes: this.sort(nodes),
-        edges: this.sort(edges),
+        nodes: this.#sort(nodes),
+        edges: this.#sort(edges),
         ports: [],
       },
       new Map(nodes.map(({ id, primaryId }) => [id, route(primaryId)])),
@@ -569,11 +581,11 @@ export class SirProjection {
     );
   }
 
-  private workspaceIndex<Request extends EngineRequest>(
+  #workspaceIndex<Request extends EngineRequest>(
     request: Request,
     inventoryId: string,
   ): MemberCandidate<Request> {
-    const inventory = this.inventory;
+    const inventory = this.#inventory;
     if (
       inventory?.id !== inventoryId ||
       request.scope.lens !== 'workspace-index' ||
@@ -583,7 +595,7 @@ export class SirProjection {
     )
       throw new ProjectionScopeError('The workspace inventory selection is unavailable');
     const members = new Set<string>();
-    for (const record of this.records.values()) {
+    for (const record of this.#records.values()) {
       if (record.kind !== 'SourceModule') continue;
       if (
         !registry.recordKinds.SourceModule.perspectives.some((p) => p === request.scope.perspective)
@@ -591,19 +603,19 @@ export class SirProjection {
         continue;
       if (
         record.evidenceIds.some((id) => {
-          const span = this.records.get(id);
+          const span = this.#records.get(id);
           return (
             span?.kind === 'SourceSpan' &&
-            span.revisionId === this.snapshot.sourceRevisionId &&
+            span.revisionId === this.#snapshot.sourceRevisionId &&
             inventory.trackedPaths.has(span.path)
           );
         })
       )
         members.add(record.id);
     }
-    const root = this.snapshot.sourceRevisionId;
-    const scope = this.common(request, ProjectionKeys.scope(request.scope), root, members);
-    const view = this.fallback(scope, root, [...members], 'requested-membership');
+    const root = this.#snapshot.sourceRevisionId;
+    const scope = this.#common(request, ProjectionKeys.scope(request.scope), root, members);
+    const view = this.#fallback(scope, root, [...members], 'requested-membership');
     if (request.schemaVersion !== scopedProjectionVersion) return view;
     const entries = view.page.entries.map((entry) => ({
       ...entry,
@@ -617,31 +629,31 @@ export class SirProjection {
         } as const,
       ],
     }));
-    return this.withDestinations(
+    return this.#withDestinations(
       { ...view, page: { ...view.page, entries } },
       new Map(entries.map(({ recordId }) => [recordId, []])),
     );
   }
 
   /** Resolves a member set issued by the most recently reconstructed scene. */
-  members(set: RecordSet): readonly string[] {
+  public members(set: RecordSet): readonly string[] {
     if (set.kind === 'inline') return set.ids;
-    const ids = this.manifests.get(set.handle);
-    if (ids === undefined || ids.length !== set.count || this.memberDigest(ids) !== set.digest)
+    const ids = this.#manifests.get(set.handle);
+    if (ids === undefined || ids.length !== set.count || this.#memberDigest(ids) !== set.digest)
       throw new ProjectionScopeError('Member manifest does not belong to this scene');
     return ids;
   }
 
-  private flow<Request extends EngineRequest>(
+  #flow<Request extends EngineRequest>(
     request: Request,
     scopeId: string,
     root: string,
   ): EngineScene<Request> {
-    const members = this.descendants(root);
-    if ([...members].some((id) => this.unprovedFlow.has(id)))
+    const members = this.#descendants(root);
+    if ([...members].some((id) => this.#unprovedFlow.has(id)))
       throw new ProjectionContextError('unsupported-context');
-    const common = this.common(request, scopeId, root, members);
-    const direct = this.children.get(root) ?? [];
+    const common = this.#common(request, scopeId, root, members);
+    const direct = this.#children.get(root) ?? [];
     const primary =
       request.detail === 'implementation'
         ? [...members]
@@ -657,7 +669,7 @@ export class SirProjection {
       .map((id) => ({ id }));
     for (const { id, parentNodeId } of pending) {
       const placementId = ProjectionKeys.key('node', [scopeId, 'primary', id]);
-      const children = this.children.get(id) ?? [];
+      const children = this.#children.get(id) ?? [];
       const expanded = requested.delete(placementId);
       if (expanded && (!expansionEnabled || children.length === 0))
         throw new ProjectionScopeError('Projection placement has no expandable interior');
@@ -665,8 +677,8 @@ export class SirProjection {
         !expanded &&
         ((request.detail === 'overview' && parentNodeId === undefined) ||
           (expansionEnabled && children.length > 0));
-      const represented = expanded || collapsed ? this.descendants(id) : new Set([id]);
-      const projected = this.primary(
+      const represented = expanded || collapsed ? this.#descendants(id) : new Set([id]);
+      const projected = this.#primary(
         common,
         id,
         expanded ? 'expanded' : collapsed ? 'collapsed' : 'leaf',
@@ -675,7 +687,7 @@ export class SirProjection {
       const placement: ProjectionPlacement = {
         ...projected,
         ...(parentNodeId === undefined ? {} : { parentNodeId }),
-        ...(expanded ? { endpointMembers: this.set([id]) } : {}),
+        ...(expanded ? { endpointMembers: this.#set([id]) } : {}),
         ...(children.length > 0 &&
         expansionEnabled &&
         (request.scope.lens === 'body' ||
@@ -704,7 +716,7 @@ export class SirProjection {
     const edges: FlowEdge[] = [];
     const hidden: string[] = [];
     const incident: string[] = [];
-    for (const record of this.records.values()) {
+    for (const record of this.#records.values()) {
       if (
         record.kind !== 'ControlFlowTransition' ||
         (!members.has(record.sourceId) && !members.has(record.targetId))
@@ -716,15 +728,15 @@ export class SirProjection {
         hidden.push(record.id);
         continue;
       }
-      const from = this.port(scopeId, members, record, 'out', start, nodes);
-      const to = this.port(scopeId, members, record, 'in', owner.get(record.targetId), nodes);
+      const from = this.#port(scopeId, members, record, 'out', start, nodes);
+      const to = this.#port(scopeId, members, record, 'in', owner.get(record.targetId), nodes);
       ports.push(from, to);
       const { id, ownerId, transitionKind, guardId, caseExpression, cleanup, contextId } = record;
       edges.push({
         kind: 'control-flow',
         id: ProjectionKeys.key('edge', [scopeId, 'flow', id, from.id, to.id]),
         derivation: 'direct',
-        scopeRelation: this.relation(members, record.sourceId, record.targetId),
+        scopeRelation: this.#relation(members, record.sourceId, record.targetId),
         sourcePortId: from.id,
         targetPortId: to.id,
         transitionId: id,
@@ -736,32 +748,36 @@ export class SirProjection {
           ...(cleanup === undefined ? {} : { cleanup }),
           ...(contextId === undefined ? {} : { contextId }),
         },
-        supportBases: this.bases(id),
+        supportBases: this.#bases(id),
       });
     }
     const inventory = {
-      incident: this.set(incident),
+      incident: this.#set(incident),
       internalReachability: 'not-projected' as const,
     };
-    if (this.exceeds(request, pending.length, nodes.size, edges.length)) {
+    if (this.#exceeds(request, pending.length, nodes.size, edges.length)) {
       const fallback = {
-        ...this.fallback(common, root, direct),
-        flowInventory: { ...inventory, hiddenInternal: this.set([]), omitted: this.set(incident) },
+        ...this.#fallback(common, root, direct),
+        flowInventory: {
+          ...inventory,
+          hiddenInternal: this.#set([]),
+          omitted: this.#set(incident),
+        },
       };
-      return this.withDestinations(
+      return this.#withDestinations(
         fallback,
         new Map(
           fallback.page.entries.map(({ recordId }) => [
             recordId,
-            this.flowRoute(request, root, recordId),
+            this.#flowRoute(request, root, recordId),
           ]),
         ),
       );
     }
-    if (request.cursor !== undefined || this.scopedCursor !== undefined)
+    if (request.cursor !== undefined || this.#scopedCursor !== undefined)
       throw new ProjectionScopeError('A graph does not accept a member-list cursor');
     const graph = {
-      ...this.presentCoverage(
+      ...this.#presentCoverage(
         common,
         new Set(
           [...nodes.values()].flatMap((node) =>
@@ -770,24 +786,24 @@ export class SirProjection {
         ),
       ),
       kind: 'graph' as const,
-      nodes: this.sort(nodes.values()),
-      ports: this.sort(ports),
-      edges: this.sort(edges),
-      flowInventory: { ...inventory, hiddenInternal: this.set(hidden), omitted: this.set([]) },
+      nodes: this.#sort(nodes.values()),
+      ports: this.#sort(ports),
+      edges: this.#sort(edges),
+      flowInventory: { ...inventory, hiddenInternal: this.#set(hidden), omitted: this.#set([]) },
     };
-    return this.withDestinations(
+    return this.#withDestinations(
       graph,
       new Map(
         graph.nodes.flatMap((node) =>
           node.identity === 'primary' && node.navigation.length > 0
-            ? [[node.id, this.flowRoute(request, root, node.primaryId)]]
+            ? [[node.id, this.#flowRoute(request, root, node.primaryId)]]
             : [],
         ),
       ),
     );
   }
 
-  private architecture<Request extends EngineRequest>(
+  #architecture<Request extends EngineRequest>(
     request: Request,
     scopeId: string,
     root: string,
@@ -795,7 +811,7 @@ export class SirProjection {
   ): EngineScene<Request> {
     const { perspective } = request.scope;
     const scoped = request.schemaVersion === scopedProjectionVersion;
-    const membership = this.navigation.membership(root, lens, perspective);
+    const membership = this.#navigation.membership(root, lens, perspective);
     const members = new Set([root, ...membership.keys()]);
     const nodes = new Map<string, BoundaryNode | ProjectionPlacement>();
     const expanded = new Set(request.expandedNodeIds);
@@ -826,7 +842,7 @@ export class SirProjection {
       const inline = expanded.delete(key);
       const children =
         lens === 'structure' && id !== root
-          ? this.navigation.membership(id, 'structure', perspective)
+          ? this.#navigation.membership(id, 'structure', perspective)
           : undefined;
       if (
         inline &&
@@ -849,7 +865,7 @@ export class SirProjection {
           });
         }
       }
-      const primary = this.primary({ request, scopeId }, id, inline ? 'expanded' : 'leaf', [id]);
+      const primary = this.#primary({ request, scopeId }, id, inline ? 'expanded' : 'leaf', [id]);
       const navigation: readonly NavigationAction[] =
         lens === 'capabilities' && !scoped
           ? [
@@ -870,7 +886,7 @@ export class SirProjection {
                   },
             ]
           : [
-              ...this.navigation.actions(id, perspective),
+              ...this.#navigation.actions(id, perspective),
               ...(children !== undefined && children.size > 0
                 ? [{ kind: 'expand-inline', anchorId: id, lens: 'structure' } as const]
                 : []),
@@ -878,24 +894,24 @@ export class SirProjection {
       nodes.set(key, {
         ...primary,
         id: key,
-        ...(!inline ? {} : { represented: this.set([id, ...(children?.keys() ?? [])]) }),
+        ...(!inline ? {} : { represented: this.#set([id, ...(children?.keys() ?? [])]) }),
         ...(parentNodeId === undefined ? {} : { parentNodeId }),
         membershipSupportIds: support,
         navigation,
       });
       if (scoped) {
         routes.set(key, [...request.scope.route, ...route]);
-        this.append(owners, id, key);
+        this.#append(owners, id, key);
       }
     }
     if (expanded.size > 0) throw new ProjectionScopeError('Expansion is outside the visible scope');
-    let common = this.common(request, scopeId, root, members);
+    let common = this.#common(request, scopeId, root, members);
     if (request.mode === 'membership') {
-      const scene = this.fallback(common, root, [...membership.keys()], 'requested-membership');
-      return this.withDestinations(scene, this.memberRoutes(owners, routes));
+      const scene = this.#fallback(common, root, [...membership.keys()], 'requested-membership');
+      return this.#withDestinations(scene, this.#memberRoutes(owners, routes));
     }
     const edges: RelationEdge[] = [];
-    for (const association of this.snapshot.associations) {
+    for (const association of this.#snapshot.associations) {
       const { id, kind, sourceId, targetId } = association;
       const work = scoped && ProjectionRelations.isWorkImplementation(kind);
       if (!work && !ProjectionNavigation.isDirectRelationship(kind)) continue;
@@ -904,11 +920,11 @@ export class SirProjection {
       if (family !== 'dependency' && family !== 'capability' && family !== 'implementation') {
         throw new ProjectionScopeError('Unregistered direct relationship family');
       }
-      const direction = (source: string, target: string) => this.relation(members, source, target);
+      const direction = (source: string, target: string) => this.#relation(members, source, target);
       const contribution = work
         ? ProjectionRelations.workImplementation(
             association,
-            this.relationshipKnowledge(),
+            this.#relationshipKnowledge(),
             direction,
           )
         : ({
@@ -917,8 +933,8 @@ export class SirProjection {
             scopeRelation: direction(sourceId, targetId),
             modality: 'static-relation',
             witness: { kind: 'association', associationKind: kind, associationId: id },
-            supportBases: this.bases(id),
-            contextIds: this.contextsFor(id),
+            supportBases: this.#bases(id),
+            contextIds: this.#contextsFor(id),
             qualifierIds: [],
           } as const satisfies RelationContribution);
       if (contribution === undefined) continue;
@@ -926,15 +942,15 @@ export class SirProjection {
         kind: 'relation',
         family,
         derivation: 'direct',
-        sourceNodeId: this.place(scopeId, members, nodes, sourceId, scoped ? owners : undefined),
-        targetNodeId: this.place(scopeId, members, nodes, targetId, scoped ? owners : undefined),
+        sourceNodeId: this.#place(scopeId, members, nodes, sourceId, scoped ? owners : undefined),
+        targetNodeId: this.#place(scopeId, members, nodes, targetId, scoped ? owners : undefined),
         contributions: [contribution],
       } as const satisfies Omit<RelationEdge, 'id'>;
       edges.push({ ...edge, id: ProjectionKeys.relation(scopeId, edge) });
     }
     let witnessLimit = false;
     if (scoped) {
-      const { relationships, receivers, unseen, oversizedWitness } = this.witnessedRelationships(
+      const { relationships, receivers, unseen, oversizedWitness } = this.#witnessedRelationships(
         scopeId,
         members,
         owners,
@@ -948,7 +964,7 @@ export class SirProjection {
         ...common,
         coverage: [
           ...common.coverage,
-          ...this.snapshot.coverage.filter(({ subjectId }) => receivers.has(subjectId)),
+          ...this.#snapshot.coverage.filter(({ subjectId }) => receivers.has(subjectId)),
         ].sort(ProjectionPaging.compareCoverage),
         disclosures: [
           ...new Map(
@@ -962,27 +978,27 @@ export class SirProjection {
     }
     if (
       witnessLimit ||
-      this.exceeds(request, scoped ? pending.length : members.size, nodes.size, edges.length)
+      this.#exceeds(request, scoped ? pending.length : members.size, nodes.size, edges.length)
     ) {
-      this.interactionGroups.clear();
-      return this.withDestinations(
-        this.fallback(common, root, [...members]),
-        this.memberRoutes(owners, routes),
+      this.#interactionGroups.clear();
+      return this.#withDestinations(
+        this.#fallback(common, root, [...members]),
+        this.#memberRoutes(owners, routes),
       );
     }
-    if (request.cursor !== undefined || this.scopedCursor !== undefined)
+    if (request.cursor !== undefined || this.#scopedCursor !== undefined)
       throw new ProjectionScopeError('A graph does not accept a member-list cursor');
-    const relationshipExtents = [...this.interactionGroups]
+    const relationshipExtents = [...this.#interactionGroups]
       .flatMap(([edgeId, entries]) =>
         entries.length > relationshipPreviewLimit ? [{ edgeId, totalKnown: entries.length }] : [],
       )
-      .toSorted((a, b) => this.compare(a.edgeId, b.edgeId));
-    return this.withDestinations(
+      .toSorted((a, b) => this.#compare(a.edgeId, b.edgeId));
+    return this.#withDestinations(
       {
-        ...this.presentCoverage(common, members),
+        ...this.#presentCoverage(common, members),
         kind: 'graph',
-        nodes: this.sort(nodes.values()),
-        edges: this.sort(edges),
+        nodes: this.#sort(nodes.values()),
+        edges: this.#sort(edges),
         ports: [],
         ...(relationshipExtents.length === 0 ? {} : { relationshipExtents }),
       },
@@ -990,7 +1006,7 @@ export class SirProjection {
     );
   }
 
-  private witnessedRelationships(
+  #witnessedRelationships(
     scopeId: string,
     members: ReadonlySet<string>,
     owners: ReadonlyMap<string, readonly string[]>,
@@ -1013,8 +1029,8 @@ export class SirProjection {
         rolledUp: boolean;
       }
     >();
-    const knowledge = this.relationshipKnowledge();
-    const relation = (source: string, target: string) => this.relation(members, source, target);
+    const knowledge = this.#relationshipKnowledge();
+    const relation = (source: string, target: string) => this.#relation(members, source, target);
     let oversizedWitness = false;
     const retainSubjects = (owner: string, subjects: readonly string[]) => {
       for (const id of owners.get(owner) ?? []) {
@@ -1044,8 +1060,8 @@ export class SirProjection {
         oversizedWitness = true;
         return;
       }
-      const sourceNodeId = this.place(scopeId, members, nodes, owner, owners);
-      const targetNodeId = this.place(scopeId, members, nodes, targetOwner, owners);
+      const sourceNodeId = this.#place(scopeId, members, nodes, owner, owners);
+      const targetNodeId = this.#place(scopeId, members, nodes, targetOwner, owners);
       const recipe = witness.kind === 'qualified' ? witness.recordKind : witness.kind;
       const key = CanonicalIdentity.serialize(
         [
@@ -1077,12 +1093,12 @@ export class SirProjection {
     const resolvedModules = new Set<string>();
     const hiddenInvocations = new Set<string>();
     const invocationPlacement = rollUpInvocations
-      ? new InvocationPlacement(members, this.records, this.snapshot.associations)
+      ? new InvocationPlacement(members, this.#records, this.#snapshot.associations)
       : undefined;
     let requests: ProjectionHttpRelations | undefined;
     let authorization: ProjectionAuthorization | undefined;
     let eventBindings: ProjectionEventBindings | undefined;
-    for (const record of this.records.values()) {
+    for (const record of this.#records.values()) {
       if (record.kind === 'CallSite' && record.callerId !== undefined) {
         const source = invocationPlacement?.owner(record.callerId);
         const direct = members.has(record.callerId);
@@ -1115,7 +1131,7 @@ export class SirProjection {
         }
         if (contributions.length === 0) unresolved.add(record.id);
       } else if (record.kind === 'ModuleReferenceResolution') {
-        const written = this.records.get(record.referenceId);
+        const written = this.#records.get(record.referenceId);
         if (written?.kind !== 'WrittenModuleReference' || !members.has(written.moduleId)) continue;
         const contribution = ProjectionRelations.resolvedModule(record, knowledge, relation);
         if (contribution !== undefined) {
@@ -1123,7 +1139,7 @@ export class SirProjection {
           contribute('module-reference', written.moduleId, contribution);
         }
       } else if (record.kind === 'nextjs_app_router.ComponentUse') {
-        const reference = ProjectionComponentUses.reference(record, this.records);
+        const reference = ProjectionComponentUses.reference(record, this.#records);
         if (reference === undefined || !members.has(reference.moduleId)) continue;
         const contribution = ProjectionComponentUses.derive(record, knowledge, relation);
         if (contribution === undefined) {
@@ -1133,9 +1149,9 @@ export class SirProjection {
       } else if (record.kind === 'auth_backend_bridge.AuthHandoffAssessment') {
         authorization ??= new ProjectionAuthorization(
           knowledge,
-          this.snapshot.associations,
-          this.excludedDeclarations,
-          this.contextFacts?.associations,
+          this.#snapshot.associations,
+          this.#excludedDeclarations,
+          this.#contextFacts?.associations,
         );
         const owner = authorization.owner(record, members);
         if (owner === undefined) continue;
@@ -1158,7 +1174,7 @@ export class SirProjection {
         )
           unresolved.add(record.id);
       } else if (record.kind === 'frontend.EventHandlerBinding') {
-        eventBindings ??= new ProjectionEventBindings(knowledge, this.snapshot.associations);
+        eventBindings ??= new ProjectionEventBindings(knowledge, this.#snapshot.associations);
         for (const { owner, event, contribution } of eventBindings.forBinding(
           record,
           members,
@@ -1178,7 +1194,7 @@ export class SirProjection {
             );
         }
       } else if (record.kind === 'frontend_backend_bridge.ReceiverAssessment') {
-        requests ??= new ProjectionHttpRelations(this.records, this.snapshot);
+        requests ??= new ProjectionHttpRelations(this.#records, this.#snapshot);
         const source = requests.owners(record, members);
         if (source.length === 0) continue;
         receivers.add(record.id);
@@ -1191,8 +1207,8 @@ export class SirProjection {
     }
     const writes = new ProjectionBackendWrites(
       knowledge,
-      this.snapshot.associations,
-      this.excludedDeclarations,
+      this.#snapshot.associations,
+      this.#excludedDeclarations,
     );
     for (const write of writes.forScope(members, relation)) {
       if (write.contribution === undefined) {
@@ -1210,7 +1226,7 @@ export class SirProjection {
         );
     }
     if (includeSql) {
-      for (const definition of this.snapshot.associations) {
+      for (const definition of this.#snapshot.associations) {
         if (
           definition.kind !== 'sql_database.SpecifiesStatementEffect' ||
           !members.has(definition.sourceId)
@@ -1228,7 +1244,7 @@ export class SirProjection {
           );
       }
     }
-    for (const record of this.records.values()) {
+    for (const record of this.#records.values()) {
       if (
         record.kind === 'WrittenModuleReference' &&
         members.has(record.moduleId) &&
@@ -1240,9 +1256,9 @@ export class SirProjection {
       ({ family, sourceNodeId, targetNodeId, contributions, rolledUp }) => {
         contributions.sort(
           (a, b) =>
-            this.compare(a.sourceId, b.sourceId) ||
-            this.compare(a.targetId, b.targetId) ||
-            this.compare(
+            this.#compare(a.sourceId, b.sourceId) ||
+            this.#compare(a.targetId, b.targetId) ||
+            this.#compare(
               CanonicalIdentity.serialize(a.witness, 'preserve'),
               CanonicalIdentity.serialize(b.witness, 'preserve'),
             ),
@@ -1256,45 +1272,45 @@ export class SirProjection {
           contributions,
         } as const satisfies Omit<RelationEdge, 'id'>;
         const id = ProjectionKeys.relation(scopeId, edge);
-        this.interactionGroups.set(
+        this.#interactionGroups.set(
           id,
           contributions.map((contribution) => ({
             id: ProjectionKeys.interaction(id, contribution),
             contribution,
-            sourceLabel: this.label(this.record(contribution.sourceId)).label,
-            targetLabel: this.label(this.record(contribution.targetId)).label,
+            sourceLabel: this.#label(this.#record(contribution.sourceId)).label,
+            targetLabel: this.#label(this.#record(contribution.targetId)).label,
           })),
         );
         return { ...edge, id, contributions: contributions.slice(0, relationshipPreviewLimit) };
       },
     );
-    const affected = this.relationshipContextExclusions(members, rollUpInvocations, includeSql);
+    const affected = this.#relationshipContextExclusions(members, rollUpInvocations, includeSql);
     for (const id of affected.subjects) unresolved.delete(id);
     const unseen: Disclosure[] = [];
     if (unresolved.size > 0)
-      unseen.push({ reason: 'unresolved-target', related: this.set(unresolved) });
+      unseen.push({ reason: 'unresolved-target', related: this.#set(unresolved) });
     if (affected.owners.size > 0)
-      unseen.push({ reason: 'context-excluded', related: this.set(affected.owners) });
+      unseen.push({ reason: 'context-excluded', related: this.#set(affected.owners) });
     if (hiddenInvocations.size > 0)
-      unseen.push({ reason: 'opaque-interior', related: this.set([...hiddenInvocations]) });
+      unseen.push({ reason: 'opaque-interior', related: this.#set([...hiddenInvocations]) });
     return { relationships, receivers, unseen, oversizedWitness };
   }
 
-  private relationshipContextExclusions(
+  #relationshipContextExclusions(
     members: ReadonlySet<string>,
     rollUpInvocations: boolean,
     includeSql: boolean,
-  ) {
+  ): { owners: Set<string>; subjects: Set<string> } {
     const owners = new Set<string>();
     const subjects = new Set<string>();
     const excluded = (owner: string, subject: string) => {
       owners.add(owner);
       subjects.add(subject);
     };
-    const raw = this.contextFacts;
+    const raw = this.#contextFacts;
     if (raw === undefined) return { owners, subjects };
     const records = new Map<string, SirRecord>(raw.records.map((record) => [record.id, record]));
-    const missing = (id: string) => !this.records.has(id) && this.bases(id).length === 0;
+    const missing = (id: string) => !this.#records.has(id) && this.#bases(id).length === 0;
     const knowledge = ProjectionRelations.knowledge(
       records,
       raw.provenance.facts,
@@ -1355,12 +1371,12 @@ export class SirProjection {
           ![record.id, ...expected.witness.orderedWitness].some(missing)
         )
           continue;
-        const applicable = this.records.get(record.id);
+        const applicable = this.#records.get(record.id);
         if (
           applicable?.kind !== 'nextjs_app_router.ComponentUse' ||
           ProjectionComponentUses.derive(
             applicable,
-            this.relationshipKnowledge(),
+            this.#relationshipKnowledge(),
             () => 'outgoing',
           ) === undefined
         )
@@ -1382,10 +1398,10 @@ export class SirProjection {
       } else if (record.kind === 'frontend.EventHandlerBinding') {
         eventBindings ??= new ProjectionEventBindings(knowledge, raw.associations);
         applicableEvents ??= new ProjectionEventBindings(
-          this.relationshipKnowledge(),
-          this.snapshot.associations,
+          this.#relationshipKnowledge(),
+          this.#snapshot.associations,
         );
-        const applicable = this.records.get(record.id);
+        const applicable = this.#records.get(record.id);
         const checkedOwners = new Set(
           applicable?.kind === 'frontend.EventHandlerBinding'
             ? [...applicableEvents.forBinding(applicable, members, () => 'outgoing')].flatMap(
@@ -1454,7 +1470,7 @@ export class SirProjection {
         continue;
       const applicable = ProjectionRelations.workImplementation(
         association,
-        this.relationshipKnowledge(),
+        this.#relationshipKnowledge(),
         () => 'outgoing',
       );
       if (applicable === undefined) excluded(owner, id);
@@ -1462,7 +1478,7 @@ export class SirProjection {
     return { owners, subjects };
   }
 
-  private memberRoutes(
+  #memberRoutes(
     owners: ReadonlyMap<string, readonly string[]>,
     routes: ReadonlyMap<string, readonly RouteStep[]>,
   ): ReadonlyMap<string, readonly RouteStep[] | undefined> {
@@ -1475,33 +1491,29 @@ export class SirProjection {
     );
   }
 
-  private flowRoute(
-    request: EngineRequest,
-    root: string,
-    id: string,
-  ): readonly RouteStep[] | undefined {
+  #flowRoute(request: EngineRequest, root: string, id: string): readonly RouteStep[] | undefined {
     if (request.schemaVersion !== scopedProjectionVersion || request.scope.anchor.kind !== 'record')
       return undefined;
     const path: RouteStep[] = [];
     let child = id;
     while (child !== root && path.length < 64) {
-      const record = this.record(child);
+      const record = this.#record(child);
       if (!('placement' in record) || record.placement?.kind !== 'child') return undefined;
-      const step = this.navigation.step('behaviour', record.placement.parentId, child);
+      const step = this.#navigation.step('behaviour', record.placement.parentId, child);
       if (step === undefined) return undefined;
       path.unshift(step);
       child = step.fromId;
     }
     if (child !== root) return undefined;
     if (request.scope.anchor.recordId !== root) {
-      const step = this.navigation.step('body', request.scope.anchor.recordId, root);
+      const step = this.#navigation.step('body', request.scope.anchor.recordId, root);
       if (step === undefined) return undefined;
       path.unshift(step);
     }
     return [...request.scope.route, ...path];
   }
 
-  private withDestinations<Scene extends EngineScene<EngineRequest>>(
+  #withDestinations<Scene extends EngineScene<EngineRequest>>(
     scene: Scene,
     routes: ReadonlyMap<string, readonly RouteStep[] | undefined>,
     contextChoices?: ReadonlyMap<string, WorkflowContextEligibility>,
@@ -1532,7 +1544,7 @@ export class SirProjection {
         const target = action.kind === 'open-focus' ? action.anchorId : action.targetId;
         const step =
           action.kind === 'follow-reference'
-            ? this.navigation.step('referenced-target', recordId, target)
+            ? this.#navigation.step('referenced-target', recordId, target)
             : undefined;
         if (step === undefined && (action.kind === 'follow-reference' || target !== recordId))
           return [];
@@ -1552,41 +1564,41 @@ export class SirProjection {
     return destinations.length === 0 ? scene : { ...scene, destinations };
   }
 
-  private common<Request extends EngineRequest>(
+  #common<Request extends EngineRequest>(
     request: Request,
     scopeId: string,
     root: string,
     members: ReadonlySet<string>,
   ): SceneCommon<Request> {
-    const rootRecord = this.record(root);
+    const rootRecord = this.#record(root);
     const owner = 'ownerId' in rootRecord ? rootRecord.ownerId : undefined;
-    const coverage = this.snapshot.coverage
+    const coverage = this.#snapshot.coverage
       .filter((c) => members.has(c.subjectId) || c.subjectId === owner)
       .toSorted(ProjectionPaging.compareCoverage);
-    const excluded = [...members].filter((id) => this.contextExclusions?.has(id));
+    const excluded = [...members].filter((id) => this.#contextExclusions?.has(id));
     return {
       schemaVersion: request.schemaVersion,
       request,
       scopeId,
       sceneId: ProjectionKeys.scene(
         scopeId,
-        this.scopedCursor === undefined ? request : { ...request, cursor: this.scopedCursor },
+        this.#scopedCursor === undefined ? request : { ...request, cursor: this.#scopedCursor },
       ),
-      sourceStatus: this.sourceStatus,
+      sourceStatus: this.#sourceStatus,
       disclosures:
-        excluded.length === 0 ? [] : [{ reason: 'context-excluded', related: this.set(excluded) }],
-      scopeMembers: this.set(members),
+        excluded.length === 0 ? [] : [{ reason: 'context-excluded', related: this.#set(excluded) }],
+      scopeMembers: this.#set(members),
       coverage,
     };
   }
 
-  private primary(
+  #primary(
     common: Pick<SceneCommon<EngineRequest>, 'request' | 'scopeId'>,
     id: string,
     mode: ProjectionPlacement['mode'],
     members: Iterable<string>,
   ): ProjectionPlacement {
-    const record = this.record(id);
+    const record = this.#record(id);
     const { projectionKind, variant, perspectives } = registry.recordKinds[record.kind];
     const perspective = common.request.scope.perspective;
     if (projectionKind === null || !perspectives.some((allowed) => allowed === perspective)) {
@@ -1594,28 +1606,28 @@ export class SirProjection {
         `Record kind ${record.kind} is ineligible for this perspective`,
       );
     }
-    const roles = (this.roles.get(id) ?? []).toSorted(
-      (a, b) => this.compare(a.roleIri, b.roleIri) || this.compare(a.claimId, b.claimId),
+    const roles = (this.#roles.get(id) ?? []).toSorted(
+      (a, b) => this.#compare(a.roleIri, b.roleIri) || this.#compare(a.claimId, b.claimId),
     );
     const disclosures: Disclosure[] = [];
-    const gaps = this.gaps.get(id);
+    const gaps = this.#gaps.get(id);
     if (gaps !== undefined)
-      disclosures.push({ reason: 'analysis-gap', subjectId: id, related: this.set(gaps) });
+      disclosures.push({ reason: 'analysis-gap', subjectId: id, related: this.#set(gaps) });
     if (
       record.kind === 'CallSite' &&
-      (this.scopedRequest === undefined
+      (this.#scopedRequest === undefined
         ? record.applicableBindingIds.length === 0
-        : !record.applicableBindingIds.some((id) => this.records.has(id)))
+        : !record.applicableBindingIds.some((id) => this.#records.has(id)))
     ) {
       disclosures.push({
         reason: 'unresolved-target',
         subjectId: id,
-        related: this.set([record.targetReferenceId]),
+        related: this.#set([record.targetReferenceId]),
       });
     }
     const navigation: NavigationAction[] = [];
     if (common.request.mode === 'control-flow')
-      navigation.push(...this.navigation.executionActions(record));
+      navigation.push(...this.#navigation.executionActions(record));
     if (mode === 'collapsed') {
       disclosures.push({ reason: 'opaque-interior', subjectId: id });
       navigation.push({
@@ -1626,7 +1638,7 @@ export class SirProjection {
         detail: 'detailed',
       });
     }
-    const represented = this.set(members);
+    const represented = this.#set(members);
     return {
       id: ProjectionKeys.key('node', [common.scopeId, 'primary', id]),
       identity: 'primary',
@@ -1634,42 +1646,42 @@ export class SirProjection {
       recordKind: record.kind,
       variant,
       primaryId: id,
-      ...this.label(record),
+      ...this.#label(record),
       mode,
       represented,
       endpointMembers: represented,
       contributingRecordIds: roles.map((role) => role.claimId),
       membershipSupportIds: [],
       facets: [],
-      supportBases: this.bases(id),
+      supportBases: this.#bases(id),
       roles,
       navigation,
       disclosures,
     };
   }
 
-  private place(
+  #place(
     scopeId: string,
     members: ReadonlySet<string>,
     nodes: Map<string, BoundaryNode | ProjectionPlacement>,
     id: string,
     owners?: ReadonlyMap<string, readonly string[]>,
   ): string {
-    if (!members.has(id)) return this.alias(scopeId, id, 'outside-scope', nodes);
+    if (!members.has(id)) return this.#alias(scopeId, id, 'outside-scope', nodes);
     if (owners === undefined) return ProjectionKeys.key('node', [scopeId, 'primary', id]);
     const placements = owners.get(id);
     if (placements?.length === 1 && placements[0] !== undefined) return placements[0];
-    return this.alias(scopeId, id, 'unrepresented-in-scope', nodes);
+    return this.#alias(scopeId, id, 'unrepresented-in-scope', nodes);
   }
 
-  private alias(
+  #alias(
     scopeId: string,
     id: string,
     reason: BoundaryNode['reason'],
     nodes: Map<string, BoundaryNode | ProjectionPlacement>,
   ): string {
     const nodeId = ProjectionKeys.key('node', [scopeId, 'alias', id, reason]);
-    const record = this.record(id);
+    const record = this.#record(id);
     nodes.set(nodeId, {
       id: nodeId,
       identity: 'alias',
@@ -1677,7 +1689,7 @@ export class SirProjection {
       variant: 'boundary-reference',
       canonicalId: id,
       recordKind: record.kind,
-      label: this.label(record).label,
+      label: this.#label(record).label,
       reason,
       navigation: [],
       disclosures: [],
@@ -1685,7 +1697,7 @@ export class SirProjection {
     return nodeId;
   }
 
-  private port(
+  #port(
     scopeId: string,
     members: ReadonlySet<string>,
     flow: Record_ControlFlowTransition,
@@ -1695,7 +1707,7 @@ export class SirProjection {
   ): Port {
     const endpointId = direction === 'out' ? flow.sourceId : flow.targetId;
     const boundary = members.has(endpointId) ? 'unrepresented-in-scope' : 'outside-scope';
-    const nodeId = placement?.id ?? this.alias(scopeId, endpointId, boundary, nodes);
+    const nodeId = placement?.id ?? this.#alias(scopeId, endpointId, boundary, nodes);
     const reason =
       placement === undefined ? boundary : placement.mode === 'leaf' ? 'visible' : 'collapsed';
     return {
@@ -1708,31 +1720,31 @@ export class SirProjection {
     };
   }
 
-  private fallback<Request extends EngineRequest>(
+  #fallback<Request extends EngineRequest>(
     common: SceneCommon<Request>,
     root: string,
     direct: readonly string[],
     reason: MemberListScene['reason'] = 'budget',
   ): MemberCandidate<Request> {
     const lexical = direct
-      .map((id) => this.record(id))
+      .map((id) => this.#record(id))
       .filter((rec) => rec.kind !== 'ControlPoint')
       .sort((a, b) => {
         const position = (r: SirRecord): number =>
           'placement' in r && r.placement?.kind === 'child' ? r.placement.sourceOrder : 0;
-        return position(a) - position(b) || this.compare(a.id, b.id);
+        return position(a) - position(b) || this.#compare(a.id, b.id);
       });
     const executable =
-      common.request.mode === 'control-flow' || this.record(root).kind === 'BehaviorGroup';
+      common.request.mode === 'control-flow' || this.#record(root).kind === 'BehaviorGroup';
     const perspective = common.request.scope.perspective;
     const entries: MemberEntry[] = lexical.map((record) => ({
       recordId: record.id,
       recordKind: record.kind,
-      ...this.label(record),
+      ...this.#label(record),
       navigation: executable
         ? [
-            ...this.navigation.executionActions(record),
-            ...(this.children.has(record.id)
+            ...this.#navigation.executionActions(record),
+            ...(this.#children.has(record.id)
               ? [
                   {
                     kind: 'open-focus',
@@ -1744,14 +1756,14 @@ export class SirProjection {
                 ]
               : []),
           ]
-        : this.navigation.actions(record.id, perspective),
+        : this.#navigation.actions(record.id, perspective),
     }));
     const request =
-      this.scopedCursor === undefined
+      this.#scopedCursor === undefined
         ? common.request
-        : { ...common.request, cursor: this.scopedCursor };
-    const page = this.paging.page(common.scopeId, request, entries);
-    const presented = this.presentCoverage(
+        : { ...common.request, cursor: this.#scopedCursor };
+    const page = this.#paging.page(common.scopeId, request, entries);
+    const presented = this.#presentCoverage(
       common,
       new Set([root, ...page.entries.map(({ recordId }) => recordId)]),
     );
@@ -1767,7 +1779,7 @@ export class SirProjection {
     };
   }
 
-  private presentCoverage<Request extends EngineRequest>(
+  #presentCoverage<Request extends EngineRequest>(
     common: SceneCommon<Request>,
     visible: ReadonlySet<string>,
   ): SceneCommon<Request> {
@@ -1795,45 +1807,45 @@ export class SirProjection {
         ...common.disclosures,
         {
           reason: 'view-filtered',
-          related: this.set(omitted),
+          related: this.#set(omitted),
         },
       ],
     };
   }
 
-  private record(id: string): SirRecord {
-    const record = this.records.get(id);
+  #record(id: string): SirRecord {
+    const record = this.#records.get(id);
     if (record === undefined) throw new ProjectionScopeError('The requested record is unavailable');
     return record;
   }
 
-  private descendants(root: string): Set<string> {
+  #descendants(root: string): Set<string> {
     const queue = [root];
     const visited = new Set<string>();
     for (const id of queue) {
       if (visited.has(id)) continue;
       visited.add(id);
-      for (const child of this.children.get(id) ?? []) queue.push(child);
+      for (const child of this.#children.get(id) ?? []) queue.push(child);
     }
     return visited;
   }
 
-  private exceeds(request: EngineRequest, primary: number, nodes: number, edges: number): boolean {
+  #exceeds(request: EngineRequest, primary: number, nodes: number, edges: number): boolean {
     const { maxPrimary, maxNodes, maxEdges } = request.budget;
     return primary > maxPrimary || nodes > maxNodes || edges > maxEdges;
   }
 
-  private label(record: SirRecord): Pick<MemberEntry, 'label' | 'labelBasis'> {
+  #label(record: SirRecord): Pick<MemberEntry, 'label' | 'labelBasis'> {
     if (record.kind === 'WorkflowStep' && record.descriptiveName === undefined) {
-      const participant = this.record(record.participantId);
-      return this.label(participant);
+      const participant = this.#record(record.participantId);
+      return this.#label(participant);
     }
     if (
-      this.scopedRequest !== undefined &&
+      this.#scopedRequest !== undefined &&
       record.kind === 'CallSite' &&
       record.descriptiveName === undefined
     ) {
-      const written = this.records.get(record.targetReferenceId);
+      const written = this.#records.get(record.targetReferenceId);
       if (
         written?.kind === 'WrittenCallTargetReference' &&
         written.writtenReferenceText.length <= 512
@@ -1843,37 +1855,37 @@ export class SirProjection {
     return ProjectionNavigation.label(record);
   }
 
-  private registerSupport(
+  #registerSupport(
     id: string,
     supports: readonly { readonly basis: SupportBasis; readonly contextId?: string }[],
   ): void {
-    const current = this.support.get(id) ?? new Set<SupportBasis>();
+    const current = this.#support.get(id) ?? new Set<SupportBasis>();
     for (const { basis } of supports) current.add(basis);
-    this.support.set(id, current);
-    if (this.scopedRequest !== undefined) {
-      const qualified = this.supportContexts.get(id) ?? new Set<string>();
+    this.#support.set(id, current);
+    if (this.#scopedRequest !== undefined) {
+      const qualified = this.#supportContexts.get(id) ?? new Set<string>();
       for (const { contextId } of supports) if (contextId !== undefined) qualified.add(contextId);
-      if (qualified.size > 0) this.supportContexts.set(id, qualified);
+      if (qualified.size > 0) this.#supportContexts.set(id, qualified);
     }
   }
 
-  private bases(id: string): readonly SupportBasis[] {
-    return [...(this.support.get(id) ?? [])].sort();
+  #bases(id: string): readonly SupportBasis[] {
+    return [...(this.#support.get(id) ?? [])].sort();
   }
 
-  private contextsFor(id: string): readonly string[] {
-    return [...(this.supportContexts.get(id) ?? [])].sort();
+  #contextsFor(id: string): readonly string[] {
+    return [...(this.#supportContexts.get(id) ?? [])].sort();
   }
 
-  private relationshipKnowledge(): RelationshipKnowledge {
-    return (this.relationKnowledge ??= ProjectionRelations.knowledge(
-      this.records,
-      this.snapshot.provenance.facts,
-      this.snapshot.provenance.associations,
+  #relationshipKnowledge(): RelationshipKnowledge {
+    return (this.#relationKnowledge ??= ProjectionRelations.knowledge(
+      this.#records,
+      this.#snapshot.provenance.facts,
+      this.#snapshot.provenance.associations,
     ));
   }
 
-  private relation(
+  #relation(
     scope: ReadonlySet<string>,
     source: string,
     target: string,
@@ -1882,29 +1894,29 @@ export class SirProjection {
     return scope.has(target) ? 'internal' : 'outgoing';
   }
 
-  private set(ids: Iterable<string>): RecordSet {
+  #set(ids: Iterable<string>): RecordSet {
     const sorted = [...new Set(ids)].sort();
     // The pinned projection schema bounds inline sets to 256 records.
     if (sorted.length <= 256) return { kind: 'inline', ids: sorted };
-    const digest = this.memberDigest(sorted);
+    const digest = this.#memberDigest(sorted);
     const handle = 'manifest:' + digest;
-    this.manifests.set(handle, Object.freeze(sorted));
+    this.#manifests.set(handle, Object.freeze(sorted));
     return { kind: 'manifest', count: sorted.length, digest, handle };
   }
 
-  private memberDigest(ids: readonly string[]): string {
+  #memberDigest(ids: readonly string[]): string {
     return CanonicalIdentity.sha256(CanonicalIdentity.serialize(ids, 'preserve'));
   }
 
-  private sort<Item extends { readonly id: string }>(items: Iterable<Item>): Item[] {
-    return [...items].sort((a, b) => this.compare(a.id, b.id));
+  #sort<Item extends { readonly id: string }>(items: Iterable<Item>): Item[] {
+    return [...items].sort((a, b) => this.#compare(a.id, b.id));
   }
 
-  private compare(left: string, right: string): number {
+  #compare(left: string, right: string): number {
     return left < right ? -1 : left > right ? 1 : 0;
   }
 
-  private append<Value>(map: Map<string, Value[]>, key: string, value: Value): void {
+  #append<Value>(map: Map<string, Value[]>, key: string, value: Value): void {
     const collection = map.get(key) ?? [];
     collection.push(value);
     map.set(key, collection);

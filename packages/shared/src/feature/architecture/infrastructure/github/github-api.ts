@@ -3,7 +3,11 @@ import type { RepositoryChoice } from '../../repository-selection-contract';
 import { repositorySelectionId } from '../../repository-selection-contract';
 import type { GitHubUserAccess, RepositoryAccessResult } from '../../application/workspace-access';
 import type { RepositoryVisibility } from '../../application/workspace-publication';
-import type { ReadRepositoryAt, RepositoryBranchSource } from '../../application/repository-reader';
+import type {
+  ReadRepositoryAt,
+  RepositoryBranchSource,
+  RepositoryChoiceSource,
+} from '../../application/repository-reader';
 import { BoundedBody } from '../adapters/http/bounded-body';
 
 const apiRoot = 'https://api.github.com';
@@ -28,13 +32,17 @@ const publicRepositorySchema = z.object({
 
 /** Checks and reads public GitHub repositories without accessing any signed-in credential. */
 export class GitHubPublicRepository {
-  constructor(private readonly fetcher: typeof fetch = fetch) {}
+  readonly #fetcher: typeof fetch;
 
-  async verify(repositoryId: string, signal: AbortSignal): Promise<RepositoryVisibility> {
+  public constructor(fetcher: typeof fetch = fetch) {
+    this.#fetcher = fetcher;
+  }
+
+  public async verify(repositoryId: string, signal: AbortSignal): Promise<RepositoryVisibility> {
     if (!repositoryIdPattern.test(repositoryId)) return 'private';
     try {
-      const response = await this.fetcher(repositoryUrl(repositoryId), {
-        headers: githubHeaders(),
+      const response = await this.#fetcher(GitHubRequest.repositoryUrl(repositoryId), {
+        headers: GitHubRequest.headers(),
         signal,
         redirect: 'error',
         cache: 'no-store',
@@ -53,18 +61,25 @@ export class GitHubPublicRepository {
     }
   }
 
-  async readEvidenceAt(input: ReadRepositoryAt, maxBytes: number): Promise<Uint8Array | undefined> {
+  public async readEvidenceAt(
+    input: ReadRepositoryAt,
+    maxBytes: number,
+  ): Promise<Uint8Array | undefined> {
     const endpoint = GitHubEvidenceFile.endpoint(input);
     return endpoint === undefined
       ? undefined
-      : GitHubEvidenceFile.read(this.fetcher, endpoint, input.signal, maxBytes);
+      : GitHubEvidenceFile.read(this.#fetcher, endpoint, input.signal, maxBytes);
   }
 }
 /** Checks a caller's current token against the exact private repository. */
 export class GitHubUserRepositoryAccess implements GitHubUserAccess {
-  constructor(private readonly fetcher: typeof fetch = fetch) {}
+  readonly #fetcher: typeof fetch;
 
-  async verify(input: {
+  public constructor(fetcher: typeof fetch = fetch) {
+    this.#fetcher = fetcher;
+  }
+
+  public async verify(input: {
     readonly userId: string;
     readonly accessToken: string;
     readonly repositoryId: string;
@@ -72,10 +87,10 @@ export class GitHubUserRepositoryAccess implements GitHubUserAccess {
   }): Promise<RepositoryAccessResult> {
     if (!repositoryIdPattern.test(input.repositoryId)) return 'denied';
     try {
-      const response = await this.fetcher(
+      const response = await this.#fetcher(
         `${apiRoot}/repos/${input.repositoryId.split('/').map(encodeURIComponent).join('/')}`,
         {
-          headers: githubHeaders(input.accessToken),
+          headers: GitHubRequest.headers(input.accessToken),
           signal: input.signal,
         },
       );
@@ -95,19 +110,22 @@ export interface GitHubRepositoryReaderOptions {
 }
 
 /** Pins authorized branches and reads exact source evidence for the canonical workspace. */
-export class GitHubRepositoryReader implements RepositoryBranchSource {
-  private readonly fetcher: typeof fetch;
+export class GitHubRepositoryReader implements RepositoryBranchSource, RepositoryChoiceSource {
+  readonly #fetcher: typeof fetch;
+  readonly #options: GitHubRepositoryReaderOptions;
 
-  constructor(private readonly options: GitHubRepositoryReaderOptions) {
-    this.fetcher = options.fetcher ?? fetch;
+  public constructor(options: GitHubRepositoryReaderOptions) {
+    this.#options = options;
+
+    this.#fetcher = options.fetcher ?? fetch;
   }
 
   /** Lists the repositories GitHub grants to both the user and the installation. */
-  async listRepositoryChoices(
+  public async listRepositoryChoices(
     installationId: string,
     signal: AbortSignal,
   ): Promise<readonly RepositoryChoice[]> {
-    const repositories = await this.listPages(
+    const repositories = await this.#listPages(
       `${apiRoot}/user/installations/${encodeURIComponent(installationId)}/repositories`,
       signal,
       (raw) => z.object({ repositories: z.array(pickerRepositorySchema) }).parse(raw).repositories,
@@ -122,29 +140,36 @@ export class GitHubRepositoryReader implements RepositoryBranchSource {
         },
       ]),
     );
-    return [...choices.values()].sort((left, right) => left.fullName.localeCompare(right.fullName));
+    return Object.freeze(
+      [...choices.values()]
+        .sort((left, right) => left.fullName.localeCompare(right.fullName))
+        .map((choice) => Object.freeze(choice)),
+    );
   }
 
   /** Lists branches after the caller has checked access to this installation repository. */
-  async listBranchChoices(repositoryId: string, signal: AbortSignal): Promise<readonly string[]> {
-    const branches = await this.listPages(
-      `${repositoryUrl(repositoryId)}/branches`,
+  public async listBranchChoices(
+    repositoryId: string,
+    signal: AbortSignal,
+  ): Promise<readonly string[]> {
+    const branches = await this.#listPages(
+      `${GitHubRequest.repositoryUrl(repositoryId)}/branches`,
       signal,
       (raw) => z.array(branchChoiceSchema).parse(raw),
     );
-    return [...new Set(branches.map(({ name }) => name))];
+    return Object.freeze([...new Set(branches.map(({ name }) => name))]);
   }
 
-  private async listPages<T>(
+  async #listPages<T>(
     url: string,
     signal: AbortSignal,
     decode: (raw: unknown) => readonly T[],
   ): Promise<T[]> {
-    const token = await this.requireToken();
+    const token = await this.#requireToken();
     const items: T[] = [];
     for (let page = 1; ; page += 1) {
-      const response = await this.fetcher(`${url}?per_page=100&page=${page}`, {
-        headers: githubHeaders(token),
+      const response = await this.#fetcher(`${url}?per_page=100&page=${page}`, {
+        headers: GitHubRequest.headers(token),
         signal,
         redirect: 'error',
         cache: 'no-store',
@@ -156,11 +181,16 @@ export class GitHubRepositoryReader implements RepositoryBranchSource {
   }
 
   /** Pins a branch under the caller's access without interpreting it as a commit or tag. */
-  async resolveBranch(input: Parameters<RepositoryBranchSource['resolveBranch']>[0]) {
-    const token = await this.requireToken();
-    const base = repositoryUrl(input.repositoryId);
-    const metadata = await this.getJson(base, token, input.signal, repositoryMetadataSchema);
-    const ref = await this.getJson(
+  public async resolveBranch(
+    input: Parameters<RepositoryBranchSource['resolveBranch']>[0],
+  ): Promise<{
+    repository: { id: string; owner: string; name: string; url: string };
+    revision: string;
+  }> {
+    const token = await this.#requireToken();
+    const base = GitHubRequest.repositoryUrl(input.repositoryId);
+    const metadata = await this.#getJson(base, token, input.signal, repositoryMetadataSchema);
+    const ref = await this.#getJson(
       `${base}/git/ref/heads/${input.branch.split('/').map(encodeURIComponent).join('/')}`,
       token,
       input.signal,
@@ -182,10 +212,10 @@ export class GitHubRepositoryReader implements RepositoryBranchSource {
   }
 
   /** Resolves the repository's current default branch name under the caller's access. */
-  async defaultBranch(repositoryId: string, signal: AbortSignal): Promise<string> {
-    const token = await this.requireToken();
-    const metadata = await this.getJson(
-      repositoryUrl(repositoryId),
+  public async defaultBranch(repositoryId: string, signal: AbortSignal): Promise<string> {
+    const token = await this.#requireToken();
+    const metadata = await this.#getJson(
+      GitHubRequest.repositoryUrl(repositoryId),
       token,
       signal,
       repositoryMetadataSchema,
@@ -196,31 +226,31 @@ export class GitHubRepositoryReader implements RepositoryBranchSource {
   }
 
   /** Reads one authorized evidence file at its exact commit without applying selected-area quotas. */
-  async readEvidenceAt(
+  public async readEvidenceAt(
     input: ReadRepositoryAt,
     maxBytes?: number,
   ): Promise<Uint8Array | undefined> {
     const endpoint = GitHubEvidenceFile.endpoint(input);
     if (endpoint === undefined) return undefined;
-    const token = await this.requireToken();
-    return await GitHubEvidenceFile.read(this.fetcher, endpoint, input.signal, maxBytes, token);
+    const token = await this.#requireToken();
+    return await GitHubEvidenceFile.read(this.#fetcher, endpoint, input.signal, maxBytes, token);
   }
 
-  private async requireToken(): Promise<string> {
-    const token = await this.options.accessToken();
+  async #requireToken(): Promise<string> {
+    const token = await this.#options.accessToken();
     if (token === undefined || token.length === 0)
       throw new Error('GitHub repository access is unavailable.');
     return token;
   }
 
-  private async getJson<T>(
+  async #getJson<T>(
     url: string,
     token: string,
     signal: AbortSignal,
     schema: z.ZodType<T>,
   ): Promise<T> {
-    const response = await this.fetcher(url, {
-      headers: githubHeaders(token),
+    const response = await this.#fetcher(url, {
+      headers: GitHubRequest.headers(token),
       signal,
       redirect: 'error',
       cache: 'no-store',
@@ -232,7 +262,7 @@ export class GitHubRepositoryReader implements RepositoryBranchSource {
 }
 
 class GitHubEvidenceFile {
-  static endpoint({ repositoryId, revision, path }: ReadRepositoryAt): string | undefined {
+  public static endpoint({ repositoryId, revision, path }: ReadRepositoryAt): string | undefined {
     const segments = path.split('/');
     if (
       !/^[a-f0-9]{40}$/i.test(revision) ||
@@ -246,17 +276,17 @@ class GitHubEvidenceFile {
       )
     )
       return undefined;
-    return `${repositoryUrl(repositoryId)}/contents/${segments.map(encodeURIComponent).join('/')}?ref=${revision}`;
+    return `${GitHubRequest.repositoryUrl(repositoryId)}/contents/${segments.map(encodeURIComponent).join('/')}?ref=${revision}`;
   }
 
-  static async read(
+  public static async read(
     fetcher: typeof fetch,
     endpoint: string,
     signal: AbortSignal,
     maxBytes?: number,
     token?: string,
   ): Promise<Uint8Array | undefined> {
-    const headers = new Headers(githubHeaders(token));
+    const headers = new Headers(GitHubRequest.headers(token));
     headers.set('Accept', 'application/vnd.github.raw+json');
     const response = await fetcher(endpoint, {
       headers,
@@ -271,17 +301,22 @@ class GitHubEvidenceFile {
   }
 }
 
-function repositoryUrl(repositoryId: string): string {
-  if (!repositoryIdPattern.test(repositoryId)) throw new Error('Repository identity is invalid.');
-  const [owner, name] = repositoryId.split('/');
-  return `${apiRoot}/repos/${encodeURIComponent(owner ?? '')}/${encodeURIComponent(name ?? '')}`;
-}
+/** Prepares requests for the fixed GitHub REST API origin. */
+class GitHubRequest {
+  private constructor() {}
 
-function githubHeaders(token?: string): Record<string, string> {
-  return {
-    Accept: 'application/vnd.github+json',
-    ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
-    'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'Narys',
-  };
+  public static repositoryUrl(repositoryId: string): string {
+    if (!repositoryIdPattern.test(repositoryId)) throw new Error('Repository identity is invalid.');
+    const [owner, name] = repositoryId.split('/');
+    return `${apiRoot}/repos/${encodeURIComponent(owner ?? '')}/${encodeURIComponent(name ?? '')}`;
+  }
+
+  public static headers(token?: string): Record<string, string> {
+    return {
+      Accept: 'application/vnd.github+json',
+      ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'Narys',
+    };
+  }
 }

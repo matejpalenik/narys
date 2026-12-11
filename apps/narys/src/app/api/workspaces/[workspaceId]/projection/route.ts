@@ -1,5 +1,5 @@
 import type { NextResponse } from 'next/server';
-import { SirReadEndpoint } from '@/feature/semantic-model/api/sir-read-endpoint';
+import { workspaceReadEndpoint } from '../read-endpoint';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ export async function GET(
   context: { readonly params: Promise<{ readonly workspaceId: string }> },
 ): Promise<NextResponse> {
   const { workspaceId } = await context.params;
-  return SirReadEndpoint.initial(request, workspaceId);
+  return workspaceReadEndpoint.initial(request, workspaceId);
 }
 
 /** Returns the typed projection of an admitted snapshot owned by this workspace. */
@@ -19,5 +19,5 @@ export async function POST(
   context: { readonly params: Promise<{ readonly workspaceId: string }> },
 ): Promise<NextResponse> {
   const { workspaceId } = await context.params;
-  return SirReadEndpoint.project(request, workspaceId);
+  return workspaceReadEndpoint.project(request, workspaceId);
 }

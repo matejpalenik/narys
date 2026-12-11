@@ -42,6 +42,8 @@ export interface CanonicalJobEvidence {
   };
   readonly plannedScopes: readonly string[];
   readonly scopes: readonly InitialScopeOutcome[];
+  /** Private content digest of the paths and proposals checked during reconciliation. */
+  readonly coverageDigest?: string;
   readonly architecture: readonly RecordId[];
   readonly findings?: {
     readonly digest: string;
@@ -65,7 +67,10 @@ export interface CanonicalJobOutcome {
 
 /** Evaluates first-map eligibility from the admitted graph and checked source outcomes. */
 export class FirstMapEligibility {
-  static eligible(snapshot: Snapshot, { extraction, evidence }: CanonicalJobOutcome): boolean {
+  public static eligible(
+    snapshot: Snapshot,
+    { extraction, evidence }: CanonicalJobOutcome,
+  ): boolean {
     if (
       extraction.candidateId !== snapshot.snapshotId ||
       extraction.artifacts.inventory === undefined ||

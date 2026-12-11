@@ -4,7 +4,7 @@ import { sql, type SQL } from 'drizzle-orm';
 export class PostgresComparisonIntervals {
   private constructor() {}
 
-  static forWorkspace(workspaceId: string): SQL {
+  public static forWorkspace(workspaceId: string): SQL {
     return sql`
       SELECT id, workspace_id, "before" AS branch_before, "after" AS branch_after,
         integration->>'committedAt' AS committed_at,
@@ -18,7 +18,7 @@ export class PostgresComparisonIntervals {
   }
 
   /** Reads the branch ordering and the exact comparison that establishes each interval's coverage. */
-  static mapCoverage(workspaceId: string): SQL {
+  public static mapCoverage(workspaceId: string): SQL {
     return sql`
       SELECT i.branch_before AS "before", i.branch_after AS "after", EXISTS (
         SELECT 1 FROM sir_comparison c

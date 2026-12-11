@@ -41,27 +41,27 @@ interface RestoredSnapshot {
 
 /** Publishes and reads immutable SIR in the workspace-scoped PostgreSQL database. */
 export class PostgresSirStore {
-  private readonly rows: PostgresSirRows;
-  private readonly verification: PostgresSirSealVerification;
-  private restored: RestoredSnapshot | undefined;
+  readonly #rows: PostgresSirRows;
+  readonly #verification: PostgresSirSealVerification;
+  #restored: RestoredSnapshot | undefined;
+  readonly #db: NarysDatabase;
 
-  constructor(
-    private readonly db: NarysDatabase,
-    schema: SirSnapshotSchema,
-  ) {
-    this.rows = new PostgresSirRows(schema);
-    this.verification = new PostgresSirSealVerification(this.rows);
+  public constructor(db: NarysDatabase, schema: SirSnapshotSchema) {
+    this.#db = db;
+
+    this.#rows = new PostgresSirRows(schema);
+    this.#verification = new PostgresSirSealVerification(this.#rows);
   }
 
   /** Records the desired revision and a fresh generation for an authorized workspace. */
-  request(
+  public request(
     workspaceId: string,
     origin: SourceOrigin,
     tx?: NarysTransaction,
   ): Promise<PublicationTarget> {
-    return this.write(workspaceId, tx, async (transaction) => {
-      await this.ensureRevision(transaction, workspaceId, origin);
-      const previous = await this.head(transaction, workspaceId);
+    return this.#write(workspaceId, tx, async (transaction) => {
+      await this.#ensureRevision(transaction, workspaceId, origin);
+      const previous = await this.#head(transaction, workspaceId);
       const target = previous.request(origin);
       await transaction.execute(sql`INSERT INTO sir_workspace_head (workspace_id, desired_revision_identifier, target_generation)
         VALUES (${workspaceId}, ${origin.revision}, ${target.generation}) ON CONFLICT (workspace_id) DO UPDATE
@@ -71,7 +71,7 @@ export class PostgresSirStore {
   }
 
   /** Reads the desired revision and generation without making a new publication request. */
-  async desired(
+  public async desired(
     workspaceId: string,
     tx?: NarysTransaction,
   ): Promise<PublicationTarget | undefined> {
@@ -80,7 +80,7 @@ export class PostgresSirStore {
       repository: string;
       generation: number;
     }>(
-      tx ?? this.db,
+      tx ?? this.#db,
       sql`SELECT h.desired_revision_identifier AS revision, r.repository_identifier AS repository,
       h.target_generation::float8 AS generation FROM sir_workspace_head h JOIN sir_revision r
       ON r.workspace_id = h.workspace_id AND r.revision_identifier = h.desired_revision_identifier
@@ -96,12 +96,12 @@ export class PostgresSirStore {
   }
 
   /** Reuses a verified sealed snapshot when the tracked branch reaches its exact revision. */
-  activate(
+  public activate(
     target: PublicationTarget,
     id: SnapshotId,
     transaction?: NarysTransaction,
   ): Promise<void> {
-    return this.write(target.workspaceId, transaction, async (tx) => {
+    return this.#write(target.workspaceId, transaction, async (tx) => {
       const row = await PostgresQuery.first<{ key: string; revision: string }>(
         tx,
         sql`SELECT snapshot_pk AS key,
@@ -111,7 +111,7 @@ export class PostgresSirStore {
       );
       if (row === undefined || row.revision !== target.origin.revision)
         throw new StaleSnapshotPublication(target.workspaceId);
-      (await this.head(tx, target.workspaceId)).advance(target, id, target.origin);
+      (await this.#head(tx, target.workspaceId)).advance(target, id, target.origin);
       const result =
         await tx.execute(sql`UPDATE sir_workspace_head SET active_snapshot_pk = ${row.key},
         activated_generation = ${target.generation} WHERE workspace_id = ${target.workspaceId}
@@ -121,7 +121,7 @@ export class PostgresSirStore {
   }
 
   /** Seals an admitted comparison snapshot without moving the active workspace head. */
-  async retain(
+  public async retain(
     workspaceId: string,
     snapshot: SirSnapshot,
     tx?: NarysTransaction,
@@ -135,18 +135,23 @@ export class PostgresSirStore {
       repository: revision.repositoryIdentifier,
       revision: revision.revisionIdentifier,
     };
-    await this.write(workspaceId, tx, async (transaction) => {
-      await this.ensureRevision(transaction, workspaceId, origin);
-      const key = await this.sealedKey(transaction, workspaceId, candidate.snapshotId);
+    await this.#write(workspaceId, tx, async (transaction) => {
+      await this.#ensureRevision(transaction, workspaceId, origin);
+      const key = await this.#sealedKey(transaction, workspaceId, candidate.snapshotId);
       if (key === undefined) {
-        await this.persist(transaction, { workspaceId, origin, generation: 1 }, snapshot, retained);
+        await this.#persist(
+          transaction,
+          { workspaceId, origin, generation: 1 },
+          snapshot,
+          retained,
+        );
       } else {
-        await this.verifyReusedSeal(transaction, workspaceId, key, snapshot);
+        await this.#verifyReusedSeal(transaction, workspaceId, key, snapshot);
       }
     });
   }
 
-  private async ensureRevision(
+  async #ensureRevision(
     transaction: NarysTransaction,
     workspaceId: string,
     origin: SourceOrigin,
@@ -163,7 +168,7 @@ export class PostgresSirStore {
   }
 
   /** Seals an admitted snapshot and advances its still-current workspace generation in one transaction. */
-  async publish(
+  public async publish(
     target: PublicationTarget,
     snapshot: SirSnapshot,
     tx?: NarysTransaction,
@@ -178,14 +183,14 @@ export class PostgresSirStore {
       repository: revision.repositoryIdentifier,
       revision: revision.revisionIdentifier,
     };
-    await this.write(target.workspaceId, tx, async (transaction) => {
-      const head = await this.head(transaction, target.workspaceId);
+    await this.#write(target.workspaceId, tx, async (transaction) => {
+      const head = await this.#head(transaction, target.workspaceId);
       const prior = head.snapshot();
       const activated = head.advance(target, candidate.snapshotId, origin);
-      const key = await this.sealedKey(transaction, target.workspaceId, candidate.snapshotId);
-      const snapshotKey = key ?? (await this.persist(transaction, target, snapshot, retained));
+      const key = await this.#sealedKey(transaction, target.workspaceId, candidate.snapshotId);
+      const snapshotKey = key ?? (await this.#persist(transaction, target, snapshot, retained));
       if (key !== undefined)
-        await this.verifyReusedSeal(transaction, target.workspaceId, key, snapshot);
+        await this.#verifyReusedSeal(transaction, target.workspaceId, key, snapshot);
       if (key !== undefined && prior === candidate.snapshotId) {
         const head = await PostgresQuery.first<{
           activated: number;
@@ -204,8 +209,8 @@ export class PostgresSirStore {
   }
 
   /** Returns the current sealed, production snapshot for an already authorized workspace. */
-  active(workspaceId: string): Promise<ReadableSirSnapshot | undefined> {
-    return this.restore(
+  public active(workspaceId: string): Promise<ReadableSirSnapshot | undefined> {
+    return this.#restore(
       async (transaction) =>
         (
           await PostgresQuery.first<{ key: string }>(
@@ -220,7 +225,7 @@ export class PostgresSirStore {
   }
 
   /** Resolves the Files revision from the sealed scene snapshot or the accepted initial commit. */
-  async filesRevision(
+  public async filesRevision(
     workspaceId: string,
     repository: string,
     snapshotId?: string,
@@ -228,7 +233,7 @@ export class PostgresSirStore {
     const row =
       snapshotId === undefined
         ? await PostgresQuery.first<{ revision: string | null }>(
-            this.db,
+            this.#db,
             sql`
         SELECT coalesce(s.revision_identifier, w.initial_revision) AS revision
         FROM architecture_workspace w
@@ -238,7 +243,7 @@ export class PostgresSirStore {
         WHERE w.id = ${workspaceId} AND w.repository_id = ${repository} AND w.selected_path = '.'`,
           )
         : await PostgresQuery.first<{ revision: string }>(
-            this.db,
+            this.#db,
             sql`
         SELECT s.revision_identifier AS revision FROM sir_snapshot s
         JOIN sir_revision r ON r.workspace_id = s.workspace_id
@@ -250,12 +255,12 @@ export class PostgresSirStore {
   }
 
   /** Reports the initial canonical job state for the authorized repository target. */
-  async initialStatus(
+  public async initialStatus(
     workspaceId: string,
     repositoryId: string,
   ): Promise<'queued' | 'failed' | undefined> {
     const row = await PostgresQuery.first<{ state: 'queued' | 'failed' | 'complete' | null }>(
-      this.db,
+      this.#db,
       sql`
       SELECT CASE WHEN j.state = 'complete' AND j.outcome_json->>'eligibility' = 'withheld'
         THEN 'failed' ELSE j.state END AS state FROM architecture_workspace w
@@ -266,9 +271,9 @@ export class PostgresSirStore {
   }
 
   /** Returns canonical comparisons for currently visible verified integration intervals. */
-  async comparisons(workspaceId: string): Promise<unknown> {
+  public async comparisons(workspaceId: string): Promise<unknown> {
     const rows = await PostgresQuery.rows<{ integrationId: string; result: unknown }>(
-      this.db,
+      this.#db,
       sql`
       SELECT c.integration_id AS "integrationId", c.result_json AS result FROM sir_comparison c
       JOIN (${PostgresComparisonIntervals.forWorkspace(workspaceId)}) i
@@ -291,36 +296,44 @@ export class PostgresSirStore {
   }
 
   /** Reads a caller-pinned production snapshot inside the authorized workspace. */
-  find(workspaceId: string, id: SnapshotId): Promise<ReadableSirSnapshot | undefined> {
-    return this.restore((transaction) => this.sealedKey(transaction, workspaceId, id));
+  public find(workspaceId: string, id: SnapshotId): Promise<ReadableSirSnapshot | undefined> {
+    return this.#restore((transaction) => this.#sealedKey(transaction, workspaceId, id));
   }
 
   /** Reads one canonical record using the snapshot and record keys, without loading the graph. */
-  record(workspaceId: string, id: SnapshotId, recordId: RecordId): Promise<SirRecord | undefined> {
-    return PostgresDatabase.transaction(this.db, async (transaction) => {
-      const key = await this.sealedKey(transaction, workspaceId, id);
-      return key === undefined ? undefined : this.rows.record(transaction, key, recordId);
+  public record(
+    workspaceId: string,
+    id: SnapshotId,
+    recordId: RecordId,
+  ): Promise<SirRecord | undefined> {
+    return PostgresDatabase.transaction(this.#db, async (transaction) => {
+      const key = await this.#sealedKey(transaction, workspaceId, id);
+      return key === undefined ? undefined : this.#rows.record(transaction, key, recordId);
     });
   }
 
   /** Binds a server-materialized scene to the immutable request used to produce it. */
-  async rememberScene(
+  public async rememberScene(
     workspaceId: string,
     id: SnapshotId,
     sceneId: string,
     request: object,
   ): Promise<void> {
-    const key = await this.sealedKey(this.db, workspaceId, id);
+    const key = await this.#sealedKey(this.#db, workspaceId, id);
     if (key === undefined)
       throw new SirIntegrityError(id, 'Unable to bind a scene to the requested snapshot');
-    await this.db.execute(sql`INSERT INTO sir_scene_request (snapshot_pk, scene_id, request_json)
+    await this.#db.execute(sql`INSERT INTO sir_scene_request (snapshot_pk, scene_id, request_json)
       VALUES (${key}, ${sceneId}, ${JSON.stringify(request)}) ON CONFLICT DO NOTHING`);
   }
 
   /** Retrieves the request that an authorized workspace used to generate a selected scene. */
-  async sceneRequest(workspaceId: string, id: SnapshotId, sceneId: string): Promise<unknown> {
+  public async sceneRequest(
+    workspaceId: string,
+    id: SnapshotId,
+    sceneId: string,
+  ): Promise<unknown> {
     const row = await PostgresQuery.first<{ request: unknown }>(
-      this.db,
+      this.#db,
       sql`
       SELECT r.request_json AS request FROM sir_scene_request r JOIN sir_snapshot s ON s.snapshot_pk = r.snapshot_pk
       WHERE s.workspace_id = ${workspaceId} AND s.snapshot_id = ${id} AND s.state = 'sealed'
@@ -329,11 +342,11 @@ export class PostgresSirStore {
     return row?.request;
   }
 
-  private async restore(
+  async #restore(
     selectKey: (transaction: NarysTransaction) => Promise<string | undefined>,
   ): Promise<ReadableSirSnapshot | undefined> {
     const restored = await PostgresDatabase.transaction(
-      this.db,
+      this.#db,
       async (tx) => {
         const key = await selectKey(tx);
         if (key === undefined) return undefined;
@@ -349,37 +362,37 @@ export class PostgresSirStore {
         );
         if (versions === undefined) return undefined;
         if (
-          this.restored?.key === key &&
-          this.restored.headerVersion === versions.headerVersion &&
-          this.restored.payloadVersion === versions.payloadVersion
+          this.#restored?.key === key &&
+          this.#restored.headerVersion === versions.headerVersion &&
+          this.#restored.payloadVersion === versions.payloadVersion
         )
-          return this.restored;
+          return this.#restored;
         return {
           key,
           ...versions,
-          snapshot: CanonicalIdentity.freeze(await this.rows.read(tx, key)),
+          snapshot: CanonicalIdentity.freeze(await this.#rows.read(tx, key)),
         };
       },
       { isolationLevel: 'repeatable read', accessMode: 'read only' },
     );
-    if (restored !== undefined) this.restored = restored;
+    if (restored !== undefined) this.#restored = restored;
     return restored?.snapshot;
   }
 
-  private write<Result>(
+  #write<Result>(
     workspaceId: string,
     existing: NarysTransaction | undefined,
     operation: (transaction: NarysTransaction) => Promise<Result>,
   ): Promise<Result> {
     // The job writer already owns this workspace lock and must commit on the same connection.
     if (existing !== undefined) return operation(existing);
-    return PostgresDatabase.transaction(this.db, async (tx) => {
+    return PostgresDatabase.transaction(this.#db, async (tx) => {
       await PostgresQuery.lockWorkspace(tx, workspaceId);
       return operation(tx);
     });
   }
 
-  private async persist(
+  async #persist(
     transaction: NarysTransaction,
     target: PublicationTarget,
     admitted: SirSnapshot,
@@ -402,7 +415,7 @@ export class PostgresSirStore {
     if (header === undefined)
       throw new SirIntegrityError(snapshot.snapshotId, 'Snapshot header was not created');
     const { key } = header;
-    await this.rows.write(transaction, key, snapshot);
+    await this.#rows.write(transaction, key, snapshot);
     if (retained !== undefined) {
       if (retained.snapshotId !== snapshot.snapshotId)
         throw new SirIntegrityError(
@@ -457,7 +470,7 @@ export class PostgresSirStore {
       await transaction.execute(sql`UPDATE sir_snapshot SET state = 'sealed', sealed_at = ${now}, write_epoch = 1
       WHERE snapshot_pk = ${key} AND state = 'building' AND build_fence = ${target.generation} AND write_epoch = 0`);
     if (sealed.rowCount !== 1) throw new StaleSnapshotPublication(target.workspaceId);
-    await this.verification.verifyAndStamp(transaction, {
+    await this.#verification.verifyAndStamp(transaction, {
       workspaceId: target.workspaceId,
       snapshotKey: key,
       snapshotId: snapshot.snapshotId,
@@ -466,7 +479,7 @@ export class PostgresSirStore {
     return key;
   }
 
-  private async verifyReusedSeal(
+  async #verifyReusedSeal(
     transaction: NarysTransaction,
     workspaceId: string,
     key: string,
@@ -478,7 +491,7 @@ export class PostgresSirStore {
       undefined
     )
       return;
-    await this.verification.verifyAndStamp(transaction, {
+    await this.#verification.verifyAndStamp(transaction, {
       workspaceId,
       snapshotKey: key,
       snapshotId,
@@ -486,10 +499,7 @@ export class PostgresSirStore {
     });
   }
 
-  private async head(
-    transaction: NarysTransaction,
-    workspaceId: string,
-  ): Promise<WorkspaceModelHead> {
+  async #head(transaction: NarysTransaction, workspaceId: string): Promise<WorkspaceModelHead> {
     const row = await PostgresQuery.first<HeadRow>(
       transaction,
       sql`SELECT h.target_generation::float8 AS generation,
@@ -513,7 +523,7 @@ export class PostgresSirStore {
     });
   }
 
-  private async sealedKey(
+  async #sealedKey(
     transaction: Pick<NarysDatabase, 'execute'>,
     workspaceId: string,
     id: SnapshotId,

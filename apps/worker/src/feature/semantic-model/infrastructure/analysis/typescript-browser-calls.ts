@@ -33,14 +33,24 @@ interface BrowserTarget {
 
 /** Recognizes possible normal paths to calls in the supported source forms. */
 export class TypeScriptBrowserCalls {
-  constructor(
-    private readonly origin: SourceOrigin,
-    private readonly knowledge: StructuralKnowledge,
-    private readonly checker: ts.TypeChecker,
-    private readonly findCallable: (node: ts.Declaration) => Record_Callable | undefined,
-  ) {}
+  readonly #origin: SourceOrigin;
+  readonly #knowledge: StructuralKnowledge;
+  readonly #checker: ts.TypeChecker;
+  readonly #findCallable: (node: ts.Declaration) => Record_Callable | undefined;
 
-  static callable(node: ts.Node | undefined): node is BrowserCallable {
+  public constructor(
+    origin: SourceOrigin,
+    knowledge: StructuralKnowledge,
+    checker: ts.TypeChecker,
+    findCallable: (node: ts.Declaration) => Record_Callable | undefined,
+  ) {
+    this.#origin = origin;
+    this.#knowledge = knowledge;
+    this.#checker = checker;
+    this.#findCallable = findCallable;
+  }
+
+  public static callable(node: ts.Node | undefined): node is BrowserCallable {
     return (
       node !== undefined &&
       (ts.isArrowFunction(node) ||
@@ -52,23 +62,23 @@ export class TypeScriptBrowserCalls {
     );
   }
 
-  of(
+  public of(
     callable: BrowserCallable,
     renderedTruth: (condition: ts.Expression) => boolean | undefined,
   ): readonly BrowserInvocation[] {
-    const owner = this.findCallable(callable);
+    const owner = this.#findCallable(callable);
     if (owner === undefined) return [];
     const found: BrowserInvocation[] = [];
     const visit = (node: ts.Node) => {
       if (ts.isFunctionLike(node) || ts.isClassLike(node)) return;
       if (ts.isCallExpression(node) && !ts.isCallChain(node)) {
-        const site = this.knowledge.find(
+        const site = this.#knowledge.find(
           CanonicalIdentity.recordId(
-            this.origin,
+            this.#origin,
             TypeScriptBodyAnalysis.occurrenceKey(owner.id, node, 'CallSite'),
           ),
         );
-        const conditions = this.conditions(callable.body, owner, node, renderedTruth);
+        const conditions = this.#conditions(callable.body, owner, node, renderedTruth);
         if (site?.kind === 'CallSite' && conditions !== undefined)
           found.push({ expression: node, site, ...conditions });
       }
@@ -78,13 +88,13 @@ export class TypeScriptBrowserCalls {
     return found;
   }
 
-  target(call: BrowserInvocation): BrowserTarget | undefined {
-    const syntax = this.checker.getResolvedSignature(call.expression)?.getDeclaration();
+  public target(call: BrowserInvocation): BrowserTarget | undefined {
+    const syntax = this.#checker.getResolvedSignature(call.expression)?.getDeclaration();
     if (!TypeScriptBrowserCalls.callable(syntax)) return undefined;
-    const callable = this.findCallable(syntax);
+    const callable = this.#findCallable(syntax);
     if (callable === undefined) return undefined;
     const bindings = call.site.applicableBindingIds.flatMap((id) => {
-      const binding = this.knowledge.find(id);
+      const binding = this.#knowledge.find(id);
       return binding?.kind === 'TargetBinding' && binding.contextId === undefined ? [binding] : [];
     });
     const [binding] = bindings;
@@ -93,12 +103,12 @@ export class TypeScriptBrowserCalls {
       : undefined;
   }
 
-  private conditions(
+  #conditions(
     body: ts.ConciseBody,
     owner: Record_Callable,
     call: ts.CallExpression,
     renderedTruth: (condition: ts.Expression) => boolean | undefined,
-  ) {
+  ): { positive: Record_GuardCondition[]; negative: Record_GuardCondition[] } | undefined {
     const positive = new Map<string, Record_GuardCondition>();
     const negative = new Map<string, Record_GuardCondition>();
     const require = (condition: ts.Expression, value: boolean): boolean => {
@@ -107,7 +117,7 @@ export class TypeScriptBrowserCalls {
       const supplied = renderedTruth(condition);
       if (supplied !== undefined && supplied !== value) return false;
       const key = TypeScriptBodyAnalysis.occurrenceKey(owner.id, condition, 'GuardCondition');
-      const guard = this.knowledge.find(CanonicalIdentity.recordId(this.origin, key));
+      const guard = this.#knowledge.find(CanonicalIdentity.recordId(this.#origin, key));
       if (guard?.kind !== 'GuardCondition') return false;
       const required = value ? positive : negative;
       const impossible = value ? negative : positive;
@@ -118,7 +128,7 @@ export class TypeScriptBrowserCalls {
     let node: ts.Node = call;
     while (node !== body) {
       const parent: ts.Node = node.parent;
-      if (ts.isBlock(parent) && !this.follows(parent, node, require)) return undefined;
+      if (ts.isBlock(parent) && !this.#follows(parent, node, require)) return undefined;
       if (
         ts.isIfStatement(parent) &&
         node !== parent.expression &&
@@ -153,7 +163,7 @@ export class TypeScriptBrowserCalls {
     return { positive: [...positive.values()], negative: [...negative.values()] };
   }
 
-  private follows(
+  #follows(
     block: ts.Block,
     member: ts.Node,
     require: (condition: ts.Expression, value: boolean) => boolean,
@@ -161,24 +171,24 @@ export class TypeScriptBrowserCalls {
     for (const statement of block.statements) {
       if (statement === member) return true;
       if (ts.isIfStatement(statement)) {
-        const whenTrue = this.completesNormally(statement.thenStatement);
+        const whenTrue = this.#completesNormally(statement.thenStatement);
         const whenFalse =
-          statement.elseStatement === undefined || this.completesNormally(statement.elseStatement);
+          statement.elseStatement === undefined || this.#completesNormally(statement.elseStatement);
         if (!whenTrue && !whenFalse) return false;
         if (whenTrue !== whenFalse && !require(statement.expression, whenTrue)) return false;
-      } else if (!this.completesNormally(statement)) return false;
+      } else if (!this.#completesNormally(statement)) return false;
     }
     return false;
   }
 
-  private completesNormally(statement: ts.Statement): boolean {
+  #completesNormally(statement: ts.Statement): boolean {
     return (
       ts.isVariableStatement(statement) ||
       ts.isExpressionStatement(statement) ||
       ts.isEmptyStatement(statement) ||
       ts.isFunctionDeclaration(statement) ||
       (ts.isBlock(statement) &&
-        statement.statements.every((child) => this.completesNormally(child)))
+        statement.statements.every((child) => this.#completesNormally(child)))
     );
   }
 }

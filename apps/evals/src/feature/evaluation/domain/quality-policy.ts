@@ -2,7 +2,7 @@ import { type AssertionResult, Metrics, type Metric, type QualityPolicy, Verdict
 
 /** Applies explicit gates without averaging away failed or unavailable critical checks. */
 export class QualityGate {
-  static failures(
+  public static failures(
     assertions: readonly AssertionResult[],
     metrics: Readonly<Record<string, Metric>>,
     policies: readonly QualityPolicy[],

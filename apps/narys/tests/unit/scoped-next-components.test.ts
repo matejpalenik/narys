@@ -1,3 +1,4 @@
+import type { ScopedExactScene } from '@narys/projection/scoped-model';
 import { describe, expect, it } from 'vitest';
 import { SirProjection } from '@narys/projection/engine';
 import { SirInspector, VerifiedStructureSelection } from '@narys/projection/inspector';
@@ -17,58 +18,75 @@ import { NextComponentFixture } from '../support/next-component-fixture';
 const wire = new ScopedProjectionWire();
 type Fixture = ReturnType<typeof NextComponentFixture.open>;
 
-async function page(fixture: Fixture, contextId?: string) {
-  const snapshot = fixture.draft.candidate();
-  const request = wire.request({
-    schemaVersion: pins.version,
-    scope: {
-      snapshotId: snapshot.snapshotId,
-      anchor: { kind: 'record', recordId: fixture.id('page-module') },
-      lens: 'structure',
-      perspective: 'architecture',
-      route: [],
-      context:
-        contextId === undefined ? { kind: 'contextless' } : { kind: 'selected', ids: [contextId] },
-      policyDigest: pins.policyDigest,
-      policyVersion: pins.version,
-    },
-    detail: 'overview',
-    mode: 'architecture',
-    expandedNodeIds: [],
-    budget: { maxPrimary: 12, maxNodes: 24, maxEdges: 48 },
-  });
-  const control = new StructureReadBudget({
-    statements: 120,
-    rows: 5000,
-    items: 20000,
-    bytes: 5_000_000,
-    timeoutMs: 3000,
-  });
-  const reader = new InMemoryStructureFacts(snapshot, control);
-  const proof = await VerifiedStructureFacts.collect(reader, request, control);
-  if (proof.kind !== 'ready') throw new Error(proof.reason);
-  const scene = wire.scene(
-    SirProjection.forScopedRequest(proof.value, request, 'fixture').scene(request),
-  );
-  expect(scene).toEqual(
-    wire.scene(SirProjection.forScopedRequest(snapshot, request, 'fixture').scene(request)),
-  );
-  if (scene.kind !== 'graph') throw new Error('Expected the page graph.');
-  return {
-    scene,
-    proof: proof.value,
-    control,
-    reader,
-    edges: scene.edges.filter(
-      (edge) => edge.kind === 'relation' && edge.family === 'framework-reference',
-    ),
-  };
+class NextComponentProjectionFixture {
+  private constructor() {}
+
+  public static async page(
+    this: void,
+    fixture: Fixture,
+    contextId?: string,
+  ): Promise<{
+    readonly scene: Extract<ScopedExactScene, { kind: 'graph' }>;
+    readonly proof: VerifiedStructureFacts;
+    readonly control: StructureReadBudget;
+    readonly reader: InMemoryStructureFacts;
+    readonly edges: Extract<ScopedExactScene, { kind: 'graph' }>['edges'];
+  }> {
+    const snapshot = fixture.draft.candidate();
+    const request = wire.request({
+      schemaVersion: pins.version,
+      scope: {
+        snapshotId: snapshot.snapshotId,
+        anchor: { kind: 'record', recordId: fixture.id('page-module') },
+        lens: 'structure',
+        perspective: 'architecture',
+        route: [],
+        context:
+          contextId === undefined
+            ? { kind: 'contextless' }
+            : { kind: 'selected', ids: [contextId] },
+        policyDigest: pins.policyDigest,
+        policyVersion: pins.version,
+      },
+      detail: 'overview',
+      mode: 'architecture',
+      expandedNodeIds: [],
+      budget: { maxPrimary: 12, maxNodes: 24, maxEdges: 48 },
+    });
+    const control = new StructureReadBudget({
+      statements: 120,
+      rows: 5000,
+      items: 20000,
+      bytes: 5_000_000,
+      timeoutMs: 3000,
+    });
+    const reader = new InMemoryStructureFacts(snapshot, control);
+    const proof = await VerifiedStructureFacts.collect(reader, request, control);
+    if (proof.kind !== 'ready') throw new Error(proof.reason);
+    const scene = wire.scene(
+      SirProjection.forScopedRequest(proof.value, request, 'fixture').scene(request),
+    );
+    expect(scene).toEqual(
+      wire.scene(SirProjection.forScopedRequest(snapshot, request, 'fixture').scene(request)),
+    );
+    if (scene.kind !== 'graph') throw new Error('Expected the page graph.');
+    return {
+      scene,
+      proof: proof.value,
+      control,
+      reader,
+      edges: scene.edges.filter(
+        (edge) => edge.kind === 'relation' && edge.family === 'framework-reference',
+      ),
+    };
+  }
 }
 
 describe('Next.js component use projection', () => {
   it('links the written page occurrence to its checked client module and pinned JSX', async () => {
     const fixture = NextComponentFixture.open(true);
-    const { scene, proof, control, reader, edges } = await page(fixture);
+    const { scene, proof, control, reader, edges } =
+      await NextComponentProjectionFixture.page(fixture);
     expect(edges).toMatchObject([
       {
         contributions: [
@@ -127,7 +145,8 @@ describe('Next.js component use projection', () => {
 
   it('withholds the component edge when only the ordinary module resolution is known', async () => {
     const fixture = NextComponentFixture.open(false);
-    const { scene, edges, proof, control, reader } = await page(fixture);
+    const { scene, edges, proof, control, reader } =
+      await NextComponentProjectionFixture.page(fixture);
     expect(edges).toEqual([]);
     expect(scene.disclosures).toContainEqual({
       reason: 'unresolved-target',
@@ -187,13 +206,13 @@ describe('Next.js component use projection', () => {
       );
       draft.verifyEvidence(fixture.source, fixture.primary, []);
       const input = { ...fixture, draft };
-      const global = await page(input);
+      const global = await NextComponentProjectionFixture.page(input);
       expect(global.edges).toEqual([]);
       expect(global.scene.disclosures).toContainEqual({
         reason: 'context-excluded',
         related: { kind: 'inline', ids: [fixture.id('page-module')] },
       });
-      expect((await page(input, contextId)).edges).toMatchObject([
+      expect((await NextComponentProjectionFixture.page(input, contextId)).edges).toMatchObject([
         { contributions: [{ contextIds: [contextId] }] },
       ]);
     },

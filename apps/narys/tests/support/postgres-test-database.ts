@@ -2,27 +2,30 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { sql } from 'drizzle-orm';
 import { DatabaseSettings } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-settings';
-import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import {
+  type NarysDatabase,
+  PostgresDatabase,
+} from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { PostgresMigrations } from '@narys/shared/architecture/infrastructure/migrations/migrate-postgres';
 
 /** Owns a distinct database on the explicitly configured local test cluster. */
 export class PostgresTestDatabase {
-  readonly connectionString: string;
-  readonly database: PostgresDatabase;
-  private readonly name = `narys_test_${randomUUID().replaceAll('-', '')}`;
-  private readonly runtimeRoles: string[] = [];
+  public readonly connectionString: string;
+  public readonly database: PostgresDatabase;
+  readonly #name: string = `narys_test_${randomUUID().replaceAll('-', '')}`;
+  readonly #runtimeRoles: string[] = [];
+  readonly #admin: pg.Client;
 
-  private constructor(
-    private readonly admin: pg.Client,
-    base: URL,
-  ) {
-    base.pathname = `/${this.name}`;
+  private constructor(admin: pg.Client, base: URL) {
+    this.#admin = admin;
+
+    base.pathname = `/${this.#name}`;
     this.connectionString = base.toString();
     this.database = PostgresDatabase.open(this.connectionString);
   }
 
   /** Rejects application URLs and connection overrides before any PostgreSQL command runs. */
-  static localTestUrl(input: unknown): URL {
+  public static localTestUrl(input: unknown): URL {
     const url = new URL(DatabaseSettings.url(input, 'NARYS_TEST_DATABASE_URL'));
     if (
       !['127.0.0.1', '[::1]'].includes(url.hostname) ||
@@ -35,7 +38,9 @@ export class PostgresTestDatabase {
     return url;
   }
 
-  static async create({ migrate = true } = {}): Promise<PostgresTestDatabase> {
+  public static async create({
+    migrate = true,
+  }: { readonly migrate?: boolean } = {}): Promise<PostgresTestDatabase> {
     const base = this.localTestUrl(process.env.NARYS_TEST_DATABASE_URL);
     const admin = new pg.Client({
       connectionString: base.toString(),
@@ -44,7 +49,7 @@ export class PostgresTestDatabase {
     const fixture = new PostgresTestDatabase(admin, base);
     try {
       await admin.connect();
-      await admin.query(`CREATE DATABASE ${pg.escapeIdentifier(fixture.name)} TEMPLATE template0`);
+      await admin.query(`CREATE DATABASE ${pg.escapeIdentifier(fixture.#name)} TEMPLATE template0`);
     } catch (error) {
       await admin.end();
       throw error;
@@ -58,27 +63,27 @@ export class PostgresTestDatabase {
     }
   }
 
-  get db() {
+  public get db(): NarysDatabase {
     return this.database.db;
   }
 
   /** Creates a distinct, unprivileged login for testing the scoped web boundary. */
-  async scopedReaderConnection(): Promise<string> {
-    return await this.runtimeConnection('reader');
+  public async scopedReaderConnection(): Promise<string> {
+    return await this.#runtimeConnection('reader');
   }
 
   /** Creates a publication login that can insert proof and read the payload epoch. */
-  async scopedWriterConnection(): Promise<string> {
-    return await this.runtimeConnection('writer');
+  public async scopedWriterConnection(): Promise<string> {
+    return await this.#runtimeConnection('writer');
   }
 
-  private async runtimeConnection(kind: 'reader' | 'writer'): Promise<string> {
+  async #runtimeConnection(kind: 'reader' | 'writer'): Promise<string> {
     const role = `narys_${kind}_${randomUUID().replaceAll('-', '')}`;
     const password = randomUUID();
-    await this.admin.query(
+    await this.#admin.query(
       `CREATE ROLE ${pg.escapeIdentifier(role)} LOGIN PASSWORD ${pg.escapeLiteral(password)}`,
     );
-    this.runtimeRoles.push(role);
+    this.#runtimeRoles.push(role);
     const runtime = sql.identifier(role);
     await this.db.transaction(async (tx) => {
       await tx.execute(sql`GRANT USAGE ON SCHEMA public, drizzle TO ${runtime}`);
@@ -111,15 +116,15 @@ export class PostgresTestDatabase {
     return url.toString();
   }
 
-  async close(): Promise<void> {
+  public async close(): Promise<void> {
     try {
       await this.database.close();
-      await this.admin.query(`DROP DATABASE ${pg.escapeIdentifier(this.name)} WITH (FORCE)`);
-      for (const role of this.runtimeRoles) {
-        await this.admin.query(`DROP ROLE ${pg.escapeIdentifier(role)}`);
+      await this.#admin.query(`DROP DATABASE ${pg.escapeIdentifier(this.#name)} WITH (FORCE)`);
+      for (const role of this.#runtimeRoles) {
+        await this.#admin.query(`DROP ROLE ${pg.escapeIdentifier(role)}`);
       }
     } finally {
-      await this.admin.end();
+      await this.#admin.end();
     }
   }
 }

@@ -1,3 +1,5 @@
+import type { WorkHandoffProof } from '../../src/feature/semantic-model/domain/workflow-evidence-policy';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
 import { describe, expect, it } from 'vitest';
 import { SemanticBindingService } from '../../src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
@@ -115,38 +117,73 @@ export function tick(db, reader, lease, result, now, format) {
   return new Processor({ store: new OperationStore(db), reader: new Reader() }).tick(now, format);
 }`;
 
-function files(overrides: Readonly<Record<string, string>> = {}) {
-  const source = new Map(
-    Object.entries({
-      'schema.ts': schema,
-      'writer.ts': writer,
-      'claimant.ts': claimant,
-      'workers.ts': workers,
-      'runtime.ts': runtime,
-      ...overrides,
-    }).map(([path, text]) => [path, Buffer.from(text)]),
-  );
-  const reader = { read: (_origin: typeof origin, path: string) => source.get(path) };
-  return { reader, source };
-}
+class DependentClaimFixture {
+  private constructor() {}
 
-function proof(overrides: Readonly<Record<string, string>> = {}) {
-  const { reader } = files(overrides);
-  const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), reader);
-  const lines = (path: string, startLine: number, endLine: number) =>
-    pinned.locate(origin, path, { startLine, endLine });
-  return new TypeScriptSqlHandoffs(origin, reader).handoff({
-    write: lines('writer.ts', 5, 12),
-    claim: lines('claimant.ts', 7, 16),
-    dispatch: lines('runtime.ts', 4, 9),
-    mediator: lines('schema.ts', 5, 9),
-    consumer: lines('workers.ts', 9, 14),
-  });
+  public static files(
+    this: void,
+    overrides: Readonly<Record<string, string>> = {},
+  ): { readonly reader: PinnedSourceReader; readonly source: ReadonlyMap<string, Buffer> } {
+    const source = new Map(
+      Object.entries({
+        'schema.ts': schema,
+        'writer.ts': writer,
+        'claimant.ts': claimant,
+        'workers.ts': workers,
+        'runtime.ts': runtime,
+        ...overrides,
+      }).map(([path, text]) => [path, Buffer.from(text)]),
+    );
+    const reader = { read: (_origin: typeof origin, path: string) => source.get(path) };
+    return { reader, source };
+  }
+
+  public static proof(
+    this: void,
+    overrides: Readonly<Record<string, string>> = {},
+  ): WorkHandoffProof | undefined {
+    const { reader } = DependentClaimFixture.files(overrides);
+    const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), reader);
+    const lines = (path: string, startLine: number, endLine: number) =>
+      pinned.locate(origin, path, { startLine, endLine });
+    return new TypeScriptSqlHandoffs(origin, reader).handoff({
+      write: lines('writer.ts', 5, 12),
+      claim: lines('claimant.ts', 7, 16),
+      dispatch: lines('runtime.ts', 4, 9),
+      mediator: lines('schema.ts', 5, 9),
+      consumer: lines('workers.ts', 9, 14),
+    });
+  }
+
+  public static checkpointProof(
+    this: void,
+    overrides: Readonly<Record<string, string>> = {},
+  ): WorkHandoffProof | undefined {
+    const { reader, source } = DependentClaimFixture.files({
+      'schema.ts': checkpointSchema,
+      'claimant.ts': checkpointStore,
+      'workers.ts': checkpointWorker,
+      ...overrides,
+    });
+    const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), reader);
+    const entire = (path: string) =>
+      pinned.locate(origin, path, {
+        startLine: 1,
+        endLine: source.get(path)?.toString().split('\n').length ?? 0,
+      });
+    return new TypeScriptSqlHandoffs(origin, reader).handoff({
+      write: entire('claimant.ts'),
+      claim: entire('claimant.ts'),
+      dispatch: entire('runtime.ts'),
+      mediator: entire('schema.ts'),
+      consumer: entire('workers.ts'),
+    });
+  }
 }
 
 describe('SQLite dependent work claims', () => {
   it('proves a ready input conditionally leases separate work for the same identity', () => {
-    expect(proof()).toMatchObject({
+    expect(DependentClaimFixture.proof()).toMatchObject({
       resource: 'input',
       keys: ['input_hash', 'input_id', 'scope_id'],
     });
@@ -169,7 +206,7 @@ describe('SQLite dependent work claims', () => {
       contexts: 0,
     },
   ])('$label', ({ wiring, mechanisms, contexts }) => {
-    const { source, reader } = files({ 'runtime.ts': wiring });
+    const { source, reader } = DependentClaimFixture.files({ 'runtime.ts': wiring });
     const startedAt = '2026-12-05T00:00:00.000Z';
     const draft = new TypeScriptSirAnalysis().extract({
       origin,
@@ -383,7 +420,7 @@ describe('SQLite dependent work claims', () => {
       },
     ],
   ] as const)('withholds %s', (_description, overrides) => {
-    expect(proof(overrides)).toBeUndefined();
+    expect(DependentClaimFixture.proof(overrides)).toBeUndefined();
   });
 });
 
@@ -420,31 +457,9 @@ const checkpointWorker = workers.replace(
     return this.deps.reader.publish(lease.prepared, lease.payload);`,
 );
 
-function checkpointProof(overrides: Readonly<Record<string, string>> = {}) {
-  const { reader, source } = files({
-    'schema.ts': checkpointSchema,
-    'claimant.ts': checkpointStore,
-    'workers.ts': checkpointWorker,
-    ...overrides,
-  });
-  const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), reader);
-  const entire = (path: string) =>
-    pinned.locate(origin, path, {
-      startLine: 1,
-      endLine: source.get(path)?.toString().split('\n').length ?? 0,
-    });
-  return new TypeScriptSqlHandoffs(origin, reader).handoff({
-    write: entire('claimant.ts'),
-    claim: entire('claimant.ts'),
-    dispatch: entire('runtime.ts'),
-    mediator: entire('schema.ts'),
-    consumer: entire('workers.ts'),
-  });
-}
-
 describe('SQLite checkpoint handoffs', () => {
   it('proves that a later lease dispatches the saved result for the same pinned work', () => {
-    expect(checkpointProof()).toMatchObject({
+    expect(DependentClaimFixture.checkpointProof()).toMatchObject({
       resource: 'operation',
       keys: ['input_hash', 'input_id', 'scope_id'],
     });
@@ -458,7 +473,7 @@ describe('SQLite checkpoint handoffs', () => {
         'const pending = workTable;\nexport class OperationStore',
       )
       .replace('operations, scopes', 'operations as workTable, scopes');
-    expect(checkpointProof({ 'claimant.ts': aliased })).toMatchObject({
+    expect(DependentClaimFixture.checkpointProof({ 'claimant.ts': aliased })).toMatchObject({
       resource: 'operation',
       keys: ['input_hash', 'input_id', 'scope_id'],
     });
@@ -468,7 +483,7 @@ describe('SQLite checkpoint handoffs', () => {
       aliased.replace('const selected =', 'const pending = scopes;\n      const selected ='),
       aliased.replace('const pending = workTable;', 'const pending = pending;'),
     ]) {
-      expect(checkpointProof({ 'claimant.ts': invalid })).toBeUndefined();
+      expect(DependentClaimFixture.checkpointProof({ 'claimant.ts': invalid })).toBeUndefined();
     }
   });
 
@@ -590,6 +605,6 @@ describe('SQLite checkpoint handoffs', () => {
       },
     ],
   ] as const)('withholds %s', (_description, overrides) => {
-    expect(checkpointProof(overrides)).toBeUndefined();
+    expect(DependentClaimFixture.checkpointProof(overrides)).toBeUndefined();
   });
 });

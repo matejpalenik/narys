@@ -8,6 +8,7 @@ import type {
   Record_Callable,
   Record_SourceModule,
   Record_SourceSpan,
+  SirRecord,
 } from '@narys/semantic-model';
 import {
   CanonicalIdentity,
@@ -16,8 +17,13 @@ import {
 import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { StructuralKnowledge } from '../../domain/structural-knowledge';
-import { type ImplementationTarget, TypeScriptBodyAnalysis } from './typescript-body-analysis';
+import {
+  type ImplementationTarget,
+  type ImplementationTargets,
+  TypeScriptBodyAnalysis,
+} from './typescript-body-analysis';
 import { TypeScriptCallbackTargets } from './typescript-callback-targets';
+import { TypeScriptClassUses } from './typescript-class-uses';
 import { TypeScriptConstructedReceivers } from './typescript-constructed-receivers';
 import { TypeScriptNextBrowserRequests } from './typescript-next-browser-requests';
 import { TypeScriptModuleReferences } from './typescript-module-references';
@@ -27,6 +33,7 @@ import {
   type NextRoute,
 } from './typescript-next-routes';
 import { TypeScriptProjects, type TypeScriptProject } from './typescript-projects';
+import { TypeScriptWorkspaceLinks } from './typescript-workspace-links';
 
 export type { TypeScriptProject } from './typescript-projects';
 
@@ -44,6 +51,8 @@ export interface TypeScriptAnalysisInput {
   readonly projects?: readonly TypeScriptProject[];
   /** Tracked path names allow the producer to detect missing or competing route inputs. */
   readonly inventoryPaths?: readonly string[];
+  /** Configured source roots that can supply their declared local package dependencies. */
+  readonly workspaceRoots?: readonly string[];
 }
 
 type DeclaredType = RecordId<'ClassDeclaration' | 'InterfaceDeclaration' | 'TypeDeclaration'>;
@@ -58,16 +67,16 @@ type CallableSyntax =
 
 /** Extracts TypeScript declaration and callable contracts from immutable file bytes. */
 export class TypeScriptSirAnalysis {
-  private static readonly virtualRoot = '/narys-source';
+  static readonly #virtualRoot = '/narys-source' as const;
 
   /** Converts the compiler's virtual path to its authorized repository identity. */
-  static repositoryPath(virtualPath: string): string {
-    const root = `${this.virtualRoot}/`;
+  public static repositoryPath(virtualPath: string): string {
+    const root = `${TypeScriptSirAnalysis.#virtualRoot}/`;
     return virtualPath.startsWith(root) ? virtualPath.slice(root.length) : virtualPath;
   }
 
   /** Builds source-backed structural records without executing the analyzed application. */
-  extract(input: TypeScriptAnalysisInput): SirDraft {
+  public extract(input: TypeScriptAnalysisInput): SirDraft {
     const files = new Map<string, string>();
     const digests = new Map<string, ReturnType<typeof CanonicalIdentity.sha256>>();
     const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -76,7 +85,7 @@ export class TypeScriptSirAnalysis {
       if (digests.has(path)) throw new TypeError('Duplicate TypeScript analysis input path');
       digests.set(path, CanonicalIdentity.sha256(bytes));
       if (
-        TypeScriptSirAnalysis.isSource(path) ||
+        TypeScriptSirAnalysis.#isSource(path) ||
         path.endsWith('.json') ||
         TypeScriptNextRoutes.isConfiguration(path)
       ) {
@@ -86,9 +95,14 @@ export class TypeScriptSirAnalysis {
     const inventoryPaths = [
       ...new Set([...digests.keys(), ...(input.inventoryPaths ?? [])]),
     ].sort();
+    const workspaceRoots = [...new Set(input.workspaceRoots ?? [])].sort();
+    const sourceInputs = inventoryPaths.map((path) => ({
+      path,
+      digest: digests.get(path) ?? null,
+    }));
     const digest = CanonicalIdentity.sha256(
       CanonicalIdentity.serialize(
-        inventoryPaths.map((path) => ({ path, digest: digests.get(path) ?? null })),
+        workspaceRoots.length > 1 ? { files: sourceInputs, workspaceRoots } : sourceInputs,
       ),
     );
     const knowledge = new StructuralKnowledge(input.origin, {
@@ -109,14 +123,19 @@ export class TypeScriptSirAnalysis {
         wholeFile,
       );
     });
-    const defaultRoots = [...files.keys()].filter(TypeScriptSirAnalysis.isSource);
+    const defaultRoots = [...files.keys()].filter(TypeScriptSirAnalysis.#isSource);
     const selection =
       input.projects === undefined
-        ? TypeScriptProjects.select(files, defaultRoots, TypeScriptSirAnalysis.virtualRoot)
+        ? TypeScriptProjects.select(files, defaultRoots, TypeScriptSirAnalysis.#virtualRoot)
         : { projects: input.projects, issues: [] };
     const examined = new Set<string>();
+    const links = new TypeScriptWorkspaceLinks(
+      files,
+      workspaceRoots,
+      TypeScriptSirAnalysis.#virtualRoot,
+    );
     const programs = selection.projects.map((project) => {
-      const program = this.program(files, project);
+      const program = this.#program(files, project, links);
       const declarations = new TypeScriptDeclarations(
         input.origin,
         knowledge,
@@ -125,10 +144,11 @@ export class TypeScriptSirAnalysis {
         evidence,
         nextRoutes,
         nextKnowledge,
+        selection.projects.length > 1,
       );
       const sources = program.getSourceFiles().filter((source) => {
         const path = TypeScriptSirAnalysis.repositoryPath(source.fileName);
-        if (!digests.has(path) || !TypeScriptSirAnalysis.isSource(path) || examined.has(path))
+        if (!digests.has(path) || !TypeScriptSirAnalysis.#isSource(path) || examined.has(path))
           return false;
         examined.add(path);
         return true;
@@ -141,9 +161,18 @@ export class TypeScriptSirAnalysis {
       for (const source of sources) declarations.establishCallables(source);
     for (const { declarations, sources } of programs)
       declarations.establishModuleReferences(sources);
-    for (const { declarations } of programs) {
-      declarations.establishBodies();
-    }
+    for (const { declarations } of programs) declarations.establishBodyCallables();
+    const implementations = new Map<RecordId<'SourceSpan'>, Map<string, ImplementationTarget>>();
+    const applications = new Map<string, Set<RecordId<'SourceSpan'>>>();
+    for (const { declarations } of programs)
+      declarations.collectImplementationTargets(implementations, applications);
+    for (const [id, entries] of applications)
+      knowledge.resolveIn({
+        id,
+        kind: 'application-resolution',
+        evidenceIds: [...entries].sort(),
+      });
+    for (const { declarations } of programs) declarations.establishBodies(implementations);
     for (const { declarations, sources } of programs)
       declarations.establishBrowserRequests(sources);
     nextKnowledge.establishApplications();
@@ -201,19 +230,16 @@ export class TypeScriptSirAnalysis {
     return knowledge.assemble();
   }
 
-  private static isSource(this: void, path: string): boolean {
+  static #isSource(this: void, path: string): boolean {
     return /\.(?:[cm]?ts|tsx)$/u.test(path);
   }
 
-  private program(files: ReadonlyMap<string, string>, project: TypeScriptProject): ts.Program {
-    const root = TypeScriptSirAnalysis.virtualRoot;
-    const normalize = (path: string): string => TypeScriptSirAnalysis.repositoryPath(path);
-    const directories = new Set([root]);
-    for (const path of files.keys()) {
-      for (let split = path.indexOf('/'); split !== -1; split = path.indexOf('/', split + 1)) {
-        directories.add(`${root}/${path.slice(0, split)}`);
-      }
-    }
+  #program(
+    files: ReadonlyMap<string, string>,
+    project: TypeScriptProject,
+    links: TypeScriptWorkspaceLinks,
+  ): ts.Program {
+    const root = TypeScriptSirAnalysis.#virtualRoot;
     const options: ts.CompilerOptions = {
       target: ts.ScriptTarget.ESNext,
       module: ts.ModuleKind.NodeNext,
@@ -223,6 +249,19 @@ export class TypeScriptSirAnalysis {
       types: [],
       noEmit: true,
     };
+    const resolveExports =
+      options.resolvePackageJsonExports !== false &&
+      (options.moduleResolution === ts.ModuleResolutionKind.Node16 ||
+        options.moduleResolution === ts.ModuleResolutionKind.NodeNext ||
+        options.moduleResolution === ts.ModuleResolutionKind.Bundler);
+    const realpath = (path: string) => (resolveExports ? links.resolve(path) : path);
+    const normalize = (path: string) => TypeScriptSirAnalysis.repositoryPath(realpath(path));
+    const directories = new Set([root, ...(resolveExports ? links.directories : [])]);
+    for (const path of files.keys()) {
+      for (let split = path.indexOf('/'); split !== -1; split = path.indexOf('/', split + 1)) {
+        directories.add(`${root}/${path.slice(0, split)}`);
+      }
+    }
     const host = ts.createCompilerHost(options);
     const libraryDirectory = dirname(ts.getDefaultLibFilePath(options));
     const compilerLibrary = (path: string) =>
@@ -233,9 +272,9 @@ export class TypeScriptSirAnalysis {
       files.has(normalize(path)) || (compilerLibrary(path) && ts.sys.fileExists(path));
     host.readFile = (path) =>
       files.get(normalize(path)) ?? (compilerLibrary(path) ? ts.sys.readFile(path) : undefined);
-    host.realpath = (path) => path;
+    host.realpath = realpath;
     host.getCurrentDirectory = () => root;
-    host.directoryExists = (path) => directories.has(path) || path === libraryDirectory;
+    host.directoryExists = (path) => directories.has(realpath(path)) || path === libraryDirectory;
     host.getDirectories = () => [];
     host.getSourceFile = (path, target) => {
       const text = host.readFile(path);
@@ -250,38 +289,79 @@ export class TypeScriptSirAnalysis {
 }
 
 class TypeScriptDeclarations {
-  private readonly moduleIds = new Map<string, RecordId<'SourceModule'>>();
-  private readonly routes = new Map<ts.SourceFile, NextRoute>();
-  private readonly checker: ts.TypeChecker;
-  private readonly types = new Map<ts.Declaration, DeclaredType>();
-  private readonly bodies: {
+  readonly #moduleIds: Map<string, RecordId<'SourceModule'>> = new Map<
+    string,
+    RecordId<'SourceModule'>
+  >();
+  readonly #routes: Map<ts.SourceFile, NextRoute> = new Map<ts.SourceFile, NextRoute>();
+  readonly #checker: ts.TypeChecker;
+  readonly #compilerScope: string | undefined;
+  readonly #types: Map<ts.Declaration, DeclaredType> = new Map<ts.Declaration, DeclaredType>();
+  readonly #bodies: {
     source: ts.SourceFile;
     body: ts.ConciseBody;
     owner: RecordId<'Callable'>;
   }[] = [];
+  readonly #origin: SourceOrigin;
+  readonly #knowledge: StructuralKnowledge;
+  readonly #digests: ReadonlyMap<string, ReturnType<typeof CanonicalIdentity.sha256>>;
+  readonly #program: ts.Program;
+  readonly #evidence: TypeScriptSourceEvidence;
+  readonly #nextRoutes: TypeScriptNextRoutes;
+  readonly #nextKnowledge: NextAppRouterKnowledge;
 
-  constructor(
-    private readonly origin: SourceOrigin,
-    private readonly knowledge: StructuralKnowledge,
-    private readonly digests: ReadonlyMap<string, ReturnType<typeof CanonicalIdentity.sha256>>,
-    private readonly program: ts.Program,
-    private readonly evidence: TypeScriptSourceEvidence,
-    private readonly nextRoutes: TypeScriptNextRoutes,
-    private readonly nextKnowledge: NextAppRouterKnowledge,
+  public constructor(
+    origin: SourceOrigin,
+    knowledge: StructuralKnowledge,
+    digests: ReadonlyMap<string, ReturnType<typeof CanonicalIdentity.sha256>>,
+    program: ts.Program,
+    evidence: TypeScriptSourceEvidence,
+    nextRoutes: TypeScriptNextRoutes,
+    nextKnowledge: NextAppRouterKnowledge,
+    distinguishPrograms: boolean,
   ) {
-    this.checker = program.getTypeChecker();
+    this.#origin = origin;
+    this.#knowledge = knowledge;
+    this.#digests = digests;
+    this.#program = program;
+    this.#evidence = evidence;
+    this.#nextRoutes = nextRoutes;
+    this.#nextKnowledge = nextKnowledge;
+
+    this.#checker = program.getTypeChecker();
+    if (distinguishPrograms) {
+      const options = program.getCompilerOptions();
+      this.#compilerScope = CanonicalIdentity.sha256(
+        CanonicalIdentity.serialize(
+          [
+            [...program.getRootFileNames()].sort(),
+            options.baseUrl ?? null,
+            typeof options.pathsBasePath === 'string' ? options.pathsBasePath : null,
+            options.paths ?? {},
+            options.rootDirs ?? [],
+            options.module ?? null,
+            options.moduleResolution ?? null,
+            options.moduleSuffixes ?? [],
+            options.customConditions ?? [],
+            options.resolvePackageJsonExports ?? null,
+            options.resolvePackageJsonImports ?? null,
+          ],
+          'preserve',
+        ),
+      );
+    }
   }
 
-  establishTypes(source: ts.SourceFile): void {
+  public establishTypes(source: ts.SourceFile): void {
     if (source.text.length === 0) return;
     const path = TypeScriptSirAnalysis.repositoryPath(source.fileName);
-    const span = this.evidence.establish(source, 0, source.text.length, true);
+    const span = this.#evidence.establish(source, 0, source.text.length, true);
     const identity = CanonicalIdentity.sourceModuleKey(path);
-    const id = CanonicalIdentity.recordId<'SourceModule'>(this.origin, identity);
-    const routeAssessment = this.nextRoutes.forModule(path, source, this.checker);
+    const id = CanonicalIdentity.recordId<'SourceModule'>(this.#origin, identity);
+    const routeAssessment = this.#nextRoutes.forModule(path, source, this.#checker);
     const route = routeAssessment?.route;
     const invalidSyntax =
-      route !== undefined && this.program.getSyntacticDiagnostics(source).length > 0;
+      route !== undefined && this.#program.getSyntacticDiagnostics(source).length > 0;
     const verifiedRoute = route !== undefined && !invalidSyntax;
     const [dynamic] = route?.path.dynamicSegments ?? [];
     const sourceModule = {
@@ -297,14 +377,14 @@ class TypeScriptDeclarations {
         ? { extensions: { 'nextjs_app_router.writtenDynamicRouteSegment': [dynamic] } }
         : {}),
     } satisfies Record_SourceModule;
-    this.knowledge.establish(sourceModule);
-    if (verifiedRoute) this.routes.set(source, route);
+    this.#knowledge.establish(sourceModule);
+    if (verifiedRoute) this.#routes.set(source, route);
     const routeLimitation = invalidSyntax
       ? 'TypeScript syntax errors prevented verification of this route registration.'
       : routeAssessment?.limitation;
     if (routeLimitation !== undefined)
-      this.knowledge.discloseCoverageGap(id, 'nextjs_app_router', routeLimitation, [span]);
-    this.moduleIds.set(path, id);
+      this.#knowledge.discloseCoverageGap(id, 'nextjs_app_router', routeLimitation, [span]);
+    this.#moduleIds.set(path, id);
     for (const node of source.statements) {
       if (
         ts.isClassDeclaration(node) ||
@@ -314,59 +394,59 @@ class TypeScriptDeclarations {
       ) {
         if (node.name === undefined) continue;
         const declaration = ts.isClassDeclaration(node)
-          ? this.declaration(source, node, 'ClassDeclaration', node.name.text)
+          ? this.#declaration(source, node, 'ClassDeclaration', node.name.text)
           : ts.isInterfaceDeclaration(node)
-            ? this.declaration(source, node, 'InterfaceDeclaration', node.name.text)
-            : this.declaration(source, node, 'TypeDeclaration', node.name.text);
-        this.knowledge.establish(declaration);
-        this.types.set(node, declaration.id);
-        this.knowledge.associate(this.relation('Declares', id, declaration.id));
+            ? this.#declaration(source, node, 'InterfaceDeclaration', node.name.text)
+            : this.#declaration(source, node, 'TypeDeclaration', node.name.text);
+        this.#knowledge.establish(declaration);
+        this.#types.set(node, declaration.id);
+        this.#knowledge.associate(this.#relation('Declares', id, declaration.id));
       }
     }
   }
 
-  establishCallables(source: ts.SourceFile): void {
-    const moduleId = this.moduleIds.get(TypeScriptSirAnalysis.repositoryPath(source.fileName));
+  public establishCallables(source: ts.SourceFile): void {
+    const moduleId = this.#moduleIds.get(TypeScriptSirAnalysis.repositoryPath(source.fileName));
     if (moduleId === undefined) return;
     for (const node of source.statements) {
       if (ts.isFunctionDeclaration(node) && node.name !== undefined) {
-        this.knowledge.associate(
-          this.relation(
+        this.#knowledge.associate(
+          this.#relation(
             'Declares',
             moduleId,
-            this.callable(source, node, node.name.text, 'function'),
+            this.#callable(source, node, node.name.text, 'function'),
           ),
         );
       }
       if (!ts.isClassDeclaration(node) && !ts.isInterfaceDeclaration(node)) continue;
-      const type = this.types.get(node);
+      const type = this.#types.get(node);
       if (type === undefined) continue;
       for (const member of node.members) {
         let callable: RecordId<'Callable'> | undefined;
         if (ts.isMethodDeclaration(member) || ts.isMethodSignature(member)) {
-          callable = this.callable(source, member, member.name.getText(source), 'method');
+          callable = this.#callable(source, member, member.name.getText(source), 'method');
         } else if (ts.isConstructorDeclaration(member)) {
-          callable = this.callable(source, member, 'constructor', 'constructor');
+          callable = this.#callable(source, member, 'constructor', 'constructor');
         } else if (ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member)) {
-          callable = this.callable(source, member, member.name.getText(source), 'accessor');
+          callable = this.#callable(source, member, member.name.getText(source), 'accessor');
         }
         if (callable !== undefined)
-          this.knowledge.associate(this.relation('StructuralPart', type, callable));
+          this.#knowledge.associate(this.#relation('StructuralPart', type, callable));
       }
     }
-    this.discoverFunctionExpressions(source, source, (callable) => {
-      this.knowledge.associate(this.relation('Declares', moduleId, callable));
+    this.#discoverFunctionExpressions(source, source, (callable) => {
+      this.#knowledge.associate(this.#relation('Declares', moduleId, callable));
     });
-    const route = this.routes.get(source);
-    const sourceModule = this.knowledge.find(moduleId);
+    const route = this.#routes.get(source);
+    const sourceModule = this.#knowledge.find(moduleId);
     if (route !== undefined && sourceModule?.kind === 'SourceModule') {
       for (const method of route.handlers) {
-        const handler = this.knownDeclaration(method);
+        const handler = this.#knownDeclaration(method);
         if (handler?.kind === 'Callable')
-          this.nextKnowledge.establish(route, sourceModule, handler, method.name);
+          this.#nextKnowledge.establish(route, sourceModule, handler, method.name);
       }
     }
-    this.knowledge.assess({
+    this.#knowledge.assess({
       subjectId: moduleId,
       analysis: 'structure',
       status: 'not-assessed',
@@ -374,105 +454,127 @@ class TypeScriptDeclarations {
     });
   }
 
-  establishModuleReferences(sources: readonly ts.SourceFile[]): void {
+  public establishModuleReferences(sources: readonly ts.SourceFile[]): void {
     new TypeScriptModuleReferences(
-      this.origin,
-      this.checker,
-      this.knowledge,
-      (source) => this.moduleIds.get(TypeScriptSirAnalysis.repositoryPath(source.fileName)),
+      this.#origin,
+      this.#checker,
+      this.#knowledge,
+      (source) => this.#moduleIds.get(TypeScriptSirAnalysis.repositoryPath(source.fileName)),
       (node) => {
         const source = node.getSourceFile();
-        return this.evidence.establish(source, node.getStart(source), node.getEnd());
+        return this.#evidence.establish(source, node.getStart(source), node.getEnd());
       },
     ).establish(sources);
   }
 
-  establishBodies(): void {
-    for (const { source, body, owner } of this.bodies) {
-      this.discoverFunctionExpressions(source, body, (callable) => {
-        this.knowledge.associate(this.relation('StructuralPart', owner, callable));
+  public establishBodyCallables(): void {
+    for (const { source, body, owner } of this.#bodies) {
+      this.#discoverFunctionExpressions(source, body, (callable) => {
+        this.#knowledge.associate(this.#relation('StructuralPart', owner, callable));
       });
     }
-    const implementations = this.implementationTargets();
-    for (const { source, body, owner } of this.bodies) {
+  }
+
+  public establishBodies(implementations: ImplementationTargets): void {
+    for (const { source, body, owner } of this.#bodies) {
       new TypeScriptBodyAnalysis(
-        this.origin,
-        this.knowledge,
+        this.#origin,
+        this.#knowledge,
         owner,
-        (node) => this.evidence.establish(source, node.getStart(source), node.getEnd()),
-        (call) => this.declaredTarget(call),
+        (node) => this.#evidence.establish(source, node.getStart(source), node.getEnd()),
+        (call) => this.#declaredTarget(call),
         implementations,
-        this.checker,
+        this.#checker,
       ).analyze(body);
     }
   }
 
-  establishBrowserRequests(sources: readonly ts.SourceFile[]): void {
+  public establishBrowserRequests(sources: readonly ts.SourceFile[]): void {
     const requests = new TypeScriptNextBrowserRequests({
-      origin: this.origin,
-      program: this.program,
-      knowledge: this.knowledge,
-      routes: this.nextRoutes,
-      backend: this.nextKnowledge,
+      origin: this.#origin,
+      program: this.#program,
+      knowledge: this.#knowledge,
+      routes: this.#nextRoutes,
+      backend: this.#nextKnowledge,
       path: (source) => TypeScriptSirAnalysis.repositoryPath(source.fileName),
-      span: (node) => this.evidence.establish(node.getSourceFile(), node.getStart(), node.getEnd()),
+      span: (node) =>
+        this.#evidence.establish(node.getSourceFile(), node.getStart(), node.getEnd()),
       callable: (node) => {
-        const record = this.knownDeclaration(node);
+        const record = this.#knownDeclaration(node);
         return record?.kind === 'Callable' ? record : undefined;
       },
     });
     for (const source of sources) requests.establish(source);
   }
 
-  private implementationTargets(): ReadonlyMap<ts.CallExpression, readonly ImplementationTarget[]> {
-    const established = new Map<ts.CallExpression, Map<string, ImplementationTarget>>();
-    const ingress = new Map<string, Set<RecordId<'SourceSpan'>>>();
-    const bodies = this.bodies.map(({ body }) => body);
+  public collectImplementationTargets(
+    established: Map<RecordId<'SourceSpan'>, Map<string, ImplementationTarget>>,
+    ingress: Map<string, Set<RecordId<'SourceSpan'>>>,
+  ): void {
+    const bodies = this.#bodies.map(({ body }) => body);
+    const classes = new TypeScriptClassUses(this.#program);
+    const callbacks = new TypeScriptCallbackTargets(this.#checker, classes);
     const bindings = [
-      new TypeScriptConstructedReceivers(this.checker).bindings(bodies),
-      new TypeScriptCallbackTargets(this.checker).bindings(bodies),
+      new TypeScriptConstructedReceivers(this.#checker, classes, callbacks).bindings(bodies),
+      callbacks.bindings(bodies),
     ];
     const span = (node: ts.Node) => {
       const source = node.getSourceFile();
-      return this.evidence.establish(source, node.getStart(source), node.getEnd());
+      return this.#evidence.establish(source, node.getStart(source), node.getEnd());
     };
     for (const source of bindings) {
       for (const [site, proofs] of source) {
-        const local = established.get(site) ?? new Map<string, ImplementationTarget>();
-        for (const proof of proofs) {
+        if (!this.#digests.has(TypeScriptSirAnalysis.repositoryPath(site.getSourceFile().fileName)))
+          continue;
+        const supported = proofs.flatMap((proof) => {
           const { entry, target, evidence } = proof;
-          const callee = this.knownDeclaration(target);
+          const callee = this.#knownDeclaration(target);
           if (
             callee?.kind !== 'Callable' ||
             !evidence.every((node) =>
-              this.digests.has(TypeScriptSirAnalysis.repositoryPath(node.getSourceFile().fileName)),
+              this.#digests.has(
+                TypeScriptSirAnalysis.repositoryPath(node.getSourceFile().fileName),
+              ),
             )
           )
-            continue;
+            return [];
           const contextRoot = 'allocation' in proof ? proof.allocation : entry;
-          const contextId = `app-${CanonicalIdentity.sha256(span(contextRoot)).slice(0, 60)}`;
+          const allocation = span(contextRoot);
+          const identity =
+            this.#compilerScope === undefined
+              ? allocation
+              : CanonicalIdentity.tuple([allocation, this.#compilerScope]);
+          const contextId = `app-${CanonicalIdentity.sha256(identity).slice(0, 60)}`;
           const entrySpan = span(entry);
           const entries = ingress.get(contextId) ?? new Set<RecordId<'SourceSpan'>>();
           entries.add(entrySpan);
           ingress.set(contextId, entries);
-          const key = CanonicalIdentity.tuple([contextId, callee.id]);
+          return [
+            {
+              key: CanonicalIdentity.tuple([contextId, callee.id]),
+              callableId: callee.id,
+              contextId,
+              evidenceIds: [entrySpan, ...evidence.map(span)],
+            },
+          ];
+        });
+        // Register checked witness spans before the call site so fixture capture keeps its published order.
+        const location = span(site);
+        const local = established.get(location) ?? new Map<string, ImplementationTarget>();
+        for (const { key, callableId, contextId, evidenceIds } of supported) {
           const earlier = local.get(key)?.evidenceIds ?? [];
-          const evidenceIds = [...new Set([...earlier, entrySpan, ...evidence.map(span)])].sort();
-          local.set(key, { callableId: callee.id, contextId, evidenceIds });
+          local.set(key, {
+            callableId,
+            contextId,
+            evidenceIds: [...new Set([...earlier, ...evidenceIds])].sort(),
+          });
         }
-        if (local.size > 0) established.set(site, local);
+        if (local.size > 0) established.set(location, local);
       }
     }
-    for (const [id, entries] of ingress)
-      this.knowledge.resolveIn({
-        id,
-        kind: 'application-resolution',
-        evidenceIds: [...entries].sort(),
-      });
-    return new Map([...established].map(([site, targets]) => [site, [...targets.values()]]));
   }
 
-  private discoverFunctionExpressions(
+  #discoverFunctionExpressions(
     source: ts.SourceFile,
     root: ts.Node,
     establishOwner: (callable: RecordId<'Callable'>) => void,
@@ -484,7 +586,7 @@ class TypeScriptDeclarations {
           ts.isVariableDeclaration(node.parent) && ts.isIdentifier(node.parent.name)
             ? node.parent.name
             : undefined;
-        establishOwner(this.callable(source, node, (declared ?? assigned)?.text, 'lambda'));
+        establishOwner(this.#callable(source, node, (declared ?? assigned)?.text, 'lambda'));
         return;
       }
       if (!ts.isFunctionLike(node) && !ts.isClassLike(node)) ts.forEachChild(node, visit);
@@ -492,53 +594,53 @@ class TypeScriptDeclarations {
     visit(root);
   }
 
-  private callable(
+  #callable(
     source: ts.SourceFile,
     node: CallableSyntax,
     name: string | undefined,
     callableKind: NonNullable<Record_Callable['callableKind']>,
   ): RecordId<'Callable'> {
-    const record = this.declaration(source, node, 'Callable', name);
-    this.knowledge.establish({
+    const record = this.#declaration(source, node, 'Callable', name);
+    this.#knowledge.establish({
       ...record,
       ...(name === undefined ? {} : { callableName: name }),
       callableKind,
     });
     for (const parameter of node.parameters) {
       const name = parameter.name.getText(source);
-      const declaration = this.declaration(source, parameter, 'OperationInput', name);
-      const declaredInputTypeId = this.declaredInputType(parameter);
-      this.knowledge.establish({
+      const declaration = this.#declaration(source, parameter, 'OperationInput', name);
+      const declaredInputTypeId = this.#declaredInputType(parameter);
+      this.#knowledge.establish({
         ...declaration,
         inputName: name,
         ...(declaredInputTypeId === undefined ? {} : { declaredInputTypeId }),
       });
-      this.knowledge.associate(this.relation('CallableHasInput', record.id, declaration.id));
+      this.#knowledge.associate(this.#relation('CallableHasInput', record.id, declaration.id));
     }
     if (node.type !== undefined) {
-      const outcome = this.declaration(
+      const outcome = this.#declaration(
         source,
         node.type,
         'DeclaredOutcome',
         node.type.getText(source),
       );
-      this.knowledge.establish(outcome);
-      this.knowledge.associate(this.relation('CallableHasOutcome', record.id, outcome.id));
+      this.#knowledge.establish(outcome);
+      this.#knowledge.associate(this.#relation('CallableHasOutcome', record.id, outcome.id));
     }
     if ('body' in node && node.body !== undefined) {
-      this.bodies.push({ source, body: node.body, owner: record.id });
+      this.#bodies.push({ source, body: node.body, owner: record.id });
     }
     return record.id;
   }
 
-  private declaredInputType(node: ts.ParameterDeclaration): DeclaredType | undefined {
+  #declaredInputType(node: ts.ParameterDeclaration): DeclaredType | undefined {
     if (node.type === undefined || !ts.isTypeReferenceNode(node.type)) return undefined;
-    const symbol = this.checker.getSymbolAtLocation(node.type.typeName);
+    const symbol = this.#checker.getSymbolAtLocation(node.type.typeName);
     if (symbol === undefined) return undefined;
     const resolved =
-      (symbol.flags & ts.SymbolFlags.Alias) !== 0 ? this.checker.getAliasedSymbol(symbol) : symbol;
+      (symbol.flags & ts.SymbolFlags.Alias) !== 0 ? this.#checker.getAliasedSymbol(symbol) : symbol;
     for (const declaration of resolved.declarations ?? []) {
-      const record = this.knownDeclaration(declaration);
+      const record = this.#knownDeclaration(declaration);
       if (
         record?.kind === 'ClassDeclaration' ||
         record?.kind === 'InterfaceDeclaration' ||
@@ -549,51 +651,120 @@ class TypeScriptDeclarations {
     return undefined;
   }
 
-  private declaredTarget(
-    call: ts.CallExpression | ts.NewExpression,
-  ): RecordId<'Callable'> | undefined {
+  #declaredTarget(call: ts.CallExpression | ts.NewExpression): RecordId<'Callable'> | undefined {
     const anchor = ts.isPropertyAccessExpression(call.expression)
       ? call.expression.name
       : call.expression;
-    const symbol = this.checker.getSymbolAtLocation(anchor);
+    const symbol = this.#checker.getSymbolAtLocation(anchor);
     if (symbol === undefined) return undefined;
     const resolved =
-      (symbol.flags & ts.SymbolFlags.Alias) !== 0 ? this.checker.getAliasedSymbol(symbol) : symbol;
-    if (!resolved.declarations?.some((node) => this.knownDeclaration(node)?.kind === 'Callable'))
+      (symbol.flags & ts.SymbolFlags.Alias) !== 0 ? this.#checker.getAliasedSymbol(symbol) : symbol;
+    const declarations = resolved.declarations ?? [];
+    let constInitializer: ts.ArrowFunction | ts.FunctionExpression | undefined;
+    if (!declarations.some((node) => this.#knownDeclaration(node)?.kind === 'Callable')) {
+      // The symbol names the variable, while the callable is established on its initializer.
+      const [variable] = declarations;
+      if (
+        !ts.isCallExpression(call) ||
+        !ts.isIdentifier(call.expression) ||
+        declarations.length !== 1 ||
+        variable === undefined ||
+        !ts.isVariableDeclaration(variable) ||
+        !ts.isVariableDeclarationList(variable.parent) ||
+        (variable.parent.flags & ts.NodeFlags.Const) === 0
+      )
+        return undefined;
+      const initializer = variable.initializer;
+      if (
+        initializer === undefined ||
+        !(ts.isArrowFunction(initializer) || ts.isFunctionExpression(initializer)) ||
+        ts.findAncestor(
+          variable,
+          (node) =>
+            (ts.isSourceFile(node) && node.isDeclarationFile) ||
+            (ts.canHaveModifiers(node) &&
+              ts.getModifiers(node)?.some(({ kind }) => kind === ts.SyntaxKind.DeclareKeyword) ===
+                true),
+        ) !== undefined ||
+        !this.#namesConstValue(symbol, resolved, variable)
+      )
+        return undefined;
+      constInitializer = initializer;
+    }
+
+    const declaration = this.#checker.getResolvedSignature(call)?.getDeclaration();
+    if (
+      declaration === undefined ||
+      (constInitializer !== undefined && declaration !== constInitializer)
+    )
       return undefined;
-    const declaration = this.checker.getResolvedSignature(call)?.getDeclaration();
-    const target = declaration === undefined ? undefined : this.knownDeclaration(declaration);
+    const target = this.#knownDeclaration(declaration);
     return target?.kind === 'Callable' ? target.id : undefined;
   }
 
-  private knownDeclaration(node: ts.Declaration) {
-    const source = node.getSourceFile();
-    const path = TypeScriptSirAnalysis.repositoryPath(source.fileName);
-    if (!this.digests.has(path)) return undefined;
-    return this.knowledge.find(
-      CanonicalIdentity.recordId(this.origin, this.declarationKey(source, node)),
+  #namesConstValue(
+    symbol: ts.Symbol,
+    target: ts.Symbol,
+    variable: ts.VariableDeclaration,
+  ): boolean {
+    if (symbol === target) return true;
+
+    // A named value import must refer directly to the file that exports the const declaration.
+    const [specifier] = symbol.declarations ?? [];
+    if (
+      symbol.declarations?.length !== 1 ||
+      specifier === undefined ||
+      !ts.isImportSpecifier(specifier) ||
+      ts.isTypeOnlyImportOrExportDeclaration(specifier) ||
+      !ts.isIdentifier(variable.name) ||
+      (specifier.propertyName ?? specifier.name).text !== variable.name.text ||
+      (ts.getCombinedModifierFlags(variable) & ts.ModifierFlags.Export) === 0 ||
+      this.#checker.getImmediateAliasedSymbol(symbol) !== target
+    )
+      return false;
+
+    const { moduleSpecifier } = specifier.parent.parent.parent;
+    const definingModule = this.#checker.getSymbolAtLocation(variable.getSourceFile());
+    return (
+      definingModule !== undefined &&
+      this.#checker.getSymbolAtLocation(moduleSpecifier) === definingModule
     );
   }
 
-  private declaration<Kind extends RecordKind>(
+  #knownDeclaration(node: ts.Declaration): SirRecord | undefined {
+    const source = node.getSourceFile();
+    const path = TypeScriptSirAnalysis.repositoryPath(source.fileName);
+    if (!this.#digests.has(path)) return undefined;
+    return this.#knowledge.find(
+      CanonicalIdentity.recordId(this.#origin, this.#declarationKey(source, node)),
+    );
+  }
+
+  #declaration<Kind extends RecordKind>(
     source: ts.SourceFile,
     node: ts.Node,
     kind: Kind,
     descriptiveName: string | undefined,
-  ) {
+  ): {
+    evidenceIds: RecordId<'SourceSpan'>[];
+    descriptiveName?: string;
+    kind: Kind;
+    id: RecordId<Kind>;
+    identity: IdentityKey;
+  } {
     const start = node.getStart(source);
     const end = node.getEnd();
-    const identity = this.declarationKey(source, node);
+    const identity = this.#declarationKey(source, node);
     return {
       kind,
-      id: CanonicalIdentity.recordId<Kind>(this.origin, identity),
+      id: CanonicalIdentity.recordId<Kind>(this.#origin, identity),
       identity,
       ...(descriptiveName === undefined ? {} : { descriptiveName }),
-      evidenceIds: [this.evidence.establish(source, start, end)],
+      evidenceIds: [this.#evidence.establish(source, start, end)],
     };
   }
 
-  private declarationKey(source: ts.SourceFile, node: ts.Node): IdentityKey {
+  #declarationKey(source: ts.SourceFile, node: ts.Node): IdentityKey {
     return {
       policy: 'source-declaration',
       key: CanonicalIdentity.tuple([
@@ -605,11 +776,11 @@ class TypeScriptDeclarations {
     };
   }
 
-  private relation<
-    Kind extends Association['kind'],
-    Source extends RecordId,
-    Target extends RecordId,
-  >(kind: Kind, sourceId: Source, targetId: Target) {
+  #relation<Kind extends Association['kind'], Source extends RecordId, Target extends RecordId>(
+    kind: Kind,
+    sourceId: Source,
+    targetId: Target,
+  ) {
     return {
       kind,
       sourceId,
@@ -621,20 +792,28 @@ class TypeScriptDeclarations {
 
 /** Allocates the same pinned source spans for both extracted facts and coverage gaps. */
 class TypeScriptSourceEvidence {
-  constructor(
-    private readonly origin: SourceOrigin,
-    private readonly knowledge: StructuralKnowledge,
-    private readonly digests: ReadonlyMap<string, ReturnType<typeof CanonicalIdentity.sha256>>,
-  ) {}
+  readonly #origin: SourceOrigin;
+  readonly #knowledge: StructuralKnowledge;
+  readonly #digests: ReadonlyMap<string, ReturnType<typeof CanonicalIdentity.sha256>>;
 
-  establish(
+  public constructor(
+    origin: SourceOrigin,
+    knowledge: StructuralKnowledge,
+    digests: ReadonlyMap<string, ReturnType<typeof CanonicalIdentity.sha256>>,
+  ) {
+    this.#origin = origin;
+    this.#knowledge = knowledge;
+    this.#digests = digests;
+  }
+
+  public establish(
     source: ts.SourceFile,
     first: number,
     last: number,
     file = false,
   ): RecordId<'SourceSpan'> {
     const path = TypeScriptSirAnalysis.repositoryPath(source.fileName);
-    const fileSha256 = this.digests.get(path);
+    const fileSha256 = this.#digests.get(path);
     if (fileSha256 === undefined)
       throw new TypeError('Source file is not in the acquired analysis scope');
     const start = source.getLineAndCharacterOfPosition(first);
@@ -643,15 +822,15 @@ class TypeScriptSourceEvidence {
     const endByteExclusive = Buffer.byteLength(source.text.slice(0, last));
     const granularity = file ? 'line' : 'column';
     const sourcePath = { path, startByte, endByteExclusive, granularity } as const;
-    const identity = CanonicalIdentity.spanKey(this.origin, sourcePath);
-    const id = CanonicalIdentity.recordId<'SourceSpan'>(this.origin, identity);
+    const identity = CanonicalIdentity.spanKey(this.#origin, sourcePath);
+    const id = CanonicalIdentity.recordId<'SourceSpan'>(this.#origin, identity);
     const value: Record_SourceSpan = {
       ...sourcePath,
       id,
       kind: 'SourceSpan',
       identity,
       evidenceIds: [],
-      revisionId: this.knowledge.revision.id,
+      revisionId: this.#knowledge.revision.id,
       fileSha256,
       startLine: start.line + 1,
       endLine: end.line + 1,
@@ -662,7 +841,7 @@ class TypeScriptSourceEvidence {
             endColumn: [...source.text.slice(last - end.character, last)].length,
           }),
     };
-    this.knowledge.establish(value);
+    this.#knowledge.establish(value);
     return id;
   }
 }

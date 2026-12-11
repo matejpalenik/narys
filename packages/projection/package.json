@@ -22,6 +22,7 @@
     "./inspector-request.schema.json": "./inspector/schemas/inspector-request.schema.json",
     "./inspector-response.schema.json": "./inspector/schemas/inspector-response.schema.json",
     "./reference": "./contract/src/reference.ts",
+    "./reference/schema-gate": "./contract/src/schema-gate.ts",
     "./fixtures/contract/*": "./contract/fixtures/*",
     "./fixtures/golden/*": "./golden/fixtures/*",
     "./fixtures/golden-journey.json": "./golden/journey.json",

@@ -37,13 +37,16 @@ type HandlePurpose = 'inspect' | 'continue';
 
 /** Authenticates temporary handles without replacing current workspace authorization. */
 export class SirViewHandles {
-  constructor(
-    private readonly secret: string,
-    private readonly publicationGeneration?: number,
-  ) {}
+  readonly #secret: string;
+  readonly #publicationGeneration: number | undefined;
+
+  public constructor(secret: string, publicationGeneration?: number) {
+    this.#secret = secret;
+    this.#publicationGeneration = publicationGeneration;
+  }
 
   /** Issues a handle for one registered result and one purpose. */
-  issue(
+  public issue(
     purpose: HandlePurpose,
     binding: SirViewIdentity,
     now: number,
@@ -56,11 +59,14 @@ export class SirViewHandles {
     const encoded = Buffer.from(CanonicalIdentity.serialize(checked, 'preserve')).toString(
       'base64url',
     );
-    return { handle: `${encoded}.${this.sign(purpose, encoded).toString('base64url')}`, expiresAt };
+    return {
+      handle: `${encoded}.${this.#sign(purpose, encoded).toString('base64url')}`,
+      expiresAt,
+    };
   }
 
   /** Returns claims only for the current workspace, expected purpose, and valid expiration. */
-  verify(
+  public verify(
     purpose: HandlePurpose,
     workspaceId: string,
     handle: string,
@@ -70,7 +76,7 @@ export class SirViewHandles {
     const [encoded, signature, extra] = handle.split('.');
     if (!encoded || !signature || extra !== undefined) return undefined;
     const mac = Buffer.from(signature, 'base64url');
-    const proof = this.sign(purpose, encoded);
+    const proof = this.#sign(purpose, encoded);
     if (
       mac.length !== proof.length ||
       mac.toString('base64url') !== signature ||
@@ -99,11 +105,11 @@ export class SirViewHandles {
     }
   }
 
-  private sign(purpose: HandlePurpose, encoded: string): Buffer {
+  #sign(purpose: HandlePurpose, encoded: string): Buffer {
     const binding =
-      this.publicationGeneration === undefined
+      this.#publicationGeneration === undefined
         ? ['narys-scoped-view-v1', purpose, encoded]
-        : ['narys-public-view-v1', String(this.publicationGeneration), purpose, encoded];
-    return createHmac('sha256', this.secret).update(CanonicalIdentity.tuple(binding)).digest();
+        : ['narys-public-view-v1', String(this.#publicationGeneration), purpose, encoded];
+    return createHmac('sha256', this.#secret).update(CanonicalIdentity.tuple(binding)).digest();
   }
 }

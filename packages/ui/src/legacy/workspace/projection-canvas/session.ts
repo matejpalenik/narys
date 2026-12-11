@@ -52,34 +52,42 @@ const initialState: State = {
   revision: 0,
 };
 
-function retainSelection(previous: Frame, scene: ProjectionScene): Selection | null {
-  const selected = previous.selection;
-  if (!selected || !sameBinding(previous.scene.request.scope, scene.request.scope)) return null;
-  if (selectionExists(scene, selected)) return selected;
-  if (selected.kind !== 'node' || previous.scene.kind !== 'graph' || scene.kind !== 'graph')
-    return null;
-  const from = previous.scene.nodes.find(({ id }) => id === selected.id);
-  if (!from) return null;
-  const match = scene.nodes.find(
-    (node) => node.identity === from.identity && canonicalId(node) === canonicalId(from),
-  );
-  return match ? { kind: 'node', id: match.id } : null;
-}
+class FrameSelection {
+  private constructor() {}
 
-function inspectRecord(scene: ProjectionScene, recordId: string): Selection {
-  if (
-    scene.kind === 'member-list' &&
-    scene.page.entries.some((entry) => entry.recordId === recordId)
-  )
-    return { kind: 'member', id: recordId };
-  if (scene.kind === 'graph') {
-    const matches = scene.nodes.filter(
-      (node) => node.identity === 'primary' && node.primaryId === recordId,
+  public static retainSelection(
+    this: void,
+    previous: Frame,
+    scene: ProjectionScene,
+  ): Selection | null {
+    const selected = previous.selection;
+    if (!selected || !sameBinding(previous.scene.request.scope, scene.request.scope)) return null;
+    if (selectionExists(scene, selected)) return selected;
+    if (selected.kind !== 'node' || previous.scene.kind !== 'graph' || scene.kind !== 'graph')
+      return null;
+    const from = previous.scene.nodes.find(({ id }) => id === selected.id);
+    if (!from) return null;
+    const match = scene.nodes.find(
+      (node) => node.identity === from.identity && canonicalId(node) === canonicalId(from),
     );
-    if (matches.length === 1 && matches[0] !== undefined)
-      return { kind: 'node', id: matches[0].id };
+    return match ? { kind: 'node', id: match.id } : null;
   }
-  throw new Error('The receiving operation is unavailable in this view.');
+
+  public static inspectRecord(this: void, scene: ProjectionScene, recordId: string): Selection {
+    if (
+      scene.kind === 'member-list' &&
+      scene.page.entries.some((entry) => entry.recordId === recordId)
+    )
+      return { kind: 'member', id: recordId };
+    if (scene.kind === 'graph') {
+      const matches = scene.nodes.filter(
+        (node) => node.identity === 'primary' && node.primaryId === recordId,
+      );
+      if (matches.length === 1 && matches[0] !== undefined)
+        return { kind: 'node', id: matches[0].id };
+    }
+    throw new Error('The receiving operation is unavailable in this view.');
+  }
 }
 
 export function useProjectionSession(provider: ProjectionProvider, initial: SceneLocation) {
@@ -151,9 +159,9 @@ export function useProjectionSession(provider: ProjectionProvider, initial: Scen
         const selection =
           restored?.selection ??
           (recordId !== undefined
-            ? inspectRecord(scene, recordId)
+            ? FrameSelection.inspectRecord(scene, recordId)
             : intent.kind === 'open' && intent.action.treatment && leaving
-              ? retainSelection(leaving, scene)
+              ? FrameSelection.retainSelection(leaving, scene)
               : null);
         const frame: Frame = {
           location: {

@@ -176,19 +176,28 @@ const trusted = {
   skill: new Map([['SKILL.md', Buffer.from('Read source. Report anchored semantic findings.')]]),
 };
 const policy = {
-  kind: RepositoryAnalysisPolicyKind.Configured as const,
+  kind: RepositoryAnalysisPolicyKind.Configured,
   directories: ['src'],
   configurationBlob: null,
   ignoreBlob: null,
   ignores: (path: string) => path === 'src/ignored.ts',
 };
 
-function tracked(path: string, bytes: Uint8Array, mode: TrackedRepositoryEntry['mode'] = '100644') {
-  const objectId = createHash('sha1')
-    .update(`blob ${bytes.byteLength}\0`)
-    .update(bytes)
-    .digest('hex');
-  return { path, objectId, mode };
+class SemanticFindingsFixture {
+  private constructor() {}
+
+  public static tracked(
+    this: void,
+    path: string,
+    bytes: Uint8Array,
+    mode: TrackedRepositoryEntry['mode'] = '100644',
+  ): TrackedRepositoryEntry {
+    const objectId = createHash('sha1')
+      .update(`blob ${bytes.byteLength}\0`)
+      .update(bytes)
+      .digest('hex');
+    return { path, objectId, mode };
+  }
 }
 
 describe('source-only investigation package', () => {
@@ -215,7 +224,7 @@ describe('source-only investigation package', () => {
       ...sourcePaths.map((path) => [path, Buffer.from('export const source = true;')] as const),
       ...excludedPaths.map((path) => [path, Buffer.from('Expected results')] as const),
     ]);
-    const entries = [...input].map(([path, bytes]) => tracked(path, bytes));
+    const entries = [...input].map(([path, bytes]) => SemanticFindingsFixture.tracked(path, bytes));
     const pinnedPolicy = await RepositoryAnalysisPolicy.read({
       run,
       inventory: 'b'.repeat(64) as ArtifactDigest,
@@ -249,11 +258,11 @@ describe('source-only investigation package', () => {
       ['README.md', docs],
     ]);
     const entries = [
-      tracked('src/ignored.ts', large),
-      tracked('src/large.ts', large),
-      tracked('src/symlink.ts', Buffer.from('/outside'), '120000'),
-      tracked('tools/private.ts', large),
-      tracked('README.md', docs),
+      SemanticFindingsFixture.tracked('src/ignored.ts', large),
+      SemanticFindingsFixture.tracked('src/large.ts', large),
+      SemanticFindingsFixture.tracked('src/symlink.ts', Buffer.from('/outside'), '120000'),
+      SemanticFindingsFixture.tracked('tools/private.ts', large),
+      SemanticFindingsFixture.tracked('README.md', docs),
     ];
     const read = async (entry: TrackedRepositoryEntry) => {
       await Promise.resolve();
@@ -280,7 +289,10 @@ describe('source-only investigation package', () => {
     expect(prepared.scope.excluded).toHaveLength(3);
     const smaller = await SemanticInvestigationPackage.prepare({
       ...input,
-      entries: [tracked('README.md', docs), tracked('src/large.ts', large)].slice(1),
+      entries: [
+        SemanticFindingsFixture.tracked('README.md', docs),
+        SemanticFindingsFixture.tracked('src/large.ts', large),
+      ].slice(1),
     });
     if (smaller.kind !== 'ready') throw new Error('Expected authorized source');
     expect(smaller.files.get('inputs/semantic-findings.schema.json')).toEqual(
@@ -293,7 +305,7 @@ describe('source-only investigation package', () => {
     const result = await SemanticInvestigationPackage.prepare({
       run,
       trusted,
-      entries: [tracked('src/file.ts', bytes)],
+      entries: [SemanticFindingsFixture.tracked('src/file.ts', bytes)],
       policy: { ...policy, directories: [] },
       read: () => {
         throw new Error('An empty scope cannot cause a source read');
@@ -309,7 +321,7 @@ describe('source-only investigation package', () => {
         run,
         trusted,
         policy,
-        entries: [tracked('src/file.ts', expected)],
+        entries: [SemanticFindingsFixture.tracked('src/file.ts', expected)],
         read: () => Promise.resolve(Buffer.from('return false')),
       }),
     ).rejects.toThrow(/pinned blob/i);

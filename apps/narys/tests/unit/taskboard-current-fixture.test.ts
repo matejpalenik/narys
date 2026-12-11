@@ -16,6 +16,7 @@ import {
 import { ProjectionContextPolicy } from '../../../../packages/projection/src/projection-context';
 import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
 import pins from '../../../../packages/projection/contract/scoped/generated/policy-pins.json';
+import publishedTaskBoardJourney from '../../../storybook/src/taskboard/scoped-journey.json';
 
 const sourceRoot = new URL('../../../storybook/taskboard/', import.meta.url);
 const snapshot = new SirSnapshotSchema().decode(
@@ -38,6 +39,17 @@ const source = {
 const scopedWire = new ScopedProjectionWire();
 
 describe('current TaskBoard canonical fixture', () => {
+  it('replays published draft.3 TaskBoard requests with the original scene identities', () => {
+    for (const saved of publishedTaskBoardJourney.projections) {
+      const expected = scopedWire.result(saved);
+      if (expected.kind !== 'exact') throw new Error('Missing published TaskBoard scene.');
+      const request = scopedWire.request(expected.view.request);
+      const projector = SirProjection.forScopedRequest(snapshot, request, 'fixture');
+
+      expect(scopedWire.scene(projector.scene(request))).toEqual(expected.view);
+    }
+  });
+
   it('projects a statement effect only through its exact SQL target and witness', async () => {
     const table = snapshot.records.find(
       (record) => record.kind === 'sql_database.Table' && record.descriptiveName === 'tasks',

@@ -35,6 +35,15 @@ module.exports = {
       from: { path: `${evaluation}feature/(?:evaluation|extraction)/(?:domain|application)/` },
       to: { path: '(?:/promptfoo(?:/|$)|/promptfoo-engine\\.ts$)', reachable: true },
     },
+    {
+      name: 'evaluation-domain-dependencies-point-inward',
+      severity: 'error',
+      from: { path: `${evaluation}feature/[^/]+/domain/` },
+      to: {
+        path: `${evaluation}feature/[^/]+/(?:api|application|infrastructure)/`,
+        reachable: true,
+      },
+    },
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },
     { name: 'resolve-imports', severity: 'error', from: {}, to: { couldNotResolve: true } },
     {
@@ -65,6 +74,27 @@ module.exports = {
       severity: 'error',
       from: { path: worker },
       to: { path: web, reachable: true },
+    },
+    {
+      name: 'worker-architecture-uses-semantic-model-contracts',
+      severity: 'error',
+      from: {
+        path: `${worker}feature/architecture/`,
+        pathNot: '(?:analysis-worker-runtime|canonical-extraction-components)\\.ts$',
+      },
+      to: { path: `${worker}feature/semantic-model/(?!index\\.ts$)` },
+    },
+    {
+      name: 'scoped-transport-uses-injected-workspace-services',
+      severity: 'error',
+      from: { path: '^src/feature/semantic-model/api/' },
+      to: { path: '^src/feature/architecture/infrastructure/' },
+    },
+    {
+      name: 'scoped-application-uses-publication-contracts',
+      severity: 'error',
+      from: { path: '^src/feature/semantic-model/application/' },
+      to: { path: `${shared}feature/workspace-publication/infrastructure/` },
     },
     {
       name: 'shared-does-not-depend-on-an-app',

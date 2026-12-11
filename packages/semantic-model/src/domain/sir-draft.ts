@@ -14,11 +14,13 @@ import { EvidenceRevisions, PinnedEvidence, type PinnedSourceReader } from './so
 
 /** Holds indexed records while constructing a candidate for canonical snapshot admission. */
 export class SirDraft {
-  private readonly records = new Map<RecordId, SirRecord>();
-  private readonly associations = new Map<Association['id'], Association>();
-  private readonly primary: SourceOrigin;
+  readonly #records: Map<RecordId, SirRecord> = new Map();
+  readonly #associations: Map<Association['id'], Association> = new Map();
+  readonly #primary: SourceOrigin;
+  readonly #snapshot: Snapshot;
 
-  private constructor(private readonly snapshot: Snapshot) {
+  private constructor(snapshot: Snapshot) {
+    this.#snapshot = snapshot;
     const revision = snapshot.records.find((record) => record.id === snapshot.sourceRevisionId);
     if (revision?.kind !== 'SourceRevision') {
       throw new SirIntegrityError(
@@ -26,19 +28,19 @@ export class SirDraft {
         'The primary source revision is missing',
       );
     }
-    this.primary = SirDraft.origin(revision);
+    this.#primary = SirDraft.#origin(revision);
   }
 
   /** Reconstructs a draft from schema-checked data and verifies its identity and content digest. */
-  static reconstruct(snapshot: Snapshot): SirDraft {
+  public static reconstruct(snapshot: Snapshot): SirDraft {
     const copy = CanonicalIdentity.freeze(structuredClone(snapshot));
     const draft = new SirDraft(copy);
-    for (const record of copy.records) draft.establishRecord(record);
-    for (const association of copy.associations) draft.establishAssociation(association);
-    draft.verifyRevisionRecords();
-    new SirControlFlow(draft.records).verify();
-    new SirGraphIntegrity(draft.records).verify(copy);
-    new SirProvenance(draft.records, draft.associations).verify(copy);
+    for (const record of copy.records) draft.#establishRecord(record);
+    for (const association of copy.associations) draft.#establishAssociation(association);
+    draft.#verifyRevisionRecords();
+    new SirControlFlow(draft.#records).verify();
+    new SirGraphIntegrity(draft.#records).verify(copy);
+    new SirProvenance(draft.#records, draft.#associations).verify(copy);
     const { snapshotId, ...body } = copy;
     if (snapshotId !== CanonicalIdentity.snapshotId(body)) {
       throw new SirIntegrityError(snapshotId, 'The snapshot content digest does not match');
@@ -47,48 +49,48 @@ export class SirDraft {
   }
 
   /** Returns the frozen canonical candidate for the remaining admission gates. */
-  candidate(): Snapshot {
-    return this.snapshot;
+  public candidate(): Snapshot {
+    return this.#snapshot;
   }
 
   /** Verifies every source span under the immutable origins supplied by trusted acquisition. */
-  verifyEvidence(
+  public verifyEvidence(
     source: PinnedSourceReader,
     authorizedPrimary: SourceOrigin,
     dependencies: readonly SourceOrigin[],
   ): number {
-    if (SirDraft.originKey(this.primary) !== SirDraft.originKey(authorizedPrimary)) {
+    if (SirDraft.#originKey(this.#primary) !== SirDraft.#originKey(authorizedPrimary)) {
       throw new SirIntegrityError(
-        this.snapshot.sourceRevisionId,
+        this.#snapshot.sourceRevisionId,
         'The primary revision was not acquired',
       );
     }
     const trusted = EvidenceRevisions.create(authorizedPrimary, dependencies);
     const evidence = new PinnedEvidence(trusted, source);
-    for (const record of this.records.values()) {
-      if (record.kind === 'SourceRevision') trusted.authorize(SirDraft.origin(record));
+    for (const record of this.#records.values()) {
+      if (record.kind === 'SourceRevision') trusted.authorize(SirDraft.#origin(record));
     }
     let verified = 0;
-    for (const record of this.records.values()) {
+    for (const record of this.#records.values()) {
       if (record.kind !== 'SourceSpan') continue;
-      evidence.verify(this.sourceOrigin(record.revisionId), record);
+      evidence.verify(this.#sourceOrigin(record.revisionId), record);
       verified++;
     }
     return verified;
   }
 
-  private establishRecord(record: SirRecord): void {
-    if (this.records.has(record.id)) {
+  #establishRecord(record: SirRecord): void {
+    if (this.#records.has(record.id)) {
       throw new SirIntegrityError(record.id, 'Duplicate canonical record identity');
     }
-    if (CanonicalIdentity.recordId(this.primary, record.identity) !== record.id) {
+    if (CanonicalIdentity.recordId(this.#primary, record.identity) !== record.id) {
       throw new SirIntegrityError(record.id, 'Record identity does not match the primary revision');
     }
-    this.records.set(record.id, record);
+    this.#records.set(record.id, record);
   }
 
-  private establishAssociation(association: Association): void {
-    if (!this.records.has(association.sourceId) || !this.records.has(association.targetId)) {
+  #establishAssociation(association: Association): void {
+    if (!this.#records.has(association.sourceId) || !this.#records.has(association.targetId)) {
       throw new SirIntegrityError(association.id, 'An association endpoint is absent');
     }
     const canonicalId = CanonicalIdentity.associationId(
@@ -96,17 +98,17 @@ export class SirDraft {
       association.sourceId,
       association.targetId,
     );
-    if (canonicalId !== association.id || this.associations.has(canonicalId)) {
+    if (canonicalId !== association.id || this.#associations.has(canonicalId)) {
       throw new SirIntegrityError(association.id, 'Invalid or duplicate association identity');
     }
-    this.associations.set(canonicalId, association);
+    this.#associations.set(canonicalId, association);
   }
 
-  private verifyRevisionRecords(): void {
+  #verifyRevisionRecords(): void {
     const origins = new Set<string>();
-    for (const record of this.records.values()) {
+    for (const record of this.#records.values()) {
       if (record.kind === 'SourceRevision') {
-        const key = SirDraft.originKey(SirDraft.origin(record));
+        const key = SirDraft.#originKey(SirDraft.#origin(record));
         if (
           origins.has(key) ||
           (record.identity.policy !== 'fixture' &&
@@ -117,7 +119,7 @@ export class SirDraft {
         origins.add(key);
       }
       if (record.kind === 'SourceSpan') {
-        const origin = this.sourceOrigin(record.revisionId);
+        const origin = this.#sourceOrigin(record.revisionId);
         const key = CanonicalIdentity.spanKey(origin, record);
         if (
           record.identity.policy !== 'fixture' &&
@@ -139,19 +141,19 @@ export class SirDraft {
     }
   }
 
-  private sourceOrigin(id: RecordId<'SourceRevision'>): SourceOrigin {
-    const revision = this.records.get(id);
+  #sourceOrigin(id: RecordId<'SourceRevision'>): SourceOrigin {
+    const revision = this.#records.get(id);
     if (revision?.kind !== 'SourceRevision') {
       throw new SirIntegrityError(id, 'Source evidence does not identify a source revision');
     }
-    return SirDraft.origin(revision);
+    return SirDraft.#origin(revision);
   }
 
-  private static origin(revision: Record_SourceRevision): SourceOrigin {
+  static #origin(revision: Record_SourceRevision): SourceOrigin {
     return { repository: revision.repositoryIdentifier, revision: revision.revisionIdentifier };
   }
 
-  private static originKey(origin: SourceOrigin): string {
+  static #originKey(origin: SourceOrigin): string {
     return CanonicalIdentity.revisionKey(origin).key;
   }
 }

@@ -58,34 +58,49 @@ type CursorWriter = Pick<
 > &
   Pick<OrderedReceiptDelivery, 'write' | 'callbackIndex'>;
 
+type ReceiptWriteFence = {
+  readonly guard: ts.PrefixUnaryExpression;
+  readonly condition: ts.CallExpression;
+  readonly advance: ts.CallExpression;
+  readonly transaction: ts.CallExpression;
+  readonly apply: ts.CallExpression;
+  readonly body: ts.Block;
+  readonly tx: ts.ParameterDeclaration | undefined;
+  readonly lease: ts.ParameterDeclaration;
+  readonly writer: ts.MethodDeclaration;
+};
+
 /** Proves durable receipt delivery and phase continuation under the same run's lease fence. */
 export class TypeScriptDrizzleCursorHandoffs {
-  private readonly ordered: TypeScriptDrizzleOrderedReceipts;
-  private readonly phases: TypeScriptDrizzleCursorPhases;
-  private readonly branchStages: TypeScriptDrizzleCursorBranches;
+  readonly #ordered: TypeScriptDrizzleOrderedReceipts;
+  readonly #phases: TypeScriptDrizzleCursorPhases;
+  readonly #branchStages: TypeScriptDrizzleCursorBranches;
+  readonly #syntax: TypeScriptDrizzleSyntax;
 
-  constructor(private readonly syntax: TypeScriptDrizzleSyntax) {
-    this.ordered = new TypeScriptDrizzleOrderedReceipts(syntax);
-    this.phases = new TypeScriptDrizzleCursorPhases(syntax);
-    this.branchStages = new TypeScriptDrizzleCursorBranches(syntax, this.ordered);
+  public constructor(syntax: TypeScriptDrizzleSyntax) {
+    this.#syntax = syntax;
+
+    this.#ordered = new TypeScriptDrizzleOrderedReceipts(syntax);
+    this.#phases = new TypeScriptDrizzleCursorPhases(syntax);
+    this.#branchStages = new TypeScriptDrizzleCursorBranches(syntax, this.#ordered);
   }
 
-  proveReceipt(input: DrizzleHandoffSites): CursorHandoff | undefined {
+  public proveReceipt(input: DrizzleHandoffSites): CursorHandoff | undefined {
     const matches: CursorHandoff[] = [];
-    const writes = input.writes.flatMap((call) => this.syntax.present(this.syntax.insert(call)));
+    const writes = input.writes.flatMap((call) => this.#syntax.present(this.#syntax.insert(call)));
     for (const declaration of input.tables) {
-      const table = this.syntax.table(declaration);
+      const table = this.#syntax.table(declaration);
       if (table === undefined) continue;
       for (const consumer of input.consumers) {
         for (const claim of input.claims) {
-          const read = this.ordered.read(claim, table, consumer);
+          const read = this.#ordered.read(claim, table, consumer);
           if (read === undefined) continue;
           for (const entry of input.entries) {
-            const delivery = this.ordered.deliver(read, entry, table);
+            const delivery = this.#ordered.deliver(read, entry, table);
             if (delivery === undefined) continue;
             for (const write of writes) {
-              if (!this.syntax.names(write.table, table.variable)) continue;
-              const proof = this.correlate(table, write, read, delivery);
+              if (!this.#syntax.names(write.table, table.variable)) continue;
+              const proof = this.#correlate(table, write, read, delivery);
               if (proof !== undefined) matches.push(proof);
             }
           }
@@ -95,18 +110,18 @@ export class TypeScriptDrizzleCursorHandoffs {
     return matches.length === 1 ? matches[0] : undefined;
   }
 
-  proveContinuation(
+  public proveContinuation(
     input: DrizzleHandoffSites,
     work: readonly ts.PropertyAssignment[],
   ): CursorHandoff | undefined {
     if (work.length === 0) return undefined;
     const matches: CursorHandoff[] = [];
     for (const claim of input.claims) {
-      const read = this.syntax.cursorRead(claim);
+      const read = this.#syntax.cursorRead(claim);
       if (read === undefined || !input.tables.includes(read.table.declaration)) continue;
-      const active = this.syntax.foreignPrimary(read.table, read.table.primary);
+      const active = this.#syntax.foreignPrimary(read.table, read.table.primary);
       const run =
-        active === undefined ? undefined : this.syntax.foreignPrimary(active, active.primary);
+        active === undefined ? undefined : this.#syntax.foreignPrimary(active, active.primary);
       if (active === undefined || run === undefined) continue;
       for (const consumer of input.consumers) {
         if (!ts.isClassDeclaration(consumer.parent)) continue;
@@ -116,13 +131,13 @@ export class TypeScriptDrizzleCursorHandoffs {
           position: read.table,
           positionColumn: read.column,
         };
-        const branches = this.branchStages.branches(read, consumer, active, run);
+        const branches = this.#branchStages.branches(read, consumer, active, run);
         const phases = [
-          ...this.phases.dispatches(read, consumer, work, active, run, branches),
-          ...this.resumeReceipts(read, consumer.parent, work, branches),
+          ...this.#phases.dispatches(read, consumer, work, active, run, branches),
+          ...this.#resumeReceipts(read, consumer.parent, work, branches),
         ];
         for (const phase of phases) {
-          const fence = this.writeFence(
+          const fence = this.#writeFence(
             { ...reader, write: phase.write, callbackIndex: phase.index },
             phase.partition,
           );
@@ -131,7 +146,7 @@ export class TypeScriptDrizzleCursorHandoffs {
           const priorWriter =
             earlier === undefined
               ? undefined
-              : this.writeFence(
+              : this.#writeFence(
                   { ...reader, write: earlier.write, callbackIndex: earlier.callbackIndex },
                   phase.partition,
                 );
@@ -141,9 +156,9 @@ export class TypeScriptDrizzleCursorHandoffs {
           )
             continue;
           for (const entry of input.entries) {
-            const outer = this.syntax.returnedMethod(entry)?.parent;
+            const outer = this.#syntax.returnedMethod(entry)?.parent;
             if (outer === undefined || !ts.isClassDeclaration(outer)) continue;
-            const wiring = this.wiring(
+            const wiring = this.#wiring(
               outer,
               consumer.parent,
               consumer,
@@ -154,9 +169,9 @@ export class TypeScriptDrizzleCursorHandoffs {
             const current =
               wiring === undefined
                 ? undefined
-                : this.current(wiring.callback, active, run, phase.partition);
+                : this.#current(wiring.callback, active, run, phase.partition);
             if (current === undefined || wiring === undefined) continue;
-            const release = this.release(fence, active, current.condition, phase.partition);
+            const release = this.#release(fence, active, current.condition, phase.partition);
             const primary = read.table.columns.get(read.table.primary);
             if (release === undefined || primary === undefined) continue;
             const callback = {
@@ -211,24 +226,24 @@ export class TypeScriptDrizzleCursorHandoffs {
     return matches.length === 1 ? matches[0] : undefined;
   }
 
-  private resumeReceipts(
+  #resumeReceipts(
     cursor: DrizzleCursorRead,
     owner: ts.ClassDeclaration,
     work: readonly ts.PropertyAssignment[],
     branches: readonly DrizzleCursorBranch[],
   ): readonly DrizzleCursorDispatch[] {
-    const encoding = this.syntax.jsonColumn(cursor.table, cursor.column);
+    const encoding = this.#syntax.jsonColumn(cursor.table, cursor.column);
     if (encoding === undefined) return [];
     const resumes: DrizzleCursorDispatch[] = [];
     for (const branch of branches) {
       if (branch.kind !== 'receipt' || !ts.isBlock(branch.callback.body)) continue;
       const { read, table } = branch;
       const positionKeys = read.orderedColumns.flatMap((column) =>
-        this.syntax.present(table.columns.get(column)),
+        this.#syntax.present(table.columns.get(column)),
       );
       if (positionKeys.length !== read.orderedColumns.length) continue;
       for (const statement of branch.callback.body.statements) {
-        if (this.syntax.terminates(statement)) break;
+        if (this.#syntax.terminates(statement)) break;
         if (!ts.isIfStatement(statement)) continue;
         const first = ts.isBlock(statement.thenStatement)
           ? statement.thenStatement.statements[0]
@@ -239,7 +254,7 @@ export class TypeScriptDrizzleCursorHandoffs {
           !ts.isCallExpression(first.expression)
         )
           continue;
-        const delivery = this.ordered.deliver(read, first.expression, table);
+        const delivery = this.#ordered.deliver(read, first.expression, table);
         const produced = delivery?.nextPosition.expression;
         if (
           delivery?.write !== branch.write ||
@@ -249,7 +264,7 @@ export class TypeScriptDrizzleCursorHandoffs {
           !work.some((property) => property.parent === produced)
         )
           continue;
-        const stored = this.effect(delivery.dispatch, owner);
+        const stored = this.#effect(delivery.dispatch, owner);
         if (stored === undefined) continue;
         resumes.push({
           write: branch.write,
@@ -279,23 +294,23 @@ export class TypeScriptDrizzleCursorHandoffs {
     return resumes;
   }
 
-  private correlate(
+  #correlate(
     table: DrizzleTable,
     write: DrizzleInsert,
     read: OrderedReceiptRead,
     delivery: OrderedReceiptDelivery,
   ): CursorHandoff | undefined {
-    const active = this.syntax.foreignPrimary(table, read.partitionColumn);
-    const positionParent = this.syntax.foreignPrimary(read.position, read.position.primary);
+    const active = this.#syntax.foreignPrimary(table, read.partitionColumn);
+    const positionParent = this.#syntax.foreignPrimary(read.position, read.position.primary);
     const run =
-      active === undefined ? undefined : this.syntax.foreignPrimary(active, active.primary);
+      active === undefined ? undefined : this.#syntax.foreignPrimary(active, active.primary);
     const consumer = read.consumer.parent;
-    const transaction = this.syntax.transaction(write.call);
+    const transaction = this.#syntax.transaction(write.call);
     const writer =
-      transaction === undefined ? undefined : this.syntax.returnedMethod(transaction.call);
+      transaction === undefined ? undefined : this.#syntax.returnedMethod(transaction.call);
     const producer = writer?.parent;
-    const savedPartition = this.syntax.localValue(write.values.get(read.partitionColumn));
-    const partition = this.relative(read.partition, delivery.lease);
+    const savedPartition = this.#syntax.localValue(write.values.get(read.partitionColumn));
+    const partition = this.#relative(read.partition, delivery.lease);
     if (
       active === undefined ||
       positionParent?.declaration !== active.declaration ||
@@ -310,16 +325,16 @@ export class TypeScriptDrizzleCursorHandoffs {
       savedPartition.declaration.parent !== writer ||
       !ts.isIdentifier(write.receiver) ||
       write.receiver.text !== transaction.parameter ||
-      !this.direct(write.call, transaction.body) ||
+      !this.#direct(write.call, transaction.body) ||
       ![table.primary, ...read.orderedColumns, delivery.payloadColumn].every((field) =>
         write.values.has(field),
       )
     )
       return undefined;
 
-    const fence = this.writeFence({ ...read, ...delivery }, partition);
+    const fence = this.#writeFence({ ...read, ...delivery }, partition);
     if (fence === undefined) return undefined;
-    const wiring = this.wiring(
+    const wiring = this.#wiring(
       producer,
       consumer,
       read.consumer,
@@ -328,9 +343,9 @@ export class TypeScriptDrizzleCursorHandoffs {
       { producerTransaction: transaction.call },
     );
     if (wiring === undefined) return undefined;
-    const current = this.current(wiring.callback, active, run, partition);
+    const current = this.#current(wiring.callback, active, run, partition);
     if (current === undefined) return undefined;
-    const admission = this.admission(
+    const admission = this.#admission(
       write.call,
       transaction.body,
       active,
@@ -338,11 +353,11 @@ export class TypeScriptDrizzleCursorHandoffs {
       savedPartition,
       partition,
     );
-    const effect = this.effect(delivery.dispatch, consumer);
+    const effect = this.#effect(delivery.dispatch, consumer);
     if (
       admission === undefined ||
       effect === undefined ||
-      this.syntax.changesLocal(writer, savedPartition, write.call)
+      this.#syntax.changesLocal(writer, savedPartition, write.call)
     )
       return undefined;
 
@@ -353,7 +368,7 @@ export class TypeScriptDrizzleCursorHandoffs {
     return {
       table,
       keys: [
-        ...new Set([...keys.flatMap((key) => this.syntax.present(key)), ...current.keys]),
+        ...new Set([...keys.flatMap((key) => this.#syntax.present(key)), ...current.keys]),
       ].sort(),
       write: write.call,
       admission: transaction.call,
@@ -386,15 +401,12 @@ export class TypeScriptDrizzleCursorHandoffs {
     };
   }
 
-  private effect(
-    dispatch: ts.CallExpression,
-    owner: ts.ClassDeclaration,
-  ): readonly ts.Node[] | undefined {
-    const handler = this.syntax.privateMethod(dispatch, owner);
+  #effect(dispatch: ts.CallExpression, owner: ts.ClassDeclaration): readonly ts.Node[] | undefined {
+    const handler = this.#syntax.privateMethod(dispatch, owner);
     const [tx, scope, fragment] = handler?.parameters ?? [];
     if (handler === undefined || tx === undefined || scope === undefined || fragment === undefined)
       return undefined;
-    const direct = this.persistedFragment(handler, tx, scope, fragment);
+    const direct = this.#persistedFragment(handler, tx, scope, fragment);
     if (direct !== undefined) return [direct];
     for (const statement of handler.body?.statements ?? []) {
       if (ts.isReturnStatement(statement) || ts.isThrowStatement(statement)) break;
@@ -406,23 +418,23 @@ export class TypeScriptDrizzleCursorHandoffs {
       )
         continue;
       const [element] = statement.initializer.declarations;
-      const input = this.syntax.localValue(statement.expression);
+      const input = this.#syntax.localValue(statement.expression);
       const call = statement.statement.expression;
       if (
         input?.declaration !== fragment ||
         element === undefined ||
-        !this.syntax.isConst(element) ||
+        !this.#syntax.isConst(element) ||
         !ts.isCallExpression(call) ||
-        !this.parameter(call.arguments[0], tx) ||
-        !this.parameter(call.arguments[1], scope) ||
+        !this.#parameter(call.arguments[0], tx) ||
+        !this.#parameter(call.arguments[1], scope) ||
         [tx, scope, fragment].some((declaration) =>
-          this.syntax.changesLocal(handler, { declaration, path: [] }, call),
+          this.#syntax.changesLocal(handler, { declaration, path: [] }, call),
         )
       )
         continue;
-      const sink = this.syntax.privateMethod(call, owner);
+      const sink = this.#syntax.privateMethod(call, owner);
       const fragmentPosition = call.arguments.findIndex((argument) =>
-        this.value(argument, element),
+        this.#value(argument, element),
       );
       const [targetTx, targetScope] = sink?.parameters ?? [];
       const targetFragment = sink?.parameters[fragmentPosition];
@@ -434,13 +446,13 @@ export class TypeScriptDrizzleCursorHandoffs {
         call.arguments.length !== sink.parameters.length
       )
         continue;
-      const mutation = this.persistedFragment(sink, targetTx, targetScope, targetFragment);
+      const mutation = this.#persistedFragment(sink, targetTx, targetScope, targetFragment);
       if (mutation !== undefined) return [statement.expression, call, mutation];
     }
     return undefined;
   }
 
-  private persistedFragment(
+  #persistedFragment(
     method: ts.MethodDeclaration,
     tx: ts.ParameterDeclaration,
     scope: ts.ParameterDeclaration,
@@ -453,16 +465,16 @@ export class TypeScriptDrizzleCursorHandoffs {
           ? statement.expression
           : undefined;
       if (expression !== undefined && ts.isCallExpression(expression)) {
-        const insert = this.syntax.insert(expression, { allowConflict: true });
+        const insert = this.#syntax.insert(expression, { allowConflict: true });
         if (
           insert !== undefined &&
-          this.parameter(insert.receiver, tx) &&
-          this.syntax.definesTable(insert.table) &&
-          [...insert.values.values()].some((value) => this.parameter(value, scope)) &&
-          [...insert.values.values()].some((value) => this.parameter(value, fragment)) &&
+          this.#parameter(insert.receiver, tx) &&
+          this.#syntax.definesTable(insert.table) &&
+          [...insert.values.values()].some((value) => this.#parameter(value, scope)) &&
+          [...insert.values.values()].some((value) => this.#parameter(value, fragment)) &&
           [tx, scope, fragment].every(
             (declaration) =>
-              !this.syntax.changesLocal(method, { declaration, path: [] }, expression),
+              !this.#syntax.changesLocal(method, { declaration, path: [] }, expression),
           )
         )
           return expression;
@@ -472,9 +484,9 @@ export class TypeScriptDrizzleCursorHandoffs {
     return undefined;
   }
 
-  private writeFence(input: CursorWriter, partition: RowPath) {
+  #writeFence(input: CursorWriter, partition: RowPath): ReceiptWriteFence | undefined {
     const owner = input.consumer.parent;
-    const method = this.syntax.privateMethod(input.write, owner);
+    const method = this.#syntax.privateMethod(input.write, owner);
     const [lease] = method?.parameters ?? [];
     const callback = method?.parameters[input.callbackIndex];
     const [only] = method?.body?.statements ?? [];
@@ -492,18 +504,18 @@ export class TypeScriptDrizzleCursorHandoffs {
       !ts.isBlock(action.body) ||
       call === undefined ||
       !ts.isPropertyAccessExpression(call.expression) ||
-      !this.syntax.sameValue(input.database, call.expression.expression)
+      !this.#syntax.sameValue(input.database, call.expression.expression)
     )
       return undefined;
     const [gate, result, advance] = action.body.statements;
     const [transaction] = action.parameters;
-    const condition = gate === undefined ? undefined : this.rejected(gate, true);
+    const condition = gate === undefined ? undefined : this.#rejected(gate, true);
     if (
       condition === undefined ||
       !ts.isPrefixUnaryExpression(condition) ||
       condition.operator !== ts.SyntaxKind.ExclamationToken ||
       !ts.isCallExpression(condition.operand) ||
-      !this.invocation(condition.operand, [transaction, lease]) ||
+      !this.#invocation(condition.operand, [transaction, lease]) ||
       !ts.isPropertyAccessExpression(condition.operand.expression) ||
       condition.operand.expression.expression.kind !== ts.SyntaxKind.ThisKeyword ||
       result === undefined ||
@@ -514,7 +526,7 @@ export class TypeScriptDrizzleCursorHandoffs {
       advance.elseStatement !== undefined
     )
       return undefined;
-    const query = this.syntax.transaction(condition.operand);
+    const query = this.#syntax.transaction(condition.operand);
     const [next] = result.declarationList.declarations;
     const assignment = next?.initializer;
     const step = advance.thenStatement;
@@ -524,31 +536,31 @@ export class TypeScriptDrizzleCursorHandoffs {
       assignment === undefined ||
       !ts.isCallExpression(assignment) ||
       next === undefined ||
-      !this.syntax.isConst(next) ||
+      !this.#syntax.isConst(next) ||
       !ts.isIdentifier(next.name) ||
-      !this.invocation(assignment, [transaction]) ||
-      !this.parameter(assignment.expression, callback) ||
-      !this.syntax.sameLocalValue(advance.expression, next.name) ||
+      !this.#invocation(assignment, [transaction]) ||
+      !this.#parameter(assignment.expression, callback) ||
+      !this.#syntax.sameLocalValue(advance.expression, next.name) ||
       !ts.isExpressionStatement(step) ||
       !ts.isCallExpression(step.expression)
     )
       return undefined;
-    const { receiver, calls } = this.syntax.chain(step.expression);
+    const { receiver, calls } = this.#syntax.chain(step.expression);
     const [insert, values, conflict] = calls;
-    const updates = this.syntax.properties(values?.node.arguments[0]);
-    const options = this.syntax.properties(conflict?.node.arguments[0]);
-    const set = this.syntax.properties(options?.get('set'));
+    const updates = this.#syntax.properties(values?.node.arguments[0]);
+    const options = this.#syntax.properties(conflict?.node.arguments[0]);
+    const set = this.#syntax.properties(options?.get('set'));
     if (
       calls.map(({ name }) => name).join('.') !== 'insert.values.onConflictDoUpdate.run' ||
-      !this.parameter(receiver, transaction) ||
-      !this.sameTable(insert?.node.arguments[0], input.position) ||
+      !this.#parameter(receiver, transaction) ||
+      !this.#sameTable(insert?.node.arguments[0], input.position) ||
       updates?.size !== 2 ||
       options?.size !== 2 ||
       set?.size !== 1 ||
-      this.syntax.column(options.get('target'), input.position) !== input.position.primary ||
-      !this.value(updates.get(input.position.primary), lease, partition) ||
-      !this.value(updates.get(input.positionColumn), next) ||
-      !this.value(set.get(input.positionColumn), next)
+      this.#syntax.column(options.get('target'), input.position) !== input.position.primary ||
+      !this.#value(updates.get(input.position.primary), lease, partition) ||
+      !this.#value(updates.get(input.positionColumn), next) ||
+      !this.#value(set.get(input.positionColumn), next)
     )
       return undefined;
     return {
@@ -564,8 +576,8 @@ export class TypeScriptDrizzleCursorHandoffs {
     };
   }
 
-  private release(
-    fence: NonNullable<ReturnType<TypeScriptDrizzleCursorHandoffs['writeFence']>>,
+  #release(
+    fence: ReceiptWriteFence,
     active: DrizzleTable,
     condition: ts.Expression,
     partition: RowPath,
@@ -578,23 +590,23 @@ export class TypeScriptDrizzleCursorHandoffs {
       !ts.isCallExpression(step.expression)
     )
       return undefined;
-    const { receiver, calls } = this.syntax.chain(step.expression);
+    const { receiver, calls } = this.#syntax.chain(step.expression);
     const [update, set, where] = calls;
-    const [key, identity] = this.syntax.operands(where?.node.arguments[0], 'eq', 2);
-    const values = this.syntax.properties(set?.node.arguments[0]);
+    const [key, identity] = this.#syntax.operands(where?.node.arguments[0], 'eq', 2);
+    const values = this.#syntax.properties(set?.node.arguments[0]);
     if (
       calls.map(({ name }) => name).join('.') !== 'update.set.where.run' ||
-      !this.parameter(receiver, fence.tx) ||
-      !this.sameTable(update?.node.arguments[0], active) ||
+      !this.#parameter(receiver, fence.tx) ||
+      !this.#sameTable(update?.node.arguments[0], active) ||
       values === undefined ||
-      this.syntax.column(key, active) !== active.primary ||
-      !this.value(identity, fence.lease, partition)
+      this.#syntax.column(key, active) !== active.primary ||
+      !this.#value(identity, fence.lease, partition)
     )
       return undefined;
-    const locked = this.syntax.split(condition, 'and').flatMap((term) => {
-      const [token] = this.syntax.operands(term, 'eq', 2);
-      const [expiry] = this.syntax.operands(term, 'gt', 2);
-      const field = this.syntax.column(token ?? expiry, active);
+    const locked = this.#syntax.split(condition, 'and').flatMap((term) => {
+      const [token] = this.#syntax.operands(term, 'eq', 2);
+      const [expiry] = this.#syntax.operands(term, 'gt', 2);
+      const field = this.#syntax.column(token ?? expiry, active);
       return field !== undefined && active.nullable.has(field) ? [field] : [];
     });
     if (
@@ -608,12 +620,12 @@ export class TypeScriptDrizzleCursorHandoffs {
       next !== undefined &&
       active.columns.has(next[0]) &&
       next[0] !== active.primary &&
-      this.parameter(next[1], fence.writer?.parameters[1])
+      this.#parameter(next[1], fence.writer?.parameters[1])
       ? step.expression
       : undefined;
   }
 
-  private wiring(
+  #wiring(
     producer: ts.ClassDeclaration,
     consumer: ts.ClassDeclaration,
     method: ts.MethodDeclaration,
@@ -623,9 +635,9 @@ export class TypeScriptDrizzleCursorHandoffs {
       readonly producerTransaction?: ts.CallExpression;
       readonly entry?: ts.CallExpression;
     },
-  ) {
-    const readerDatabase = this.readonlyDependency(consumer, db);
-    const readerFence = this.readonlyDependency(consumer, fence);
+  ): { construction: ts.NewExpression; callback: ts.MethodDeclaration } | undefined {
+    const readerDatabase = this.#readonlyDependency(consumer, db);
+    const readerFence = this.#readonlyDependency(consumer, fence);
     const writerExpression = ingress.producerTransaction?.expression;
     const producerDatabase =
       writerExpression !== undefined && ts.isPropertyAccessExpression(writerExpression)
@@ -666,58 +678,67 @@ export class TypeScriptDrizzleCursorHandoffs {
       const arrow = construction.arguments?.[readerFence];
       if (
         !ts.isIdentifier(allocated) ||
-        this.syntax.classNamed(allocated) !== consumer ||
+        this.#syntax.classNamed(allocated) !== consumer ||
         allocatedDb === undefined ||
-        this.readonlyDependency(producer, allocatedDb) === undefined ||
-        (producerDatabase !== undefined && !this.syntax.sameValue(allocatedDb, producerDatabase)) ||
+        this.#readonlyDependency(producer, allocatedDb) === undefined ||
+        (producerDatabase !== undefined &&
+          !this.#syntax.sameValue(allocatedDb, producerDatabase)) ||
         spread === undefined ||
         !ts.isSpreadElement(spread) ||
         call.arguments.length !== 1 ||
-        !this.syntax.sameLocalValue(spread.expression, rest.name) ||
+        !this.#syntax.sameLocalValue(spread.expression, rest.name) ||
         arrow === undefined ||
         !ts.isArrowFunction(arrow) ||
         !ts.isCallExpression(arrow.body) ||
         arrow.parameters.length !== 2 ||
-        !this.invocation(arrow.body, arrow.parameters)
+        !this.#invocation(arrow.body, arrow.parameters)
       )
         return [];
-      const callback = this.syntax.privateMethod(arrow.body, producer);
+      const callback = this.#syntax.privateMethod(arrow.body, producer);
       return callback === undefined ? [] : [{ construction, callback }];
     });
     return matches.length === 1 ? matches[0] : undefined;
   }
 
-  private current(
+  #current(
     method: ts.MethodDeclaration,
     active: DrizzleTable,
     run: DrizzleTable,
     partition: RowPath,
-  ) {
-    const returned = this.returned(method);
+  ):
+    | {
+        activeMethod: ts.MethodDeclaration;
+        query: ts.CallExpression;
+        keys: string[];
+        condition: ts.Expression;
+        scope: ts.Expression;
+      }
+    | undefined {
+    const returned = this.#returned(method);
     const [tx, lease] = method.parameters;
     if (
       returned === undefined ||
       !ts.isCallExpression(returned) ||
-      !this.syntax.sameIdentifier(returned.expression, 'Boolean') ||
+      !this.#syntax.sameIdentifier(returned.expression, 'Boolean') ||
       returned.arguments.length !== 1 ||
       !ts.isClassDeclaration(method.parent)
     )
       return undefined;
     const query = returned.arguments[0];
     if (query === undefined || !ts.isCallExpression(query)) return undefined;
-    const { receiver, calls } = this.syntax.chain(query);
+    const { receiver, calls } = this.#syntax.chain(query);
     const [select, from, join, where] = calls;
     const workspaceRef = join?.node.arguments[0];
     const workspace =
       workspaceRef !== undefined && ts.isIdentifier(workspaceRef)
-        ? this.syntax.tableNamed(workspaceRef)
+        ? this.#syntax.tableNamed(workspaceRef)
         : undefined;
     const gate = where?.node.arguments[0];
     const ownership = join?.node.arguments[1];
     if (
       calls.map(({ name }) => name).join('.') !== 'select.from.innerJoin.where.get' ||
-      !this.parameter(receiver, tx) ||
-      !this.sameTable(from?.node.arguments[0], active) ||
+      !this.#parameter(receiver, tx) ||
+      !this.#sameTable(from?.node.arguments[0], active) ||
       workspace === undefined ||
       select?.node.arguments.length !== 1 ||
       from?.node.arguments.length !== 1 ||
@@ -728,20 +749,20 @@ export class TypeScriptDrizzleCursorHandoffs {
       ownership === undefined ||
       !ts.isCallExpression(gate) ||
       !ts.isCallExpression(ownership) ||
-      !this.invocation(gate, [lease]) ||
-      !this.invocation(ownership, [lease])
+      !this.#invocation(gate, [lease]) ||
+      !this.#invocation(ownership, [lease])
     )
       return undefined;
-    const activeMethod = this.syntax.privateMethod(gate, method.parent);
-    const scopeMethod = this.syntax.privateMethod(ownership, method.parent);
-    const condition = activeMethod === undefined ? undefined : this.returned(activeMethod);
-    const scope = scopeMethod === undefined ? undefined : this.returned(scopeMethod);
+    const activeMethod = this.#syntax.privateMethod(gate, method.parent);
+    const scopeMethod = this.#syntax.privateMethod(ownership, method.parent);
+    const condition = activeMethod === undefined ? undefined : this.#returned(activeMethod);
+    const scope = scopeMethod === undefined ? undefined : this.#returned(scopeMethod);
     if (
       condition === undefined ||
       scope === undefined ||
       activeMethod === undefined ||
       scopeMethod === undefined ||
-      !this.active(condition, activeMethod.parameters[0], active, partition)
+      !this.#active(condition, activeMethod.parameters[0], active, partition)
     )
       return undefined;
 
@@ -750,10 +771,10 @@ export class TypeScriptDrizzleCursorHandoffs {
     let revision = false;
     let other = false;
     let pending = false;
-    for (const term of this.syntax.split(scope, 'and')) {
-      const [left, right] = this.syntax.operands(term, 'eq', 2);
-      const column = this.syntax.column(left, workspace);
-      const source = this.syntax.localValue(right);
+    for (const term of this.#syntax.split(scope, 'and')) {
+      const [left, right] = this.#syntax.operands(term, 'eq', 2);
+      const column = this.#syntax.column(left, workspace);
+      const source = this.#syntax.localValue(right);
       const corresponding = source?.path.at(-1);
       if (
         column === undefined ||
@@ -761,8 +782,8 @@ export class TypeScriptDrizzleCursorHandoffs {
         source.declaration !== scopeMethod.parameters[0] ||
         corresponding === undefined
       ) {
-        const [empty] = this.syntax.operands(term, 'isNull', 1);
-        const field = this.syntax.column(empty, workspace);
+        const [empty] = this.#syntax.operands(term, 'isNull', 1);
+        const field = this.#syntax.column(empty, workspace);
         if (field === undefined || !workspace.nullable.has(field)) return undefined;
         pending = true;
         continue;
@@ -776,7 +797,7 @@ export class TypeScriptDrizzleCursorHandoffs {
         physical !== undefined &&
         !run.nullable.has(corresponding) &&
         samePinnedScope &&
-        this.syntax.foreignPrimary(run, corresponding)?.declaration === workspace.declaration
+        this.#syntax.foreignPrimary(run, corresponding)?.declaration === workspace.declaration
       ) {
         owner = true;
         keys.push(physical);
@@ -799,7 +820,7 @@ export class TypeScriptDrizzleCursorHandoffs {
       : undefined;
   }
 
-  private active(
+  #active(
     condition: ts.Expression,
     parameter: ts.ParameterDeclaration | undefined,
     table: DrizzleTable,
@@ -810,22 +831,22 @@ export class TypeScriptDrizzleCursorHandoffs {
     let expiry = false;
     let incomplete = false;
     const used = new Set<string>();
-    for (const term of this.syntax.split(condition, 'and')) {
-      const [left, right] = this.syntax.operands(term, 'eq', 2);
-      const equal = this.syntax.column(left, table);
-      const [range, time] = this.syntax.operands(term, 'gt', 2);
-      const expires = this.syntax.column(range, table);
-      const [empty] = this.syntax.operands(term, 'isNull', 1);
-      const pending = this.syntax.column(empty, table);
+    for (const term of this.#syntax.split(condition, 'and')) {
+      const [left, right] = this.#syntax.operands(term, 'eq', 2);
+      const equal = this.#syntax.column(left, table);
+      const [range, time] = this.#syntax.operands(term, 'gt', 2);
+      const expires = this.#syntax.column(range, table);
+      const [empty] = this.#syntax.operands(term, 'isNull', 1);
+      const pending = this.#syntax.column(empty, table);
       const field = equal ?? expires ?? pending;
       if (field === undefined || used.has(field)) return false;
       used.add(field);
-      if (equal === table.primary && this.value(right, parameter, partition)) identity = true;
+      if (equal === table.primary && this.#value(right, parameter, partition)) identity = true;
       else if (
         equal !== undefined &&
         equal !== table.primary &&
-        this.relative(
-          this.syntax.localValue(right),
+        this.#relative(
+          this.#syntax.localValue(right),
           parameter === undefined ? undefined : { declaration: parameter, path: [] },
         )?.length
       ) {
@@ -835,7 +856,7 @@ export class TypeScriptDrizzleCursorHandoffs {
         time !== undefined &&
         ts.isCallExpression(time) &&
         time.arguments.length === 0 &&
-        this.syntax.pathsMatch(time.expression, ['Date', 'now'])
+        this.#syntax.pathsMatch(time.expression, ['Date', 'now'])
       )
         expiry = true;
       else if (pending !== undefined && table.nullable.has(pending)) incomplete = true;
@@ -844,41 +865,41 @@ export class TypeScriptDrizzleCursorHandoffs {
     return identity && token && expiry && incomplete;
   }
 
-  private admission(
+  #admission(
     write: ts.CallExpression,
     body: ts.Block,
     active: DrizzleTable,
     method: ts.MethodDeclaration,
     partition: DrizzleLocalValue,
     path: RowPath,
-  ) {
+  ): { query: ts.CallExpression; guard: ts.Expression } | undefined {
     const owner = method.parent;
     const matches = body.statements.filter(ts.isVariableStatement).flatMap((statement) =>
       statement.declarationList.declarations.flatMap((binding) => {
         const query = binding.initializer;
         const name = binding.name;
         if (
-          !this.syntax.isConst(binding) ||
+          !this.#syntax.isConst(binding) ||
           !ts.isIdentifier(name) ||
           query === undefined ||
           !ts.isCallExpression(query) ||
           query.getEnd() > write.getStart()
         )
           return [];
-        const { receiver, calls } = this.syntax.chain(query);
+        const { receiver, calls } = this.#syntax.chain(query);
         const [, from, where] = calls;
         const filter = where?.node.arguments[0];
         if (
           calls.map(({ name }) => name).join('.') !== 'select.from.where.get' ||
           !ts.isArrowFunction(body.parent) ||
-          !this.parameter(receiver, body.parent.parameters[0]) ||
-          !this.sameTable(from?.node.arguments[0], active) ||
+          !this.#parameter(receiver, body.parent.parameters[0]) ||
+          !this.#sameTable(from?.node.arguments[0], active) ||
           filter === undefined ||
           !ts.isCallExpression(filter) ||
-          this.syntax.privateMethod(filter, owner) !== method ||
+          this.#syntax.privateMethod(filter, owner) !== method ||
           filter.arguments.length !== 1 ||
-          !this.samePath(
-            this.relative(partition, this.syntax.localValue(filter.arguments[0])),
+          !this.#samePath(
+            this.#relative(partition, this.#syntax.localValue(filter.arguments[0])),
             path,
           )
         )
@@ -887,50 +908,47 @@ export class TypeScriptDrizzleCursorHandoffs {
           .filter(
             (step) => step.getStart() > statement.getEnd() && step.getEnd() < write.getStart(),
           )
-          .map((step) => this.rejected(step, false))
-          .find((test) => test !== undefined && this.requiresRow(test, name));
+          .map((step) => this.#rejected(step, false))
+          .find((test) => test !== undefined && this.#requiresRow(test, name));
         return guard === undefined ? [] : [{ query, guard }];
       }),
     );
     return matches.length === 1 ? matches[0] : undefined;
   }
 
-  private requiresRow(test: ts.Expression, name: ts.Identifier): boolean {
+  #requiresRow(test: ts.Expression, name: ts.Identifier): boolean {
     if (ts.isPrefixUnaryExpression(test) && test.operator === ts.SyntaxKind.ExclamationToken)
-      return this.syntax.sameLocalValue(test.operand, name);
+      return this.#syntax.sameLocalValue(test.operand, name);
     if (!ts.isBinaryExpression(test)) return false;
     if (test.operatorToken.kind === ts.SyntaxKind.BarBarToken)
-      return this.requiresRow(test.left, name) || this.requiresRow(test.right, name);
+      return this.#requiresRow(test.left, name) || this.#requiresRow(test.right, name);
     return (
       test.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken &&
       ts.isPropertyAccessExpression(test.left) &&
       (test.left.flags & ts.NodeFlags.OptionalChain) === 0 &&
-      this.missingWith(test.left.expression, name)
+      this.#missingWith(test.left.expression, name)
     );
   }
 
-  private missingWith(candidate: ts.Expression, name: ts.Identifier): boolean {
+  #missingWith(candidate: ts.Expression, name: ts.Identifier): boolean {
     if (ts.isParenthesizedExpression(candidate))
-      return this.missingWith(candidate.expression, name);
+      return this.#missingWith(candidate.expression, name);
     if (ts.isPropertyAccessChain(candidate) || ts.isCallChain(candidate))
-      return this.missingWith(candidate.expression, name);
+      return this.#missingWith(candidate.expression, name);
     if (
       ts.isConditionalExpression(candidate) &&
       ts.isBinaryExpression(candidate.condition) &&
       candidate.condition.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
-      this.syntax.sameLocalValue(candidate.condition.right, name)
+      this.#syntax.sameLocalValue(candidate.condition.right, name)
     )
-      return this.missingWith(candidate.whenFalse, name);
+      return this.#missingWith(candidate.whenFalse, name);
     if (!ts.isIdentifier(candidate)) return false;
-    if (this.syntax.sameLocalValue(candidate, name)) return true;
-    const initial = this.syntax.precedingConst(candidate, candidate.text);
-    return initial !== undefined && this.missingWith(initial, name);
+    if (this.#syntax.sameLocalValue(candidate, name)) return true;
+    const initial = this.#syntax.precedingConst(candidate, candidate.text);
+    return initial !== undefined && this.#missingWith(initial, name);
   }
 
-  private readonlyDependency(
-    owner: ts.ClassDeclaration,
-    expression: ts.Expression,
-  ): number | undefined {
+  #readonlyDependency(owner: ts.ClassDeclaration, expression: ts.Expression): number | undefined {
     if (
       !ts.isPropertyAccessExpression(expression) ||
       expression.expression.kind !== ts.SyntaxKind.ThisKeyword
@@ -939,13 +957,13 @@ export class TypeScriptDrizzleCursorHandoffs {
     const [constructor, ...others] = owner.members.filter(ts.isConstructorDeclaration);
     const index = constructor?.parameters.findIndex(
       (parameter) =>
-        this.syntax.sameIdentifier(parameter.name, expression.name.text) &&
+        this.#syntax.sameIdentifier(parameter.name, expression.name.text) &&
         parameter.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.ReadonlyKeyword),
     );
     return others.length === 0 && index !== undefined && index >= 0 ? index : undefined;
   }
 
-  private returned(method: ts.MethodDeclaration): ts.Expression | undefined {
+  #returned(method: ts.MethodDeclaration): ts.Expression | undefined {
     const statements = method.body?.statements;
     const terminal = statements?.at(-1);
     return terminal !== undefined &&
@@ -961,7 +979,7 @@ export class TypeScriptDrizzleCursorHandoffs {
       : undefined;
   }
 
-  private rejected(statement: ts.Statement, bare: boolean): ts.Expression | undefined {
+  #rejected(statement: ts.Statement, bare: boolean): ts.Expression | undefined {
     if (!ts.isIfStatement(statement) || statement.elseStatement !== undefined) return undefined;
     const terminal =
       ts.isBlock(statement.thenStatement) && statement.thenStatement.statements.length === 1
@@ -975,47 +993,47 @@ export class TypeScriptDrizzleCursorHandoffs {
       : undefined;
   }
 
-  private sameTable(expression: ts.Expression | undefined, table: DrizzleTable): boolean {
+  #sameTable(expression: ts.Expression | undefined, table: DrizzleTable): boolean {
     return (
       expression !== undefined &&
       ts.isIdentifier(expression) &&
-      this.syntax.names(expression, table.variable)
+      this.#syntax.names(expression, table.variable)
     );
   }
 
-  private direct(call: ts.CallExpression, body: ts.Block): boolean {
+  #direct(call: ts.CallExpression, body: ts.Block): boolean {
     return ts.isExpressionStatement(call.parent) && call.parent.parent === body;
   }
 
-  private invocation(
+  #invocation(
     call: ts.CallExpression,
     inputs: readonly (ts.ParameterDeclaration | undefined)[],
   ): boolean {
     return (
       call.arguments.length === inputs.length &&
-      inputs.every((entry, index) => this.parameter(call.arguments[index], entry))
+      inputs.every((entry, index) => this.#parameter(call.arguments[index], entry))
     );
   }
 
-  private parameter(
+  #parameter(
     expression: ts.Expression | undefined,
     entry: ts.ParameterDeclaration | undefined,
   ): boolean {
-    return this.value(expression, entry);
+    return this.#value(expression, entry);
   }
 
-  private value(
+  #value(
     expression: ts.Expression | undefined,
     declaration: DrizzleLocalValue['declaration'] | undefined,
     path: RowPath = [],
   ): boolean {
-    const found = this.syntax.localValue(expression);
+    const found = this.#syntax.localValue(expression);
     return (
-      found !== undefined && found.declaration === declaration && this.samePath(found.path, path)
+      found !== undefined && found.declaration === declaration && this.#samePath(found.path, path)
     );
   }
 
-  private relative(
+  #relative(
     value: DrizzleLocalValue | undefined,
     base: DrizzleLocalValue | undefined,
   ): RowPath | undefined {
@@ -1027,7 +1045,7 @@ export class TypeScriptDrizzleCursorHandoffs {
       : undefined;
   }
 
-  private samePath(left: RowPath | undefined, right: RowPath): boolean {
+  #samePath(left: RowPath | undefined, right: RowPath): boolean {
     return left?.length === right.length && right.every((field, index) => left[index] === field);
   }
 }

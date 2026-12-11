@@ -24,34 +24,37 @@ const gateKinds: ReadonlySet<Association['kind']> = new Set(gateRelations);
 
 /** Projects source-defined authorization checks through the assessed mounted operation. */
 export class ProjectionAuthorization {
-  private readonly paths: ProjectionBackendPaths;
-  private readonly gates = new Map<string, Association[]>();
-  private readonly expectedGateLinks = new Map<string, number>();
+  readonly #paths: ProjectionBackendPaths;
+  readonly #gates: Map<string, Association[]> = new Map<string, Association[]>();
+  readonly #expectedGateLinks: Map<string, number> = new Map<string, number>();
+  readonly #knowledge: RelationshipKnowledge;
 
-  constructor(
-    private readonly knowledge: RelationshipKnowledge,
+  public constructor(
+    knowledge: RelationshipKnowledge,
     associations: readonly Association[],
     excludedDeclarations?: ReadonlySet<string>,
     unfiltered?: readonly Association[],
   ) {
-    this.paths = new ProjectionBackendPaths(knowledge, associations, excludedDeclarations);
+    this.#knowledge = knowledge;
+
+    this.#paths = new ProjectionBackendPaths(knowledge, associations, excludedDeclarations);
     for (const link of associations) {
       if (!gateKinds.has(link.kind)) continue;
-      const links = this.gates.get(link.sourceId) ?? [];
+      const links = this.#gates.get(link.sourceId) ?? [];
       links.push(link);
-      this.gates.set(link.sourceId, links);
+      this.#gates.set(link.sourceId, links);
     }
     for (const link of unfiltered ?? []) {
       if (gateKinds.has(link.kind))
-        this.expectedGateLinks.set(
+        this.#expectedGateLinks.set(
           link.sourceId,
-          (this.expectedGateLinks.get(link.sourceId) ?? 0) + 1,
+          (this.#expectedGateLinks.get(link.sourceId) ?? 0) + 1,
         );
     }
   }
 
   /** Loads the exact assessed gates, identity mechanism and cited evidence. */
-  static links(this: void, record: SirRecord): readonly RecordId[] {
+  public static links(this: void, record: SirRecord): readonly RecordId[] {
     if (record.kind !== 'auth_backend_bridge.AuthHandoffAssessment') return [];
     return [
       ...ProjectionAuthorization.gateIds(record),
@@ -61,19 +64,19 @@ export class ProjectionAuthorization {
   }
 
   /** Returns the gate links that carry the outcome, conditions and protected scope. */
-  static get gateRelations(): typeof gateRelations {
+  public static get gateRelations(): typeof gateRelations {
     return gateRelations;
   }
 
   /** Returns the exact gate cases selected for this permission assessment. */
-  static gateIds(this: void, record: SirRecord): readonly RecordId[] {
+  public static gateIds(this: void, record: SirRecord): readonly RecordId[] {
     return record.kind === 'auth_backend_bridge.AuthHandoffAssessment'
       ? (record.extensions?.['auth_backend_bridge.selectedAuthorizationGate'] ?? [])
       : [];
   }
 
   /** Returns the independently scoped source citations for the assessment. */
-  static evidenceIds(record: Assessment): readonly RecordId<'SourceSpan'>[] {
+  public static evidenceIds(record: Assessment): readonly RecordId<'SourceSpan'>[] {
     const ext = record.extensions;
     return [
       ...new Set([
@@ -87,7 +90,13 @@ export class ProjectionAuthorization {
   }
 
   /** Identifies the recorded permission and source-defined outcome for a gate. */
-  static decision(record: SirRecord) {
+  public static decision(record: SirRecord):
+    | {
+        readonly gateId: RecordId<'auth.AuthorizationGate'>;
+        readonly permission: string;
+        readonly outcome: 'allow' | 'deny';
+      }
+    | undefined {
     if (record.kind !== 'auth.AuthorizationGate') return undefined;
     const permissions = record.extensions?.['auth.requestedPermission'] ?? [];
     const outcomes = record.extensions?.['auth.authorizationOutcome'] ?? [];
@@ -103,18 +112,18 @@ export class ProjectionAuthorization {
   }
 
   /** Preserves the assessed operation and its role when grouped under a visible application. */
-  owner(record: Assessment, members: ReadonlySet<string>): string | undefined {
-    const operation = this.operation(record);
+  public owner(record: Assessment, members: ReadonlySet<string>): string | undefined {
+    const operation = this.#operation(record);
     if (operation === undefined) return undefined;
     if (members.has(operation)) return operation;
-    const application = this.paths.application(operation);
+    const application = this.#paths.application(operation);
     return application !== undefined && members.has(application) ? application : undefined;
   }
 
   /** Returns the individually supported gate scenarios for the selected implementation. */
-  contributions(record: Assessment, direction: Direction): readonly RelationContribution[] {
-    const { records } = this.knowledge;
-    const operationId = this.operation(record);
+  public contributions(record: Assessment, direction: Direction): readonly RelationContribution[] {
+    const { records } = this.#knowledge;
+    const operationId = this.#operation(record);
     const ext = record.extensions;
     const [root] = ext?.['auth_backend_bridge.selectedBackendPath'] ?? [];
     const [callId] = ext?.['auth_backend_bridge.assessedAuthCallSite'] ?? [];
@@ -132,7 +141,7 @@ export class ProjectionAuthorization {
       return [];
 
     const steps = [
-      ...this.paths.steps(
+      ...this.#paths.steps(
         operationId,
         ({ leadingCallSiteId }) => leadingCallSiteId === callId,
         root,
@@ -181,7 +190,7 @@ export class ProjectionAuthorization {
       return [];
     const premise = [record.id, ...selected.premises, ...evidence];
     const gateIds = ProjectionAuthorization.gateIds(record);
-    const gates = gateIds.flatMap((id) => this.gate(id, target, targetEvidence));
+    const gates = gateIds.flatMap((id) => this.#gate(id, target, targetEvidence));
     if (
       new Set(
         gates.map(({ operation, resource, permission }) =>
@@ -192,7 +201,7 @@ export class ProjectionAuthorization {
       return [];
     return gates.flatMap(({ id, ids, conditions }) => {
       const orderedWitness = [...new Set([...selected.premises, ...evidence, ...ids])];
-      if ([...premise, ...ids].some((id) => this.knowledge.bases(id).length === 0)) return [];
+      if ([...premise, ...ids].some((id) => this.#knowledge.bases(id).length === 0)) return [];
       return [
         ProjectionRelations.withPremiseSupport(
           {
@@ -211,29 +220,29 @@ export class ProjectionAuthorization {
             qualifierIds: [...new Set([...selected.qualifiers, id, ...conditions])].sort(),
           },
           [record.id, ...orderedWitness],
-          this.knowledge,
+          this.#knowledge,
         ),
       ];
     });
   }
 
-  private operation(record: Assessment): RecordId<'Operation'> | undefined {
+  #operation(record: Assessment): RecordId<'Operation'> | undefined {
     const operations = record.extensions?.['auth_backend_bridge.assessedHttpOperation'] ?? [];
     const [id] = operations;
     return operations.length === 1 &&
       id !== undefined &&
-      this.knowledge.records.get(id)?.kind === 'Operation'
+      this.#knowledge.records.get(id)?.kind === 'Operation'
       ? id
       : undefined;
   }
 
-  private gate(id: RecordId, target: SirRecord, targetEvidence: readonly RecordId<'SourceSpan'>[]) {
-    const { records } = this.knowledge;
+  #gate(id: RecordId, target: SirRecord, targetEvidence: readonly RecordId<'SourceSpan'>[]) {
+    const { records } = this.#knowledge;
     const gate = records.get(id);
-    const relations = this.gates.get(id) ?? [];
+    const relations = this.#gates.get(id) ?? [];
     if (
       gate?.kind !== 'auth.AuthorizationGate' ||
-      (this.expectedGateLinks.get(id) ?? relations.length) !== relations.length
+      (this.#expectedGateLinks.get(id) ?? relations.length) !== relations.length
     )
       return [];
     const decision = ProjectionAuthorization.decision(gate);

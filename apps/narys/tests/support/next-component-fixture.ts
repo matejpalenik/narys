@@ -1,3 +1,6 @@
+import type { RecordId } from '@narys/semantic-model';
+import { z } from 'zod';
+import type { NamedSourceFixture } from './pinned-source-fixture';
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
@@ -9,18 +12,22 @@ const root = new URL(
   '../../../../packages/ontology/nextjs_app_router/fixtures/representative/',
   import.meta.url,
 );
-interface ControlManifest {
-  readonly repository: string;
-  readonly revision: string;
-  readonly files: Readonly<Record<string, { readonly file: string; readonly sha256: string }>>;
-}
+const manifestSchema = z.object({
+  sources: z.object({
+    'control-value': z.object({
+      repository: z.string(),
+      revision: z.string(),
+      files: z.record(z.string(), z.object({ file: z.string(), sha256: z.string() })),
+    }),
+  }),
+});
 
 /** Supplies a checked use, with or without the explicit client entry resolution. */
 export class NextComponentFixture {
-  static open(resolved: boolean) {
-    const manifest = JSON.parse(readFileSync(new URL('source-evidence.json', root), 'utf8')) as {
-      readonly sources: { readonly 'control-value': ControlManifest };
-    };
+  public static open(resolved: boolean): NamedSourceFixture {
+    const manifest = manifestSchema.parse(
+      JSON.parse(readFileSync(new URL('source-evidence.json', root), 'utf8')),
+    );
     const { repository, revision, files } = manifest.sources['control-value'];
     const primary = { repository, revision };
     const bytes = new Map(
@@ -57,7 +64,7 @@ export class NextComponentFixture {
       draft,
       primary,
       source,
-      id(this: void, name: string) {
+      id(this: void, name: string): RecordId {
         const id = mapping[`urn:narys:next-app-router:example:control-value:${name}`];
         assert(id, name);
         return CanonicalIdentity.decodeRecordId(id);

@@ -165,6 +165,13 @@ export type QualityPolicy = z.output<typeof qualityPolicy>;
 export type Diagnostic = z.output<typeof diagnosticSchema>;
 export type AssertionResult = z.output<typeof assertionSchema>;
 export type Metric = z.output<typeof metricSchema>;
+
+/** Records the scoring decisions and evidence from one evaluation execution. */
+export type Assessment = {
+  readonly assertions: readonly AssertionResult[];
+  readonly metrics: Readonly<Record<string, Metric>>;
+  readonly diagnostics: readonly Diagnostic[];
+};
 export type ExecutionIdentity = z.output<typeof identitySchema>;
 export type Resources = z.output<typeof resourcesSchema>;
 export type ReplayOrigin = z.output<typeof originSchema>;
@@ -182,13 +189,13 @@ export const runMetrics = new Set([
 
 /** Ratios retain their counts for weighted aggregation across cases. */
 export class Metrics {
-  static ratio(numerator: number, denominator: number): Metric {
+  public static ratio(numerator: number, denominator: number): Metric {
     return denominator === 0
       ? { kind: 'unavailable', reason: 'No applicable observations' }
       : { kind: 'ratio', numerator, denominator };
   }
 
-  static number(metric: Metric | undefined): number | undefined {
+  public static number(metric: Metric | undefined): number | undefined {
     if (metric === undefined || metric.kind === 'unavailable') return undefined;
     return metric.kind === 'ratio' ? metric.numerator / metric.denominator : metric.value;
   }

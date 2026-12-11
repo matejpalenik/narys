@@ -1,5 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { WorkspacePublication } from '@narys/shared/architecture/application/workspace-publication';
+import type { AccessGrant } from '@narys/shared/architecture/application/workspace-access';
+import {
+  WorkspacePublicationSettings,
+  type WorkspacePublicationSettingsStore,
+} from '../../src/feature/architecture/application/workspace-publication-settings';
 
 const workspaceId = 'repository-map';
 const repositoryId = 'sample/revision-source';
@@ -136,4 +141,87 @@ it('invalidates guest eligibility when a publication change discovers private vi
   await expect(policy.authorize(workspaceId, repositoryId, signal)).resolves.toEqual({
     kind: 'private',
   });
+});
+
+const maintainer: AccessGrant = Object.freeze({
+  workspaceId,
+  repositoryId,
+  role: 'maintainer',
+  sessionId: 'session',
+  userId: 'user',
+  bootstrapMaintainer: false,
+  sessionExpiresAt: 60_000,
+  repositoryVerifiedAt: 0,
+});
+
+it('does not disclose a setting for a different repository under an old grant', async () => {
+  const commands = new WorkspacePublicationSettings(
+    {
+      load: () =>
+        Promise.resolve({ repositoryId: 'sample/new-repository', generation: 3, published: true }),
+      set: vi.fn(),
+    },
+    { refreshVisibility: vi.fn() },
+    { scopedReadsEnabled: true },
+  );
+
+  await expect(commands.current(maintainer)).resolves.toBeUndefined();
+});
+
+it('allows a maintainer to withdraw publication while the visibility service is unavailable', async () => {
+  const set = vi.fn<WorkspacePublicationSettingsStore['set']>().mockResolvedValue(true);
+  const refreshVisibility = vi.fn();
+  const commands = new WorkspacePublicationSettings(
+    { load: vi.fn(), set },
+    { refreshVisibility },
+    { scopedReadsEnabled: false },
+  );
+  const change = { published: false, generation: 2 };
+
+  await expect(commands.change(maintainer, change, new AbortController().signal)).resolves.toEqual({
+    kind: 'updated',
+    published: false,
+  });
+  expect(refreshVisibility).not.toHaveBeenCalled();
+  expect(set).toHaveBeenCalledExactlyOnceWith(maintainer, change);
+});
+
+it('prevents a cancelled publication request from using another request’s visibility proof', async () => {
+  const visibility = Promise.withResolvers<'public'>();
+  const verify = vi.fn(() => visibility.promise);
+  const policy = new WorkspacePublication({ now: Date.now, load: vi.fn(), verify });
+  const set = vi.fn<WorkspacePublicationSettingsStore['set']>().mockResolvedValue(true);
+  const commands = new WorkspacePublicationSettings({ load: vi.fn(), set }, policy, {
+    scopedReadsEnabled: true,
+  });
+  const otherRequest = policy.refreshVisibility(repositoryId, new AbortController().signal);
+  const request = new AbortController();
+  const pending = commands.change(maintainer, { published: true, generation: 1 }, request.signal);
+  const cancellation = new Error('Request cancelled');
+  request.abort(cancellation);
+  visibility.resolve('public');
+
+  await expect(pending).rejects.toBe(cancellation);
+  await expect(otherRequest).resolves.toBe('public');
+  expect(verify).toHaveBeenCalledOnce();
+  expect(set).not.toHaveBeenCalled();
+});
+
+it('does not open a withdrawal transaction for a request that is already cancelled', async () => {
+  const set = vi.fn<WorkspacePublicationSettingsStore['set']>().mockResolvedValue(true);
+  const commands = new WorkspacePublicationSettings(
+    { load: vi.fn(), set },
+    { refreshVisibility: vi.fn() },
+    { scopedReadsEnabled: true },
+  );
+  const cancellation = new Error('Request cancelled');
+
+  await expect(
+    commands.change(
+      maintainer,
+      { published: false, generation: 1 },
+      AbortSignal.abort(cancellation),
+    ),
+  ).rejects.toBe(cancellation);
+  expect(set).not.toHaveBeenCalled();
 });

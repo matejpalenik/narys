@@ -17,10 +17,14 @@ const wireCoverageGapCount = 128;
 
 /** Issues and verifies keyset cursors for one authorized workspace and projection request. */
 export class ProjectionPaging {
-  constructor(private readonly context?: ProjectionPagingContext) {}
+  readonly #context: ProjectionPagingContext | undefined;
+
+  public constructor(context?: ProjectionPagingContext) {
+    this.#context = context;
+  }
 
   /** Builds a stable coverage entry and keeps remaining gap IDs available for disclosure. */
-  static coverageEntry<SubjectId extends string, GapId extends string>({
+  public static coverageEntry<SubjectId extends string, GapId extends string>({
     analysis,
     gapIds,
     status,
@@ -28,7 +32,13 @@ export class ProjectionPaging {
   }: Pick<Coverage, 'analysis' | 'status'> & {
     readonly subjectId: SubjectId;
     readonly gapIds: readonly GapId[];
-  }) {
+  }): {
+    readonly entry: Pick<Coverage, 'analysis' | 'status'> & {
+      readonly subjectId: SubjectId;
+      readonly gapIds: GapId[];
+    };
+    readonly omitted: GapId[];
+  } {
     const ordered = gapIds.toSorted();
     return {
       entry: { analysis, gapIds: ordered.slice(0, wireCoverageGapCount), status, subjectId },
@@ -37,7 +47,7 @@ export class ProjectionPaging {
   }
 
   /** Orders coverage by canonical subject and analysis. */
-  static compareCoverage(
+  public static compareCoverage(
     this: void,
     a: { readonly subjectId: string; readonly analysis: string },
     b: { readonly subjectId: string; readonly analysis: string },
@@ -47,7 +57,7 @@ export class ProjectionPaging {
     return left < right ? -1 : left > right ? 1 : 0;
   }
 
-  page(
+  public page(
     scopeId: string,
     request: Pick<ProjectionRequest, 'detail' | 'mode' | 'budget' | 'expandedNodeIds' | 'cursor'>,
     members: readonly MemberEntry[],
@@ -56,7 +66,7 @@ export class ProjectionPaging {
     const binding = ProjectionKeys.scene(scopeId, unpinnedPage);
     let offset = 0;
     if (cursor !== undefined) {
-      const after = this.verify(cursor, binding);
+      const after = this.#verify(cursor, binding);
       const index = members.findIndex(({ recordId }) => recordId === after);
       if (index < 0 || index === members.length - 1)
         throw new ProjectionScopeError('Projection cursor has no continuation');
@@ -66,7 +76,7 @@ export class ProjectionPaging {
     const boundary = entries.at(-1);
     const nextCursor =
       boundary !== undefined && offset + entries.length < members.length
-        ? this.issue(boundary.recordId, binding)
+        ? this.#issue(boundary.recordId, binding)
         : undefined;
     return {
       entries,
@@ -75,11 +85,11 @@ export class ProjectionPaging {
     };
   }
 
-  private issue(recordId: string, binding: string): string {
-    return recordId + '.' + this.sign(recordId, binding).toString('base64url');
+  #issue(recordId: string, binding: string): string {
+    return recordId + '.' + this.#sign(recordId, binding).toString('base64url');
   }
 
-  private verify(cursor: string, binding: string): string {
+  #verify(cursor: string, binding: string): string {
     const [, recordId, signature] =
       /^(urn:narys:sir:record:[a-f0-9]{64})\.([A-Za-z0-9_-]{43})$/.exec(cursor) ?? [];
     if (recordId === undefined || signature === undefined)
@@ -87,20 +97,20 @@ export class ProjectionPaging {
     const decoded = Buffer.from(signature, 'base64url');
     if (
       decoded.toString('base64url') !== signature ||
-      !timingSafeEqual(decoded, this.sign(recordId, binding))
+      !timingSafeEqual(decoded, this.#sign(recordId, binding))
     ) {
       throw new ProjectionScopeError('Projection cursor does not belong to this request');
     }
     return recordId;
   }
 
-  private sign(recordId: string, binding: string): Buffer {
-    if (this.context === undefined)
+  #sign(recordId: string, binding: string): Buffer {
+    if (this.#context === undefined)
       throw new ProjectionScopeError('Projection paging is unavailable');
-    return createHmac('sha256', this.context.cursorSecret)
+    return createHmac('sha256', this.#context.cursorSecret)
       .update(
         CanonicalIdentity.serialize(
-          ['narys-projection-member-cursor-v1', this.context.workspaceId, binding, recordId],
+          ['narys-projection-member-cursor-v1', this.#context.workspaceId, binding, recordId],
           'preserve',
         ),
       )

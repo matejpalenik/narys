@@ -3,14 +3,13 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import type { RevisionComparisonInput, RevisionDeclaration } from './revision-comparison';
 import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
 import { SirArchitectureRevision } from './sir-architecture-revision';
-import type { TrackedRepositoryEntry } from '@narys/shared/architecture/domain/repository-analysis';
-import { GitTreePath } from '@narys/shared/architecture/domain/git-tree-path';
+import { GitTreePath, type TrackedRepositoryEntry } from '@narys/shared/architecture';
 
 const maximumComparisonInventoryEntries = 8_000;
 
 /** Builds conservative correspondence descriptors from verified source and canonical declarations. */
 export class SirRevisionDeclarations {
-  static collect(
+  public static collect(
     snapshot: Snapshot,
     source: ReadonlyMap<string, Uint8Array>,
     inventory?: { readonly digest: string; readonly entries: readonly TrackedRepositoryEntry[] },
@@ -65,7 +64,7 @@ export class SirRevisionDeclarations {
           ? [span]
           : [];
       });
-      const span = this.declarationSpan(record, candidates, source, text);
+      const span = SirRevisionDeclarations.#declarationSpan(record, candidates, source, text);
       if (span === undefined) continue;
       const owners = [...(ancestors.get(record.id) ?? [])].flatMap((id) => {
         const owner = records.get(id);
@@ -140,7 +139,7 @@ export class SirRevisionDeclarations {
     };
   }
 
-  private static declarationSpan(
+  static #declarationSpan(
     declaration: Record_Callable,
     candidates: readonly Record_SourceSpan[],
     source: ReadonlyMap<string, Uint8Array>,

@@ -84,10 +84,19 @@ describe('canonical PostgreSQL SIR rows', () => {
           expect(payload.rows).toEqual([{ payload: encoded }]);
           await transaction.execute(sql`DELETE FROM sir_record WHERE record_id = 'opaque'`);
           await rows.write(transaction, '1', { ...golden, provenance: expected.provenance });
-          expect(CanonicalIdentity.serialize(await rows.read(transaction, '1'))).toBe(
-            CanonicalIdentity.serialize(expected),
-          );
-          expect(await rows.record(transaction, '1', source.id)).toEqual(source);
+          const restored = await rows.read(transaction, '1');
+          expect(CanonicalIdentity.serialize(restored)).toBe(CanonicalIdentity.serialize(expected));
+          expect(Object.isFrozen(restored)).toBe(true);
+          expect(Object.isFrozen(restored.records)).toBe(true);
+          const origin = restored.records.find(({ id }) => id === restored.sourceRevisionId);
+          if (origin?.kind !== 'SourceRevision') throw new Error('Missing restored origin');
+          expect(Reflect.set(origin.identity, 'key', 'altered')).toBe(false);
+          expect(Object.isFrozen(restored.ontology.modules)).toBe(true);
+          for (const fact of restored.provenance.facts)
+            expect(Object.isFrozen(fact.supports)).toBe(true);
+          const exactRecord = await rows.record(transaction, '1', source.id);
+          expect(exactRecord).toEqual(source);
+          expect(Object.isFrozen(exactRecord?.identity)).toBe(true);
           expect(await rows.record(transaction, '2', source.id)).toBeUndefined();
           await transaction.execute(
             sql`UPDATE sir_snapshot SET state='sealed', sealed_at=1 WHERE snapshot_pk=1`,

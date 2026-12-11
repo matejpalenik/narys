@@ -1,10 +1,9 @@
 import type {
-  AssertionResult,
+  Assessment,
   CaseManifest,
   Diagnostic,
   ExecutionIdentity,
   Json,
-  Metric,
   Resources,
 } from '../domain/model';
 import type { VariantIdentity } from '../domain/planning';
@@ -37,12 +36,6 @@ export type ProviderResult<Output> =
       readonly resources: Resources;
       readonly output?: Output;
     };
-
-export interface Assessment {
-  readonly assertions: readonly AssertionResult[];
-  readonly metrics: Readonly<Record<string, Metric>>;
-  readonly diagnostics: readonly Diagnostic[];
-}
 
 export interface EvaluationFeature<Input, GroundTruth, Settings, Output> {
   readonly id: string;

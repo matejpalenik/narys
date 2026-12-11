@@ -6,7 +6,13 @@ declare global {
   var narysAppDatabase: PostgresDatabase | undefined;
 }
 
-/** Shares one process-owned pool between authentication, webhooks and workspace requests. */
-export function appDatabase(connectionString: string): PostgresDatabase {
-  return (globalThis.narysAppDatabase ??= PostgresDatabase.open(connectionString));
+/** Shares the pool across request composition and development module reloads. */
+class AppDatabase {
+  private constructor() {}
+
+  public static open(this: void, connectionString: string): PostgresDatabase {
+    return (globalThis.narysAppDatabase ??= PostgresDatabase.open(connectionString));
+  }
 }
+
+export const appDatabase = AppDatabase.open;

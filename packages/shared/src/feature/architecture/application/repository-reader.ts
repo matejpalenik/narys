@@ -1,3 +1,5 @@
+import type { RepositoryChoice } from '../repository-selection-contract';
+
 /** A bounded text file selected for one revision-pinned source analysis. */
 export interface RepositoryReadFile {
   readonly path: string;
@@ -42,4 +44,13 @@ export interface RepositoryBranchSource {
     readonly branch: string;
     readonly signal: AbortSignal;
   }): Promise<{ readonly repository: SourceCodeRepositoryDescriptor; readonly revision: string }>;
+}
+
+/** Reads choices visible to the requesting user through a workspace's installation. */
+export interface RepositoryChoiceSource {
+  listRepositoryChoices(
+    installationId: string,
+    signal: AbortSignal,
+  ): Promise<readonly RepositoryChoice[]>;
+  listBranchChoices(repositoryId: string, signal: AbortSignal): Promise<readonly string[]>;
 }

@@ -11,13 +11,19 @@ import { SirRdfStatements } from './sir-rdf-statements';
 
 /** Enforces one canonical assertion per fact and independently qualified supporting evidence. */
 export class SirProvenance {
-  constructor(
-    private readonly records: ReadonlyMap<RecordId, SirRecord>,
-    private readonly associations: ReadonlyMap<Association['id'], Association>,
-  ) {}
+  readonly #records: ReadonlyMap<RecordId, SirRecord>;
+  readonly #associations: ReadonlyMap<Association['id'], Association>;
+
+  public constructor(
+    records: ReadonlyMap<RecordId, SirRecord>,
+    associations: ReadonlyMap<Association['id'], Association>,
+  ) {
+    this.#records = records;
+    this.#associations = associations;
+  }
 
   /** Checks assertion closure, association witnesses, and support against canonical knowledge. */
-  verify(snapshot: Snapshot): void {
+  public verify(snapshot: Snapshot): void {
     const runs = new Set(snapshot.provenance.runs.map((run) => run.id));
     const contexts = new Set(snapshot.contexts.map((context) => context.id));
     if (
@@ -65,7 +71,7 @@ export class SirProvenance {
       } else {
         required.set(key, null);
       }
-      this.verifySupports(subjectId, fact.supports, runs, contexts);
+      this.#verifySupports(subjectId, fact.supports, runs, contexts);
     }
     for (const subject of required.values()) {
       if (subject !== null)
@@ -74,22 +80,22 @@ export class SirProvenance {
     const supportedAssociations = new Set<Association['id']>();
     for (const witness of snapshot.provenance.associations) {
       const { associationId } = witness;
-      if (!this.associations.has(associationId) || supportedAssociations.has(associationId)) {
+      if (!this.#associations.has(associationId) || supportedAssociations.has(associationId)) {
         throw new SirIntegrityError(
           associationId,
           'Provenance does not identify a unique association',
         );
       }
       supportedAssociations.add(associationId);
-      this.verifySupports(associationId, witness.supports, runs, contexts);
+      this.#verifySupports(associationId, witness.supports, runs, contexts);
     }
-    for (const id of this.associations.keys()) {
+    for (const id of this.#associations.keys()) {
       if (!supportedAssociations.has(id))
         throw new SirIntegrityError(id, 'Association is missing provenance');
     }
   }
 
-  private verifySupports(
+  #verifySupports(
     subject: string,
     supports: readonly AssertionSupport[],
     runs: ReadonlySet<string>,
@@ -109,7 +115,7 @@ export class SirProvenance {
         throw new SirIntegrityError(subject, 'Invalid or duplicate provenance support');
       }
       for (const evidenceId of support.evidenceIds) {
-        if (this.records.get(evidenceId)?.kind !== 'SourceSpan') {
+        if (this.#records.get(evidenceId)?.kind !== 'SourceSpan') {
           throw new SirIntegrityError(
             subject,
             'Provenance support references missing source evidence',

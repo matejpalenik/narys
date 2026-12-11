@@ -9,21 +9,32 @@ const setupResult = z.object({ kind: WorkspaceSetupOutcomeSchema });
 
 /** Loads private GitHub choices and requests canonical repository setup. */
 export class WorkspaceSetupClient {
-  static async repositories(workspaceId: string, signal: AbortSignal) {
-    const raw = await this.choices(workspaceId, '', signal);
-    return z.object({ repositories: z.array(RepositoryChoiceSchema) }).parse(raw).repositories;
+  public static async repositories(
+    workspaceId: string,
+    signal: AbortSignal,
+  ): ReturnType<WorkspaceSetup['repositories']> {
+    const raw = await WorkspaceSetupClient.#choices(workspaceId, '', signal);
+    return z.object({ repositories: z.array(RepositoryChoiceSchema).readonly() }).parse(raw)
+      .repositories;
   }
 
-  static async branches(workspaceId: string, repositoryId: string, signal: AbortSignal) {
-    const raw = await this.choices(
+  public static async branches(
+    workspaceId: string,
+    repositoryId: string,
+    signal: AbortSignal,
+  ): ReturnType<WorkspaceSetup['branches']> {
+    const raw = await WorkspaceSetupClient.#choices(
       workspaceId,
       `?${new URLSearchParams({ repositoryId })}`,
       signal,
     );
-    return z.object({ branches: z.array(z.string()) }).parse(raw).branches;
+    return z.object({ branches: z.array(z.string()).readonly() }).parse(raw).branches;
   }
 
-  static async submit(workspaceId: string, input: Parameters<WorkspaceSetup['submit']>[1]) {
+  public static async submit(
+    workspaceId: string,
+    input: Parameters<WorkspaceSetup['submit']>[1],
+  ): ReturnType<WorkspaceSetup['submit']> {
     const response = await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/setup`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -34,11 +45,7 @@ export class WorkspaceSetupClient {
     return setupResult.parse(decoded).kind;
   }
 
-  private static async choices(
-    workspaceId: string,
-    query: string,
-    signal: AbortSignal,
-  ): Promise<unknown> {
+  static async #choices(workspaceId: string, query: string, signal: AbortSignal): Promise<unknown> {
     const response = await fetch(
       `/api/workspaces/${encodeURIComponent(workspaceId)}/setup/choices${query}`,
       {
@@ -47,6 +54,7 @@ export class WorkspaceSetupClient {
       },
     );
     if (!response.ok) throw new Error('Workspace access is unavailable.');
-    return response.json() as Promise<unknown>;
+    const body: unknown = await response.json();
+    return body;
   }
 }

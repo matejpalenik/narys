@@ -1,10 +1,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import {
-  GitHubSignalKind,
   type GitHubIntakeTarget,
   type GitHubSignal,
-} from '@narys/shared/architecture/domain/integration';
+  GitHubSignalKind,
+} from '@narys/shared/architecture';
 
 const maxDeliveryBytes = 2_000_000;
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
@@ -34,21 +34,31 @@ const pullRequest = z.object({
 
 /** Checks the raw signature and validates the configured GitHub target before accepting a signal. */
 export class GitHubDeliveryReceiver {
-  constructor(
-    private readonly target:
+  readonly #target:
+    | GitHubIntakeTarget
+    | (() => GitHubIntakeTarget | undefined | Promise<GitHubIntakeTarget | undefined>);
+  readonly #secret: string;
+  readonly #write: (signal: GitHubSignal) => void | Promise<void>;
+
+  public constructor(
+    target:
       | GitHubIntakeTarget
       | (() => GitHubIntakeTarget | undefined | Promise<GitHubIntakeTarget | undefined>),
-    private readonly secret: string,
-    private readonly write: (signal: GitHubSignal) => void | Promise<void>,
-  ) {}
+    secret: string,
+    write: (signal: GitHubSignal) => void | Promise<void>,
+  ) {
+    this.#target = target;
+    this.#secret = secret;
+    this.#write = write;
+  }
 
   /** Acknowledges a qualifying delivery only after its durable writer returns. */
-  async receive(request: Request): Promise<number> {
+  public async receive(request: Request): Promise<number> {
     const signature = request.headers.get('x-hub-signature-256');
     if (signature === null || !/^sha256=[a-f0-9]{64}$/.test(signature)) return 401;
-    const raw = await this.readBytes(request);
+    const raw = await this.#readBytes(request);
     if (raw === undefined) return 413;
-    const expected = createHmac('sha256', this.secret).update(raw).digest();
+    const expected = createHmac('sha256', this.#secret).update(raw).digest();
     if (!timingSafeEqual(Buffer.from(signature.slice(7), 'hex'), expected)) return 401;
 
     const deliveryId = request.headers.get('x-github-delivery');
@@ -57,14 +67,14 @@ export class GitHubDeliveryReceiver {
     if (event !== 'push' && event !== 'pull_request') return 204;
     let rawPayload: unknown;
     try {
-      rawPayload = JSON.parse(raw.toString('utf8')) as unknown;
+      rawPayload = JSON.parse(raw.toString('utf8'));
     } catch {
       return 400;
     }
     const payload = envelope.safeParse(rawPayload);
     if (!payload.success) return 400;
     const { installation, repository } = payload.data;
-    const target = typeof this.target === 'function' ? await this.target() : this.target;
+    const target = typeof this.#target === 'function' ? await this.#target() : this.#target;
     if (
       target === undefined ||
       installation === undefined ||
@@ -111,14 +121,14 @@ export class GitHubDeliveryReceiver {
       };
     }
     try {
-      await this.write(signal);
+      await this.#write(signal);
       return 202;
     } catch {
       return 503;
     }
   }
 
-  private async readBytes(request: Request): Promise<Buffer | undefined> {
+  async #readBytes(request: Request): Promise<Buffer | undefined> {
     const length = request.headers.get('content-length');
     if (length !== null && Number(length) > maxDeliveryBytes) return undefined;
     const reader = request.body?.getReader();

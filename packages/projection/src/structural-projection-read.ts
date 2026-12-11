@@ -1,5 +1,6 @@
 import type {
   Association,
+  AssociationId,
   Context,
   Record_BehaviorPath,
   RecordId,
@@ -98,7 +99,7 @@ export type StructureReadResult<Value> =
 
 /** Stops a lookup before an unproved collection reaches the projection engine. */
 export class StructureReadError extends Error {
-  constructor(
+  public constructor(
     readonly reason: StructureReadFailure,
     options?: ErrorOptions,
   ) {
@@ -109,31 +110,41 @@ export class StructureReadError extends Error {
 
 /** Counts work and links the request cancellation to the semantic deadline. */
 export class StructureReadBudget implements StructureReadControl {
-  readonly signal: AbortSignal;
-  readonly deadlineAtMs: number;
-  private readonly spent: Record<StructureReadResource, number> = {
+  public readonly signal: AbortSignal;
+  public readonly deadlineAtMs: number;
+  readonly #spent: Record<StructureReadResource, number> = {
     statements: 0,
     rows: 0,
     bytes: 0,
     items: 0,
   };
+  readonly #limits: StructureReadLimits;
+  readonly #requestSignal: AbortSignal | undefined;
 
-  constructor(
-    private readonly limits: StructureReadLimits,
-    private readonly requestSignal?: AbortSignal,
-  ) {
-    this.deadlineAtMs = performance.now() + limits.timeoutMs;
-    const timer = AbortSignal.timeout(limits.timeoutMs);
+  public constructor(limits: StructureReadLimits, requestSignal?: AbortSignal) {
+    const { statements, rows, bytes, items, timeoutMs } = limits;
+    if (![statements, rows, bytes, items, timeoutMs].every(StructureReadBudget.#validUnits)) {
+      throw new RangeError('Read limits must be nonnegative safe integers.');
+    }
+    this.#limits = Object.freeze({ statements, rows, bytes, items, timeoutMs });
+    this.#requestSignal = requestSignal;
+
+    this.deadlineAtMs = performance.now() + timeoutMs;
+    const timer = AbortSignal.timeout(timeoutMs);
     this.signal = requestSignal === undefined ? timer : AbortSignal.any([requestSignal, timer]);
   }
 
   /** Bounds a semantic stage while preserving capacity for later checks on the same request. */
-  static reserve(
+  public static reserve(
     shared: StructureReadControl,
     resources: Readonly<Partial<Record<StructureReadResource, number>>>,
   ): StructureReadControl {
+    const reserved = { ...resources };
+    if (!Object.values(reserved).every(StructureReadBudget.#validUnits)) {
+      throw new RangeError('Reserved read capacity must be a nonnegative safe integer.');
+    }
     const remaining = (resource: StructureReadResource) =>
-      Math.max(0, shared.remaining(resource) - (resources[resource] ?? 0));
+      Math.max(0, shared.remaining(resource) - (reserved[resource] ?? 0));
     return {
       signal: shared.signal,
       deadlineAtMs: shared.deadlineAtMs,
@@ -148,27 +159,36 @@ export class StructureReadBudget implements StructureReadControl {
     };
   }
 
-  remaining(resource: StructureReadResource): number {
-    return this.limits[resource] - this.spent[resource];
+  public remaining(resource: StructureReadResource): number {
+    return this.#limits[resource] - this.#spent[resource];
   }
 
   /** Returns counters and elapsed time without semantic or authorization data. */
-  metrics(): Readonly<Record<StructureReadResource, number>> & { readonly elapsedMs: number } {
+  public metrics(): Readonly<Record<StructureReadResource, number>> & {
+    readonly elapsedMs: number;
+  } {
     return {
-      ...this.spent,
+      ...this.#spent,
       elapsedMs: Math.max(
         0,
-        Math.round(performance.now() - (this.deadlineAtMs - this.limits.timeoutMs)),
+        Math.round(performance.now() - (this.deadlineAtMs - this.#limits.timeoutMs)),
       ),
     };
   }
 
-  charge(resource: StructureReadResource, units: number): void {
-    if (this.requestSignal?.aborted === true) throw new StructureReadError('cancelled');
+  public charge(resource: StructureReadResource, units: number): void {
+    if (this.#requestSignal?.aborted === true) throw new StructureReadError('cancelled');
     if (this.signal.aborted || performance.now() >= this.deadlineAtMs)
       throw new StructureReadError('deadline');
+    if (!StructureReadBudget.#validUnits(units)) {
+      throw new RangeError('Read work must be a nonnegative safe integer.');
+    }
     if (units > this.remaining(resource)) throw new StructureReadError('reader-limit');
-    this.spent[resource] += units;
+    this.#spent[resource] += units;
+  }
+
+  static #validUnits(this: void, units: number): boolean {
+    return Number.isSafeInteger(units) && units >= 0;
   }
 }
 
@@ -247,7 +267,7 @@ export class VerifiedMemberPrefix {
   ) {}
 
   /** Identifies contexts whose membership has a stable canonical keyset order. */
-  static supportsRequest(request: ScopedProjectionRequest): boolean {
+  public static supportsRequest(request: ScopedProjectionRequest): boolean {
     return (
       VerifiedStructureFacts.supportsRequest(request) &&
       request.scope.lens === 'structure' &&
@@ -260,7 +280,7 @@ export class VerifiedMemberPrefix {
   }
 
   /** Reads one reproducible visible prefix and its next checked storage position. */
-  static async collect(
+  public static async collect(
     reader: StructureFactsReader,
     request: ScopedProjectionRequest,
     control: StructureReadControl,
@@ -356,7 +376,7 @@ export class VerifiedStructureFacts {
   ) {}
 
   /** Identifies candidate requests before reading the anchor and context from storage. */
-  static supportsRequest(request: StructureProjectionRequest): boolean {
+  public static supportsRequest(request: StructureProjectionRequest): boolean {
     const { scope } = request;
     const scoped = request.schemaVersion === scopedProjectionVersion;
     const policy = scoped ? scopedPins : pins;
@@ -402,7 +422,7 @@ export class VerifiedStructureFacts {
   }
 
   /** Checks the exact request, including the cursor, before using the narrowed collection. */
-  accepts(request: StructureProjectionRequest): boolean {
+  public accepts(request: StructureProjectionRequest): boolean {
     return (
       CanonicalIdentity.serialize(request, 'preserve') ===
       CanonicalIdentity.serialize(this.request, 'preserve')
@@ -410,7 +430,7 @@ export class VerifiedStructureFacts {
   }
 
   /** Loads all canonical scene buckets needed by the existing structural materializer. */
-  static async collect(
+  public static async collect(
     reader: StructureFactsReader,
     request: StructureProjectionRequest,
     control: StructureReadControl,
@@ -467,7 +487,7 @@ export class VerifiedStructureFacts {
           memberLens !== 'implementations'
         )
           return { kind: 'failed', reason: 'outside-pilot' };
-        subjects = await this.architecture(scope, root, memberLens, request);
+        subjects = await VerifiedStructureFacts.#architecture(scope, root, memberLens, request);
         if (scoped && root.kind === 'System') await scope.workflowDefinitions();
       }
 
@@ -519,7 +539,7 @@ export class VerifiedStructureFacts {
     }
   }
 
-  private static async architecture(
+  static async #architecture(
     scope: StructureClosure,
     root: SirRecord,
     lens: Parameters<ProjectionNavigation['membership']>[1],
@@ -551,12 +571,12 @@ export class VerifiedStructureFacts {
     if (scoped && request.expandedNodeIds.length > 0) {
       const scopeId = ProjectionKeys.scope(request.scope);
       const requested = new Set(request.expandedNodeIds);
-      let visible = [...navigation.membership(root.id, lens, perspective)].map(
-        ([id, supportIds]) => ({
-          id,
-          route: [{ kind: lens, fromId: root.id, toId: id, supportIds }] as readonly RouteStep[],
-        }),
-      );
+      let visible: { readonly id: string; readonly route: readonly RouteStep[] }[] = [
+        ...navigation.membership(root.id, lens, perspective),
+      ].map(([id, supportIds]) => ({
+        id,
+        route: [{ kind: lens, fromId: root.id, toId: id, supportIds }],
+      }));
       while (visible.length > 0 && requested.size > 0) {
         const expanded = visible.filter(({ id, route }) =>
           requested.delete(ProjectionKeys.placement(scopeId, id, route)),
@@ -650,17 +670,23 @@ export class VerifiedStructureFacts {
 
 /** Accumulates canonical records and associations returned by complete indexed lookups. */
 export class StructureClosure {
-  readonly records = new Map<RecordId, SirRecord>();
-  readonly associations = new Map<Association['id'], Association>();
-  readonly coverageSubjects = new Set<RecordId>();
+  public readonly records: Map<RecordId, SirRecord> = new Map<RecordId, SirRecord>();
+  public readonly associations: Map<AssociationId, Association> = new Map<
+    Association['id'],
+    Association
+  >();
+  public readonly coverageSubjects: Set<RecordId> = new Set<RecordId>();
+  readonly #control: StructureReadControl;
 
-  constructor(
+  public constructor(
     readonly reader: StructureFactsReader,
-    private readonly control: StructureReadControl,
-  ) {}
+    control: StructureReadControl,
+  ) {
+    this.#control = control;
+  }
 
   /** Loads provenance only for the named relationships whose source proves their applicability. */
-  async associationSource(
+  public async associationSource(
     links: readonly Association[],
   ): Promise<readonly RecordId<'SourceSpan'>[]> {
     if (links.length === 0) return [];
@@ -668,14 +694,14 @@ export class StructureClosure {
       subjectIds: [],
       associationIds: [...new Set(links.map(({ id }) => id))].sort(),
     });
-    this.control.charge('items', associations.length);
+    this.#control.charge('items', associations.length);
     return associations.flatMap(({ supports }) =>
       supports.flatMap(({ evidenceIds }) => evidenceIds),
     );
   }
 
   /** Loads the selected auth paths and write claims of visible operations and tables. */
-  async backendWitnesses(subjects: readonly RecordId[]): Promise<void> {
+  public async backendWitnesses(subjects: readonly RecordId[]): Promise<void> {
     const mounted = await this.relations(
       'out',
       subjects.filter((id) => this.record(id).kind === 'Application'),
@@ -710,7 +736,7 @@ export class StructureClosure {
         .map(({ id }) => id),
     ];
     const starts = await this.relations('out', operations, ['backend.HasBehaviorPath']);
-    const forwardPaths = await this.backendPaths(
+    const forwardPaths = await this.#backendPaths(
       starts.map(({ targetId }) => targetId),
       'forward',
     );
@@ -723,7 +749,7 @@ export class StructureClosure {
       'claims-by-handoff',
       forwardHandoffs.map(({ targetId }) => targetId),
     );
-    const reverse = await this.tableWriters(tables);
+    const reverse = await this.#tableWriters(tables);
     const claims = [...forwardClaims, ...reverse.claims];
     const handoffs = await this.load(
       [...forwardHandoffs, ...reverse.handoffs].map(({ targetId }) => targetId),
@@ -733,7 +759,7 @@ export class StructureClosure {
     const paths = [
       ...new Map([...forwardPaths, ...reverse.paths].map((path) => [path.id, path])).values(),
     ];
-    await this.backendMounts([...operations, ...reverse.operations]);
+    await this.#backendMounts([...operations, ...reverse.operations]);
     const calls = await this.load(
       paths.flatMap((path) => [
         ...path.requiredTrueGuardIds,
@@ -750,7 +776,7 @@ export class StructureClosure {
         return [];
       }),
     );
-    await this.authorizationDetails(assessments);
+    await this.#authorizationDetails(assessments);
     if (claims.length === 0) return;
     const effects = await this.load(claims.flatMap(ProjectionBackendWrites.effectIds));
     const definitions = await this.relations(
@@ -761,7 +787,7 @@ export class StructureClosure {
     await this.load(definitions.map(({ sourceId }) => sourceId));
     const references = await this.load(effects.flatMap(ProjectionSqlEffects.links));
     const targets = await this.load(references.flatMap(ProjectionSqlEffects.links));
-    await this.backendTables(
+    await this.#backendTables(
       targets.filter(({ kind }) => kind === 'sql_database.Table').map(({ id }) => id),
     );
     await this.load([
@@ -774,7 +800,7 @@ export class StructureClosure {
     ]);
   }
 
-  private async authorizationDetails(assessments: readonly SirRecord[]): Promise<void> {
+  async #authorizationDetails(assessments: readonly SirRecord[]): Promise<void> {
     if (assessments.length === 0) return;
     const roles = await this.load(assessments.flatMap(ProjectionAuthorization.links));
     const links = await this.relations(
@@ -786,7 +812,12 @@ export class StructureClosure {
     await this.load([...roles, ...subjects].flatMap(({ evidenceIds }) => evidenceIds));
   }
 
-  private async tableWriters(tables: readonly RecordId[]) {
+  async #tableWriters(tables: readonly RecordId[]): Promise<{
+    readonly claims: readonly SirRecord[];
+    readonly paths: readonly Record_BehaviorPath[];
+    readonly handoffs: readonly Association[];
+    readonly operations: readonly RecordId[];
+  }> {
     const references = await this.reader.sqlWriteRecords('target-references-by-table', tables);
     const effects = await this.reader.sqlWriteRecords(
       'effects-by-target-reference',
@@ -805,7 +836,7 @@ export class StructureClosure {
       ),
       ['backend.HasDataAccessHandoff'],
     );
-    const paths = await this.backendPaths(
+    const paths = await this.#backendPaths(
       handoffs.map(({ sourceId }) => sourceId),
       'reverse',
     );
@@ -817,7 +848,7 @@ export class StructureClosure {
     return { claims, paths, handoffs, operations: entries.map(({ sourceId }) => sourceId) };
   }
 
-  private async backendPaths(
+  async #backendPaths(
     starts: readonly RecordId[],
     direction: 'forward' | 'reverse',
   ): Promise<readonly Record_BehaviorPath[]> {
@@ -848,7 +879,7 @@ export class StructureClosure {
     return [...paths.values()];
   }
 
-  private async backendMounts(operations: readonly RecordId[]): Promise<void> {
+  async #backendMounts(operations: readonly RecordId[]): Promise<void> {
     const handlers = await this.load(operations);
     const registrations = await this.relations('in', operations, ['backend.ExposesHttpOperation']);
     const ids = registrations.map(({ sourceId }) => sourceId);
@@ -875,7 +906,7 @@ export class StructureClosure {
     );
   }
 
-  private async backendTables(tables: readonly RecordId[]): Promise<void> {
+  async #backendTables(tables: readonly RecordId[]): Promise<void> {
     const witnesses = await this.relations('in', tables, [
       'sql_database.ContainsSchemaObject',
       'sql_database.DefinesSchemaObject',
@@ -890,33 +921,33 @@ export class StructureClosure {
     await this.load(allocations.map(({ sourceId }) => sourceId));
   }
 
-  async load(ids: readonly RecordId[]): Promise<readonly SirRecord[]> {
+  public async load(ids: readonly RecordId[]): Promise<readonly SirRecord[]> {
     const missing = [...new Set(ids)].filter((id) => !this.records.has(id)).sort();
     if (missing.length > 0) this.add(await this.reader.records(missing));
     return ids.map((id) => this.record(id));
   }
 
-  record(id: string): SirRecord {
+  public record(id: string): SirRecord {
     const value = this.records.get(CanonicalIdentity.decodeRecordId(id));
     if (value === undefined) throw new StructureReadError('unavailable');
     return value;
   }
 
-  add(records: readonly SirRecord[]): void {
-    this.control.charge('items', records.length);
+  public add(records: readonly SirRecord[]): void {
+    this.#control.charge('items', records.length);
     for (const record of records) this.records.set(record.id, record);
   }
 
-  async roots(owners: readonly RecordId[]): Promise<readonly SirRecord[]> {
+  public async roots(owners: readonly RecordId[]): Promise<readonly SirRecord[]> {
     const roots = await this.reader.callableRoots(owners);
     this.add(roots);
     return roots;
   }
 
-  async invocations(callers: readonly RecordId[]): Promise<readonly SirRecord[]> {
+  public async invocations(callers: readonly RecordId[]): Promise<readonly SirRecord[]> {
     const calls = await this.reader.callSites(callers);
     this.add(calls);
-    await this.callTargets(calls);
+    await this.#callTargets(calls);
     let children = calls;
     const visited = new Set<RecordId>();
     while (children.length > 0) {
@@ -941,7 +972,7 @@ export class StructureClosure {
     return calls;
   }
 
-  async modules(owners: readonly RecordId[]): Promise<void> {
+  public async modules(owners: readonly RecordId[]): Promise<void> {
     const written = await this.reader.moduleReferences(owners);
     this.add(written);
     let resolutions = await this.reader.moduleResolutions(written.map(({ id }) => id));
@@ -985,14 +1016,14 @@ export class StructureClosure {
     );
   }
 
-  async workflowDefinitions(): Promise<readonly SirRecord[]> {
+  public async workflowDefinitions(): Promise<readonly SirRecord[]> {
     const definitions = await this.reader.workflowDefinitions();
     this.add(definitions);
     await this.load(definitions.flatMap(({ evidenceIds }) => evidenceIds));
     return definitions;
   }
 
-  async workflow(root: SirRecord): Promise<readonly RecordId[]> {
+  public async workflow(root: SirRecord): Promise<readonly RecordId[]> {
     const revision = this.reader.snapshot.sourceRevisionId;
     await this.load([revision]);
     this.coverageSubjects.add(revision);
@@ -1011,7 +1042,7 @@ export class StructureClosure {
     return [root.id, ...entries.map(({ id }) => id)];
   }
 
-  async workflowDetails(ids: readonly RecordId[]): Promise<readonly SirRecord[]> {
+  public async workflowDetails(ids: readonly RecordId[]): Promise<readonly SirRecord[]> {
     const visited = new Map<RecordId, SirRecord>();
     let remaining = [...new Set(ids)];
     while (remaining.length > 0) {
@@ -1031,7 +1062,7 @@ export class StructureClosure {
     return [...visited.values()];
   }
 
-  async route(steps: readonly RouteStep[]): Promise<void> {
+  public async route(steps: readonly RouteStep[]): Promise<void> {
     if (steps.length === 0) return;
     const ids = [...new Set(steps.flatMap(({ fromId, toId }) => [fromId, toId]))].map((id) =>
       CanonicalIdentity.decodeRecordId(id),
@@ -1071,7 +1102,7 @@ export class StructureClosure {
       targets('referenced-target'),
     );
     await this.roots(sources('body'));
-    await this.callTargets(sources('referenced-target').map((id) => this.record(id)));
+    await this.#callTargets(sources('referenced-target').map((id) => this.record(id)));
     await this.load(
       targets('workflow').flatMap((id) => {
         const record = this.record(id);
@@ -1080,7 +1111,7 @@ export class StructureClosure {
     );
   }
 
-  async executable(
+  public async executable(
     anchor: SirRecord,
     lens: ProjectionRequest['scope']['lens'],
   ): Promise<readonly RecordId[]> {
@@ -1122,11 +1153,11 @@ export class StructureClosure {
           : [],
       ),
     );
-    await this.callTargets(records);
+    await this.#callTargets(records);
     return [...members];
   }
 
-  private async callTargets(records: readonly SirRecord[]): Promise<void> {
+  async #callTargets(records: readonly SirRecord[]): Promise<void> {
     const references = await this.load(
       records.flatMap((record) =>
         record.kind === 'CallSite'
@@ -1141,7 +1172,7 @@ export class StructureClosure {
     await this.roots(targetIds);
   }
 
-  async relations(
+  public async relations(
     direction: StructureAssociationLookup['direction'],
     endpointIds: readonly RecordId[],
     kinds: readonly Association['kind'][],
@@ -1156,7 +1187,7 @@ export class StructureClosure {
     });
     const endpoints = new Set(endpointIds);
     const opposite = oppositeIds === undefined ? undefined : new Set(oppositeIds);
-    this.control.charge('items', found.length);
+    this.#control.charge('items', found.length);
     for (const relation of found) {
       const endpoint = direction === 'out' ? relation.sourceId : relation.targetId;
       if (
@@ -1173,7 +1204,7 @@ export class StructureClosure {
     return found;
   }
 
-  navigationInput(): Pick<StructureFactSet, 'records' | 'associations'> & {
+  public navigationInput(): Pick<StructureFactSet, 'records' | 'associations'> & {
     readonly sourceRevisionId: RecordId<'SourceRevision'>;
   } {
     return {

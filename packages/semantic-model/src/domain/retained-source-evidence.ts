@@ -46,16 +46,20 @@ export interface StagedSourceExcerpt extends RetainedSourceExcerpt {
 
 /** Captures the pinned evidence that will be committed with one exact production snapshot. */
 export class RetainedSourceEvidence {
+  readonly #excerpts: readonly StagedSourceExcerpt[];
+
   private constructor(
     readonly snapshotId: Snapshot['snapshotId'],
-    private readonly excerpts: readonly StagedSourceExcerpt[],
-  ) {}
-
-  entries(): readonly StagedSourceExcerpt[] {
-    return this.excerpts;
+    excerpts: readonly StagedSourceExcerpt[],
+  ) {
+    this.#excerpts = excerpts;
   }
 
-  static capture(snapshot: Snapshot, source: PinnedSourceReader): RetainedSourceEvidence {
+  public entries(): readonly StagedSourceExcerpt[] {
+    return this.#excerpts;
+  }
+
+  public static capture(snapshot: Snapshot, source: PinnedSourceReader): RetainedSourceEvidence {
     const revisions = new Map<RecordId, Record_SourceRevision>();
     const spans = new Map<RecordId, Record_SourceSpan>();
     const claims = new Set<RecordId>();

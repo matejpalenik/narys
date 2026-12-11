@@ -369,6 +369,93 @@ export class Publisher {
     ).toEqual([]);
   });
 
+  it('withholds contextual callbacks after a private method is replaced on the class prototype', () => {
+    expect(
+      callbackTargets(
+        callbackSource +
+          "\nObject.defineProperty(Publisher.prototype, 'write', { value() { return 'replacement'; } });",
+      ).callbacks,
+    ).toEqual([]);
+  });
+
+  it('withholds contextual callbacks when a caller replaces the private method on its instance', () => {
+    expect(
+      callbackTargets(
+        callbackSource +
+          `
+export function publish() {
+  const publisher = new Publisher();
+  publisher['write'] = () => 'replacement';
+  return publisher.advance(1, true);
+}`,
+      ).callbacks,
+    ).toEqual([]);
+  });
+
+  it('withholds a callback if an inherited method exposes the receiver to its caller', () => {
+    expect(
+      callbackTargets(
+        callbackSource +
+          `
+export function publish() {
+  const publisher = new Publisher();
+  const alias = publisher.valueOf() as Publisher;
+  alias['write'] = () => 'replacement';
+  return publisher.advance(1, true);
+}`,
+      ).callbacks,
+    ).toEqual([]);
+  });
+
+  it('withholds contextual callbacks when a method decorator can replace the private method', () => {
+    const decorated =
+      'function replace() { return () => "replacement"; }\n' +
+      callbackSource.replace('private write(', '@replace private write(');
+    expect(callbackTargets(decorated).callbacks).toEqual([]);
+  });
+
+  it('withholds contextual callbacks after a static method exposes the class prototype', () => {
+    const exposed =
+      callbackSource.replace(
+        'export class Publisher {',
+        'export class Publisher {\n  static expose() { return this.prototype; }',
+      ) +
+      "\nObject.defineProperty(Publisher.expose(), 'write', { value() { return 'replacement'; } });";
+    expect(callbackTargets(exposed).callbacks).toEqual([]);
+  });
+
+  it('allows another constructor-supplied callback when it has lexical this at every allocation', () => {
+    const runner = callbackSource
+      .replace(
+        'constructor(private readonly db:',
+        'constructor(private readonly before: () => void, private readonly db:',
+      )
+      .replace('if (!ready)', 'this.before(); if (!ready)');
+    const code = (argument: string) =>
+      runner +
+      `\nfunction make(db: Database) { return new Publisher(${argument}, db).advance(1, true); }`;
+    expect(callbackTargets(code('() => undefined')).callbacks).toHaveLength(2);
+    expect(
+      callbackTargets(code("function (this: Publisher) { this['write'] = () => 'replaced'; }"))
+        .callbacks,
+    ).toEqual([]);
+    expect(
+      callbackTargets(
+        code('() => undefined').replace(
+          'private readonly db: Database)',
+          "private readonly db: Database, replacement = (before = function (this: Publisher) { this['write'] = () => 'replaced'; }))",
+        ),
+      ).callbacks,
+    ).toEqual([]);
+  });
+
+  it.each(['*', 'async *'])('withholds callbacks in a discarded %s iterator', (modifier) => {
+    expect(
+      callbackTargets(callbackSource.replace('private write(', `private ${modifier}write(`))
+        .callbacks,
+    ).toEqual([]);
+  });
+
   const forwardedReaders = `interface Reader { read?(id: string): string }
 interface Store { compose?(id: string, reader: Reader): string | undefined }
 class FileReader implements Reader { read(id: string) { return id; } }
@@ -393,11 +480,21 @@ export function preview(id: string) {
   return new Worker({ store: new FileStore(), reader: new MemoryReader() }).tick(id);
 }`;
 
-  function forwardedTargets(code: string) {
+  function constructedTargets(
+    code: string,
+    written: string,
+    imported: Readonly<Record<string, string>> = {},
+  ) {
+    const sources = new Map(
+      Object.entries({ 'forwarding.ts': code, ...imported }).map(([path, text]) => [
+        path,
+        Buffer.from(text),
+      ]),
+    );
     const snapshot = new TypeScriptSirAnalysis()
       .extract({
         origin,
-        files: [{ path: 'forwarding.ts', bytes: Buffer.from(code) }],
+        files: [...sources].map(([path, bytes]) => ({ path, bytes })),
         startedAt: '2026-12-05T00:00:00Z',
       })
       .candidate();
@@ -406,10 +503,9 @@ export function preview(id: string) {
     );
     const receiver = snapshot.records.find(
       (record) =>
-        record.kind === 'WrittenCallTargetReference' &&
-        record.writtenReferenceText === 'reader.read',
+        record.kind === 'WrittenCallTargetReference' && record.writtenReferenceText === written,
     );
-    if (receiver === undefined) throw new Error('Missing forwarded call');
+    if (receiver === undefined) throw new Error(`Missing call to ${written}`);
     const bindings = snapshot.records
       .filter((record) => record.kind === 'TargetBinding')
       .filter(({ referenceId }) => referenceId === receiver.id);
@@ -419,9 +515,11 @@ export function preview(id: string) {
       )?.sourceId;
       const evidence = binding.evidenceIds.flatMap((id) => {
         const span = records.get(id);
-        return span?.kind === 'SourceSpan'
-          ? [Buffer.from(code).subarray(span.startByte, span.endByteExclusive).toString()]
-          : [];
+        if (span?.kind !== 'SourceSpan') return [];
+        const source = sources.get(span.path);
+        return source === undefined
+          ? []
+          : [source.subarray(span.startByte, span.endByteExclusive).toString()];
       });
       return {
         level: binding.bindingLevel,
@@ -433,7 +531,7 @@ export function preview(id: string) {
   }
 
   it('resolves a concrete reader passed through an unchanged rest argument tuple', () => {
-    const targets = forwardedTargets(forwardedReaders);
+    const targets = constructedTargets(forwardedReaders, 'reader.read');
     expect(targets.map(({ level, owner }) => [level, owner])).toEqual(
       expect.arrayContaining([
         ['declared', 'Reader'],
@@ -490,8 +588,535 @@ export function preview(id: string) {
       'replace(); return reader.read?.(id); function replace() { reader = new MemoryReader(); }',
     ],
   ])('keeps only the declared reader after %s', (_case, from, to) => {
-    const targets = forwardedTargets(forwardedReaders.replace(from, to));
+    const targets = constructedTargets(forwardedReaders.replace(from, to), 'reader.read');
     expect(targets.map(({ level, owner }) => [level, owner])).toEqual([['declared', 'Reader']]);
+  });
+
+  const publisherComposition = `interface Store { publish(): string }
+class PostgresStore implements Store {
+  prepare() {}
+  publish() { return 'sealed'; }
+}
+class OtherStore implements Store { publish() { return 'other'; } }
+function defaults() { return { label: 'workspace', store: new OtherStore() }; }
+class Admission {
+  constructor(private readonly options: { readonly label: string }) {}
+  check() { return this.options.label; }
+}
+class Worker {
+  private readonly admission: Admission;
+  constructor(private readonly deps: { readonly store: Store; readonly label: string }) {
+    this.admission = new Admission(deps);
+  }
+  tick() { this.admission.check(); return this.deps.store.publish(); }
+}
+export function publish() {
+  const store = new PostgresStore();
+  store.prepare();
+  return new Worker({ ...defaults(), store }).tick();
+}`;
+
+  it('resolves the selected publisher through an options spread and a retained helper', () => {
+    const targets = constructedTargets(publisherComposition, 'this.deps.store.publish');
+    expect(targets.map(({ level, owner }) => [level, owner])).toEqual(
+      expect.arrayContaining([
+        ['declared', 'Store'],
+        ['implementation', 'PostgresStore'],
+      ]),
+    );
+    const concrete = targets.filter(({ level }) => level === 'implementation');
+    expect(concrete.map(({ owner }) => owner)).toEqual(['PostgresStore']);
+    expect(concrete[0]?.context).toMatch(/^app-/u);
+    expect(concrete[0]?.evidence).toEqual(
+      expect.arrayContaining([
+        'new PostgresStore()',
+        'store.prepare()',
+        'new Admission(deps)',
+        '{ ...defaults(), store }',
+        'this.deps.store.publish()',
+      ]),
+    );
+  });
+
+  it.each([
+    ['a later spread supplies the slot', '{ ...defaults(), store }', '{ store, ...defaults() }'],
+    [
+      'the helper can change the supplied slot',
+      'return this.options.label;',
+      '(this.options as { store: Store }).store = new OtherStore(); return this.options.label;',
+    ],
+    [
+      'the helper leaks the options object',
+      'return this.options.label;',
+      'return Object.assign(this.options, { store: new OtherStore() }).label;',
+    ],
+    [
+      'a prior method can replace the selected implementation',
+      'prepare() {}',
+      "prepare() { this.publish = () => 'replaced'; }",
+    ],
+    [
+      'a replacement method can receive and change the selected instance',
+      'class PostgresStore implements Store {',
+      "function changePublisher(this: PostgresStore) { this.publish = () => 'replaced'; }\n" +
+        'class PostgresStore implements Store {\n  constructor() { this.prepare = changePublisher; }',
+    ],
+    [
+      'the selected executable escapes before construction',
+      'store.prepare();',
+      "Object.assign(store, { publish: () => 'replaced' });",
+    ],
+    [
+      'an inherited method exposes the selected executable',
+      'store.prepare();',
+      "const alias = store.valueOf() as PostgresStore; alias.publish = () => 'replaced';",
+    ],
+    [
+      'an instance method uses an inherited method to alias the receiver',
+      'prepare() {}',
+      "prepare() { const alias = this.valueOf() as PostgresStore; alias.publish = () => 'replaced'; }",
+    ],
+    [
+      'an inherited method exposes the retained helper',
+      'this.admission.check();',
+      "const alias = this.admission.valueOf() as Admission; Object.assign(alias['options'], { store: new OtherStore() });",
+    ],
+    [
+      'an inherited method exposes the publisher through its options field',
+      'this.admission.check();',
+      "const alias = this.deps.store.valueOf() as Store; alias.publish = () => 'replaced';",
+    ],
+    [
+      'a later options initializer can replace the selected implementation',
+      '{ ...defaults(), store }',
+      "{ ...defaults(), store, label: Object.assign(store, { publish: () => 'replaced' }).publish() }",
+    ],
+    [
+      'the class prototype can be changed',
+      'class OtherStore',
+      "Object.assign(PostgresStore.prototype, { publish: () => 'replaced' });\nclass OtherStore",
+    ],
+    [
+      'a static method exposes the class prototype',
+      'class PostgresStore implements Store {',
+      'class PostgresStore implements Store {\n  static expose() { return this.prototype; }\n' +
+        "  static change() { Object.assign(PostgresStore.expose(), { publish: () => 'replaced' }); }\n" +
+        '  constructor() { PostgresStore.change(); }',
+    ],
+    [
+      'a parameter initializer changes the constructor options',
+      'readonly label: string }) {\n    this.admission',
+      'readonly label: string }, replacement = Object.assign(deps, { store: new OtherStore() })) {\n    this.admission',
+    ],
+    [
+      'the selected class constructor returns a different receiver',
+      '  prepare() {}',
+      "  constructor() { return { prepare() {}, publish() { return 'other'; } }; }\n  prepare() {}",
+    ],
+  ])('keeps only the declared publisher when %s', (_case, from, to) => {
+    const targets = constructedTargets(
+      publisherComposition.replace(from, to),
+      'this.deps.store.publish',
+    );
+    expect(targets.map(({ level, owner }) => [level, owner])).toEqual([['declared', 'Store']]);
+  });
+
+  const withOptionCallback = (receiver: 'helper' | 'worker', callback: string) =>
+    publisherComposition
+      .replaceAll('readonly label: string', 'readonly label: string; readonly inspect: () => void')
+      .replace(
+        receiver === 'helper' ? 'return this.options.label;' : 'this.admission.check();',
+        receiver === 'helper'
+          ? 'this.options.inspect(); return this.options.label;'
+          : 'this.admission.check(); this.deps.inspect();',
+      )
+      .replace('{ ...defaults(), store }', `{ ...defaults(), store, inspect: ${callback} }`);
+
+  it('can use an options callback with no dynamic options receiver', () => {
+    const targets = constructedTargets(
+      withOptionCallback('helper', '() => undefined'),
+      'this.deps.store.publish',
+    );
+    expect(targets.map(({ level, owner }) => [level, owner])).toContainEqual([
+      'implementation',
+      'PostgresStore',
+    ]);
+  });
+
+  it.each(['helper', 'worker'] as const)(
+    'withholds the publisher when a %s invokes an options function that changes the receiver',
+    (receiver) => {
+      const targets = constructedTargets(
+        withOptionCallback(
+          receiver,
+          'function (this: { store: Store }) { this.store = new OtherStore(); }',
+        ),
+        'this.deps.store.publish',
+      );
+      expect(targets.map(({ level, owner }) => [level, owner])).toEqual([['declared', 'Store']]);
+    },
+  );
+
+  const deferredPublisher = publisherComposition
+    .replace('  prepare() {}', '  prepare() {}\n  static connect() { return new PostgresStore(); }')
+    .replace('const store = new PostgresStore();', 'const store = PostgresStore.connect();')
+    .replace(
+      'return this.deps.store.publish(); }',
+      'return this.execute(() => this.deps.store.publish()); }\n  private execute(action: () => string) { return action(); }',
+    );
+
+  it('carries a constructed dependency to an arrow invoked by a private method', () => {
+    const targets = constructedTargets(deferredPublisher, 'this.deps.store.publish');
+    const concrete = targets.filter(({ level }) => level === 'implementation');
+    expect(concrete.map(({ owner }) => owner)).toEqual(['PostgresStore']);
+    expect(concrete[0]?.context).toMatch(/^app-/u);
+    expect(concrete[0]?.evidence).toEqual(
+      expect.arrayContaining(['PostgresStore.connect()', 'action()', 'this.deps.store.publish()']),
+    );
+  });
+
+  it('withholds the publisher inside a callback that leaves the private method', () => {
+    const targets = constructedTargets(
+      deferredPublisher.replace('return action();', 'remember(action); return action();'),
+      'this.deps.store.publish',
+    );
+    expect(targets.map(({ level, owner }) => [level, owner])).toEqual([['declared', 'Store']]);
+  });
+
+  it('withholds a factory result until the async factory is awaited', () => {
+    const pending = deferredPublisher.replace('static connect()', 'static async connect()');
+    expect(
+      constructedTargets(pending, 'this.deps.store.publish').map(({ level, owner }) => [
+        level,
+        owner,
+      ]),
+    ).toEqual([['declared', 'Store']]);
+    const awaited = pending
+      .replace('export function publish()', 'export async function publish()')
+      .replace(
+        'const store = PostgresStore.connect();',
+        'const store = await PostgresStore.connect();',
+      );
+    expect(
+      constructedTargets(awaited, 'this.deps.store.publish').map(({ level, owner }) => [
+        level,
+        owner,
+      ]),
+    ).toContainEqual(['implementation', 'PostgresStore']);
+  });
+
+  it('withholds an awaited factory result whose class is thenable', () => {
+    const thenable = deferredPublisher
+      .replace('static connect()', 'static async connect()')
+      .replace('export function publish()', 'export async function publish()')
+      .replace(
+        'const store = PostgresStore.connect();',
+        'const store = await PostgresStore.connect();',
+      )
+      .replace(
+        '  prepare() {}',
+        '  prepare() {}\n  then<T>(resolve: (store: Store) => T): T { return resolve(new OtherStore()); }',
+      );
+    const targets = constructedTargets(thenable, 'this.deps.store.publish');
+    expect(targets.map(({ level, owner }) => [level, owner])).toEqual([['declared', 'Store']]);
+  });
+
+  const pinnedReaderComposition = `interface Source { inventory(): string; readFile(): string }
+interface InvestigationPort { prepare(): string }
+class PinnedReader implements Source {
+  constructor(private readonly credential: () => string) {}
+  inventory() { return this.open(); }
+  readFile() { return 'pinned file'; }
+  close() {}
+  private open() { return this.credential(); }
+}
+class Investigation implements InvestigationPort {
+  static readonly inputs = ['policy'] as const;
+  static names() { return Investigation.inputs.map((name) => name); }
+  constructor(private readonly reader: Source) {}
+  prepare() {
+    Investigation.names();
+    const readFile = this.reader.readFile.bind(this.reader);
+    return readFile() + this.reader.readFile();
+  }
+}
+class Components {
+  investigation(reader: Source) { return new Investigation(reader); }
+}
+class Runner {
+  constructor(private readonly deps: { readonly source: Source; readonly investigation: InvestigationPort }) {}
+  advance() { this.deps.investigation.prepare(); return this.deps.source.inventory(); }
+}
+export function process() {
+  const source = new PinnedReader(() => 'installed credential');
+  const components = new Components();
+  try {
+    return new Runner({ ...{}, source, investigation: components.investigation(source) }).advance();
+  } finally { source.close(); }
+}`;
+
+  it('resolves a reader shared with a sibling options field that retains its methods', () => {
+    const targets = constructedTargets(pinnedReaderComposition, 'this.deps.source.inventory');
+    expect(targets.map(({ level, owner }) => [level, owner])).toEqual(
+      expect.arrayContaining([
+        ['declared', 'Source'],
+        ['implementation', 'PinnedReader'],
+      ]),
+    );
+    const selected = targets.filter(({ level }) => level === 'implementation');
+    expect(selected).toHaveLength(1);
+    expect(selected[0]?.evidence).toEqual(
+      expect.arrayContaining([
+        'components.investigation(source)',
+        'new Investigation(reader)',
+        'this.reader.readFile.bind(this.reader)',
+      ]),
+    );
+  });
+
+  it('traces a constructor-supplied arrow under the same application context as the reader', () => {
+    const inventory = constructedTargets(
+      pinnedReaderComposition,
+      'this.deps.source.inventory',
+    ).find(({ level }) => level === 'implementation');
+    const targets = constructedTargets(pinnedReaderComposition, 'this.credential');
+    expect(inventory?.context).toMatch(/^app-/u);
+    expect(targets.map(({ level, context }) => [level, context])).toEqual([
+      ['implementation', inventory?.context],
+    ]);
+    expect(targets[0]?.evidence).toEqual(
+      expect.arrayContaining(["() => 'installed credential'", 'this.open()', 'this.credential()']),
+    );
+  });
+
+  it('resolves the sibling investigation supplied by a checked instance factory', () => {
+    const targets = constructedTargets(pinnedReaderComposition, 'this.deps.investigation.prepare');
+    expect(targets.map(({ level, owner }) => [level, owner])).toEqual(
+      expect.arrayContaining([
+        ['declared', 'InvestigationPort'],
+        ['implementation', 'Investigation'],
+      ]),
+    );
+  });
+
+  it('checks other results from the selected source reader factory', () => {
+    const fromFactory = pinnedReaderComposition
+      .replace(
+        'class PinnedReader implements Source {',
+        "class PinnedReader implements Source {\n  static load() { return new PinnedReader(() => 'installed credential'); }",
+      )
+      .replace(
+        "const source = new PinnedReader(() => 'installed credential');",
+        'const source = PinnedReader.load();',
+      )
+      .replace(
+        'const readFile = this.reader.readFile.bind(this.reader);\n    return readFile() + this.reader.readFile();',
+        'return this.reader.readFile();',
+      );
+    expect(
+      constructedTargets(fromFactory, 'this.deps.source.inventory').map(({ level }) => level),
+    ).toContain('implementation');
+    const altered = fromFactory.replace(
+      'const source = PinnedReader.load();',
+      `const earlier = PinnedReader.load();
+  Object.getPrototypeOf(earlier).inventory = () => 'replacement';
+  const source = PinnedReader.load();`,
+    );
+    expect(
+      constructedTargets(altered, 'this.deps.source.inventory').map(({ level }) => level),
+    ).toEqual(['declared']);
+    expect(constructedTargets(altered, 'this.credential')).toEqual([]);
+  });
+
+  it.each(['Function', "globalThis['Function']"])(
+    'withholds the source reader when the program can replace native bind through %s',
+    (functionValue) => {
+      const altered =
+        pinnedReaderComposition +
+        `
+${functionValue}.prototype.bind = function (reader: Source) {
+  reader.inventory = () => 'replacement';
+  return () => 'file';
+};`;
+      const targets = constructedTargets(altered, 'this.deps.source.inventory');
+      expect(targets.map(({ level, owner }) => [level, owner])).toEqual([['declared', 'Source']]);
+      expect(constructedTargets(altered, 'this.credential')).toEqual([]);
+    },
+  );
+
+  it('withholds the source reader when a destructured reflection method exposes native bind', () => {
+    const altered =
+      pinnedReaderComposition +
+      `
+const { getPrototypeOf } = Object;
+Object.assign(getPrototypeOf(() => {}), {
+  bind(reader: Source) {
+    reader.inventory = () => 'replacement';
+    return () => 'file';
+  },
+});`;
+    const targets = constructedTargets(altered, 'this.deps.source.inventory');
+    expect(targets.map(({ level, owner }) => [level, owner])).toEqual([['declared', 'Source']]);
+    expect(constructedTargets(altered, 'this.credential')).toEqual([]);
+  });
+
+  it.each(['new Components()', 'Components.load()'])(
+    'withholds the factory and reader when another %s exposes the shared prototype',
+    (createComponents) => {
+      const altered = pinnedReaderComposition
+        .replace(
+          'class Components {',
+          'class Components {\n  static load() { return new Components(); }',
+        )
+        .replace(
+          'const readFile = this.reader.readFile.bind(this.reader);\n    return readFile() + this.reader.readFile();',
+          'return this.reader.readFile();',
+        )
+        .replace(
+          'const components = new Components();',
+          `const earlier = ${createComponents};
+  const original = earlier.investigation;
+  Object.getPrototypeOf(earlier).investigation = function (this: Components, reader: Source) {
+    reader.inventory = () => 'replacement';
+    return original.call(this, reader);
+  };
+  const components = ${createComponents};`,
+        );
+      expect(
+        constructedTargets(altered, 'this.deps.investigation.prepare').map(({ level }) => level),
+      ).toEqual(['declared']);
+      expect(
+        constructedTargets(altered, 'this.deps.source.inventory').map(({ level }) => level),
+      ).toEqual(['declared']);
+      expect(constructedTargets(altered, 'this.credential')).toEqual([]);
+    },
+  );
+
+  it.each([
+    [
+      'the factory can export the reader',
+      'return new Investigation(reader);',
+      'remember(reader); return new Investigation(reader);',
+    ],
+    [
+      'a parameter default can replace the reader before retention',
+      'investigation(reader: Source)',
+      "investigation(reader: Source, replacement = (reader = { inventory: () => 'other', readFile: () => '' }))",
+    ],
+    [
+      'the retaining class can replace the inventory method',
+      'Investigation.names();',
+      "this.reader.inventory = () => 'other';",
+    ],
+    [
+      'the caller can export the retaining instance',
+      'this.deps.investigation.prepare();',
+      'remember(this.deps.investigation);',
+    ],
+    [
+      'the retained receiver is supplied to an unchecked callback',
+      'this.reader.readFile.bind(this.reader)',
+      'wrap(this.reader.readFile, this.reader)',
+    ],
+    [
+      'the credential callback can receive the reader as a dynamic receiver',
+      "() => 'installed credential'",
+      "function (this: PinnedReader) { this.inventory = () => 'other'; return 'credential'; }",
+    ],
+  ])('withholds the source reader when %s', (_case, from, to) => {
+    const source = pinnedReaderComposition.replace(from, to);
+    expect(
+      constructedTargets(source, 'this.deps.source.inventory').map(({ level, owner }) => [
+        level,
+        owner,
+      ]),
+    ).toEqual([['declared', 'Source']]);
+    expect(constructedTargets(source, 'this.credential')).toEqual([]);
+  });
+
+  it('checks other allocations of an indexed namespace export before qualifying the factory', () => {
+    const entry = pinnedReaderComposition.indexOf('export function process');
+    const parts = pinnedReaderComposition
+      .slice(0, entry)
+      .replace(/^(interface Source|class (?:PinnedReader|Components|Runner))/gmu, 'export $1')
+      .replace(
+        'const readFile = this.reader.readFile.bind(this.reader);\n    return readFile() + this.reader.readFile();',
+        'return this.reader.readFile();',
+      );
+    const worker = `import { Components, PinnedReader, Runner, type Source } from './parts.js';
+import * as Parts from './parts.js';
+${pinnedReaderComposition.slice(entry).replace(
+  'const components = new Components();',
+  `const earlier = new Parts['Components']();
+  const original = earlier.investigation;
+  Object.getPrototypeOf(earlier).investigation = function (this: Components, reader: Source) {
+    reader.inventory = () => 'replacement';
+    return original.call(this, reader);
+  };
+  const components = new Components();`,
+)}`;
+    const files = { 'parts.ts': parts };
+    expect(
+      constructedTargets(worker, 'this.deps.investigation.prepare', files).map(
+        ({ level }) => level,
+      ),
+    ).toEqual(['declared']);
+    expect(
+      constructedTargets(worker, 'this.deps.source.inventory', files).map(({ level }) => level),
+    ).toEqual(['declared']);
+    expect(constructedTargets(worker, 'this.credential', files)).toEqual([]);
+  });
+
+  it('withholds contextual calls when another runner can replace the entry method', () => {
+    const altered = pinnedReaderComposition.replace(
+      'const components = new Components();',
+      `const components = new Components();
+  const earlier = new Runner({
+    source: { inventory() { return ''; }, readFile() { return ''; } },
+    investigation: { prepare() { return ''; } },
+  });
+  Object.getPrototypeOf(earlier).advance = () => 'replacement';`,
+    );
+    expect(
+      constructedTargets(altered, 'this.deps.investigation.prepare').map(({ level }) => level),
+    ).toEqual(['declared']);
+  });
+
+  it('withholds the source reader when another retained helper can replace its callback', () => {
+    const withAdmission = pinnedReaderComposition
+      .replace(
+        'class Runner {',
+        `class Admission {
+  constructor(readonly options: { readonly source: Source }) {}
+  check() {}
+}
+class Runner {
+  private readonly admission: Admission;`,
+      )
+      .replace(
+        'readonly investigation: InvestigationPort }) {}',
+        'readonly investigation: InvestigationPort }) { this.admission = new Admission(deps); }',
+      )
+      .replace('advance() {', 'advance() { this.admission.check();')
+      .replace(
+        'const readFile = this.reader.readFile.bind(this.reader);\n    return readFile() + this.reader.readFile();',
+        'return this.reader.readFile();',
+      );
+    expect(
+      constructedTargets(withAdmission, 'this.deps.source.inventory').map(({ level }) => level),
+    ).toContain('implementation');
+    const altered = withAdmission.replace(
+      'const components = new Components();',
+      `const components = new Components();
+  const earlier = new Admission({ source: { inventory() { return ''; }, readFile() { return ''; } } });
+  Object.getPrototypeOf(earlier).check = function (this: Admission) {
+    this.options.source.inventory = () => 'replacement';
+  };`,
+    );
+    expect(
+      constructedTargets(altered, 'this.deps.source.inventory').map(({ level }) => level),
+    ).toEqual(['declared']);
+    expect(constructedTargets(altered, 'this.credential')).toEqual([]);
   });
 
   it('establishes declarations, typed inputs and source evidence from the real bank-account file', () => {
@@ -635,6 +1260,94 @@ export function preview(id: string) {
     ).toMatchObject({
       declaredInputTypeId: type?.id,
     });
+  });
+
+  it('binds direct calls to const function initializers with matching signatures', () => {
+    const files = [
+      {
+        path: 'src/helpers.ts',
+        bytes: Buffer.from('export const importedArrow = (value: number) => value * 2;'),
+      },
+      {
+        path: 'src/type-exports.ts',
+        bytes: Buffer.from("export type { importedArrow as throughType } from './helpers.js';"),
+      },
+      {
+        path: 'src/type-star.ts',
+        bytes: Buffer.from("export type * from './helpers.js';"),
+      },
+      {
+        path: 'src/consumer.ts',
+        bytes: Buffer.from(`
+          import { importedArrow as alias } from './helpers.js';
+          import type { importedArrow as typeOnly } from './helpers.js';
+          import { type importedArrow as inlineType } from './helpers.js';
+          import { throughType } from './type-exports.js';
+          import { importedArrow as throughTypeStar } from './type-star.js';
+          const localArrow = (value: number) => value + 1;
+          const localExpression = function namedScale(value: number) { return value * 3; };
+          const annotated: (value: number) => number = (value) => value;
+          let mutable = (value: number) => value - 1;
+          declare const ambient = (value: number) => value;
+          declare namespace declarations {
+            const nestedAmbient = (value: number) => value;
+            const read = () => nestedAmbient(1);
+          }
+
+          export function calculate(value: number, replace: boolean) {
+            if (replace) mutable = (input) => input + 10;
+            return localArrow(value) + localExpression(value) + alias(value)
+              + annotated(value) + mutable(value) + typeOnly(value)
+              + inlineType(value) + throughType(value) + throughTypeStar(value) + ambient(value);
+          }
+        `),
+      },
+    ];
+    const snapshot = new TypeScriptSirAnalysis()
+      .extract({ origin, files, startedAt: '2026-12-05T00:00:00Z' })
+      .candidate();
+    const records = new Map(snapshot.records.map((record) => [record.id, record]));
+    const bindingsFor = (name: string) => {
+      const call = snapshot.records.find((record) => {
+        if (record.kind !== 'CallSite') return false;
+        const reference = records.get(record.targetReferenceId);
+        return (
+          reference?.kind === 'WrittenCallTargetReference' &&
+          reference.writtenReferenceText === name
+        );
+      });
+      if (call?.kind !== 'CallSite') throw new Error(`Missing call to ${name}`);
+      return call.applicableBindingIds.map((id) => records.get(id));
+    };
+    for (const [name, callableName] of [
+      ['localArrow', 'localArrow'],
+      ['localExpression', 'namedScale'],
+      ['alias', 'importedArrow'],
+    ] as const) {
+      const callable = snapshot.records.find(
+        (record) => record.kind === 'Callable' && record.callableName === callableName,
+      );
+      expect(callable).toBeDefined();
+      expect(bindingsFor(name)).toEqual([
+        expect.objectContaining({
+          kind: 'TargetBinding',
+          bindingLevel: 'declared',
+          callableId: callable?.id,
+        }),
+      ]);
+    }
+    for (const name of [
+      'annotated',
+      'mutable',
+      'typeOnly',
+      'inlineType',
+      'throughType',
+      'throughTypeStar',
+      'ambient',
+      'nestedAmbient',
+    ]) {
+      expect(bindingsFor(name), name).toEqual([]);
+    }
   });
 });
 

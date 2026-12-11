@@ -10,7 +10,7 @@ description: >-
 
 Establish a reliable evidence base before decisions are made. Identify applicable standards and proven approaches first. Distinguish what is established from what the project still needs to investigate.
 
-Read the [work contract](../software-factory/references/work-contract.md), [writing standard](../software-factory/references/writing.md) and [report template](references/research-report.md).
+Read the [work boundaries](../../../AGENTS.md#work-boundaries), [documentation guidance](../../../AGENTS.md#documentation-and-communication), and [report template](references/research-report.md).
 
 ## Methodology
 

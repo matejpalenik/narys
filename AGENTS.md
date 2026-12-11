@@ -8,10 +8,9 @@ The human owns product scope, business rules, consequential design decisions, an
 
 ## Work boundaries
 
-- Keep planning separate from implementation. For substantive features, obtain approval for product scope, applicable architecture, experience and specification, program design, and the ticket plan. Reuse applicable approved decisions. Do not repeat gates without cause.
-- Implement only authorized work. Factory execution requires an approved issue, consistent applicable engineering and UI baseline, satisfied dependencies, and explicit dispatch authorization. A small direct edit does not require a fabricated epic or backlog.
-- Stop affected work if an approved requirement, design decision, or execution boundary must change. Explain the conflict and return to the relevant approval gate.
-- Preserve unrelated changes. Do not expand scope, invent requirements, or introduce infrastructure without a demonstrated need.
+- Establish approved product scope, the relevant technical design, and acceptance checks before substantive implementation. Reuse applicable approved decisions.
+- Work within task authorization. Return to the decision owner if an approved requirement, design decision, or execution boundary must change.
+- Preserve unrelated work. Keep changes and verification proportional to the approved scope.
 
 ## Authoritative context
 
@@ -24,50 +23,47 @@ Read the records relevant to the task, not the entire documentation tree.
 | Public schemas / protocol contracts | Canonical interface syntax |
 | `ARCHITECTURE.md` | System design and implementation status |
 | Token/component source and Storybook (UI) | Actual styling, component contracts and rendered evidence |
-| Adopted standards snapshot | General and language-specific engineering rules |
+| Project skills and `skills-lock.json` | Engineering standards and pinned skill revisions |
 | `docs/adr/` | Architectural decisions |
-| Issue tracker | Approved epics, tickets, program design, and dependencies |
+| Issue tracker | Approved work, acceptance criteria, and dependencies when applicable |
 | `REVIEW.md` | Required verification and its rationale |
-| `.factory/policy.yaml` | Review routing and execution limits |
 
-Use stable identifiers, exact approved snapshots and scoped traceability. Check reference integrity, semantic compatibility and material changes before approval, dispatch, review, and merge. Resolve contradictions at their canonical owner. Hold affected work until coordinated changes and approvals are valid. Do not invent new specs for a trivial change. Do not treat issue closure, mutable labels, or chat history as proof of approval or integration. Record durable decisions and evidence at work boundaries. Do not maintain duplicate specifications.
+Use stable identifiers and scoped traceability for approved work. Check reference integrity, semantic compatibility, and material changes before review and integration. Resolve contradictions at their canonical owner. Record durable decisions and evidence at work boundaries. Keep routine edits in the existing workflow.
 
 ## Skill selection
 
-Use the installed skill for the authorized activity. Follow its required references and completion criteria. Respect harness invocation restrictions. When a required skill cannot run, report the blocker rather than silently substituting a weaker process.
+Use the repository-local skill when its applicability matches the task. Use the engineering standards below as the default for software development and load the specialist references needed for the task.
 
 | Activity | Skill |
 |---|---|
-| Decide next activity or ask about capabilities | `advise-workflow` |
-| Initialize, configure or audit repository tooling | `setup-repository` |
-| Investigate evidence and standards | `research` |
-| Establish business requirements | `discover-requirements` |
-| Design system architecture and ADRs | `design-architecture` |
-| Design user journeys and interactions | `design-experience` |
-| Develop visual rules and reusable components | `design-system` |
-| Define normative system behavior | `define-specification` |
-| Define capability scope | `define-epic` |
-| Design files, signatures, flows, and tests | `design-program` |
-| Define and consolidate vertical slices | `define-tickets` |
-| Execute an authorized issue batch | `software-factory` |
-| Implement one approved ticket | `implement-ticket` |
-| Independently verify a change | `verify-change` |
-| Create or update documentation | `maintain-documentation` |
-| Establish a formal property check | `create-formal-verification` |
-| Restore formal verification correspondence | `maintain-formal-verification` |
-| Assess the review route | `assess-change-risk` |
-| Apply engineering rules | `engineering-standards` |
-| Apply Python rules | `python-standards` |
+| Design architecture, interfaces, state transitions, or a substantial implementation change | [`technical-design`](.agents/skills/technical-design/SKILL.md) |
+| Investigate uncertain, intermittent, or recurring defects | [`debugging`](.agents/skills/debugging/SKILL.md) |
+| Verify actual behavior through a supported UI, API, CLI, or other application interface | [`application-verification`](.agents/skills/application-verification/SKILL.md) |
+| Establish or maintain a formal property, model, proof, or correspondence check | [`formal-verification`](.agents/skills/formal-verification/SKILL.md) |
+| Exercise real code using generated inputs or operation sequences | [`property-based-verification`](.agents/skills/property-based-verification/SKILL.md) |
+| Manage the location, authority, retention, or handoff of engineering evidence | [`engineering-artifact-management`](.agents/skills/engineering-artifact-management/SKILL.md) |
+| Record a material agent-assisted engineering deviation when explicitly requested | [`engineering-feedback`](.agents/skills/engineering-feedback/SKILL.md) |
+| Investigate a domain or engineering question using standards and primary sources | [`research`](.agents/skills/research/SKILL.md) |
 
-Use `first-principles` and `show-me` when available and useful. Do not load all skills for every task.
+Use `first-principles` and `show-me` when available and useful.
+
+### Narys product and evaluation skills
+
+| Activity | Skill |
+|---|---|
+| Investigate a pinned source repository in the Narys extraction workflow | [`extract-semantic-model`](.agents/skills/extract-semantic-model/SKILL.md) |
+| Develop or validate a Narys ontology module | [`develop-ontology`](.agents/skills/develop-ontology/SKILL.md) |
+| Author, review, or register an evaluation case | [`design-evaluation-case`](.agents/skills/design-evaluation-case/SKILL.md) |
+| Check Narys workspace disclosure, publication, recovery, or map continuity | [`verify-workspace-properties`](.agents/skills/verify-workspace-properties/SKILL.md) |
+
+For the correspondence and drift step in `verify-workspace-properties`, use `formal-verification` and its [maintenance guidance](.agents/skills/formal-verification/references/verification-maintenance.md). Follow [the evaluation workspace instructions](apps/evals/AGENTS.md) for dataset scope and authorization.
 
 ### Application development skills
 
-Load a technology-specific skill only when its trigger matches the code, tests, or configuration you are implementing, reviewing, debugging, or setting up. Evaluate each skill independently, even within the same library. Use the selected guidance within the approved engineering baseline and UI foundation.
+Load a technology-specific skill only when its trigger matches the code, tests, or configuration you are implementing, reviewing, debugging, or setting up. Evaluate each skill independently, even within the same library. Use the selected guidance within the approved architecture and UI foundation.
 
 | Activity | Skill |
 |---|---|
-| Apply or review adopted TypeScript conventions for architecture, typing, and runtime validation | [`typescript-standards`](.agents/skills/typescript-standards/SKILL.md) |
 | Write or review React and Next.js code for performance, including data fetching and bundle size | [`vercel-react-best-practices`](.agents/skills/vercel-react-best-practices/SKILL.md) |
 | Find, add, customize, or compose shadcn/ui components, or work with registries and presets | [`shadcn`](.agents/skills/shadcn/SKILL.md) |
 | Compose or test UI SDK components | [`ui-sdk`](.agents/skills/ui-sdk/SKILL.md) |
@@ -97,47 +93,36 @@ Load a technology-specific skill only when its trigger matches the code, tests, 
 
 ## Engineering standards
 
-Use `engineering-standards` during architecture, program design, implementation and review. Use `typescript-standards` for TypeScript code in the first operational slice and `python-standards` for affected Python code. For other languages use the adopted general standards and project conventions. Load only applicable references. Adopt or change standards through existing architecture and baseline approval. Do not silently migrate legacy code or use an unapproved skill revision. Escalate material conflicts. Independently verify applicable rules and actual check results.
+Apply [`general-engineering-standards`](.agents/skills/general-engineering-standards/SKILL.md) when designing, implementing, refactoring, reviewing, debugging, or verifying software. Also apply [`typescript-engineering-standards`](.agents/skills/typescript-engineering-standards/SKILL.md) for TypeScript and TSX and [`python-engineering-standards`](.agents/skills/python-engineering-standards/SKILL.md) for Python work.
 
-Adoption for the first operational slice:
-
-- General profile: `engineering-standards`.
-- Language profile and scope: `typescript-standards` for new TypeScript web and worker code. Apply the general profile's frontend reference to the workspace UI.
-- Standards snapshot: SHA-256 `2e02e07dae2a17600eb8fa6c934b905d23a16e95429a6ae876b09f2a0e6f0e29` for the path-sorted file hash manifest of both profile directories. Applicable Software Factory and repository setup references retain their content at Git revision `585021a08441aa095cfb8352e48557591b516303`.
-- Material exceptions: None within the approved slice.
-
-The product owner approved this adoption for the first operational slice.
+The project copies come from [matejpalenik/skills at 18f4c3dcb92b](https://github.com/matejpalenik/skills/tree/18f4c3dcb92b0d9efe344ba7b95930332da51d3bc64ce4ea41d9afa6692bb576). The [skill lockfile](skills-lock.json) checks exact file content from `main` for compatibility with the Skills CLI. Follow Narys's approved contracts, ADRs, executable checks, and established conventions for the affected code. Apply the standards within the authorized change and report material conflicts or migrations that need a separate decision.
 
 ## Implementation and verification
 
-- Follow approved architecture, public contracts, and repository conventions. Deliver working vertical slices. Use behavior-driven tests and the smallest sufficient implementation.
+- Follow approved architecture, public contracts, and repository conventions. Use behavior-driven tests and the smallest sufficient implementation.
 - Use the actual repository build, test, lint, and verification commands. Do not invent commands or check results. Record unavailable checks and their reasons.
 - Preserve acceptance criteria, security boundaries, and business invariants. Never weaken tests or controls to obtain a pass. Check documentation impact and affected formal properties.
-- Verify the exact candidate revision against the approved specification independently as required by `REVIEW.md`. Validate integrated intended workflows separately from conformance. Use fresh review contexts when supported. Distinguish a candidate, verified change, integrated change, and accepted outcome.
+- Verify the candidate revision against approved behavior and the applicable checks in [`REVIEW.md`](REVIEW.md). Validate the integrated workflow through its supported interface when applicable. Use an independent review when required.
 
 ## Review and execution policy
 
-Use the approved `.factory/policy.yaml` from the trusted base. If it is missing, offer the factory template. Obtain approval before setup or modification. Do not overwrite existing policy.
-
-Respect execution budgets across retries and restarts. Escalate exhausted budgets, repeated failures, material uncertainty, or missing required evidence.
-
-Do not approve your own work, bypass branch protection, or grant merge authority to a model. Keep gate credentials and trusted controls separate from worker execution. If enforcement is absent, block unattended integration. Publication, dispatch, merge, and deployment require their respective authorization.
+Follow [`REVIEW.md`](REVIEW.md) for candidate evidence and review. Keep verification and merge authorization separate. Respect branch protection and required checks. Keep review and merge credentials separate from candidate execution. Publication, dispatch, merge, and deployment require their respective authorization.
 
 ## Documentation and communication
 
-Apply the factory writing standard and ASD-STE100 guidance. Do not claim compliance without verification. Use Diátaxis for reader-facing documentation. Keep requirements, ADRs, and specifications in their own formats. Do not rewrite approved requirements to match defective code.
+Use ASD-STE100 guidance for technical writing. Do not claim compliance without verification. Use Diátaxis for reader-facing documentation. Keep requirements, ADRs, and specifications in their own formats. Do not rewrite approved requirements to match defective code.
 
 Lead with the result. Use concise tables, diagrams, and simple examples where they improve understanding. During discovery and design, ask one consequential question at a time. Report decisions, evidence, limitations, and the next required action. Do not report unverified work as complete.
 
 ## Experience and design system (UI only)
 
-Use `design-experience` for material UX decisions and `design-system` for material visual rules or component foundation. Read the applicable UI requirements in `SPEC.md` and inspect the relevant tokens, components, and stories before UI work. Reuse the approved UI foundation; propose shadcn/ui and Storybook for new compatible React frontends. Do not install or update specialist skills without authorization. Keep prototypes isolated, and obtain production authorization before promotion. Verify actual rendered behavior, accessibility, consistency and applicable integrated tasks. Do not refresh visual baselines to conceal regressions. Use the shared experience contract; skip these activities for non-UI work.
+For material UX decisions, resolve user journeys, interaction states, and visual direction with the user. Read the applicable UI requirements in `SPEC.md` and inspect the relevant tokens, components, and stories. Reuse the approved UI foundation. Keep prototypes isolated and obtain authorization before promoting them to production. Verify rendered behavior, accessibility, consistency, and integrated tasks. Preserve approved visual baselines and review intentional changes.
 
 Storybook is the working catalog for the Narys design system and component library. Apply this order to every production UI change, including new states, variants, and compositions.
 
 1. **Start with shadcn/ui.** Check the app's installed components and the official shadcn registry for the required behaviour. Reuse, compose, or adapt shadcn components with the approved tokens. Use a custom component only when no shadcn component or composition can provide the core behaviour. Explain that exception in the PR and use shadcn for suitable controls and surfaces around it.
 2. **Build and verify in Storybook first.** Use the `storybook` and `shadcn` skills for the relevant work. Add or update a story that demonstrates the changed behaviour, including a composition story when it depends on multiple components. Reuse an existing story when it already covers the exact state and behaviour. Render and exercise it before wiring the change into the app.
-3. **Integrate and compare before review.** Use the same shared component source, theme, and styles in both. Compare the changed state and interaction in the running app with the story, then link both in the PR. Keep stories, fixtures, and archived explorations outside production imports. [Storybook workflow](.agents/skills/design-system/references/storybook-workflow.md#2-storybook-first-implementation) · [UI review](.agents/skills/software-factory/references/ui-verification.md#storybook-to-app-comparison-before-review)
+3. **Integrate and compare before review.** Use the same shared component source, theme, and styles in both. Compare the changed state and interaction in the running app with the story, then link both in the PR. Keep stories, fixtures, and archived explorations outside production imports. [UI review](REVIEW.md#ui-verification-when-applicable)
 
 ## Repository-specific configuration
 
@@ -148,5 +133,3 @@ The analysis service lives in `apps/worker` with its own image. It shares worksp
 The projection engine, wire schemas, and reference verification live in `packages/projection`. Run `pnpm --filter @narys/projection test` to verify its pinned contracts and fixtures. [Projection package](packages/projection/README.md)
 
 Run `pnpm install --frozen-lockfile` at the root. Use `pnpm test`, `pnpm test:integration`, `pnpm test:browser`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm check:boundaries`, and `pnpm format:check` for application verification. `pnpm test:browser:install` installs the local Chromium dependency. See the [starter instructions](README.md#run-the-application-starter) for local settings, migrations, and `pnpm dev`.
-
-Use `setup-repository` for authorized governance or tooling setup; use audit for read-only inspection. Verify actual local commands, CI results and remote controls. Initialization does not establish factory readiness. Do not silently overwrite existing settings or weaken checks. Use existing project instructions and verified tooling. When establishing the project, record the actual setup and verification commands and any local conventions here or in the appropriate scoped `AGENTS.md`. Keep this file current and concise. Do not duplicate skill procedures, policy values, or architecture details.

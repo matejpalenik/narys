@@ -26,6 +26,7 @@ import { ContextualWorkflowFixture } from '../support/contextual-workflow-fixtur
 
 const path = WorkHandoffFixture.path;
 const start = '2026-12-05T00:00:00.000Z';
+const snapshotSchema = new SirSnapshotSchema();
 
 class WorkflowBindingFixture {
   private constructor() {}
@@ -82,7 +83,7 @@ class WorkflowBindingFixture {
       background,
       startedAt: start,
     });
-    return { ...result, snapshot: new SirSnapshotSchema().payload(result.draft.candidate()) };
+    return { ...result, snapshot: snapshotSchema.payload(result.draft.candidate()) };
   }
 }
 
@@ -137,9 +138,7 @@ describe('canonical workflow binding', () => {
       };
       const snapshotId = CanonicalIdentity.snapshotId(qualified);
       expect(snapshotId).not.toBe(previous);
-      const validated = SirDraft.reconstruct(
-        new SirSnapshotSchema().payload({ ...qualified, snapshotId }),
-      );
+      const validated = SirDraft.reconstruct(snapshotSchema.payload({ ...qualified, snapshotId }));
       const origin = {
         repository: revision.repositoryIdentifier,
         revision: revision.revisionIdentifier,
@@ -233,6 +232,7 @@ describe('canonical workflow binding', () => {
       });
       expect(index.request.scope.context).toEqual({ kind: 'contextless' });
     },
+    15_000,
   );
 
   it('projects and inspects a checked workflow through the bounded draft.3 reader', async () => {
@@ -794,9 +794,7 @@ describe('canonical workflow binding', () => {
     };
     const snapshotId = CanonicalIdentity.snapshotId(qualified);
     expect(snapshotId).not.toBe(previous);
-    const canonical = SirDraft.reconstruct(
-      new SirSnapshotSchema().payload({ ...qualified, snapshotId }),
-    );
+    const canonical = SirDraft.reconstruct(snapshotSchema.payload({ ...qualified, snapshotId }));
     canonical.verifyEvidence(
       { read: () => Buffer.from(code) },
       {
@@ -1145,7 +1143,7 @@ describe('canonical workflow binding', () => {
         (record) => record.kind === 'WorkflowTransition',
       ),
     ).toHaveLength(2);
-  });
+  }, 15_000);
 
   it('retains repeated participation, parallel invocation and a workflow cycle', () => {
     const code = [

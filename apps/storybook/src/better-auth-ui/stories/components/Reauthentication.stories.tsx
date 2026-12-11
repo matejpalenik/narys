@@ -315,13 +315,15 @@ export const AddPasskeyFailure: Story = {
         await userEvent.click(
           await canvas.findByRole("button", { name: "Add passkey" })
         )
-        const dialog = await body.findByRole("dialog")
+        const dialog = within(await body.findByRole("dialog"))
         await userEvent.click(
-          within(dialog).getByRole("button", { name: "Add passkey" })
+          dialog.getByRole("button", { name: "Add passkey" })
         )
-        await expect(
-          await body.findByRole("button", { name: "Sign in again" })
-        ).toBeVisible()
+        await waitFor(async () => {
+          await expect(
+            dialog.getByRole("button", { name: "Sign in again" })
+          ).toBeVisible()
+        })
         await expect(reauthenticationActions.addPasskey).toHaveBeenCalledTimes(
           1
         )

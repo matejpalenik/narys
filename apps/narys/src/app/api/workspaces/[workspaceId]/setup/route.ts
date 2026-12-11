@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createWorkspaceRequestServices } from '@/feature/architecture/infrastructure/runtime/workspace-runtime';
+import { RepositorySetupSelectionSchema } from '@narys/shared/architecture/repository-selection-contract';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,7 +22,6 @@ export async function POST(
   const { workspaceId } = await context.params;
   if (
     workspaceId !== services.workspaceId ||
-    services.repositoryId === undefined ||
     !hasJsonContentType(request.headers.get('content-type'))
   )
     return privateJson({ kind: 'denied' }, 404);
@@ -37,13 +37,28 @@ export async function POST(
   } catch {
     return privateJson({ kind: 'invalid-path' }, 400);
   }
-  const branch = services.environment.NARYS_REPOSITORY_BRANCH;
+  const sessionId = services.session?.sessionId ?? null;
+  if (services.usesRepositoryPicker) {
+    const selection = RepositorySetupSelectionSchema.safeParse(raw);
+    if (!selection.success) return privateJson({ kind: 'invalid-branch' }, 400);
+    const result = await services.commands.configure({
+      sessionId,
+      workspaceId,
+      ...selection.data,
+      selected: true,
+      signal: request.signal,
+    });
+    return privateJson(result);
+  }
+
+  if (services.repositoryId === undefined) return privateJson({ kind: 'denied' }, 404);
+  const branch = services.branch;
   const body = (branch === undefined ? setupBodySchema : branchSetupSchema).safeParse(raw);
   if (!body.success)
     return privateJson({ kind: branch === undefined ? 'invalid-path' : 'invalid-branch' }, 400);
 
   const result = await services.commands.configure({
-    sessionId: services.session?.sessionId ?? null,
+    sessionId,
     workspaceId,
     repositoryId: services.repositoryId,
     ...body.data,

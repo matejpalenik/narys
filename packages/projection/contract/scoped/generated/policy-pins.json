@@ -1,0 +1,30 @@
+{
+  "version": "0.1.0-draft.3",
+  "policyDigest": "560fcb4c3b6041866a10dec53386cde9acbccb5953c3633cdcccd093de70a339",
+  "sources": {
+    "legacyScene": "34c66924239514d192d45551bae38e08d2c9077e1c52573c8de47f0443f2a29d",
+    "legacyInspectorRequest": "3d2ca6ac3e4d819ea1bd2180642d457a9ccb5020cfe5a1b48a6870f934b6d141",
+    "legacyInspectorResponse": "74eade34d4f1144a722bc8d51d80f659d4cae42b863fa973b229e165b5465908",
+    "legacyPolicy": "e6f52f0bad5b466a6fcab858293557dae5d3fd7f022102e99cf0b303e7108cba",
+    "contextPolicy": "6dacbd18e4107929826e2217e98c68eb093b6e94f8cb3fa780b76d137bc105d1",
+    "navigationPolicy": "b604edb732ddd9d78feb0280ba8fa3e0b91a2ae530ad61e53ae09530ca965785",
+    "placementPolicy": "6fd2d3475063377e0bf1db11022df888e17a33daf7945a9083656ace1a5f6968",
+    "readPolicy": "4fb27767c82ad0498d98c463c36f330982974387b647bb2759f13a3948cfe7e5",
+    "workflowPremises": "f700660451e538e33b9a2a2138f7a43f3452cf305558ab3838fd722ca60a3e18",
+    "materializationPolicy": "5af26b69e69e67a94b6e282e4cf959841b482d129a799e3a58bb1919177a45a3",
+    "inspectorPolicy": "16ddccfc0d600c569dda9d87f9f5a8be911b21161d7fd9f86259d015b3d63e45",
+    "relationshipPolicy": "b3907266f59e4b6b0e6db08e59afa39d5eea847ad2bfb7be1a6c4065092f1c84",
+    "invocationPlacement": "a2988a02aca5ab61b5a6f1ede68c9cfef3b72e7fcf27b3883fa2234b89da95d9",
+    "sqlRelationshipPolicy": "68314778f4f073e2b6d9278abf5e4ce3a82eed2d2ec923d9236d2991fbbb014a",
+    "backendWritePolicy": "e644d5934788f4a3997c425db47c5a6f5e64c17ad7b062388facf1589824cba3",
+    "backendPathPolicy": "b0dd8d1c6bbda9774665bde88fa7364720e723c501ad26a8a349d33b6a3615e5",
+    "authorizationPolicy": "6860d3874b6b7040e3ad50e1257b5a2ed454bd2908d32b000d892d8b76b4577e",
+    "eventBindingPolicy": "cc4ae8d84193996f945b0766cdb480372fb5a0dc5fc9aea84e50fbad42cc00d4",
+    "componentUsePolicy": "fa8aa3114001de1f97080e0c4eebbeb7be73675dc93513ddfc344fedf717840f",
+    "httpRelationshipPolicy": "6240bba067987d067b05499c9f3d1ea7c3e5ea3dabee4081310cc900f13f41dd",
+    "httpReadPolicy": "1c2fc22596b59ee121b94ea9055015c556eb6ba7fcc421ba793bad07c0ad1448",
+    "httpWitnesses": "67c1abf07d9bc846cdb70f2a870d53ac774230b85a63eb9f5bbc886d2cabd353",
+    "scopedGenerator": "0b0615c9592cb82e701f7ff4603e8036f69e1bb92704afa52bf8e70d96c87f76",
+    "scopedModel": "09130ee248f85f4767d9f8449423a171371bf96d9b0fb6273fa71e01e1e3617d"
+  }
+}

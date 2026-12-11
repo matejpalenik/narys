@@ -3,18 +3,34 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Environment } from '../../src/config/environment';
-import { WorkerEnvironmentParser } from '../../src/config/worker-environment';
 import { StarterSettings } from '../fixtures/starter-settings';
 
 describe('Narys runtime settings', () => {
+  it('requires a standard PostgreSQL database URL and redacts malformed values', () => {
+    const url = 'postgresql://narys@127.0.0.1/narys_test';
+    const settings = {
+      ...StarterSettings.create('postgresql://narys@127.0.0.1/narys_test'),
+      DATABASE_URL: url,
+    };
+    expect(Environment.parse(settings)).toMatchObject({ DATABASE_URL: url });
+    for (const invalid of [undefined, 'sqlite:///private-state.sqlite', 'postgresql://host']) {
+      expect(() => Environment.parse({ ...settings, DATABASE_URL: invalid })).toThrow(
+        /DATABASE_URL/,
+      );
+      expect(() => Environment.parse({ ...settings, DATABASE_URL: invalid })).not.toThrow(
+        /private-state/,
+      );
+    }
+  });
+
   it('parses valid server settings and drops unrelated variables', () => {
-    const env = StarterSettings.create('.data/test.sqlite');
+    const env = StarterSettings.create('postgresql://narys@127.0.0.1/narys_test');
     expect(Environment.parse({ ...env, UNRELATED: 'ignored' })).toEqual(env);
   });
 
   it('lists missing settings without printing credential values', () => {
     expect(() => Environment.parse({ GITHUB_CLIENT_SECRET: 'fixture-value' })).toThrow(
-      /BETTER_AUTH_URL.*BETTER_AUTH_SECRET.*GITHUB_CLIENT_ID.*DATABASE_PATH/,
+      /BETTER_AUTH_URL.*BETTER_AUTH_SECRET.*GITHUB_CLIENT_ID.*DATABASE_URL/,
     );
     expect(() => Environment.parse({ BETTER_AUTH_SECRET: 'fixture-value' })).not.toThrow(
       /fixture-value/,
@@ -24,9 +40,11 @@ describe('Narys runtime settings', () => {
   it.each(['http://narys.example', 'https://narys.example/app', 'https://narys.example/?test=1'])(
     'rejects an invalid authentication origin %s',
     (origin) => {
-      expect(() => Environment.parse(StarterSettings.create('test.sqlite', origin))).toThrow(
-        /BETTER_AUTH_URL/,
-      );
+      expect(() =>
+        Environment.parse(
+          StarterSettings.create('postgresql://narys@127.0.0.1/narys_test', origin),
+        ),
+      ).toThrow(/BETTER_AUTH_URL/);
     },
   );
 
@@ -39,28 +57,5 @@ describe('Narys runtime settings', () => {
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
-  });
-});
-
-it('starts the pinned repository worker with blank optional model and SCIP settings', () => {
-  expect(
-    WorkerEnvironmentParser.parse({
-      DATABASE_PATH: 'fixture.sqlite',
-      NARYS_WORKSPACE_ID: 'workspace',
-      NARYS_REPOSITORY_ID: 'example/private',
-      NARYS_REPOSITORY_BRANCH: 'release/v1',
-      GITHUB_APP_ID: '123',
-      GITHUB_INSTALLATION_ID: '456',
-      GITHUB_APP_PRIVATE_KEY: 'test-key',
-      NARYS_MODEL_PROVIDER: '',
-      NARYS_MODEL_NAME: '',
-      OPENAI_API_KEY: '',
-      NARYS_SCIP_NODE: '',
-      NARYS_SCIP_TOOL_DIRECTORY: '',
-    }),
-  ).toMatchObject({
-    NARYS_REPOSITORY_BRANCH: 'release/v1',
-    NARYS_MODEL_PROVIDER: undefined,
-    NARYS_SCIP_NODE: undefined,
   });
 });

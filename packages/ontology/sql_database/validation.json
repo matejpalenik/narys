@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "developmentRecord": "development.md",
+  "ontology": "composed.ttl",
+  "shapes": "shapes.ttl",
+  "profile": "DL",
+  "reasoner": "hermit",
+  "requiredQuestions": [
+    "CQ-004",
+    "CQ-005",
+    "CQ-006",
+    "CQ-007",
+    "CQ-008",
+    "CQ-009",
+    "CQ-010",
+    "CQ-012"
+  ],
+  "fixtures": [
+    {
+      "id": "resolved",
+      "data": "fixtures/constraints-resolved.ttl",
+      "conforms": true
+    },
+    {
+      "id": "partial",
+      "data": "fixtures/constraints-partial.ttl",
+      "conforms": true
+    },
+    {
+      "id": "invalid",
+      "data": "fixtures/constraints-invalid.ttl",
+      "conforms": false,
+      "violationQuery": "queries/constraint-violations.rq"
+    },
+    {
+      "id": "postgresql",
+      "data": "fixtures/representative/postgresql.ttl",
+      "conforms": true
+    },
+    {
+      "id": "postgresql-partial",
+      "data": "fixtures/representative/postgresql-partial.ttl",
+      "conforms": true
+    },
+    {
+      "id": "sqlite",
+      "data": "fixtures/representative/sqlite.ttl",
+      "conforms": true
+    },
+    {
+      "id": "sqlite-declaration",
+      "data": "fixtures/representative/sqlite-declaration.ttl",
+      "conforms": true
+    }
+  ],
+  "queries": [
+    {
+      "id": "schema",
+      "question": "CQ-004",
+      "fixture": "postgresql",
+      "query": "queries/cq-004-schema.rq",
+      "expected": true
+    },
+    {
+      "id": "key-order",
+      "question": "CQ-005",
+      "fixture": "postgresql",
+      "query": "queries/cq-005-key-order.rq",
+      "expected": true
+    },
+    {
+      "id": "foreign-key-partial",
+      "question": "CQ-006",
+      "fixture": "postgresql-partial",
+      "query": "queries/cq-006-foreign-key-partial.rq",
+      "expected": true
+    },
+    {
+      "id": "foreign-key-remote-edge",
+      "question": "CQ-006",
+      "fixture": "postgresql-partial",
+      "query": "queries/cq-006-foreign-key-remote-edge.rq",
+      "expected": false
+    },
+    {
+      "id": "access",
+      "question": "CQ-007",
+      "fixture": "postgresql",
+      "query": "queries/cq-007-access.rq",
+      "expected": true
+    },
+    {
+      "id": "access-unbound",
+      "question": "CQ-007",
+      "fixture": "postgresql-partial",
+      "query": "queries/cq-007-access-unbound.rq",
+      "expected": true
+    },
+    {
+      "id": "bound-grant",
+      "question": "CQ-007",
+      "fixture": "postgresql-partial",
+      "query": "queries/cq-007-bound-grant.rq",
+      "expected": false
+    },
+    {
+      "id": "transaction",
+      "question": "CQ-008",
+      "fixture": "postgresql",
+      "query": "queries/cq-008-transaction.rq",
+      "expected": true
+    },
+    {
+      "id": "migration",
+      "question": "CQ-009",
+      "fixture": "postgresql",
+      "query": "queries/cq-009-migration.rq",
+      "expected": true
+    },
+    {
+      "id": "migration-partial",
+      "question": "CQ-009",
+      "fixture": "postgresql-partial",
+      "query": "queries/cq-009-migration-partial.rq",
+      "expected": true
+    },
+    {
+      "id": "postgresql-boundary",
+      "question": "CQ-010",
+      "fixture": "postgresql",
+      "query": "queries/cq-010-postgresql-boundary.rq",
+      "expected": true
+    },
+    {
+      "id": "sqlite-boundary",
+      "question": "CQ-010",
+      "fixture": "sqlite",
+      "query": "queries/cq-010-sqlite-boundary.rq",
+      "expected": true
+    },
+    {
+      "id": "sqlite-server-edge",
+      "question": "CQ-010",
+      "fixture": "sqlite",
+      "query": "queries/cq-010-sqlite-server-edge.rq",
+      "expected": false
+    },
+    {
+      "id": "executions",
+      "question": "CQ-012",
+      "fixture": "sqlite",
+      "query": "queries/cq-012-executions.rq",
+      "expected": true
+    },
+    {
+      "id": "definition-only",
+      "question": "CQ-012",
+      "fixture": "sqlite-declaration",
+      "query": "queries/cq-012-definition-only.rq",
+      "expected": true
+    },
+    {
+      "id": "definition-executed",
+      "question": "CQ-012",
+      "fixture": "sqlite-declaration",
+      "query": "queries/cq-012-definition-executed.rq",
+      "expected": false
+    },
+    {
+      "id": "sqlite-schema",
+      "question": "CQ-004",
+      "fixture": "sqlite",
+      "query": "queries/cq-004-sqlite-schema.rq",
+      "expected": true
+    },
+    {
+      "id": "sqlite-index",
+      "question": "CQ-005",
+      "fixture": "sqlite",
+      "query": "queries/cq-005-sqlite-index.rq",
+      "expected": true
+    }
+  ]
+}

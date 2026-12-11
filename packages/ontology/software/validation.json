@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "developmentRecord": "development.md",
+  "ontology": "ontology.ttl",
+  "shapes": "shapes.ttl",
+  "profile": "DL",
+  "reasoner": "hermit",
+  "requiredQuestions": [
+    "CQ-037",
+    "CQ-038",
+    "CQ-039",
+    "CQ-040",
+    "CQ-041",
+    "CQ-042"
+  ],
+  "fixtures": [
+    {
+      "id": "bank-partial",
+      "data": "fixtures/bank-account.ttl",
+      "conforms": true
+    },
+    {
+      "id": "bank-invalid",
+      "data": "fixtures/bank-account-invalid.ttl",
+      "conforms": false,
+      "violationQuery": "queries/constraint-violations.rq"
+    },
+    {
+      "id": "module-reference-valid",
+      "data": "fixtures/module-reference-valid.ttl",
+      "conforms": true
+    },
+    {
+      "id": "module-reference-missing-target",
+      "data": "fixtures/module-reference-missing-target.ttl",
+      "conforms": false,
+      "violationQuery": "queries/module-reference-missing-target-violations.rq"
+    },
+    {
+      "id": "module-reference-duplicate-module",
+      "data": "fixtures/module-reference-duplicate-module.ttl",
+      "conforms": false,
+      "violationQuery": "queries/module-reference-duplicate-module-violations.rq"
+    },
+    {
+      "id": "module-reference-wrong-reference-source",
+      "data": "fixtures/module-reference-wrong-reference-source.ttl",
+      "conforms": false,
+      "violationQuery": "queries/module-reference-wrong-reference-source-violations.rq"
+    },
+    {
+      "id": "module-reference-resolution-cycle",
+      "data": "fixtures/module-reference-resolution-cycle.ttl",
+      "conforms": false,
+      "violationQuery": "queries/module-reference-resolution-cycle-violations.rq"
+    },
+    {
+      "id": "module-reference-wrong-reexport",
+      "data": "fixtures/module-reference-wrong-reexport.ttl",
+      "conforms": false,
+      "violationQuery": "queries/module-reference-wrong-reexport-violations.rq"
+    },
+    {
+      "id": "module-reference-wrong-continuation",
+      "data": "fixtures/module-reference-wrong-continuation.ttl",
+      "conforms": false,
+      "violationQuery": "queries/module-reference-wrong-continuation-violations.rq"
+    },
+    {
+      "id": "module-reference-invalid-usage",
+      "data": "fixtures/module-reference-invalid-usage.ttl",
+      "conforms": false,
+      "violationQuery": "queries/module-reference-invalid-usage-violations.rq"
+    },
+    {
+      "id": "module-reference-missing-reference-kind",
+      "data": "fixtures/module-reference-missing-reference-kind.ttl",
+      "conforms": false,
+      "violationQuery": "queries/module-reference-missing-reference-kind-violations.rq"
+    },
+    {
+      "id": "module-reference-wrong-located-revision",
+      "data": "fixtures/module-reference-wrong-located-revision.ttl",
+      "conforms": false,
+      "violationQuery": "queries/module-reference-wrong-located-revision-violations.rq"
+    }
+  ],
+  "queries": [
+    {
+      "id": "cq-037-structure",
+      "question": "CQ-037",
+      "fixture": "bank-partial",
+      "query": "queries/cq-037-structure.rq",
+      "expected": true
+    },
+    {
+      "id": "cq-038-control",
+      "question": "CQ-038",
+      "fixture": "bank-partial",
+      "query": "queries/cq-038-control.rq",
+      "expected": true
+    },
+    {
+      "id": "cq-039-cleanup",
+      "question": "CQ-039",
+      "fixture": "bank-partial",
+      "query": "queries/cq-039-cleanup.rq",
+      "expected": true
+    },
+    {
+      "id": "cq-040-semantics",
+      "question": "CQ-040",
+      "fixture": "bank-partial",
+      "query": "queries/cq-040-semantics.rq",
+      "expected": true
+    },
+    {
+      "id": "cq-041-partial",
+      "question": "CQ-041",
+      "fixture": "bank-partial",
+      "query": "queries/cq-041-partial.rq",
+      "expected": true
+    },
+    {
+      "id": "cq-042-group",
+      "question": "CQ-042",
+      "fixture": "bank-partial",
+      "query": "queries/cq-042-group.rq",
+      "expected": true
+    },
+    {
+      "id": "golden-dry-run",
+      "question": "CQ-038",
+      "fixture": "bank-partial",
+      "query": "queries/golden-dry-run.rq",
+      "expected": true
+    },
+    {
+      "id": "golden-exception-cleanup",
+      "question": "CQ-039",
+      "fixture": "bank-partial",
+      "query": "queries/golden-exception-cleanup.rq",
+      "expected": true
+    },
+    {
+      "id": "golden-short-circuit",
+      "question": "CQ-038",
+      "fixture": "bank-partial",
+      "query": "queries/golden-short-circuit.rq",
+      "expected": true
+    },
+    {
+      "id": "golden-status-return",
+      "question": "CQ-038",
+      "fixture": "bank-partial",
+      "query": "queries/golden-status-return.rq",
+      "expected": true
+    },
+    {
+      "id": "golden-switch-all-cases",
+      "question": "CQ-038",
+      "fixture": "bank-partial",
+      "query": "queries/golden-switch-all-cases.rq",
+      "expected": true
+    }
+  ]
+}

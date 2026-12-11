@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="790" viewBox="0 0 1360 790" role="img"><title>Service capability and contract</title><desc>Exact service-capabilities scene with its operation-contract inspector.</desc>
+<defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r=".8" fill="#d5dbe5"/></pattern>
+<marker id="arr-grey" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#657386" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-blue" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#2563eb" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-purple" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#7953be" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-red" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#b84b4b" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arr-teal" viewBox="0 0 8 8" markerWidth="7" markerHeight="7" refX="7" refY="4" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#0d827c" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="1360" height="790" rx="0" fill="#eef1f6"/>
+<rect x="14" y="14" width="1332" height="762" rx="14" fill="#fff" stroke="#cbd3df"/>
+<text x="38" y="47" font-family="Inter,DejaVu Sans,sans-serif" font-size="16" font-weight="700" fill="#17212e" text-anchor="start">NARYS</text>
+<text x="116" y="47" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="400" fill="#657386" text-anchor="start">/  Golden reference</text>
+<text x="1322" y="47" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#657386" text-anchor="end">FIXTURE  ·  STATIC ANALYSIS</text>
+<path d="M14 62 L1346 62" stroke="#cbd3df" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="38" y="88" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#657386" text-anchor="start">BankAccountApplicationService  /  Capabilities</text>
+<text x="38" y="118" font-family="Inter,DejaVu Sans,sans-serif" font-size="23" font-weight="700" fill="#17212e" text-anchor="start">Account processing capability</text>
+<text x="1322" y="115" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#657386" text-anchor="end">3 nodes  ·  2 relationships</text>
+<rect x="30" y="145" width="886" height="585" rx="10" fill="#f7f8fb" stroke="#cbd3df"/>
+<rect x="31" y="146" width="884" height="583" rx="9" fill="url(#dots)"/>
+<g data-edge-id="edge:cf388bc6657ee23716673f4dab1900c1315c0f8a98c3e1c09e3ef4c20df4f110">
+<path d="M470 468 L470 565" stroke="#2563eb" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arr-blue)"/>
+<rect x="502.5" y="506" width="105.0" height="19" rx="4" fill="#fff"/>
+<text x="555" y="520" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#2563eb" text-anchor="middle">implemented by</text>
+</g>
+<g data-edge-id="edge:e7b6a4ce4ee7c5452388a810b3a49820847261cac8d9e8766cfc8c7ce0889238">
+<path d="M470 291 L470 392" stroke="#2563eb" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#arr-blue)"/>
+<rect x="496.25" y="334" width="59.5" height="19" rx="4" fill="#fff"/>
+<text x="526" y="348" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#2563eb" text-anchor="middle">exposes</text>
+</g>
+<g data-node-id="node:fe46d4428240d537faea81227307b77c7b6fc74b120cb07a52aff2ff6186c0c0" data-record-id="urn:narys:sir:record:94ffd6586a1b2e83134496a8160e3ced90b2ac34993163450bb21b6d6dba1a44">
+<rect x="255" y="215" width="430" height="76" rx="8" fill="#fff" stroke="#cbd3df"/>
+<rect x="266" y="227" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="272" y="233" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="1.5"/><path d="M4 9h16M4 14h16M7 6.4h4M7 11.6h8M7 17h6"/></svg>
+<text x="307" y="235" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">ClassDeclaration</text>
+<text x="307" y="254" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">BankAccountApplicationService</text>
+</g>
+<g data-node-id="node:23ccba2b7c1e68b434ffb143ccfe126f3a42e9e0491d4f91ff9fab16f95ac12e" data-record-id="urn:narys:sir:record:21659d88b345f197e2cd19c160a51a0c1d89e3fe476e3d96b48b9b84613ef8f7">
+<rect x="300" y="392" width="340" height="76" rx="8" fill="#fff" stroke="#2563eb"/>
+<rect x="297" y="389" width="346" height="82" rx="10" fill="none" stroke="#2563eb"/>
+<rect x="311" y="404" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="317" y="410" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 8l6 4-6 4z"/></svg>
+<text x="352" y="412" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Operation</text>
+<text x="352" y="431" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">Process bank account</text>
+</g>
+<g data-node-id="node:bacaf17598c572d9a2fc42684ced8bce27a6588ca53e396041c8129c4840a772" data-record-id="urn:narys:sir:record:7afca7ac9feab7683c01d87ea2635aaa857558d3968e7552dd7c99f8c7e89b5a">
+<rect x="330" y="565" width="280" height="76" rx="8" fill="#fff" stroke="#a7b3c2" stroke-dasharray="4 3"/>
+<rect x="341" y="577" width="32" height="32" rx="6" fill="#f1f5fb"/>
+<svg x="347" y="583" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#657386" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="12.5" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M12 12l8-8m-5 0h5v5"/></svg>
+<text x="382" y="585" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="500" fill="#657386" text-anchor="start">Boundary reference · Callable</text>
+<text x="382" y="604" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">execute</text>
+</g>
+<circle cx="470" cy="468" r="3.5" fill="white" stroke="#2563eb" stroke-width="1.4"/>
+<circle cx="470" cy="565" r="3.5" fill="white" stroke="#2563eb" stroke-width="1.4"/>
+<circle cx="470" cy="291" r="3.5" fill="white" stroke="#2563eb" stroke-width="1.4"/>
+<circle cx="470" cy="392" r="3.5" fill="white" stroke="#2563eb" stroke-width="1.4"/>
+<rect x="934" y="145" width="396" height="585" rx="10" fill="white" stroke="#cbd3df"/>
+<text x="956" y="178" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#657386" text-anchor="start">OPERATION  /  CONTRACT</text>
+<text x="956" y="209" font-family="Inter,DejaVu Sans,sans-serif" font-size="19" font-weight="700" fill="#17212e" text-anchor="start">Process bank account</text>
+<path d="M950 230 L1314 230" stroke="#cbd3df" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="956" y="255" font-family="Inter,DejaVu Sans,sans-serif" font-size="14" font-weight="600" fill="#17212e" text-anchor="start">Inputs</text>
+<text x="956" y="280" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#17212e" text-anchor="start">command</text>
+<path d="M950 316 L1314 316" stroke="#cbd3df" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="956" y="343" font-family="Inter,DejaVu Sans,sans-serif" font-size="14" font-weight="600" fill="#17212e" text-anchor="start">Declared outcomes</text>
+<text x="956" y="368" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#17212e" text-anchor="start">Account processing result</text>
+<path d="M950 400 L1314 400" stroke="#cbd3df" stroke-width="1.65" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="956" y="426" font-family="Inter,DejaVu Sans,sans-serif" font-size="14" font-weight="600" fill="#17212e" text-anchor="start">Implementation</text>
+<rect x="956" y="442" width="350" height="68" rx="7" fill="#f7f9fc" stroke="#cbd3df"/>
+<svg x="970" y="460" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6L3 12l6 6m6-12 6 6-6 6M13.5 4l-3 16"/></svg>
+<text x="1000" y="468" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#17212e" text-anchor="start">execute</text>
+<text x="1000" y="489" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="500" fill="#2563eb" text-anchor="start">Open callable body ›</text>
+<text x="956" y="704" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="400" fill="#657386" text-anchor="start">Body navigation is a target interaction.</text>
+<text x="38" y="755" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="400" fill="#657386" text-anchor="start">Exact exposure and implementation witnesses; no invented banking infrastructure.</text>
+</svg>

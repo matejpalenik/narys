@@ -16,7 +16,7 @@ superseded_by: ""
 
 ## Context
 
-The starting-map and merge workers call direct model adapters under ADR-0021. SPEC-016 and CONF-011 include a local-only route. Managed extraction introduces a hosted execution environment and persistent session state. The installed TanStack OpenAI adapter calls the Responses API. Its documented interface does not expose managed agent sessions and turns. [Previous decision](adr-0021-direct-model-inference.md) · [Specification](../../SPEC.md#3-observable-behavior) · [Research](../research/2026-12-02-managed-agents-repository-extraction.md)
+The starting-map and merge workers call direct model adapters under ADR-0021. SPEC-016 and CONF-011 include a local-only route. Managed extraction introduces a hosted execution environment and persistent session state. The installed TanStack OpenAI adapter calls the Responses API. Its documented interface does not expose managed agent sessions and turns. [Previous decision](adr-0021-direct-model-inference.md) · [Specification](../../SPEC.md#3-observable-behavior) · [Research](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/research/2026-12-02-managed-agents-repository-extraction.md)
 
 ## Decision
 

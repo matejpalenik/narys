@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "software-label-attempt-group",
+  "feature": "extraction",
+  "description": "Group the two label send occurrences within one function body.",
+  "intent": "Select the two send attempts and their common source region while keeping the eligibility check outside the attempts group.",
+  "tier": 3,
+  "capabilities": ["behavior", "grounding"],
+  "classification": "development",
+  "profiles": ["smoke"],
+  "input": { "kind": "local", "path": "repository" },
+  "groundTruth": "ground-truth.json",
+  "requirements": { "modes": ["discovery"] },
+  "assertions": [
+    "contract",
+    "required-findings",
+    "forbidden-findings",
+    "semantic-correctness",
+    "evidence-references",
+    "evidence-support"
+  ],
+  "critical": ["contract", "required-findings", "forbidden-findings", "evidence-support"]
+}

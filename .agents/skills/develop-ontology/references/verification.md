@@ -23,7 +23,7 @@ Copy [validation manifest](../assets/templates/validation.json) into the working
 
 ```bash
 node --experimental-strip-types .agents/skills/develop-ontology/scripts/validate-ontology.mts \
-  --manifest docs/ontology/<module>/validation.json --stage 4
+  --manifest packages/ontology/<module>/validation.json --stage 4
 ```
 
 Use the actual installed skill path for other layouts. Output reports are written under the manifest's `validation-reports/` with unique run directories. Record tool versions separately; the runner includes command logs and content digests for files it read. Do not commit transient logs containing sensitive data. Archive or reference the report and its digest at each approval. The input digest covers the pre-check development record as well as formal inputs; appending the check result or approval to the record changes that file, not the formal ontology. For subsequent approval comparisons, compare the recorded individual hashes of the formal inputs separately from the record history and check relevant decision changes. Do not change files while the runner executes. The runner checks input stability at the end, but it does not enforce atomic Git snapshots. Use a clean immutable revision for releases and verify the full input set including imported source versions. A nonzero exit means failed or blocked, not approved.

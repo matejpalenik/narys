@@ -1,0 +1,40 @@
+.golden-atlas.projection-workspace {
+  display: block;
+  overflow: auto;
+  padding: clamp(14px, 3vw, 36px);
+}
+.golden-atlas-header {
+  margin-bottom: 20px;
+}
+.golden-atlas-header h1 {
+  font-size: 23px;
+  font-weight: 600;
+}
+.golden-atlas-header p {
+  color: var(--projection-secondary);
+}
+.golden-atlas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 18px;
+}
+.golden-atlas-group {
+  background: var(--projection-panel);
+  border: 1px solid var(--projection-line);
+  padding: 12px;
+}
+.golden-atlas-group h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.golden-atlas-group ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.golden-atlas-sample {
+  height: 56px;
+}

@@ -1,0 +1,823 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:uuid:00edbe59-2971-55ec-85fb-4ee9cc5a49c5> a owl:DatatypeProperty ;
+    rdfs:label "has gap reason"@en ;
+    rdfs:comment "Describes the specific unresolved or unanalysed fact."@en ;
+    rdfs:domain <urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388> ;
+    rdfs:range xsd:string .
+
+<urn:uuid:051c6028-e8b8-5fdb-aca2-26d7a50ce2e1> a owl:Class ;
+    rdfs:label "Assignment"@en ;
+    rdfs:comment "Source occurrence that initializes, assigns or updates a binding or storage location."@en ;
+    rdfs:subClassOf <urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa> .
+
+<urn:uuid:06088b2a-60d2-56e0-9e20-b6c6cedc048e> a owl:Class ;
+    rdfs:label "Break"@en ;
+    rdfs:comment "Source occurrence that requests exit of the applicable enclosing control structure."@en ;
+    rdfs:subClassOf <urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa> .
+
+<urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4> a owl:DatatypeProperty ;
+    rdfs:label "has binding level"@en ;
+    rdfs:comment "Level of resolution supported for the binding's callable target."@en ;
+    rdfs:domain <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> .
+
+<urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c> a owl:ObjectProperty ;
+    rdfs:label "has call site caller"@en ;
+    rdfs:comment "Identifies the callable in whose source body a call site occurs."@en ;
+    rdfs:domain <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> .
+
+<urn:uuid:166bab30-0bd2-54d5-bd9e-bcb93e6c90e0> a owl:ObjectProperty ;
+    rdfs:label "has effect target"@en ;
+    rdfs:comment "Identifies the source-supported target of a possible effect."@en ;
+    rdfs:domain <urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181> .
+
+<urn:uuid:193a3513-9535-5510-a6e1-e3da9f3b720e> a owl:DatatypeProperty ;
+    rdfs:label "has control point kind"@en ;
+    rdfs:comment "Identifies the modeled boundary or dispatch point."@en ;
+    rdfs:domain <urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2> ;
+    rdfs:range xsd:string .
+
+<urn:uuid:1b5387eb-7353-5edb-8803-a4415ba27f07> a owl:ObjectProperty ;
+    rdfs:label "has cleanup boundary"@en ;
+    rdfs:comment "Identifies the exception boundary whose pending completion is represented on a cleanup transition."@en ;
+    rdfs:domain <urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4> ;
+    rdfs:range <urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6> .
+
+<urn:uuid:1f4be841-7111-5fe3-ae9c-41b028e30866> a owl:DatatypeProperty ;
+    rdfs:label "has end column"@en ;
+    rdfs:comment "Optional one-based inclusive end column of an exact source span."@en ;
+    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:range xsd:integer .
+
+<urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a> a owl:DatatypeProperty ;
+    rdfs:label "has start line"@en ;
+    rdfs:comment "Starting source line of the cited span."@en ;
+    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> .
+
+<urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> a owl:ObjectProperty ;
+    rdfs:label "has located module"@en ;
+    rdfs:comment "Identifies the immediate module that the checked source establishes for the written specifier."@en ;
+    rdfs:domain <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    rdfs:range <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> .
+
+<urn:uuid:21dde8a8-0344-551e-879c-90eeb0646ec4> a owl:ObjectProperty ;
+    rdfs:label "has gap subject"@en ;
+    rdfs:comment "Identifies the subject whose analysis is incomplete."@en ;
+    rdfs:domain <urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388> .
+
+<urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> a owl:ObjectProperty ;
+    rdfs:label "has flow owner"@en ;
+    rdfs:comment "Identifies the callable whose behavior graph contains this occurrence, point or transition."@en ;
+    rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> .
+
+<urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> a owl:DatatypeProperty ;
+    rdfs:label "has module resolution outcome"@en ;
+    rdfs:comment "Records whether the finding establishes the referenced export at the immediate module hop."@en ;
+    rdfs:domain <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> .
+
+<urn:uuid:27e5cd9e-0c37-5c8f-a583-cb5937871784> a owl:ObjectProperty ;
+    rdfs:label "has callable input"@en ;
+    rdfs:comment "Identifies a parameter or other source-described input of a callable."@en ;
+    rdfs:domain <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    rdfs:range <urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> .
+
+<urn:uuid:285e9d82-2ab8-54b9-8a42-0a8bcd89bc0d> a owl:ObjectProperty ;
+    rdfs:label "has group region"@en ;
+    rdfs:comment "Identifies the common source region within which a group is interpreted."@en ;
+    rdfs:domain <urn:uuid:77f144d3-543c-5b75-bdc6-dcf6c97325f1> ;
+    rdfs:range <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> .
+
+<urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> a owl:DatatypeProperty ;
+    rdfs:label "has written local name"@en ;
+    rdfs:comment "Records the name introduced by an import or exposed by a re-export in the issuing module."@en ;
+    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> .
+
+<urn:uuid:29a5083a-3ec1-535d-ae49-350a1360f85e> a owl:Class ;
+    rdfs:label "Software application"@en ;
+    rdfs:comment "Source-defined application or independently identifiable application boundary; does not assert a deployment."@en ;
+    rdfs:subClassOf <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+<urn:uuid:2bfe3822-856c-5f84-966c-8e7e5b7948e2> a owl:NamedIndividual,
+        <urn:uuid:b702e704-ab65-536c-9989-064381bd4a91> ;
+    rdfs:label "Persistence"@en ;
+    rdfs:comment "Responsibility for making data durable; a role claim alone does not establish a database write."@en .
+
+<urn:uuid:2c89ca73-9722-599e-9566-964d0ba1a732> a owl:DatatypeProperty ;
+    rdfs:label "has claim basis"@en ;
+    rdfs:comment "Distinguishes source-supported interpretation from inferred interpretation; does not certify runtime truth."@en ;
+    rdfs:range xsd:string .
+
+<urn:uuid:2ec26d58-543b-555c-8cbf-12f8165c372b> a owl:DatatypeProperty ;
+    rdfs:label "has effect kind"@en ;
+    rdfs:comment "Named effect classification, defined by the applicable ontology; not a control-flow edge."@en ;
+    rdfs:domain <urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181> ;
+    rdfs:range xsd:string .
+
+<urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> a owl:DatatypeProperty ;
+    rdfs:label "has module reference usage"@en ;
+    rdfs:comment "Records the supported use of the binding as a value or its explicit restriction to type use."@en ;
+    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> .
+
+<urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> a owl:DatatypeProperty ;
+    rdfs:label "has source path"@en ;
+    rdfs:comment "Path in the source revision for the cited span."@en ;
+    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> .
+
+<urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> a owl:DatatypeProperty ;
+    rdfs:label "has flow kind"@en ;
+    rdfs:comment "Classifies how control transfers between the endpoints."@en ;
+    rdfs:domain <urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4> ;
+    rdfs:range xsd:string .
+
+<urn:uuid:386b7792-45c7-441c-8887-cf9471d53909> a owl:DatatypeProperty ;
+    rdfs:label "has end line"@en ;
+    rdfs:comment "Ending source line of the cited span."@en ;
+    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> .
+
+<urn:uuid:39148f14-deec-5def-9ad1-f8c9c98c2db1> a owl:Class ;
+    rdfs:label "Return"@en ;
+    rdfs:comment "Source occurrence that requests normal completion of a callable with an optional value; cleanup can intervene."@en ;
+    rdfs:subClassOf <urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa> .
+
+<urn:uuid:42420c21-c4b6-5ba9-b2df-903e23808571> a owl:ObjectProperty ;
+    rdfs:label "has body"@en ;
+    rdfs:comment "Identifies the root executable region of a callable when source is available."@en ;
+    rdfs:domain <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    rdfs:range <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> .
+
+<urn:uuid:4378d405-4e01-540f-aa35-9ca3437cbe75> a owl:Class ;
+    rdfs:label "Await"@en ;
+    rdfs:comment "Source occurrence that awaits completion according to the source language semantics; not evidence of parallel execution."@en ;
+    rdfs:subClassOf <urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa> .
+
+<urn:uuid:443157fb-c9e4-5925-97ef-dc887285e092> a owl:DatatypeProperty ;
+    rdfs:label "has callable kind"@en ;
+    rdfs:comment "Source-language kind of the callable, not its architectural role."@en ;
+    rdfs:domain <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    rdfs:range xsd:string .
+
+<urn:uuid:447d597d-81f8-5ba2-8a57-c33e88bb8303> a owl:ObjectProperty ;
+    rdfs:label "depends on structural element"@en ;
+    rdfs:comment "Source-supported structural dependency; does not imply a call or execution order."@en ;
+    rdfs:domain <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> ;
+    rdfs:range <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+<urn:uuid:46b42c6a-f0f4-53e3-b59f-5243bd28391b> a owl:DatatypeProperty ;
+    rdfs:label "has loop kind"@en ;
+    rdfs:comment "Identifies loop evaluation semantics, not business purpose."@en ;
+    rdfs:domain <urn:uuid:85292381-ff7f-5bd6-9f60-1c0d0dc4c5c4> ;
+    rdfs:range xsd:string .
+
+<urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9> a owl:DatatypeProperty ;
+    rdfs:label "has module specifier"@en ;
+    rdfs:comment "Records the module specifier in the written import or re-export."@en ;
+    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> .
+
+<urn:uuid:4e231471-152d-56b5-bf91-21804a992377> a owl:Class ;
+    rdfs:label "Throw"@en ;
+    rdfs:comment "Source occurrence that raises or propagates an exception; cleanup or handlers can intervene."@en ;
+    rdfs:subClassOf <urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa> .
+
+<urn:uuid:4ef867d2-cc4f-5404-adb7-56a5c9757634> a owl:ObjectProperty ;
+    rdfs:label "has flow guard"@en ;
+    rdfs:comment "Identifies the predicate conditioning this transition or structured region."@en ;
+    rdfs:range <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> .
+
+<urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5> a owl:ObjectProperty ;
+    rdfs:label "continues with behavior path"@en ;
+    rdfs:comment "Links a selected behavior path segment to its immediate source-supported continuation for that trace."@en ;
+    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    rdfs:range <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> .
+
+<urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> a owl:DatatypeProperty ;
+    rdfs:label "has module reference kind"@en ;
+    rdfs:comment "Records whether the written reference occurs in an import or a re-export."@en ;
+    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> .
+
+<urn:uuid:55229018-c9f7-5202-8fea-770679e9d9b2> a owl:Class ;
+    rdfs:label "Software component"@en ;
+    rdfs:comment "Identifiable logical implementation unit with a source-supported responsibility and boundary; not an arbitrary presentation group."@en ;
+    rdfs:subClassOf <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+<urn:uuid:598a60ba-7b8f-53a6-88c2-dc69d216e726> a owl:ObjectProperty ;
+    rdfs:label "has declared outcome"@en ;
+    rdfs:comment "Identifies a possible declared operation outcome."@en ;
+    rdfs:domain <urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba> ;
+    rdfs:range <urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b> .
+
+<urn:uuid:605c0775-95c5-50e1-9f3d-934622e93776> a owl:DatatypeProperty ;
+    rdfs:label "has pending completion kind"@en ;
+    rdfs:comment "Identifies the reason for the pending completion carried through cleanup."@en ;
+    rdfs:domain <urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4> ;
+    rdfs:range xsd:string .
+
+<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> a owl:DatatypeProperty ;
+    rdfs:label "has revision identifier"@en ;
+    rdfs:comment "Immutable repository revision identifier used for the evidence."@en ;
+    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> .
+
+<urn:uuid:60a80cf3-90b2-598e-b14e-2bf4fb19a5b8> a owl:ObjectProperty ;
+    rdfs:label "has catch clause"@en ;
+    rdfs:comment "Identifies a catch clause within an exception boundary."@en ;
+    rdfs:domain <urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6> ;
+    rdfs:range <urn:uuid:d4daa12f-2a31-54e9-9e11-6577ad570c22> .
+
+<urn:uuid:614349b5-a656-5a8e-afda-caeabacd0799> a owl:Class ;
+    rdfs:label "Continue"@en ;
+    rdfs:comment "Source occurrence that requests progression to the next iteration or test of the applicable loop."@en ;
+    rdfs:subClassOf <urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa> .
+
+<urn:uuid:64119edf-b11c-538a-bed9-3a627b7e3262> a owl:DatatypeProperty ;
+    rdfs:label "has descriptive name"@en ;
+    rdfs:comment "Source name or evidence-backed descriptive name, not identity."@en ;
+    rdfs:range xsd:string .
+
+<urn:uuid:6609e827-fe27-56da-ac40-82a42e845bb6> a owl:NamedIndividual,
+        <urn:uuid:b702e704-ab65-536c-9989-064381bd4a91> ;
+    rdfs:label "Retry"@en ;
+    rdfs:comment "Responsibility for repeating an attempt after a relevant failure."@en .
+
+<urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> a owl:ObjectProperty ;
+    rdfs:label "continues with resolution"@en ;
+    rdfs:comment "Identifies the next checked binding in a supported path through the immediate module."@en ;
+    rdfs:domain <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    rdfs:range <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> .
+
+<urn:uuid:68373f17-9f60-5869-bb76-d5400ada55ba> a owl:Class ;
+    rdfs:label "Decision"@en ;
+    rdfs:comment "Region that selects between alternatives on the result of a source-defined condition."@en ;
+    rdfs:subClassOf <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> .
+
+<urn:uuid:6a8b9c54-f53b-5a8a-a05b-e0b0ac4668ad> a owl:DatatypeProperty ;
+    rdfs:label "has iteration source"@en ;
+    rdfs:comment "Written expression supplying the elements or iterator."@en ;
+    rdfs:domain <urn:uuid:50b96a40-60ee-56d1-9176-fe6522bd9f3f> ;
+    rdfs:range xsd:string .
+
+<urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24> a owl:ObjectProperty ;
+    rdfs:label "requires guard false"@en ;
+    rdfs:comment "Identifies a guard predicate whose false result is required for the selected path segment under the supported conditions."@en ;
+    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    rdfs:range <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> .
+
+<urn:uuid:6bc181cf-6a0e-5c70-8bbc-659e95f831bc> a owl:Class ;
+    rdfs:label "Class declaration"@en ;
+    rdfs:comment "Source declaration of a class, including its declared member scope."@en ;
+    rdfs:subClassOf <urn:uuid:e7d8ec60-6725-58c6-b636-64c976e402c7> .
+
+<urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7> a owl:DatatypeProperty ;
+    rdfs:label "has callable name"@en ;
+    rdfs:comment "Source-supported display name of the callable where available."@en ;
+    rdfs:domain <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> .
+
+<urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> a owl:ObjectProperty ;
+    rdfs:label "has flow source"@en ;
+    rdfs:comment "Identifies the source endpoint of a possible control-flow transfer."@en ;
+    rdfs:domain <urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4> ;
+    rdfs:range <urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8> .
+
+<urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328> a owl:ObjectProperty ;
+    rdfs:label "requires guard true"@en ;
+    rdfs:comment "Identifies a guard predicate whose true result is required for the selected path segment under the supported conditions."@en ;
+    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    rdfs:range <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> .
+
+<urn:uuid:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78> a owl:DatatypeProperty ;
+    rdfs:label "has branch kind"@en ;
+    rdfs:comment "Identifies the alternative represented by the branch region."@en ;
+    rdfs:domain <urn:uuid:67ad242c-a164-5de6-87eb-039567c2826c> ;
+    rdfs:range xsd:string .
+
+<urn:uuid:7997012f-da55-533e-82b9-635ac6c2ccef> a owl:ObjectProperty ;
+    rdfs:label "has protected region"@en ;
+    rdfs:comment "Identifies the protected region within an exception boundary."@en ;
+    rdfs:domain <urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6> ;
+    rdfs:range <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> .
+
+<urn:uuid:7ad1ade0-f7be-5553-93e7-90614cb6eb9d> a owl:DatatypeProperty ;
+    rdfs:label "has pending completion"@en ;
+    rdfs:comment "Qualifies a cleanup entry or resumption edge with the continuation context; pair within the same boundary and context."@en ;
+    rdfs:domain <urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4> ;
+    rdfs:range xsd:string .
+
+<urn:uuid:7c5125dd-df1e-5f49-bebf-7c48760d42a3> a owl:NamedIndividual,
+        <urn:uuid:b702e704-ab65-536c-9989-064381bd4a91> ;
+    rdfs:label "Application service"@en ;
+    rdfs:comment "Responsibility for coordinating application-level behavior."@en .
+
+<urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a> a owl:DatatypeProperty ;
+    rdfs:label "has written reference text"@en ;
+    rdfs:comment "Target designation as written in the applicable source occurrence."@en ;
+    rdfs:domain <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> .
+
+<urn:uuid:7d734eec-fe27-5126-8589-545d44c4a72a> a owl:ObjectProperty ;
+    rdfs:label "has applicable call binding"@en ;
+    rdfs:comment "Links a call site to a source-supported binding; target is not necessarily a concrete implementation."@en ;
+    rdfs:domain <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    rdfs:range <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> .
+
+<urn:uuid:7e5ccce8-64de-5d83-b8e0-7040a385531b> a owl:ObjectProperty ;
+    rdfs:label "has structural part"@en ;
+    rdfs:comment "Source-supported structural composition, not a dependency, deployment or canvas placement."@en ;
+    rdfs:domain <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> ;
+    rdfs:range <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+<urn:uuid:7f2ef617-625e-5599-96b3-da315ec4d334> a owl:NamedIndividual,
+        <urn:uuid:b702e704-ab65-536c-9989-064381bd4a91> ;
+    rdfs:label "Logging"@en ;
+    rdfs:comment "Responsibility for emitting diagnostic information."@en .
+
+<urn:uuid:80313391-06c7-56a1-a9f3-c79a7045f9da> a owl:Class ;
+    rdfs:label "Software system"@en ;
+    rdfs:comment "Software under examination with an explicit system boundary."@en ;
+    rdfs:subClassOf <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+<urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f> a owl:ObjectProperty ;
+    rdfs:label "has leading call site"@en ;
+    rdfs:comment "Identifies the first relevant call site within the selected behavior path segment."@en ;
+    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    rdfs:range <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> .
+
+<urn:uuid:81688821-4dc7-48f4-9d5c-34706fb22263> a owl:ObjectProperty ;
+    rdfs:label "reaches declared outcome"@en ;
+    rdfs:comment "Identifies the source-declared outcome reachable along the selected behavior path segment under its applicable conditions."@en ;
+    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    rdfs:range <urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b> .
+
+<urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> a owl:ObjectProperty ;
+    rdfs:label "is written in module"@en ;
+    rdfs:comment "Identifies the source module in which the import or re-export binding is written."@en ;
+    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ;
+    rdfs:range <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> .
+
+<urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000> a owl:ObjectProperty ;
+    rdfs:label "binding has callable"@en ;
+    rdfs:comment "Identifies the callable supported by this binding at its recorded resolution level."@en ;
+    rdfs:domain <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+    rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> .
+
+<urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9> a owl:ObjectProperty ;
+    rdfs:label "is in callable"@en ;
+    rdfs:comment "Identifies the callable containing the source actions described by a behavior path segment."@en ;
+    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> .
+
+<urn:uuid:932034aa-efd5-5105-a306-9f2f40c148e3> a owl:ObjectProperty ;
+    rdfs:label "has declared input type"@en ;
+    rdfs:comment "Identifies the source-supported type declaration of an input."@en ;
+    rdfs:domain <urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> ;
+    rdfs:range <urn:uuid:e7d8ec60-6725-58c6-b636-64c976e402c7> .
+
+<urn:uuid:93c59c73-844f-5b05-af61-bf559e6479da> a owl:ObjectProperty ;
+    rdfs:label "is implemented by callable"@en ;
+    rdfs:comment "Links a source-described operation to an applicable implementation when established."@en ;
+    rdfs:domain <urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba> ;
+    rdfs:range <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> .
+
+<urn:uuid:9a49d109-c8b2-521a-a3cd-9a90a4e9475e> a owl:Ontology ;
+    rdfs:label "Narys software"@en ;
+    rdfs:comment "Framework-independent source-backed software structure, behavior, contracts, interpretation and evidence. Shared foundation; not a runtime trace or a canvas schema."@en ;
+    owl:versionIRI <urn:uuid:8ce7c40d-f65b-592e-9a23-c0dfbc5851c5> ;
+    owl:versionInfo "0.1.0-draft.4" .
+
+<urn:uuid:9c30617c-1732-5456-8ad4-981d91a09513> a owl:NamedIndividual,
+        <urn:uuid:b702e704-ab65-536c-9989-064381bd4a91> ;
+    rdfs:label "Validation"@en ;
+    rdfs:comment "Responsibility for checking admissibility or correctness."@en .
+
+<urn:uuid:9da01149-af3d-592d-b417-a8dc6110fee4> a owl:ObjectProperty ;
+    rdfs:label "declares structural element"@en ;
+    rdfs:comment "Identifies an element declared by a source module."@en ;
+    rdfs:domain <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ;
+    rdfs:range <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+<urn:uuid:9e7076f6-b7e4-58e1-8e3b-e7b4d26a257a> a owl:Class ;
+    rdfs:label "Interface declaration"@en ;
+    rdfs:comment "Source declaration of a type-level interface or contract; not necessarily an externally exposed API."@en ;
+    rdfs:subClassOf <urn:uuid:e7d8ec60-6725-58c6-b636-64c976e402c7> .
+
+<urn:uuid:a35c41d9-941c-5603-a6ae-0a92a3bec43a> a owl:NamedIndividual,
+        <urn:uuid:b702e704-ab65-536c-9989-064381bd4a91> ;
+    rdfs:label "Domain operation"@en ;
+    rdfs:comment "Responsibility for performing domain-specific behavior."@en .
+
+<urn:uuid:aa3e96c0-b961-56ea-b3a3-59a657560d9b> a owl:ObjectProperty ;
+    rdfs:label "has callable outcome"@en ;
+    rdfs:comment "Identifies a source-described outcome of a callable."@en ;
+    rdfs:domain <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ;
+    rdfs:range <urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b> .
+
+<urn:uuid:aa46c148-3f2d-5cdf-9409-10f4e61853c9> a owl:ObjectProperty ;
+    rdfs:label "exposes operation"@en ;
+    rdfs:comment "Identifies an operation made available by a source-supported structural element."@en ;
+    rdfs:domain <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> ;
+    rdfs:range <urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba> .
+
+<urn:uuid:acb1f68c-be99-5afe-8454-68a463a7270c> a owl:Class ;
+    rdfs:label "Data resource"@en ;
+    rdfs:comment "Software resource that organizes or provides access to data."@en ;
+    rdfs:subClassOf <urn:uuid:3b9931b9-0b3f-5f96-9052-e1fdbc5400a2> .
+
+<urn:uuid:af3dff05-45dc-53dc-87f4-277d75bb3761> a owl:Class ;
+    rdfs:label "Evaluation"@en ;
+    rdfs:comment "Source occurrence of expression evaluation relevant to the model, including observable predicate evaluation."@en ;
+    rdfs:subClassOf <urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa> .
+
+<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> a owl:DatatypeProperty ;
+    rdfs:label "has repository identifier"@en ;
+    rdfs:comment "Repository identifier that scopes the checked revision."@en ;
+    rdfs:domain <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> .
+
+<urn:uuid:b6eb9c11-8572-5d79-82b9-429392b78725> a owl:DatatypeProperty ;
+    rdfs:label "has case expression"@en ;
+    rdfs:comment "Written case or pattern expression for the applicable alternative."@en ;
+    rdfs:range xsd:string .
+
+<urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226> a owl:ObjectProperty ;
+    rdfs:label "has call target reference"@en ;
+    rdfs:comment "Identifies the designation of the target as written at the call site."@en ;
+    rdfs:domain <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    rdfs:range <urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> .
+
+<urn:uuid:b9206bd9-f3f8-5f89-adf3-62c587f9eb84> a owl:ObjectProperty ;
+    rdfs:label "has operation input"@en ;
+    rdfs:comment "Identifies source-described input of an operation."@en ;
+    rdfs:domain <urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba> ;
+    rdfs:range <urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> .
+
+<urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080> a owl:ObjectProperty ;
+    rdfs:label "binding has reference"@en ;
+    rdfs:comment "Identifies the written designation for which this binding was established."@en ;
+    rdfs:domain <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> ;
+    rdfs:range <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> .
+
+<urn:uuid:bee47925-fa0c-5824-a126-b92524b09f8d> a owl:ObjectProperty ;
+    rdfs:label "has finally clause"@en ;
+    rdfs:comment "Identifies the cleanup clause within an exception boundary."@en ;
+    rdfs:domain <urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6> ;
+    rdfs:range <urn:uuid:a879b455-9a64-5c6b-bef5-46b7c713d9ad> .
+
+<urn:uuid:c01ecc74-8cee-5b46-ab8a-dd659208fb5e> a owl:ObjectProperty ;
+    rdfs:label "declares data field"@en ;
+    rdfs:comment "Identifies a member of a declared type or data shape."@en ;
+    rdfs:domain <urn:uuid:e7d8ec60-6725-58c6-b636-64c976e402c7> ;
+    rdfs:range <urn:uuid:2d932464-1075-5e3a-9b29-949ef15f85c4> .
+
+<urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> a owl:ObjectProperty ;
+    rdfs:label "assesses module reference"@en ;
+    rdfs:comment "Identifies the written binding whose target the finding checks in the selected application."@en ;
+    rdfs:domain <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    rdfs:range <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> .
+
+<urn:uuid:c20c68d9-77ac-4ea8-8b9a-25156318889a> a owl:ObjectProperty ;
+    rdfs:label "checks operation input"@en ;
+    rdfs:comment "Identifies an operation input used to evaluate a guard condition."@en ;
+    rdfs:domain <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> ;
+    rdfs:range <urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> .
+
+<urn:uuid:c21cd23b-6da0-571a-8055-befe9e67aaf9> a owl:Class ;
+    rdfs:label "Sequence"@en ;
+    rdfs:comment "Region representing an ordered block of statements or actions; source order does not imply execution of every child."@en ;
+    rdfs:subClassOf <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> .
+
+<urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> a owl:ObjectProperty ;
+    rdfs:label "has source evidence"@en ;
+    rdfs:comment "Identifies a pinned source span used to support a recorded element or relationship occurrence."@en ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> .
+
+<urn:uuid:cb2f9d7d-67fc-55f0-82c0-ffac9408c90d> a owl:Class ;
+    rdfs:label "Multi-way selection"@en ;
+    rdfs:comment "Region dispatching among alternatives using source-defined cases or patterns, including applicable fallthrough."@en ;
+    rdfs:subClassOf <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> .
+
+<urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> a owl:DatatypeProperty ;
+    rdfs:label "has referenced export name"@en ;
+    rdfs:comment "Records the export name requested by the written binding from the referenced module."@en ;
+    rdfs:domain <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> .
+
+<urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628> a owl:ObjectProperty ;
+    rdfs:label "is at source revision"@en ;
+    rdfs:comment "Identifies the exact repository revision to which the source span belongs."@en ;
+    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:range <urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> .
+
+<urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7> a owl:ObjectProperty ;
+    rdfs:label "contains behavior"@en ;
+    rdfs:comment "Identifies a directly nested behavior occurrence, including expression-level occurrences inside actions. Containment is distinct from control flow."@en ;
+    rdfs:domain <urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b> ;
+    rdfs:range <urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b> .
+
+<urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a> a owl:ObjectProperty ;
+    rdfs:label "has selected call binding"@en ;
+    rdfs:comment "Identifies a supported target binding for the segment's leading call in the selected context."@en ;
+    rdfs:domain <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    rdfs:range <urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> .
+
+<urn:uuid:e3858b55-d7d6-5114-84fe-18c99e2655fc> a owl:DatatypeProperty ;
+    rdfs:label "has start column"@en ;
+    rdfs:comment "Optional one-based inclusive start column of an exact source span."@en ;
+    rdfs:domain <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:range xsd:integer .
+
+<urn:uuid:e95cb083-8fa3-5acb-9c8e-e5471ffa698e> a owl:ObjectProperty ;
+    rdfs:label "has control point"@en ;
+    rdfs:comment "Identifies a synthetic point grounded in the region."@en ;
+    rdfs:domain <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> ;
+    rdfs:range <urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2> .
+
+<urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> a owl:ObjectProperty ;
+    rdfs:label "has flow target"@en ;
+    rdfs:comment "Identifies the destination endpoint of a possible control-flow transfer."@en ;
+    rdfs:domain <urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4> ;
+    rdfs:range <urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8> .
+
+<urn:uuid:f5d6b840-62ec-44a3-8c3c-41659d9f7714> a owl:DatatypeProperty ;
+    rdfs:label "has input name"@en ;
+    rdfs:comment "Source-supported name of the operation input in its applicable context."@en ;
+    rdfs:domain <urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> .
+
+<urn:uuid:f66d683e-984f-5a16-96e1-17b8fd194ef2> a owl:DatatypeProperty ;
+    rdfs:label "has source order"@en ;
+    rdfs:comment "One-based ordering among direct executable children in their source representation; not execution order."@en ;
+    rdfs:domain <urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b> ;
+    rdfs:range xsd:integer .
+
+<urn:uuid:f7b368f5-7f42-5639-8108-fc80706469fa> a owl:DatatypeProperty ;
+    rdfs:label "has written expression"@en ;
+    rdfs:comment "Written expression relevant to the modeled occurrence, not an inferred runtime value."@en ;
+    rdfs:range xsd:string .
+
+<urn:uuid:fa0c9060-da75-4628-8100-7df596839de4> a owl:DatatypeProperty ;
+    rdfs:label "has guard expression"@en ;
+    rdfs:comment "Predicate expression or declaration supported by the guard source."@en ;
+    rdfs:domain <urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> .
+
+<urn:uuid:fbcf6095-92ce-500a-9914-52112e3707b2> a owl:ObjectProperty ;
+    rdfs:label "has semantic role"@en ;
+    rdfs:comment "Identifies a named role in the controlled vocabulary."@en ;
+    rdfs:domain <urn:uuid:41637ff1-850c-543c-aa0d-ef1e71195483> ;
+    rdfs:range <urn:uuid:b702e704-ab65-536c-9989-064381bd4a91> .
+
+<urn:uuid:fdba05dd-8094-5920-b65d-d9471e3adc06> a owl:ObjectProperty ;
+    rdfs:label "groups behavior"@en ;
+    rdfs:comment "Identifies existing behavior elements summarized by a group; does not transfer containment."@en ;
+    rdfs:domain <urn:uuid:77f144d3-543c-5b75-bdc6-dcf6c97325f1> ;
+    rdfs:range <urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b> .
+
+<urn:uuid:feea25d8-eb32-51c5-8623-ca348393dc10> a owl:ObjectProperty ;
+    rdfs:label "has claim subject"@en ;
+    rdfs:comment "Identifies the source-defined element, operation or behavior interpreted by a claim."@en .
+
+<urn:uuid:2d932464-1075-5e3a-9b29-949ef15f85c4> a owl:Class ;
+    rdfs:label "Data field"@en ;
+    rdfs:comment "Named member of a declared data shape, not a runtime value or a SQL column by default."@en .
+
+<urn:uuid:3b9931b9-0b3f-5f96-9052-e1fdbc5400a2> a owl:Class ;
+    rdfs:label "Software resource"@en ;
+    rdfs:comment "Identifiable logical resource consumed or provided by software, with an identity supported in the applicable context."@en ;
+    rdfs:subClassOf <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+<urn:uuid:41637ff1-850c-543c-aa0d-ef1e71195483> a owl:Class ;
+    rdfs:label "Semantic role claim"@en ;
+    rdfs:comment "Evidence-backed interpretation that an identified subject has a semantic role in an applicable context."@en .
+
+<urn:uuid:50b96a40-60ee-56d1-9176-fe6522bd9f3f> a owl:Class ;
+    rdfs:label "Collection iteration"@en ;
+    rdfs:comment "Loop that traverses elements provided by a source expression or iterator."@en ;
+    rdfs:subClassOf <urn:uuid:85292381-ff7f-5bd6-9f60-1c0d0dc4c5c4> .
+
+<urn:uuid:67ad242c-a164-5de6-87eb-039567c2826c> a owl:Class ;
+    rdfs:label "Branch region"@en ;
+    rdfs:comment "Region that contains behavior for one alternative of a decision or multi-way selection."@en ;
+    rdfs:subClassOf <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> .
+
+<urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53> a owl:Class ;
+    rdfs:label "Written call target reference"@en ;
+    rdfs:comment "Written callable reference that designates the target of an invocation."@en ;
+    rdfs:subClassOf <urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> .
+
+<urn:uuid:a879b455-9a64-5c6b-bef5-46b7c713d9ad> a owl:Class ;
+    rdfs:label "Finally clause"@en ;
+    rdfs:comment "Cleanup region entered according to the source language completion rules; may replace a pending completion."@en ;
+    rdfs:subClassOf <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> .
+
+<urn:uuid:d4daa12f-2a31-54e9-9e11-6577ad570c22> a owl:Class ;
+    rdfs:label "Catch clause"@en ;
+    rdfs:comment "Region handling a matching exception in an exception boundary."@en ;
+    rdfs:subClassOf <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> .
+
+<urn:uuid:77f144d3-543c-5b75-bdc6-dcf6c97325f1> a owl:Class ;
+    rdfs:label "Behavior group"@en ;
+    rdfs:comment "Evidence-backed analytical grouping of existing behavior occurrences within a callable; does not establish a new executable region."@en .
+
+<urn:uuid:85292381-ff7f-5bd6-9f60-1c0d0dc4c5c4> a owl:Class ;
+    rdfs:label "Loop"@en ;
+    rdfs:comment "Region that may repeat its body under source-defined iteration or termination semantics."@en ;
+    rdfs:subClassOf <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> .
+
+<urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2> a owl:Class ;
+    rdfs:label "Control point"@en ;
+    rdfs:comment "Synthetic boundary or dispatch point in a control-flow graph, grounded in an enclosing source construct; not a source statement."@en ;
+    rdfs:subClassOf <urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8> .
+
+<urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388> a owl:Class ;
+    rdfs:label "Analysis gap"@en ;
+    rdfs:comment "Explicit description of a relevant unresolved or unanalysed fact about a known subject; absence of a claim is not proof of its negation."@en .
+
+<urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181> a owl:Class ;
+    rdfs:label "Effect claim"@en ;
+    rdfs:comment "Evidence-backed claim about a possible action on a target in a given execution context; not a runtime observation."@en .
+
+<urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b> a owl:Class ;
+    rdfs:label "Declared outcome"@en ;
+    rdfs:comment "Possible externally visible operation result described by an interface declaration or implementation path."@en .
+
+<urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2> a owl:Class ;
+    rdfs:label "Source revision"@en ;
+    rdfs:comment "Exact repository source version used as evidence for an analysis."@en .
+
+<urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7> a owl:Class ;
+    rdfs:label "Written callable reference"@en ;
+    rdfs:comment "Written expression used to designate a callable in a source context."@en .
+
+<urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> a owl:Class ;
+    rdfs:label "Source module"@en ;
+    rdfs:comment "Source unit that participates in module resolution at an identified repository revision and path."@en ;
+    rdfs:subClassOf <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+<urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8> a owl:Class ;
+    rdfs:label "Control-flow endpoint"@en ;
+    rdfs:comment "Endpoint of an intra-callable control-flow transition, either an action or an explicit synthetic control point."@en .
+
+<urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> a owl:Class ;
+    rdfs:label "Call site"@en ;
+    rdfs:comment "Identifiable source occurrence that expresses an invocation."@en ;
+    rdfs:subClassOf <urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa> .
+
+<urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba> a owl:Class ;
+    rdfs:label "Operation"@en ;
+    rdfs:comment "Source-described unit of externally or internally available behavior, with a contract or entry context; may be implemented by one or more callables."@en .
+
+<urn:uuid:e7d8ec60-6725-58c6-b636-64c976e402c7> a owl:Class ;
+    rdfs:label "Type declaration"@en ;
+    rdfs:comment "Identifiable source declaration of a type or data shape, independent of runtime instances."@en ;
+    rdfs:subClassOf <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+<urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6> a owl:Class ;
+    rdfs:label "Exception boundary"@en ;
+    rdfs:comment "Region describing protected behavior, applicable handlers and cleanup semantics."@en ;
+    rdfs:subClassOf <urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> .
+
+<urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> a owl:Class ;
+    rdfs:label "Module reference resolution"@en ;
+    rdfs:comment "Finding about what the available source establishes for the target of a written module reference in the checked application and configuration."@en .
+
+<urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3> a owl:Class ;
+    rdfs:label "Guard condition"@en ;
+    rdfs:comment "Source-defined predicate whose result controls whether the relevant behavior can reach a call or outcome."@en .
+
+<urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c> a owl:Class ;
+    rdfs:label "Target binding"@en ;
+    rdfs:comment "Source-supported correspondence from a written callable reference to a particular callable in the applicable context."@en .
+
+<urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d> a owl:Class ;
+    rdfs:label "Operation input"@en ;
+    rdfs:comment "Source-described data that enters an operation and is accepted, inspected, or used by the behavior under study."@en .
+
+<urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b> a owl:Class ;
+    rdfs:label "Behavior element"@en ;
+    rdfs:comment "Identifiable source occurrence of executable behavior in a particular callable."@en .
+
+<urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4> a owl:Class ;
+    rdfs:label "Control-flow transition"@en ;
+    rdfs:comment "Source-supported possible transfer of control between two endpoints in one callable, with its applicable guard and completion context."@en .
+
+<urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> a owl:Class ;
+    rdfs:label "Source span"@en ;
+    rdfs:comment "Identified portion of a source file at a particular revision."@en .
+
+<urn:uuid:b702e704-ab65-536c-9989-064381bd4a91> a owl:Class ;
+    rdfs:label "Semantic role"@en ;
+    rdfs:comment "Named reusable classification of purpose or responsibility defined by software or an extension vocabulary."@en .
+
+<urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> a owl:Class ;
+    rdfs:label "Written module reference"@en ;
+    rdfs:comment "Source occurrence of a static import or re-export binding with a written module specifier and applicable written names."@en .
+
+<urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa> a owl:Class ;
+    rdfs:label "Action"@en ;
+    rdfs:comment "Source occurrence of an executable action that may be a control-flow endpoint."@en ;
+    rdfs:subClassOf <urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8>,
+        <urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b> .
+
+<urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> a owl:Class ;
+    rdfs:label "Behavior path"@en ;
+    rdfs:comment "Source-supported route through the relevant control flow that explains one selected behavior."@en .
+
+<urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> a owl:Class ;
+    rdfs:label "Callable"@en ;
+    rdfs:comment "Identifiable program element that can be invoked in the source model."@en ;
+    rdfs:subClassOf <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .
+
+<urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e> a owl:Class ;
+    rdfs:label "Behavior region"@en ;
+    rdfs:comment "Source-supported structured executable region containing behavior elements."@en ;
+    rdfs:subClassOf <urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b> .
+
+<urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> a owl:Class ;
+    rdfs:label "Software structural element"@en ;
+    rdfs:comment "Identifiable constituent of a software system or its source-defined design."@en .
+
+<urn:uuid:52eb622c-90d6-5f87-b33d-ea015f07a526> a owl:Class ;
+    rdfs:label "Workflow definition"@en ;
+    rdfs:comment "Source-defined possible progression that achieves a software objective within a verified scope and entry boundary."@en .
+
+<urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9> a owl:Class ;
+    rdfs:label "Workflow step"@en ;
+    rdfs:comment "Particular participation of existing software behavior at a source-backed occurrence within a workflow definition."@en .
+
+<urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955> a owl:Class ;
+    rdfs:label "Workflow transition"@en ;
+    rdfs:comment "A qualified possible progression between two steps of the same workflow under a supported source mechanism."@en .
+
+<urn:uuid:fee4cc6b-cde5-5923-b367-3067e77703de> a owl:DatatypeProperty ;
+    rdfs:label "has semantic description"@en ;
+    rdfs:comment "Evidence-backed explanation of a source-defined objective, responsibility, or meaning."@en ;
+    rdfs:range <http://www.w3.org/2001/XMLSchema#string> .
+
+<urn:uuid:ab8b9af7-5526-5e57-b6b7-c67dd4b16ed7> a owl:ObjectProperty ;
+    rdfs:label "has workflow scope"@en ;
+    rdfs:comment "Identifies the pinned revision or source-backed boundary in which the workflow applies."@en ;
+    rdfs:domain <urn:uuid:52eb622c-90d6-5f87-b33d-ea015f07a526> .
+
+<urn:uuid:690df93e-f96d-51d4-8ba8-c3b6b0a82279> a owl:ObjectProperty ;
+    rdfs:label "has workflow entry"@en ;
+    rdfs:comment "Identifies one possible entry into this workflow."@en ;
+    rdfs:domain <urn:uuid:52eb622c-90d6-5f87-b33d-ea015f07a526> ;
+    rdfs:range <urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9> .
+
+<urn:uuid:b1b1156c-b200-5db0-8d9b-aff19fe4ddea> a owl:ObjectProperty ;
+    rdfs:label "is in workflow"@en ;
+    rdfs:comment "Identifies the containing workflow definition of this step or transition."@en ;
+    rdfs:range <urn:uuid:52eb622c-90d6-5f87-b33d-ea015f07a526> .
+
+<urn:uuid:311eb389-21c9-5fd6-bdbe-cf906c55fbed> a owl:ObjectProperty ;
+    rdfs:label "references workflow participant"@en ;
+    rdfs:comment "Identifies the existing canonical behavior participating in this step."@en ;
+    rdfs:domain <urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9> .
+
+<urn:uuid:22a0e83d-298a-5bc8-b622-b8232ed60b6d> a owl:ObjectProperty ;
+    rdfs:label "has participation occurrence"@en ;
+    rdfs:comment "Identifies the exact source occurrence that distinguishes this participation."@en ;
+    rdfs:domain <urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9> ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> .
+
+<urn:uuid:08f10fa2-52e0-5c9f-9bbc-343951daa235> a owl:ObjectProperty ;
+    rdfs:label "has evidenced workflow outcome"@en ;
+    rdfs:comment "Identifies source evidence for a possible outcome of the step."@en ;
+    rdfs:domain <urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9> ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> .
+
+<urn:uuid:1661a256-cbe6-5799-a882-d557a81120bc> a owl:ObjectProperty ;
+    rdfs:label "has preceding step"@en ;
+    rdfs:comment "Identifies the step from which the possible progression begins."@en ;
+    rdfs:domain <urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955> ;
+    rdfs:range <urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9> .
+
+<urn:uuid:d1e5def0-719b-58f7-b080-d88a7bb51222> a owl:ObjectProperty ;
+    rdfs:label "has following step"@en ;
+    rdfs:comment "Identifies the step reached by the possible progression."@en ;
+    rdfs:domain <urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955> ;
+    rdfs:range <urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9> .
+
+<urn:uuid:fb56b881-acd7-550f-b11b-d4789dc0e36e> a owl:DatatypeProperty ;
+    rdfs:label "has progression kind"@en ;
+    rdfs:comment "Identifies the mechanism establishing possible progression."@en ;
+    rdfs:domain <urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955> ;
+    rdfs:range <http://www.w3.org/2001/XMLSchema#string> .
+
+<urn:uuid:13a60bf3-5a17-5280-a4c7-88dc44a33cd2> a owl:ObjectProperty ;
+    rdfs:label "has progression witness"@en ;
+    rdfs:comment "Identifies the independently admitted canonical fact that supports the progression."@en ;
+    rdfs:domain <urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955> .
+
+<urn:uuid:7e206528-48a4-5f1f-b206-17a56fadac49> a owl:ObjectProperty ;
+    rdfs:label "has progression invocation"@en ;
+    rdfs:comment "Identifies the exact call site used with its applicable callable binding."@en ;
+    rdfs:domain <urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955> ;
+    rdfs:range <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> .
+
+<urn:uuid:c692d1ed-7289-5ddc-938c-a24333aa3313> a owl:ObjectProperty ;
+    rdfs:label "has progression condition evidence"@en ;
+    rdfs:comment "Identifies verified source spans that qualify possible progression."@en ;
+    rdfs:domain <urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955> ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> .
+
+<urn:uuid:91bbf927-4071-5378-ad13-29e6b8bd321c> a owl:ObjectProperty ;
+    rdfs:label "has component participant"@en ;
+    rdfs:comment "Relates a component to software that contributes to its responsibility across ownership boundaries."@en ;
+    rdfs:domain <urn:uuid:55229018-c9f7-5202-8fea-770679e9d9b2> ;
+    rdfs:range <urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc> .

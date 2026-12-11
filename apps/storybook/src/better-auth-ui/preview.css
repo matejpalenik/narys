@@ -1,0 +1,24 @@
+html[data-better-auth-preview]:not(.dark, [data-direction='dark']) {
+  --muted-foreground: oklch(0.52 0 0);
+  --destructive: oklch(0.5 0.21 27.3);
+}
+
+html[data-better-auth-preview] :is(
+  :focus-visible,
+  [data-slot='input-group']:has(:focus-visible),
+  [data-slot='field-label']:has(:focus-visible),
+  [data-slot='otp-input']:has(:focus-visible),
+  [data-slot='slider-thumb']:has(:focus-visible),
+  [data-slot='calendar-caption-select']:has(:focus-visible)
+) {
+  --ring: var(--foreground);
+}
+
+html[data-better-auth-preview] :is(
+  [role^='menuitem']:focus-visible,
+  [data-slot='select-content'][data-modality='keyboard'] [data-highlighted],
+  [data-slot='combobox-content'][data-modality='keyboard'] [data-highlighted]
+) {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
+}

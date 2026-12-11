@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "output": "composed-shapes.ttl",
+  "includeWholeGraphs": [
+    "shapes.ttl",
+    "compatibility-only-shapes.ttl"
+  ],
+  "includeNamedShapeClosureFrom": {
+    "path": "../software/shapes.ttl",
+    "roots": [
+      "urn:narys:software:shape:WrittenModuleReference",
+      "urn:narys:software:shape:ModuleReferenceResolution",
+      "urn:narys:software:shape:SourceModule",
+      "urn:narys:software:shape:ModuleEvidenceBacked",
+      "urn:narys:software:shape:ModulePinnedSpan",
+      "urn:narys:software:shape:ModulePinnedRevision",
+      "urn:narys:software:shape:ModuleIdentity",
+      "urn:narys:software:shape:ModuleKey",
+      "urn:narys:software:shape:ReferenceSource",
+      "urn:narys:software:shape:LocatedModuleScope",
+      "urn:narys:software:shape:ResolutionEvidenceScope",
+      "urn:narys:software:shape:ReExportName",
+      "urn:narys:software:shape:ResolutionCycle",
+      "urn:narys:software:shape:ResolvedModuleOutcome",
+      "urn:narys:software:shape:ModuleContinuationScope"
+    ]
+  },
+  "algorithm": "Union the whole graphs with all outgoing triples and recursively reachable blank-node triples of the listed roots. Keep named references unchanged. Blank-node identities are local to each input. Compare RDF graph isomorphism, not serialized order. This artifact is only for the existing scoped validation manifest."
+}

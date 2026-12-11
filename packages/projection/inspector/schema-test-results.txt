@@ -1,0 +1,53 @@
+PASS save-overview request
+PASS save-overview response
+PASS save-assertions request
+PASS save-assertions response
+PASS claim-support request
+PASS claim-support response
+PASS claim-evidence request
+PASS claim-evidence response
+PASS claim-source request
+PASS claim-source response
+PASS record-evidence request
+PASS record-evidence response
+PASS save-subjects request
+PASS save-subjects response
+PASS continue-edge request
+PASS continue-edge response
+PASS continue-port request
+PASS continue-port response
+PASS cleanup-next-attempt request
+PASS cleanup-next-attempt response
+PASS cleanup-propagate-error request
+PASS cleanup-propagate-error response
+PASS cleanup-handler-exception request
+PASS cleanup-handler-exception response
+PASS cleanup-return-result request
+PASS cleanup-return-result response
+PASS operation-contract request
+PASS operation-contract response
+PASS implementation-edge request
+PASS implementation-edge response
+PASS collapsed-members request
+PASS collapsed-members response
+PASS fallback-member request
+PASS fallback-member response
+PASS boundary-callable request
+PASS boundary-callable response
+PASS latest is not a snapshot identity
+PASS node selection cannot use a record identifier
+PASS unknown inspector section
+PASS reject caller supplied path
+PASS reject caller supplied revision
+PASS support citation needs assertion and support
+PASS page is bounded
+PASS negative page offset
+PASS unregistered semantic status
+PASS unknown resolution
+PASS unavailable source cannot carry excerpt
+PASS verified source requires excerpt
+PASS excessive excerpt
+PASS unregistered support basis
+PASS unsupported transition kind
+PASS geometry cannot enter inspector contract
+PASS 52 schema cases (Python jsonschema Draft 2020-12)

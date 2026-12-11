@@ -1,0 +1,14 @@
+{
+  "version": "0.1.0-draft.2",
+  "sirSchemaVersion": "0.1.0-draft.4",
+  "policyDigest": "aae559fd67e5a78b17bc2f2d033c2c0b1c2e7561ddb51e420db66ca4cc0ce5b4",
+  "pins": {
+    "generator": "6d60828bddae0a56532992c848d0087803df6cd820381f6f19a42aa0e5731f49",
+    "mapping": "6955a6cb543acec86c34da9266d07a9d35c6adff4e9aafab0db8aaac5b482f48",
+    "navigation": "a82178a0bdd0dec12d7c24a2dac938a72eaee864d38c94cb963e3246fd95c500",
+    "relationships": "c90d916907bf9900c964614f4d54350fee23b51556d1f040de8c432c76d79026",
+    "sirModel": "9cb2d040d3332a7cb385c0f9f1affc5c92f058380377c1f6ed25cb32a18e7b51",
+    "sirSchema": "68202633a017cc6450aea40feb823b3f7e2567a32d90f89bc538474a9e159ccb"
+  },
+  "primaryRecordKinds": 63
+}

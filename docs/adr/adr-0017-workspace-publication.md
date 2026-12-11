@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Accepted.** On November 27, 2026, the product owner selected opt-in publication as a standard V1 setting for workspaces backed by public GitHub repositories. The reviewed proposal had SHA-256 `737eaf960fd020479b5e0b02139baa21f172c938ea0beb5fe95d68c1dab20616`. [Approved scope](../requirements/v1-public-narys-demo.md#approved-publication-scope)
+**Accepted.** On November 27, 2026, the product owner selected opt-in publication as a standard V1 setting for workspaces backed by public GitHub repositories. The reviewed proposal had SHA-256 `737eaf960fd020479b5e0b02139baa21f172c938ea0beb5fe95d68c1dab20616`. [Approved scope](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/v1-public-narys-demo.md#approved-publication-scope)
 
 The public view uses the revisions published automatically by [ADR-0018](adr-0018-automated-map-publication.md). Workspace configuration uses authenticated access.
 
@@ -20,13 +20,13 @@ On November 28, 2026, the product owner approved pausing anonymous access when N
 
 ## Context
 
-The product owner wants the public Narys showcase to use the same product behavior available to other teams. The approved release outcome lets anyone inspect a live Narys map. Existing workspace access uses GitHub sign-in and explicit viewer and maintainer roles. [Public launch requirement](../requirements/v1-public-narys-demo.md) · [Workspace roles](adr-0013-workspace-access.md) · [Public launch decision](adr-0014-public-narys-demo.md)
+The product owner wants the public Narys showcase to use the same product behavior available to other teams. The approved release outcome lets anyone inspect a live Narys map. Existing workspace access uses GitHub sign-in and explicit viewer and maintainer roles. [Public launch requirement](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/v1-public-narys-demo.md) · [Workspace roles](adr-0013-workspace-access.md) · [Public launch decision](adr-0014-public-narys-demo.md)
 
 ## Decision
 
 Use one workspace visibility setting for V1. Workspaces start private. Public access requires the instance operator to publish the workspace and the connected GitHub repository to be public. The Narys launch uses this setting on its own workspace.
 
-Anonymous visitors use the usual canvas, recent merges, revision comparisons, and eligible public evidence. Maintainers sign in with GitHub to change the map. A viewer assigned to a private workspace signs in to read it. The application checks each page and data request and only returns records the requester can access. For example, it can publish a source-backed change while keeping rationale from a private issue accessible only to authorized users. [Guest experience](../../EXPERIENCE.md#12-published-workspace-entry) · [OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
+Anonymous visitors use the usual canvas, recent merges, revision comparisons, and eligible public evidence. Maintainers sign in with GitHub to change the map. A viewer assigned to a private workspace signs in to read it. The application checks each page and data request and only returns records the requester can access. For example, it can publish a source-backed change while keeping rationale from a private issue accessible only to authorized users. [Guest experience](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#12-published-workspace-entry) · [OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)
 
 ## Consequences
 

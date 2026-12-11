@@ -1,0 +1,8 @@
+{
+  "name": "@narys/ontology",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./federation.json": "./federation.json"
+  }
+}

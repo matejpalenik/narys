@@ -16,9 +16,11 @@ superseded_by: ""
 
 Under [ADR-0018](adr-0018-automated-map-publication.md), the maintainer manages workspace setup and the worker publishes map revisions automatically. The original map correction and confirmation actions below are superseded for V1.
 
+[ADR-0025](adr-0025-postgresql-persistence.md) replaces the SQLite storage choice recorded here.
+
 ## Context
 
-Engineers inspect the map and source evidence. A maintainer can also correct and confirm the starting map. A pilot can contain private repository material and receives GitHub webhooks at a reachable endpoint. The workspace needs explicit access decisions for browsing and confirmation, with a separate identity from background GitHub ingestion. Compare operator setup, reliance on another service, and how permissions are granted and removed. [V1 experience](../../EXPERIENCE.md) · [Repository access](adr-0012-github-repository-access.md)
+Engineers inspect the map and source evidence. A maintainer can also correct and confirm the starting map. A pilot can contain private repository material and receives GitHub webhooks at a reachable endpoint. The workspace needs explicit access decisions for browsing and confirmation, with a separate identity from background GitHub ingestion. Compare operator setup, reliance on another service, and how permissions are granted and removed. [V1 experience](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md) · [Repository access](adr-0012-github-repository-access.md)
 
 GitHub Apps support browser authorization on the same registration that provides installation credentials. GitHub provides an API to check which repositories the user can access for an installation. Next.js recommends enforcing authorization where protected data is accessed. [GitHub App user authorization](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app) · [User repository access](https://docs.github.com/en/rest/apps/installations#list-repositories-accessible-to-the-user-access-token) · [Next.js authorization](https://nextjs.org/docs/app/guides/authentication#authorization)
 
@@ -55,5 +57,5 @@ Use an expiring workspace session. Use the GitHub user token for sign-in and rep
 
 ## References
 
-- **REF-001** [Workspace journeys](../../EXPERIENCE.md#5-user-journeys)
+- **REF-001** [Workspace journeys](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#5-user-journeys)
 - **REF-002** [Material interfaces](../../ARCHITECTURE.md#5-domain-and-data-architecture)

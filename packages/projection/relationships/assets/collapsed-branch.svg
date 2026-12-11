@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="445" viewBox="0 0 900 445" role="img"><title>Collapse preserves the exact boundary</title><desc>Bank account iteration · skipBranch · opaque collapsed region</desc><defs>
+<marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#202b39" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#64748b" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#a7b3c2" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#2563eb" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#7953be" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#b93c4b" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#087f80" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#637083" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#a66c16" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs><rect width="100%" height="100%" fill="#fff"/>
+<text x="24" y="36" font-family="Inter,DejaVu Sans,sans-serif" font-size="23" font-weight="650" fill="#202b39" text-anchor="start">Collapse preserves the exact boundary</text>
+<text x="24" y="61" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="400" fill="#64748b" text-anchor="start">Bank account iteration · skipBranch · opaque collapsed region</text>
+<text x="24" y="91" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#64748b" text-anchor="start">EXPANDED MEMBERSHIP</text>
+<rect x="24" y="104" width="408" height="250" rx="9" fill="#f8f6fc" stroke="#7953be" stroke-width="1.3" stroke-dasharray="5 4"/>
+<text x="40" y="128" font-family="Inter,DejaVu Sans,sans-serif" font-size="14" font-weight="600" fill="#202b39" text-anchor="start">Skip frozen withdrawal</text>
+<rect x="43" y="150" width="240" height="48" rx="8" fill="#fff" stroke="#637083" stroke-width="1.3"/>
+<text x="55" y="167" font-family="Inter,DejaVu Sans,sans-serif" font-size="9" font-weight="600" fill="#637083" text-anchor="start">ASSIGNMENT</text>
+<text x="55" y="186" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#202b39" text-anchor="start">Increment skipped count</text>
+<rect x="43" y="228" width="240" height="48" rx="8" fill="#fff" stroke="#7953be" stroke-width="1.3"/>
+<text x="55" y="245" font-family="Inter,DejaVu Sans,sans-serif" font-size="9" font-weight="600" fill="#7953be" text-anchor="start">CONTINUE</text>
+<text x="55" y="264" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#202b39" text-anchor="start">Advance to next operation</text>
+<path d="M163 198V228" fill="none" stroke="#637083" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-gray)"/>
+<text x="176" y="216" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="400" fill="#64748b" text-anchor="start">flow-19</text>
+<rect x="43" y="373" width="240" height="48" rx="8" fill="#fff" stroke="#7953be" stroke-width="1.3"/>
+<text x="55" y="390" font-family="Inter,DejaVu Sans,sans-serif" font-size="9" font-weight="600" fill="#7953be" text-anchor="start">BOUNDARY REFERENCE</text>
+<text x="55" y="409" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#202b39" text-anchor="start">Iteration test</text>
+<path d="M163 276V373" fill="none" stroke="#7953be" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-purple)"/>
+<text x="177" y="326" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#7953be" text-anchor="start">flow-20 · continue</text>
+<circle cx="163" cy="354" r="4" stroke="#7953be" stroke-width="1.6" fill="#fff"/>
+<text x="474" y="91" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#64748b" text-anchor="start">COLLAPSED MEMBERSHIP</text>
+<rect x="474" y="104" width="402" height="174" rx="9" fill="#f8f6fc" stroke="#7953be" stroke-width="1.3"/>
+<text x="490" y="130" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="600" fill="#7953be" text-anchor="start">Branch region</text>
+<text x="490" y="152" font-family="Inter,DejaVu Sans,sans-serif" font-size="17" font-weight="600" fill="#202b39" text-anchor="start">Skip frozen withdrawal</text>
+<text x="490" y="179" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">2 member actions · 1 internal transition</text>
+<rect x="490" y="196" width="370" height="54" rx="8" fill="#f8fafc" stroke="#a7b3c2" stroke-width="1.3"/>
+<text x="502" y="215" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="600" fill="#7953be" text-anchor="start">Opaque interior</text>
+<text x="502" y="234" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">No entry-to-exit reachability inferred.</text>
+<circle cx="675" cy="278" r="4" stroke="#7953be" stroke-width="1.6" fill="#fff"/>
+<rect x="555" y="373" width="240" height="48" rx="8" fill="#fff" stroke="#7953be" stroke-width="1.3"/>
+<text x="567" y="390" font-family="Inter,DejaVu Sans,sans-serif" font-size="9" font-weight="600" fill="#7953be" text-anchor="start">BOUNDARY REFERENCE</text>
+<text x="567" y="409" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#202b39" text-anchor="start">Iteration test</text>
+<path d="M675 282V373" fill="none" stroke="#7953be" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-purple)"/>
+<text x="690" y="320" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#7953be" text-anchor="start">flow-20 · continue</text>
+<text x="690" y="336" font-family="Inter,DejaVu Sans,sans-serif" font-size="10" font-weight="400" fill="#64748b" text-anchor="start">from skipContinue</text>
+</svg>

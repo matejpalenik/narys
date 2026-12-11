@@ -14,6 +14,8 @@ superseded_by: ""
 
 **Accepted** on November 28, 2026. The product owner chose to retain short checked excerpts in SQLite with their pinned GitHub links. The reviewed proposal had SHA-256 `8090c1742402dee563a0969e82e5b085491139c9fa18a030df72ace9be1597ea`.
 
+[ADR-0025](adr-0025-postgresql-persistence.md) replaces the SQLite storage choice recorded here.
+
 ## Context
 
 The accepted persistence design uses SQLite for the worker and web process. An open canvas may show the last supported area map while the inspector compares a later integration whose change has independent support. The inspector needs exact evidence for the selected claim, and historical evidence must remain addressable. Compare the availability of source in the inspector, the amount of repository data retained, and the effect on access checks. [Persistence](adr-0011-v1-persistence.md) · [SPEC-007, SPEC-021, and SPEC-023](../../SPEC.md#3-observable-behavior)
@@ -24,7 +26,7 @@ Retain the minimum decisive source excerpts in the installation's SQLite databas
 
 The worker checks candidate claims against pinned source before publication. It writes the result, evidence, and work state together in the existing SQLite transaction. It advances the current area map only when the transition from the current map to the new revision is supported. An independently supported later comparison can publish with its own revisions while the area map stays on the last supported revision. [Automatic publication](adr-0018-automated-map-publication.md) · [SQLite isolation](https://www.sqlite.org/isolation.html)
 
-The web process reads the selected map revision or comparison and observation within the authorized workspace. Each action resolves within that context. If its target is absent, return the existing unavailable state. The browser renders the records the server returns. Apply the same access and disclosure rules to retained excerpts as to every workspace response. A retained excerpt cannot establish public eligibility when a due GitHub visibility check fails. [Design baseline](../approvals/v1-design-baseline.md) · [Publication](adr-0017-workspace-publication.md) · [SPEC-014/015 and access timing](../../SPEC.md#5-access-timing)
+The web process reads the selected map revision or comparison and observation within the authorized workspace. Each action resolves within that context. If its target is absent, return the existing unavailable state. The browser renders the records the server returns. Apply the same access and disclosure rules to retained excerpts as to every workspace response. A retained excerpt cannot establish public eligibility when a due GitHub visibility check fails. [Design baseline](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/approvals/v1-design-baseline.md) · [Publication](adr-0017-workspace-publication.md) · [SPEC-014/015 and access timing](../../SPEC.md#5-access-timing)
 
 ## Consequences
 
@@ -37,5 +39,5 @@ The web process reads the selected map revision or comparison and observation wi
 
 ## Implementation Notes
 
-- **IMP-001** Use Flask #4692 to verify direct response construction before the merge and delegation, provider binding, and the built-in serializer after it. Check that the synthetic `orjson` default claim cites the contrary source and that performance motivation remains attributed to the PR. [Flask reference case](../research/2026-11-27-flask-merge-reference-case.md#4-findings-and-expected-canvas)
+- **IMP-001** Use Flask #4692 to verify direct response construction before the merge and delegation, provider binding, and the built-in serializer after it. Check that the synthetic `orjson` default claim cites the contrary source and that performance motivation remains attributed to the PR. [Flask reference case](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/research/2026-11-27-flask-merge-reference-case.md#4-findings-and-expected-canvas)
 - **IMP-002** Exercise interrupted publication, replay, and two simultaneous revision contexts. A later comparison must read its own evidence while the canvas remains at the last supported revision. Verify public withdrawal, due-check failure, and recovery before guest access. Use the same worker and read paths for a qualifying live Narys merge. [CONF-008, CONF-010, and CONF-014](../../SPEC.md#4-conformance-cases)

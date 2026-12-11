@@ -1,0 +1,35 @@
+@prefix ss: <urn:narys:software:shape:> .
+@prefix shape: <urn:narys:next-app-router:shape:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Validate asserted extension facts with their participant and evidence records.
+# Apply with the software shapes and pinned schema closure.
+# Generic module rules are owned by software/shapes.ttl.
+
+shape:LegacyResolvedApplication
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    sh:sparql [
+        sh:message "A resolved binding in the legacy Next.js profile requires a checked application." ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" .
+                FILTER NOT EXISTS { $this <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app }
+            }
+        """
+    ] .
+
+shape:LegacyContinuationApplication
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    sh:sparql [
+        sh:message "A continuation in the legacy Next.js profile requires the same checked application." ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> ?next .
+                FILTER NOT EXISTS { $this <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app . ?next <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app }
+            }
+        """
+    ] .

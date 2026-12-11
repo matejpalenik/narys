@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "fixtureDigest": "9c66605f341b22f6c25cf8676374c1ae53f0d47744206f6b09970a85e9987bb3",
+  "truthDigest": "030ea94cb06308d1d01f80c33925e8ed151989d0e283cd6217ec583414e78ab8",
+  "anchors": [
+    {
+      "anchor": {
+        "kind": "invocation",
+        "path": "report.ts",
+        "range": {
+          "kind": "columns",
+          "startLine": 10,
+          "startColumn": 12,
+          "endLine": 10,
+          "endColumn": 17
+        }
+      },
+      "alternativeRanges": [
+        {
+          "kind": "lines",
+          "startLine": 10,
+          "endLine": 10
+        }
+      ]
+    },
+    {
+      "anchor": {
+        "kind": "invocation",
+        "path": "report.ts",
+        "range": {
+          "kind": "columns",
+          "startLine": 5,
+          "startColumn": 12,
+          "endLine": 5,
+          "endColumn": 17
+        }
+      },
+      "alternativeRanges": [
+        {
+          "kind": "lines",
+          "startLine": 5,
+          "endLine": 5
+        }
+      ]
+    }
+  ],
+  "citations": {
+    "second-read-retry": [
+      [
+        {
+          "path": "report.ts",
+          "range": {
+            "kind": "columns",
+            "startLine": 4,
+            "startColumn": 3,
+            "endLine": 11,
+            "endColumn": 3
+          }
+        }
+      ],
+      [
+        {
+          "path": "report.ts",
+          "range": {
+            "kind": "lines",
+            "startLine": 4,
+            "endLine": 5
+          }
+        },
+        {
+          "path": "report.ts",
+          "range": {
+            "kind": "lines",
+            "startLine": 6,
+            "endLine": 9
+          }
+        },
+        {
+          "path": "report.ts",
+          "range": {
+            "kind": "lines",
+            "startLine": 10,
+            "endLine": 11
+          }
+        }
+      ],
+      [
+        {
+          "path": "report.ts",
+          "range": {
+            "kind": "lines",
+            "startLine": 5,
+            "endLine": 10
+          }
+        }
+      ]
+    ]
+  }
+}

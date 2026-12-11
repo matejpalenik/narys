@@ -2,16 +2,19 @@ import type { AppEnvironment } from '@/config/environment';
 import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { betterAuth } from 'better-auth';
 import { and, eq } from 'drizzle-orm';
-import type { NarysDatabase } from '../adapters/sqlite/database-sqlite';
-import * as schema from './schema-auth-sqlite';
+import type {
+  NarysDatabase,
+  NarysTransaction,
+} from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import * as schema from '@narys/shared/architecture/infrastructure/access/schema-auth-postgres';
 
 /** Supplies the validated GitHub App credentials and an already-open authentication store. */
 export interface CreateGitHubAuth {
   readonly environment: AppEnvironment;
-  readonly database: NarysDatabase;
+  readonly database: NarysDatabase | NarysTransaction;
 }
 
-/** Creates the Better Auth starter with GitHub OAuth and SQLite-backed sessions. */
+/** Creates the Better Auth starter with GitHub OAuth and PostgreSQL-backed sessions. */
 export class GitHubAuth {
   /** The starter establishes identity. Workspace access is checked separately by Narys. */
   static create({ environment, database }: CreateGitHubAuth) {
@@ -19,7 +22,7 @@ export class GitHubAuth {
       appName: 'Narys',
       baseURL: environment.BETTER_AUTH_URL,
       secret: environment.BETTER_AUTH_SECRET,
-      database: drizzleAdapter(database, { provider: 'sqlite', schema }),
+      database: drizzleAdapter(database, { provider: 'pg', schema }),
       socialProviders: {
         github: {
           clientId: environment.GITHUB_CLIENT_ID,
@@ -37,8 +40,8 @@ export class GitHubAuth {
       databaseHooks: {
         session: {
           create: {
-            before: (session) => {
-              const account = database
+            before: async (session) => {
+              const [account] = await database
                 .select({ expiresAt: schema.account.accessTokenExpiresAt })
                 .from(schema.account)
                 .where(
@@ -47,12 +50,12 @@ export class GitHubAuth {
                     eq(schema.account.providerId, 'github'),
                   ),
                 )
-                .get();
+                .limit(1);
               const expiresAt = account?.expiresAt;
               if (expiresAt === undefined || expiresAt === null || expiresAt >= session.expiresAt) {
-                return Promise.resolve();
+                return;
               }
-              return Promise.resolve({ data: { expiresAt } });
+              return { data: { expiresAt } };
             },
           },
         },

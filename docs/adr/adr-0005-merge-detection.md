@@ -16,7 +16,7 @@ superseded_by: ""
 
 ## Context
 
-V1 shows supported architecture changes as qualifying PRs merge. The pilot tracks one repository area and runs in the team's environment. It needs to pick up changes while the canvas is closed and recover after downtime. Compare the delay from merge to detection, the network setup, GitHub API usage, and how each approach can recover missed updates. The time to analyze and publish a detected merge is a separate part of freshness. [V1 requirements](../requirements/product.md#6-domain-and-rules) · [Pilot operating model](adr-0001-pilot-operating-model.md)
+V1 shows supported architecture changes as qualifying PRs merge. The pilot tracks one repository area and runs in the team's environment. It needs to pick up changes while the canvas is closed and recover after downtime. Compare the delay from merge to detection, the network setup, GitHub API usage, and how each approach can recover missed updates. The time to analyze and publish a detected merge is a separate part of freshness. [V1 requirements](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/product.md#6-domain-and-rules) · [Pilot operating model](adr-0001-pilot-operating-model.md)
 
 GitHub recommends webhooks over polling. A webhook needs a receiving endpoint that GitHub can reach. GitHub leaves recovery of failed deliveries to the consumer. GitHub's pull request API supports branch-filtered, conditional reads. Pull request details distinguish the integrated revision from the test merge commit for an open PR. [GitHub REST API best practices](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api) · [Creating webhooks](https://docs.github.com/en/webhooks/using-webhooks/creating-webhooks) · [Failed webhook deliveries](https://docs.github.com/en/webhooks/using-webhooks/handling-failed-webhook-deliveries) · [Pull request API](https://docs.github.com/en/rest/pulls/pulls)
 
@@ -51,6 +51,6 @@ Use GitHub API reconciliation to recover missed merges after interruptions. Repl
 
 ## References
 
-- **REF-001** [V1 requirements, REQ-001](../requirements/product.md#6-domain-and-rules)
+- **REF-001** [V1 requirements, REQ-001](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/product.md#6-domain-and-rules)
 - **REF-002** [Runtime, deployment, and recovery](../../ARCHITECTURE.md#6-runtime-deployment-and-recovery)
 - **REF-003** [Confirmed map ownership](adr-0004-confirmed-map-ownership.md)

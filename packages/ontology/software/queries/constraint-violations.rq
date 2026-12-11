@@ -1,0 +1,6 @@
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+PREFIX bank: <urn:narys:fixture:bank:>
+ASK {
+  ?report a sh:ValidationReport ; sh:conforms false ; sh:result [ sh:focusNode bank:badBranch ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] .
+  ?report sh:result [ sh:focusNode bank:flow-1 ; sh:resultPath <urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df> ; sh:sourceConstraintComponent sh:MaxCountConstraintComponent ] .
+}

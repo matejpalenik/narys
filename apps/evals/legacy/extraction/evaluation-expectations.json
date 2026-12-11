@@ -1,0 +1,180 @@
+{
+  "bank-account": {
+    "capabilities": [
+      { "path": "bank-account.ts", "callable": "BankAccountApplicationService.execute" }
+    ],
+    "writtenCall": "this.repository.save",
+    "transferCounts": { "case": 4 },
+    "transfers": [
+      "case",
+      "iteration-next",
+      "iteration-exhausted",
+      "exception",
+      "finally-enter",
+      "finally-resume"
+    ]
+  },
+  "nextjs": {
+    "capabilities": [
+      { "path": "src/app/api/projects/[projectId]/tasks/route.ts", "callable": "PATCH" },
+      { "path": "src/tasks.ts", "callable": "ApplyTaskOperationsService.execute" }
+    ],
+    "workflow": {
+      "entry": "src/app/api/projects/[projectId]/tasks/route.ts",
+      "participant": "src/tasks.ts"
+    }
+  },
+  "narys": {
+    "84f4d3eb95254e53902496a1d6b0a66125e66f71": {
+      "capabilities": [
+        {
+          "path": "apps/narys/src/feature/architecture/application/workspace-commands.ts",
+          "callable": "WorkspaceCommands.configure",
+          "exposedAt": {
+            "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+            "callable": "POST"
+          }
+        },
+        {
+          "path": "apps/narys/src/feature/architecture/application/repository-analysis.ts",
+          "callable": "RepositoryAnalysis.runDueWork",
+          "exposedAt": {
+            "path": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+            "callable": "runWorkspaceWorkerOnce"
+          }
+        }
+      ],
+      "responsibilityMembers": [
+        "apps/narys/src/feature/architecture/application/workspace-commands.ts",
+        "apps/narys/src/feature/architecture/application/repository-analysis.ts"
+      ],
+      "implementationMeaning": {
+        "scope": {
+          "path": "apps/narys/src/feature/architecture/application/repository-analysis.ts",
+          "callable": "RepositoryExtraction.runDueWork"
+        },
+        "groupMembers": [
+          {
+            "kind": "CallSite",
+            "written": "this.runnable",
+            "ranges": [{ "from": 292, "to": 292 }],
+            "columns": { "from": 26, "to": 47 }
+          },
+          {
+            "kind": "CallSite",
+            "written": "runnable.find",
+            "ranges": [{ "from": 293, "to": 293 }],
+            "columns": { "from": 23, "to": 87 }
+          }
+        ],
+        "interpretation": {
+          "kind": "CallSite",
+          "written": "runnable.find",
+          "ranges": [{ "from": 293, "to": 293 }],
+          "columns": { "from": 23, "to": 87 }
+        }
+      },
+      "workflow": {
+        "entry": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+        "participant": {
+          "path": "apps/narys/src/feature/architecture/application/repository-analysis.ts",
+          "callable": "RepositoryAnalysis.runDueWork"
+        },
+        "handoff": true,
+        "correlationKeys": ["workspace_id", "commit", "id"],
+        "handoffClaims": [
+          "apps/narys/src/feature/architecture/infrastructure/stores/repository-analysis-store-sqlite.ts"
+        ],
+        "continuation": {
+          "participant": {
+            "path": "apps/narys/src/feature/architecture/application/extraction-admission.ts",
+            "callable": "ExtractionAdmission.check"
+          },
+          "handoffClaims": [
+            "apps/narys/src/feature/architecture/infrastructure/stores/repository-analysis-store-sqlite.ts",
+            "apps/narys/src/feature/architecture/infrastructure/stores/extraction-store-sqlite.ts"
+          ],
+          "publications": [
+            {
+              "participant": {
+                "path": "apps/narys/src/feature/architecture/application/repository-analysis.ts",
+                "callable": "RepositoryExtraction.stageOrPublish"
+              },
+              "checkpoint": {
+                "write": {
+                  "path": "apps/narys/src/feature/architecture/infrastructure/stores/extraction-store-sqlite.ts",
+                  "ranges": [
+                    { "from": 522, "to": 526 },
+                    { "from": 1057, "to": 1067 }
+                  ]
+                },
+                "read": {
+                  "path": "apps/narys/src/feature/architecture/infrastructure/stores/extraction-store-sqlite.ts",
+                  "ranges": [{ "from": 102, "to": 138 }]
+                },
+                "correlationKeys": ["commit", "id", "workspace_id"]
+              }
+            },
+            {
+              "participant": {
+                "path": "apps/narys/src/feature/architecture/infrastructure/stores/mapping-composition-sqlite.ts",
+                "callable": "SqliteMappingComposition.project",
+                "occurrence": {
+                  "path": "apps/narys/src/feature/architecture/infrastructure/stores/mapping-composition-sqlite.ts",
+                  "ranges": [{ "from": 512, "to": 529 }]
+                }
+              },
+              "checkpoint": {
+                "write": {
+                  "path": "apps/narys/src/feature/architecture/infrastructure/stores/extraction-store-sqlite.ts",
+                  "ranges": [{ "from": 765, "to": 773 }]
+                },
+                "read": {
+                  "path": "apps/narys/src/feature/architecture/infrastructure/stores/mapping-composition-sqlite.ts",
+                  "ranges": [{ "from": 96, "to": 113 }]
+                },
+                "correlationKeys": [
+                  "commit",
+                  "workspace_id",
+                  "run_id",
+                  "project_scope_id",
+                  "ordinal"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "5782c81cff39cd193e02c2cb87f13fff81c9d00f": {
+      "capabilities": [
+        {
+          "path": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+          "callable": "POST"
+        },
+        {
+          "path": "apps/narys/src/feature/architecture/infrastructure/runtime/analysis-worker-runtime.ts",
+          "callable": "runWorkspaceWorkerOnce"
+        }
+      ],
+      "workflow": {
+        "entry": "apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts",
+        "participant": "apps/narys/src/feature/semantic-model/infrastructure/persistence/sqlite-sir-jobs.ts",
+        "handoff": true,
+        "correlationKeys": ["workspace_id", "revision_identifier"]
+      }
+    }
+  },
+  "tinybench": {
+    "revision": "40b95e7bfd7aecda8d19900c748d2f0da01b66bc",
+    "capabilities": [
+      { "path": "src/bench.ts", "callable": "Bench.add" },
+      { "path": "src/bench.ts", "callable": "Bench.run" }
+    ],
+    "workflow": {
+      "entry": "src/bench.ts",
+      "participant": "src/task.ts"
+    },
+    "writtenCall": "task.run"
+  }
+}

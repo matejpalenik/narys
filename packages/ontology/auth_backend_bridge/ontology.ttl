@@ -1,0 +1,92 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:38f0f97d-545f-469f-aa25-fdaedfcc37ab> a owl:Ontology ;
+    owl:versionIRI <urn:uuid:0fdfa50c-b121-5e38-a424-d3621ed6edfe> ;
+    owl:versionInfo "0.1.0-draft.3" ;
+    rdfs:label "Narys auth–backend handoff bridge"@en ;
+    rdfs:comment "Assessments of which request identity lookups and authorization gates a selected backend HTTP behavior path can reach in pinned source."@en .
+
+<urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> a owl:Class ;
+    rdfs:label "Auth handoff assessment"@en ;
+    rdfs:comment "Source-scoped finding about whether the available evidence links a particular use of a request identity lookup or permission check on a selected HTTP behavior path to its auth binding or gate."@en .
+
+# Assessment participants, qualified evidence and resolution
+
+<urn:uuid:a0ff55c6-d4ad-4a4e-baa2-71ec3e845879> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:range <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ;
+    rdfs:label "has assessed HTTP operation"@en ;
+    rdfs:comment "Identifies the existing registered HTTP operation whose behavior is assessed."@en .
+
+<urn:uuid:f346b089-8af5-4993-bea0-c3603236662a> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:range <urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb> ;
+    rdfs:label "has selected backend path"@en ;
+    rdfs:comment "Identifies the entry segment of the selected backend trace for the assessed use."@en .
+
+<urn:uuid:44c6f8a7-cace-495e-ad47-f868b42185b6> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:range <urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd> ;
+    rdfs:label "has assessed auth call site"@en ;
+    rdfs:comment "Identifies the written invocation assessed as a request identity lookup or permission check."@en .
+
+<urn:uuid:d9e03c4e-f015-4307-9524-fb67eab04831> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:range <urn:uuid:29d578dd-8bf6-440f-b73d-f890a839f6a2> ;
+    rdfs:label "has selected request identity binding"@en ;
+    rdfs:comment "Identifies the request identity binding that the evidence links to the assessed lookup at the selected site and path."@en .
+
+<urn:uuid:507da504-e07f-46d0-be9c-ec4be2f862b1> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:range <urn:uuid:62d517ba-dfa4-4dc4-8706-d5e821055e11> ;
+    rdfs:label "has selected authorization gate"@en ;
+    rdfs:comment "Identifies an authorization gate record for the concrete check linked to the assessed call in the same scope."@en .
+
+<urn:uuid:8a0a5923-013a-47ff-b83b-9fc48410e3f9> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:subPropertyOf <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ;
+    rdfs:label "has HTTP registration evidence"@en ;
+    rdfs:comment "Identifies a pinned span supporting the applicable HTTP application, registration, operation or handler for the assessment."@en .
+
+<urn:uuid:03a7a654-1494-4b5a-9ec1-07893e4161dd> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:subPropertyOf <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ;
+    rdfs:label "has auth path evidence"@en ;
+    rdfs:comment "Identifies a pinned span supporting how the selected backend trace reaches the assessed call site."@en .
+
+<urn:uuid:7f9cbda3-199e-46d3-8f9f-5fcc5d6ecacf> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:subPropertyOf <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ;
+    rdfs:label "has auth input evidence"@en ;
+    rdfs:comment "Identifies a pinned span supporting an input carried into the assessed lookup or permission check."@en .
+
+<urn:uuid:39b03c9f-9c2d-49dd-8593-42727afd6a24> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:subPropertyOf <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ;
+    rdfs:label "has auth target evidence"@en ;
+    rdfs:comment "Identifies a pinned span contributing to the binding of the assessed call to its concrete auth target in the selected scope."@en .
+
+<urn:uuid:41bd4da8-e1e1-4235-ba89-3d5def88645e> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:label "has assessed auth use"@en ;
+    rdfs:comment "Records whether the assessment concerns a request identity lookup or a permission check."@en .
+
+<urn:uuid:e9223b47-1d56-4bd6-b0b6-72a0261bee88> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:label "has auth handoff resolution"@en ;
+    rdfs:comment "Records whether the available source evidence establishes the link to the auth target for the selected use."@en .
+
+<urn:uuid:70d382fa-d0e3-4e12-919d-5ab035593da8> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:label "has auth handoff gap"@en ;
+    rdfs:comment "Describes the specific evidence missing or ambiguous in an unresolved auth handoff assessment."@en .
+
+<urn:uuid:c84f1920-4c4f-4abc-bc54-e3ed55de0410> a owl:DatatypeProperty ;
+    rdfs:domain <urn:uuid:d25134cd-cf1f-486b-bb98-6af70e25103e> ;
+    rdfs:label "has forwarded auth context description"@en ;
+    rdfs:comment "Describes a source-defined input and how it is passed to the assessed lookup or permission check."@en .

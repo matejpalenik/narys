@@ -1,0 +1,37 @@
+{
+  "status": "reference-verification-passed",
+  "runtime": "Node 22.16.0",
+  "typescript": "5.8.3 strict typecheck passed",
+  "checksPassed": 20,
+  "checksFailed": 0,
+  "canonicalFlowTransitionsPreserved": 89,
+  "associationKindsIndexed": 83,
+  "relationshipRecordKindsIndexed": 21,
+  "associationPolicyStatuses": {
+    "not-edge-by-default": 57,
+    "enabled-reference": 3,
+    "requires-specialist-rule": 23
+  },
+  "recordPolicyStatuses": {
+    "enabled-reference": 2,
+    "blocked-effect-vocabulary": 1,
+    "requires-specialist-rule": 18
+  },
+  "svgDocuments": 5,
+  "svgValidation": "parsed, rendered via CairoSVG and preview visually inspected",
+  "diagramFixtureReferences": 34,
+  "sourcePins": {
+    "mapping-registry.json": "b1093cd718578145f00fb8bedb41d89bc532c6fa81ada81c6a4062ea904169b9",
+    "navigation/README.md": "a82178a0bdd0dec12d7c24a2dac938a72eaee864d38c94cb963e3246fd95c500"
+  },
+  "notVerified": [
+    "full admission and ontology conformance",
+    "applicable contextual provenance selection",
+    "production scope/route/placement identity and authorization",
+    "transitive CFG contraction and path feasibility",
+    "cross-placement non-flow aggregation",
+    "specialist edge derivations",
+    "complete extraction and actual runtime execution",
+    "production performance and Storybook integration"
+  ]
+}

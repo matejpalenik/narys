@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "fixtureDigest": "1041bc2485ea56247651b4a4f2da95a51ac1763dfcc55e0067b546ac70d4b996",
+  "truthDigest": "cf8b835b76dd9bb0d3118553dac04e181418bc97d47d45ff18aa2f47af596fb9",
+  "anchors": [
+    {
+      "anchor": {
+        "kind": "region",
+        "path": "src/label.ts",
+        "range": { "kind": "lines", "startLine": 5, "endLine": 12 }
+      },
+      "alternativeRanges": [
+        { "kind": "columns", "startLine": 5, "startColumn": 70, "endLine": 12, "endColumn": 1 }
+      ]
+    },
+    {
+      "anchor": {
+        "kind": "invocation",
+        "path": "src/label.ts",
+        "range": { "kind": "lines", "startLine": 9, "endLine": 9 }
+      },
+      "alternativeRanges": [
+        { "kind": "columns", "startLine": 9, "startColumn": 20, "endLine": 9, "endColumn": 35 }
+      ]
+    },
+    {
+      "anchor": {
+        "kind": "invocation",
+        "path": "src/label.ts",
+        "range": { "kind": "lines", "startLine": 11, "endLine": 11 }
+      },
+      "alternativeRanges": [
+        { "kind": "columns", "startLine": 11, "startColumn": 10, "endLine": 11, "endColumn": 25 }
+      ]
+    }
+  ],
+  "citations": {
+    "two-send-attempts-in-body": [
+      [
+        { "path": "src/label.ts", "range": { "kind": "lines", "startLine": 6, "endLine": 8 } },
+        { "path": "src/label.ts", "range": { "kind": "lines", "startLine": 9, "endLine": 11 } }
+      ]
+    ]
+  }
+}

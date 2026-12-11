@@ -1,0 +1,42 @@
+(node:1069) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS all manifest pins verified
+PASS manifest exactly matches golden story and transition coverage
+PASS renderer mapping: service-capabilities
+PASS renderer mapping: skip-expanded
+PASS renderer mapping: skip-collapsed
+PASS renderer mapping: cleanup-collapsed
+PASS renderer mapping: save-await
+PASS renderer mapping: body-exact
+PASS renderer mapping: budget-fallback
+PASS renderer mapping: body-detailed
+PASS renderer mapping: retry-detailed
+PASS renderer mapping: retry-body
+PASS renderer mapping: exception-detailed
+PASS renderer mapping: protected-processing
+PASS renderer mapping: operations-detailed
+PASS renderer mapping: iteration-body
+PASS renderer mapping: skip-decision
+PASS renderer mapping: switch-detailed
+PASS renderer mapping: withdraw-case
+PASS renderer mapping: persistence-decision
+PASS renderer mapping: processed-branch
+PASS renderer mapping: dry-run-decision
+PASS renderer mapping: save-branch
+PASS renderer mapping: cleanup-detailed
+PASS registry-based icon resolution covers all mapped assets and fixture nodes
+PASS parallel cleanup edges remain individually selectable
+PASS full-body graph preserves all 89 edges and 178 handles
+PASS all 18 inspector selections match scene and request binding
+PASS target-only callable body step remains explicitly unimplemented
+PASS history restores exact request, selection, viewport, section and local offsets
+PASS late projection response rejected after newer request
+PASS wrong snapshot projection rejected
+PASS late and mismatched inspector responses rejected
+PASS reject duplicate placement
+PASS reject duplicate edge
+PASS reject missing flow port
+PASS reject wrong flow port direction
+PASS reject orphaned relation endpoint
+PASS reject cyclic visual parent
+PASS 39 checks; 22 scenes; 209 node occurrences; 276 edge occurrences; 548 exact ports

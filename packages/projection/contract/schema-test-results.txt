@@ -1,0 +1,32 @@
+PASS positive body-exact.scene.json response
+PASS positive body-exact.scene.json request
+PASS positive budget-fallback.scene.json response
+PASS positive budget-fallback.scene.json request
+PASS positive cleanup-collapsed.scene.json response
+PASS positive cleanup-collapsed.scene.json request
+PASS positive save-await.scene.json response
+PASS positive save-await.scene.json request
+PASS positive service-capabilities.scene.json response
+PASS positive service-capabilities.scene.json request
+PASS positive skip-collapsed.scene.json response
+PASS positive skip-collapsed.scene.json request
+PASS positive skip-expanded.scene.json response
+PASS positive skip-expanded.scene.json request
+PASS negative unknown schema version
+PASS negative bad snapshot identifier
+PASS negative unregistered lens
+PASS negative viewport in domain request
+PASS negative unbounded graph budget
+PASS negative unregistered component kind
+PASS negative computational kind mismatch
+PASS negative unregistered variant
+PASS negative unregistered facet
+PASS negative geometry in projection node
+PASS negative inspector-only type as primary
+PASS negative missing canonical port endpoint
+PASS negative unknown transition kind
+PASS negative future transitive control-flow derivation
+PASS negative fallback claims graph edges
+PASS negative unregistered association predicate
+PASS negative unbounded inline set
+PASS 31 cases via independent jsonschema Draft 2020-12 validator

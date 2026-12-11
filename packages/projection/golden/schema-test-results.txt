@@ -1,0 +1,2 @@
+PASS 84 Draft 2020-12 validations using Python jsonschema 4.26.0
+Ajv script supplied; not run in local environment.

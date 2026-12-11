@@ -1,0 +1,70 @@
+{
+  "federationDigest": "5a9f6c71a578a2af83e132c9845421e063c1a088f5967bba8136aa6028824357",
+  "selections": [
+    {
+      "ontologyId": "software",
+      "applicability": "applicable",
+      "rationale": "Mandatory foundational ontology.",
+      "evidenceHandles": []
+    },
+    {
+      "ontologyId": "backend",
+      "applicability": "applicable",
+      "rationale": "Illustrative HTTP classification task has route-declaration evidence.",
+      "evidenceHandles": [
+        {
+          "taskId": "classifyHttpOperation",
+          "evidenceHandle": "routeDeclaration"
+        }
+      ]
+    },
+    {
+      "ontologyId": "frontend",
+      "applicability": "undetermined",
+      "rationale": "Not assessed in this illustrative task.",
+      "evidenceHandles": []
+    },
+    {
+      "ontologyId": "sql_database",
+      "applicability": "undetermined",
+      "rationale": "Not assessed in this illustrative task.",
+      "evidenceHandles": []
+    },
+    {
+      "ontologyId": "auth",
+      "applicability": "undetermined",
+      "rationale": "Not assessed in this illustrative task.",
+      "evidenceHandles": []
+    },
+    {
+      "ontologyId": "background_work_and_events",
+      "applicability": "undetermined",
+      "rationale": "Not assessed in this illustrative task.",
+      "evidenceHandles": []
+    },
+    {
+      "ontologyId": "nextjs_app_router",
+      "applicability": "undetermined",
+      "rationale": "Not assessed in this illustrative task.",
+      "evidenceHandles": []
+    },
+    {
+      "ontologyId": "backend_sql_bridge",
+      "applicability": "undetermined",
+      "rationale": "Not assessed in this illustrative task.",
+      "evidenceHandles": []
+    },
+    {
+      "ontologyId": "frontend_backend_bridge",
+      "applicability": "undetermined",
+      "rationale": "Not assessed in this illustrative task.",
+      "evidenceHandles": []
+    },
+    {
+      "ontologyId": "auth_backend_bridge",
+      "applicability": "undetermined",
+      "rationale": "Not assessed in this illustrative task.",
+      "evidenceHandles": []
+    }
+  ]
+}

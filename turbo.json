@@ -2,8 +2,11 @@
   "$schema": "https://turborepo.dev/schema.json",
   "globalPassThroughEnv": ["CI", "NEXT_TELEMETRY_DISABLED"],
   "tasks": {
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "build": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "transit"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
@@ -15,18 +18,63 @@
         "BETTER_AUTH_URL",
         "GITHUB_CLIENT_ID",
         "GITHUB_CLIENT_SECRET",
-        "DATABASE_PATH"
+        "DATABASE_URL",
+        "NARYS_REPOSITORY_ARTIFACTS_DIR"
       ]
     },
-    "lint": {},
-    "typecheck": {},
-    "check:boundaries": {},
+    "lint": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/eslint.typescript.config.mjs"]
+    },
+    "typecheck": { "dependsOn": ["transit"] },
+    "check:boundaries": { "dependsOn": ["transit"] },
     "test": {},
+    "@narys/semantic-model#test": {
+      "dependsOn": ["transit"]
+    },
+    "@narys/projection#test": {
+      "dependsOn": ["transit"]
+    },
+    "@narys/worker#test": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.narysignore", "$TURBO_ROOT$/narys.toml"]
+    },
+    "@narys/evals#test": {
+      "dependsOn": ["transit"]
+    },
+    "@narys/app#typecheck": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/worker/src/**",
+        "$TURBO_ROOT$/apps/evals/legacy/extraction/*.ts"
+      ]
+    },
+    "@narys/app#check:boundaries": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/worker/src/**",
+        "$TURBO_ROOT$/apps/evals/src/**",
+        "$TURBO_ROOT$/apps/evals/vendor/promptfoo/**"
+      ]
+    },
+    "@narys/app#test": {
+      "dependsOn": ["transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/worker/src/**"]
+    },
     "test:integration": {
+      "passThroughEnv": [
+        "NARYS_TEST_DATABASE_URL",
+        "NARYS_JENA_BIN",
+        "NARYS_SIR_ONTOLOGY_DIR",
+        "JAVA_HOME"
+      ],
       "cache": false
     },
     "test:browser": {
       "dependsOn": ["build"],
+      "passThroughEnv": ["NARYS_TEST_DATABASE_URL"],
       "cache": false
     }
   }

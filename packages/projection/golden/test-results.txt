@@ -1,0 +1,68 @@
+
+> @narys/golden-journey@0.1.0-draft.1 generate
+> node --experimental-strip-types src/verify-journey.ts --generate
+
+(node:14876) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS seven existing scenes verify against pinned SIR
+PASS all generated scenes deterministic and valid at default budget
+PASS callable body is linked by actual operation implementation and root placement
+PASS focus body-detailed → retry-detailed
+PASS focus retry-detailed → retry-body
+PASS focus retry-body → exception-detailed
+PASS focus exception-detailed → protected-processing
+PASS focus protected-processing → operations-detailed
+PASS focus operations-detailed → iteration-body
+PASS focus iteration-body → skip-decision
+PASS focus skip-decision → skip-expanded
+PASS focus iteration-body → switch-detailed
+PASS focus switch-detailed → withdraw-case
+PASS focus protected-processing → persistence-decision
+PASS focus persistence-decision → processed-branch
+PASS focus processed-branch → dry-run-decision
+PASS focus dry-run-decision → save-branch
+PASS focus save-branch → save-await
+PASS focus cleanup then change detail
+PASS same scope for expanded, collapsed and budget fallback
+PASS return frames restore selection, viewport and inspector section exactly
+PASS branch continue keeps exact transition across collapse
+PASS all four cleanup tokens and independent cleanup error preserved
+PASS save inspector remains unresolved without effect edge
+PASS all 18 original inspector cases reproduce exactly against their pinned scenes
+PASS 25 checks; 22 scenes; 20 journey transitions; 2 regenerated inspector views
+
+> @narys/golden-journey@0.1.0-draft.1 typecheck
+> tsc -p tsconfig.json
+
+
+> @narys/golden-journey@0.1.0-draft.1 test
+> node --experimental-strip-types src/verify-journey.ts
+
+(node:14918) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS seven existing scenes verify against pinned SIR
+PASS all generated scenes deterministic and valid at default budget
+PASS callable body is linked by actual operation implementation and root placement
+PASS focus body-detailed → retry-detailed
+PASS focus retry-detailed → retry-body
+PASS focus retry-body → exception-detailed
+PASS focus exception-detailed → protected-processing
+PASS focus protected-processing → operations-detailed
+PASS focus operations-detailed → iteration-body
+PASS focus iteration-body → skip-decision
+PASS focus skip-decision → skip-expanded
+PASS focus iteration-body → switch-detailed
+PASS focus switch-detailed → withdraw-case
+PASS focus protected-processing → persistence-decision
+PASS focus persistence-decision → processed-branch
+PASS focus processed-branch → dry-run-decision
+PASS focus dry-run-decision → save-branch
+PASS focus save-branch → save-await
+PASS focus cleanup then change detail
+PASS same scope for expanded, collapsed and budget fallback
+PASS return frames restore selection, viewport and inspector section exactly
+PASS branch continue keeps exact transition across collapse
+PASS all four cleanup tokens and independent cleanup error preserved
+PASS save inspector remains unresolved without effect edge
+PASS all 18 original inspector cases reproduce exactly against their pinned scenes
+PASS 25 checks; 22 scenes; 20 journey transitions; 2 regenerated inspector views

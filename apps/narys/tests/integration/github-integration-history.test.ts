@@ -1,12 +1,14 @@
 import { expect, it } from 'vitest';
-import type { IntegrationScanLease } from '../../src/feature/architecture/application/merge-ports';
-import { GitHubSignalKind } from '../../src/feature/architecture/domain/integration';
-import { GitHubIntegrationHistory } from '../../src/feature/architecture/infrastructure/github/github-integration-history';
+import type { IntegrationScanLease } from '@narys/shared/architecture/application/merge-ports';
+import { GitHubSignalKind } from '@narys/shared/architecture/domain/integration';
+import { GitHubIntegrationHistory } from '../../../worker/src/feature/architecture/infrastructure/github/github-integration-history';
 
 it('revisits an older branch comparison when a late push establishes an interior boundary', async () => {
   const before = 'a'.repeat(40);
   const middle = 'b'.repeat(40);
   const after = 'c'.repeat(40);
+  const mergeBase = 'd'.repeat(40);
+  const head = 'e'.repeat(40);
   const repositoryId = 'fixture/payments';
   const branch = 'main';
   const committedAt = '2026-01-01T00:00:00Z';
@@ -68,7 +70,15 @@ it('revisits an older branch comparison when a late push establishes an interior
         title: 'Retry payment',
         body: null,
         commits: 2,
-        base: { ref: branch, repo: { full_name: repositoryId } },
+        base: { ref: branch, sha: before, repo: { full_name: repositoryId } },
+        head: { sha: head, repo: { full_name: repositoryId } },
+      },
+    ],
+    [
+      `/compare/${before}...${head}?per_page=1`,
+      {
+        base_commit: { sha: before },
+        merge_base_commit: { sha: mergeBase },
       },
     ],
   ]);
@@ -87,7 +97,11 @@ it('revisits an older branch comparison when a late push establishes an interior
   expect(result.frontier).toBe(after);
   expect(result.integrations).toMatchObject([
     { attribution: { kind: 'branch' }, revisions: { before, after: middle } },
-    { attribution: { kind: 'pull-request', number: 128 }, revisions: { before: middle, after } },
+    {
+      attribution: { kind: 'pull-request', number: 128 },
+      revisions: { before: middle, after },
+      comparisonRevisions: { before: mergeBase, after: head },
+    },
   ]);
 });
 

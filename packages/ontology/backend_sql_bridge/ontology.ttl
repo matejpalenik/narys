@@ -1,0 +1,46 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<urn:uuid:b5ede115-b9f8-461c-9f1e-6f7292c79ba6> a owl:Ontology ;
+    owl:versionIRI <urn:uuid:4b3ff122-226b-57af-a089-8735ab2cffd5> ;
+    owl:versionInfo "0.1.0-draft.3" ;
+    rdfs:label "Narys backend–SQL write bridge"@en ;
+    rdfs:comment "Source-supported connections from selected HTTP request paths to directly targeted SQL write effects."@en .
+
+<urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> a owl:Class ;
+    rdfs:label "Write claim"@en ;
+    rdfs:comment "Source-supported assertion that a particular backend data-access handoff can reach a particular directly targeted SQL write effect in the context of a selected path at a pinned repository revision."@en .
+
+# Claim participants
+
+<urn:uuid:fcaff40e-c926-4550-9e97-f4a40ee5fcf9> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> ;
+    rdfs:range <urn:uuid:22737591-e94a-4cbb-a935-49a861d56d48> ;
+    rdfs:label "has backend handoff"@en ;
+    rdfs:comment "Links a write claim to the data-access handoff on the selected backend path that supports reaching the write."@en .
+
+<urn:uuid:5cb948dd-d0aa-48a1-958d-ccea6e05a11e> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> ;
+    rdfs:range <urn:uuid:bcc06fbe-eb77-450d-b318-d354e989505d> ;
+    rdfs:label "has SQL write effect"@en ;
+    rdfs:comment "Links a write claim to the directly targeted SQL write effect reached from its selected handoff in the checked context."@en .
+
+# Evidence roles
+
+<urn:uuid:8f89be24-3036-425f-aa9f-d7de26a4966e> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:label "has write-path evidence"@en ;
+    rdfs:comment "Links a write claim to a pinned source span that supports its selected path and the applicable implementation binding toward the statement."@en .
+
+<urn:uuid:ad9c9c95-2a25-4aaf-9055-4b5340975d17> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:label "has SQL effect evidence"@en ;
+    rdfs:comment "Links a write claim to a pinned source span that supports the particular SQL write effect or its written target reference."@en .
+
+<urn:uuid:6d84be68-355f-4166-918a-6903f2c9e92d> a owl:ObjectProperty ;
+    rdfs:domain <urn:uuid:82261fbb-4580-423b-a4d2-f9111b0f271a> ;
+    rdfs:range <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ;
+    rdfs:label "has table-binding evidence"@en ;
+    rdfs:comment "Links a write claim to a pinned source span that supports resolving its written target reference to a particular table in the applicable database scope."@en .

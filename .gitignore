@@ -1,10 +1,20 @@
 node_modules/
+.pnpm-store/
 .next/
 .turbo/
 coverage/
 playwright-report/
 test-results/
-/docs/ontology/**/validation-reports/
+/packages/ontology/**/validation-reports/
+/packages/semantic-model/executable/generated/bank-account.sir.json
+/packages/semantic-model/executable/generated/bank-account.rdf.json
+/packages/semantic-model/executable/generated/bank-account-iri-map.json
+/packages/semantic-model/executable/generated/.bank-account-*/
+/packages/semantic-model/executable/generated/extraction-task.example.json
+/packages/semantic-model/executable/generated/extraction-batch.example.json
+/packages/semantic-model/executable/generated/extraction-batch.schema.json
+/apps/storybook/src/golden/additional-focus.json
+/apps/storybook/src/golden/.additional-focus-*/
 *.tsbuildinfo
 next-env.d.ts
 .env
@@ -14,3 +24,18 @@ next-env.d.ts
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+
+# Documentation kept locally
+/docs/approvals/
+/docs/epics/
+/docs/how-to/*
+!/docs/how-to/postgresql.md
+/docs/implementation/
+/docs/requirements/
+/docs/research/*
+!/docs/research/2026-12-06-postgresql-persistence.md
+/docs/verification/
+/docs/goals
+
+# Local evaluation runs and Promptfoo results
+/apps/evals/.artifacts/

@@ -1,0 +1,11 @@
+{
+  "taskReports": [
+    {
+      "taskId": "classifyHttpOperation",
+      "status": "submitted"
+    }
+  ],
+  "limitations": [
+    "Illustrative bounded HTTP fragment only; no repository-wide coverage is claimed."
+  ]
+}

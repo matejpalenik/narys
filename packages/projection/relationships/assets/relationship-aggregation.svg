@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="420" viewBox="0 0 940 420" role="img"><title>Aggregate relationships, not execution</title><desc>Illustrative compatible static call-site bindings; not facts from the bank-account fixture</desc><defs>
+<marker id="arrow-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#202b39" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#64748b" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#a7b3c2" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#2563eb" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#7953be" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#b93c4b" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#087f80" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#637083" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="arrow-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" stroke="#a66c16" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs><rect width="100%" height="100%" fill="#fff"/>
+<text x="24" y="36" font-family="Inter,DejaVu Sans,sans-serif" font-size="23" font-weight="650" fill="#202b39" text-anchor="start">Aggregate relationships, not execution</text>
+<text x="24" y="61" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="400" fill="#64748b" text-anchor="start">Illustrative compatible static call-site bindings; not facts from the bank-account fixture</text>
+<text x="24" y="91" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#64748b" text-anchor="start">DETAILED</text>
+<rect x="24" y="104" width="420" height="254" rx="8" fill="#f8fafc" stroke="#a7b3c2" stroke-width="1.3"/>
+<text x="39" y="125" font-family="Inter,DejaVu Sans,sans-serif" font-size="14" font-weight="600" fill="#202b39" text-anchor="start">Component A</text>
+<rect x="39" y="145" width="177" height="49" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.3"/>
+<text x="51" y="162" font-family="Inter,DejaVu Sans,sans-serif" font-size="9" font-weight="600" fill="#2563eb" text-anchor="start">CALL SITE</text>
+<text x="51" y="181" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#202b39" text-anchor="start">Occurrence A1</text>
+<rect x="39" y="229" width="177" height="49" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.3"/>
+<text x="51" y="246" font-family="Inter,DejaVu Sans,sans-serif" font-size="9" font-weight="600" fill="#2563eb" text-anchor="start">CALL SITE</text>
+<text x="51" y="265" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#202b39" text-anchor="start">Occurrence A2</text>
+<rect x="260" y="188" width="168" height="49" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.3"/>
+<text x="272" y="205" font-family="Inter,DejaVu Sans,sans-serif" font-size="9" font-weight="600" fill="#2563eb" text-anchor="start">CALLABLE</text>
+<text x="272" y="224" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#202b39" text-anchor="start">Target B</text>
+<path d="M216 169H238V204H260" fill="none" stroke="#2563eb" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 4" marker-end="url(#arrow-blue)"/>
+<path d="M216 253H238V223H260" fill="none" stroke="#2563eb" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 4" marker-end="url(#arrow-blue)"/>
+<text x="39" y="313" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Two distinct binding witnesses.</text>
+<text x="39" y="333" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">No observed invocation count.</text>
+<text x="480" y="91" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#64748b" text-anchor="start">OVERVIEW</text>
+<rect x="480" y="104" width="436" height="254" rx="8" fill="#f8fafc" stroke="#a7b3c2" stroke-width="1.3"/>
+<rect x="496" y="155" width="170" height="54" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.3"/>
+<text x="508" y="172" font-family="Inter,DejaVu Sans,sans-serif" font-size="9" font-weight="600" fill="#2563eb" text-anchor="start">COMPONENT</text>
+<text x="508" y="191" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#202b39" text-anchor="start">A</text>
+<rect x="746" y="155" width="154" height="54" rx="8" fill="#fff" stroke="#2563eb" stroke-width="1.3"/>
+<text x="758" y="172" font-family="Inter,DejaVu Sans,sans-serif" font-size="9" font-weight="600" fill="#2563eb" text-anchor="start">COMPONENT</text>
+<text x="758" y="191" font-family="Inter,DejaVu Sans,sans-serif" font-size="13" font-weight="600" fill="#202b39" text-anchor="start">B</text>
+<path d="M666 182H746" fill="none" stroke="#2563eb" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 4" marker-end="url(#arrow-blue)"/>
+<text x="706" y="146" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#2563eb" text-anchor="middle">may invoke</text>
+<text x="706" y="226" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="600" fill="#64748b" text-anchor="middle">2 call sites</text>
+<rect x="496" y="253" width="404" height="76" rx="8" fill="#f8fafc" stroke="#a7b3c2" stroke-width="1.3"/>
+<text x="508" y="272" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="600" fill="#64748b" text-anchor="start">Aggregated edge support</text>
+<text x="508" y="291" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">A1 → Target B; A2 → Target B</text>
+<text x="508" y="308" font-family="Inter,DejaVu Sans,sans-serif" font-size="11" font-weight="400" fill="#64748b" text-anchor="start">Retain both canonical pairs and binding IDs.</text>
+<text x="24" y="392" font-family="Inter,DejaVu Sans,sans-serif" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Do not merge different binding levels, incompatible contexts, guards or effect predicates.</text>
+</svg>

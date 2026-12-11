@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="480" viewBox="0 0 1000 480" role="img"><title>Control-flow edge inspector</title><rect width="1000" height="480" rx="12" fill="#f8fafc"/>
+<text x="24" y="36" fill="#172033" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="600">Control-flow edge inspector</text>
+<text x="24" y="59" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="400">Preserve exact endpoints and pending completion, even when a region is collapsed.</text>
+<rect x="24" y="86" width="452" height="370" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+<text x="42" y="112" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="10" font-weight="600">COLLAPSED SCENE</text>
+<rect x="52" y="146" width="224" height="112" rx="8" fill="#fff" stroke="#7953be"/>
+<text x="68" y="169" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="10" font-weight="600">FINALLY CLAUSE</text>
+<text x="68" y="197" fill="#172033" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="600">Log attempt completion</text>
+<text x="68" y="222" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="11" font-weight="400">Internal execution hidden</text>
+<circle cx="276" cy="202" r="5" fill="white" stroke="#7953be" stroke-width="2"/>
+<path d="M281 202L304 202" stroke="#7953be" stroke-width="1.5" fill="none" />
+<polyline points="296.80,205.48 304.00,202.00 296.80,198.52" stroke="#7953be" stroke-width="1.5" fill="none"/>
+<rect x="304" y="166" width="146" height="72" rx="8" fill="#fff" stroke="#7953be"/>
+<text x="318" y="189" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="10" font-weight="600">CONTROL POINT</text>
+<text x="318" y="214" fill="#172033" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="600">Return result</text>
+<text x="52" y="297" fill="#7953be" font-family="DejaVu Sans Mono, sans-serif" font-size="13" font-weight="600">finally-resume</text>
+<text x="52" y="321" fill="#64748b" font-family="DejaVu Sans Mono, sans-serif" font-size="12" font-weight="400">Token: return-result</text>
+<text x="52" y="362" fill="#172033" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="400">The displayed region port represents</text>
+<text x="52" y="381" fill="#172033" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="400">the original canonical endpoint.</text>
+<rect x="496" y="86" width="480" height="370" rx="8" fill="#fff" stroke="#cbd5e1"/>
+<text x="516" y="111" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="10" font-weight="600">CONTROL FLOW / OUTGOING</text>
+<text x="516" y="140" fill="#172033" font-family="DejaVu Sans, sans-serif" font-size="19" font-weight="600">Resume pending completion</text>
+<path d="M516 157L956 157" stroke="#cbd5e1" stroke-width="1.5" fill="none" />
+<text x="516" y="181" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="10" font-weight="600">SOURCE</text>
+<text x="516" y="201" fill="#172033" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="600">Resume pending completion</text>
+<path d="M516 210L956 210" stroke="#cbd5e1" stroke-width="1.5" fill="none" />
+<text x="516" y="223" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="10" font-weight="600">TARGET</text>
+<text x="516" y="243" fill="#172033" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="600">Return result</text>
+<path d="M516 252L956 252" stroke="#cbd5e1" stroke-width="1.5" fill="none" />
+<text x="516" y="265" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="10" font-weight="600">TRANSFER</text>
+<text x="516" y="285" fill="#172033" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="600">finally-resume</text>
+<path d="M516 294L956 294" stroke="#cbd5e1" stroke-width="1.5" fill="none" />
+<text x="516" y="307" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="10" font-weight="600">COMPLETION KIND</text>
+<text x="516" y="327" fill="#172033" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="600">return</text>
+<path d="M516 336L956 336" stroke="#cbd5e1" stroke-width="1.5" fill="none" />
+<text x="516" y="349" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="10" font-weight="600">CLEANUP TOKEN</text>
+<text x="516" y="369" fill="#172033" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="600">return-result</text>
+<path d="M516 378L956 378" stroke="#cbd5e1" stroke-width="1.5" fill="none" />
+<text x="516" y="418" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="400">Static transition · Not observed execution</text>
+<text x="516" y="438" fill="#64748b" font-family="DejaVu Sans, sans-serif" font-size="12" font-weight="400">No path feasibility guarantee.</text>
+</svg>

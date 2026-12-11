@@ -1,9 +1,9 @@
 import nextEnv from '@next/env';
 import { z } from 'zod';
 import { Environment } from '../src/config/environment';
-import { WorkspaceRole } from '../src/feature/architecture/application/workspace-access';
-import { SqliteDatabase } from '../src/feature/architecture/infrastructure/adapters/sqlite/database-sqlite';
-import { SqliteWorkspaceRoles } from '../src/feature/architecture/infrastructure/stores/workspace-role-store-sqlite';
+import { WorkspaceRole } from '@narys/shared/architecture/application/workspace-access';
+import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import { PostgresWorkspaceRoles } from '../src/feature/architecture/infrastructure/stores/workspace-role-store-postgres';
 
 const command = z
   .tuple([
@@ -19,9 +19,10 @@ nextEnv.loadEnvConfig(process.cwd(), process.env.NODE_ENV !== 'production');
 const environment = Environment.parse(process.env);
 if (environment.NARYS_WORKSPACE_ID === undefined)
   throw new Error('Set NARYS_WORKSPACE_ID before updating a role.');
-const database = SqliteDatabase.open(environment.DATABASE_PATH);
+const database = PostgresDatabase.open(environment.DATABASE_URL);
 try {
-  const result = new SqliteWorkspaceRoles(database.db).change({
+  await database.verify();
+  const result = await new PostgresWorkspaceRoles(database.db).change({
     workspaceId: environment.NARYS_WORKSPACE_ID,
     githubAccountId,
     role,
@@ -31,5 +32,5 @@ try {
     throw new Error('Configure the Architecture Workspace first.');
   process.stdout.write('Workspace role updated.\n');
 } finally {
-  database.close();
+  await database.close();
 }

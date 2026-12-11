@@ -52,5 +52,5 @@ During recovery, use repository history and GitHub's PR-to-commit associations w
 ## References
 
 - **REF-001** [Git revisions and first-parent semantics](https://git-scm.com/docs/gitrevisions)
-- **REF-002** [Flask reference case](../research/2026-11-27-flask-merge-reference-case.md#3-authoritative-guidance)
+- **REF-002** [Flask reference case](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/research/2026-11-27-flask-merge-reference-case.md#3-authoritative-guidance)
 - **REF-003** [Runtime, deployment, and recovery](../../ARCHITECTURE.md#6-runtime-deployment-and-recovery)

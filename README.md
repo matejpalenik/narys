@@ -292,7 +292,7 @@ The authoritative release requirements are defined in [SPEC.md](SPEC.md) and its
 
 Narys is designed as a self-hosted application with a small operational footprint.
 
-The V1 design uses a single TypeScript codebase with separate web and analysis processes and durable local persistence. The analysis worker calls an operator-configured model provider directly through TanStack AI.
+The V1 deployment builds the Next.js app and the Node.js analysis worker as separate images from the same TypeScript monorepo. They share one PostgreSQL database and a repository artifact directory. The worker submits source investigations to managed Codex and checks the findings locally before publishing the canonical software model. [Worker setup](apps/worker/README.md)
 
 ```mermaid
 flowchart LR
@@ -300,15 +300,15 @@ flowchart LR
 
     subgraph Narys["Narys installation"]
         Web["Web application<br/>Next.js + React"]
-        Worker["Analysis worker<br/>Node.js + TanStack AI"]
-        Store[("Architecture and evidence<br/>SQLite")]
+        Worker["Analysis worker<br/>Node.js, Git, and Apache Jena"]
+        Store[("Architecture and evidence<br/>PostgreSQL 19 + pgvector")]
 
         Web --> Store
         Worker --> Store
     end
 
     GitHub["GitHub"]
-    Model["OpenAI, Anthropic, or team-run Ollama"]
+    Model["Managed Codex"]
 
     Engineer --> Web
     GitHub -->|Merge and branch events| Web
@@ -316,14 +316,14 @@ flowchart LR
     Worker -->|Bounded analysis request| Model
 ```
 
-| Layer | Planned technology |
+| Layer | Technology |
 | --- | --- |
 | Application | TypeScript, Next.js |
 | Frontend | React, React Flow, shadcn/ui, TanStack Query for server data, nuqs for URL state |
 | Design system | Storybook, Carbon-inspired visual language |
 | Background analysis | Node.js |
-| Persistence | SQLite, Drizzle ORM, `better-sqlite3`, Drizzle Kit migrations |
-| Inference | TanStack AI with direct OpenAI, Anthropic, or local-only Ollama adapters |
+| Persistence | PostgreSQL 19, pgvector 0.8.7, Drizzle ORM, `pg`, Drizzle Kit migrations |
+| Inference | Managed Codex sessions via the OpenAI SDK |
 | Authentication | Better Auth on Next.js with its Drizzle adapter |
 | Validation | Zod at application boundaries |
 | Tests | Vitest and Playwright Test |
@@ -354,12 +354,15 @@ See [ADR-0021](docs/adr/adr-0021-direct-model-inference.md), [ADR-0012](docs/adr
 
 ### Run the application starter
 
-Use Node.js from [`.node-version`](.node-version) and the pnpm version in [`package.json`](package.json). On macOS, `better-sqlite3` may need the Xcode command-line tools and Python to build its native module.
+Use Docker Compose, Node.js from [`.node-version`](.node-version), and the pnpm version in [`package.json`](package.json).
 
 ```bash
 pnpm install --frozen-lockfile
 cp apps/narys/.env.example apps/narys/.env.local
+docker compose up -d --wait db
 ```
+
+Set `DATABASE_URL` in `apps/narys/.env.local` to the `narys` database on `127.0.0.1` and the published Compose port. Use the local role and development password from [Compose](compose.yaml). Set `NARYS_POSTGRES_PORT` before starting Compose if the default port `5432` is in use.
 
 Fill in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` for your GitHub App. Give the app read-only access to email addresses and register `http://localhost:3000/api/auth/callback/github` as its user authorization callback. Generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32`. Set `BETTER_AUTH_URL` to the origin you will open in the browser.
 
@@ -368,16 +371,28 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and validates required values with Zod before serving requests. In deployment, inject those same settings as environment variables. Apply the checked-in Drizzle migrations as an operator step before starting the server. `pnpm db:generate` generates SQL under `apps/narys/src/feature/architecture/infrastructure/migrations/sqlite/` when schema definitions change. Review and check in that SQL and its metadata.
+Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and checks PostgreSQL before serving requests. Use an empty PostgreSQL database for a fresh onboarding exercise. Before switching an existing installation, use the [database operations and cutover guide](docs/how-to/postgresql.md).
+
+Create the test database once on your local Compose cluster.
+
+```bash
+docker compose exec -T db createdb -U narys narys_test
+```
+
+Set `NARYS_TEST_DATABASE_URL` in the shell to the `narys_test` database on `127.0.0.1` and the explicit published port. Use the same local role. The integration and browser suites generate separate databases for their own fixtures.
 
 | Root command | What it runs |
 | --- | --- |
 | `pnpm test` | Vitest unit tests |
-| `pnpm test:integration` | Vitest tests against a temporary SQLite database and Better Auth |
+| `pnpm test:integration` | Vitest tests against isolated PostgreSQL databases with pgvector and Better Auth |
+| `pnpm eval:self-test` | Run the extraction evaluation harness offline |
+| `pnpm eval:validate` | Validate evaluation case registration |
 | `pnpm test:browser:install` | Install Chromium for Playwright |
-| `pnpm test:browser` | Build and exercise the starter in Chromium with an isolated database and GitHub authorization fixture |
+| `pnpm test:browser` | Build and exercise the starter in Chromium with isolated PostgreSQL and a GitHub authorization fixture |
 | `pnpm build` | Next.js production build |
 | `pnpm lint`, `pnpm typecheck`, `pnpm check:boundaries`, `pnpm format:check` | Source quality checks used by CI |
+
+Use the [evaluation harness guide](apps/evals/README.md) to plan extraction evaluations, replay saved results, and compare variants.
 
 The authentication starter exercises GitHub sign-in initiation and session storage. Workspace authorization and analysis are covered by the first operational slice. [Epic #1](https://github.com/matejpalenik/narys/issues/1)
 
@@ -385,54 +400,73 @@ The [verify workflow](.github/workflows/verify.yml) runs on pull requests target
 
 ### Try pinned repository onboarding
 
-Use a fresh local workspace database and set `NARYS_REPOSITORY_ID` and `NARYS_REPOSITORY_BRANCH` in `apps/narys/.env.local`. Install the GitHub App on that repository with read access to Contents. Start the app and, in another shell, run `pnpm --filter @narys/app exec tsx --env-file=.env.local scripts/worker-once.ts --watch`. Sign in as an authorized maintainer and confirm the repository and branch. Files becomes available at the accepted commit after the worker verifies the tracked tree.
+Grant the GitHub App installation read access to Contents for the repositories you want to analyze. Set the worker values in the environment template, then start the app and run `pnpm worker` in a separate terminal. The worker loads `apps/narys/.env.local` when present. [Environment template](apps/narys/.env.example) · [Worker setup](apps/worker/README.md)
 
-To enable TypeScript indexing on macOS, install the trusted tooling in a dedicated directory outside any target checkout. Set `NARYS_SCIP_TOOL_DIRECTORY` to that directory and `NARYS_SCIP_NODE` to the absolute path of a Node.js 22 or 24 binary.
+Sign in as the bootstrap maintainer, choose a repository and branch, and start analysis. Narys pins the exact Git revision and runs one managed Codex session for that revision in the default hosted environment. The canvas opens when a canonical snapshot passes schema, source, and ontology admission. The inspector resolves citations at their exact commit. Later verified branch intervals have before and after snapshots. The last admitted map stays available while a new revision is analyzed.
 
-```bash
-npm install --ignore-scripts --save-exact @sourcegraph/scip-typescript@0.4.0 typescript@5.9.3
+#### Export an ingested revision
+
+The worker publishes to PostgreSQL before the canvas reads the model. Check the jobs for the commit you selected. With the local Compose database, run this from the repository root.
+
+```sh
+docker compose exec -T db psql -U narys -d narys \
+  -c "SELECT revision_identifier, state, failure, snapshot_id FROM sir_worker_job ORDER BY created_at DESC;"
 ```
 
-The worker stages tracked source and configuration without installing target dependencies or executing repository scripts. Index coverage distinguishes unresolved build context, unsupported languages, unexamined scopes, and failed attempts. **Files** stays available at the accepted revision if TypeScript indexing needs to retry. The worker stores source inventories, project indexes, and the index manifest in a private `repository-artifacts` directory alongside the SQLite file.
+Once that revision is `complete`, set `REVISION` to its full commit SHA and run the export. An existing output file is preserved.
 
-### Explore the design prototype
+```sh
+pnpm --filter @narys/app sir:export --revision "$REVISION" --output "$PWD/narys.sir.json"
+```
 
-Prototype prerequisites:
+The command uses the configured database and workspace from `apps/narys/.env.local`. It reads the exact sealed snapshot and checks its schema and digest. The JSON contains the canonical records, associations, evidence references, coverage and provenance. Account data and source artifacts stay in their configured stores.
 
-- Git
-- Node.js compatible with the prototype's dependencies
-- npm
+#### Configure analysis scope
 
-### Run the design prototype
+Commit `narys.toml` at the repository root to select project folders. Each folder is searched recursively. For example, this configuration searches for supported projects under `apps/`.
+
+```toml
+projects = ["apps/"]
+```
+
+Omit `projects` to discover projects across the repository. An empty list selects no projects. Required first-party dependencies outside the selected folders can provide local compiler context. Hosted extraction receives the source selected for the pinned analysis.
+
+Commit a `.narysignore` file at the repository root to exclude paths from analysis using `.gitignore` patterns. Its exclusions apply to configured projects and compiler context. Narys selects `apps/narys`, `apps/worker`, `packages/projection`, `packages/shared`, `packages/semantic-model`, and `packages/ui`. Its exclusions cover Storybook and the projection and semantic-model reference fixtures.
+
+```gitignore
+/apps/storybook/
+/packages/ui/src/legacy/catalog/
+```
+
+The worker reads both policy files from the exact revision it analyzes. It verifies source against that revision before publishing a canonical snapshot.
+
+### Run the UI catalog
 
 ```bash
-git clone https://github.com/matejpalenik/narys.git
-cd narys
-
-npm --prefix docs/design/prototypes/canvas-storybook ci
-
-npm --prefix docs/design/prototypes/canvas-storybook run storybook
+pnpm install --frozen-lockfile
+pnpm --filter @narys/storybook dev
 ```
 
 Open [http://localhost:6006](http://localhost:6006) in your browser.
 
-The prototype uses synthetic architectural examples to demonstrate:
+Storybook runs from `apps/storybook`. It renders components from `@narys/ui`, including the projection canvas and inspector used by `apps/narys`. Stories and pinned fixture data live in the catalog app.
 
-- Architectural overview and component inspection.
-- Before-and-after pull request comparisons.
-- Source evidence and rationale inspection.
-- Architectural illustrations and motion.
-- Visual notation and graph density.
+New shadcn components live in `packages/ui/src/components` and use the UI SDK Lyra preset `b3lCH1tM8`. Both apps import them through `@narys/ui/components/...` and load `@narys/ui/globals.css`. Existing components live in `packages/ui/src/legacy`. [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo)
 
-### Verify the prototype
+Run the shadcn CLI from the repository root to preview a new component in the shared package.
 
 ```bash
-npm --prefix docs/design/prototypes/canvas-storybook run typecheck
-
-npm --prefix docs/design/prototypes/canvas-storybook run build-storybook
+pnpm --filter @narys/ui exec shadcn add separator --cwd ../../apps/narys --dry-run
 ```
 
-Storybook demonstrates the proposed user experience. It does not yet provide production repository analysis or automatic architecture updates.
+### Verify the catalog
+
+```bash
+pnpm --filter @narys/storybook exec playwright install chromium
+pnpm --filter @narys/storybook typecheck
+pnpm --filter @narys/storybook test:storybook
+pnpm --filter @narys/storybook build
+```
 
 ## Building Narys in public
 
@@ -498,17 +532,14 @@ These outcomes are product hypotheses to validate through real use.
 
 ## Documentation
 
-The repository maintains separate records for product requirements, experience design, architecture, and normative behaviour.
-
 | Document | Purpose |
 | --- | --- |
-| [Product requirements](docs/requirements/product.md) | Product objectives, users, and initial scope |
-| [EXPERIENCE.md](EXPERIENCE.md) | User journeys and interaction design |
-| [DESIGN.md](DESIGN.md) | Visual language and design-system decisions |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture and technical decisions |
 | [SPEC.md](SPEC.md) | Normative V1 behaviour and conformance cases |
 | [Architecture decisions](docs/adr/) | Architectural decisions and their rationale |
-| [Research](docs/research/) | Research, reference cases, and supporting evidence |
+| [Ontology federation](packages/ontology/README.md) | Authored modules and release validation |
+| [SIR contract](packages/semantic-model/executable/README.md) | Canonical schemas, types, and reference tests |
+| [Projection package](packages/projection/README.md) | SIR-to-canvas engine, inspector schemas, and verification |
 | [AGENTS.md](AGENTS.md) | Engineering and agent contribution conventions |
 | [REVIEW.md](REVIEW.md) | Verification and review requirements |
 

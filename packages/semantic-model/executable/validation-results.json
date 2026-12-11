@@ -1,0 +1,90 @@
+{
+  "contractVersion": "0.1.0-draft.3",
+  "status": "reference-contract-tested; production admission not certified",
+  "environment": {
+    "node": "22.16.0 (experimental type stripping)",
+    "typescript": "5.8.3",
+    "rdfParser": "rdflib 7.5.0",
+    "schemaValidator": "Python jsonschema 4.26.0, Draft 2020-12 (test-only)"
+  },
+  "checks": {
+    "inputPins": {
+      "result": "pass",
+      "command": "NODE_OPTIONS=--experimental-strip-types npm run verify:inputs"
+    },
+    "generation": {
+      "result": "pass",
+      "command": "NODE_OPTIONS=--experimental-strip-types npm run generate",
+      "generatedFiles": {
+        "bank-account-iri-map.json": "005a39de4de29fe7dcde619771034fb07494b532ef034c3716255bee79f0f7ad",
+        "bank-account.rdf.json": "aa17832db93e010662b269d759deea846c8f40d3b76d49b67d62d3afa09b12f3",
+        "bank-account.sir.json": "cdbcd770227eca7e39a4758892bbeac1f2a65d644d098944808cbf156b20d158",
+        "extraction-batch.example.json": "4d353cf6e1936cb26a1d15f5da8c529a8d902d9f04e06a6bdccb2fa7d2564dad",
+        "extraction-batch.schema.json": "2319798333e1f06e7f33096571dacd14d6fac01834d7342d5a4360c03253c58b",
+        "extraction-task.example.json": "6d98105a7b2c9fc0aa6d9de3266f8e267eac5152ce624836076eb6adad955f94",
+        "model.ts": "231c930b81d2845ff93a0931abb16781004336c37cd41d706d1b9a41ddb55a7f",
+        "snapshot.schema.json": "e9fa2c5d06bb34873c88a726473ba05664538875ff9bf46eca191e46bb589de1"
+      }
+    },
+    "typecheck": {
+      "result": "pass",
+      "command": "tsc --noEmit --typeRoots /opt/nvm/versions/node/v22.16.0/lib/node_modules/ts-node/node_modules/@types"
+    },
+    "runtimeRegression": {
+      "result": "pass",
+      "passed": 24,
+      "failed": 0,
+      "exitCode": 0,
+      "command": "NODE_OPTIONS=--experimental-strip-types SIR_TEST_SCHEMA_BACKEND=python-jsonschema npm test",
+      "log": "test-results.txt"
+    },
+    "federationTransport": {
+      "result": "reviewed baseline reproduced, with known limitations",
+      "command": "NODE_OPTIONS=--experimental-strip-types npm run test:federation",
+      "graphs": 38,
+      "assertions": 10109,
+      "registeredAssertions": 9869,
+      "completeGraphPasses": 13,
+      "registeredGraphPasses": 35,
+      "exactRegisteredGraphPasses": 35,
+      "registeredAssertionsInPassingGraphs": 9558,
+      "correctedCallerProbes": 2,
+      "excludedPredicates": {
+        "http://www.w3.org/2000/01/rdf-schema#label": 238,
+        "http://www.w3.org/2002/07/owl#differentFrom": 2
+      },
+      "report": "federation-equivalence-results.json",
+      "scope": "transport-only; not canonical admission; no source metadata fabricated"
+    },
+    "bankAccountRoundTrip": {
+      "result": "pass",
+      "records": 320,
+      "associations": 14,
+      "assertedRdfTriples": 1974
+    },
+    "fastifyRoundTrip": {
+      "result": "pass for schema and registered RDF equivalence",
+      "assertedRdfTriples": 360,
+      "graphAdmission": "two known unplaced call sites lack explicit gaps; intentionally not admitted"
+    },
+    "multiOriginEvidence": {
+      "result": "4/4 regression tests passed",
+      "scope": "synthetic pinned byte fixtures, not actual external npm package acquisition"
+    }
+  },
+  "releaseGates": [
+    "Run real Ajv integration in pinned Node 24/TypeScript 5.9.3 dependency environment.",
+    "Run the complete pinned standards-compliant SHACL/SPARQL and OWL 2 DL/HermiT validation suites.",
+    "Implement trusted acquisition-manifest authorization and source-aware identity/semantic verification, including actual external dependency source bytes.",
+    "Reconcile legacy RDF fixtures intentionally: correct two caller predicates, treat refusal negative controls separately, migrate labels explicitly, preserve OWL distinctness semantics when scenario analysis is supported.",
+    "Implement trusted extraction reconciler and provider-specific schema verification.",
+    "Approve generic EffectClaim controlled vocabulary before admission.",
+    "Implement cross-revision continuity separately."
+  ],
+  "notModified": [
+    "Ontology definitions, term UUIDs and fixture files",
+    "Narys application code",
+    "Database schemas",
+    "Canvas or extraction orchestration"
+  ]
+}

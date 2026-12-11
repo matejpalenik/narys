@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "completeness": "partial",
+  "scope": { "paths": ["src/label.ts"] },
+  "expectations": [
+    {
+      "id": "two-send-attempts-in-body",
+      "category": "required",
+      "matchText": false,
+      "finding": {
+        "id": "label-send-attempts",
+        "kind": "behavior-group",
+        "basis": "source-supported",
+        "name": "Label send attempts",
+        "purpose": "Send a nonempty label and repeat the send once if the first call returns false.",
+        "region": {
+          "kind": "region",
+          "path": "src/label.ts",
+          "range": { "kind": "lines", "startLine": 5, "endLine": 12 }
+        },
+        "members": [
+          {
+            "kind": "invocation",
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 9, "endLine": 9 }
+          },
+          {
+            "kind": "invocation",
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 11, "endLine": 11 }
+          }
+        ],
+        "evidence": [
+          {
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 6, "endLine": 11 }
+          }
+        ]
+      },
+      "reviewedEvidence": [
+        {
+          "path": "src/label.ts",
+          "range": { "kind": "lines", "startLine": 6, "endLine": 11 }
+        }
+      ]
+    },
+    {
+      "id": "send-attempts-in-empty-label-branch",
+      "category": "forbidden",
+      "matchText": false,
+      "finding": {
+        "id": "label-send-attempts-in-empty-label-branch",
+        "kind": "behavior-group",
+        "basis": "source-supported",
+        "name": "Label send attempts in the empty-label branch",
+        "region": {
+          "kind": "region",
+          "path": "src/label.ts",
+          "range": {
+            "kind": "columns",
+            "startLine": 6,
+            "startColumn": 27,
+            "endLine": 8,
+            "endColumn": 3
+          }
+        },
+        "members": [
+          {
+            "kind": "invocation",
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 9, "endLine": 9 }
+          },
+          {
+            "kind": "invocation",
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 11, "endLine": 11 }
+          }
+        ],
+        "evidence": [
+          {
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 5, "endLine": 12 }
+          }
+        ]
+      }
+    }
+  ]
+}

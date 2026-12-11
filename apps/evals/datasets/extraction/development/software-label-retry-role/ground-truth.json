@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "completeness": "partial",
+  "scope": { "paths": ["src/label.ts"] },
+  "expectations": [
+    {
+      "id": "second-send-retries",
+      "category": "required",
+      "matchText": false,
+      "finding": {
+        "id": "retry-send",
+        "kind": "interpretation",
+        "basis": "source-supported",
+        "subject": {
+          "kind": "source",
+          "anchor": {
+            "kind": "invocation",
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 8, "endLine": 8 }
+          }
+        },
+        "role": "urn:uuid:6609e827-fe27-56da-ac40-82a42e845bb6",
+        "description": "The second send repeats the first attempt with the same label when the first call returns false.",
+        "evidence": [
+          {
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 6, "endLine": 8 }
+          }
+        ]
+      },
+      "reviewedEvidence": [
+        {
+          "path": "src/label.ts",
+          "range": { "kind": "lines", "startLine": 6, "endLine": 8 }
+        }
+      ]
+    },
+    {
+      "id": "first-send-retries",
+      "category": "forbidden",
+      "matchText": false,
+      "finding": {
+        "id": "first-send-as-retry",
+        "kind": "interpretation",
+        "basis": "source-supported",
+        "subject": {
+          "kind": "source",
+          "anchor": {
+            "kind": "invocation",
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 6, "endLine": 6 }
+          }
+        },
+        "role": "urn:uuid:6609e827-fe27-56da-ac40-82a42e845bb6",
+        "description": "The first send repeats an earlier attempt.",
+        "evidence": [
+          {
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 5, "endLine": 8 }
+          }
+        ]
+      }
+    }
+  ]
+}

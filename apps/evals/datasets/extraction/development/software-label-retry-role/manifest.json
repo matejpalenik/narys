@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "id": "software-label-retry-role",
+  "feature": "extraction",
+  "description": "Identify the retry in two matching label sends.",
+  "intent": "Apply Retry to the second call occurrence using the first result and its branch as evidence.",
+  "tier": 3,
+  "capabilities": ["behavior", "grounding"],
+  "classification": "development",
+  "profiles": ["smoke"],
+  "input": { "kind": "local", "path": "repository" },
+  "groundTruth": "ground-truth.json",
+  "requirements": { "modes": ["discovery"] },
+  "assertions": [
+    "contract",
+    "required-findings",
+    "forbidden-findings",
+    "semantic-correctness",
+    "evidence-references",
+    "evidence-support"
+  ],
+  "critical": ["contract", "required-findings", "forbidden-findings", "evidence-support"]
+}

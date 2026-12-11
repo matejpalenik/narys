@@ -4,7 +4,7 @@ import {
   GitHubSignalKind,
   type GitHubIntakeTarget,
   type GitHubSignal,
-} from '../domain/integration';
+} from '@narys/shared/architecture/domain/integration';
 
 const maxDeliveryBytes = 2_000_000;
 const sha = z.string().regex(/^[a-f0-9]{40}$/);
@@ -35,9 +35,11 @@ const pullRequest = z.object({
 /** Checks the raw signature and validates the configured GitHub target before accepting a signal. */
 export class GitHubDeliveryReceiver {
   constructor(
-    private readonly target: GitHubIntakeTarget,
+    private readonly target:
+      | GitHubIntakeTarget
+      | (() => GitHubIntakeTarget | undefined | Promise<GitHubIntakeTarget | undefined>),
     private readonly secret: string,
-    private readonly write: (signal: GitHubSignal) => void,
+    private readonly write: (signal: GitHubSignal) => void | Promise<void>,
   ) {}
 
   /** Acknowledges a qualifying delivery only after its durable writer returns. */
@@ -62,16 +64,19 @@ export class GitHubDeliveryReceiver {
     const payload = envelope.safeParse(rawPayload);
     if (!payload.success) return 400;
     const { installation, repository } = payload.data;
+    const target = typeof this.target === 'function' ? await this.target() : this.target;
     if (
+      target === undefined ||
       installation === undefined ||
-      String(installation.id) !== this.target.installationId ||
+      String(installation.id) !== target.installationId ||
       repository === undefined ||
-      repository.full_name.toLowerCase() !== this.target.repositoryId
+      repository.full_name.toLowerCase() !== target.repositoryId
     )
       return 204;
 
-    const branch = repository.default_branch;
-    const identity = { ...this.target, branch, deliveryId };
+    const { trackedBranch, ...scope } = target;
+    const branch = trackedBranch ?? repository.default_branch;
+    const identity = { ...scope, branch, deliveryId };
     let signal: GitHubSignal;
     if (event === 'push') {
       const parsed = push.safeParse(rawPayload);
@@ -106,7 +111,7 @@ export class GitHubDeliveryReceiver {
       };
     }
     try {
-      this.write(signal);
+      await this.write(signal);
       return 202;
     } catch {
       return 503;

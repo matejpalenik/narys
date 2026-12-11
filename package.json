@@ -7,7 +7,8 @@
     "pnpm": "10.32.1"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "turbo run dev --filter=@narys/app",
+    "worker": "pnpm --filter @narys/worker dev",
     "build": "turbo run build",
     "test": "turbo run test",
     "test:integration": "turbo run test:integration",
@@ -16,10 +17,22 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "check:boundaries": "turbo run check:boundaries",
-    "format:check": "prettier --check apps/narys package.json pnpm-workspace.yaml turbo.json commitlint.config.mjs .github/workflows",
+    "format:check": "prettier --check apps/narys apps/worker apps/evals packages/projection/src packages/projection/package.json packages/projection/tsconfig.json packages/projection/eslint.config.mjs packages/shared packages/semantic-model/src packages/semantic-model/package.json packages/semantic-model/tsconfig.json packages/semantic-model/eslint.config.mjs package.json pnpm-workspace.yaml turbo.json commitlint.config.mjs eslint.typescript.config.mjs .github/workflows",
+    "eval": "pnpm --filter @narys/evals run cli run",
+    "eval:smoke": "pnpm --filter @narys/evals run cli run --profile smoke",
+    "eval:regression": "pnpm --filter @narys/evals run cli run --profile regression",
+    "eval:full": "pnpm --filter @narys/evals run cli run --profile full",
+    "eval:benchmark": "pnpm --filter @narys/evals run cli run --profile benchmark",
+    "eval:replay": "pnpm --filter @narys/evals run cli replay",
+    "eval:compare": "pnpm --filter @narys/evals run cli compare",
+    "eval:list": "pnpm --filter @narys/evals run cli list",
+    "eval:validate": "pnpm --filter @narys/evals run cli validate",
+    "eval:self-test": "pnpm --filter @narys/evals run cli self-test",
+    "eval:view": "pnpm --filter @narys/evals run cli view",
     "db:generate": "pnpm --filter @narys/app db:generate",
     "db:migrate": "pnpm --filter @narys/app db:migrate",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:import:sqlite": "pnpm --filter @narys/app db:import:sqlite"
   },
   "devDependencies": {
     "turbo": "2.11.13",

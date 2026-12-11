@@ -4,7 +4,7 @@ Record format: 1
 
 Ontology slug: <slug>
 Owner: <owner, if known>
-Working directory: `docs/ontology/<module>/`
+Working directory: `packages/ontology/<module>/`
 Current stage: 1
 Next action: Establish intent and intended use.
 Release: draft

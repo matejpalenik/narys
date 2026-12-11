@@ -16,7 +16,7 @@ superseded_by: "ADR-0018"
 
 ## Context
 
-In V1 a maintainer corrects and confirms one starting map on the canvas while inspecting GitHub evidence. The workspace then shows supported architecture changes as PRs merge, with uncertainty visible where evidence is incomplete. The decision is which system holds the record of the confirmed map. Compare the effort of confirmation, the access Narys needs, the ability to recover maintainer decisions, and access to the map outside Narys. [V1 requirements](../requirements/product.md#6-domain-and-rules) · [V1 experience](../../EXPERIENCE.md)
+In V1 a maintainer corrects and confirms one starting map on the canvas while inspecting GitHub evidence. The workspace then shows supported architecture changes as PRs merge, with uncertainty visible where evidence is incomplete. The decision is which system holds the record of the confirmed map. Compare the effort of confirmation, the access Narys needs, the ability to recover maintainer decisions, and access to the map outside Narys. [V1 requirements](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/product.md#6-domain-and-rules) · [V1 experience](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md)
 
 GitHub can supply repository content at a commit, branch, or tag through its read API. A Narys workflow that writes a tracked map file directly through GitHub's contents API would require write permissions. The team could commit a file itself with a read-only Narys integration, with confirmation taking effect once the committed file is available. [GitHub repository contents API](https://docs.github.com/en/rest/repos/contents)
 
@@ -49,6 +49,6 @@ The team's Narys installation is the canonical home of the maintainer-confirmed 
 
 ## References
 
-- **REF-001** [Approved V1 requirements, REQ-001 through REQ-004](../requirements/product.md#6-domain-and-rules)
-- **REF-002** [Starting map review and incomplete evidence](../../EXPERIENCE.md#4-information-architecture)
+- **REF-001** [Approved V1 requirements, REQ-001 through REQ-004](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/requirements/product.md#6-domain-and-rules)
+- **REF-002** [Starting map review and incomplete evidence](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#4-information-architecture)
 - **REF-003** [Domain and data architecture](../../ARCHITECTURE.md#5-domain-and-data-architecture)

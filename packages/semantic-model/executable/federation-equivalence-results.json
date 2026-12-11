@@ -1,0 +1,854 @@
+[
+  {
+    "path": "backend/fixtures/representative/fastify-partial.ttl",
+    "sha256": "64fe8d41ea4c43bfb513aeac3a026f0f9e047ecb06d12e1c096571790234ae53",
+    "assertions": 328,
+    "registeredAssertions": 328,
+    "revisions": 1,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 68,
+      "associations": 26,
+      "exportedTriples": 328,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 68,
+      "associations": 26,
+      "exportedTriples": 328,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "backend/fixtures/representative/fastify.ttl",
+    "sha256": "f203d5bf9bc3b0d70d0f06146ff8aecddb7f1e8ad9a4910e56f0bfd3ca2bf7db",
+    "assertions": 360,
+    "registeredAssertions": 360,
+    "revisions": 1,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 74,
+      "associations": 27,
+      "exportedTriples": 360,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 74,
+      "associations": 27,
+      "exportedTriples": 360,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "backend/fixtures/representative/flask-partial.ttl",
+    "sha256": "b80bae068de5a2491e2f9d99ce9e6e787c49515d9fa261fddd77cce4a5537786",
+    "assertions": 112,
+    "registeredAssertions": 112,
+    "revisions": 1,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 24,
+      "associations": 0,
+      "exportedTriples": 112,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 24,
+      "associations": 0,
+      "exportedTriples": 112,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "backend/fixtures/representative/flask.ttl",
+    "sha256": "b795322644ae92b0347f789199c800df363dd7bc1a73fc444b39fdbc37dc9201",
+    "assertions": 279,
+    "registeredAssertions": 279,
+    "revisions": 1,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 57,
+      "associations": 28,
+      "exportedTriples": 279,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 57,
+      "associations": 28,
+      "exportedTriples": 279,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "frontend/fixtures/representative/narys.ttl",
+    "sha256": "f83a162d6c14045296c279763892e39e2f90df85c372d3a1237154c9d844ed2d",
+    "assertions": 146,
+    "registeredAssertions": 137,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 9
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 31,
+      "associations": 10,
+      "exportedTriples": 137,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "frontend/fixtures/representative/native-dom-unresolved.ttl",
+    "sha256": "a95e8c4eada6e58fb26ab4c36fe9638955d6106cc0a5743e6d785564d2824e8d",
+    "assertions": 95,
+    "registeredAssertions": 89,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 6
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 20,
+      "associations": 9,
+      "exportedTriples": 89,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "frontend/fixtures/representative/native-dom.ttl",
+    "sha256": "747b856cf86a39ed396f4718850c38da58dd060cde0f2a683956646bf1d9060c",
+    "assertions": 111,
+    "registeredAssertions": 105,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 6
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 23,
+      "associations": 9,
+      "exportedTriples": 105,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "sql_database/fixtures/representative/postgresql-partial.ttl",
+    "sha256": "ff4a65672bc675b30ac80a498b91abcb1701e97c33244d7dd9e9daf51e774c13",
+    "assertions": 50,
+    "registeredAssertions": 50,
+    "revisions": 0,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 17,
+      "associations": 4,
+      "exportedTriples": 50,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 17,
+      "associations": 4,
+      "exportedTriples": 50,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "sql_database/fixtures/representative/postgresql.ttl",
+    "sha256": "fa4812ef39bb1aa808c51caf2540db584c8e47595317bd1f6d6ca298f9bd23f2",
+    "assertions": 205,
+    "registeredAssertions": 205,
+    "revisions": 0,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 60,
+      "associations": 35,
+      "exportedTriples": 205,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 60,
+      "associations": 35,
+      "exportedTriples": 205,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "sql_database/fixtures/representative/sqlite-declaration.ttl",
+    "sha256": "72f0244a6a457eabc13e15979b58935931ac79d04edb5c4211487f16e996152a",
+    "assertions": 12,
+    "registeredAssertions": 12,
+    "revisions": 0,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 5,
+      "associations": 1,
+      "exportedTriples": 12,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 5,
+      "associations": 1,
+      "exportedTriples": 12,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "sql_database/fixtures/representative/sqlite.ttl",
+    "sha256": "90660ea759c85b845c38a9a4f147690908eb4251ce063df607bf53e755798271",
+    "assertions": 84,
+    "registeredAssertions": 82,
+    "revisions": 0,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2002/07/owl#differentFrom": 2
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2002/07/owl#differentFrom"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 28,
+      "associations": 17,
+      "exportedTriples": 82,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "auth/fixtures/representative/narys-complete.ttl",
+    "sha256": "8db4ac3b03d98e4482f8e251e3c655594f5aff11c2705f65ae8683390c04024e",
+    "assertions": 497,
+    "registeredAssertions": 471,
+    "revisions": 2,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 26
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 79,
+      "associations": 63,
+      "exportedTriples": 471,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "auth/fixtures/representative/narys-declarations.ttl",
+    "sha256": "4d623bf880687e6fa8313de07357a42195a8f0cba8ad2935b27b83c10d3b25fa",
+    "assertions": 104,
+    "registeredAssertions": 101,
+    "revisions": 2,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 3
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 22,
+      "associations": 2,
+      "exportedTriples": 101,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "auth/fixtures/representative/narys-partial.ttl",
+    "sha256": "534eea82b508ab31f6de239b955d8f85fe2110ddd38a537ce39400bceb21866a",
+    "assertions": 189,
+    "registeredAssertions": 183,
+    "revisions": 2,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 6
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 38,
+      "associations": 6,
+      "exportedTriples": 183,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "auth/fixtures/representative/oidc-server.ttl",
+    "sha256": "6a325f8b02338db6ede970c4fb4b4a4421c95031f1fe4236ef9f93f74d9c5c63",
+    "assertions": 106,
+    "registeredAssertions": 99,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 7
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 22,
+      "associations": 8,
+      "exportedTriples": 99,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "background_work_and_events/fixtures/representative/narys-refused.ttl",
+    "sha256": "8059328d7208ae8aa92b249fb0bac08dfecf5ac3df79af2cfbe79a5427d99e11",
+    "assertions": 29,
+    "registeredAssertions": 26,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 3
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF subject/target urn:narys:background-work:fixture:conflictPath"
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "background_work_and_events/fixtures/representative/narys-unresolved.ttl",
+    "sha256": "767e1b1d03c3bd0a230201045d0919683311c46f648009c761a364a253b77aa7",
+    "assertions": 216,
+    "registeredAssertions": 199,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 17
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 36,
+      "associations": 7,
+      "exportedTriples": 199,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "background_work_and_events/fixtures/representative/narys.ttl",
+    "sha256": "d9e74dfef4ee4dc8175a09ede0dd73b3e188199b782489d2cebb895453a3c27b",
+    "assertions": 550,
+    "registeredAssertions": 499,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 51
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 76,
+      "associations": 28,
+      "exportedTriples": 499,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "background_work_and_events/fixtures/representative/posthog-unresolved.ttl",
+    "sha256": "6cb88f836f736eca0777bf0e42135c28de4f6fc5a5adb6384a9421cc868531df",
+    "assertions": 39,
+    "registeredAssertions": 35,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 4
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 7,
+      "associations": 3,
+      "exportedTriples": 35,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "background_work_and_events/fixtures/representative/posthog.ttl",
+    "sha256": "339f5d4da5b9ac6bbcb79fa74a4f21d99d47580f0dc58f0efffbcf6fc410201a",
+    "assertions": 82,
+    "registeredAssertions": 73,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 9
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 13,
+      "associations": 4,
+      "exportedTriples": 73,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "nextjs_app_router/fixtures/representative/control-type-only.ttl",
+    "sha256": "a9b1e36a5ee9a0b4b6e8a04f75e5ba7ebb09302798877a11a9eb642924e8a457",
+    "assertions": 80,
+    "registeredAssertions": 79,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 1
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 18,
+      "associations": 0,
+      "exportedTriples": 79,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "nextjs_app_router/fixtures/representative/control-value.ttl",
+    "sha256": "dba7ae6da240541cc228b5440ec313a1df5339a575f465f8d18274b0e7c82c4f",
+    "assertions": 87,
+    "registeredAssertions": 86,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 1
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 19,
+      "associations": 0,
+      "exportedTriples": 86,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "nextjs_app_router/fixtures/representative/narys-re-export-withheld.ttl",
+    "sha256": "f16fcf0d218a44784bb855c1583fa6bbbfdcd773c5eb8806fbd8248e8f5a0ac4",
+    "assertions": 365,
+    "registeredAssertions": 364,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 1
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 71,
+      "associations": 10,
+      "exportedTriples": 364,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "nextjs_app_router/fixtures/representative/narys.ttl",
+    "sha256": "9b7949aaa98e97a0e97f6738b1583ef98066514b4b4d1326a59e07a0748e3946",
+    "assertions": 391,
+    "registeredAssertions": 390,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 1
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 75,
+      "associations": 10,
+      "exportedTriples": 390,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "backend_sql_bridge/fixtures/representative/fastify-unresolved-implementation.ttl",
+    "sha256": "50673af98842af68c2de8be85b059590755e1a013766cb1a3073909319b253d2",
+    "assertions": 328,
+    "registeredAssertions": 328,
+    "revisions": 1,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 68,
+      "associations": 26,
+      "exportedTriples": 328,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 68,
+      "associations": 26,
+      "exportedTriples": 328,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "backend_sql_bridge/fixtures/representative/fastify.ttl",
+    "sha256": "acdb549d9d32d8cb87c667258fcef536996f146bc72302ba26f7502ed3e51905",
+    "assertions": 452,
+    "registeredAssertions": 452,
+    "revisions": 1,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 97,
+      "associations": 39,
+      "exportedTriples": 452,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 97,
+      "associations": 39,
+      "exportedTriples": 452,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "backend_sql_bridge/fixtures/representative/flask-unresolved.ttl",
+    "sha256": "e1ed3274471c2be7f269b86d050b9f0d628976c7e6ae92c79cba46c1e5810a20",
+    "assertions": 311,
+    "registeredAssertions": 311,
+    "revisions": 1,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 63,
+      "associations": 29,
+      "exportedTriples": 311,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 63,
+      "associations": 29,
+      "exportedTriples": 311,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "backend_sql_bridge/fixtures/representative/flask.ttl",
+    "sha256": "5e70e65d91cd07977e393682154f6eee0e6e9fbbba27f632cec04069f8ef347b",
+    "assertions": 426,
+    "registeredAssertions": 426,
+    "revisions": 1,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 93,
+      "associations": 51,
+      "exportedTriples": 426,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 93,
+      "associations": 51,
+      "exportedTriples": 426,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "frontend_backend_bridge/fixtures/representative/narys.ttl",
+    "sha256": "d2707c7b069430c9ca3f3be8aeec6ae46b5a93a78c79f2440dfe2421dab9a92c",
+    "assertions": 219,
+    "registeredAssertions": 209,
+    "revisions": 2,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 10
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 46,
+      "associations": 13,
+      "exportedTriples": 209,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "frontend_backend_bridge/fixtures/representative/native-dom-unresolved.ttl",
+    "sha256": "e86b6aaf5c1c8ee9d879a48ea21062606013396ede332af61d14a81047fa3728",
+    "assertions": 101,
+    "registeredAssertions": 95,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 6
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 21,
+      "associations": 9,
+      "exportedTriples": 95,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "frontend_backend_bridge/fixtures/representative/native-dom.ttl",
+    "sha256": "74b57be68d898d2ef54dece1372e148b6ce667540cf91e660a3f777d3e6a8f49",
+    "assertions": 117,
+    "registeredAssertions": 111,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 6
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 24,
+      "associations": 9,
+      "exportedTriples": 111,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "frontend_backend_bridge/fixtures/representative/two-app-unresolved.ttl",
+    "sha256": "8399c6afa45f1767038fafb95a75494633136c224e6f57990522143d8baa5c05",
+    "assertions": 127,
+    "registeredAssertions": 122,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 5
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "blocked",
+      "error": "Error: Predicate lacks applicable record mapping CallSite:is in callable"
+    },
+    "correctedCallerProbe": {
+      "status": "pass",
+      "records": 28,
+      "associations": 7,
+      "exportedTriples": 122,
+      "exact": true
+    }
+  },
+  {
+    "path": "frontend_backend_bridge/fixtures/representative/two-app.ttl",
+    "sha256": "188ee6012324480337c49d06ef69e3c31593a11e1e441ece0c0979a8b1cffee6",
+    "assertions": 168,
+    "registeredAssertions": 163,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 5
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "blocked",
+      "error": "Error: Predicate lacks applicable record mapping CallSite:is in callable"
+    },
+    "correctedCallerProbe": {
+      "status": "pass",
+      "records": 37,
+      "associations": 10,
+      "exportedTriples": 163,
+      "exact": true
+    }
+  },
+  {
+    "path": "auth_backend_bridge/fixtures/representative/narys-two-app.ttl",
+    "sha256": "7eef1845bacfc301aae19460cc2e5f89c2265352e903c5bf5796ae85cd70c3b5",
+    "assertions": 474,
+    "registeredAssertions": 455,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 19
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 82,
+      "associations": 36,
+      "exportedTriples": 455,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "auth_backend_bridge/fixtures/representative/narys-unresolved.ttl",
+    "sha256": "c527c672db102feb90531d309793862cee100151a53af9352286f9cb2651a0bc",
+    "assertions": 405,
+    "registeredAssertions": 387,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 18
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 69,
+      "associations": 31,
+      "exportedTriples": 387,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "auth_backend_bridge/fixtures/representative/narys.ttl",
+    "sha256": "3c69fadf4a0dbd27882d0057ba79eda48170d434bd79a9a3fc0e2e866c1f67a8",
+    "assertions": 427,
+    "registeredAssertions": 409,
+    "revisions": 1,
+    "unknownPredicateCounts": {
+      "http://www.w3.org/2000/01/rdf-schema#label": 18
+    },
+    "raw": {
+      "status": "blocked",
+      "error": "Error: Unknown RDF predicate http://www.w3.org/2000/01/rdf-schema#label"
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 71,
+      "associations": 31,
+      "exportedTriples": 409,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "software/fixtures/bank-account.ttl",
+    "sha256": "6a91a0f3da514a2fe22247f909b9dc9251f6434423462464f610642ae99fda7d",
+    "assertions": 1974,
+    "registeredAssertions": 1974,
+    "revisions": 1,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 320,
+      "associations": 14,
+      "exportedTriples": 1974,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 320,
+      "associations": 14,
+      "exportedTriples": 1974,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  },
+  {
+    "path": "software/fixtures/module-reference-valid.ttl",
+    "sha256": "83224c119d1d95e2a16d19e98900fc71044196f33f5bf44629c7efe520166742",
+    "assertions": 63,
+    "registeredAssertions": 63,
+    "revisions": 1,
+    "unknownPredicateCounts": {},
+    "raw": {
+      "status": "pass",
+      "records": 13,
+      "associations": 0,
+      "exportedTriples": 63,
+      "exact": true
+    },
+    "mapped": {
+      "status": "pass",
+      "records": 13,
+      "associations": 0,
+      "exportedTriples": 63,
+      "exact": true
+    },
+    "correctedCallerProbe": null
+  }
+]

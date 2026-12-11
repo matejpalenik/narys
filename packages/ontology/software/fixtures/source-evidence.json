@@ -1,0 +1,11 @@
+{
+  "repository": "synthetic:bank-account-example",
+  "revision": "sha256:400c7565f2c15b017278a24e600b911ae4e1f155afdf8dd051517cb72e06cbe4",
+  "files": [
+    {
+      "path": "fixtures/bank-account.ts",
+      "sha256": "400c7565f2c15b017278a24e600b911ae4e1f155afdf8dd051517cb72e06cbe4",
+      "lines": 101
+    }
+  ]
+}

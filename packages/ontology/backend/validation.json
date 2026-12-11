@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "developmentRecord": "development.md",
+  "ontology": "composed.ttl",
+  "shapes": "shapes.ttl",
+  "profile": "DL",
+  "reasoner": "hermit",
+  "requiredQuestions": [
+    "CQ-013",
+    "CQ-014",
+    "CQ-015",
+    "CQ-016"
+  ],
+  "fixtures": [
+    {
+      "id": "resolved",
+      "data": "fixtures/constraints-resolved.ttl",
+      "conforms": true
+    },
+    {
+      "id": "partial",
+      "data": "fixtures/constraints-partial.ttl",
+      "conforms": true
+    },
+    {
+      "id": "invalid",
+      "data": "fixtures/constraints-invalid.ttl",
+      "conforms": false,
+      "violationQuery": "queries/constraint-violations.rq"
+    },
+    {
+      "id": "flask",
+      "data": "fixtures/representative/flask.ttl",
+      "conforms": true
+    },
+    {
+      "id": "flask-partial",
+      "data": "fixtures/representative/flask-partial.ttl",
+      "conforms": true
+    },
+    {
+      "id": "fastify",
+      "data": "fixtures/representative/fastify.ttl",
+      "conforms": true
+    },
+    {
+      "id": "fastify-partial",
+      "data": "fixtures/representative/fastify-partial.ttl",
+      "conforms": true
+    }
+  ],
+  "queries": [
+    {
+      "id": "flask-cq-013",
+      "question": "CQ-013",
+      "fixture": "flask",
+      "query": "queries/cq-013-assertion.rq",
+      "expected": true
+    },
+    {
+      "id": "flask-cq-014",
+      "question": "CQ-014",
+      "fixture": "flask",
+      "query": "queries/cq-014-assertion.rq",
+      "expected": true
+    },
+    {
+      "id": "flask-cq-015",
+      "question": "CQ-015",
+      "fixture": "flask",
+      "query": "queries/cq-015-assertion.rq",
+      "expected": true
+    },
+    {
+      "id": "fastify-cq-013",
+      "question": "CQ-013",
+      "fixture": "fastify",
+      "query": "queries/cq-013-assertion.rq",
+      "expected": true
+    },
+    {
+      "id": "fastify-cq-014",
+      "question": "CQ-014",
+      "fixture": "fastify",
+      "query": "queries/cq-014-assertion.rq",
+      "expected": true
+    },
+    {
+      "id": "fastify-cq-015",
+      "question": "CQ-015",
+      "fixture": "fastify",
+      "query": "queries/cq-015-assertion.rq",
+      "expected": true
+    },
+    {
+      "id": "flask-mount-gap",
+      "question": "CQ-016",
+      "fixture": "flask-partial",
+      "query": "queries/cq-016-unresolved-mount.rq",
+      "expected": true
+    },
+    {
+      "id": "flask-call-gap",
+      "question": "CQ-016",
+      "fixture": "flask-partial",
+      "query": "queries/cq-016-assertion.rq",
+      "expected": true
+    },
+    {
+      "id": "fastify-call-gap",
+      "question": "CQ-016",
+      "fixture": "fastify-partial",
+      "query": "queries/cq-016-assertion.rq",
+      "expected": true
+    },
+    {
+      "id": "flask-no-mounted-link",
+      "question": "CQ-016",
+      "fixture": "flask-partial",
+      "query": "queries/cq-016-mounted-link.rq",
+      "expected": false
+    },
+    {
+      "id": "flask-no-unresolved-handoff",
+      "question": "CQ-016",
+      "fixture": "flask-partial",
+      "query": "queries/cq-016-unsupported-handoff.rq",
+      "expected": false
+    },
+    {
+      "id": "fastify-no-unresolved-handoff",
+      "question": "CQ-016",
+      "fixture": "fastify-partial",
+      "query": "queries/cq-016-unsupported-handoff.rq",
+      "expected": false
+    }
+  ]
+}

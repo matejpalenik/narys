@@ -1,0 +1,8 @@
+description: Canonical extraction replay
+providers:
+  - id: file://./narys-provider.ts
+    config:
+      mode: recorded
+prompts:
+  - Verify the admitted revision for {{dataset}}.
+tests: file://./datasets.yaml

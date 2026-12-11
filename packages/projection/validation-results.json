@@ -1,0 +1,54 @@
+{
+  "result": "pass",
+  "recordKinds": 140,
+  "facets": 16,
+  "associationKinds": 83,
+  "semanticRoles": 6,
+  "projectionKinds": 15,
+  "icons": 43,
+  "diagrams": 8,
+  "fixtureRecordReferences": 83,
+  "fixtureTransitionReferences": 49,
+  "fixtureAssociationReferences": 2,
+  "nodeVersion": "v22.16.0",
+  "validationCommand": "node --experimental-strip-types docs/design/projection/verify-registry.ts",
+  "source": "Pinned draft.3 SIR inputs and bank-account fixture.",
+  "svgXmlAndRasterRenderChecks": 51,
+  "negativeRegistryTests": [
+    {
+      "test": "missing registered record kind",
+      "result": "rejected"
+    },
+    {
+      "test": "unregistered icon",
+      "result": "rejected"
+    },
+    {
+      "test": "facet creates competing identity",
+      "result": "rejected"
+    },
+    {
+      "test": "scenario record promoted to component",
+      "result": "rejected"
+    },
+    {
+      "test": "wrong association endpoint kind",
+      "result": "rejected"
+    },
+    {
+      "test": "changed SIR input pin",
+      "result": "rejected"
+    },
+    {
+      "test": "incorrect diagram transition kind",
+      "result": "rejected"
+    }
+  ],
+  "limitations": [
+    "Registry coverage and fixture-reference integrity only, not executable projection correctness.",
+    "Curated diagrams have intentionally partial flow coverage; no Storybook/browser tests or layout engine tests performed.",
+    "SVG parsing and raster rendering do not establish accessibility or visual interaction correctness.",
+    "TypeScript verifier executed with Node type stripping; no separate static typecheck performed."
+  ],
+  "localMarkdownLinksChecked": 15
+}

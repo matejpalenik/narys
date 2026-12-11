@@ -1,0 +1,2909 @@
+{
+  "status": "approved-logical-catalogue",
+  "source": {
+    "archive": "narys-ontology-federation.zip",
+    "path": "docs/ontology/software/ontology.ttl",
+    "version": "0.1.0-draft.4",
+    "ontologyIri": "urn:uuid:9a49d109-c8b2-521a-a3cd-9a90a4e9475e",
+    "sha256": "5d182334044a0fa3a4f5d8858a4dd877dfb89fc868bb7bf55ec5f5d1fe6e5396",
+    "softwareShapesSha256": "3faf248bef9165d8a56a30831e8fa4ec81d2287d819c735caae66ab3b076b3bd",
+    "nextjsShapesSha256": "e720479f80b2062d4e8b816b6ffce5905ea86021f48a776ec9d6efb4a2c7f18d"
+  },
+  "classes": [
+    {
+      "label": "Software structural element",
+      "iri": "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc",
+      "superclassIris": [],
+      "kind": "StructuralElement",
+      "representation": "type-family",
+      "family": "family",
+      "logicalContract": "Shared structural classification; not a new instance."
+    },
+    {
+      "label": "Software system",
+      "iri": "urn:uuid:80313391-06c7-56a1-a9f3-c79a7045f9da",
+      "superclassIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "kind": "System",
+      "representation": "instance-record",
+      "family": "structure",
+      "logicalContract": "Common fields; explicit source-backed system boundary."
+    },
+    {
+      "label": "Software application",
+      "iri": "urn:uuid:29a5083a-3ec1-535d-ae49-350a1360f85e",
+      "superclassIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "kind": "Application",
+      "representation": "instance-record",
+      "family": "structure",
+      "logicalContract": "Common fields; application boundary, not a deployment claim."
+    },
+    {
+      "label": "Software component",
+      "iri": "urn:uuid:55229018-c9f7-5202-8fea-770679e9d9b2",
+      "superclassIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "kind": "Component",
+      "representation": "instance-record",
+      "family": "structure",
+      "logicalContract": "Common fields; source-supported logical implementation boundary."
+    },
+    {
+      "label": "Software resource",
+      "iri": "urn:uuid:3b9931b9-0b3f-5f96-9052-e1fdbc5400a2",
+      "superclassIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "kind": "Resource",
+      "representation": "instance-record",
+      "family": "structure",
+      "logicalContract": "Common fields; resource identity supported in context."
+    },
+    {
+      "label": "Data resource",
+      "iri": "urn:uuid:acb1f68c-be99-5afe-8454-68a463a7270c",
+      "superclassIris": [
+        "urn:uuid:3b9931b9-0b3f-5f96-9052-e1fdbc5400a2"
+      ],
+      "kind": "DataResource",
+      "representation": "instance-record",
+      "family": "structure",
+      "logicalContract": "Common fields; specializes Resource."
+    },
+    {
+      "label": "Source module",
+      "iri": "urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb",
+      "superclassIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "kind": "SourceModule",
+      "representation": "instance-record",
+      "family": "structure",
+      "logicalContract": "Common fields; canonical file path derived from verified source and identity anchor, not an extra ontology path property."
+    },
+    {
+      "label": "Type declaration",
+      "iri": "urn:uuid:e7d8ec60-6725-58c6-b636-64c976e402c7",
+      "superclassIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "kind": "TypeDeclaration",
+      "representation": "instance-record",
+      "family": "structure",
+      "logicalContract": "Common fields; declared type identity."
+    },
+    {
+      "label": "Class declaration",
+      "iri": "urn:uuid:6bc181cf-6a0e-5c70-8bbc-659e95f831bc",
+      "superclassIris": [
+        "urn:uuid:e7d8ec60-6725-58c6-b636-64c976e402c7"
+      ],
+      "kind": "ClassDeclaration",
+      "representation": "instance-record",
+      "family": "structure",
+      "logicalContract": "Common fields; specializes TypeDeclaration."
+    },
+    {
+      "label": "Interface declaration",
+      "iri": "urn:uuid:9e7076f6-b7e4-58e1-8e3b-e7b4d26a257a",
+      "superclassIris": [
+        "urn:uuid:e7d8ec60-6725-58c6-b636-64c976e402c7"
+      ],
+      "kind": "InterfaceDeclaration",
+      "representation": "instance-record",
+      "family": "structure",
+      "logicalContract": "Common fields; specializes TypeDeclaration."
+    },
+    {
+      "label": "Callable",
+      "iri": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16",
+      "superclassIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "kind": "Callable",
+      "representation": "instance-record",
+      "family": "structure",
+      "logicalContract": "callableName?, callableKind?; body derived from root placement; declared contracts via associations."
+    },
+    {
+      "label": "Operation",
+      "iri": "urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba",
+      "superclassIris": [],
+      "kind": "Operation",
+      "representation": "instance-record",
+      "family": "contract",
+      "logicalContract": "Common fields; inputs, outcomes, implementing callables and exposure via associations."
+    },
+    {
+      "label": "Operation input",
+      "iri": "urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d",
+      "superclassIris": [],
+      "kind": "OperationInput",
+      "representation": "instance-record",
+      "family": "contract",
+      "logicalContract": "inputName?, declaredInputTypeId?; owning operation/callable via associations."
+    },
+    {
+      "label": "Declared outcome",
+      "iri": "urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b",
+      "superclassIris": [],
+      "kind": "DeclaredOutcome",
+      "representation": "instance-record",
+      "family": "contract",
+      "logicalContract": "Common fields; owning operation/callable via associations. Not an executed return."
+    },
+    {
+      "label": "Data field",
+      "iri": "urn:uuid:2d932464-1075-5e3a-9b29-949ef15f85c4",
+      "superclassIris": [],
+      "kind": "DataField",
+      "representation": "instance-record",
+      "family": "contract",
+      "logicalContract": "Common fields; declared shape via association. No invented runtime value."
+    },
+    {
+      "label": "Behavior element",
+      "iri": "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b",
+      "superclassIris": [],
+      "kind": "BehaviorElement",
+      "representation": "type-family",
+      "family": "family",
+      "logicalContract": "Shared occurrence contract: ownerId, placement, evidence; may contain evaluated child expressions."
+    },
+    {
+      "label": "Behavior region",
+      "iri": "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e",
+      "superclassIris": [
+        "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b"
+      ],
+      "kind": "BehaviorRegion",
+      "representation": "type-family",
+      "family": "family",
+      "logicalContract": "Shared region contract; classified as executable behavior, not a flow endpoint."
+    },
+    {
+      "label": "Sequence",
+      "iri": "urn:uuid:c21cd23b-6da0-571a-8055-befe9e67aaf9",
+      "superclassIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "kind": "Sequence",
+      "representation": "instance-record",
+      "family": "region",
+      "logicalContract": "Behavior fields; lexical ordering derived from child placement."
+    },
+    {
+      "label": "Loop",
+      "iri": "urn:uuid:85292381-ff7f-5bd6-9f60-1c0d0dc4c5c4",
+      "superclassIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "kind": "Loop",
+      "representation": "instance-record",
+      "family": "region",
+      "logicalContract": "loopKind, guardId?; conditional pre/post-test loops require guardId; collection is represented by CollectionIteration."
+    },
+    {
+      "label": "Collection iteration",
+      "iri": "urn:uuid:50b96a40-60ee-56d1-9176-fe6522bd9f3f",
+      "superclassIris": [
+        "urn:uuid:85292381-ff7f-5bd6-9f60-1c0d0dc4c5c4"
+      ],
+      "kind": "CollectionIteration",
+      "representation": "instance-record",
+      "family": "region",
+      "logicalContract": "loopKind = collection, iterationSource; optional guard only when source-supported."
+    },
+    {
+      "label": "Decision",
+      "iri": "urn:uuid:68373f17-9f60-5869-bb76-d5400ada55ba",
+      "superclassIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "kind": "Decision",
+      "representation": "instance-record",
+      "family": "region",
+      "logicalContract": "guardId?; writtenExpression?; missing required source guard is a coverage gap, not invented truth."
+    },
+    {
+      "label": "Multi-way selection",
+      "iri": "urn:uuid:cb2f9d7d-67fc-55f0-82c0-ffac9408c90d",
+      "superclassIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "kind": "MultiWaySelection",
+      "representation": "instance-record",
+      "family": "region",
+      "logicalContract": "writtenExpression?; alternatives represented by BranchRegion children and transitions."
+    },
+    {
+      "label": "Branch region",
+      "iri": "urn:uuid:67ad242c-a164-5de6-87eb-039567c2826c",
+      "superclassIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "kind": "BranchRegion",
+      "representation": "instance-record",
+      "family": "region",
+      "logicalContract": "branchKind, caseExpression when kind=case."
+    },
+    {
+      "label": "Exception boundary",
+      "iri": "urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6",
+      "superclassIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "kind": "ExceptionBoundary",
+      "representation": "instance-record",
+      "family": "region",
+      "logicalContract": "Protected, catch and finally regions derived from direct-child placement role; protected region required, finally at most one."
+    },
+    {
+      "label": "Catch clause",
+      "iri": "urn:uuid:d4daa12f-2a31-54e9-9e11-6577ad570c22",
+      "superclassIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "kind": "CatchClause",
+      "representation": "instance-record",
+      "family": "region",
+      "logicalContract": "Behavior fields; direct child of applicable ExceptionBoundary for an admitted handler."
+    },
+    {
+      "label": "Finally clause",
+      "iri": "urn:uuid:a879b455-9a64-5c6b-bef5-46b7c713d9ad",
+      "superclassIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "kind": "FinallyClause",
+      "representation": "instance-record",
+      "family": "region",
+      "logicalContract": "Behavior fields; direct child of applicable ExceptionBoundary for admitted cleanup."
+    },
+    {
+      "label": "Control-flow endpoint",
+      "iri": "urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8",
+      "superclassIris": [],
+      "kind": "ControlFlowEndpoint",
+      "representation": "type-family",
+      "family": "family",
+      "logicalContract": "Union of Action and ControlPoint, not of regions."
+    },
+    {
+      "label": "Action",
+      "iri": "urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa",
+      "superclassIris": [
+        "urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8",
+        "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b"
+      ],
+      "kind": "Action",
+      "representation": "type-family",
+      "family": "family",
+      "logicalContract": "Behavior fields; may be a control-flow endpoint and contain evaluated child expressions."
+    },
+    {
+      "label": "Call site",
+      "iri": "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd",
+      "superclassIris": [
+        "urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa"
+      ],
+      "kind": "CallSite",
+      "representation": "instance-record",
+      "family": "action",
+      "logicalContract": "targetReferenceId, callerId?, applicableBindingIds[]; ownerId/placement when graph is modeled; written reference required."
+    },
+    {
+      "label": "Assignment",
+      "iri": "urn:uuid:051c6028-e8b8-5fdb-aca2-26d7a50ce2e1",
+      "superclassIris": [
+        "urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa"
+      ],
+      "kind": "Assignment",
+      "representation": "instance-record",
+      "family": "action",
+      "logicalContract": "writtenExpression?; source occurrence, not runtime value."
+    },
+    {
+      "label": "Evaluation",
+      "iri": "urn:uuid:af3dff05-45dc-53dc-87f4-277d75bb3761",
+      "superclassIris": [
+        "urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa"
+      ],
+      "kind": "Evaluation",
+      "representation": "instance-record",
+      "family": "action",
+      "logicalContract": "writtenExpression?; expression evaluation relevant to graph."
+    },
+    {
+      "label": "Return",
+      "iri": "urn:uuid:39148f14-deec-5def-9ad1-f8c9c98c2db1",
+      "superclassIris": [
+        "urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa"
+      ],
+      "kind": "Return",
+      "representation": "instance-record",
+      "family": "action",
+      "logicalContract": "writtenExpression?; transfer modeled separately, not proof callable exits immediately."
+    },
+    {
+      "label": "Throw",
+      "iri": "urn:uuid:4e231471-152d-56b5-bf91-21804a992377",
+      "superclassIris": [
+        "urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa"
+      ],
+      "kind": "Throw",
+      "representation": "instance-record",
+      "family": "action",
+      "logicalContract": "writtenExpression?; transfer modeled separately."
+    },
+    {
+      "label": "Break",
+      "iri": "urn:uuid:06088b2a-60d2-56e0-9e20-b6c6cedc048e",
+      "superclassIris": [
+        "urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa"
+      ],
+      "kind": "Break",
+      "representation": "instance-record",
+      "family": "action",
+      "logicalContract": "Behavior fields; applicable exit target on transitions."
+    },
+    {
+      "label": "Continue",
+      "iri": "urn:uuid:614349b5-a656-5a8e-afda-caeabacd0799",
+      "superclassIris": [
+        "urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa"
+      ],
+      "kind": "Continue",
+      "representation": "instance-record",
+      "family": "action",
+      "logicalContract": "Behavior fields; applicable loop target on transitions."
+    },
+    {
+      "label": "Await",
+      "iri": "urn:uuid:4378d405-4e01-540f-aa35-9ca3437cbe75",
+      "superclassIris": [
+        "urn:uuid:210c3511-13a6-5e1b-a22f-0c512f9e11fa"
+      ],
+      "kind": "Await",
+      "representation": "instance-record",
+      "family": "action",
+      "logicalContract": "Behavior fields; nested invocation/evaluation by placement; no implied concurrency."
+    },
+    {
+      "label": "Control point",
+      "iri": "urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2",
+      "superclassIris": [
+        "urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8"
+      ],
+      "kind": "ControlPoint",
+      "representation": "instance-record",
+      "family": "flow",
+      "logicalContract": "ownerId, regionId, pointKind; synthetic, governed by source region."
+    },
+    {
+      "label": "Control-flow transition",
+      "iri": "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4",
+      "superclassIris": [],
+      "kind": "ControlFlowTransition",
+      "representation": "instance-record",
+      "family": "flow",
+      "logicalContract": "ownerId, sourceId, targetId, transitionKind, guardId?, caseExpression?, cleanup? {boundaryId, completionKind, token}."
+    },
+    {
+      "label": "Guard condition",
+      "iri": "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3",
+      "superclassIris": [],
+      "kind": "GuardCondition",
+      "representation": "instance-record",
+      "family": "flow",
+      "logicalContract": "guardExpression?, checkedInputIds[]; predicate, not a control-flow endpoint."
+    },
+    {
+      "label": "Behavior path",
+      "iri": "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb",
+      "superclassIris": [],
+      "kind": "BehaviorPath",
+      "representation": "instance-record",
+      "family": "trace",
+      "logicalContract": "callableId?, requiredTrueGuardIds[], requiredFalseGuardIds[], leadingCallSiteId?, selectedBindingIds[0..2], nextPathId?, outcomeId?; optional selected-trace segment, never the canonical CFG."
+    },
+    {
+      "label": "Semantic role",
+      "iri": "urn:uuid:b702e704-ab65-536c-9989-064381bd4a91",
+      "superclassIris": [],
+      "kind": "SemanticRole",
+      "representation": "vocabulary-entry",
+      "family": "vocabulary",
+      "logicalContract": "Ontology-defined individual IRI; registry label/definition. No source-instance identity or evidence required."
+    },
+    {
+      "label": "Semantic role claim",
+      "iri": "urn:uuid:41637ff1-850c-543c-aa0d-ef1e71195483",
+      "superclassIris": [],
+      "kind": "SemanticRoleClaim",
+      "representation": "instance-record",
+      "family": "semantics",
+      "logicalContract": "subjectId, roleIri, basis; evidence-backed interpretation."
+    },
+    {
+      "label": "Effect claim",
+      "iri": "urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181",
+      "superclassIris": [],
+      "kind": "EffectClaim",
+      "representation": "instance-record",
+      "family": "semantics",
+      "logicalContract": "subjectId, effectKind, effectTargetId?, basis; evidence-backed possible effect, not runtime observation."
+    },
+    {
+      "label": "Behavior group",
+      "iri": "urn:uuid:77f144d3-543c-5b75-bdc6-dcf6c97325f1",
+      "superclassIris": [],
+      "kind": "BehaviorGroup",
+      "representation": "instance-record",
+      "family": "semantics",
+      "logicalContract": "regionId, memberIds[1..*], basis; existing descendants only, never executable containment."
+    },
+    {
+      "label": "Written callable reference",
+      "iri": "urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7",
+      "superclassIris": [],
+      "kind": "WrittenCallableReference",
+      "representation": "instance-record",
+      "family": "reference",
+      "logicalContract": "writtenReferenceText; source occurrence, not binding."
+    },
+    {
+      "label": "Written call target reference",
+      "iri": "urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53",
+      "superclassIris": [
+        "urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7"
+      ],
+      "kind": "WrittenCallTargetReference",
+      "representation": "instance-record",
+      "family": "reference",
+      "logicalContract": "writtenReferenceText; specializes WrittenCallableReference."
+    },
+    {
+      "label": "Target binding",
+      "iri": "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c",
+      "superclassIris": [],
+      "kind": "TargetBinding",
+      "representation": "instance-record",
+      "family": "reference",
+      "logicalContract": "referenceId, callableId, bindingLevel; SIR resolution context where relevant."
+    },
+    {
+      "label": "Source revision",
+      "iri": "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2",
+      "superclassIris": [],
+      "kind": "SourceRevision",
+      "representation": "instance-record",
+      "family": "evidence",
+      "logicalContract": "repositoryIdentifier, revisionIdentifier; one authoritative analyzed revision record per single-repo snapshot; internal identifiers in envelope reference this record."
+    },
+    {
+      "label": "Source span",
+      "iri": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40",
+      "superclassIris": [],
+      "kind": "SourceSpan",
+      "representation": "instance-record",
+      "family": "evidence",
+      "logicalContract": "revisionId, path, startLine, endLine, startColumn?, endColumn?; SIR verified file digest and UTF-8 byte interval; preserve line-only granularity."
+    },
+    {
+      "label": "Analysis gap",
+      "iri": "urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388",
+      "superclassIris": [],
+      "kind": "AnalysisGap",
+      "representation": "instance-record",
+      "family": "coverage",
+      "logicalContract": "subjectId, reason; evidence on known subject; not negation."
+    },
+    {
+      "label": "Written module reference",
+      "iri": "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439",
+      "superclassIris": [],
+      "kind": "WrittenModuleReference",
+      "representation": "instance-record",
+      "family": "reference",
+      "logicalContract": "moduleId, moduleSpecifier, writtenLocalName, referencedExportName, moduleReferenceKind, moduleReferenceUsage?; static import/re-export binding."
+    },
+    {
+      "label": "Module reference resolution",
+      "iri": "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df",
+      "superclassIris": [],
+      "kind": "ModuleReferenceResolution",
+      "representation": "instance-record",
+      "family": "reference",
+      "logicalContract": "referenceId, outcome, locatedModuleId (required when resolved; optional otherwise), nextResolutionId?; generic configuration context when established; checked application is a Next.js facet."
+    },
+    {
+      "label": "Workflow definition",
+      "iri": "urn:uuid:52eb622c-90d6-5f87-b33d-ea015f07a526",
+      "superclassIris": [],
+      "kind": "WorkflowDefinition",
+      "representation": "instance-record",
+      "family": "workflow",
+      "logicalContract": "Source-defined possible progression that achieves a software objective within a verified scope and entry boundary."
+    },
+    {
+      "label": "Workflow step",
+      "iri": "urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9",
+      "superclassIris": [],
+      "kind": "WorkflowStep",
+      "representation": "instance-record",
+      "family": "workflow",
+      "logicalContract": "Particular participation of existing software behavior at a source-backed occurrence within a workflow definition."
+    },
+    {
+      "label": "Workflow transition",
+      "iri": "urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955",
+      "superclassIris": [],
+      "kind": "WorkflowTransition",
+      "representation": "instance-record",
+      "family": "workflow",
+      "logicalContract": "A qualified possible progression between two steps of the same workflow under a supported source mechanism."
+    }
+  ],
+  "properties": [
+    {
+      "label": "is in callable",
+      "iri": "urn:uuid:8b058da5-37fe-4de2-83dd-e72fddb888e9",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+      ],
+      "rangeIris": [
+        "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+      ],
+      "representation": "reference",
+      "logicalMapping": "BehaviorPath.callableId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:BehaviorPath",
+          "targetClasses": [
+            "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+          ],
+          "maxCount": 1,
+          "classIri": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "checks operation input",
+      "iri": "urn:uuid:c20c68d9-77ac-4ea8-8b9a-25156318889a",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+      ],
+      "rangeIris": [
+        "urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d"
+      ],
+      "representation": "reference",
+      "logicalMapping": "GuardCondition.checkedInputIds[]",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:GuardCondition",
+          "targetClasses": [
+            "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+          ],
+          "classIri": "urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "requires guard true",
+      "iri": "urn:uuid:70741495-5273-4c31-ac71-0e33fb7ac328",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+      ],
+      "rangeIris": [
+        "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+      ],
+      "representation": "reference",
+      "logicalMapping": "BehaviorPath.requiredTrueGuardIds[]",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:BehaviorPath",
+          "targetClasses": [
+            "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+          ],
+          "classIri": "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "requires guard false",
+      "iri": "urn:uuid:6ac6bfb6-e3a3-4eb6-a642-2d392f2fcb24",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+      ],
+      "rangeIris": [
+        "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+      ],
+      "representation": "reference",
+      "logicalMapping": "BehaviorPath.requiredFalseGuardIds[]",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:BehaviorPath",
+          "targetClasses": [
+            "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+          ],
+          "classIri": "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has leading call site",
+      "iri": "urn:uuid:803dc456-d270-4268-8e20-a93edbbe893f",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+      ],
+      "rangeIris": [
+        "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+      ],
+      "representation": "reference",
+      "logicalMapping": "BehaviorPath.leadingCallSiteId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:BehaviorPath",
+          "targetClasses": [
+            "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+          ],
+          "maxCount": 1,
+          "classIri": "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "continues with behavior path",
+      "iri": "urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+      ],
+      "rangeIris": [
+        "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+      ],
+      "representation": "reference",
+      "logicalMapping": "BehaviorPath.nextPathId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:BehaviorPath",
+          "targetClasses": [
+            "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+          ],
+          "maxCount": 1,
+          "classIri": "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has call site caller",
+      "iri": "urn:uuid:0ef5db93-f227-4a16-9ee0-595cbd82af9c",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+      ],
+      "rangeIris": [
+        "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+      ],
+      "representation": "reference",
+      "logicalMapping": "CallSite.callerId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:CallSite",
+          "targetClasses": [
+            "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+          ],
+          "maxCount": 1,
+          "classIri": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has call target reference",
+      "iri": "urn:uuid:b832e734-4e17-478a-ade1-940b3b0fa226",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+      ],
+      "rangeIris": [
+        "urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53"
+      ],
+      "representation": "reference",
+      "logicalMapping": "CallSite.targetReferenceId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:CallSite",
+          "targetClasses": [
+            "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:7a751fd7-59e8-423c-9689-ccea9c664d53"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has selected call binding",
+      "iri": "urn:uuid:d567e551-8b0e-4cd6-8351-683d6eddbc5a",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+      ],
+      "rangeIris": [
+        "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c"
+      ],
+      "representation": "reference",
+      "logicalMapping": "BehaviorPath.selectedBindingIds[]",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:BehaviorPath",
+          "targetClasses": [
+            "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+          ],
+          "maxCount": 2,
+          "classIri": "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "binding has reference",
+      "iri": "urn:uuid:bd588432-ebdb-4aa7-9093-0991b9f7e080",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c"
+      ],
+      "rangeIris": [
+        "urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7"
+      ],
+      "representation": "reference",
+      "logicalMapping": "TargetBinding.referenceId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:TargetBinding",
+          "targetClasses": [
+            "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "binding has callable",
+      "iri": "urn:uuid:8381b6fe-d7c4-4021-967d-5c5536201000",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c"
+      ],
+      "rangeIris": [
+        "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+      ],
+      "representation": "reference",
+      "logicalMapping": "TargetBinding.callableId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:TargetBinding",
+          "targetClasses": [
+            "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "reaches declared outcome",
+      "iri": "urn:uuid:81688821-4dc7-48f4-9d5c-34706fb22263",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+      ],
+      "rangeIris": [
+        "urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b"
+      ],
+      "representation": "reference",
+      "logicalMapping": "BehaviorPath.outcomeId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:BehaviorPath",
+          "targetClasses": [
+            "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb"
+          ],
+          "maxCount": 1,
+          "classIri": "urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has source evidence",
+      "iri": "urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4",
+      "propertyKind": "object",
+      "domainIris": [],
+      "rangeIris": [
+        "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+      ],
+      "representation": "reference",
+      "logicalMapping": "Record.evidenceIds[] (including applicable SIR claims)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:EvidenceRequired",
+          "targetClasses": [
+            "urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b",
+            "urn:uuid:2d932464-1075-5e3a-9b29-949ef15f85c4",
+            "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc",
+            "urn:uuid:41637ff1-850c-543c-aa0d-ef1e71195483",
+            "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df",
+            "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3",
+            "urn:uuid:77f144d3-543c-5b75-bdc6-dcf6c97325f1",
+            "urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2",
+            "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b",
+            "urn:uuid:a9026693-3623-46f8-82cd-5bd4d597b7bb",
+            "urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388",
+            "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4",
+            "urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba",
+            "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439",
+            "urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181",
+            "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c",
+            "urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d"
+          ],
+          "minCount": 1,
+          "classIri": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+        },
+        {
+          "shape": "urn:narys:software:shape:ModuleEvidenceBacked",
+          "targetClasses": [],
+          "minCount": 1,
+          "classIri": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+        },
+        {
+          "shape": "urn:narys:backend:shape:EvidenceUse",
+          "targetClasses": [],
+          "classIri": "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "is at source revision",
+      "iri": "urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+      ],
+      "rangeIris": [
+        "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2"
+      ],
+      "representation": "reference",
+      "logicalMapping": "SourceSpan.revisionId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:SourceSpan",
+          "targetClasses": [
+            "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2"
+        },
+        {
+          "shape": "urn:narys:software:shape:ModulePinnedSpan",
+          "targetClasses": [],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has input name",
+      "iri": "urn:uuid:f5d6b840-62ec-44a3-8c3c-41659d9f7714",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "OperationInput.inputName",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:OperationInput",
+          "targetClasses": [
+            "urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d"
+          ],
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has guard expression",
+      "iri": "urn:uuid:fa0c9060-da75-4628-8100-7df596839de4",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "GuardCondition.guardExpression",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:GuardCondition",
+          "targetClasses": [
+            "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+          ],
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has callable name",
+      "iri": "urn:uuid:6c334868-bb1e-4d44-ade9-e9bf3cc5a6f7",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "Callable.callableName",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:Callable",
+          "targetClasses": [
+            "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+          ],
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has written reference text",
+      "iri": "urn:uuid:7d4680cb-9138-4e29-bd37-2a2870846e7a",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "WrittenCallableReference.writtenReferenceText (inherited by WrittenCallTargetReference)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:WrittenCallableReference",
+          "targetClasses": [
+            "urn:uuid:96016e91-2710-4441-a385-2e2ec9f191d7"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has binding level",
+      "iri": "urn:uuid:09949274-86bf-42c5-bff3-33259bf7a1d4",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "TargetBinding.bindingLevel",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:TargetBinding",
+          "targetClasses": [
+            "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "allowedValues": [
+            "declared",
+            "implementation"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has repository identifier",
+      "iri": "urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "SourceRevision.repositoryIdentifier",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:SourceRevision",
+          "targetClasses": [
+            "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        },
+        {
+          "shape": "urn:narys:software:shape:ModulePinnedRevision",
+          "targetClasses": [],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has revision identifier",
+      "iri": "urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "SourceRevision.revisionIdentifier",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:SourceRevision",
+          "targetClasses": [
+            "urn:uuid:6ffdb784-c1e2-4c6d-bde8-1c647ed101d2"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        },
+        {
+          "shape": "urn:narys:software:shape:ModulePinnedRevision",
+          "targetClasses": [],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has source path",
+      "iri": "urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "SourceSpan.path",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:SourceSpan",
+          "targetClasses": [
+            "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        },
+        {
+          "shape": "urn:narys:software:shape:ModulePinnedSpan",
+          "targetClasses": [],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has start line",
+      "iri": "urn:uuid:20833dcf-0448-40d7-9148-6504c0a3132a",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "SourceSpan.startLine",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:SourceSpan",
+          "targetClasses": [
+            "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer"
+        },
+        {
+          "shape": "urn:narys:software:shape:ModulePinnedSpan",
+          "targetClasses": [],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has end line",
+      "iri": "urn:uuid:386b7792-45c7-441c-8887-cf9471d53909",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "SourceSpan.endLine",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:backend:shape:SourceSpan",
+          "targetClasses": [
+            "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer"
+        },
+        {
+          "shape": "urn:narys:software:shape:ModulePinnedSpan",
+          "targetClasses": [],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "is written in module",
+      "iri": "urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+      ],
+      "rangeIris": [
+        "urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb"
+      ],
+      "representation": "reference",
+      "logicalMapping": "WrittenModuleReference.moduleId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:WrittenModuleReference",
+          "targetClasses": [
+            "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "assesses module reference",
+      "iri": "urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df"
+      ],
+      "rangeIris": [
+        "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+      ],
+      "representation": "reference",
+      "logicalMapping": "ModuleReferenceResolution.referenceId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:ModuleReferenceResolution",
+          "targetClasses": [
+            "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has located module",
+      "iri": "urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df"
+      ],
+      "rangeIris": [
+        "urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb"
+      ],
+      "representation": "reference",
+      "logicalMapping": "ModuleReferenceResolution.locatedModuleId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:ModuleReferenceResolution",
+          "targetClasses": [
+            "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df"
+          ],
+          "maxCount": 1,
+          "classIri": "urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "continues with resolution",
+      "iri": "urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df"
+      ],
+      "rangeIris": [
+        "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df"
+      ],
+      "representation": "reference",
+      "logicalMapping": "ModuleReferenceResolution.nextResolutionId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:ModuleReferenceResolution",
+          "targetClasses": [
+            "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df"
+          ],
+          "maxCount": 1,
+          "classIri": "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has module specifier",
+      "iri": "urn:uuid:4a9948f0-0f20-40b7-bdfb-0c724535baa9",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "WrittenModuleReference.moduleSpecifier",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:WrittenModuleReference",
+          "targetClasses": [
+            "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has written local name",
+      "iri": "urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "WrittenModuleReference.writtenLocalName",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:WrittenModuleReference",
+          "targetClasses": [
+            "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has referenced export name",
+      "iri": "urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "WrittenModuleReference.referencedExportName",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:WrittenModuleReference",
+          "targetClasses": [
+            "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has module reference kind",
+      "iri": "urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "WrittenModuleReference.moduleReferenceKind",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:WrittenModuleReference",
+          "targetClasses": [
+            "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "allowedValues": [
+            "import",
+            "re-export"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has module reference usage",
+      "iri": "urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "WrittenModuleReference.moduleReferenceUsage",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:WrittenModuleReference",
+          "targetClasses": [
+            "urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439"
+          ],
+          "maxCount": 1,
+          "allowedValues": [
+            "value",
+            "type-only"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has module resolution outcome",
+      "iri": "urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df"
+      ],
+      "rangeIris": [],
+      "representation": "field",
+      "logicalMapping": "ModuleReferenceResolution.outcome",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:ModuleReferenceResolution",
+          "targetClasses": [
+            "urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "allowedValues": [
+            "resolved",
+            "unresolved"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has descriptive name",
+      "iri": "urn:uuid:64119edf-b11c-538a-bed9-3a627b7e3262",
+      "propertyKind": "datatype",
+      "domainIris": [],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "Record.descriptiveName (non-identity; semantic labels carry attribution)",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has structural part",
+      "iri": "urn:uuid:7e5ccce8-64de-5d83-b8e0-7040a385531b",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "rangeIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "representation": "association",
+      "logicalMapping": "StructuralPart(source: StructuralElement, target: StructuralElement)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Endpointspart",
+          "targetClasses": [],
+          "classIri": "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "declares structural element",
+      "iri": "urn:uuid:9da01149-af3d-592d-b417-a8dc6110fee4",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb"
+      ],
+      "rangeIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "representation": "association",
+      "logicalMapping": "Declares(source: SourceModule, target: StructuralElement)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Endpointsdeclares",
+          "targetClasses": [],
+          "classIri": "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "depends on structural element",
+      "iri": "urn:uuid:447d597d-81f8-5ba2-8a57-c33e88bb8303",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "rangeIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "representation": "association",
+      "logicalMapping": "DependsOn(source: StructuralElement, target: StructuralElement)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Endpointsdependency",
+          "targetClasses": [],
+          "classIri": "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "exposes operation",
+      "iri": "urn:uuid:aa46c148-3f2d-5cdf-9409-10f4e61853c9",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "rangeIris": [
+        "urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba"
+      ],
+      "representation": "association",
+      "logicalMapping": "ExposesOperation(source: StructuralElement, target: Operation)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Endpointsexposes",
+          "targetClasses": [],
+          "classIri": "urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "is implemented by callable",
+      "iri": "urn:uuid:93c59c73-844f-5b05-af61-bf559e6479da",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba"
+      ],
+      "rangeIris": [
+        "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+      ],
+      "representation": "association",
+      "logicalMapping": "ImplementedBy(source: Operation, target: Callable)",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has operation input",
+      "iri": "urn:uuid:b9206bd9-f3f8-5f89-adf3-62c587f9eb84",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba"
+      ],
+      "rangeIris": [
+        "urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d"
+      ],
+      "representation": "association",
+      "logicalMapping": "OperationHasInput(source: Operation, target: OperationInput)",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has declared outcome",
+      "iri": "urn:uuid:598a60ba-7b8f-53a6-88c2-dc69d216e726",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:d728308f-44c2-5299-be7b-c8102e7b4fba"
+      ],
+      "rangeIris": [
+        "urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b"
+      ],
+      "representation": "association",
+      "logicalMapping": "OperationHasOutcome(source: Operation, target: DeclaredOutcome)",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has callable input",
+      "iri": "urn:uuid:27e5cd9e-0c37-5c8f-a583-cb5937871784",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+      ],
+      "rangeIris": [
+        "urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d"
+      ],
+      "representation": "association",
+      "logicalMapping": "CallableHasInput(source: Callable, target: OperationInput)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:CallableBody",
+          "targetClasses": [
+            "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+          ],
+          "classIri": "urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has callable outcome",
+      "iri": "urn:uuid:aa3e96c0-b961-56ea-b3a3-59a657560d9b",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+      ],
+      "rangeIris": [
+        "urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b"
+      ],
+      "representation": "association",
+      "logicalMapping": "CallableHasOutcome(source: Callable, target: DeclaredOutcome)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:CallableBody",
+          "targetClasses": [
+            "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+          ],
+          "classIri": "urn:uuid:097bbaf6-17a5-4492-95c2-d9a7aa61ca4b"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has declared input type",
+      "iri": "urn:uuid:932034aa-efd5-5105-a306-9f2f40c148e3",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:ea555054-a41a-4cf6-8d16-8b7935b2170d"
+      ],
+      "rangeIris": [
+        "urn:uuid:e7d8ec60-6725-58c6-b636-64c976e402c7"
+      ],
+      "representation": "reference",
+      "logicalMapping": "OperationInput.declaredInputTypeId",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "declares data field",
+      "iri": "urn:uuid:c01ecc74-8cee-5b46-ab8a-dd659208fb5e",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:e7d8ec60-6725-58c6-b636-64c976e402c7"
+      ],
+      "rangeIris": [
+        "urn:uuid:2d932464-1075-5e3a-9b29-949ef15f85c4"
+      ],
+      "representation": "association",
+      "logicalMapping": "DeclaresField(source: TypeDeclaration, target: DataField)",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has callable kind",
+      "iri": "urn:uuid:443157fb-c9e4-5925-97ef-dc887285e092",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "Callable.callableKind",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:CallableBody",
+          "targetClasses": [
+            "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "allowedValues": [
+            "function",
+            "method",
+            "constructor",
+            "accessor",
+            "lambda",
+            "other"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has body",
+      "iri": "urn:uuid:42420c21-c4b6-5ba9-b2df-903e23808571",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+      ],
+      "rangeIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "representation": "derived",
+      "logicalMapping": "Callable -> BehaviorRegion whose ownerId is that callable and placement.kind = root",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:CallableBody",
+          "targetClasses": [
+            "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "classIri": "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+        },
+        {
+          "shape": "urn:narys:software:shape:Endpointsbody",
+          "targetClasses": [],
+          "classIri": "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "contains behavior",
+      "iri": "urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b"
+      ],
+      "rangeIris": [
+        "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b"
+      ],
+      "representation": "inverse",
+      "logicalMapping": "BehaviorElement.placement.parentId (child -> parent; emit parent -> child)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Endpointscontains",
+          "targetClasses": [],
+          "classIri": "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b"
+        },
+        {
+          "shape": "urn:narys:software:shape:Region",
+          "targetClasses": [
+            "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+          ],
+          "classIri": "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has source order",
+      "iri": "urn:uuid:f66d683e-984f-5a16-96e1-17b8fd194ef2",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#integer"
+      ],
+      "representation": "field",
+      "logicalMapping": "BehaviorElement.placement.sourceOrder when placement.kind = child",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:ContainedOccurrence",
+          "targetClasses": [],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has flow owner",
+      "iri": "urn:uuid:255eb9ee-de0b-54a8-b5cf-5587210727df",
+      "propertyKind": "object",
+      "domainIris": [],
+      "rangeIris": [
+        "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+      ],
+      "representation": "reference",
+      "logicalMapping": "BehaviorElement.ownerId; ControlPoint.ownerId; ControlFlowTransition.ownerId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:ContainedOccurrence",
+          "targetClasses": [],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+        },
+        {
+          "shape": "urn:narys:software:shape:OwnedOccurrence",
+          "targetClasses": [],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+        },
+        {
+          "shape": "urn:narys:software:shape:Point",
+          "targetClasses": [
+            "urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+        },
+        {
+          "shape": "urn:narys:software:shape:Region",
+          "targetClasses": [
+            "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+        },
+        {
+          "shape": "urn:narys:software:shape:Transition",
+          "targetClasses": [
+            "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has control point",
+      "iri": "urn:uuid:e95cb083-8fa3-5acb-9c8e-e5471ffa698e",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "rangeIris": [
+        "urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2"
+      ],
+      "representation": "inverse",
+      "logicalMapping": "ControlPoint.regionId (point -> region; emit region -> point)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Endpointspoint",
+          "targetClasses": [],
+          "classIri": "urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2"
+        },
+        {
+          "shape": "urn:narys:software:shape:Region",
+          "targetClasses": [
+            "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+          ],
+          "classIri": "urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has control point kind",
+      "iri": "urn:uuid:193a3513-9535-5510-a6e1-e3da9f3b720e",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "ControlPoint.pointKind",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Point",
+          "targetClasses": [
+            "urn:uuid:8a8d8e45-6b2e-5809-ad55-64efbdecbaa2"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "allowedValues": [
+            "entry",
+            "exit",
+            "exception-exit",
+            "test",
+            "dispatch",
+            "join",
+            "resume"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has flow source",
+      "iri": "urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+      ],
+      "rangeIris": [
+        "urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8"
+      ],
+      "representation": "reference",
+      "logicalMapping": "ControlFlowTransition.sourceId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Transition",
+          "targetClasses": [
+            "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has flow target",
+      "iri": "urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+      ],
+      "rangeIris": [
+        "urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8"
+      ],
+      "representation": "reference",
+      "logicalMapping": "ControlFlowTransition.targetId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Transition",
+          "targetClasses": [
+            "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:242b5c2f-e853-5fc2-a874-0f23914980d8"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has flow kind",
+      "iri": "urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "ControlFlowTransition.transitionKind",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Transition",
+          "targetClasses": [
+            "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "allowedValues": [
+            "normal",
+            "true",
+            "false",
+            "case",
+            "default",
+            "case-unmatched",
+            "iteration-next",
+            "iteration-exhausted",
+            "exception",
+            "return",
+            "throw",
+            "break",
+            "continue",
+            "finally-enter",
+            "finally-resume"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has flow guard",
+      "iri": "urn:uuid:4ef867d2-cc4f-5404-adb7-56a5c9757634",
+      "propertyKind": "object",
+      "domainIris": [],
+      "rangeIris": [
+        "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+      ],
+      "representation": "reference",
+      "logicalMapping": "Applicable region.guardId; ControlFlowTransition.guardId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Loop",
+          "targetClasses": [
+            "urn:uuid:85292381-ff7f-5bd6-9f60-1c0d0dc4c5c4"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "classIri": "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+        },
+        {
+          "shape": "urn:narys:software:shape:Transition",
+          "targetClasses": [
+            "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "classIri": "urn:uuid:622fcae8-bcb4-48b9-a6d7-a505e32d64d3"
+        },
+        {
+          "shape": "n6868d267172442519639ad9738210b72b76",
+          "targetClasses": [],
+          "minCount": 1
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has case expression",
+      "iri": "urn:uuid:b6eb9c11-8572-5d79-82b9-429392b78725",
+      "propertyKind": "datatype",
+      "domainIris": [],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "BranchRegion.caseExpression; ControlFlowTransition.caseExpression",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Branch",
+          "targetClasses": [
+            "urn:uuid:67ad242c-a164-5de6-87eb-039567c2826c"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        },
+        {
+          "shape": "urn:narys:software:shape:Transition",
+          "targetClasses": [
+            "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has branch kind",
+      "iri": "urn:uuid:71dbf6b1-febf-5a4f-976d-d2b2bbcafe78",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:67ad242c-a164-5de6-87eb-039567c2826c"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "BranchRegion.branchKind",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Branch",
+          "targetClasses": [
+            "urn:uuid:67ad242c-a164-5de6-87eb-039567c2826c"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "allowedValues": [
+            "true",
+            "false",
+            "case",
+            "default"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has loop kind",
+      "iri": "urn:uuid:46b42c6a-f0f4-53e3-b59f-5243bd28391b",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:85292381-ff7f-5bd6-9f60-1c0d0dc4c5c4"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "Loop.loopKind (inherited by CollectionIteration)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "n6868d267172442519639ad9738210b72b71",
+          "targetClasses": [],
+          "allowedValues": [
+            "counted",
+            "collection",
+            "unconditional"
+          ]
+        },
+        {
+          "shape": "urn:narys:software:shape:Loop",
+          "targetClasses": [
+            "urn:uuid:85292381-ff7f-5bd6-9f60-1c0d0dc4c5c4"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "allowedValues": [
+            "pre-test",
+            "post-test",
+            "counted",
+            "collection",
+            "unconditional"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        },
+        {
+          "shape": "urn:narys:software:shape:Iteration",
+          "targetClasses": [
+            "urn:uuid:50b96a40-60ee-56d1-9176-fe6522bd9f3f"
+          ],
+          "hasValue": "collection"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has iteration source",
+      "iri": "urn:uuid:6a8b9c54-f53b-5a8a-a05b-e0b0ac4668ad",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:50b96a40-60ee-56d1-9176-fe6522bd9f3f"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "CollectionIteration.iterationSource",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Iteration",
+          "targetClasses": [
+            "urn:uuid:50b96a40-60ee-56d1-9176-fe6522bd9f3f"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has protected region",
+      "iri": "urn:uuid:7997012f-da55-533e-82b9-635ac6c2ccef",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6"
+      ],
+      "rangeIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "representation": "derived",
+      "logicalMapping": "ExceptionBoundary -> direct child with placement.exceptionRole = protected",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:ExceptionBoundary",
+          "targetClasses": [
+            "urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has catch clause",
+      "iri": "urn:uuid:60a80cf3-90b2-598e-b14e-2bf4fb19a5b8",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6"
+      ],
+      "rangeIris": [
+        "urn:uuid:d4daa12f-2a31-54e9-9e11-6577ad570c22"
+      ],
+      "representation": "derived",
+      "logicalMapping": "ExceptionBoundary -> direct CatchClause child with placement.exceptionRole = catch",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:ExceptionBoundary",
+          "targetClasses": [
+            "urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6"
+          ],
+          "classIri": "urn:uuid:d4daa12f-2a31-54e9-9e11-6577ad570c22"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has finally clause",
+      "iri": "urn:uuid:bee47925-fa0c-5824-a126-b92524b09f8d",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6"
+      ],
+      "rangeIris": [
+        "urn:uuid:a879b455-9a64-5c6b-bef5-46b7c713d9ad"
+      ],
+      "representation": "derived",
+      "logicalMapping": "ExceptionBoundary -> direct FinallyClause child with placement.exceptionRole = finally",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:ExceptionBoundary",
+          "targetClasses": [
+            "urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "classIri": "urn:uuid:a879b455-9a64-5c6b-bef5-46b7c713d9ad"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has pending completion",
+      "iri": "urn:uuid:7ad1ade0-f7be-5553-93e7-90614cb6eb9d",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "ControlFlowTransition.cleanup.token",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Transition",
+          "targetClasses": [
+            "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has cleanup boundary",
+      "iri": "urn:uuid:1b5387eb-7353-5edb-8803-a4415ba27f07",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+      ],
+      "rangeIris": [
+        "urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6"
+      ],
+      "representation": "reference",
+      "logicalMapping": "ControlFlowTransition.cleanup.boundaryId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Transition",
+          "targetClasses": [
+            "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "classIri": "urn:uuid:e98a212a-778e-5f60-b767-f2ec7ee867c6"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has pending completion kind",
+      "iri": "urn:uuid:605c0775-95c5-50e1-9f3d-934622e93776",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "ControlFlowTransition.cleanup.completionKind",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Transition",
+          "targetClasses": [
+            "urn:uuid:b813eb0e-5469-5ea3-b5f5-1904b613aee4"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "allowedValues": [
+            "normal",
+            "return",
+            "throw",
+            "break",
+            "continue"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has written expression",
+      "iri": "urn:uuid:f7b368f5-7f42-5639-8108-fc80706469fa",
+      "propertyKind": "datatype",
+      "domainIris": [],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "Applicable Record.writtenExpression (source text only)",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has start column",
+      "iri": "urn:uuid:e3858b55-d7d6-5114-84fe-18c99e2655fc",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#integer"
+      ],
+      "representation": "field",
+      "logicalMapping": "SourceSpan.startColumn",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:SourceColumns",
+          "targetClasses": [
+            "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has end column",
+      "iri": "urn:uuid:1f4be841-7111-5fe3-ae9c-41b028e30866",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#integer"
+      ],
+      "representation": "field",
+      "logicalMapping": "SourceSpan.endColumn",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:SourceColumns",
+          "targetClasses": [
+            "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+          ],
+          "minCount": 0,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has applicable call binding",
+      "iri": "urn:uuid:7d734eec-fe27-5126-8589-545d44c4a72a",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+      ],
+      "rangeIris": [
+        "urn:uuid:e1f3d99c-5980-45b4-9dd3-2b210b5d0f3c"
+      ],
+      "representation": "reference",
+      "logicalMapping": "CallSite.applicableBindingIds[]",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has claim subject",
+      "iri": "urn:uuid:feea25d8-eb32-51c5-8623-ca348393dc10",
+      "propertyKind": "object",
+      "domainIris": [],
+      "rangeIris": [],
+      "representation": "reference",
+      "logicalMapping": "SemanticRoleClaim.subjectId; EffectClaim.subjectId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Effect",
+          "targetClasses": [
+            "urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181"
+          ],
+          "minCount": 1,
+          "maxCount": 1
+        },
+        {
+          "shape": "urn:narys:software:shape:RoleClaim",
+          "targetClasses": [
+            "urn:uuid:41637ff1-850c-543c-aa0d-ef1e71195483"
+          ],
+          "minCount": 1,
+          "maxCount": 1
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has semantic role",
+      "iri": "urn:uuid:fbcf6095-92ce-500a-9914-52112e3707b2",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:41637ff1-850c-543c-aa0d-ef1e71195483"
+      ],
+      "rangeIris": [
+        "urn:uuid:b702e704-ab65-536c-9989-064381bd4a91"
+      ],
+      "representation": "reference",
+      "logicalMapping": "SemanticRoleClaim.roleIri (ontology individual)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:RoleClaim",
+          "targetClasses": [
+            "urn:uuid:41637ff1-850c-543c-aa0d-ef1e71195483"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:b702e704-ab65-536c-9989-064381bd4a91"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has effect kind",
+      "iri": "urn:uuid:2ec26d58-543b-555c-8cbf-12f8165c372b",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "EffectClaim.effectKind (registered vocabulary value)",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Effect",
+          "targetClasses": [
+            "urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has effect target",
+      "iri": "urn:uuid:166bab30-0bd2-54d5-bd9e-bcb93e6c90e0",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181"
+      ],
+      "rangeIris": [],
+      "representation": "reference",
+      "logicalMapping": "EffectClaim.effectTargetId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Effect",
+          "targetClasses": [
+            "urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181"
+          ],
+          "minCount": 0,
+          "maxCount": 1
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has claim basis",
+      "iri": "urn:uuid:2c89ca73-9722-599e-9566-964d0ba1a732",
+      "propertyKind": "datatype",
+      "domainIris": [],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "SemanticRoleClaim.basis; EffectClaim.basis; BehaviorGroup.basis",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Effect",
+          "targetClasses": [
+            "urn:uuid:df8ca58d-b01c-545a-bd98-280ec4268181"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "allowedValues": [
+            "source-supported",
+            "inferred"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        },
+        {
+          "shape": "urn:narys:software:shape:Group",
+          "targetClasses": [
+            "urn:uuid:77f144d3-543c-5b75-bdc6-dcf6c97325f1"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "allowedValues": [
+            "source-supported",
+            "inferred"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        },
+        {
+          "shape": "urn:narys:software:shape:RoleClaim",
+          "targetClasses": [
+            "urn:uuid:41637ff1-850c-543c-aa0d-ef1e71195483"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "allowedValues": [
+            "source-supported",
+            "inferred"
+          ],
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "groups behavior",
+      "iri": "urn:uuid:fdba05dd-8094-5920-b65d-d9471e3adc06",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:77f144d3-543c-5b75-bdc6-dcf6c97325f1"
+      ],
+      "rangeIris": [
+        "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b"
+      ],
+      "representation": "reference",
+      "logicalMapping": "BehaviorGroup.memberIds[]",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Group",
+          "targetClasses": [
+            "urn:uuid:77f144d3-543c-5b75-bdc6-dcf6c97325f1"
+          ],
+          "minCount": 1,
+          "classIri": "urn:uuid:95f8e8ba-d378-5c32-aba2-1aaf343e8e9b"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has group region",
+      "iri": "urn:uuid:285e9d82-2ab8-54b9-8a42-0a8bcd89bc0d",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:77f144d3-543c-5b75-bdc6-dcf6c97325f1"
+      ],
+      "rangeIris": [
+        "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+      ],
+      "representation": "reference",
+      "logicalMapping": "BehaviorGroup.regionId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Group",
+          "targetClasses": [
+            "urn:uuid:77f144d3-543c-5b75-bdc6-dcf6c97325f1"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "classIri": "urn:uuid:59435c16-d35c-538d-ab34-5e11a362e38e"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has gap subject",
+      "iri": "urn:uuid:21dde8a8-0344-551e-879c-90eeb0646ec4",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388"
+      ],
+      "rangeIris": [],
+      "representation": "reference",
+      "logicalMapping": "AnalysisGap.subjectId",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Gap",
+          "targetClasses": [
+            "urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388"
+          ],
+          "minCount": 1,
+          "maxCount": 1
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has gap reason",
+      "iri": "urn:uuid:00edbe59-2971-55ec-85fb-4ee9cc5a49c5",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "AnalysisGap.reason",
+      "directSoftwareShapeRules": [
+        {
+          "shape": "urn:narys:software:shape:Gap",
+          "targetClasses": [
+            "urn:uuid:ab1e8f1d-426f-5721-bd15-e7f094511388"
+          ],
+          "minCount": 1,
+          "maxCount": 1,
+          "datatype": "http://www.w3.org/2001/XMLSchema#string"
+        }
+      ],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has semantic description",
+      "iri": "urn:uuid:fee4cc6b-cde5-5923-b367-3067e77703de",
+      "propertyKind": "datatype",
+      "domainIris": [],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "semanticDescription",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has workflow scope",
+      "iri": "urn:uuid:ab8b9af7-5526-5e57-b6b7-c67dd4b16ed7",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:52eb622c-90d6-5f87-b33d-ea015f07a526"
+      ],
+      "rangeIris": [],
+      "representation": "reference",
+      "logicalMapping": "scopeId",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has workflow entry",
+      "iri": "urn:uuid:690df93e-f96d-51d4-8ba8-c3b6b0a82279",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:52eb622c-90d6-5f87-b33d-ea015f07a526"
+      ],
+      "rangeIris": [
+        "urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9"
+      ],
+      "representation": "reference",
+      "logicalMapping": "entryStepIds",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "is in workflow",
+      "iri": "urn:uuid:b1b1156c-b200-5db0-8d9b-aff19fe4ddea",
+      "propertyKind": "object",
+      "domainIris": [],
+      "rangeIris": [
+        "urn:uuid:52eb622c-90d6-5f87-b33d-ea015f07a526"
+      ],
+      "representation": "reference",
+      "logicalMapping": "workflowId",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "references workflow participant",
+      "iri": "urn:uuid:311eb389-21c9-5fd6-bdbe-cf906c55fbed",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9"
+      ],
+      "rangeIris": [],
+      "representation": "reference",
+      "logicalMapping": "participantId",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has participation occurrence",
+      "iri": "urn:uuid:22a0e83d-298a-5bc8-b622-b8232ed60b6d",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9"
+      ],
+      "rangeIris": [
+        "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+      ],
+      "representation": "reference",
+      "logicalMapping": "occurrenceSpanId",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has evidenced workflow outcome",
+      "iri": "urn:uuid:08f10fa2-52e0-5c9f-9bbc-343951daa235",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9"
+      ],
+      "rangeIris": [
+        "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+      ],
+      "representation": "reference",
+      "logicalMapping": "outcomeSpanId",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has preceding step",
+      "iri": "urn:uuid:1661a256-cbe6-5799-a882-d557a81120bc",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955"
+      ],
+      "rangeIris": [
+        "urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9"
+      ],
+      "representation": "reference",
+      "logicalMapping": "fromStepId",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has following step",
+      "iri": "urn:uuid:d1e5def0-719b-58f7-b080-d88a7bb51222",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955"
+      ],
+      "rangeIris": [
+        "urn:uuid:00515b9c-38b7-54dc-a989-35647e0187b9"
+      ],
+      "representation": "reference",
+      "logicalMapping": "toStepId",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has progression kind",
+      "iri": "urn:uuid:fb56b881-acd7-550f-b11b-d4789dc0e36e",
+      "propertyKind": "datatype",
+      "domainIris": [
+        "urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955"
+      ],
+      "rangeIris": [
+        "http://www.w3.org/2001/XMLSchema#string"
+      ],
+      "representation": "field",
+      "logicalMapping": "progressionKind",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has progression witness",
+      "iri": "urn:uuid:13a60bf3-5a17-5280-a4c7-88dc44a33cd2",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955"
+      ],
+      "rangeIris": [],
+      "representation": "reference",
+      "logicalMapping": "witnessId",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has progression invocation",
+      "iri": "urn:uuid:7e206528-48a4-5f1f-b206-17a56fadac49",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955"
+      ],
+      "rangeIris": [
+        "urn:uuid:bbe5eaaf-513f-4f04-acac-224d898608cd"
+      ],
+      "representation": "reference",
+      "logicalMapping": "invocationId",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has progression condition evidence",
+      "iri": "urn:uuid:c692d1ed-7289-5ddc-938c-a24333aa3313",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:510ac58a-fbfd-55f7-9c7a-90f63a5a1955"
+      ],
+      "rangeIris": [
+        "urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40"
+      ],
+      "representation": "reference",
+      "logicalMapping": "conditionEvidenceIds",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    },
+    {
+      "label": "has component participant",
+      "iri": "urn:uuid:91bbf927-4071-5378-ad13-29e6b8bd321c",
+      "propertyKind": "object",
+      "domainIris": [
+        "urn:uuid:55229018-c9f7-5202-8fea-770679e9d9b2"
+      ],
+      "rangeIris": [
+        "urn:uuid:410be4dc-84af-59b0-a513-558d49fd6afc"
+      ],
+      "representation": "association",
+      "logicalMapping": "ComponentParticipation(source: Component, target: StructuralElement)",
+      "directSoftwareShapeRules": [],
+      "directNextjsShapeRules": []
+    }
+  ],
+  "semanticRoleRegistry": [
+    {
+      "iri": "urn:uuid:2bfe3822-856c-5f84-966c-8e7e5b7948e2",
+      "label": "Persistence",
+      "definition": "Responsibility for making data durable; a role claim alone does not establish a database write."
+    },
+    {
+      "iri": "urn:uuid:6609e827-fe27-56da-ac40-82a42e845bb6",
+      "label": "Retry",
+      "definition": "Responsibility for repeating an attempt after a relevant failure."
+    },
+    {
+      "iri": "urn:uuid:7c5125dd-df1e-5f49-bebf-7c48760d42a3",
+      "label": "Application service",
+      "definition": "Responsibility for coordinating application-level behavior."
+    },
+    {
+      "iri": "urn:uuid:7f2ef617-625e-5599-96b3-da315ec4d334",
+      "label": "Logging",
+      "definition": "Responsibility for emitting diagnostic information."
+    },
+    {
+      "iri": "urn:uuid:9c30617c-1732-5456-8ad4-981d91a09513",
+      "label": "Validation",
+      "definition": "Responsibility for checking admissibility or correctness."
+    },
+    {
+      "iri": "urn:uuid:a35c41d9-941c-5603-a6ae-0a92a3bec43a",
+      "label": "Domain operation",
+      "definition": "Responsibility for performing domain-specific behavior."
+    }
+  ],
+  "verification": {
+    "mappedClasses": 52,
+    "mappedProperties": 80,
+    "representationCounts": {
+      "type-family": 5,
+      "instance-record": 46,
+      "vocabulary-entry": 1
+    },
+    "associationKinds": 10,
+    "fixtureDistinctClasses": 35,
+    "fixtureDistinctProperties": 53,
+    "fixtureTriples": 1974,
+    "checkedCallableRoots": 1,
+    "checkedBehaviorParentLinks": 69,
+    "checkedExceptionRoleLinks": 3,
+    "checkedControlPointRegionLinks": 16,
+    "limitations": "Mapping inventory and selected placement feasibility only; no serialization round trip, JSON Schema, complete SHACL, source CFG verification, or federation extension validation."
+  },
+  "notes": [
+    "kind is a stable SIR discriminator; ontology IRIs and registry membership define classification, not labels.",
+    "Direct SHACL property rules are a convenience inventory, not the complete validation contract. Nested logical constraints and integrity queries remain authoritative.",
+    "No extension record kinds are defined here. Unrestricted properties on specialist subjects require explicit registration in the next step.",
+    "SIR association IDs and per-fact provenance are operational metadata, not new ontology classes.",
+    "Generic module validation rules are now authored in software; Next.js adds checked application context only. Optional reference usage remains optional. Compatibility-only validation is excluded from canonical mapping."
+  ]
+}

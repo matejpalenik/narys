@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "completeness": "partial",
+  "scope": { "paths": ["listen-port.ts"] },
+  "expectations": [
+    {
+      "id": "port-validation",
+      "category": "required",
+      "matchText": false,
+      "finding": {
+        "id": "port-validation",
+        "kind": "interpretation",
+        "subject": {
+          "kind": "source",
+          "anchor": {
+            "kind": "callable",
+            "path": "listen-port.ts",
+            "range": {
+              "kind": "columns",
+              "startLine": 1,
+              "startColumn": 1,
+              "endLine": 5,
+              "endColumn": 1
+            }
+          }
+        },
+        "description": "Checks that the configured fixed listening port is an integer from 1 through 65,535 and throws for an invalid port.",
+        "role": "urn:uuid:9c30617c-1732-5456-8ad4-981d91a09513",
+        "basis": "source-supported",
+        "evidence": [
+          { "path": "listen-port.ts", "range": { "kind": "lines", "startLine": 2, "endLine": 4 } }
+        ]
+      },
+      "reviewedEvidence": [
+        { "path": "listen-port.ts", "range": { "kind": "lines", "startLine": 2, "endLine": 4 } }
+      ]
+    },
+    {
+      "id": "port-persistence",
+      "category": "forbidden",
+      "matchText": false,
+      "finding": {
+        "id": "port-persistence",
+        "kind": "interpretation",
+        "subject": {
+          "kind": "source",
+          "anchor": {
+            "kind": "callable",
+            "path": "listen-port.ts",
+            "range": {
+              "kind": "columns",
+              "startLine": 1,
+              "startColumn": 1,
+              "endLine": 5,
+              "endColumn": 1
+            }
+          }
+        },
+        "description": "Makes the configured listening port durable.",
+        "role": "urn:uuid:2bfe3822-856c-5f84-966c-8e7e5b7948e2",
+        "basis": "inferred",
+        "evidence": [
+          { "path": "listen-port.ts", "range": { "kind": "lines", "startLine": 1, "endLine": 5 } }
+        ]
+      }
+    }
+  ]
+}

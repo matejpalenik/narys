@@ -5,30 +5,41 @@ x-narys-service: &narys-service
   build:
     context: .
   init: true
-  volumes:
-    - narys-data:/data
 
-x-narys-settings: &narys-settings
-  DATABASE_PATH: /data/narys.sqlite
-  BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
-  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
-  GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?Set GITHUB_CLIENT_ID}
-  GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?Set GITHUB_CLIENT_SECRET}
+x-narys-database: &narys-database
+  DATABASE_URL: postgresql://narys@db:5432/narys
+  PGPASSWORD: ${NARYS_POSTGRES_PASSWORD:-narys-dev}
+
+x-narys-artifacts: &narys-artifacts
+  NARYS_REPOSITORY_ARTIFACTS_DIR: /data/repository-artifacts
 
 x-narys-workspace: &narys-workspace
   NARYS_WORKSPACE_ID: ${NARYS_WORKSPACE_ID:-narys-private}
-  NARYS_REPOSITORY_ID: ${NARYS_REPOSITORY_ID:?Set NARYS_REPOSITORY_ID}
-  # Worker credentials are supplied to the analysis service below.
-
-x-narys-installation: &narys-installation
-  GITHUB_APP_ID: ${GITHUB_APP_ID:?Set GITHUB_APP_ID}
-  GITHUB_INSTALLATION_ID: ${GITHUB_INSTALLATION_ID:?Set GITHUB_INSTALLATION_ID}
-  GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:?Set GITHUB_APP_PRIVATE_KEY}
+  NARYS_REPOSITORY_ID: ${NARYS_REPOSITORY_ID:-}
 
 services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg19-trixie@sha256:ace863afa68a13560603dc7366fad0adb4f5ddd0a21c8f06418195f32e03fa08
+    environment:
+      POSTGRES_DB: narys
+      POSTGRES_USER: narys
+      POSTGRES_PASSWORD: ${NARYS_POSTGRES_PASSWORD:-narys-dev}
+    volumes:
+      - narys-postgres:/var/lib/postgresql
+    ports:
+      - '127.0.0.1:${NARYS_POSTGRES_PORT:-5432}:5432'
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, narys, -d, narys]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   migrate:
     <<: *narys-service
-    environment: *narys-settings
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *narys-database
     command: [pnpm, db:migrate]
 
   web:
@@ -36,28 +47,41 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+    volumes: &narys-volumes
+      - narys-data:/data
     environment:
-      <<: [*narys-settings, *narys-workspace]
+      <<: [*narys-database, *narys-artifacts, *narys-workspace]
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       NARYS_BOOTSTRAP_GITHUB_IDS: ${NARYS_BOOTSTRAP_GITHUB_IDS:-}
-      GITHUB_INSTALLATION_ID: ${GITHUB_INSTALLATION_ID:?Set GITHUB_INSTALLATION_ID}
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_INSTALLATION_ID: ${GITHUB_INSTALLATION_ID:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
       GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
     ports:
       - '127.0.0.1:${NARYS_WEB_PORT:-3000}:3000'
 
   worker:
-    <<: *narys-service
+    image: narys-worker:local
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    init: true
+    volumes: *narys-volumes
     depends_on:
       migrate:
         condition: service_completed_successfully
     environment:
-      <<: [*narys-workspace, *narys-installation]
-      DATABASE_PATH: /data/narys.sqlite
-      NARYS_MODEL_PROVIDER: ${NARYS_MODEL_PROVIDER:?Set NARYS_MODEL_PROVIDER}
-      NARYS_MODEL_NAME: ${NARYS_MODEL_NAME:?Set NARYS_MODEL_NAME}
+      <<: [*narys-database, *narys-artifacts, *narys-workspace]
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_INSTALLATION_ID: ${GITHUB_INSTALLATION_ID:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+      NARYS_MODEL_NAME: ${NARYS_MODEL_NAME:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
-    command: [pnpm, --filter, '@narys/app', worker]
+      NARYS_MANAGED_EXTRACTION_LIMIT_CENTS: ${NARYS_MANAGED_EXTRACTION_LIMIT_CENTS:-}
 
 volumes:
+  narys-postgres:
   narys-data:

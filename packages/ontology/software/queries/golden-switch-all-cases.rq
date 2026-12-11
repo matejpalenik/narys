@@ -1,0 +1,16 @@
+PREFIX bank: <urn:narys:fixture:bank:>
+ASK {
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:switchDispatch ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:deposit ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "case" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:deposit ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:break-DEPOSIT ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "normal" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:break-DEPOSIT ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:switchJoin ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "break" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:switchDispatch ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:withdraw ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "case" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:withdraw ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:break-WITHDRAW ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "normal" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:break-WITHDRAW ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:switchJoin ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "break" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:switchDispatch ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:freeze ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "case" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:freeze ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:break-FREEZE ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "normal" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:break-FREEZE ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:switchJoin ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "break" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:switchDispatch ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:unfreeze ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "case" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:unfreeze ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:break-UNFREEZE ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "normal" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:break-UNFREEZE ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:switchJoin ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "break" . }
+  FILTER EXISTS { [] <urn:uuid:6dc5323c-31b2-52f6-a3a4-8277f562a90e> bank:switchDispatch ; <urn:uuid:e9bcd7ec-7de3-588b-83fc-0fe19204bebc> bank:switchJoin ; <urn:uuid:3648d3e6-f6c4-5d51-b781-7e4841e69fd9> "case-unmatched" . }
+}

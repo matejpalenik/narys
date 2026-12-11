@@ -1,0 +1,27 @@
+(node:12153) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS exact source pins and mapping policy coverage
+PASS whole body retains every one of the 89 canonical transitions
+PASS collapsed region partitions transitions without loss
+PASS skip branch continue preserves its canonical loop destination
+PASS collapsed skip branch keeps external transfer but hides internal flow
+PASS short circuit, false alternative and unmatched case remain distinct
+PASS all cleanup entries and resumes preserve exact tokens and boundary IDs
+PASS cleanup exception is not a token-qualified normal resume
+PASS save and await have separate exceptional paths
+PASS known but omitted endpoint is not an external boundary
+PASS budget overflow falls back rather than truncating graph
+PASS input order and placement order do not affect flow projection
+PASS overlap, invalid focus, duplicate key and unsupported summary fail closed
+PASS core associations remain capability and implementation, not flow or containment edges
+PASS all real fixture invocations are unresolved, no invented target or effect
+PASS declared target does not become an implementation claim (synthetic)
+PASS same binding outcome retains all support; different targets and binding levels remain separate (synthetic)
+PASS binding attached to another written reference fails closed (synthetic)
+PASS context-qualified graph is rejected rather than silently unioned
+PASS wrong control-flow owner is rejected
+
+20/20 checks passed. Fixture: urn:narys:sir:snapshot:797e19c91359b15a0c49f8db7e84f5c887c6feb7535442078d0c7221c136bf83
+Contextless reference only; synthetic bindings are test inputs, not source evidence. No production admission, transitive reachability or specialist derivation tests.
+
+Strict TypeScript 5.8.3 typecheck: PASS.

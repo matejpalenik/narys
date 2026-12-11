@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "fixtureDigest": "59f804d0c7317f8510f1bb711ce95806d5c201d6b2bfaacf9f4ba8d65637be9c",
+  "truthDigest": "d381eceaf2ed8c56fdb4a7475540ca6feec45d270e13b5a58fc27e7bf5421a3c",
+  "anchors": [
+    {
+      "anchor": {
+        "kind": "callable",
+        "path": "src/label.ts",
+        "range": { "kind": "lines", "startLine": 1, "endLine": 3 }
+      },
+      "alternativeRanges": [
+        { "kind": "columns", "startLine": 1, "startColumn": 1, "endLine": 3, "endColumn": 1 }
+      ]
+    }
+  ],
+  "citations": {
+    "label-predicate-validates": [
+      [
+        {
+          "path": "src/label.ts",
+          "range": {
+            "kind": "columns",
+            "startLine": 2,
+            "startColumn": 3,
+            "endLine": 2,
+            "endColumn": 26
+          }
+        }
+      ]
+    ]
+  }
+}

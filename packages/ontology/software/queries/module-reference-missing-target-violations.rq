@@ -1,0 +1,2 @@
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+ASK { [] a sh:ValidationReport ; sh:conforms false . [] a sh:ValidationResult ; sh:focusNode <urn:narys:software:module-probe:resolution-a> ; sh:sourceShape <urn:narys:software:shape:ResolvedModuleOutcome> . }

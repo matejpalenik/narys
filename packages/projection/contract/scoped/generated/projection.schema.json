@@ -1,0 +1,1758 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:narys:projection:0.1.0-draft.3:scoped",
+  "$ref": "#/$defs/ProjectionResult",
+  "$defs": {
+    "Scope": {
+      "type": "object",
+      "properties": {
+        "snapshotId": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/SnapshotId"
+        },
+        "anchor": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/Anchor"
+        },
+        "lens": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/Lens"
+        },
+        "perspective": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/Perspective"
+        },
+        "context": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/ContextSelection"
+        },
+        "route": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/RouteStep"
+          },
+          "minItems": 0,
+          "maxItems": 64,
+          "uniqueItems": false
+        },
+        "policyVersion": {
+          "const": "0.1.0-draft.3"
+        },
+        "policyDigest": {
+          "const": "560fcb4c3b6041866a10dec53386cde9acbccb5953c3633cdcccd093de70a339"
+        }
+      },
+      "required": [
+        "snapshotId",
+        "anchor",
+        "lens",
+        "perspective",
+        "context",
+        "route",
+        "policyVersion",
+        "policyDigest"
+      ],
+      "additionalProperties": false
+    },
+    "ProjectionRequest": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "0.1.0-draft.3"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "detail": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/Detail"
+        },
+        "mode": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/SceneMode"
+        },
+        "budget": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/Budget"
+        },
+        "expandedNodeIds": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/NodeId"
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "continuation": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+          "maxLength": 32768
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "scope",
+        "detail",
+        "mode",
+        "budget",
+        "expandedNodeIds"
+      ],
+      "additionalProperties": false
+    },
+    "GraphScene": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "0.1.0-draft.3"
+        },
+        "request": {
+          "$ref": "#/$defs/ProjectionRequest"
+        },
+        "scopeId": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/ScopeId"
+        },
+        "sceneId": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/SceneId"
+        },
+        "sourceStatus": {
+          "enum": [
+            "admitted",
+            "fixture"
+          ]
+        },
+        "coverage": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/CoverageEntry"
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "disclosures": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/Disclosure"
+          },
+          "minItems": 0,
+          "maxItems": 128,
+          "uniqueItems": true
+        },
+        "scopeMembers": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/RecordSet"
+        },
+        "kind": {
+          "const": "graph"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/Node"
+          },
+          "minItems": 0,
+          "maxItems": 512,
+          "uniqueItems": true
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/Port"
+          },
+          "minItems": 0,
+          "maxItems": 2048,
+          "uniqueItems": true
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/Edge"
+          },
+          "minItems": 0,
+          "maxItems": 1024,
+          "uniqueItems": true
+        },
+        "flowInventory": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/FlowInventory"
+        },
+        "destinations": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "properties": {
+              "selectionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "actionIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 127
+              },
+              "route": {
+                "type": "array",
+                "items": {
+                  "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/RouteStep"
+                },
+                "minItems": 0,
+                "maxItems": 64,
+                "uniqueItems": false
+              },
+              "eligibleContextIds": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/ContextId"
+                }
+              }
+            },
+            "required": [
+              "selectionId",
+              "actionIndex",
+              "route"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "relationshipExtents": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "properties": {
+              "edgeId": {
+                "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/EdgeId"
+              },
+              "totalKnown": {
+                "type": "integer",
+                "minimum": 9,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "edgeId",
+              "totalKnown"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "request",
+        "scopeId",
+        "sceneId",
+        "sourceStatus",
+        "coverage",
+        "disclosures",
+        "scopeMembers",
+        "kind",
+        "nodes",
+        "ports",
+        "edges"
+      ],
+      "additionalProperties": false
+    },
+    "MemberListScene": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": "0.1.0-draft.3"
+        },
+        "request": {
+          "$ref": "#/$defs/ProjectionRequest"
+        },
+        "scopeId": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/ScopeId"
+        },
+        "sceneId": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/SceneId"
+        },
+        "sourceStatus": {
+          "enum": [
+            "admitted",
+            "fixture"
+          ]
+        },
+        "coverage": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/CoverageEntry"
+          },
+          "minItems": 0,
+          "maxItems": 256,
+          "uniqueItems": true
+        },
+        "disclosures": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/Disclosure"
+          },
+          "minItems": 0,
+          "maxItems": 128,
+          "uniqueItems": true
+        },
+        "scopeMembers": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/RecordSet"
+        },
+        "kind": {
+          "const": "member-list"
+        },
+        "reason": {
+          "enum": [
+            "budget",
+            "unsupported-topology",
+            "requested-membership"
+          ]
+        },
+        "page": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/MemberPage"
+        },
+        "flowInventory": {
+          "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/FlowInventory"
+        },
+        "destinations": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "properties": {
+              "selectionId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "actionIndex": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 127
+              },
+              "route": {
+                "type": "array",
+                "items": {
+                  "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/RouteStep"
+                },
+                "minItems": 0,
+                "maxItems": 64,
+                "uniqueItems": false
+              },
+              "eligibleContextIds": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/ContextId"
+                }
+              }
+            },
+            "required": [
+              "selectionId",
+              "actionIndex",
+              "route"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "request",
+        "scopeId",
+        "sceneId",
+        "sourceStatus",
+        "coverage",
+        "disclosures",
+        "scopeMembers",
+        "kind",
+        "reason",
+        "page"
+      ],
+      "additionalProperties": false
+    },
+    "ExactScene": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/GraphScene"
+        },
+        {
+          "$ref": "#/$defs/MemberListScene"
+        }
+      ]
+    },
+    "ProjectionResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "scopeId": {
+              "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/ScopeId"
+            },
+            "resultId": {
+              "type": "string",
+              "pattern": "^result:[a-f0-9]{64}$"
+            },
+            "resultHandle": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            },
+            "expiresAt": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "exact"
+            },
+            "view": {
+              "$ref": "#/$defs/ExactScene"
+            },
+            "continuation": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "scopeId",
+            "resultId",
+            "resultHandle",
+            "expiresAt",
+            "kind",
+            "view"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "scopeId": {
+              "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/ScopeId"
+            },
+            "resultId": {
+              "type": "string",
+              "pattern": "^result:[a-f0-9]{64}$"
+            },
+            "resultHandle": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            },
+            "expiresAt": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "kind": {
+              "const": "limited"
+            },
+            "request": {
+              "$ref": "#/$defs/ProjectionRequest"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/MemberEntry"
+              },
+              "maxItems": 256
+            },
+            "extent": {
+              "const": "unmeasured"
+            },
+            "reason": {
+              "const": "reader-limit"
+            },
+            "continuation": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "scopeId",
+            "resultId",
+            "resultHandle",
+            "expiresAt",
+            "kind",
+            "request",
+            "entries",
+            "extent",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "InspectorRequest": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/Selection"
+            },
+            "section": {
+              "const": "overview"
+            },
+            "resultHandle": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "section",
+            "resultHandle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/Selection"
+            },
+            "section": {
+              "const": "members"
+            },
+            "page": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/PageRequest"
+            },
+            "resultHandle": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "section",
+            "page",
+            "resultHandle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/Selection"
+            },
+            "section": {
+              "const": "subjects"
+            },
+            "page": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/PageRequest"
+            },
+            "resultHandle": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "section",
+            "page",
+            "resultHandle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/Selection"
+            },
+            "section": {
+              "const": "assertions"
+            },
+            "page": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/PageRequest"
+            },
+            "resultHandle": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "section",
+            "page",
+            "resultHandle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/Selection"
+            },
+            "section": {
+              "const": "supports"
+            },
+            "assertionId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/AssertionId"
+            },
+            "page": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/PageRequest"
+            },
+            "resultHandle": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "section",
+            "assertionId",
+            "page",
+            "resultHandle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/Selection"
+            },
+            "section": {
+              "const": "evidence"
+            },
+            "citation": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/Citation"
+            },
+            "page": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/PageRequest"
+            },
+            "resultHandle": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "section",
+            "citation",
+            "page",
+            "resultHandle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/Selection"
+            },
+            "section": {
+              "const": "source"
+            },
+            "citation": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/Citation"
+            },
+            "evidenceId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/RecordId"
+            },
+            "resultHandle": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "section",
+            "citation",
+            "evidenceId",
+            "resultHandle"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/SceneId"
+            },
+            "selection": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "edge"
+                },
+                "id": {
+                  "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/EdgeId"
+                }
+              },
+              "required": [
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false
+            },
+            "section": {
+              "const": "contributions"
+            },
+            "resultHandle": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$",
+              "maxLength": 32768
+            },
+            "page": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorRequest#/$defs/PageRequest"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "section",
+            "resultHandle",
+            "page"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "InspectorResponse": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "overview"
+            },
+            "data": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "primary": {
+                  "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/RecordBrief"
+                },
+                "placement": {
+                  "type": "object",
+                  "properties": {
+                    "nodeId": {
+                      "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/NodeId"
+                    },
+                    "identity": {
+                      "enum": [
+                        "primary",
+                        "alias"
+                      ]
+                    },
+                    "projectionKind": {
+                      "enum": [
+                        "Action",
+                        "BoundaryReference",
+                        "BranchRegion",
+                        "Callable",
+                        "ControlPoint",
+                        "ControlTransfer",
+                        "Decision",
+                        "ExceptionBoundary",
+                        "Loop",
+                        "Operation",
+                        "Resource",
+                        "Selection",
+                        "Sequence",
+                        "StructuralComponent",
+                        "Summary"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "nodeId",
+                    "identity",
+                    "projectionKind"
+                  ],
+                  "additionalProperties": false
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/RoleAnnotation"
+                  },
+                  "maxItems": 64
+                },
+                "navigation": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/NavigationAction"
+                  },
+                  "maxItems": 128
+                },
+                "disclosures": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Disclosure"
+                  },
+                  "maxItems": 128
+                },
+                "sceneDisclosures": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Disclosure"
+                  },
+                  "maxItems": 128
+                },
+                "coverage": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/CoverageEntry"
+                  },
+                  "maxItems": 64
+                },
+                "gapRecords": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "gapId": {
+                        "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/RecordId"
+                      },
+                      "subjectId": {
+                        "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/RecordId"
+                      },
+                      "reason": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "gapId",
+                      "subjectId",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 64
+                },
+                "detail": {
+                  "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/InspectorDetail"
+                },
+                "memberCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "subjectCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "assertionCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "unresolvedWrites": {
+                  "type": "array",
+                  "maxItems": 128,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "claimId": {
+                        "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/RecordId"
+                      },
+                      "writtenTarget": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "claimId",
+                      "writtenTarget"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "authorization": {
+                  "type": "array",
+                  "maxItems": 128,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "gateId": {
+                        "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/RecordId"
+                      },
+                      "permission": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "outcome": {
+                        "enum": [
+                          "allow",
+                          "deny"
+                        ]
+                      },
+                      "conditions": {
+                        "type": "array",
+                        "maxItems": 128,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    },
+                    "required": [
+                      "gateId",
+                      "permission",
+                      "outcome",
+                      "conditions"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "label",
+                "roles",
+                "navigation",
+                "disclosures",
+                "sceneDisclosures",
+                "coverage",
+                "gapRecords",
+                "detail",
+                "memberCount",
+                "subjectCount",
+                "assertionCount"
+              ],
+              "additionalProperties": false
+            },
+            "resultId": {
+              "type": "string",
+              "pattern": "^result:[a-f0-9]{64}$"
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "data",
+            "resultId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "members"
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/RecordBrief"
+                  },
+                  "maxItems": 64
+                },
+                "totalKnown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "nextOffset": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "entries",
+                "totalKnown",
+                "offset",
+                "limit"
+              ],
+              "additionalProperties": false
+            },
+            "resultId": {
+              "type": "string",
+              "pattern": "^result:[a-f0-9]{64}$"
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "page",
+            "resultId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "subjects"
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Subject"
+                  },
+                  "maxItems": 64
+                },
+                "totalKnown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "nextOffset": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "entries",
+                "totalKnown",
+                "offset",
+                "limit"
+              ],
+              "additionalProperties": false
+            },
+            "resultId": {
+              "type": "string",
+              "pattern": "^result:[a-f0-9]{64}$"
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "page",
+            "resultId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "assertions"
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/AssertionEntry"
+                  },
+                  "maxItems": 64
+                },
+                "totalKnown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "nextOffset": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "entries",
+                "totalKnown",
+                "offset",
+                "limit"
+              ],
+              "additionalProperties": false
+            },
+            "resultId": {
+              "type": "string",
+              "pattern": "^result:[a-f0-9]{64}$"
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "page",
+            "resultId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "supports"
+            },
+            "assertionId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/AssertionId"
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SupportEntry"
+                  },
+                  "maxItems": 64
+                },
+                "totalKnown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "nextOffset": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "entries",
+                "totalKnown",
+                "offset",
+                "limit"
+              ],
+              "additionalProperties": false
+            },
+            "resultId": {
+              "type": "string",
+              "pattern": "^result:[a-f0-9]{64}$"
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "assertionId",
+            "page",
+            "resultId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "evidence"
+            },
+            "citation": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Citation"
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/EvidenceLocation"
+                  },
+                  "maxItems": 64
+                },
+                "totalKnown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "nextOffset": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "entries",
+                "totalKnown",
+                "offset",
+                "limit"
+              ],
+              "additionalProperties": false
+            },
+            "resultId": {
+              "type": "string",
+              "pattern": "^result:[a-f0-9]{64}$"
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "citation",
+            "page",
+            "resultId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SceneId"
+            },
+            "selection": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Selection"
+            },
+            "scopeId": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "section": {
+              "const": "source"
+            },
+            "citation": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/Citation"
+            },
+            "data": {
+              "$ref": "urn:narys:inspector:0.1.0-draft.2:InspectorResponse#/$defs/SourceResult"
+            },
+            "resultId": {
+              "type": "string",
+              "pattern": "^result:[a-f0-9]{64}$"
+            },
+            "contributionId": {
+              "type": "string",
+              "pattern": "^contribution:[a-f0-9]{64}$"
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "section",
+            "citation",
+            "data",
+            "resultId"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schemaVersion": {
+              "const": "0.1.0-draft.3"
+            },
+            "snapshotId": {
+              "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/SnapshotId"
+            },
+            "sceneId": {
+              "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/SceneId"
+            },
+            "selection": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "edge"
+                },
+                "id": {
+                  "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/EdgeId"
+                }
+              },
+              "required": [
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false
+            },
+            "section": {
+              "const": "contributions"
+            },
+            "resultId": {
+              "type": "string",
+              "pattern": "^result:[a-f0-9]{64}$"
+            },
+            "scopeId": {
+              "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/ScopeId"
+            },
+            "context": {
+              "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/ContextSelection"
+            },
+            "sourceStatus": {
+              "enum": [
+                "admitted",
+                "fixture"
+              ]
+            },
+            "page": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "maxItems": 64,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^contribution:[a-f0-9]{64}$"
+                      },
+                      "contribution": {
+                        "$ref": "urn:narys:projection:0.1.0-draft.2:ProjectionScene#/$defs/RelationContribution"
+                      },
+                      "sourceLabel": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      },
+                      "targetLabel": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "contribution",
+                      "sourceLabel",
+                      "targetLabel"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "totalKnown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "limit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 64
+                },
+                "nextOffset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "entries",
+                "totalKnown",
+                "offset",
+                "limit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "schemaVersion",
+            "snapshotId",
+            "sceneId",
+            "selection",
+            "section",
+            "resultId",
+            "scopeId",
+            "context",
+            "sourceStatus",
+            "page"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

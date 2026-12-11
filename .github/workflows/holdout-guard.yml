@@ -1,0 +1,46 @@
+name: Protect the frozen holdout
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Holdout path guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Fetch the PR as Git objects. Keep the working tree at the trusted base.
+      - uses: actions/checkout@de0fac2e4500dabe0009e6724ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - name: Fetch pull request commit
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          fetched_head=$(git rev-parse FETCH_HEAD)
+          if [[ "$fetched_head" != "$PR_HEAD_SHA" ]]; then
+            echo "::error::The pull request head changed. Check its latest commit."
+            exit 1
+          fi
+      - name: Check frozen holdout path
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          APPROVED_HOLDOUT_HEAD_SHA: ${{ vars.NARYS_HOLDOUT_MAINTENANCE_HEAD }}
+        run: |
+          changed_paths=$(git diff --name-only --no-renames "$BASE_SHA...$PR_HEAD_SHA" -- apps/evals/datasets/holdout)
+          if [[ -n "$changed_paths" && "$PR_HEAD_SHA" != "$APPROVED_HOLDOUT_HEAD_SHA" ]]; then
+            echo "::error::Holdout changes require maintainer approval for this exact pull request commit."
+            exit 1
+          fi

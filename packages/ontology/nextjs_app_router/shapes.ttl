@@ -1,0 +1,573 @@
+@prefix ss: <urn:narys:software:shape:> .
+@prefix shape: <urn:narys:next-app-router:shape:> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Validate asserted extension facts with their participant and evidence records.
+# Apply with the software shapes and pinned schema closure.
+# Generic module rules are owned by software/shapes.ttl.
+
+shape:Entry
+    a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:targetClass <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb>, <urn:uuid:56320a2d-5582-4c6d-8280-817e24173216> ;
+    sh:or ( [ sh:class <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb> ] [ sh:class <urn:uuid:56320a2d-5582-4c6d-8280-817e24173216> ] ) ;
+    sh:targetSubjectsOf <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b>, <urn:uuid:0b2b3d71-10a2-4b73-a516-6d6dcab1b8ab>, <urn:uuid:66b2c577-e570-4319-bd90-6654255c324a> ;
+    sh:property [ sh:path <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:0b2b3d71-10a2-4b73-a516-6d6dcab1b8ab> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:ccbcb801-8a62-46da-9ad1-02435b70ac16> ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:66b2c577-e570-4319-bd90-6654255c324a> ; sh:datatype xsd:string ; sh:pattern "\\S" ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:node ss:ModuleEvidenceBacked .
+
+shape:ClientEntry
+    a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:targetClass <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb> ;
+    sh:class <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb> ;
+    sh:targetSubjectsOf <urn:uuid:fc9cf4ba-18c7-44cf-b316-a80a893bc66c> ;
+    sh:property [ sh:path <urn:uuid:fc9cf4ba-18c7-44cf-b316-a80a893bc66c> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ; sh:node ss:ModulePinnedSpan ; sh:minCount 1 ] .
+
+shape:PageEntry
+    a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:targetClass <urn:uuid:56320a2d-5582-4c6d-8280-817e24173216> ;
+    sh:class <urn:uuid:56320a2d-5582-4c6d-8280-817e24173216> ;
+    sh:targetSubjectsOf <urn:uuid:4a69de31-b6aa-483e-bba1-768a70edd96a> ;
+    sh:property [ sh:path <urn:uuid:4a69de31-b6aa-483e-bba1-768a70edd96a> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ] .
+
+shape:ComponentUse
+    a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:targetClass <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    sh:class <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    sh:targetSubjectsOf <urn:uuid:1ab52c31-084e-4057-9e8a-e3c17961e9cb>, <urn:uuid:184cca85-fc05-4785-8751-ab074f4b6e3e>, <urn:uuid:e05d10f4-b74e-4c65-8b71-ac87c6e002c3>, <urn:uuid:b63027ed-0df4-4583-a54a-ba3cd2ed452e> ;
+    sh:property [ sh:path <urn:uuid:1ab52c31-084e-4057-9e8a-e3c17961e9cb> ; sh:datatype xsd:string ; sh:pattern "\\S" ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:184cca85-fc05-4785-8751-ab074f4b6e3e> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:d87a813a-ab83-4e5d-86aa-a6feff4c3439> ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:e05d10f4-b74e-4c65-8b71-ac87c6e002c3> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:eee328a7-19b8-4074-87c6-481b27a3a2a9> ] ;
+    sh:property [ sh:path <urn:uuid:b63027ed-0df4-4583-a54a-ba3cd2ed452e> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb> ; sh:maxCount 1 ] ;
+    sh:node ss:ModuleEvidenceBacked .
+
+shape:SuppliedProp
+    a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:targetClass <urn:uuid:eee328a7-19b8-4074-87c6-481b27a3a2a9> ;
+    sh:class <urn:uuid:eee328a7-19b8-4074-87c6-481b27a3a2a9> ;
+    sh:targetSubjectsOf <urn:uuid:0a208270-b015-4546-833a-4ecca530bff6>, <urn:uuid:4b1f1d17-9fd4-4268-9705-1794e31d3ba8> ;
+    sh:property [ sh:path <urn:uuid:0a208270-b015-4546-833a-4ecca530bff6> ; sh:datatype xsd:string ; sh:pattern "\\S" ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:4b1f1d17-9fd4-4268-9705-1794e31d3ba8> ; sh:datatype xsd:string ; sh:pattern "\\S" ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:node ss:ModuleEvidenceBacked .
+
+shape:CheckedApplication
+    a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:targetSubjectsOf <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ;
+    sh:property [ sh:path <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or ( [ sh:class <urn:uuid:56320a2d-5582-4c6d-8280-817e24173216> ] [ sh:class <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb> ] [ sh:class <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ] [ sh:class <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ] [ sh:class <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ] ) .
+
+shape:SelectedResolution
+    a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:targetSubjectsOf <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> ;
+    sh:property [ sh:path <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:or ( [ sh:class <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ] [ sh:class <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ] ) .
+
+shape:ContextualUse
+    a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:targetClass <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    sh:class <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    sh:targetSubjectsOf <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c>, <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d>, <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> ;
+    sh:property [ sh:path <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:d9f35ca4-3d08-4456-ae6a-089aab0212eb> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> ; sh:nodeKind sh:IRI ; sh:or ( [ sh:class <urn:uuid:56320a2d-5582-4c6d-8280-817e24173216> ] [ sh:class <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb> ] [ sh:class <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ] ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> ; sh:datatype xsd:string ; sh:pattern "\\S" ; sh:in ( "client" "server" ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:node ss:ModuleEvidenceBacked .
+
+shape:RouteHandlerFile
+    a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:targetClass <urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728> ;
+    sh:class <urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728> ;
+    sh:targetSubjectsOf <urn:uuid:c75cba9b-6f6b-4e7b-adff-7d9a265643a8>, <urn:uuid:818a41d6-736b-4912-899e-8fc480350759> ;
+    sh:property [ sh:path <urn:uuid:818a41d6-736b-4912-899e-8fc480350759> ; sh:datatype xsd:string ; sh:pattern "\\S" ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:c75cba9b-6f6b-4e7b-adff-7d9a265643a8> ; sh:datatype xsd:string ; sh:pattern "^\\[[^\\[\\]/]+\\]$" ; sh:not [ sh:pattern "^\\[\\.\\.\\." ] ; sh:maxCount 1 ] .
+
+shape:FrameworkRegistration
+    a sh:NodeShape ;
+    sh:nodeKind sh:IRI ;
+    sh:targetClass <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    sh:class <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    sh:targetSubjectsOf <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc>, <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20>, <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9>, <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec>, <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282>, <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> ;
+    sh:property [ sh:path <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:740960d5-90c1-476c-9a87-9bd0b6440728> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:db99b7f3-cd37-47bf-be6d-85dfebed2e72> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:ff5b909f-5251-4503-b6ee-4e978044b250> ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec> ; sh:datatype xsd:string ; sh:pattern "\\S" ; sh:pattern "^[A-Z]+$" ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ; sh:node ss:ModulePinnedSpan ; sh:minCount 1 ] ;
+    sh:property [ sh:path <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> ; sh:nodeKind sh:IRI ; sh:class <urn:uuid:33d3fd7d-c870-4af8-a8fd-0f11cc5e1e40> ; sh:node ss:ModulePinnedSpan ; sh:minCount 1 ] .
+
+shape:EntrySource
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:56320a2d-5582-4c6d-8280-817e24173216> ;
+    sh:sparql [
+        sh:message "A page entry must have a pinned span in its defining module." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b> ?module .
+                FILTER NOT EXISTS {
+                    $this <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?leftSpan .
+                    ?leftSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?leftFile .
+                    ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                    ?module <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                    ?rightSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?rightFile .
+                    ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                    FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev && ?leftFile = ?rightFile)
+                }
+            }
+        """
+    ] .
+
+shape:ClientEntrySource
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb> ;
+    sh:sparql [
+        sh:message "A client entry must have a pinned span in its defining module." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b> ?module .
+                FILTER NOT EXISTS {
+                    $this <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?leftSpan .
+                    ?leftSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?leftFile .
+                    ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                    ?module <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                    ?rightSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?rightFile .
+                    ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                    FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev && ?leftFile = ?rightFile)
+                }
+            }
+        """
+    ] .
+
+shape:PageUseSource
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:56320a2d-5582-4c6d-8280-817e24173216> ;
+    sh:sparql [
+        sh:message "A page component use must have a pinned span in the page entry module." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b> ?module ; <urn:uuid:4a69de31-b6aa-483e-bba1-768a70edd96a> ?use .
+                FILTER NOT EXISTS {
+                    ?use <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?leftSpan .
+                    ?leftSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?leftFile .
+                    ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                    ?module <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                    ?rightSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?rightFile .
+                    ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                    FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev && ?leftFile = ?rightFile)
+                }
+            }
+        """
+    ] .
+
+shape:PropSource
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    sh:sparql [
+        sh:message "A supplied prop must share a source file and revision with its component use." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:e05d10f4-b74e-4c65-8b71-ac87c6e002c3> ?prop .
+                FILTER NOT EXISTS {
+                    ?prop <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?leftSpan .
+                    ?leftSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?leftFile .
+                    ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                    $this <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                    ?rightSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?rightFile .
+                    ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                    FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev && ?leftFile = ?rightFile)
+                }
+            }
+        """
+    ] .
+
+shape:ClientDirectiveSource
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb> ;
+    sh:sparql [
+        sh:message "A client entry directive must have a pinned span in the defining module." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b> ?module ; <urn:uuid:fc9cf4ba-18c7-44cf-b316-a80a893bc66c> ?leftSpan .
+                FILTER NOT EXISTS {
+                    $this <urn:uuid:fc9cf4ba-18c7-44cf-b316-a80a893bc66c> ?leftSpan .
+                    ?leftSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?leftFile .
+                    ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                    ?module <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                    ?rightSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?rightFile .
+                    ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                    FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev && ?leftFile = ?rightFile)
+                }
+            }
+        """
+    ] .
+
+shape:ComponentReferenceSource
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    sh:sparql [
+        sh:message "A named component reference must be the importing binding for the written use in its source module." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:184cca85-fc05-4785-8751-ab074f4b6e3e> ?ref ; <urn:uuid:1ab52c31-084e-4057-9e8a-e3c17961e9cb> ?name .
+                FILTER NOT EXISTS {
+                    ?ref <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "import" ; <urn:uuid:28e0e2a4-e33d-4cce-9710-1223f3682b27> ?name ; <urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> ?module .
+                    $this <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?leftSpan .
+                    ?leftSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?leftFile .
+                    ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                    ?module <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                    ?rightSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?rightFile .
+                    ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                    FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev && ?leftFile = ?rightFile)
+                }
+            }
+        """
+    ] .
+
+shape:ComponentFirstResolution
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    sh:sparql [
+        sh:message "The first selected component resolution must assess the written component reference." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> ?first .
+                FILTER NOT EXISTS { $this <urn:uuid:184cca85-fc05-4785-8751-ab074f4b6e3e> ?reference . ?first <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62> ?reference }
+            }
+        """
+    ] .
+
+shape:ComponentApplicationScope
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    sh:sparql [
+        sh:message "The checked component binding must share its owning page\u2019s application." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                ?page <urn:uuid:4a69de31-b6aa-483e-bba1-768a70edd96a> $this ; <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?pageApp .
+                $this <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc>/<urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?bindingApp .
+                FILTER (?pageApp != ?bindingApp)
+            }
+        """
+    ] .
+
+shape:ComponentTarget
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:c6d33e9e-b248-42cd-b683-8f9a77da8bdc> ;
+    sh:sparql [
+        sh:message "A resolved client entry requires a complete value re-export path to its defining module and export." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:b63027ed-0df4-4583-a54a-ba3cd2ed452e> ?entry .
+                FILTER NOT EXISTS {
+                    $this <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> ?first .
+                    ?entry <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b> ?module ; <urn:uuid:66b2c577-e570-4319-bd90-6654255c324a> ?export ; <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app .
+                    ?first <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app ; <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0>* ?last .
+                    ?last <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> ?module ; <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62>/<urn:uuid:cea162ed-f47a-48b6-adf0-c4723b53ff76> ?export .
+                    FILTER NOT EXISTS { ?last <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> ?extra }
+                    FILTER NOT EXISTS {
+                        ?first <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0>* ?hop .
+                        FILTER NOT EXISTS { ?hop <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ; <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62>/<urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "value" ; <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app }
+                    }
+                    FILTER NOT EXISTS {
+                        ?first <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0>+ ?after .
+                        FILTER NOT EXISTS { ?after <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62>/<urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> "re-export" }
+                    }
+                }
+            }
+        """
+    ] .
+
+shape:ContextEntry
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    sh:sparql [
+        sh:message "The selected client or server context must agree with the entry and checked application." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> ?entry ; <urn:uuid:a795db66-b910-4b6e-b365-c33a862ed994> ?context ; <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app .
+                FILTER NOT EXISTS {
+                    { FILTER (?context = "client") ?entry a <urn:uuid:0d6eeafe-d5ac-4920-a7ef-e5adc8acc0fb> ; <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app . }
+                    UNION { FILTER (?context = "server") ?entry a <urn:uuid:56320a2d-5582-4c6d-8280-817e24173216> ; <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app . }
+                    UNION { FILTER (?context = "server") ?entry a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> . ?app <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b>/<urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> ?entry . }
+                }
+            }
+        """
+    ] .
+
+shape:RuntimeValuePath
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    sh:sparql [
+        sh:message "Every binding in a runtime dependency path must be a resolved value binding in the selected application." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc>/<urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0>* ?hop ; <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app .
+                FILTER NOT EXISTS { ?hop <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" ; <urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62>/<urn:uuid:32725e61-c961-49ec-a7b5-46485dad3af5> "value" ; <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app }
+            }
+        """
+    ] .
+
+shape:ContextPathStart
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    sh:sparql [
+        sh:message "A contextual path must start in its selected entry module or HTTP operation source." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> ?entry ; <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc>/<urn:uuid:c19dc550-9bb8-463c-8953-6a2024deef62>/<urn:uuid:82ad2687-2e25-4a3b-9372-2b7d3f981128> ?origin .
+                FILTER NOT EXISTS {
+                    { ?entry <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b> ?origin . }
+                    UNION { ?entry a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> .
+                        ?entry <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?leftSpan .
+                        ?leftSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?leftFile .
+                        ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                        ?origin <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                        ?rightSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?rightFile .
+                        ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                        FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev && ?leftFile = ?rightFile)
+                    }
+                }
+            }
+        """
+    ] .
+
+shape:ContextPathEnd
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    sh:sparql [
+        sh:message "A contextual dependency path must end at the stated used module." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> ?module ; <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> ?first .
+                FILTER NOT EXISTS { ?first <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0>* ?end . ?end <urn:uuid:208fd599-f04b-47db-847b-83e4509bdeb6> ?module . FILTER NOT EXISTS { ?end <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> ?extra } }
+            }
+        """
+    ] .
+
+shape:EntryModuleUse
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    sh:sparql [
+        sh:message "A contextual use without a dependency path must refer to the entry module itself." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> ?used ; <urn:uuid:9f37ee8b-daad-4633-9e14-2e7004d1fe2d> ?entry .
+                FILTER NOT EXISTS { $this <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc> ?path }
+                FILTER NOT EXISTS {
+                    { ?entry <urn:uuid:e8e0853b-89db-4592-b9f4-236379d9169b> ?used . }
+                    UNION { ?entry a <urn:uuid:b01c6130-7f50-4012-b216-e81f8fb96b74> .
+                        ?entry <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?leftSpan .
+                        ?leftSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?leftFile .
+                        ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                        ?used <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                        ?rightSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?rightFile .
+                        ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                        FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev && ?leftFile = ?rightFile)
+                    }
+                }
+            }
+        """
+    ] .
+
+shape:ContextEvidenceScope
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:7d52880a-8835-480d-bdfc-3f8a79809bf1> ;
+    sh:sparql [
+        sh:message "A contextual use must cite evidence in the stated module revision." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:01e77a50-1829-42a7-924a-e29ff1b0148c> ?module .
+                FILTER NOT EXISTS {
+                    $this <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?leftSpan .
+                    ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                    ?module <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                    ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                    FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev)
+                }
+            }
+        """
+    ] .
+
+shape:RegistrationOwnership
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    sh:sparql [
+        sh:message "The stated application must own the registration that exposes this operation." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app ; <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> ?registration ; <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> ?operation .
+                FILTER NOT EXISTS { ?app <urn:uuid:5ac0e39b-25a8-4e17-9ced-e958503d934b> ?registration . ?registration <urn:uuid:e0ae5a23-c89b-4418-9838-519254c81dd3> ?operation . }
+            }
+        """
+    ] .
+
+shape:MethodExport
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    sh:sparql [
+        sh:message "The written method export must match the method exposed by the backend operation." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:0685a1d4-ac23-4deb-a7cf-715b8e1eceec> ?method ; <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> ?operation .
+                FILTER NOT EXISTS { ?operation <urn:uuid:8798e322-3665-4e9a-bd44-78791a12a622> ?method }
+            }
+        """
+    ] .
+
+shape:MethodExportSource
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    sh:sparql [
+        sh:message "The HTTP method export evidence must share a pinned source file with the Route Handler." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> ?route ; <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> ?leftSpan .
+                FILTER NOT EXISTS {
+                    $this <urn:uuid:c22b6c15-025d-49de-9165-bbf93c4e10f2> ?leftSpan .
+                    ?leftSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?leftFile .
+                    ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                    ?route <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                    ?rightSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?rightFile .
+                    ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                    FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev && ?leftFile = ?rightFile)
+                }
+            }
+        """
+    ] .
+
+shape:RoutingContextSource
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    sh:sparql [
+        sh:message "The routing context evidence must share the Route Handler source revision." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> ?route ; <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282> ?leftSpan .
+                FILTER NOT EXISTS {
+                    $this <urn:uuid:fb64e449-e13a-4ee7-8e9f-1d16d63ed282> ?leftSpan .
+                    ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                    ?route <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                    ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                    FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev)
+                }
+            }
+        """
+    ] .
+
+shape:RegistrationFileSource
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    sh:sparql [
+        sh:message "The supported registration or its operation must cite the Route Handler file." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> ?route ; <urn:uuid:6fb21699-686c-414f-8a4a-6fec29f58d20> ?registration ; <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> ?operation .
+                FILTER NOT EXISTS {
+                    {
+                        ?registration <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?leftSpan .
+                        ?leftSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?leftFile .
+                        ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                        ?route <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                        ?rightSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?rightFile .
+                        ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                        FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev && ?leftFile = ?rightFile)
+                    }
+                    UNION {
+                        ?operation <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?leftSpan .
+                        ?leftSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?leftFile .
+                        ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                        ?route <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                        ?rightSpan <urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832> ?rightFile .
+                        ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                        FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev && ?leftFile = ?rightFile)
+                    }
+                }
+            }
+        """
+    ] .
+
+shape:OperationSource
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:bf99b2b5-18fb-454d-8d7f-a5031817d6b7> ;
+    sh:sparql [
+        sh:message "The supported backend operation must share the Route Handler source revision." ;
+        sh:select """
+            PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:4a69f830-c488-46f9-aec4-38dc0af839dc> ?route ; <urn:uuid:2222c827-46b4-4980-a644-0a8b8a4a84b9> ?operation .
+                FILTER NOT EXISTS {
+                    ?operation <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?leftSpan .
+                    ?leftSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?leftRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?leftRev .
+                    ?route <urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4> ?rightSpan .
+                    ?rightSpan <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:b168aea5-1e31-4b8a-8542-50f23c517198> ?rightRepo ; <urn:uuid:d0027d36-d5e3-4158-a7a7-57a3d9971628>/<urn:uuid:608fcc54-6f93-42c2-909b-8b9d0eb567ff> ?rightRev .
+                    FILTER (?leftRepo = ?rightRepo && ?leftRev = ?rightRev)
+                }
+            }
+        """
+    ] .
+
+shape:ResolvedApplication
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    sh:sparql [
+        sh:message "A resolved Next.js binding requires a checked application." ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                FILTER EXISTS {
+                    { $this <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?checked }
+                    UNION { ?use <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc>/<urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0>* $this }
+                }
+                $this <urn:uuid:27d917b8-98c1-4779-be9d-2165865278a7> "resolved" .
+                FILTER NOT EXISTS { $this <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app }
+            }
+        """
+    ] .
+
+shape:ContinuationApplicationScope
+    a sh:NodeShape ;
+    sh:targetClass <urn:uuid:46a9fd73-19e9-450a-9de8-fb1804cd01df> ;
+    sh:sparql [
+        sh:message "A Next.js resolution continuation requires the same checked application." ;
+        sh:select """
+            SELECT DISTINCT $this WHERE {
+                $this <urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0> ?next .
+                FILTER EXISTS {
+                    { $this <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?checked }
+                    UNION { ?next <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?checked }
+                    UNION { ?use <urn:uuid:fa4660e3-a058-4a1f-ae3d-366c4e12a7fc>/<urn:uuid:668cee8a-ac01-4103-ab28-f16486d0c5e0>* $this }
+                }
+                                FILTER NOT EXISTS { $this <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app . ?next <urn:uuid:20b60742-44ba-49b5-a102-2b2f5d2dd263> ?app }
+            }
+        """
+    ] .

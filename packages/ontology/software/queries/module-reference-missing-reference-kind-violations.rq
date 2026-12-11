@@ -1,0 +1,2 @@
+PREFIX sh: <http://www.w3.org/ns/shacl#>
+ASK { [] a sh:ValidationReport ; sh:conforms false . [] a sh:ValidationResult ; sh:focusNode <urn:narys:software:module-probe:reference-a> ; sh:resultPath <urn:uuid:53c88c4f-d17d-4832-bbdb-a7d397692d29> . }

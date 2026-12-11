@@ -1,6 +1,6 @@
 interface:
   display_name: "Extract semantic model"
-  short_description: "Select federated ontologies and extract source-backed software knowledge"
-  default_prompt: "Apply extract-semantic-model to the supplied pinned source snapshot, ontology registry and analysis task. Emit the requested machine-readable artifacts."
+  short_description: "Discover architecture and workflows from pinned source"
+  default_prompt: "Use $extract-semantic-model to investigate the authorized pinned source and write evidence-backed semantic findings."
 policy:
   allow_implicit_invocation: false

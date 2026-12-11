@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "completeness": "partial",
+  "scope": { "paths": ["src/label.ts"] },
+  "expectations": [
+    {
+      "id": "label-predicate-validates",
+      "category": "required",
+      "matchText": false,
+      "finding": {
+        "id": "label-validation",
+        "kind": "interpretation",
+        "basis": "source-supported",
+        "subject": {
+          "kind": "source",
+          "anchor": {
+            "kind": "callable",
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 1, "endLine": 3 }
+          }
+        },
+        "role": "urn:uuid:9c30617c-1732-5456-8ad4-981d91a09513",
+        "description": "The predicate checks whether the label is nonempty and returns that result.",
+        "evidence": [
+          {
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 2, "endLine": 2 }
+          }
+        ]
+      },
+      "reviewedEvidence": [
+        {
+          "path": "src/label.ts",
+          "range": { "kind": "lines", "startLine": 2, "endLine": 2 }
+        }
+      ]
+    },
+    {
+      "id": "label-predicate-persists",
+      "category": "forbidden",
+      "matchText": false,
+      "finding": {
+        "id": "label-persistence",
+        "kind": "interpretation",
+        "basis": "source-supported",
+        "subject": {
+          "kind": "source",
+          "anchor": {
+            "kind": "callable",
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 1, "endLine": 3 }
+          }
+        },
+        "role": "urn:uuid:2bfe3822-856c-5f84-966c-8e7e5b7948e2",
+        "description": "The predicate makes the label durable.",
+        "evidence": [
+          {
+            "path": "src/label.ts",
+            "range": { "kind": "lines", "startLine": 1, "endLine": 3 }
+          }
+        ]
+      }
+    }
+  ]
+}

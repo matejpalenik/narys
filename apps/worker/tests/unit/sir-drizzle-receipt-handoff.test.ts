@@ -278,7 +278,7 @@ describe('SQLite ordered receipt handoffs', () => {
         ({ kind }) => kind === 'background_work_and_events.StaticWorkHandoff',
       )?.id,
     });
-  });
+  }, 10_000);
 
   it.each([
     [

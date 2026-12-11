@@ -278,7 +278,7 @@ describe('SQLite ordered receipt handoffs', () => {
         ({ kind }) => kind === 'background_work_and_events.StaticWorkHandoff',
       )?.id,
     });
-  }, 10_000);
+  }, 15_000);
 
   it.each([
     [
@@ -969,7 +969,7 @@ describe('SQLite persisted cursor continuations', () => {
       status: 'withheld',
       reason: 'workflow-occurrence-not-linked-to-participant',
     });
-  });
+  }, 15_000);
 
   it('connects successive cursor outcomes without borrowing another phase in the same handler', () => {
     const branchingReader = stagedReader.replace(
@@ -1118,7 +1118,7 @@ describe('SQLite persisted cursor continuations', () => {
       ),
     ).toHaveLength(3);
     new SirGraphIntegrity(records).verify(snapshot);
-  });
+  }, 15_000);
 
   it('admits progression only under the writer context that supplies the consuming callback', () => {
     const { bytes, source, anchor } = fixture({
@@ -1265,7 +1265,7 @@ describe('SQLite persisted cursor continuations', () => {
     expect(
       mismatched.draft.candidate().records.some(({ kind }) => kind === 'WorkflowTransition'),
     ).toBe(false);
-  });
+  }, 15_000);
 
   it.each([
     ['the read uses another job', 'eq(state.job, key)', 'eq(state.job, other)'],

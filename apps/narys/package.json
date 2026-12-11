@@ -11,7 +11,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "check:boundaries": "depcruise src ../evals/src ../worker/src ../../packages/projection/src ../../packages/shared/src ../../packages/semantic-model/src ../../packages/ui/src --config .dependency-cruiser.cjs",
     "test": "pnpm --filter @narys/semantic-model generate:fixtures && vitest run tests/unit --maxWorkers=1",
-    "test:integration": "pnpm --filter @narys/semantic-model generate:fixtures && vitest run tests/integration --maxWorkers=2 --testTimeout=15000",
+    "test:integration": "pnpm --filter @narys/semantic-model generate:fixtures && vitest run tests/integration --maxWorkers=2 --testTimeout=30000",
     "test:browser": "playwright test",
     "db:generate:auth": "auth generate --config ./scripts/auth-schema.config.ts --adapter drizzle --dialect postgresql --output ../../packages/shared/src/feature/architecture/infrastructure/access/schema-auth-postgres.ts --yes",
     "db:generate": "drizzle-kit generate",

@@ -45,6 +45,6 @@ review and independent behavior checks across the supported readers.
 
 ## References
 
-- [Scoped projection amendment](../../SPEC.md#10-scoped-semantic-projection-amendment)
+- [Scoped projection amendment](https://github.com/matejpalenik/narys/blob/f3d9f34d5fd19379c7978f4c8a8857849a4cc5e9/SPEC.md#10-scoped-semantic-projection-amendment)
 - [ADR-0026 — Use a bounded semantic reader for projection](adr-0026-bounded-semantic-reader.md)
 - [Scoped policy generator](../../packages/projection/contract/scoped/generate.mjs)

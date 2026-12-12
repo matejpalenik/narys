@@ -1,0 +1,37 @@
+# Writing pull requests
+
+Use the [pull request template](pull_request_template.md) and follow [REVIEW.md](../REVIEW.md). Link the approved issue and write for a reviewer who has not seen the implementation discussion. Use about 100–300 words of ordinary prose plus tables and evidence links. Add detail when it affects compatibility, review or recovery. Describe observed behaviour in plain language. Keep `SPEC.md` and superseded requirement IDs out of new PRs.
+
+| Section                | What to report                                                                                                                                                                                                                                                                      |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Summary             | Link the approved issue and state the delivered outcome. Use `Closes #N` only for complete delivery when the adopted process permits closure on merge.                                                                                                                              |
+| 2. Changes             | Summarize consequential changes and boundaries. Link the approved design or ADR when applicable.                                                                                                                                                                                    |
+| 3. Demonstration       | Link the checked recording or relevant before-and-after evidence. State the scenario, exact revision, environment, data, external services and limitations. Give the reason when a demonstration is inapplicable. Link explicit authorization for a required recording’s exception. |
+| 4. Acceptance criteria | Use the issue’s unchanged AC identifiers and meanings. Give each applicable criterion an explicit result and the evidence that establishes it. Identify criteria allocated to later PRs.                                                                                            |
+| 5. Verification        | Record the exact head, tested base and merge commit where applicable. Use **Passed**, **Failed**, **Not run** or **Not applicable**. Explain missing or partial coverage and link actual outputs. Show the failing baseline and passing candidate for reproduced defects.           |
+| 6. Risk and recovery   | Describe the affected contracts, trust or data boundaries, rollout, migrations and recovery. State which data or external effects need separate recovery.                                                                                                                           |
+| 7. Review status       | Report independent reviews, independent acceptance, required CI, blocking findings and human merge approval with links to their producers. Separate author observations and external decisions.                                                                                     |
+
+Remove the template comments and unused placeholders. Keep evidence links accessible to reviewers. For formal checks, include property IDs, bounds and correspondence. For generated cases, retain settings and a reproducible failure witness. For evaluations, retain configuration, dataset, policy and results within the evaluation access rules. For performance claims, include workload conditions and measurements.
+
+## Verification and qualification
+
+Choose checks from the approved issue, design, review profiles, risk and effective Factory settings. Reuse actual application entry points, test reports, CI checks and protected acceptance outputs. Record the command, result, relevant environment, configuration and limitations. Refresh affected evidence when the candidate or tested integration changes.
+
+Use `pnpm delivery:record BASE ID RECEIPT EXECUTABLE [ARG ...]` to run a check from the repository root and capture its exit status at a clean exact revision. Use the full base commit SHA for `BASE`. Resolve relative paths from the repository root. Retain the native test report or log where it adds detail. Keep secrets out of command arguments and evidence. Use `pnpm delivery:qualify PLAN EVIDENCE_DIRECTORY` to check the required outcomes, mapped criteria and recording files. The [delivery commands](../REVIEW.md#delivery-evidence) describe the supported evidence inputs.
+
+An approved reviewer or operator supplies the expected revisions, applicable checks and criterion mappings. Retrieve GitHub check results and independent evidence from their respective producers. Local receipts document the command observed by their producer. Keep the plan and authoritative receipts under the trusted verification boundary. Review and merge require their own recorded decisions.
+
+## Recording application behaviour
+
+Record a short normal-speed video for new user-visible features, changed workflows and canvas improvements. For visual defects, provide before-and-after images or video. For operator workflows, record the execution when reviewers benefit. For backend defects, provide reproduction and verification evidence. For performance changes, use a measured comparison. Internal refactors usually need no demonstration.
+
+Start with the existing [PostgreSQL test setup](../docs/how-to/postgresql.md) and `pnpm test:browser:install`. In a clean checkout, run `pnpm delivery:demo BASE DIRECTORY` to record the existing scope-recovery browser test. Supply the Playwright project and spec path after `DIRECTORY` to choose another supported journey. `DIRECTORY` must be new. Use `test-results/` or a path outside the checkout. The command builds the app and runs the existing assertions against an isolated fixture database, checks browser playback and writes the manifest with the recording and hashes.
+
+Open each clip before sharing. Check that the scenario and outcome are visible and that the video contains only data authorized for the audience. The CI path is for synthetic fixtures. A Storybook story can document component behaviour alongside the recording of the integrated application.
+
+In GitHub Actions, a maintainer can run **Verify Narys** on the exact candidate ref with **Record the synthetic scope-recovery demonstration** enabled. Review the artifact before linking it. The job summary uses the actual artifact URL returned by the upload action. Reviewers with repository read access can download it during its 14-day retention period. Link the artifact and explain its coverage in the PR. [Download workflow artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts)
+
+## Software Factory
+
+Use the project verification commands and exact-revision evidence in the adopted Factory profile. Keep applicable independent checks in operator-owned policy. The Factory currently generates a minimal draft from its own verification receipts. It needs a delivery change to populate these seven sections and attach trusted recording references automatically. Factory review, trusted hosted checks and human merge decisions keep their current authority. [Factory delivery](https://github.com/matejpalenik/software-factory/blob/24ec32d874bed610b410315e134c747f1402338ee8bb2b88b4389d607a13b564/docs/factory-delivery.md)

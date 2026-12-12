@@ -1152,6 +1152,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)(
       }
     });
 
+    // Snapshot admission and publication are fixture setup. The scoped read has its own budget.
     it('keeps canonical reads scoped as unrelated records and associations grow', async () => {
       const local = Buffer.from(
         'export interface Witness {}\nexport function calculate() { return 1 }',
@@ -1308,7 +1309,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)(
       } finally {
         await database.close();
       }
-    }, 30_000);
+    }, 60_000);
 
     it('pages a completely verified 275-member module without other modules', async () => {
       const bytes = Buffer.from(

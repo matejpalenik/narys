@@ -71,7 +71,15 @@ jobs:
         env:
           NARYS_TEST_DATABASE_URL: postgresql://narys_test:narys_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/narys_test
       - run: pnpm eval:validate
-      - run: pnpm --filter @narys/app exec playwright install --with-deps chromium
+      - name: Install Chromium and its Ubuntu dependencies
+        run: |
+          # Chromium dependencies use Ubuntu packages. The Microsoft feed can reject hosted runners.
+          for source in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+            if [[ -f "$source" ]] && grep -Fq 'https://packages.microsoft.com/ubuntu/24.04/prod' "$source"; then
+              sudo mv -- "$source" "$RUNNER_TEMP/narys-${source##*/}"
+            fi
+          done
+          pnpm --filter @narys/app exec playwright install --with-deps chromium
       - run: pnpm test:browser
         env:
           NARYS_TEST_DATABASE_URL: postgresql://narys_test:narys_test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/narys_test

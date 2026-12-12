@@ -582,7 +582,8 @@ class BindingAttempt {
       this.#existingOwners,
       this.#anchors,
       this.#context.structure.coverage,
-      (span, start, end) => this.#sourceReachability.possible(span, start, end),
+      (span, start, end, ownerStart) =>
+        this.#sourceReachability.possible(span, start, end, ownerStart),
     ));
     const entryRecords = this.#supportedClaims(
       finding.entries,

@@ -5,6 +5,7 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import { SourceBindingPolicy } from '@narys/semantic-model/domain/source-binding-policy';
 import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
+import { TypeScriptSourceReachability } from '../../../worker/src/feature/semantic-model/application/typescript-source-reachability';
 import {
   SEMANTIC_FINDINGS_VERSION,
   SemanticFindingsContract,
@@ -131,6 +132,397 @@ class Fixture {
 }
 
 describe('capability admission through the real compiler and pinned binder', () => {
+  it.each([
+    'while (true) { return 1; } work();',
+    'do { return 1; } while (work());',
+    'do { break; } while (work());',
+    'do { try { return 1; } catch {} } while (work());',
+    'do { try { return !false; } catch {} } while (work());',
+    'do { try { return -1; } catch {} } while (work());',
+    'do { try { return 1 + 1; } catch {} } while (work());',
+    'do { try { return true === false; } catch {} } while (work());',
+    'for (; true; work()) { return 1; }',
+    'while (true) { while (true) { break; } } work();',
+    'while (true) { if (false) break; continue; } work();',
+    'outer: while (true) { try { break outer; } finally { return 1; } } work();',
+  ])('does not cite work past a definite loop completion in %s', (body) => {
+    const declaration = `export function read() { ${body} }`;
+    const source = [declaration, 'function work() { return false; }'];
+    const entry = Fixture.callable('read', 1);
+    const evidence = [Fixture.columns(1, declaration, 'work()')];
+    for (const target of [Fixture.callable('work', 2), entry]) {
+      const finding = Fixture.capability(entry, [target], evidence);
+      expect
+        .soft(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate()))
+        .toEqual([]);
+    }
+  });
+
+  it.each(['risky()', '!!risky()', 'risky() !== false', '1n + 1'])(
+    'retains the catch path after evaluating %s',
+    (value) => {
+      const declaration = `export function read() { do { try { return ${value}; } catch {} } while (work()); }`;
+      const source = [
+        declaration,
+        'function work() { return false; }',
+        'function risky() { throw 1; }',
+      ];
+      const finding = Fixture.capability(
+        Fixture.callable('read', 1),
+        [Fixture.callable('work', 2)],
+        [Fixture.columns(1, declaration, 'work()')],
+      );
+      expect(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate())).toEqual([
+        'work',
+      ]);
+    },
+  );
+
+  it('retains callable bodies declared after an unreachable module tail when invoked through hoisting', () => {
+    const source = [
+      'read(); while(true){}',
+      'export function read() { return work(); }',
+      'function work() { return 1; }',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 2),
+      [Fixture.callable('work', 3)],
+      [Fixture.lines(2)],
+    );
+    expect(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate())).toEqual([
+      'work',
+    ]);
+  });
+
+  it.each([
+    'while (true) { break; } return work();',
+    'while (true) { if (flag) break; } return work();',
+    'outer: while (true) { while (true) { break outer; } } return work();',
+    'do { continue; } while (work());',
+    'while (work()) { return 1; }',
+  ])('retains the reachable loop call in %s', (body) => {
+    const declaration = `export function read(flag: boolean) { ${body} }`;
+    const source = [declaration, 'function work() { return false; }'];
+    const entry = Fixture.callable('read', 1);
+    const evidence = [Fixture.columns(1, declaration, 'work()')];
+    const finding = Fixture.capability(entry, [Fixture.callable('work', 2)], evidence);
+    expect(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate())).toEqual([
+      'work',
+    ]);
+  });
+
+  it.each([
+    ['continue;', true],
+    ['résumé += 1;', true],
+    ['return 1;', false],
+    ['break;', false],
+  ])('checks the precise UTF-8 increment after %s', (body, expected) => {
+    const text = `export function read(flag: boolean) { for (let résumé = 0; flag; work()) { ${body} } }`;
+    const bytes = Buffer.from(text);
+    const start = text.indexOf('work()');
+    const startByte = Buffer.byteLength(text.slice(0, start));
+    const endByteExclusive = startByte + Buffer.byteLength('work()');
+    const ownerStart = Buffer.byteLength(text.slice(0, text.indexOf('{')));
+    const span = {
+      path,
+      fileSha256: CanonicalIdentity.sha256(bytes),
+      startByte,
+      endByteExclusive,
+      startLine: 1,
+      endLine: 1,
+    };
+    const reachability = new TypeScriptSourceReachability(origin, {
+      read: (requested, name) =>
+        requested.repository === origin.repository &&
+        requested.revision === origin.revision &&
+        name === path
+          ? bytes
+          : undefined,
+    });
+    expect(reachability.possible(span, startByte, endByteExclusive, ownerStart)).toBe(expected);
+  });
+
+  it.each([
+    'read.call(undefined, new Second());',
+    "read['call'](undefined, new Second());",
+    'read.apply(undefined, [new Second()]);',
+    'read.bind(undefined, new Second())();',
+    'function invoke(fn: (input: First) => number) { fn(new Second()); } invoke(read);',
+    'const holder: { invoke: (input: First) => number } = { invoke: read }; holder.invoke(new Second());',
+    'const holder = { read }; holder.read.call(undefined, new Second());',
+  ])('withholds the declared implementation with a conflicting invocation %s', (invocation) => {
+    const source = [
+      'class First { run() { return 1; } }',
+      'class Second { run() { return 2; } }',
+      'export function read(input: First) { return input.run(); }',
+      invocation,
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 3),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(3)],
+    );
+    for (const lines of [source, [...source, 'read(new First());']]) {
+      expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual([]);
+    }
+  });
+
+  it.each([
+    'read.call(undefined, INPUT);',
+    'read.apply(undefined, [INPUT]);',
+    'const alias = read; alias.call(undefined, INPUT);',
+  ])('checks actual inputs against the implementation of an overload in %s', (invocation) => {
+    const source = [
+      'class First { run() { return 1; } }',
+      'class Second { run() { return 2; } }',
+      'export function read(input: First): number;',
+      'export function read(input: First) { return input.run(); }',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 4),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(4)],
+    );
+    const accepted = Fixture.bind(
+      [...source, invocation.replace('INPUT', 'new First()')],
+      [finding],
+    );
+    const rejected = Fixture.bind(
+      [...source, invocation.replace('INPUT', 'new Second()')],
+      [finding],
+    );
+    expect(Fixture.implementations(accepted.draft.candidate())).toEqual(['run']);
+    expect(Fixture.implementations(rejected.draft.candidate())).toEqual([]);
+  });
+
+  it.each([
+    'first.read.call(RECEIVER);',
+    'first.read.apply(RECEIVER, []);',
+    'first.read.bind(RECEIVER)();',
+    'const read = first.read; read.call(RECEIVER);',
+  ])('checks the explicit method receiver in %s', (invocation) => {
+    const source = [
+      'class First { run() { return 1; } read() { return this.run(); } }',
+      'class Second { run() { return 2; } }',
+      'const first = new First();',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('First.read', 1),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(1)],
+    );
+    const accepted = Fixture.bind(
+      [...source, invocation.replace('RECEIVER', 'new First()')],
+      [finding],
+    );
+    const rejected = Fixture.bind(
+      [...source, invocation.replace('RECEIVER', 'new Second()')],
+      [finding],
+    );
+    expect(Fixture.implementations(accepted.draft.candidate())).toEqual(['run']);
+    expect(Fixture.implementations(rejected.draft.candidate())).toEqual([]);
+  });
+
+  it('withholds field-based method dispatch with a conflicting explicit receiver', () => {
+    const source = [
+      'class First { run() { return 1; } }',
+      'class Second { run() { return 2; } }',
+      'class Controller { readonly worker = new First(); read() { return this.worker.run(); } }',
+      'class Alternate { readonly worker = new Second(); }',
+      'const controller = new Controller(); controller.read.call(new Alternate());',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('Controller.read', 3),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(3)],
+    );
+    expect(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate())).toEqual([]);
+  });
+
+  it.each([
+    'read(new First());',
+    'read.call(undefined, new First());',
+    'read.apply(undefined, [new First()]);',
+    'read.bind(undefined, new First())();',
+  ])('retains the implementation with checked input in %s', (invocation) => {
+    const source = [
+      'class First { run() { return 1; } }',
+      'export function read(input: First) { return input.run(); }',
+      invocation,
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 2),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(2)],
+    );
+    expect(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate())).toEqual([
+      'run',
+    ]);
+  });
+
+  it.each([
+    "Reflect.set(worker, 'run', () => 3);",
+    "Reflect.defineProperty(worker, 'run', { value: () => 3 });",
+    "Reflect.deleteProperty(First.prototype, 'run');",
+    'Object.setPrototypeOf(worker, new Second());',
+    'Reflect.setPrototypeOf(worker, new Second());',
+    'declare const field: string; Reflect.set(worker, field, () => 3);',
+    "const obj = Object; obj.defineProperty(worker, 'run', { value: () => 3 });",
+    'globalThis.Object.assign(worker, { run: () => 3 });',
+    'let replace = Object.assign; replace(worker, { run: () => 3 });',
+    'const { assign } = Object; assign(worker, { run: () => 3 });',
+    "const replace = Reflect.set; replace(worker, 'run', () => 3);",
+  ])('accounts for the reflective receiver mutation %s', (mutation) => {
+    const source = [
+      'class First { run() { return 1; } }',
+      'class Second { run() { return 2; } }',
+      'const worker = new First();',
+      mutation,
+      'export function read() { return worker.run(); }',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 5),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(5)],
+    );
+    expect(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate())).toEqual([]);
+  });
+
+  it.each([
+    "Reflect.set(other, 'run', () => 3);",
+    "Reflect.set(worker, 'metadata', 3);",
+    'Object.setPrototypeOf(other, new Second());',
+    "const Reflect = { set(_receiver: First, _key: string, _value: unknown) { return true; } }; Reflect.set(worker, 'run', () => 3);",
+    'const Object = { setPrototypeOf(_receiver: First, _other: Second) {} }; Object.setPrototypeOf(worker, new Second());',
+  ])('retains the worker implementation for the separate operation %s', (mutation) => {
+    const source = [
+      'class First { run() { return 1; } }',
+      'class Second { run() { return 2; } }',
+      'const worker = new First(); const other = new First();',
+      mutation,
+      'export function read() { return worker.run(); }',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 5),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(5)],
+    );
+    expect(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate())).toEqual([
+      'run',
+    ]);
+  });
+
+  it.each([
+    'const holder: { v: { run(): number } } = { v: worker }; holder.v.run = () => 3;',
+    'const holder: { worker: Second } = { worker }; const alias = holder; alias.worker.run = () => 3;',
+    'const ref = { v: worker }; const holder: { v: Second } = { ...ref }; holder.v.run = () => 3;',
+    'const holder: { v: Second } = { v: worker }; const { v } = holder; v.run = () => 3;',
+    'const holder: { v: Second } = { v: worker }; const { v: renamed } = holder; renamed.run = () => 3;',
+  ])('accounts for mutation through the stored object receiver in %s', (mutation) => {
+    const source = [
+      'class First { run() { return 1; } }',
+      'class Second { run() { return 2; } }',
+      'const worker = new First();',
+      mutation,
+      'export function read() { return worker.run(); }',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 5),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(5)],
+    );
+    expect(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate())).toEqual([]);
+  });
+
+  it('keeps separate receiver allocations in holders with the same declared type', () => {
+    const source = [
+      'class First { run() { return 1; } }',
+      'interface Box { v: { run(): number }; }',
+      'const worker = new First(); const other = new First();',
+      'const selected: Box = { v: worker }; const untouched: Box = { v: other }; untouched.v.run = () => 3;',
+      'export function read() { return worker.run(); }',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 5),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(5)],
+    );
+    expect(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate())).toEqual([
+      'run',
+    ]);
+  });
+
+  it.each([
+    ["Reflect.defineProperty(holder, 'v', { value: STORED });", true],
+    ["Object.defineProperty(holder, 'v', { value: STORED });", true],
+    ['Object.defineProperties(holder, { v: { value: STORED } });', true],
+    [
+      "const patch: PropertyDescriptor = { value: STORED }; Reflect.defineProperty(holder, 'v', patch);",
+      true,
+    ],
+    [
+      "const patch: PropertyDescriptor = { value: STORED }; Reflect.defineProperty(holder, 'v', { ...patch });",
+      true,
+    ],
+    [
+      "const patch: PropertyDescriptor = { value: STORED }; Reflect.defineProperty(holder, 'v', { value: other, ...patch });",
+      true,
+    ],
+    [
+      "const patch: PropertyDescriptor = { value: STORED }; Reflect.defineProperty(holder, 'v', { ...patch, value: other });",
+      false,
+    ],
+  ])('tracks the allocation stored through %s', (assignment, possibleWrite) => {
+    const source = [
+      'class First { run() { return 1; } }',
+      'class Second { run() { return 2; } }',
+      'const worker = new First(); const other = new First();',
+      'const holder: {v: Second} = {v: new Second()};',
+      'export function read() { return worker.run(); }',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 5),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(5)],
+    );
+    const accepted = Fixture.bind(
+      [...source, assignment.replace('STORED', 'other'), 'holder.v.run = () => 3;'],
+      [finding],
+    );
+    const selected = Fixture.bind(
+      [...source, assignment.replace('STORED', 'worker'), 'holder.v.run = () => 3;'],
+      [finding],
+    );
+    expect(Fixture.implementations(accepted.draft.candidate())).toEqual(['run']);
+    expect(Fixture.implementations(selected.draft.candidate())).toEqual(
+      possibleWrite ? [] : ['run'],
+    );
+  });
+
+  it.each(['() => secret()', '{ dormant() { return secret(); } }'])(
+    'excludes the nested %s as evidence for the outer call',
+    (callback) => {
+      const declaration = `export function read() { return new First(${callback}).run(); }`;
+      const source = [
+        'class First { constructor(_ignored: unknown) {} run() { return 1; } }',
+        'function secret() { return 2; }',
+        declaration,
+      ];
+      const finding = Fixture.capability(
+        Fixture.callable('read', 3),
+        [Fixture.callable('First.run', 1)],
+        [Fixture.columns(3, declaration, 'secret()')],
+      );
+      expect(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate())).toEqual(
+        [],
+      );
+      const targetWitness = { ...finding, evidence: [Fixture.columns(3, declaration, 'run()')] };
+      expect(
+        Fixture.implementations(Fixture.bind(source, [targetWitness]).draft.candidate()),
+      ).toEqual(['run']);
+    },
+  );
+
   it('accepts a concrete direct body with precise evidence and rejects an adjacent flag', () => {
     const lines = ['export function read() { return 1; } const flag = false;'];
     const entry = Fixture.callable('read', 1);

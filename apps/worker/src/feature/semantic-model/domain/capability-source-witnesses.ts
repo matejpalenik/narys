@@ -64,16 +64,17 @@ export class CapabilitySourceWitnesses {
   readonly #bodies: Map<string, Record_SourceSpan> = new Map<string, Record_SourceSpan>();
   readonly #calls: Map<string, Record_CallSite[]> = new Map<string, Record_CallSite[]>();
   readonly #bodySpans: Map<string, Record_SourceSpan[]> = new Map<string, Record_SourceSpan[]>();
-  readonly #excludedBodySpans: Map<string, Record_SourceSpan[]> = new Map<
-    string,
-    Record_SourceSpan[]
-  >();
   readonly #flow: {
     readonly completeOwners: ReadonlySet<string>;
     readonly reachable: ReadonlySet<string>;
   };
   readonly #source: SourceAnchorResolver;
-  readonly #sourceAllows: (span: EvidenceSpan, start: number, end: number) => boolean;
+  readonly #sourceAllows: (
+    span: EvidenceSpan,
+    start: number,
+    end: number,
+    ownerStart: number,
+  ) => boolean;
   readonly #unconfirmedDispatches: ReadonlySet<string>;
 
   public constructor(
@@ -81,7 +82,7 @@ export class CapabilitySourceWitnesses {
     owners: ReadonlyMap<string, string>,
     source: SourceAnchorResolver,
     coverage: readonly Coverage[],
-    sourceAllows: (span: EvidenceSpan, start: number, end: number) => boolean,
+    sourceAllows: (span: EvidenceSpan, start: number, end: number, ownerStart: number) => boolean,
   ) {
     this.#records = records;
     this.#owners = owners;
@@ -100,17 +101,7 @@ export class CapabilitySourceWitnesses {
     for (const record of records.values()) {
       if (record.kind === RecordKinds.Sequence && record.placement?.kind === 'root') {
         const [span] = this.#spans(record);
-        if (span !== undefined) {
-          this.#bodies.set(record.ownerId, span);
-          const owner = owners.get(record.ownerId);
-          const nested = records.get(record.ownerId);
-          if (
-            owner !== undefined &&
-            records.get(owner)?.kind === RecordKinds.Callable &&
-            nested?.kind === RecordKinds.Callable
-          )
-            this.#excludeBodySpans(owner, this.#spans(nested));
-        }
+        if (span !== undefined) this.#bodies.set(record.ownerId, span);
       }
     }
     for (const record of records.values()) {
@@ -132,8 +123,6 @@ export class CapabilitySourceWitnesses {
       }
     }
     for (const calls of this.#calls.values()) calls.sort((a, b) => a.id.localeCompare(b.id));
-    for (const nested of this.#excludedBodySpans.values())
-      nested.sort((a, b) => a.startByte - b.startByte);
   }
 
   /** Bodyless declarations can name a callable but do not establish an implementation. */
@@ -159,9 +148,7 @@ export class CapabilitySourceWitnesses {
       {
         target: first,
         calls: firstCall === undefined ? [] : [firstCall],
-        cited:
-          entry.kind === RecordKinds.CallSite &&
-          this.#matches(citations, this.#referenceSpans(entry)),
+        cited: entry.kind === RecordKinds.CallSite && this.#matches(citations, entry),
       },
     ];
     const visited = new Map<Record_Callable['id'], Set<boolean>>();
@@ -205,7 +192,7 @@ export class CapabilitySourceWitnesses {
           pending.push({
             target: next.target,
             calls: [...path.calls, next],
-            cited: path.cited || this.#matches(citations, this.#referenceSpans(call)),
+            cited: path.cited || this.#matches(citations, call),
           });
       }
       if (calls > CapabilitySourceWitnesses.#maxCalls) break;
@@ -293,12 +280,15 @@ export class CapabilitySourceWitnesses {
     ];
     if (bodySpans.length === 0 && this.#source.excerpt(body)?.startsWith('{') === false)
       bodySpans.push(body);
-    const callSpans = path.calls.flatMap(({ site }) => this.#referenceSpans(site));
-    const excluded = this.#excludedBodySpans.get(path.target.id) ?? [];
+    const callSpans = path.calls.flatMap(({ site }) =>
+      this.#referenceSpans(site).map((span) => ({ span, callerId: site.callerId })),
+    );
     const used = new Set(
       [...citations].flatMap(([id, span]) =>
-        bodySpans.some((occurrence) => this.#overlaps(span, occurrence, excluded)) ||
-        callSpans.some((occurrence) => this.#overlaps(span, occurrence))
+        bodySpans.some((occurrence) => this.#overlaps(span, occurrence, path.target.id)) ||
+        callSpans.some(({ span: occurrence, callerId }) =>
+          this.#overlaps(span, occurrence, callerId),
+        )
           ? [id]
           : [],
       ),
@@ -306,7 +296,7 @@ export class CapabilitySourceWitnesses {
     if (used.size === 0) return undefined;
     const bodyWitness = bodySpans
       .filter((span) =>
-        [...citations.values()].some((citation) => this.#overlaps(citation, span, excluded)),
+        [...citations.values()].some((citation) => this.#overlaps(citation, span, path.target.id)),
       )
       .sort(
         (a, b) =>
@@ -349,43 +339,46 @@ export class CapabilitySourceWitnesses {
 
   #matches(
     citations: ReadonlyMap<Record_SourceSpan['id'], EvidenceSpan>,
-    evidence: readonly Record_SourceSpan[],
+    call: Record_CallSite,
   ): boolean {
+    const evidence = this.#referenceSpans(call);
     return [...citations.values()].some((span) =>
-      evidence.some((occurrence) => this.#overlaps(span, occurrence)),
+      evidence.some((occurrence) => this.#overlaps(span, occurrence, call.callerId)),
     );
   }
 
   #overlaps(
     citation: EvidenceSpan,
     occurrence: Record_SourceSpan,
-    excluded: readonly Record_SourceSpan[] = [],
+    ownerId: string | undefined,
   ): boolean {
     if (citation.path !== occurrence.path || citation.fileSha256 !== occurrence.fileSha256)
       return false;
-    let start = Math.max(citation.startByte, occurrence.startByte);
+    const start = Math.max(citation.startByte, occurrence.startByte);
     const end = Math.min(citation.endByteExclusive, occurrence.endByteExclusive);
-    // Test only the portions owned by this callable. Trivia beside a nested
-    // declaration cannot make that declaration's tokens evidence for its parent.
-    for (const body of excluded) {
-      if (start >= end || body.startByte >= end) break;
-      if (
-        body.endByteExclusive <= start ||
-        body.path !== occurrence.path ||
-        body.fileSha256 !== occurrence.fileSha256
-      )
-        continue;
-      if (start < body.startByte && this.#sourceAllows(occurrence, start, body.startByte))
-        return true;
-      start = body.endByteExclusive;
-    }
-    return start < end && this.#sourceAllows(occurrence, start, end);
+    const ownerStart = this.#ownerStart(occurrence, ownerId);
+    return (
+      start < end &&
+      ownerStart !== undefined &&
+      this.#sourceAllows(occurrence, start, end, ownerStart)
+    );
   }
 
   #reachableCall(call: Record_CallSite): boolean {
-    return this.#spans(call).some((span) =>
-      this.#sourceAllows(span, span.startByte, span.endByteExclusive),
-    );
+    return this.#spans(call).some((span) => {
+      const ownerStart = this.#ownerStart(span, call.callerId);
+      return (
+        ownerStart !== undefined &&
+        this.#sourceAllows(span, span.startByte, span.endByteExclusive, ownerStart)
+      );
+    });
+  }
+
+  #ownerStart(span: Record_SourceSpan, ownerId: string | undefined): number | undefined {
+    const body = ownerId === undefined ? undefined : this.#bodies.get(ownerId);
+    return body?.path === span.path && body.fileSha256 === span.fileSha256
+      ? body.startByte
+      : undefined;
   }
 
   #compiledReachability(occurrence: SirRecord): boolean {
@@ -404,12 +397,6 @@ export class CapabilitySourceWitnesses {
       node = this.#records.get(node.placement.parentId);
     }
     return false;
-  }
-
-  #excludeBodySpans(owner: string, spans: readonly Record_SourceSpan[]): void {
-    const excluded = this.#excludedBodySpans.get(owner) ?? [];
-    excluded.push(...spans);
-    this.#excludedBodySpans.set(owner, excluded);
   }
 
   static #completeFlow(

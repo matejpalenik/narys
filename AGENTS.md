@@ -19,7 +19,7 @@ Read the records relevant to the task, not the entire documentation tree.
 | Record | Use |
 |---|---|
 | `README.md` | Project overview and setup |
-| `SPEC.md` and linked `docs/specifications/` | Normative behavior and conformance |
+| `GLOSSARY.md` | Repository terminology |
 | Public schemas / protocol contracts | Canonical interface syntax |
 | `ARCHITECTURE.md` | System design and implementation status |
 | Token/component source and Storybook (UI) | Actual styling, component contracts and rendered evidence |
@@ -112,11 +112,17 @@ Follow [`REVIEW.md`](REVIEW.md) for candidate evidence and review. Keep verifica
 
 Use ASD-STE100 guidance for technical writing. Do not claim compliance without verification. Use Diátaxis for reader-facing documentation. Keep requirements, ADRs, and specifications in their own formats. Do not rewrite approved requirements to match defective code.
 
+Keep [GLOSSARY.md](GLOSSARY.md) current as the reference for terminology used in Narys and its codebase. Add or update definitions whenever you encounter a term that would help someone understand the repository.
+
+Write engineering issues with the [engineering issue template](.github/ISSUE_TEMPLATE/spec.md) and follow the [issue-authoring guidance](.github/ISSUE_AUTHORING.md).
+
+Use the [pull request template](.github/pull_request_template.md) and [PR authoring guidance](.github/PULL_REQUEST_AUTHORING.md) to report delivery and its evidence.
+
 Lead with the result. Use concise tables, diagrams, and simple examples where they improve understanding. During discovery and design, ask one consequential question at a time. Report decisions, evidence, limitations, and the next required action. Do not report unverified work as complete.
 
 ## Experience and design system (UI only)
 
-For material UX decisions, resolve user journeys, interaction states, and visual direction with the user. Read the applicable UI requirements in `SPEC.md` and inspect the relevant tokens, components, and stories. Reuse the approved UI foundation. Keep prototypes isolated and obtain authorization before promoting them to production. Verify rendered behavior, accessibility, consistency, and integrated tasks. Preserve approved visual baselines and review intentional changes.
+For material UX decisions, resolve user journeys, interaction states, and visual direction with the user. Read the approved UI requirements for the work and inspect the relevant tokens, components, and stories. Reuse the approved UI foundation. Keep prototypes isolated and obtain authorization before promoting them to production. Verify rendered behavior, accessibility, consistency, and integrated tasks. Preserve approved visual baselines and review intentional changes.
 
 Storybook is the working catalog for the Narys design system and component library. Apply this order to every production UI change, including new states, variants, and compositions.
 

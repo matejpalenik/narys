@@ -1,8 +1,0 @@
-description: Live canonical extraction in a dedicated evaluation workspace
-providers:
-  - id: file://./narys-provider.ts
-    config:
-      mode: live
-prompts:
-  - Verify the admitted revision for {{dataset}}.
-tests: file://./datasets.yaml

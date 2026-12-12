@@ -1,7 +1,7 @@
 # Narys — executable SIR contract
 
 Version: `0.1.0-draft.3`  
-Status: executable reference for production implementation and review; not a published production schema.
+Status: historical reference for the draft.3 contract.
 
 ## 1. Objective
 
@@ -155,6 +155,6 @@ Production release gates remain: Node 24 / pinned dependency installation and Aj
 
 This version intentionally changes association identity, assertion provenance and extraction proposal context fields from the two draft.1 packages. Regenerate fixtures and discard draft.1 snapshots; do not migrate unused draft data or maintain a second canonical format. Ontology UUIDs and the reviewed registry are unchanged. The source reader now takes repository, revision and path, and must be backed by pre-acquired pinned source. A per-admission cache copies the file bytes, decodes UTF-8 once and caches the file digest and line offsets. Schema validation, domain checks, ontology adapters and source adapters observe the same frozen clone. Validation reports use structured `code`, `subject` and `detail` fields.
 
-## 8. Next implementation boundary
+## 8. Current implementation
 
-Implement the SIR as a domain boundary in Narys using `implementation-brief.md`. Replace the semantic modelling bounded context when the implementation slice is ready; any temporary branch-level isolation must not become a permanent dual representation. Do not introduce permanent dual authority or a compatibility graph. Stop before changing database persistence, extraction orchestration or the canvas. Once admission and equivalence pass, the canonical serialization is the input to those later slices.
+The [executable contract guide](executable/README.md) describes the active schemas, historical snapshot reads and verification commands. [`SirSnapshot`](src/domain/sir-snapshot.ts) implements production snapshot admission.

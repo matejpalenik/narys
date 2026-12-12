@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { setTimeout as pause } from 'node:timers/promises';
 import { expect, test, type Response } from '@playwright/test';
 import {
   scopedProjectionVersion,
@@ -173,4 +174,8 @@ test('recovers when a protected scoped read reaches its work limit', async ({ pa
   await smallerModule.press('Enter');
   await expect(page.getByRole('heading', { name: 'example.ts', exact: true })).toBeVisible();
   await expect(notice).toHaveCount(0);
+  if (process.env.NARYS_BROWSER_DEMO_PROJECT === 'scope-recovery-chromium') {
+    // Let reviewers read the final state after the assertions finish.
+    await pause(8_000);
+  }
 });

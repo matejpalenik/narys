@@ -1,6 +1,6 @@
 # Develop and verify a projection
 
-The projection engine turns a verified Source Intermediate Representation (SIR) into an architecture, behavior, or membership view. The workspace authorizes the exact seal and its source origins. The canvas renders the resulting nodes, relationships, and navigation actions. The inspector binds an evidence request to one issued result and its exact selection. [Architecture](../../ARCHITECTURE.md#projection-engine-target) · [Projection specification](../../SPEC.md#10-scoped-semantic-projection-amendment)
+The projection engine turns a verified Source Intermediate Representation (SIR) into an architecture, behavior, or membership view. The workspace authorizes the exact seal and its source origins. The canvas renders the resulting nodes, relationships, and navigation actions. The inspector binds an evidence request to one issued result and its exact selection. [Architecture](../../ARCHITECTURE.md#projection-engine-target) · [Projection specification](https://github.com/matejpalenik/narys/blob/f3d9f34d5fd19379c7978f4c8a8857849a4cc5e9/SPEC.md#10-scoped-semantic-projection-amendment)
 
 ## Reproduce a scene offline
 

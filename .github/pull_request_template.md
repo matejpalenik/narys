@@ -1,38 +1,65 @@
-## Change
+## 1. Summary
 
-<!-- Link the issue. Use Closes #N only when this PR delivers the whole issue. Describe the resulting behaviour and approved baseline. -->
+<!-- Link the approved issue and describe the delivered behaviour. Use Closes #N when this completes the issue and merge is approved to close it. -->
 
-## Risk and recovery
+## 2. Changes
 
-| Item | Result |
-|---|---|
-| Proposed review route | |
-| Reason | |
-| Impact | |
-| Recovery | |
+<!-- Summarize the changes that affect behaviour, architecture or compatibility. Link applicable design decisions. -->
 
-<!-- The trusted gate determines authorization. This description does not authorize merging. -->
+## 3. Demonstration
 
-<!-- Target 100–300 words of prose. Link evidence. State the approved policy revision, adopted standards snapshot and exception impact, documentation and baseline consistency impact, affected formal property IDs and checked revisions or explain non-applicability. -->
+| Property          | Value |
+| ----------------- | ----- |
+| Recording         |       |
+| Scenario          |       |
+| Candidate         |       |
+| Environment       |       |
+| Data              |       |
+| External services |       |
+| Limitations       |       |
 
-## Verification
+<!-- Link the inspected recording and its context. Use Not applicable with a reason when a demonstration adds no evidence. Link any authorized exception. -->
+
+## 4. Acceptance criteria
+
+| Criterion              | Result | Evidence |
+| ---------------------- | ------ | -------- |
+| AC-01 — Criterion name |        |          |
+
+<!-- Preserve issue AC IDs and meanings. Include applicable criteria that failed, remain unverified or belong to later work. -->
+
+## 5. Verification
 
 **Candidate:**
 
-<!-- Record head SHA and tested base or merge candidate. -->
+**Tested base or merge candidate:**
 
-| Acceptance / CONF case or required check | Observed result | Evidence |
-|---|---|---|
-| | | |
+| Method or required check | Result | Evidence |
+| ------------------------ | ------ | -------- |
+|                          |        |          |
 
-<!-- Include formal property bounds, correspondence, sync revision and evaluation results when applicable. List required checks not run and why. Never report an unrun check as passed. -->
+<!-- Use Passed, Failed, Not run or Not applicable. Link exact-revision results. Explain unrun checks, partial coverage and relevant limitations. For defects, include the failing baseline. -->
 
-<!-- UI only: Link the paired Storybook story and running-app result for the checked revision, state, viewport/theme and applicable UX/DS refs. Explain any shadcn exception, material visual differences, and missing evidence. -->
+## 6. Risk and recovery
 
-### Review walkthrough
+| Property      | Assessment |
+| ------------- | ---------- |
+| Risk          |            |
+| Compatibility |            |
+| Migration     |            |
+| Rollout       |            |
+| Recovery      |            |
 
-<!-- For reviewer-visible UI or operator workflows: link a short normal-speed recording of what changed and what was verified. Include the revision, scenario, environment, whether it used a fixture, replay, or live integration, and any observed gaps. Review the clip for secrets before sharing and confirm playback. If unavailable, give the reason and link permitted evidence. Remove this section when it does not apply. -->
+<!-- Keep applicable rows. Identify irreversible effects and any recovery steps beyond reverting code. -->
 
-## Rollout
+## 7. Review status
 
-<!-- Include migration order, compatibility, feature flag, operator action, monitoring and recovery when applicable. Remove when not needed. -->
+| Review or gate               | Result |
+| ---------------------------- | ------ |
+| Independent code review      |        |
+| Independent acceptance       |        |
+| Required CI checks           |        |
+| Unresolved blocking findings |        |
+| Human merge approval         |        |
+
+<!-- Report recorded review and approval outcomes with links. Remove unused placeholders and all authoring comments before publication. See .github/PULL_REQUEST_AUTHORING.md. -->

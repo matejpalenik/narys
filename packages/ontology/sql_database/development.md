@@ -269,7 +269,7 @@ Local revisions below use SHA-256 prefixes of the inspected files.
 
 | ID | Author / owner, title | URL or path | Version / revision and section | Evidence and limitations |
 |---|---|---|---|---|
-| S01 | Narys specification | [SPEC.md](../../../SPEC.md#3-observable-behavior) | `54e70d89d312`, SPEC-001, SPEC-008, SPEC-020 | Source and uncertainty requirements. The specification leaves ontology design open. |
+| S01 | Narys specification | [SPEC.md](https://github.com/matejpalenik/narys/blob/f3d9f34d5fd19379c7978f4c8a8857849a4cc5e9/SPEC.md#3-observable-behavior) | `54e70d89d312`, SPEC-001, SPEC-008, SPEC-020 | Source and uncertainty requirements. The specification leaves ontology design open. |
 | S02 | Narys experience | [Storybook merge review baseline](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#storybook-merge-review-baseline) | `8e062dcf9c61`, baseline dated 2026-11-30 | Expandable canvas navigation and pinned inspection as prototype behavior. |
 | S03 | Narys research | [A software ontology for source-backed graphs](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/research/2026-11-30-software-ontology-for-source-backed-graphs.md#4-findings) | 2026-11-30, `4fe9faf49913`, §§4 and 6 | Worked relationships and known extraction gaps. Recommendations are provisional. |
 | S04 | Develop Ontology skill | [Narys worked application](../../../.agents/skills/develop-ontology/references/narys-example.md) | `68cca7c8b586`, §§1 and 7 and canvas projection | Illustrative competency questions and evidence cases for this domain. |

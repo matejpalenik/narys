@@ -32,6 +32,7 @@ import {
 import { HttpBrowserSourceFixture } from '../support/http-browser-source-fixture';
 
 const { sources: fixture, panel, route, page } = HttpBrowserSourceFixture;
+const snapshotSchema = new SirSnapshotSchema();
 
 class HttpRequestFixture {
   private constructor() {}
@@ -95,7 +96,7 @@ class HttpRequestFixture {
     }).bind(SemanticFindingsContract.decode(bytes, identity));
     return {
       ...result,
-      snapshot: new SirSnapshotSchema().payload(result.draft.candidate()),
+      snapshot: snapshotSchema.payload(result.draft.candidate()),
       structure,
       origin,
       source,
@@ -912,11 +913,7 @@ describe('same-origin browser request workflow', () => {
     if (result.section !== 'source' || result.data.status !== 'verified')
       throw new Error('Expected exact route source evidence.');
     expect(result.data.excerpt).toContain('POST');
-    SirDraft.reconstruct(new SirSnapshotSchema().payload(structure)).verifyEvidence(
-      source,
-      origin,
-      [],
-    );
+    SirDraft.reconstruct(snapshotSchema.payload(structure)).verifyEvidence(source, origin, []);
     const receiverCitation = { kind: 'record', recordId: receiver.id } as const;
     const { evidenceId: _receivingEvidence, ...selection } = inspection;
     expect(_receivingEvidence).toBe(receiving.evidenceIds[0]);
@@ -1105,7 +1102,7 @@ describe('same-origin browser request workflow', () => {
       };
       const snapshotId = CanonicalIdentity.snapshotId(input);
       expect(snapshotId).not.toBe(previous);
-      const draft = SirDraft.reconstruct(new SirSnapshotSchema().payload({ ...input, snapshotId }));
+      const draft = SirDraft.reconstruct(snapshotSchema.payload({ ...input, snapshotId }));
       draft.verifyEvidence(source, origin, []);
       const canonical = draft.candidate();
       const wire = new ScopedProjectionWire();

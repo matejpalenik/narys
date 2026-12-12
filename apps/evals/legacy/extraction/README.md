@@ -1,6 +1,6 @@
 # Historical extraction evaluation
 
-The pinned source-first evaluation used four recorded cases and a disposable SQLite workspace. The dataset, provider, configuration, and original instructions are preserved as text. Their paths and live workspace assumptions describe that run. Use the evaluation record to interpret the historical results. [Source-first evaluation](https://github.com/matejpalenik/narys/blob/57d69f7b881cd81b4bb93add5c90f47ecee50ed2/docs/implementation/source-first-semantic-extraction/EVALUATION.md)
+The pinned source-first evaluation used four recorded cases and a disposable SQLite workspace. The recorded checkout contains the dataset, provider, configuration, and instructions for that run. Use the evaluation record to interpret its results. [Recorded checkout](https://github.com/matejpalenik/narys/tree/f3d9f34d5fd19379c7978f4c8a8857849a4cc5e9/apps/evals/legacy/extraction) · [Source-first evaluation](https://github.com/matejpalenik/narys/blob/57d69f7b881cd81b4bb93add5c90f47ecee50ed2/docs/implementation/source-first-semantic-extraction/EVALUATION.md)
 
 The offline grader tests exercise the historical assertion and evidence code with the original expectations stored here. The current case registry excludes these assets because their sealed-workspace format and reviewed expectations require a separate migration. [Historical expectations](evaluation-expectations.json) · [Current harness](../../README.md)
 

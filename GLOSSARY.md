@@ -1,16 +1,16 @@
 # Narys glossary
 
-Terminology for the V1 program design. The product owner chose **Architecture Workspace** for the overall experience and **Canvas** for its interactive surface. Use them in product discussions, interface copy and code when they refer to the same concept. The specification defines required behavior. The experience and architecture documents describe the design. [Specification terms](SPEC.md#2-domain-terms) · [Workspace experience](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#4-information-architecture) · [Domain architecture](ARCHITECTURE.md#5-domain-and-data-architecture)
+Terminology used in Narys and its codebase. The product owner chose **Architecture Workspace** for the overall experience and **Canvas** for its interactive surface. Use these terms in product discussions, interface copy and code when they refer to the same concept. [Workspace experience](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#4-information-architecture) · [Domain architecture](ARCHITECTURE.md#5-domain-and-data-architecture)
 
 ## Workspace, map and canvas
 
 | Term | Meaning |
 |---|---|
-| **Architecture Workspace** | A Narys workspace connected to a repository. It holds the area configuration and gives authorized readers access to the map, changes and evidence. **Workspace** is the short form. |
-| **Area** | The part of the repository selected for analysis. Related source can extend beyond the starting path. |
-| **Scope** | The part of the map a reader is exploring. For example, the selected area is Payments and the current scope is inside Payments Worker. |
+| **Architecture Workspace** | A Narys workspace that tracks a branch of a connected GitHub repository and gives authorized readers access to the map, changes and evidence. **Workspace** is the short form. |
+| **Analysis scope** | The projects and source paths eligible for analysis at a pinned revision. Configure project folders in `narys.toml` and path exclusions in `.narysignore`. |
+| **Projection scope** | The inputs that identify a view of one snapshot. The anchor sets the starting point, the lens selects the kind of view, and the route records the steps taken to reach it. |
 | **Source revision** | The exact repository commit that a map, observation or excerpt describes. |
-| **Architecture map** | Narys's representation of the area's elements and relationships at a source revision. The **starting map** is the first one Narys publishes. The **current map** is the latest map Narys has published as the workspace default. |
+| **Architecture map** | Narys's representation of a repository's elements and relationships at a source revision. The **starting map** is the first one Narys publishes. The **current map** is the latest map Narys has published as the workspace default. |
 | **Architectural element** | A named part of the system, such as a container or component. Its identity can persist across a rename when source supports continuity. |
 | **Relationship** | A connection from one element or implementation symbol to another, such as a call or dependency. Its meaning applies at a source revision. |
 | **Implementation symbol** | A source-level declaration relevant to the question being inspected, such as a function, class or interface. |
@@ -18,7 +18,23 @@ Terminology for the V1 program design. The product owner chose **Architecture Wo
 | **Evidence inspector** | The panel that shows the selected element, relationship or change and the evidence associated with it. **Inspector** is the short form. |
 | **Recent merges** | The workspace control and list for inspecting recent architecture changes from the tracked branch. An entry may show a supported branch comparison with unconfirmed PR attribution. |
 
-[Area and map definitions](SPEC.md#2-domain-terms) · [Canvas and overlays](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#4-information-architecture) · [Stable identity and revision context](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/approvals/v1-design-baseline.md#production-design-considerations)
+[Configure analysis scope](README.md#configure-analysis-scope) · [Projection navigation](packages/projection/navigation/README.md) · [Canvas and overlays](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#4-information-architecture)
+
+## Semantic model and projection
+
+| Term | Meaning |
+| --- | --- |
+| **SIR** | Source Intermediate Representation. Narys's typed model of software at a pinned source revision. It records structure, behavior and relationships together with evidence, provenance and coverage. |
+| **Ontology** | The shared vocabulary and constraints for software concepts and relationships. A snapshot pins the ontology release used to interpret its records. |
+| **SIR record** | A typed entry in the model, such as a callable, workflow step or source span. Its `kind` determines which fields and references it supports. |
+| **Facet** | An additional classification of the same SIR record and identity. An application can carry an HTTP backend facet. |
+| **Association** | A typed link between two SIR records, such as a component exposing an operation. |
+| **Snapshot** | An immutable SIR graph with its own `snapshotId`. An admitted correction can produce a new snapshot for the same Git commit. |
+| **Admission** | The checks a candidate snapshot must pass before publication. They cover its schema, graph invariants, ontology constraints and pinned source evidence. |
+| **Projection** | A view derived from a snapshot for a specific scope. The projection engine selects and organizes records and relationships for the canvas and inspector. |
+| **Coverage** | The extent of analysis recorded for a subject. Coverage identifies complete, partial and unassessed analysis and links to applicable gaps. |
+
+[SIR schemas and verification](packages/semantic-model/executable/README.md) · [Ontology federation](packages/ontology/README.md) · [Projection engine and wire contracts](packages/projection/README.md)
 
 ## Changes, claims and evidence
 
@@ -34,9 +50,9 @@ Terminology for the V1 program design. The product owner chose **Architecture Wo
 | **Possible divergence** | Checked source conflicts with a concrete claim from a PR, commit or related record. |
 | **Recorded rationale** | A reason for a change found in an existing record. **Missing rationale** means the available records supply no reason. A stated performance goal is rationale for a change. A measured performance result requires its own evidence. |
 | **Deployment evidence** | A record showing that a revision containing the change reached an identified environment. Merge status identifies integration into the tracked branch. |
-| **Analysis gap** | An unresolved interval where Narys could not complete analysis. A later comparison can have its own support while the current map stays at the earlier supported revision. |
+| **Analysis gap** | An unresolved part of an analysis. A SIR gap can identify missing evidence for a specific record. A gap in merge analysis can leave the current map at an earlier supported revision while an independently supported comparison remains available. |
 
-[Source correspondence and conformance](SPEC.md#evidence-for-a-change-claim) · [Revision-bound evidence](docs/adr/adr-0019-revision-bound-evidence.md) · [Analysis gaps](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#15-gaps-in-merge-analysis)
+[Revision-bound evidence](docs/adr/adr-0019-revision-bound-evidence.md) · [Immutable revision comparisons](docs/adr/adr-0029-immutable-revision-comparison.md) · [Analysis gaps](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/EXPERIENCE.md#15-gaps-in-merge-analysis)
 
 ## Examples
 
@@ -46,17 +62,17 @@ Terminology for the V1 program design. The product owner chose **Architecture Wo
 
 > The current map is at revision A. An analysis gap remains between A and B. Recent merges shows an independently supported comparison from B to C. Its inspector opens evidence from B and C.
 
-[Analysis gap case, CONF-014](SPEC.md#4-conformance-cases)
+[Publication continuity test](apps/narys/tests/integration/sir-worker-cutover.test.ts)
 
-## Program design names
+## Code entry points
 
-| Term | Name in the program design |
+| Term | Code |
 |---|---|
-| Architecture Workspace | `ArchitectureWorkspace` aggregate in `src/feature/architecture/domain/architecture-workspace.ts`. Owns area configuration and the current map lifecycle. |
-| Architecture map | `ArchitectureMap`. Represents the area at a source revision. |
-| Canvas | `Canvas` component in `src/feature/architecture/ui/canvas.tsx`. Renders the map and supports inspection. |
-| Integration comparison | `IntegrationComparison`. Carries the before and after revisions and the architectural changes. |
-| Recorded rationale | `RecordedRationale`. Preserves the reason and its source or the missing state. |
+| Workspace configuration | [`WorkspaceConfiguration`](apps/narys/src/feature/architecture/domain/workspace-configuration.ts) validates the configured repository and revision. |
+| SIR snapshot | [`SirSnapshot`](packages/semantic-model/src/domain/sir-snapshot.ts) owns the admitted, immutable snapshot. |
+| Projection | [`SirProjection`](packages/projection/src/sir-projection.ts) produces the view from semantic facts. |
+| Canvas | [`WorkspaceCanvas`](packages/ui/src/legacy/workspace/projection-canvas/WorkspaceCanvas.tsx) renders the workspace and supports inspection. |
+| Architecture comparison | [`ArchitectureComparison`](packages/semantic-model/src/domain/architecture-comparison.ts) compares supported observations from two revisions. |
 
 Use **publish a map** for making revisioned results available to authorized readers. Use **publish a workspace** for the opt-in setting that enables eligible public reads. [Automatic map publication](docs/adr/adr-0018-automated-map-publication.md) · [Workspace publication](docs/adr/adr-0017-workspace-publication.md)
 

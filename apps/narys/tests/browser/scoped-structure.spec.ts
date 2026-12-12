@@ -108,6 +108,9 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
   };
 
   const outline = () => page.getByRole('button', { name: 'Map outline', exact: true });
+  await expect(
+    page.getByRole('heading', { name: browserWorkspace.repository, exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Zoom in', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
   const zoom = page.getByLabel('Zoom level');

@@ -132,6 +132,8 @@ export class CapabilitySourceWitnesses {
       }
     }
     for (const calls of this.#calls.values()) calls.sort((a, b) => a.id.localeCompare(b.id));
+    for (const nested of this.#excludedBodySpans.values())
+      nested.sort((a, b) => a.startByte - b.startByte);
   }
 
   /** Bodyless declarations can name a callable but do not establish an implementation. */
@@ -359,21 +361,25 @@ export class CapabilitySourceWitnesses {
     occurrence: Record_SourceSpan,
     excluded: readonly Record_SourceSpan[] = [],
   ): boolean {
-    const start = Math.max(citation.startByte, occurrence.startByte);
+    if (citation.path !== occurrence.path || citation.fileSha256 !== occurrence.fileSha256)
+      return false;
+    let start = Math.max(citation.startByte, occurrence.startByte);
     const end = Math.min(citation.endByteExclusive, occurrence.endByteExclusive);
-    return (
-      citation.path === occurrence.path &&
-      citation.fileSha256 === occurrence.fileSha256 &&
-      start < end &&
-      this.#sourceAllows(occurrence, start, end) &&
-      !excluded.some(
-        (body) =>
-          body.path === occurrence.path &&
-          body.fileSha256 === occurrence.fileSha256 &&
-          body.startByte <= start &&
-          body.endByteExclusive >= end,
+    // Test only the portions owned by this callable. Trivia beside a nested
+    // declaration cannot make that declaration's tokens evidence for its parent.
+    for (const body of excluded) {
+      if (start >= end || body.startByte >= end) break;
+      if (
+        body.endByteExclusive <= start ||
+        body.path !== occurrence.path ||
+        body.fileSha256 !== occurrence.fileSha256
       )
-    );
+        continue;
+      if (start < body.startByte && this.#sourceAllows(occurrence, start, body.startByte))
+        return true;
+      start = body.endByteExclusive;
+    }
+    return start < end && this.#sourceAllows(occurrence, start, end);
   }
 
   #reachableCall(call: Record_CallSite): boolean {

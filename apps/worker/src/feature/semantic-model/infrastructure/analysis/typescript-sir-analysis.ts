@@ -745,7 +745,7 @@ class TypeScriptDeclarations {
     const confirmed =
       shared || (constInitializer === undefined && !declarations.includes(declaration))
         ? undefined
-        : this.#staticDispatch.evidence(call.expression, resolved);
+        : this.#staticDispatch.evidence(call, resolved, declaration);
     return {
       callableId: target.id,
       ...(confirmed === undefined
@@ -753,7 +753,9 @@ class TypeScriptDeclarations {
         : {
             receiverEvidence: confirmed.map((node) => {
               const source = node.getSourceFile();
-              return this.#evidence.establish(source, node.getStart(source), node.getEnd());
+              // The loop header establishes iteration without citing unrelated body statements.
+              const end = ts.isForOfStatement(node) ? node.statement.getFullStart() : node.getEnd();
+              return this.#evidence.establish(source, node.getStart(source), end);
             }),
           }),
     };

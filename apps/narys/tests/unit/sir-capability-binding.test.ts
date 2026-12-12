@@ -173,6 +173,43 @@ describe('capability admission through the real compiler and pinned binder', () 
     );
   });
 
+  it.each(['encrypt()', '/* encrypt() */', '   ', 'as number', 'number', ';'])(
+    'rejects a citation of only %j inside an executable statement',
+    (snippet) => {
+      const line = 'export function read() { return /* encrypt() */   (1 as number); }';
+      const entry = Fixture.callable('read', 1);
+      const result = Fixture.bind(
+        [line],
+        [Fixture.capability(entry, [entry], [Fixture.columns(1, line, snippet)])],
+      );
+
+      expect(Fixture.implementations(result.draft.candidate())).toEqual([]);
+      expect(result.findingEvidence.get('checked')?.limitations).toContainEqual(
+        expect.objectContaining({ reason: 'capability-citation-unrelated' }),
+      );
+    },
+  );
+
+  it('distinguishes executable bytes from erased syntax after a multibyte comment', () => {
+    const line = 'export function read() { return /* čaj */ (1 as number); }';
+    const entry = Fixture.callable('read', 1);
+    const result = Fixture.bind(
+      [line],
+      [
+        Fixture.capability(
+          entry,
+          [entry],
+          [Fixture.columns(1, line, '1'), Fixture.columns(1, line, 'number')],
+        ),
+      ],
+    );
+
+    expect(Fixture.implementations(result.draft.candidate())).toEqual(['read']);
+    expect(result.findingEvidence.get('checked')?.limitations).toEqual([
+      expect.objectContaining({ reason: 'capability-citation-unrelated' }),
+    ]);
+  });
+
   it('retains the individual static calls and target body of a multihop call-site entry', () => {
     const lines = [
       'export function read() { return pass(); }',
@@ -214,6 +251,50 @@ describe('capability admission through the real compiler and pinned binder', () 
         subjectId: operation?.id,
         reason: 'capability-connection-unconfirmed',
       }),
+    );
+  });
+
+  it.each([
+    ['iterator();', 'return work();', []],
+    ['const pending = iterator();', 'yield work();', []],
+    ['iterator().next();', 'return work();', ['work']],
+    ['iterator().next();', 'yield work();', ['work']],
+    ['iterator().next();', 'yield 1; return work();', []],
+    ['for (const value of iterator()) { void value; }', 'yield work();', ['work']],
+    ['const values = [...iterator()];', 'yield work();', ['work']],
+  ] as const)('checks whether %s reaches the generator body %s', (body, generator, expected) => {
+    const lines = [
+      `export function read() { ${body} }`,
+      `function* iterator() { ${generator} }`,
+      'function work() { return 1; }',
+    ];
+    const result = Fixture.bind(lines, [
+      Fixture.capability(
+        Fixture.callable('read', 1),
+        [Fixture.callable('work', 3)],
+        [Fixture.lines(2)],
+      ),
+    ]);
+
+    expect(Fixture.implementations(result.draft.candidate())).toEqual(expected);
+  });
+
+  it('does not use a comment within a call target as evidence for calling the method', () => {
+    const line = 'function read() { return new First(). /* encrypt() */ run(); }';
+    const result = Fixture.bind(
+      ['class First { run() { return 1; } }', line],
+      [
+        Fixture.capability(
+          Fixture.callable('read', 2),
+          [Fixture.callable('First.run', 1)],
+          [Fixture.columns(2, line, 'encrypt()')],
+        ),
+      ],
+    );
+
+    expect(Fixture.implementations(result.draft.candidate())).toEqual([]);
+    expect(result.findingEvidence.get('checked')?.limitations).toContainEqual(
+      expect.objectContaining({ reason: 'capability-citation-unrelated' }),
     );
   });
 
@@ -418,12 +499,84 @@ describe('capability admission through the real compiler and pinned binder', () 
   );
 
   it.each([
+    ['service: First = new First();', 'new Controller()'],
+    ['constructor(public service: First) {}', 'new Controller(new First())'],
+  ] as const)('checks replacements of the receiver field declared by %s', (field, create) => {
+    const lines = [
+      'class First { run() { return 1; } }',
+      'class Other { run() { return 2; } }',
+      `class Controller { ${field}`,
+      '  read() { return this.service.run(); }',
+      '}',
+      `const c = ${create};`,
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('Controller.read', 4),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(4)],
+    );
+    const original = Fixture.bind([...lines, 'c.read();'], [finding]);
+    const changed = Fixture.bind([...lines, 'c.service = new Other(); c.read();'], [finding]);
+
+    expect(Fixture.implementations(original.draft.candidate())).toEqual(['run']);
+    expect(Fixture.implementations(changed.draft.candidate())).toEqual([]);
+    expect(changed.findingEvidence.get('checked')?.limitations).toContainEqual(
+      expect.objectContaining({ reason: 'capability-dispatch-unconfirmed' }),
+    );
+  });
+
+  it.each([
+    ['alias(new Other());', []],
+    ['const chained = alias; chained(new Other());', []],
+    [
+      'function other(x: First) { return 0; } const typed: typeof other = read; typed(new Other());',
+      [],
+    ],
+    ['alias(new First()); alias(new Other());', []],
+    ['alias(new First());', ['run']],
+  ] as const)(
+    'tracks the implementation inputs of a typed function alias in %s',
+    (calls, expected) => {
+      const lines = [
+        'class First { run() { return 1; } }',
+        'class Other { run() { return 2; } }',
+        'function read(x: First) { return x.run(); }',
+        'const alias: (x: First) => number = read;',
+        calls,
+      ];
+      const result = Fixture.bind(lines, [
+        Fixture.capability(
+          Fixture.callable('read', 3),
+          [Fixture.callable('First.run', 1)],
+          [Fixture.lines(3)],
+        ),
+      ]);
+
+      expect(Fixture.implementations(result.draft.candidate())).toEqual(expected);
+    },
+  );
+
+  it.each([
     ['let alias: Second = new Second(); alias = worker; alias.run = () => 3;', []],
     ['const alias: Second = other; const chained = alias; chained["run"] = () => 3;', ['run']],
     ['const alias: Second = worker; const chained = alias; chained["run"] = () => 3;', []],
     ['function replace(alias: Second) { alias.run = () => 3; } replace(worker);', []],
     ['function replace(alias: Second) { alias.run = () => 3; } replace(other);', ['run']],
     ['First.prototype.run = () => 3;', []],
+    ['Object.assign(worker, { run: () => 2 });', []],
+    ['Object.assign(worker, { flag: true }, { run() { return 2; } });', []],
+    ['Object.defineProperty(worker, "run", { value: () => 2 });', []],
+    ['Object.defineProperties(worker, { run: { value: () => 2 } });', []],
+    ['const alias = worker; Object.assign(alias, { run: () => 2 });', []],
+    ['declare const key: string; Object.defineProperty(worker, key, { value: () => 2 });', []],
+    ['Object.assign(other, { run: () => 2 });', ['run']],
+    ['Object.assign(worker, { flag: true });', ['run']],
+    ['Object.assign(worker, { flag: true } as const);', ['run']],
+    ['Object.defineProperty(worker, "flag", { value: true });', ['run']],
+    [
+      'const Object = { assign(...args: unknown[]) {} }; Object.assign(worker, { run: () => 2 });',
+      ['run'],
+    ],
   ] as const)('attributes method writes to the possible allocations in %s', (write, expected) => {
     const lines = [
       'class First { run() { return 1; } }',
@@ -595,6 +748,17 @@ describe('capability admission through the real compiler and pinned binder', () 
     ]);
   });
 
+  it('does not let leading trivia make a dormant nested body evidence for its enclosing assignment', () => {
+    const line = 'function read() { const unused = /* ignored */ () => 1; }';
+    const read = Fixture.callable('read', 1);
+    const result = Fixture.bind(
+      [line],
+      [Fixture.capability(read, [read], [Fixture.columns(1, line, '/* ignored */ () => 1')])],
+    );
+
+    expect(Fixture.implementations(result.draft.candidate())).toEqual([]);
+  });
+
   it('uses complete control-flow evidence to exclude a call after two returning branches', () => {
     const lines = [
       'export function read(available: boolean) {',
@@ -615,6 +779,15 @@ describe('capability admission through the real compiler and pinned binder', () 
 
   it.each([
     'if (false) { unrelated(); } return legit();',
+    'if (0) { unrelated(); } return legit();',
+    'if (-0) { unrelated(); } return legit();',
+    'if (0x0n) { unrelated(); } return legit();',
+    'if (false as const) { unrelated(); } return legit();',
+    'if ((false && available) satisfies boolean) { unrelated(); } return legit();',
+    'if (<boolean>false) { unrelated(); } return legit();',
+    'if (false!) { unrelated(); } return legit();',
+    'if (1) { return legit(); } else { unrelated(); }',
+    '0 && unrelated(); return legit();',
     'if (true) { return legit(); } else { unrelated(); }',
     'return (false) ? unrelated() : legit();',
     'while (false) { unrelated(); } return legit();',

@@ -11,7 +11,7 @@ import { TypeScriptLiteralTruth } from './typescript-literal-truth';
 
 type Interval = { readonly start: number; readonly end: number };
 
-/** Indexes source ranges that cannot be evaluated under the supported static control rules. */
+/** Indexes reachable runtime tokens in the checked source, in UTF-8 byte order. */
 export class TypeScriptSourceReachability {
   readonly #files = new Map<string, readonly Interval[] | undefined>();
   readonly #decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -33,11 +33,20 @@ export class TypeScriptSourceReachability {
     if (this.#excludedPaths?.has(span.path) === true) return false;
     const key = CanonicalIdentity.tuple([span.path, span.fileSha256]);
     if (!this.#files.has(key)) this.#files.set(key, this.#read(span));
-    const unavailable = this.#files.get(key);
-    return (
-      unavailable !== undefined &&
-      !unavailable.some((range) => range.start <= start && range.end >= end)
-    );
+    const tokens = this.#files.get(key);
+    if (tokens === undefined || start >= end) return false;
+    // Find the first token that can intersect the half-open citation range.
+    let low = 0;
+    let high = tokens.length;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      const token = tokens[middle];
+      if (token === undefined) return false;
+      if (token.end <= start) low = middle + 1;
+      else high = middle;
+    }
+    const first = tokens[low];
+    return first !== undefined && first.start < end;
   }
 
   #read(span: EvidenceSpan): readonly Interval[] | undefined {
@@ -52,12 +61,28 @@ export class TypeScriptSourceReachability {
       throw error;
     }
     const source = ts.createSourceFile(span.path, text, ts.ScriptTarget.Latest, true);
-    const disabled: Interval[] = [];
-    const skip = (node: ts.Node): false => {
-      disabled.push({ start: node.getStart(source), end: node.getEnd() });
-      return false;
+    const tokens: Interval[] = [];
+    const record = (token: ts.Node): void => {
+      const start = token.getStart(source);
+      if (start < token.end) tokens.push({ start, end: token.end });
     };
     const visit = (node: ts.Node): boolean => {
+      if (ts.isTypeNode(node) || ts.isTypeParameterDeclaration(node)) return false;
+      // forEachChild omits trivia and separators. Keep expression tokens and the
+      // control keywords that can be the only operation in a statement.
+      if (ts.isToken(node)) {
+        if (ts.isExpression(node) || ts.isTemplateLiteralToken(node)) record(node);
+        return false;
+      }
+      const terminal =
+        ts.isReturnStatement(node) ||
+        ts.isThrowStatement(node) ||
+        ts.isBreakStatement(node) ||
+        ts.isContinueStatement(node);
+      if (terminal || ts.isAwaitExpression(node)) {
+        const keyword = node.getFirstToken(source);
+        if (keyword !== undefined) record(keyword);
+      }
       if (
         ts.isBlock(node) ||
         ts.isSourceFile(node) ||
@@ -65,32 +90,21 @@ export class TypeScriptSourceReachability {
         ts.isDefaultClause(node)
       ) {
         if (ts.isCaseClause(node)) visit(node.expression);
-        let terminal = false;
-        for (const statement of node.statements) {
-          if (terminal) skip(statement);
-          else terminal = visit(statement);
-        }
-        return terminal;
+        return node.statements.some(visit);
       }
       if (ts.isIfStatement(node)) {
         visit(node.expression);
         const truth = TypeScriptLiteralTruth.condition(node.expression);
-        const consequent = truth === false ? skip(node.thenStatement) : visit(node.thenStatement);
+        const consequent = truth !== false && visit(node.thenStatement);
         const alternative =
-          node.elseStatement === undefined
-            ? false
-            : truth === true
-              ? skip(node.elseStatement)
-              : visit(node.elseStatement);
+          node.elseStatement !== undefined && truth !== true && visit(node.elseStatement);
         return truth === undefined ? consequent && alternative : truth ? consequent : alternative;
       }
       if (ts.isConditionalExpression(node)) {
         visit(node.condition);
         const truth = TypeScriptLiteralTruth.condition(node.condition);
-        if (truth === false) skip(node.whenTrue);
-        else visit(node.whenTrue);
-        if (truth === true) skip(node.whenFalse);
-        else visit(node.whenFalse);
+        if (truth !== false) visit(node.whenTrue);
+        if (truth !== true) visit(node.whenFalse);
         return false;
       }
       if (ts.isBinaryExpression(node)) {
@@ -101,8 +115,7 @@ export class TypeScriptSourceReachability {
         ) {
           visit(node.left);
           const truth = TypeScriptLiteralTruth.condition(node.left);
-          if (truth === (operator === ts.SyntaxKind.BarBarToken)) skip(node.right);
-          else visit(node.right);
+          if (truth !== (operator === ts.SyntaxKind.BarBarToken)) visit(node.right);
           return false;
         }
       }
@@ -111,7 +124,7 @@ export class TypeScriptSourceReachability {
         TypeScriptLiteralTruth.condition(node.expression) === false
       ) {
         visit(node.expression);
-        return skip(node.statement);
+        return false;
       }
       if (
         ts.isForStatement(node) &&
@@ -120,30 +133,23 @@ export class TypeScriptSourceReachability {
       ) {
         if (node.initializer !== undefined) visit(node.initializer);
         visit(node.condition);
-        if (node.incrementor !== undefined) skip(node.incrementor);
-        return skip(node.statement);
+        return false;
       }
       ts.forEachChild(node, (child) => {
         visit(child);
       });
-      return (
-        ts.isReturnStatement(node) ||
-        ts.isThrowStatement(node) ||
-        ts.isBreakStatement(node) ||
-        ts.isContinueStatement(node)
-      );
+      return terminal;
     };
     visit(source);
+    if (bytes.length === text.length) return tokens;
     let previous = 0;
     let byte = 0;
-    return disabled
-      .sort((a, b) => a.start - b.start)
-      .map((range) => {
-        byte += Buffer.byteLength(text.slice(previous, range.start));
-        const start = byte;
-        byte += Buffer.byteLength(text.slice(range.start, range.end));
-        previous = range.end;
-        return { start, end: byte };
-      });
+    return tokens.map((range) => {
+      byte += Buffer.byteLength(text.slice(previous, range.start));
+      const start = byte;
+      byte += Buffer.byteLength(text.slice(range.start, range.end));
+      previous = range.end;
+      return { start, end: byte };
+    });
   }
 }

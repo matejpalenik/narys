@@ -1,5 +1,6 @@
 import type { SirRecord } from '@narys/semantic-model';
 import { describe, expect, it } from 'vitest';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 
 const origin = { repository: 'fixture:configured-workspace', revision: 'fixed' };
@@ -64,11 +65,11 @@ class ConfiguredWorkspaceFixture {
         workspaceRoots: roots ?? ['apps/api', 'packages/store', 'packages/alias'],
       })
       .candidate();
-    const target = snapshot.records.find(({ kind }) => kind === 'TargetBinding');
-    if (target?.kind !== 'TargetBinding') return undefined;
+    const target = snapshot.records.find(({ kind }) => kind === RecordKinds.TargetBinding);
+    if (target?.kind !== RecordKinds.TargetBinding) return undefined;
     const callable = snapshot.records.find(({ id }) => id === target.callableId);
     return snapshot.records.find(
-      ({ kind, id }) => kind === 'SourceSpan' && callable?.evidenceIds.includes(id),
+      ({ kind, id }) => kind === RecordKinds.SourceSpan && callable?.evidenceIds.includes(id),
     );
   }
 }
@@ -155,28 +156,31 @@ export function preview() { return new Runner({ store: new Preview() }).advance(
   const records = new Map(snapshot.records.map((record) => [record.id as string, record]));
   const calls = snapshot.records.filter(
     (record) =>
-      record.kind === 'CallSite' &&
+      record.kind === RecordKinds.CallSite &&
       snapshot.records.some(
         (reference) =>
           reference.id === record.targetReferenceId &&
-          reference.kind === 'WrittenCallTargetReference' &&
+          reference.kind === RecordKinds.WrittenCallTargetReference &&
           reference.writtenReferenceText === 'this.deps.store.publish',
       ),
   );
   expect(calls).toHaveLength(1);
   const [call] = calls;
-  if (call?.kind !== 'CallSite') throw new Error('Missing publication call');
+  if (call?.kind !== RecordKinds.CallSite) throw new Error('Missing publication call');
   const targets = call.applicableBindingIds.map((id) => records.get(id));
-  expect(targets.filter((binding) => binding?.kind === 'TargetBinding')).toHaveLength(3);
+  expect(targets.filter((binding) => binding?.kind === RecordKinds.TargetBinding)).toHaveLength(3);
   const implemented = targets.flatMap((binding) => {
-    if (binding?.kind !== 'TargetBinding' || binding.bindingLevel !== 'implementation') return [];
+    if (binding?.kind !== RecordKinds.TargetBinding || binding.bindingLevel !== 'implementation')
+      return [];
     const owner = snapshot.associations.find(
-      (relation) => relation.kind === 'StructuralPart' && relation.targetId === binding.callableId,
+      (relation) =>
+        relation.kind === AssociationKinds.StructuralPart &&
+        relation.targetId === binding.callableId,
     );
     const context = snapshot.contexts.find(({ id }) => id === binding.contextId);
     const inputs = context?.evidenceIds.flatMap((id) => {
       const span = records.get(id);
-      return span?.kind === 'SourceSpan' ? [span.path] : [];
+      return span?.kind === RecordKinds.SourceSpan ? [span.path] : [];
     });
     return [{ name: owner && records.get(owner.sourceId)?.descriptiveName, inputs }];
   });
@@ -219,28 +223,28 @@ export function preview() { return services().runner.advance(); }`,
   const records = new Map(snapshot.records.map((record) => [record.id as string, record]));
   const reference = snapshot.records.find(
     (record) =>
-      record.kind === 'WrittenCallTargetReference' &&
+      record.kind === RecordKinds.WrittenCallTargetReference &&
       record.writtenReferenceText === 'this.deps.store.publish',
   );
   const targets = snapshot.records.filter(
     (record) =>
-      record.kind === 'TargetBinding' &&
+      record.kind === RecordKinds.TargetBinding &&
       record.referenceId === reference?.id &&
       record.bindingLevel === 'implementation',
   );
   expect(targets).toHaveLength(2);
   const applications = targets.flatMap((target) => {
-    if (target.kind !== 'TargetBinding' || target.contextId === undefined) return [];
+    if (target.kind !== RecordKinds.TargetBinding || target.contextId === undefined) return [];
     const [callableSpan] = records.get(target.callableId)?.evidenceIds ?? [];
     const span = callableSpan === undefined ? undefined : records.get(callableSpan);
     const context = snapshot.contexts.find(({ id }) => id === target.contextId);
     return [
       {
         contextId: target.contextId,
-        targetPath: span?.kind === 'SourceSpan' ? span.path : undefined,
+        targetPath: span?.kind === RecordKinds.SourceSpan ? span.path : undefined,
         ingress: context?.evidenceIds.flatMap((id) => {
           const evidence = records.get(id);
-          return evidence?.kind === 'SourceSpan' ? [evidence.path] : [];
+          return evidence?.kind === RecordKinds.SourceSpan ? [evidence.path] : [];
         }),
       },
     ];

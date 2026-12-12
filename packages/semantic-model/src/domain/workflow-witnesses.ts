@@ -10,11 +10,15 @@ import type {
   SirRecord,
   Snapshot,
 } from '@narys/semantic-model';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { HttpRequestWitnesses, type HttpRequestWitness } from './http-request-witnesses';
 import { SirControlFlow } from './sir-control-flow';
 import type { EvidenceSpan } from './source-evidence';
 
-type StaticHandoff = Extract<SirRecord, { kind: 'background_work_and_events.StaticWorkHandoff' }>;
+type StaticHandoff = Extract<
+  SirRecord,
+  { kind: typeof RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff }
+>;
 
 /** Checks exact canonical participants and witnesses for possible workflow progression. */
 export class WorkflowWitnesses {
@@ -23,18 +27,19 @@ export class WorkflowWitnesses {
   readonly #handlers: Map<string, Set<string>> = new Map<string, Set<string>>();
   readonly #handoffIngress: Map<string, Set<string>> = new Map<string, Set<string>>();
   readonly #contexts: ReadonlyMap<string, Context>;
-  #ingressCalls: ReadonlyMap<RecordId<'SourceSpan'>, readonly Record_CallSite[]> | undefined;
+  #ingressCalls:
+    ReadonlyMap<RecordId<typeof RecordKinds.SourceSpan>, readonly Record_CallSite[]> | undefined;
   #requests: HttpRequestWitnesses | undefined;
   readonly #records: ReadonlyMap<string, SirRecord>;
   readonly #associations: readonly Association[];
   readonly #provenance: Snapshot['provenance'];
-  readonly #verifiedSpans: ReadonlyMap<RecordId<'SourceSpan'>, EvidenceSpan>;
+  readonly #verifiedSpans: ReadonlyMap<RecordId<typeof RecordKinds.SourceSpan>, EvidenceSpan>;
 
   public constructor(
     records: ReadonlyMap<string, SirRecord>,
     associations: readonly Association[],
     provenance: Snapshot['provenance'],
-    verifiedSpans: ReadonlyMap<RecordId<'SourceSpan'>, EvidenceSpan> = new Map(),
+    verifiedSpans: ReadonlyMap<RecordId<typeof RecordKinds.SourceSpan>, EvidenceSpan> = new Map(),
     contexts: readonly Context[] = [],
   ) {
     this.#records = records;
@@ -44,16 +49,16 @@ export class WorkflowWitnesses {
 
     this.#contexts = new Map(contexts.map((context) => [context.id, context]));
     for (const relation of associations) {
-      if (relation.kind === 'ImplementedBy')
+      if (relation.kind === AssociationKinds.ImplementedBy)
         this.#add(this.#implementations, relation.sourceId, relation.targetId);
-      if (relation.kind === 'background_work_and_events.HasAdmissionCallSite')
+      if (relation.kind === AssociationKinds.BackgroundWorkAndEvents.HasAdmissionCallSite)
         this.#add(this.#admissions, relation.sourceId, relation.targetId);
-      if (relation.kind === 'background_work_and_events.HasHandlerCallable')
+      if (relation.kind === AssociationKinds.BackgroundWorkAndEvents.HasHandlerCallable)
         this.#add(this.#handlers, relation.sourceId, relation.targetId);
     }
     if (this.#contexts.size > 0) {
       for (const record of records.values()) {
-        if (record.kind === 'WorkflowTransition' && record.progressionKind === 'handoff')
+        if (record.kind === RecordKinds.WorkflowTransition && record.progressionKind === 'handoff')
           this.establishHandoff(record);
       }
     }
@@ -63,21 +68,22 @@ export class WorkflowWitnesses {
   public establishHandoff(transition: Record_WorkflowTransition): void {
     if (transition.progressionKind !== 'handoff' || !this.accepts(transition)) return;
     const witness = this.#records.get(transition.witnessId);
-    if (witness?.kind !== 'background_work_and_events.StaticWorkHandoff') return;
-    const [dispatch] = witness.extensions?.['background_work_and_events.handoffDispatchSite'] ?? [];
-    if (dispatch !== undefined && this.#records.get(dispatch)?.kind === 'CallSite')
+    if (witness?.kind !== RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff) return;
+    const [dispatch] =
+      witness.extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffDispatchSite] ?? [];
+    if (dispatch !== undefined && this.#records.get(dispatch)?.kind === RecordKinds.CallSite)
       this.#add(this.#handoffIngress, transition.workflowId, dispatch);
   }
 
   public static participant(record: SirRecord): boolean {
     return (
       'placement' in record ||
-      record.kind === 'Callable' ||
-      record.kind === 'Operation' ||
-      record.kind === 'BehaviorGroup' ||
-      record.kind === 'CallSite' ||
-      record.kind === 'background_work_and_events.WorkDefinition' ||
-      record.kind === 'background_work_and_events.WorkHandler'
+      record.kind === RecordKinds.Callable ||
+      record.kind === RecordKinds.Operation ||
+      record.kind === RecordKinds.BehaviorGroup ||
+      record.kind === RecordKinds.CallSite ||
+      record.kind === RecordKinds.BackgroundWorkAndEvents.WorkDefinition ||
+      record.kind === RecordKinds.BackgroundWorkAndEvents.WorkHandler
     );
   }
 
@@ -86,8 +92,8 @@ export class WorkflowWitnesses {
     const to = this.#records.get(transition.toStepId);
     const witness = this.#records.get(transition.witnessId);
     if (
-      from?.kind !== 'WorkflowStep' ||
-      to?.kind !== 'WorkflowStep' ||
+      from?.kind !== RecordKinds.WorkflowStep ||
+      to?.kind !== RecordKinds.WorkflowStep ||
       from.workflowId !== transition.workflowId ||
       to.workflowId !== transition.workflowId
     )
@@ -99,14 +105,14 @@ export class WorkflowWitnesses {
           : this.#records.get(transition.invocationId);
       return (
         witness !== undefined &&
-        call?.kind === 'CallSite' &&
+        call?.kind === RecordKinds.CallSite &&
         this.invocation(from, to, call)?.id === witness.id &&
         transition.contextId === witness.contextId
       );
     }
     if (transition.invocationId !== undefined) return false;
     if (transition.progressionKind === 'local')
-      return witness?.kind === 'ControlFlowTransition' && this.local(from, to, witness);
+      return witness?.kind === RecordKinds.ControlFlowTransition && this.local(from, to, witness);
     if (transition.progressionKind === 'request') {
       const request = this.request(from, to, transition.witnessId);
       return (
@@ -118,7 +124,7 @@ export class WorkflowWitnesses {
     }
     if (transition.progressionKind === 'handoff')
       return (
-        witness?.kind === 'background_work_and_events.StaticWorkHandoff' &&
+        witness?.kind === RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff &&
         this.handoff(from, to, witness)
       );
     return false;
@@ -143,14 +149,17 @@ export class WorkflowWitnesses {
     )
       return undefined;
     const handler = this.#records.get(request.handlerId);
-    return handler?.kind === 'Callable' &&
+    return handler?.kind === RecordKinds.Callable &&
       this.#overlaps(request.call.evidenceIds, this.#span(from.occurrenceSpanId)) &&
       this.#overlaps(handler.evidenceIds, this.#span(to.occurrenceSpanId))
       ? request
       : undefined;
   }
 
-  #overlaps(ids: readonly RecordId<'SourceSpan'>[], occurrence: EvidenceSpan | undefined): boolean {
+  #overlaps(
+    ids: readonly RecordId<typeof RecordKinds.SourceSpan>[],
+    occurrence: EvidenceSpan | undefined,
+  ): boolean {
     if (occurrence === undefined) return false;
     return ids.some((id) => {
       const evidence = this.#span(id);
@@ -173,7 +182,7 @@ export class WorkflowWitnesses {
     const target = this.#records.get(to.participantId);
     if (
       targetOccurrence !== undefined &&
-      target?.kind === 'Callable' &&
+      target?.kind === RecordKinds.Callable &&
       !this.#coversOccurrence(target.evidenceIds, targetOccurrence) &&
       !this.#coversOccurrence(call.evidenceIds, targetOccurrence)
     )
@@ -182,7 +191,7 @@ export class WorkflowWitnesses {
       .map((id) => this.#records.get(id))
       .filter(
         (record): record is Record_TargetBinding =>
-          record?.kind === 'TargetBinding' &&
+          record?.kind === RecordKinds.TargetBinding &&
           record.referenceId === call.targetReferenceId &&
           this.encompasses(to.participantId, record.callableId) &&
           this.#applies(record, from.workflowId),
@@ -192,19 +201,25 @@ export class WorkflowWitnesses {
     return candidates.length === 1 ? candidates[0] : undefined;
   }
 
-  #applies(binding: Record_TargetBinding, workflowId: RecordId<'WorkflowDefinition'>): boolean {
+  #applies(
+    binding: Record_TargetBinding,
+    workflowId: RecordId<typeof RecordKinds.WorkflowDefinition>,
+  ): boolean {
     if (binding.contextId === undefined) return true;
     const context = this.#contexts.get(binding.contextId);
     const definition = this.#records.get(workflowId);
-    if (context?.kind !== 'application-resolution' || definition?.kind !== 'WorkflowDefinition')
+    if (
+      context?.kind !== 'application-resolution' ||
+      definition?.kind !== RecordKinds.WorkflowDefinition
+    )
       return false;
     if (this.#ingressCalls === undefined) {
-      const bySpan = new Map<RecordId<'SourceSpan'>, Record_CallSite[]>();
+      const bySpan = new Map<RecordId<typeof RecordKinds.SourceSpan>, Record_CallSite[]>();
       const ingress = new Set(
         [...this.#contexts.values()].flatMap(({ evidenceIds }) => evidenceIds),
       );
       for (const candidate of this.#records.values()) {
-        if (candidate.kind !== 'CallSite') continue;
+        if (candidate.kind !== RecordKinds.CallSite) continue;
         for (const id of candidate.evidenceIds) {
           if (!ingress.has(id)) continue;
           const sites = bySpan.get(id) ?? [];
@@ -222,7 +237,7 @@ export class WorkflowWitnesses {
     return definition.entryStepIds.some((id) => {
       const entry = this.#records.get(id);
       return (
-        entry?.kind === 'WorkflowStep' &&
+        entry?.kind === RecordKinds.WorkflowStep &&
         calls.some((site) => this.encompasses(entry.participantId, site.id))
       );
     });
@@ -245,10 +260,12 @@ export class WorkflowWitnesses {
     witness: StaticHandoff,
   ): boolean {
     const extensions = witness.extensions;
-    const [admission] = extensions?.['background_work_and_events.handoffAdmission'] ?? [];
-    const [claim] = extensions?.['background_work_and_events.handoffClaimSite'] ?? [];
-    const [handler] = extensions?.['background_work_and_events.handoffHandler'] ?? [];
-    const [dispatch] = extensions?.['background_work_and_events.handoffDispatchSite'] ?? [];
+    const [admission] =
+      extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffAdmission] ?? [];
+    const [claim] = extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffClaimSite] ?? [];
+    const [handler] = extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffHandler] ?? [];
+    const [dispatch] =
+      extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffDispatchSite] ?? [];
     const admissionSites = admission === undefined ? undefined : this.#admissions.get(admission);
     if (admissionSites === undefined || claim === undefined) return false;
     const sharedDispatch = dispatch !== undefined && admissionSites.has(dispatch);
@@ -276,34 +293,35 @@ export class WorkflowWitnesses {
   ): boolean | undefined {
     const extensions = witness.extensions;
     const admission = this.#records.get(
-      extensions?.['background_work_and_events.handoffAdmission']?.[0] ?? '',
+      extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffAdmission]?.[0] ?? '',
     );
     const definition = this.#records.get(
-      extensions?.['background_work_and_events.handoffDefinition']?.[0] ?? '',
+      extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffDefinition]?.[0] ?? '',
     );
     const handler = this.#records.get(
-      extensions?.['background_work_and_events.handoffHandler']?.[0] ?? '',
+      extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffHandler]?.[0] ?? '',
     );
     const claim = this.#records.get(
-      extensions?.['background_work_and_events.handoffClaimSite']?.[0] ?? '',
+      extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffClaimSite]?.[0] ?? '',
     );
     const dispatch = this.#records.get(
-      extensions?.['background_work_and_events.handoffDispatchSite']?.[0] ?? '',
+      extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffDispatchSite]?.[0] ?? '',
     );
     if (
-      admission?.kind !== 'background_work_and_events.WorkAdmission' ||
-      definition?.kind !== 'background_work_and_events.WorkDefinition' ||
-      handler?.kind !== 'background_work_and_events.WorkHandler' ||
-      claim?.kind !== 'CallSite'
+      admission?.kind !== RecordKinds.BackgroundWorkAndEvents.WorkAdmission ||
+      definition?.kind !== RecordKinds.BackgroundWorkAndEvents.WorkDefinition ||
+      handler?.kind !== RecordKinds.BackgroundWorkAndEvents.WorkHandler ||
+      claim?.kind !== RecordKinds.CallSite
     )
       return sharedDispatch ? false : undefined;
-    const correlation = extensions?.['background_work_and_events.handoffCorrelationEvidence'] ?? [];
+    const correlation =
+      extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffCorrelationEvidence] ?? [];
     const results = admission.evidenceIds.filter(
       (id) => definition.evidenceIds.includes(id) && !correlation.includes(id),
     );
     const sites = [...admissionSites].flatMap((id) => {
       const call = this.#records.get(id);
-      return call?.kind === 'CallSite' ? [call] : [];
+      return call?.kind === RecordKinds.CallSite ? [call] : [];
     });
     // A literal scheduling callback supplies its exact work result inside the admission call.
     const scheduled = new Map(
@@ -338,7 +356,7 @@ export class WorkflowWitnesses {
       this.encompasses(to.participantId, claim.id) &&
       this.#coversOccurrence(claim.evidenceIds, toSpan);
     const resumption =
-      sharedDispatch && dispatch?.kind === 'CallSite' && scheduled.has(dispatch.id);
+      sharedDispatch && dispatch?.kind === RecordKinds.CallSite && scheduled.has(dispatch.id);
     const outcomes = resumption
       ? handler.evidenceIds.filter((id) => !dispatch.evidenceIds.includes(id))
       : handler.evidenceIds;
@@ -363,13 +381,13 @@ export class WorkflowWitnesses {
     const target = this.#records.get(occurrenceId);
     if (participant === undefined || target === undefined) return false;
     const owner = 'ownerId' in target ? target.ownerId : undefined;
-    const caller = target.kind === 'CallSite' ? target.callerId : undefined;
-    if (participant.kind === 'Callable') return participant.id === (caller ?? owner);
-    if (participant.kind === 'Operation') {
+    const caller = target.kind === RecordKinds.CallSite ? target.callerId : undefined;
+    if (participant.kind === RecordKinds.Callable) return participant.id === (caller ?? owner);
+    if (participant.kind === RecordKinds.Operation) {
       const implementation = this.#implementations.get(participant.id);
       return implementation?.has(caller ?? owner ?? target.id) ?? false;
     }
-    if (participant.kind === 'BehaviorGroup') {
+    if (participant.kind === RecordKinds.BehaviorGroup) {
       return participant.memberIds.some(
         (member) =>
           member === target.id || SirControlFlow.contains(this.#records, member, target.id),
@@ -384,12 +402,15 @@ export class WorkflowWitnesses {
     map.set(source, links);
   }
 
-  #span(id: RecordId<'SourceSpan'>): EvidenceSpan | undefined {
+  #span(id: RecordId<typeof RecordKinds.SourceSpan>): EvidenceSpan | undefined {
     const record = this.#records.get(id);
-    return record?.kind === 'SourceSpan' ? record : this.#verifiedSpans.get(id);
+    return record?.kind === RecordKinds.SourceSpan ? record : this.#verifiedSpans.get(id);
   }
 
-  #coversOccurrence(ids: readonly RecordId<'SourceSpan'>[], occurrence: EvidenceSpan): boolean {
+  #coversOccurrence(
+    ids: readonly RecordId<typeof RecordKinds.SourceSpan>[],
+    occurrence: EvidenceSpan,
+  ): boolean {
     return ids.some((id) => {
       const evidence = this.#span(id);
       return (

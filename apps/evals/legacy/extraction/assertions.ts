@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import expectations from './evaluation-expectations.json';
 
 const sourceRange = z.object({
@@ -406,7 +407,7 @@ class ExtractionChecks {
       members.length === 0 ||
       evidence.architecture.some(
         (candidate) =>
-          candidate.kind === 'Component' &&
+          candidate.kind === RecordKinds.Component &&
           this.#described(candidate) &&
           members.every((path) =>
             candidate.members.some(({ source }) => this.#atPath(source, path)),
@@ -472,7 +473,7 @@ class ExtractionChecks {
           const handoff = link.handoff;
           const qualified =
             link.mechanism === 'handoff' &&
-            link.witness === 'background_work_and_events.StaticWorkHandoff' &&
+            link.witness === RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff &&
             handoff !== undefined &&
             link.conditions.length > 0 &&
             handoff.claimedAt.length > 0 &&
@@ -584,7 +585,7 @@ class ExtractionChecks {
     const columns = expected.columns;
     return (
       anchor.kind === 'invocation' &&
-      expected.kind === 'CallSite' &&
+      expected.kind === RecordKinds.CallSite &&
       this.#atOccurrence([anchor], { path, ranges: expected.ranges }) &&
       (anchor.columns === undefined
         ? anchor.qualifiedSymbol === expected.written

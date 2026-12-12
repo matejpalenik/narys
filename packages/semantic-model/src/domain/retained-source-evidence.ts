@@ -5,6 +5,7 @@ import type {
   Record_SourceSpan,
   Snapshot,
 } from '@narys/semantic-model';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { CanonicalIdentity } from './canonical-identity';
 import {
   EvidenceIssue,
@@ -16,32 +17,32 @@ import {
 } from './source-evidence';
 
 const publishedClaims: ReadonlySet<RecordKind> = new Set([
-  'System',
-  'Application',
-  'Component',
-  'DataResource',
-  'Operation',
-  'Callable',
-  'CallSite',
-  'GuardCondition',
-  'TargetBinding',
-  'ControlFlowTransition',
-  'WrittenModuleReference',
-  'ModuleReferenceResolution',
-  'WorkflowDefinition',
-  'WorkflowStep',
-  'WorkflowTransition',
-  'backend.RouteRegistration',
-  'frontend.EventHandlerBinding',
-  'frontend.OutboundHttpRequest',
-  'frontend_backend_bridge.ReceiverAssessment',
-  'backend_sql_bridge.WriteClaim',
+  RecordKinds.System,
+  RecordKinds.Application,
+  RecordKinds.Component,
+  RecordKinds.DataResource,
+  RecordKinds.Operation,
+  RecordKinds.Callable,
+  RecordKinds.CallSite,
+  RecordKinds.GuardCondition,
+  RecordKinds.TargetBinding,
+  RecordKinds.ControlFlowTransition,
+  RecordKinds.WrittenModuleReference,
+  RecordKinds.ModuleReferenceResolution,
+  RecordKinds.WorkflowDefinition,
+  RecordKinds.WorkflowStep,
+  RecordKinds.WorkflowTransition,
+  RecordKinds.Backend.RouteRegistration,
+  RecordKinds.Frontend.EventHandlerBinding,
+  RecordKinds.Frontend.OutboundHttpRequest,
+  RecordKinds.FrontendBackendBridge.ReceiverAssessment,
+  RecordKinds.BackendSqlBridge.WriteClaim,
 ]);
 
 /** Source excerpts selected from published semantic claims and checked against the acquired file. */
 export interface StagedSourceExcerpt extends RetainedSourceExcerpt {
-  readonly spanId: RecordId<'SourceSpan'>;
-  readonly revisionId: RecordId<'SourceRevision'>;
+  readonly spanId: RecordId<typeof RecordKinds.SourceSpan>;
+  readonly revisionId: RecordId<typeof RecordKinds.SourceRevision>;
 }
 
 /** Captures the pinned evidence that will be committed with one exact production snapshot. */
@@ -63,10 +64,10 @@ export class RetainedSourceEvidence {
     const revisions = new Map<RecordId, Record_SourceRevision>();
     const spans = new Map<RecordId, Record_SourceSpan>();
     const claims = new Set<RecordId>();
-    const cited = new Set<RecordId<'SourceSpan'>>();
+    const cited = new Set<RecordId<typeof RecordKinds.SourceSpan>>();
     for (const record of snapshot.records) {
-      if (record.kind === 'SourceRevision') revisions.set(record.id, record);
-      if (record.kind === 'SourceSpan') spans.set(record.id, record);
+      if (record.kind === RecordKinds.SourceRevision) revisions.set(record.id, record);
+      if (record.kind === RecordKinds.SourceSpan) spans.set(record.id, record);
       if (!publishedClaims.has(record.kind)) continue;
       claims.add(record.id);
       for (const id of record.evidenceIds) cited.add(id);

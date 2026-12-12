@@ -12,6 +12,7 @@ import {
   type SceneDestination,
 } from '@narys/ui/legacy/workspace/projection-canvas/contracts';
 import { WorkspaceProjectionProvider } from '@narys/ui/legacy/workspace/projection-canvas/workspace-provider';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { canonicalFixture, canonicalLocation } from './golden/canonical-provider';
 
 const scope = canonicalLocation('service-capabilities', 'Bank account repository');
@@ -146,7 +147,7 @@ class TwoPrefixProvider extends WorkspaceProjectionProvider {
         { recordId: this.#largeModuleId, label: 'large-module.ts' },
       ].map((entry) => ({
         ...entry,
-        recordKind: 'SourceModule',
+        recordKind: RecordKinds.SourceModule,
         labelBasis: 'technical-name',
         navigation: [],
       })),
@@ -189,7 +190,7 @@ class TwoPrefixProvider extends WorkspaceProjectionProvider {
       request: this.#limitedRequest,
       entries: Array.from({ length: 16 }, (_, index) => ({
         recordId: `urn:narys:sir:record:${id.slice(0, 62)}${index.toString(16).padStart(2, '0')}`,
-        recordKind: 'SourceModule',
+        recordKind: RecordKinds.SourceModule,
         label: `Verified member ${(last ? 17 : 1) + index}`,
         labelBasis: 'technical-name',
         navigation: [],

@@ -15,6 +15,7 @@ import {
 } from './identity.ts';
 import { RdfGraph, SirRdfCodec, WireFields, type RdfTriple } from './rdf.ts';
 import type { RecordId, SirRecord, Snapshot } from '../generated/model.ts';
+import { AssociationKinds, ExtensionFields, FacetKinds, RecordKinds } from '../generated/vocabulary.ts';
 
 import { AdmissionError, type JsonSchemaValidator, type Violation } from './schema-adapter.ts';
 
@@ -24,7 +25,7 @@ export interface ValidationPolicy {
   readonly fixture?: boolean;
   /** Additional evidence origins must be approved by a trusted acquisition manifest, not by the agent. */
   readonly verifyEvidenceRevision?: (
-    revision: Extract<SirRecord, { kind: 'SourceRevision' }>,
+    revision: Extract<SirRecord, { kind: typeof RecordKinds.SourceRevision }>,
     snapshot: Snapshot,
   ) => boolean;
   // This port validates domain-specific identity keys and contextual co-classification against trusted facts.
@@ -38,7 +39,7 @@ export interface ValidationPolicy {
 type Row = Record<string, unknown> & {
   id: RecordId;
   kind: string;
-  evidenceIds: readonly RecordId<'SourceSpan'>[];
+  evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[];
   identity: SirRecord['identity'];
 };
 type Placement = {
@@ -91,7 +92,7 @@ export class GraphValidator {
     const is = (id: unknown, k: string, where: string) =>
       typed(id, [federation.byKind.get(k)!.iri], where);
     const ev = (ids: readonly unknown[], where: string) =>
-      ids.forEach((x) => is(x, 'SourceSpan', where));
+      ids.forEach((x) => is(x, RecordKinds.SourceSpan, where));
     const roots = new Map<string, Row>();
     const siblings = new Set<string>();
     const sourceModules = new Map<string, string>();
@@ -101,7 +102,7 @@ export class GraphValidator {
     const hasGap = (r: Row) =>
       rows.some(
         (g) =>
-          g.kind === 'AnalysisGap' &&
+          g.kind === RecordKinds.AnalysisGap &&
           (g.subjectId === r.id || g.subjectId === r.ownerId || g.subjectId === r.callerId),
       );
     const effectiveEvidence = (r: Row) =>
@@ -111,7 +112,7 @@ export class GraphValidator {
           .filter((p) => p.superPropertyIris.includes(CoreBindings.iri('has source evidence')))
           .flatMap(
             (p) =>
-              ((r.extensions ?? {}) as Record<string, readonly RecordId<'SourceSpan'>[]>)[
+              ((r.extensions ?? {}) as Record<string, readonly RecordId<typeof RecordKinds.SourceSpan>[]>)[
                 p.fieldKey ?? ''
               ] ?? [],
           ),
@@ -127,15 +128,15 @@ export class GraphValidator {
     ), 'Selected modules are not dependency-closed');
     const revision = get(s.sourceRevisionId);
     require(revision?.kind ===
-      'SourceRevision', 'A primary repository source revision is required');
-    if (!revision || revision.kind !== 'SourceRevision') return errors;
+      RecordKinds.SourceRevision, 'A primary repository source revision is required');
+    if (!revision || revision.kind !== RecordKinds.SourceRevision) return errors;
     // The primary revision scopes software identities; evidence may originate in other pinned artifacts.
     const rootRepository = revision.repositoryIdentifier as string,
       rootRevision = revision.revisionIdentifier as string;
     const evidenceRevisions = new Set<string>();
     const fileCaches = new Map<string, PinnedSourceCache>();
     currentCode = 'graph:evidence-revision';
-    for (const origin of rows.filter((r) => r.kind === 'SourceRevision')) {
+    for (const origin of rows.filter((r) => r.kind === RecordKinds.SourceRevision)) {
       currentSubject = origin.id;
       const repository = origin.repositoryIdentifier as string,
         version = origin.revisionIdentifier as string;
@@ -147,7 +148,7 @@ export class GraphValidator {
         try {
           authorized =
             policy.verifyEvidenceRevision?.(
-              origin as unknown as Extract<SirRecord, { kind: 'SourceRevision' }>,
+              origin as unknown as Extract<SirRecord, { kind: typeof RecordKinds.SourceRevision }>,
               s,
             ) === true;
         } catch {
@@ -180,7 +181,7 @@ export class GraphValidator {
         r.id, `${where}: ID differs from revision-scoped key`);
       if (r.identity.policy === 'fixture')
         require(policy.fixture, `${where}: fixture identity forbidden in production`);
-      else if (r.kind === 'SourceRevision')
+      else if (r.kind === RecordKinds.SourceRevision)
         require(CanonicalJson.encode(r.identity) ===
           CanonicalJson.encode(
             IdentityAllocator.revisionKey(
@@ -188,9 +189,9 @@ export class GraphValidator {
               r.revisionIdentifier as string,
             ),
           ), `${where}: wrong revision identity`);
-      else if (r.kind === 'SourceSpan') {
+      else if (r.kind === RecordKinds.SourceSpan) {
         const origin = get(r.revisionId);
-        require(origin?.kind === 'SourceRevision' &&
+        require(origin?.kind === RecordKinds.SourceRevision &&
           CanonicalJson.encode(r.identity) ===
             CanonicalJson.encode(
               IdentityAllocator.spanKey(
@@ -202,7 +203,7 @@ export class GraphValidator {
                 r.granularity as string,
               ),
             ), `${where}: wrong span identity`);
-      } else if (r.kind === 'SourceModule')
+      } else if (r.kind === RecordKinds.SourceModule)
         require(CanonicalJson.encode(r.identity) ===
           CanonicalJson.encode(
             IdentityAllocator.sourceModuleKey(fileForModule(r) ?? ''),
@@ -215,7 +216,7 @@ export class GraphValidator {
       if (r.contextId !== undefined)
         require(contexts.has(r.contextId as string), `${where}: unknown context`);
       ev([...effectiveEvidence(r)], where);
-      if (['SourceRevision', 'SourceSpan'].includes(r.kind))
+      if (r.kind === RecordKinds.SourceRevision || r.kind === RecordKinds.SourceSpan)
         require(!r.evidenceIds
           .length, `${where}: evidence records cannot recursively cite evidence`);
       else require(effectiveEvidence(r).size > 0, `${where}: source evidence is required`);
@@ -231,7 +232,7 @@ export class GraphValidator {
             `${where}:${binding.path}`,
           );
       }
-      const facets = (r.facets ?? []) as { kind: string; evidenceIds: RecordId<'SourceSpan'>[] }[];
+      const facets = (r.facets ?? []) as { kind: string; evidenceIds: RecordId<typeof RecordKinds.SourceSpan>[] }[];
       require(new Set(facets.map((f) => f.kind)).size ===
         facets.length, `${where}: duplicate facet kind`);
       for (const f of facets) {
@@ -250,14 +251,14 @@ export class GraphValidator {
             f.kind,
             s,
           ), `${where}: co-classification needs trusted identity evidence`);
-        if (f.kind === 'sql_database.GuardCondition') {
+        if (f.kind === FacetKinds.SqlDatabase.GuardCondition) {
           const ext = r.extensions as Record<string, unknown[]> | undefined;
-          require(ext?.['sql_database.guardRole']?.length === 1 &&
-            ext['sql_database.guardRole'][0] ===
+          const roles = ext?.[ExtensionFields.SqlDatabase.GuardRole] ?? [];
+          const predicates = ext?.[ExtensionFields.SqlDatabase.GuardExpression] ?? [];
+          require(roles.length === 1 && roles[0] ===
               'execution', `${where}: SQL/core guard reuse requires execution role`);
           require(!!r.guardExpression &&
-            ext?.['sql_database.guardExpression']?.length === 1 &&
-            ext['sql_database.guardExpression'][0] ===
+            predicates.length === 1 && predicates[0] ===
               r.guardExpression, `${where}: SQL/core guard reuse requires same predicate`);
         }
       }
@@ -279,42 +280,42 @@ export class GraphValidator {
           for (const v of values) typed(v, p.allowedTargetClassIris ?? [], `${where}:${field}`);
         if (p.superPropertyIris.includes(CoreBindings.iri('has source evidence')))
           require(values.every(
-            (v) => !r.evidenceIds.includes(v as RecordId<'SourceSpan'>),
+            (v) => !r.evidenceIds.includes(v as RecordId<typeof RecordKinds.SourceSpan>),
           ), `${where}: redundant generic evidence assertion`);
       }
-      if (r.kind === 'EffectClaim')
+      if (r.kind === RecordKinds.EffectClaim)
         fail(
           `${where}: no approved generic effect-kind vocabulary; withhold and create AnalysisGap`,
         );
-      if (r.kind === 'WorkflowDefinition') {
+      if (r.kind === RecordKinds.WorkflowDefinition) {
         const scope = get(r.scopeId);
-        require(scope?.kind === 'SourceRevision' ||
+        require(scope?.kind === RecordKinds.SourceRevision ||
           matches(scope, 'StructuralElement'), `${where}: invalid workflow scope`);
         require((r.entryStepIds as readonly string[]).every(
           (id) => get(id)?.workflowId === r.id,
         ), `${where}: workflow entry belongs to another definition`);
       }
-      if (r.kind === 'WorkflowStep') {
+      if (r.kind === RecordKinds.WorkflowStep) {
         require(r.evidenceIds.includes(
-          r.occurrenceSpanId as RecordId<'SourceSpan'>,
+          r.occurrenceSpanId as RecordId<typeof RecordKinds.SourceSpan>,
         ), `${where}: missing participation evidence`);
         if (r.outcomeSpanId !== undefined)
           require(r.evidenceIds.includes(
-            r.outcomeSpanId as RecordId<'SourceSpan'>,
+            r.outcomeSpanId as RecordId<typeof RecordKinds.SourceSpan>,
           ), `${where}: missing outcome evidence`);
       }
-      if (r.kind === 'WorkflowTransition') {
+      if (r.kind === RecordKinds.WorkflowTransition) {
         require(get(r.fromStepId)?.workflowId === r.workflowId &&
           get(r.toStepId)?.workflowId ===
             r.workflowId, `${where}: workflow transition crosses definitions`);
-        require((r.conditionEvidenceIds as readonly RecordId<'SourceSpan'>[]).every((id) =>
+        require((r.conditionEvidenceIds as readonly RecordId<typeof RecordKinds.SourceSpan>[]).every((id) =>
           r.evidenceIds.includes(id),
         ), `${where}: missing condition evidence`);
         const witness = get(r.witnessId);
         if (r.progressionKind === 'invocation') {
           const call = get(r.invocationId);
-          require(witness?.kind === 'TargetBinding' &&
-            call?.kind === 'CallSite' &&
+          require(witness?.kind === RecordKinds.TargetBinding &&
+            call?.kind === RecordKinds.CallSite &&
             call.targetReferenceId === witness.referenceId &&
             (call.applicableBindingIds as readonly string[]).includes(
               witness.id,
@@ -322,15 +323,15 @@ export class GraphValidator {
         } else {
           require(r.invocationId === undefined, `${where}: inapplicable invocation field`);
           const expected = new Map([
-            ['local', 'ControlFlowTransition'],
-            ['handoff', 'background_work_and_events.StaticWorkHandoff'],
-            ['request', 'frontend_backend_bridge.ReceiverAssessment'],
+            ['local', RecordKinds.ControlFlowTransition],
+            ['handoff', RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff],
+            ['request', RecordKinds.FrontendBackendBridge.ReceiverAssessment],
           ]).get(r.progressionKind as string);
           require(witness !== undefined &&
             witness.kind === expected, `${where}: progression is missing its registered witness`);
         }
       }
-      if (r.kind === 'SourceSpan') {
+      if (r.kind === RecordKinds.SourceSpan) {
         const fileCache = fileCaches.get(r.revisionId as string);
         require(fileCache, `${where}: span references an absent or unauthorized evidence revision`);
         if (!fileCache) continue;
@@ -360,7 +361,7 @@ export class GraphValidator {
           fail(`${where}: ${String(e)}`, r.id, 'source:invalid');
         }
       }
-      if (r.kind === 'SourceModule') {
+      if (r.kind === RecordKinds.SourceModule) {
         const files = new Set([...effectiveEvidence(r)].map((id) => get(id)?.path));
         require(files.size === 1 &&
           !files.has(undefined), `${where}: module evidence spans must share file`);
@@ -389,35 +390,34 @@ export class GraphValidator {
             siblings.add(key);
             if (placement.exceptionRole) {
               require(parent?.kind ===
-                'ExceptionBoundary', `${where}: exception role requires direct exception boundary parent`);
+                RecordKinds.ExceptionBoundary, `${where}: exception role requires direct exception boundary parent`);
               require(placement.exceptionRole === 'catch'
-                ? r.kind === 'CatchClause'
+                ? r.kind === RecordKinds.CatchClause
                 : placement.exceptionRole === 'finally'
-                  ? r.kind === 'FinallyClause'
+                  ? r.kind === RecordKinds.FinallyClause
                   : matches(r, 'BehaviorRegion') &&
-                    !['CatchClause', 'FinallyClause'].includes(
-                      r.kind,
-                    ), `${where}: role/child kind mismatch`);
+                    r.kind !== RecordKinds.CatchClause &&
+                    r.kind !== RecordKinds.FinallyClause, `${where}: role/child kind mismatch`);
             }
           }
         } else
           require(matches(r, 'Action') &&
             hasGap(r), `${where}: unplaced occurrence requires a gap`);
-        if (r.kind === 'CatchClause' || r.kind === 'FinallyClause')
+        if (r.kind === RecordKinds.CatchClause || r.kind === RecordKinds.FinallyClause)
           require(placement?.kind === 'child' &&
             placement.exceptionRole ===
-              (r.kind === 'CatchClause'
+              (r.kind === RecordKinds.CatchClause
                 ? 'catch'
                 : 'finally'), `${where}: handler/cleanup placement required`);
       }
-      if (r.kind === 'ExceptionBoundary') {
+      if (r.kind === RecordKinds.ExceptionBoundary) {
         const children = rows.filter((x) => WireFields.get(x, 'placement.parentId') === r.id);
         require(children.filter((x) => WireFields.get(x, 'placement.exceptionRole') === 'protected')
           .length === 1, `${where}: exactly one protected region required`);
         require(children.filter((x) => WireFields.get(x, 'placement.exceptionRole') === 'finally')
           .length <= 1, `${where}: at most one finally clause`);
       }
-      if (r.kind === 'CallSite') {
+      if (r.kind === RecordKinds.CallSite) {
         if (r.callerId !== undefined && r.ownerId !== undefined)
           require(r.callerId === r.ownerId, `${where}: caller and flow owner disagree`);
         const bindings = ((r.applicableBindingIds as string[]) ?? []).map(get);
@@ -427,15 +427,15 @@ export class GraphValidator {
         if (!placement)
           require(r.callerId || r.ownerId, `${where}: standalone call must identify caller`);
       }
-      if (r.kind === 'Loop' && ['pre-test', 'post-test'].includes(r.loopKind as string))
+      if (r.kind === RecordKinds.Loop && ['pre-test', 'post-test'].includes(r.loopKind as string))
         require(r.guardId, `${where}: conditional loop requires guard`);
-      if (r.kind === 'BranchRegion' && r.branchKind === 'case')
+      if (r.kind === RecordKinds.BranchRegion && r.branchKind === 'case')
         require(typeof r.caseExpression === 'string' &&
           r.caseExpression.trim(), `${where}: case branch requires expression`);
-      if (r.kind === 'ControlPoint')
+      if (r.kind === RecordKinds.ControlPoint)
         require(get(r.regionId)?.ownerId ===
           r.ownerId, `${where}: control-point owner differs from region`);
-      if (r.kind === 'ControlFlowTransition') {
+      if (r.kind === RecordKinds.ControlFlowTransition) {
         require(get(r.sourceId)?.ownerId === r.ownerId &&
           get(r.targetId)?.ownerId === r.ownerId, `${where}: cross-callable flow`);
         if (['true', 'false'].includes(r.transitionKind as string))
@@ -455,14 +455,14 @@ export class GraphValidator {
           if (r.transitionKind === 'finally-resume')
             require(rows.some(
               (x) =>
-                x.kind === 'ControlFlowTransition' &&
+                x.kind === RecordKinds.ControlFlowTransition &&
                 x.ownerId === r.ownerId &&
                 x.transitionKind === 'finally-enter' &&
                 CanonicalJson.encode(x.cleanup ?? null) === CanonicalJson.encode(cleanup),
             ), `${where}: unmatched cleanup resume`);
         }
       }
-      if (r.kind === 'BehaviorGroup')
+      if (r.kind === RecordKinds.BehaviorGroup)
         for (const member of r.memberIds as string[]) {
           let current = get(member);
           const seen = new Set<string>();
@@ -478,7 +478,7 @@ export class GraphValidator {
           }
           require(descendant, `${where}: group member is not a region descendant`);
         }
-      if (r.kind === 'BehaviorPath') {
+      if (r.kind === RecordKinds.BehaviorPath) {
         const call = get(r.leadingCallSiteId);
         if (r.selectedBindingIds && (r.selectedBindingIds as string[]).length) {
           require(call, `${where}: selected binding requires leading call site`);
@@ -496,13 +496,13 @@ export class GraphValidator {
           (g) => !(r.requiredFalseGuardIds as string[]).includes(g),
         ), `${where}: same guard required true and false`);
       }
-      if (r.kind === 'WrittenModuleReference')
+      if (r.kind === RecordKinds.WrittenModuleReference)
         require([...effectiveEvidence(r)].every(
           (id) =>
             get(id)?.path === fileForModule(get(r.moduleId)) &&
             get(id)?.revisionId === s.sourceRevisionId,
         ), `${where}: reference evidence is not in issuing module`);
-      if (r.kind === 'ModuleReferenceResolution') {
+      if (r.kind === RecordKinds.ModuleReferenceResolution) {
         const ref = get(r.referenceId);
         const issuing = get(ref?.moduleId);
         require([...effectiveEvidence(r)].every(
@@ -582,7 +582,7 @@ export class GraphValidator {
     );
     const structuralChildren = new Map<string, string[]>();
     for (const a of s.associations)
-      if (a.kind === 'StructuralPart') {
+      if (a.kind === AssociationKinds.StructuralPart) {
         const list = structuralChildren.get(a.sourceId) ?? [];
         list.push(a.targetId);
         structuralChildren.set(a.sourceId, list);
@@ -628,14 +628,14 @@ export class GraphValidator {
       require(!coverageKeys.has(k), 'Duplicate coverage scope');
       coverageKeys.add(k);
       for (const g of c.gapIds) {
-        const gap = is(g, 'AnalysisGap', 'coverage gap');
+        const gap = is(g, RecordKinds.AnalysisGap, 'coverage gap');
         coverageGaps.add(g);
         require(gap?.subjectId === c.subjectId, 'Coverage gap is on a different subject');
       }
       if (c.status === 'complete') require(!c.gapIds.length, 'Complete scope contains gaps');
       if (c.status === 'partial') require(c.gapIds.length > 0, 'Partial scope must identify gaps');
     }
-    for (const g of rows.filter((r) => r.kind === 'AnalysisGap'))
+    for (const g of rows.filter((r) => r.kind === RecordKinds.AnalysisGap))
       require(coverageGaps.has(g.id), `AnalysisGap ${g.id} is missing from coverage`);
     currentSubject = '/';
     currentCode = 'graph:provenance';
@@ -693,7 +693,7 @@ export class GraphValidator {
         validateSupports(
           p.supports,
           `fact ${p.subjectId}:${p.predicateIri}`,
-          subject?.kind !== 'SourceRevision' && subject?.kind !== 'SourceSpan',
+          subject?.kind !== RecordKinds.SourceRevision && subject?.kind !== RecordKinds.SourceSpan,
         );
       }
       for (const t of triples)

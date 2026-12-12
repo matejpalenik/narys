@@ -7,6 +7,7 @@ import type {
 } from '@narys/semantic-model';
 import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import { TypeScriptFlowExpressions, type FlowExpression } from './typescript-flow-expressions';
 
@@ -32,38 +33,44 @@ type StepKind = Extract<
 >;
 
 interface TestRegion {
-  readonly id: RecordId<'Decision' | 'Loop'>;
-  readonly guard: RecordId<'GuardCondition'>;
-  readonly whenTrue?: RecordId<'BranchRegion'>;
-  readonly whenFalse?: RecordId<'BranchRegion'>;
+  readonly id: RecordId<typeof RecordKinds.Decision | typeof RecordKinds.Loop>;
+  readonly guard: RecordId<typeof RecordKinds.GuardCondition>;
+  readonly whenTrue?: RecordId<typeof RecordKinds.BranchRegion>;
+  readonly whenFalse?: RecordId<typeof RecordKinds.BranchRegion>;
 }
 
 /** Lexically established parts of one exception boundary. */
 export interface ExceptionRegion {
-  readonly id: RecordId<'ExceptionBoundary'>;
-  readonly protectedId: RecordId<'Sequence'>;
-  readonly catchId?: RecordId<'CatchClause'>;
-  readonly finallyId?: RecordId<'FinallyClause'>;
+  readonly id: RecordId<typeof RecordKinds.ExceptionBoundary>;
+  readonly protectedId: RecordId<typeof RecordKinds.Sequence>;
+  readonly catchId?: RecordId<typeof RecordKinds.CatchClause>;
+  readonly finallyId?: RecordId<typeof RecordKinds.FinallyClause>;
 }
 
 interface FlowKnowledge {
   readonly origin: SourceOrigin;
   readonly knowledge: StructuralKnowledge;
-  readonly owner: RecordId<'Callable'>;
-  readonly source: (node: ts.Node) => RecordId<'SourceSpan'>;
+  readonly owner: RecordId<typeof RecordKinds.Callable>;
+  readonly source: (node: ts.Node) => RecordId<typeof RecordKinds.SourceSpan>;
   readonly tests: ReadonlyMap<ts.Statement, TestRegion>;
   readonly terminals: ReadonlyMap<ts.Statement, Endpoint>;
   readonly occurrences: ReadonlyMap<ts.Node, Endpoint>;
-  readonly alternatives: ReadonlyMap<ts.ConditionalExpression, RecordId<'Decision'>>;
-  readonly iterations: ReadonlyMap<ts.ForOfStatement, RecordId<'CollectionIteration'>>;
-  readonly guard: (expression: ts.Expression) => RecordId<'GuardCondition'>;
+  readonly alternatives: ReadonlyMap<
+    ts.ConditionalExpression,
+    RecordId<typeof RecordKinds.Decision>
+  >;
+  readonly iterations: ReadonlyMap<
+    ts.ForOfStatement,
+    RecordId<typeof RecordKinds.CollectionIteration>
+  >;
+  readonly guard: (expression: ts.Expression) => RecordId<typeof RecordKinds.GuardCondition>;
   readonly mayThrow: (expression: FlowExpression) => boolean;
   readonly exceptions: ReadonlyMap<ts.TryStatement, ExceptionRegion>;
   readonly switches: ReadonlyMap<
     ts.SwitchStatement,
     {
-      readonly id: RecordId<'MultiWaySelection'>;
-      readonly branches: readonly RecordId<'BranchRegion'>[];
+      readonly id: RecordId<typeof RecordKinds.MultiWaySelection>;
+      readonly branches: readonly RecordId<typeof RecordKinds.BranchRegion>[];
     }
   >;
 }
@@ -73,7 +80,7 @@ interface PlannedTransfer {
   readonly to: Endpoint;
   readonly kind: StepKind;
   readonly source: ts.Node;
-  readonly guard?: RecordId<'GuardCondition'>;
+  readonly guard?: RecordId<typeof RecordKinds.GuardCondition>;
   readonly caseExpression?: string;
   readonly cleanup?: Cleanup;
   readonly discard?: readonly Cleanup['boundaryId'][];
@@ -98,23 +105,27 @@ interface CompletionTargets {
 export class TypeScriptControlFlow {
   readonly #transfers: Map<
     RecordId<
-      | 'CallSite'
-      | 'Assignment'
-      | 'Evaluation'
-      | 'Return'
-      | 'Throw'
-      | 'Break'
-      | 'Continue'
-      | 'Await'
-      | 'ControlPoint'
+      | typeof RecordKinds.CallSite
+      | typeof RecordKinds.Assignment
+      | typeof RecordKinds.Evaluation
+      | typeof RecordKinds.Return
+      | typeof RecordKinds.Throw
+      | typeof RecordKinds.Break
+      | typeof RecordKinds.Continue
+      | typeof RecordKinds.Await
+      | typeof RecordKinds.ControlPoint
     >,
     PlannedTransfer[]
   > = new Map<Endpoint, PlannedTransfer[]>();
-  readonly #root: RecordId<'Sequence'>;
+  readonly #root: RecordId<typeof RecordKinds.Sequence>;
   readonly #body: ts.Block;
   readonly #input: FlowKnowledge;
 
-  public constructor(body: ts.Block, root: RecordId<'Sequence'>, input: FlowKnowledge) {
+  public constructor(
+    body: ts.Block,
+    root: RecordId<typeof RecordKinds.Sequence>,
+    input: FlowKnowledge,
+  ) {
     this.#body = body;
     this.#root = root;
     this.#input = input;
@@ -552,7 +563,7 @@ export class TypeScriptControlFlow {
 
   #branch(
     statement: ts.Statement,
-    region: RecordId<'BranchRegion'> | undefined,
+    region: RecordId<typeof RecordKinds.BranchRegion> | undefined,
     next: Endpoint,
     targets: CompletionTargets,
   ): Endpoint {
@@ -574,7 +585,7 @@ export class TypeScriptControlFlow {
     pointKind: Record_ControlPoint['pointKind'],
     source: ts.Node,
     discriminator?: string,
-  ): RecordId<'ControlPoint'> {
+  ): RecordId<typeof RecordKinds.ControlPoint> {
     const identity = {
       policy: 'synthetic-control' as const,
       key: CanonicalIdentity.tuple(
@@ -585,10 +596,13 @@ export class TypeScriptControlFlow {
             : [regionId, pointKind, discriminator],
       ),
     };
-    const id = CanonicalIdentity.recordId<'ControlPoint'>(this.#input.origin, identity);
+    const id = CanonicalIdentity.recordId<typeof RecordKinds.ControlPoint>(
+      this.#input.origin,
+      identity,
+    );
     this.#input.knowledge.establish({
       id,
-      kind: 'ControlPoint',
+      kind: RecordKinds.ControlPoint,
       identity,
       evidenceIds: [this.#input.source(source)],
       regionId,
@@ -657,8 +671,11 @@ export class TypeScriptControlFlow {
       ),
     };
     this.#input.knowledge.establish({
-      kind: 'ControlFlowTransition',
-      id: CanonicalIdentity.recordId<'ControlFlowTransition'>(this.#input.origin, identity),
+      kind: RecordKinds.ControlFlowTransition,
+      id: CanonicalIdentity.recordId<typeof RecordKinds.ControlFlowTransition>(
+        this.#input.origin,
+        identity,
+      ),
       identity,
       evidenceIds: [this.#input.source(source)],
       ownerId: this.#input.owner,

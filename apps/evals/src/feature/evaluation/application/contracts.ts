@@ -37,14 +37,12 @@ export type ProviderResult<Output> =
       readonly output?: Output;
     };
 
-export interface EvaluationFeature<Input, GroundTruth, Settings, Output> {
+export interface DatasetFeature<Input, GroundTruth> {
   readonly id: string;
   readonly capabilities: ReadonlySet<string>;
   readonly modes: ReadonlySet<string>;
   readonly assertions: ReadonlySet<string>;
   readonly metrics: ReadonlySet<string>;
-  readonly scoringVersion: string;
-  readonly contract: string;
   loadCase(
     manifest: CaseManifest,
     directory: string,
@@ -56,6 +54,14 @@ export interface EvaluationFeature<Input, GroundTruth, Settings, Output> {
     readonly truthVersion: number;
     readonly scoringInputsDigest?: string;
   }>;
+}
+
+export interface EvaluationFeature<Input, GroundTruth, Settings, Output> extends DatasetFeature<
+  Input,
+  GroundTruth
+> {
+  readonly scoringVersion: string;
+  readonly contract: string;
   execute(
     input: Input,
     settings: Settings,

@@ -23,6 +23,7 @@ import { PostgresSirRows } from './postgres-sir-rows';
 import { PostgresComparisonIntervals } from './postgres-comparison-intervals';
 import { PostgresSirSealVerification } from './postgres-sir-seal-verification';
 import type { RetainedSourceEvidence } from '@narys/semantic-model/domain/retained-source-evidence';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 type HeadRow = {
   readonly generation: number;
@@ -129,7 +130,10 @@ export class PostgresSirStore {
   ): Promise<void> {
     const candidate = snapshot.serialize();
     const revision = snapshot.record(candidate.sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision' || candidate.analysisMode !== 'repository-static')
+    if (
+      revision?.kind !== RecordKinds.SourceRevision ||
+      candidate.analysisMode !== 'repository-static'
+    )
       throw new StaleSnapshotPublication(workspaceId);
     const origin = {
       repository: revision.repositoryIdentifier,
@@ -176,7 +180,10 @@ export class PostgresSirStore {
   ): Promise<void> {
     const candidate = snapshot.serialize();
     const revision = snapshot.record(candidate.sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision' || candidate.analysisMode !== 'repository-static') {
+    if (
+      revision?.kind !== RecordKinds.SourceRevision ||
+      candidate.analysisMode !== 'repository-static'
+    ) {
       throw new StaleSnapshotPublication(target.workspaceId);
     }
     const origin = {

@@ -1,26 +1,27 @@
 import type { AssociationId, RecordId, Sha256, SnapshotId } from '@narys/semantic-model';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { CanonicalIdentity } from './canonical-identity';
 
 const maximumComparisonEntries = 20_000;
 
 export const architectureKinds = [
-  'System',
-  'Application',
-  'Component',
-  'DataResource',
-  'SourceModule',
-  'TypeDeclaration',
-  'InterfaceDeclaration',
-  'ClassDeclaration',
-  'Callable',
-  'Operation',
+  RecordKinds.System,
+  RecordKinds.Application,
+  RecordKinds.Component,
+  RecordKinds.DataResource,
+  RecordKinds.SourceModule,
+  RecordKinds.TypeDeclaration,
+  RecordKinds.InterfaceDeclaration,
+  RecordKinds.ClassDeclaration,
+  RecordKinds.Callable,
+  RecordKinds.Operation,
 ] as const;
 export const architecturePredicates = [
-  'StructuralPart',
-  'Declares',
-  'DependsOn',
-  'ExposesOperation',
-  'ImplementedBy',
+  AssociationKinds.StructuralPart,
+  AssociationKinds.Declares,
+  AssociationKinds.DependsOn,
+  AssociationKinds.ExposesOperation,
+  AssociationKinds.ImplementedBy,
 ] as const;
 export const architectureComparisonVersion = 'narys-architecture-comparison/v1';
 export const architectureComparisonPolicy = 'narys-source-correspondence/v2';
@@ -268,7 +269,7 @@ export class ArchitectureComparison {
     const supported = (revision: ArchitectureRevision) =>
       new Set(
         revision.subjects.flatMap(({ anchor, kind }) =>
-          kind === 'SourceModule' && anchor !== undefined ? [anchor.path] : [],
+          kind === RecordKinds.SourceModule && anchor !== undefined ? [anchor.path] : [],
         ),
       );
     const sourceModules = supported(baseline);

@@ -13,6 +13,7 @@ import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { BackendSqlFixture } from '../support/backend-sql-fixture';
 
 const wire = new ScopedProjectionWire();
@@ -429,8 +430,8 @@ describe('backend SQL writes in the scoped graph', () => {
     const claim = original.records.find(({ id }) => id === fixture.id('apiClaim'));
     const contextId = 'application-sql';
     const qualified = new Set<string>(
-      claim?.kind === 'backend_sql_bridge.WriteClaim'
-        ? claim.extensions?.['backend_sql_bridge.tableBindingEvidence']
+      claim?.kind === RecordKinds.BackendSqlBridge.WriteClaim
+        ? claim.extensions?.[ExtensionFields.BackendSqlBridge.TableBindingEvidence]
         : undefined,
     );
     expect(qualified.size).toBe(2);

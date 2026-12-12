@@ -1,5 +1,6 @@
 import type { Association, RecordId, Record_BehaviorPath, SirRecord } from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { ProjectionEventBindings } from './projection-event-bindings';
 /** Supplies the three exact indexes used by the browser request rule. */
 export interface HttpPremiseReader {
@@ -17,7 +18,9 @@ interface HttpFactClosure {
   record(id: string): SirRecord;
   load(ids: readonly RecordId[]): Promise<readonly SirRecord[]>;
   add(records: readonly SirRecord[]): void;
-  associationSource(links: readonly Association[]): Promise<readonly RecordId<'SourceSpan'>[]>;
+  associationSource(
+    links: readonly Association[],
+  ): Promise<readonly RecordId<typeof RecordKinds.SourceSpan>[]>;
   relations(
     direction: 'in' | 'out',
     endpointIds: readonly RecordId[],
@@ -34,41 +37,49 @@ export class StructureHttpClosure {
     subjects: readonly RecordId[],
     calls: readonly SirRecord[],
   ): Promise<void> {
-    const frontend = subjects.filter((id) => scope.record(id).kind === 'Application');
+    const frontend = subjects.filter((id) => scope.record(id).kind === RecordKinds.Application);
     const elements = await StructureHttpClosure.#targets(
       scope,
       frontend,
-      'frontend.HasInterfaceElement',
+      AssociationKinds.Frontend.HasInterfaceElement,
     );
     const actions = [
-      ...subjects.filter((id) => scope.record(id).kind === 'frontend.UserAction'),
-      ...(await StructureHttpClosure.#targets(scope, elements, 'frontend.OffersUserAction')),
+      ...subjects.filter((id) => scope.record(id).kind === RecordKinds.Frontend.UserAction),
+      ...(await StructureHttpClosure.#targets(
+        scope,
+        elements,
+        AssociationKinds.Frontend.OffersUserAction,
+      )),
     ];
     await StructureHttpClosure.#events(scope, actions);
     const paths = await StructureHttpClosure.#targets(
       scope,
       actions,
-      'frontend.HasBrowserBehaviorPath',
+      AssociationKinds.Frontend.HasBrowserBehaviorPath,
     );
     const visiblePaths = await StructureHttpClosure.#paths(scope, paths);
     const requests = await StructureHttpClosure.#targets(
       scope,
       visiblePaths.filter(({ nextPathId }) => nextPathId === undefined).map(({ id }) => id),
-      'frontend.CanInitiateOutboundRequest',
+      AssociationKinds.Frontend.CanInitiateOutboundRequest,
     );
     const byCall = await reader.outboundRequests(calls.map(({ id }) => id));
     scope.add(byCall);
     const assessments = (
       await reader.receiverAssessments([...requests, ...byCall.map(({ id }) => id)])
-    ).filter((record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment');
+    ).filter((record) => record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment);
     await this.assessments(scope, reader, assessments, subjects);
   }
 
   static async #events(scope: HttpFactClosure, actions: readonly RecordId[]): Promise<void> {
-    const links = await scope.relations('out', actions, ['frontend.HasEventHandlerBinding']);
+    const links = await scope.relations('out', actions, [
+      AssociationKinds.Frontend.HasEventHandlerBinding,
+    ]);
     const bindings = await scope.load(links.map(({ targetId }) => targetId));
     if (bindings.length === 0) return;
-    const offered = await scope.relations('in', actions, ['frontend.OffersUserAction']);
+    const offered = await scope.relations('in', actions, [
+      AssociationKinds.Frontend.OffersUserAction,
+    ]);
     const participants = await scope.load([
       ...offered.map(({ sourceId }) => sourceId),
       ...bindings.flatMap(ProjectionEventBindings.links),
@@ -76,9 +87,9 @@ export class StructureHttpClosure {
     const owners = await scope.relations(
       'in',
       participants
-        .filter(({ kind }) => kind === 'frontend.UserInterfaceElement')
+        .filter(({ kind }) => kind === RecordKinds.Frontend.UserInterfaceElement)
         .map(({ id }) => id),
-      ['frontend.HasInterfaceElement'],
+      [AssociationKinds.Frontend.HasInterfaceElement],
     );
     const applications = await scope.load(owners.map(({ sourceId }) => sourceId));
     await scope.load([
@@ -105,15 +116,17 @@ export class StructureHttpClosure {
 
     const selected = StructureHttpClosure.#ids(
       assessments,
-      'frontend_backend_bridge.selectedBrowserPath',
+      ExtensionFields.FrontendBackendBridge.SelectedBrowserPath,
     );
     const browser = await StructureHttpClosure.#paths(scope, selected);
-    const actionLinks = await scope.relations('in', selected, ['frontend.HasBrowserBehaviorPath']);
+    const actionLinks = await scope.relations('in', selected, [
+      AssociationKinds.Frontend.HasBrowserBehaviorPath,
+    ]);
     await scope.load(actionLinks.map(({ sourceId }) => sourceId));
     await StructureHttpClosure.#targets(
       scope,
       browser.filter(({ nextPathId }) => nextPathId === undefined).map(({ id }) => id),
-      'frontend.CanInitiateOutboundRequest',
+      AssociationKinds.Frontend.CanInitiateOutboundRequest,
     );
     const guards = browser.flatMap(({ requiredTrueGuardIds, requiredFalseGuardIds }) => [
       ...requiredTrueGuardIds,
@@ -130,53 +143,60 @@ export class StructureHttpClosure {
     ]);
     await scope.load(
       pathRecords.flatMap((record) =>
-        record.kind === 'CallSite' ? [record.targetReferenceId] : [],
+        record.kind === RecordKinds.CallSite ? [record.targetReferenceId] : [],
       ),
     );
 
     const outbound = await scope.load(
-      StructureHttpClosure.#ids(assessments, 'frontend_backend_bridge.assessedRequest'),
+      StructureHttpClosure.#ids(assessments, ExtensionFields.FrontendBackendBridge.AssessedRequest),
     );
     await scope.load([
-      ...StructureHttpClosure.#ids(outbound, 'frontend.requestCallSite'),
-      ...StructureHttpClosure.#ids(outbound, 'frontend.writtenRequestDestination'),
-      ...StructureHttpClosure.#ids(outbound, 'frontend.resolvedRequestDestination'),
+      ...StructureHttpClosure.#ids(outbound, ExtensionFields.Frontend.RequestCallSite),
+      ...StructureHttpClosure.#ids(outbound, ExtensionFields.Frontend.WrittenRequestDestination),
+      ...StructureHttpClosure.#ids(outbound, ExtensionFields.Frontend.ResolvedRequestDestination),
     ]);
 
     const applications = StructureHttpClosure.#ids(
       assessments,
-      'frontend_backend_bridge.receivingApplication',
+      ExtensionFields.FrontendBackendBridge.ReceivingApplication,
     );
     const operations = StructureHttpClosure.#ids(
       assessments,
-      'frontend_backend_bridge.receivingOperation',
+      ExtensionFields.FrontendBackendBridge.ReceivingOperation,
     );
     await scope.load(applications);
     const operationLinks = await scope.relations('in', operations, [
-      'backend.ExposesHttpOperation',
+      AssociationKinds.Backend.ExposesHttpOperation,
     ]);
     const registrations = operationLinks.map(({ sourceId }) => sourceId);
     await scope.load(registrations);
-    await scope.relations('in', registrations, ['backend.HasRouteRegistration'], applications);
+    await scope.relations(
+      'in',
+      registrations,
+      [AssociationKinds.Backend.HasRouteRegistration],
+      applications,
+    );
     const displayedExposures = await scope.relations(
       'in',
       operations,
-      ['ExposesOperation'],
+      [AssociationKinds.ExposesOperation],
       subjects,
     );
     await scope.relations(
       'out',
       applications,
-      ['StructuralPart'],
+      [AssociationKinds.StructuralPart],
       displayedExposures.map(({ sourceId }) => sourceId),
     );
     const handlers = await scope.load(operations);
     const bindings = await scope.load([
-      ...StructureHttpClosure.#ids(handlers, 'backend.httpHandlerReference'),
-      ...StructureHttpClosure.#ids(handlers, 'backend.httpHandlerBinding'),
+      ...StructureHttpClosure.#ids(handlers, ExtensionFields.Backend.HttpHandlerReference),
+      ...StructureHttpClosure.#ids(handlers, ExtensionFields.Backend.HttpHandlerBinding),
     ]);
     await scope.load(
-      bindings.flatMap((record) => (record.kind === 'TargetBinding' ? [record.callableId] : [])),
+      bindings.flatMap((record) =>
+        record.kind === RecordKinds.TargetBinding ? [record.callableId] : [],
+      ),
     );
   }
 
@@ -200,7 +220,7 @@ export class StructureHttpClosure {
     while (next.length > 0) {
       const batch = await scope.load([...new Set(next)]);
       next = batch.flatMap((record) => {
-        if (record.kind !== 'BehaviorPath' || seen.has(record.id)) return [];
+        if (record.kind !== RecordKinds.BehaviorPath || seen.has(record.id)) return [];
         seen.set(record.id, record);
         return record.nextPathId === undefined ? [] : [record.nextPathId];
       });
@@ -211,9 +231,9 @@ export class StructureHttpClosure {
   static #ids(records: readonly SirRecord[], property: string): RecordId[] {
     const ids = records.flatMap((record) => {
       if (
-        record.kind !== 'frontend_backend_bridge.ReceiverAssessment' &&
-        record.kind !== 'frontend.OutboundHttpRequest' &&
-        record.kind !== 'Operation'
+        record.kind !== RecordKinds.FrontendBackendBridge.ReceiverAssessment &&
+        record.kind !== RecordKinds.Frontend.OutboundHttpRequest &&
+        record.kind !== RecordKinds.Operation
       )
         return [];
       const extensions: Readonly<Record<string, readonly string[]>> | undefined = record.extensions;

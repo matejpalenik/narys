@@ -1,15 +1,27 @@
-import type { Association, RecordId, SirRecord } from '@narys/semantic-model';
+import type {
+  Association,
+  Record_WorkflowTransition,
+  RecordId,
+  RecordKind,
+  SirRecord,
+} from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import mapping from '@narys/semantic-model/admission-mapping.json';
 import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import {
+  AdmissionFields,
+  AssociationKinds,
+  ExtensionFields,
+  RecordKinds,
+} from '@narys/semantic-model/vocabulary';
 
 interface TextSupport {
-  readonly label: Set<RecordId<'SourceSpan'>>;
-  readonly description: Set<RecordId<'SourceSpan'>>;
+  readonly label: Set<RecordId<typeof RecordKinds.SourceSpan>>;
+  readonly description: Set<RecordId<typeof RecordKinds.SourceSpan>>;
 }
 
 interface CitedSpan {
-  readonly id: RecordId<'SourceSpan'>;
+  readonly id: RecordId<typeof RecordKinds.SourceSpan>;
   readonly path: string;
   readonly from: number;
   readonly to: number;
@@ -22,7 +34,7 @@ interface CallableEvidence {
 
 interface OccurrenceEvidence {
   readonly id: RecordId;
-  readonly kind: SirRecord['kind'];
+  readonly kind: RecordKind;
   readonly written: string | null;
   readonly source: readonly CitedSpan[];
 }
@@ -44,24 +56,27 @@ interface ImplementationEvidence {
   }[];
 }
 
-type WorkflowTransition = Extract<SirRecord, { kind: 'WorkflowTransition' }>;
-
 /** Evidence retained by the offline grader for one admitted snapshot. */
 export interface SnapshotExtractionEvidence extends ImplementationEvidence {
   readonly architecture: readonly {
     readonly id: RecordId;
-    readonly kind: 'System' | 'Application' | 'Component' | 'DataResource';
+    readonly kind:
+      | typeof RecordKinds.System
+      | typeof RecordKinds.Application
+      | typeof RecordKinds.Component
+      | typeof RecordKinds.DataResource;
     readonly label: string | null;
     readonly description: string | null;
     readonly source: readonly CitedSpan[];
     readonly members: readonly {
-      readonly kind: 'StructuralPart' | 'ComponentParticipation';
+      readonly kind:
+        typeof AssociationKinds.StructuralPart | typeof AssociationKinds.ComponentParticipation;
       readonly id: RecordId;
       readonly source: readonly CitedSpan[];
     }[];
   }[];
   readonly capabilities: readonly {
-    readonly id: RecordId<'Operation'>;
+    readonly id: RecordId<typeof RecordKinds.Operation>;
     readonly label: string | null;
     readonly meaning: string | null;
     readonly source: readonly CitedSpan[];
@@ -69,36 +84,36 @@ export interface SnapshotExtractionEvidence extends ImplementationEvidence {
   }[];
   readonly exposures: readonly {
     readonly owner: RecordId;
-    readonly operation: RecordId<'Operation'>;
+    readonly operation: RecordId<typeof RecordKinds.Operation>;
     readonly callables: readonly CallableEvidence[];
   }[];
   readonly workflows: readonly {
-    readonly id: RecordId<'WorkflowDefinition'>;
+    readonly id: RecordId<typeof RecordKinds.WorkflowDefinition>;
     readonly name: string | null;
     readonly objective: string;
-    readonly entries: readonly RecordId<'WorkflowStep'>[];
+    readonly entries: readonly RecordId<typeof RecordKinds.WorkflowStep>[];
     readonly source: readonly CitedSpan[];
   }[];
   readonly steps: readonly {
-    readonly id: RecordId<'WorkflowStep'>;
-    readonly workflow: RecordId<'WorkflowDefinition'>;
+    readonly id: RecordId<typeof RecordKinds.WorkflowStep>;
+    readonly workflow: RecordId<typeof RecordKinds.WorkflowDefinition>;
     readonly participant: RecordId;
     readonly source: readonly CitedSpan[];
     readonly callable: readonly CallableEvidence[];
     readonly outcomes: readonly CitedSpan[];
   }[];
   readonly transitions: readonly {
-    readonly id: RecordId<'WorkflowTransition'>;
-    readonly workflow: RecordId<'WorkflowDefinition'>;
-    readonly from: RecordId<'WorkflowStep'>;
-    readonly to: RecordId<'WorkflowStep'>;
-    readonly mechanism: WorkflowTransition['progressionKind'];
-    readonly basis: WorkflowTransition['basis'];
-    readonly witness: SirRecord['kind'] | null;
+    readonly id: RecordId<typeof RecordKinds.WorkflowTransition>;
+    readonly workflow: RecordId<typeof RecordKinds.WorkflowDefinition>;
+    readonly from: RecordId<typeof RecordKinds.WorkflowStep>;
+    readonly to: RecordId<typeof RecordKinds.WorkflowStep>;
+    readonly mechanism: Record_WorkflowTransition['progressionKind'];
+    readonly basis: Record_WorkflowTransition['basis'];
+    readonly witness: RecordKind | null;
     readonly evidence: readonly CitedSpan[];
     readonly conditions: readonly CitedSpan[];
     readonly handoff?: {
-      readonly id: RecordId<'background_work_and_events.StaticWorkHandoff'>;
+      readonly id: RecordId<typeof RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff>;
       readonly keys: readonly string[];
       readonly admittedAt: readonly CitedSpan[];
       readonly claimedAt: readonly CitedSpan[];
@@ -107,7 +122,7 @@ export interface SnapshotExtractionEvidence extends ImplementationEvidence {
     };
   }[];
   readonly invocations: readonly {
-    readonly id: RecordId<'CallSite'>;
+    readonly id: RecordId<typeof RecordKinds.CallSite>;
     readonly written: string;
     readonly source: readonly CitedSpan[];
     readonly caller: readonly CallableEvidence[];
@@ -118,10 +133,11 @@ export interface SnapshotExtractionEvidence extends ImplementationEvidence {
 
 /** Reads qualified evidence from an admitted snapshot without sending its source to a judge. */
 export class ExtractionEvidence {
-  static readonly #labelPredicate = mapping.fields.find(({ path }) => path === 'descriptiveName')
-    ?.predicate;
+  static readonly #labelPredicate = mapping.fields.find(
+    ({ path }) => path === AdmissionFields.DescriptiveName,
+  )?.predicate;
   static readonly #descriptionPredicate = mapping.fields.find(
-    ({ path }) => path === 'semanticDescription',
+    ({ path }) => path === AdmissionFields.SemanticDescription,
   )?.predicate;
   readonly #records: ReadonlyMap<RecordId, SirRecord>;
   readonly #outgoing = new Map<RecordId, Association[]>();
@@ -138,7 +154,8 @@ export class ExtractionEvidence {
       const links = this.#outgoing.get(link.sourceId) ?? [];
       links.push(link);
       this.#outgoing.set(link.sourceId, links);
-      if (link.kind === 'StructuralPart') this.#owner.set(link.targetId, link.sourceId);
+      if (link.kind === AssociationKinds.StructuralPart)
+        this.#owner.set(link.targetId, link.sourceId);
     }
   }
 
@@ -152,10 +169,10 @@ export class ExtractionEvidence {
     const controlTransfers = new Map<string, number>();
     for (const record of this.#snapshot.records) {
       if (
-        record.kind === 'System' ||
-        record.kind === 'Application' ||
-        record.kind === 'Component' ||
-        record.kind === 'DataResource'
+        record.kind === RecordKinds.System ||
+        record.kind === RecordKinds.Application ||
+        record.kind === RecordKinds.Component ||
+        record.kind === RecordKinds.DataResource
       ) {
         architecture.push({
           id: record.id,
@@ -164,7 +181,8 @@ export class ExtractionEvidence {
           description: record.semanticDescription ?? null,
           source: this.#spans(record.evidenceIds),
           members: (this.#outgoing.get(record.id) ?? []).flatMap((link) =>
-            link.kind === 'StructuralPart' || link.kind === 'ComponentParticipation'
+            link.kind === AssociationKinds.StructuralPart ||
+            link.kind === AssociationKinds.ComponentParticipation
               ? [
                   {
                     kind: link.kind,
@@ -175,7 +193,7 @@ export class ExtractionEvidence {
               : [],
           ),
         });
-      } else if (record.kind === 'Operation') {
+      } else if (record.kind === RecordKinds.Operation) {
         capabilities.push({
           id: record.id,
           label: record.descriptiveName ?? null,
@@ -183,7 +201,7 @@ export class ExtractionEvidence {
           source: this.#spans(record.evidenceIds),
           implementations: this.#callables(record.id),
         });
-      } else if (record.kind === 'WorkflowDefinition') {
+      } else if (record.kind === RecordKinds.WorkflowDefinition) {
         workflows.push({
           id: record.id,
           name: record.descriptiveName ?? null,
@@ -191,7 +209,7 @@ export class ExtractionEvidence {
           entries: [...record.entryStepIds],
           source: this.#spans(record.evidenceIds),
         });
-      } else if (record.kind === 'WorkflowStep') {
+      } else if (record.kind === RecordKinds.WorkflowStep) {
         steps.push({
           id: record.id,
           workflow: record.workflowId,
@@ -200,7 +218,7 @@ export class ExtractionEvidence {
           callable: this.#callables(record.participantId),
           outcomes: this.#spans(record.outcomeSpanId === undefined ? [] : [record.outcomeSpanId]),
         });
-      } else if (record.kind === 'WorkflowTransition') {
+      } else if (record.kind === RecordKinds.WorkflowTransition) {
         const witness = this.#records.get(record.witnessId);
         transitions.push({
           id: record.id,
@@ -212,34 +230,42 @@ export class ExtractionEvidence {
           witness: witness?.kind ?? null,
           evidence: this.#spans(record.evidenceIds),
           conditions: this.#spans(record.conditionEvidenceIds),
-          ...(witness?.kind === 'background_work_and_events.StaticWorkHandoff'
+          ...(witness?.kind === RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff
             ? {
                 handoff: {
                   id: witness.id,
                   keys: [
-                    ...(witness.extensions?.['background_work_and_events.handoffCorrelationKey'] ??
-                      []),
+                    ...(witness.extensions?.[
+                      ExtensionFields.BackgroundWorkAndEvents.HandoffCorrelationKey
+                    ] ?? []),
                   ],
                   admittedAt: (
-                    witness.extensions?.['background_work_and_events.handoffAdmission'] ?? []
+                    witness.extensions?.[
+                      ExtensionFields.BackgroundWorkAndEvents.HandoffAdmission
+                    ] ?? []
                   ).flatMap((id) => this.#spans(this.#records.get(id)?.evidenceIds ?? [])),
                   claimedAt: (
-                    witness.extensions?.['background_work_and_events.handoffClaimSite'] ?? []
+                    witness.extensions?.[
+                      ExtensionFields.BackgroundWorkAndEvents.HandoffClaimSite
+                    ] ?? []
                   ).flatMap((id) => this.#spans(this.#records.get(id)?.evidenceIds ?? [])),
                   dispatchedAt: (
-                    witness.extensions?.['background_work_and_events.handoffDispatchSite'] ?? []
+                    witness.extensions?.[
+                      ExtensionFields.BackgroundWorkAndEvents.HandoffDispatchSite
+                    ] ?? []
                   ).flatMap((id) => this.#spans(this.#records.get(id)?.evidenceIds ?? [])),
                   correlation: this.#spans(
-                    witness.extensions?.['background_work_and_events.handoffCorrelationEvidence'] ??
-                      [],
+                    witness.extensions?.[
+                      ExtensionFields.BackgroundWorkAndEvents.HandoffCorrelationEvidence
+                    ] ?? [],
                   ),
                 },
               }
             : {}),
         });
-      } else if (record.kind === 'CallSite') {
+      } else if (record.kind === RecordKinds.CallSite) {
         const reference = this.#records.get(record.targetReferenceId);
-        if (reference?.kind === 'WrittenCallTargetReference') {
+        if (reference?.kind === RecordKinds.WrittenCallTargetReference) {
           invocations.push({
             id: record.id,
             written: reference.writtenReferenceText,
@@ -248,7 +274,7 @@ export class ExtractionEvidence {
             targets: this.#callables(record.id),
           });
         }
-      } else if (record.kind === 'ControlFlowTransition') {
+      } else if (record.kind === RecordKinds.ControlFlowTransition) {
         controlTransfers.set(
           record.transitionKind,
           (controlTransfers.get(record.transitionKind) ?? 0) + 1,
@@ -259,7 +285,7 @@ export class ExtractionEvidence {
       architecture,
       capabilities,
       exposures: this.#snapshot.associations.flatMap((link) =>
-        link.kind === 'ExposesOperation'
+        link.kind === AssociationKinds.ExposesOperation
           ? [
               {
                 owner: link.sourceId,
@@ -283,7 +309,7 @@ export class ExtractionEvidence {
     const interpretations = [];
     for (const [id, text] of this.#hostedTextSupport()) {
       const record = this.#records.get(id);
-      if (record?.kind === 'BehaviorGroup') {
+      if (record?.kind === RecordKinds.BehaviorGroup) {
         behaviorGroups.push({
           id,
           label: text.label.size > 0 ? (record.descriptiveName ?? null) : null,
@@ -299,7 +325,9 @@ export class ExtractionEvidence {
         });
       } else if (record?.semanticDescription !== undefined && text.description.size > 0) {
         const subject =
-          record.kind === 'SemanticRoleClaim' ? this.#records.get(record.subjectId) : record;
+          record.kind === RecordKinds.SemanticRoleClaim
+            ? this.#records.get(record.subjectId)
+            : record;
         const [occurrence] = this.#occurrences(subject);
         if (occurrence !== undefined) {
           interpretations.push({
@@ -349,9 +377,12 @@ export class ExtractionEvidence {
   }
 
   #occurrences(record: SirRecord | undefined): readonly OccurrenceEvidence[] {
-    if (record === undefined || !('placement' in record || record.kind === 'CallSite')) return [];
+    if (record === undefined || !('placement' in record || record.kind === RecordKinds.CallSite))
+      return [];
     const reference =
-      record.kind === 'CallSite' ? this.#records.get(record.targetReferenceId) : undefined;
+      record.kind === RecordKinds.CallSite
+        ? this.#records.get(record.targetReferenceId)
+        : undefined;
     const source = this.#spans(record.evidenceIds, this.#snapshot.sourceRevisionId);
     return source.length === 0
       ? []
@@ -360,7 +391,7 @@ export class ExtractionEvidence {
             id: record.id,
             kind: record.kind,
             written:
-              reference?.kind === 'WrittenCallTargetReference'
+              reference?.kind === RecordKinds.WrittenCallTargetReference
                 ? reference.writtenReferenceText
                 : (record.writtenExpression ?? null),
             source,
@@ -370,7 +401,7 @@ export class ExtractionEvidence {
 
   #owningCallable(record: SirRecord | undefined): readonly CallableEvidence[] {
     const owner =
-      record?.kind === 'CallSite' && record.callerId !== undefined
+      record?.kind === RecordKinds.CallSite && record.callerId !== undefined
         ? record.callerId
         : record !== undefined && 'ownerId' in record
           ? record.ownerId
@@ -380,38 +411,40 @@ export class ExtractionEvidence {
 
   #callables(id: RecordId): readonly CallableEvidence[] {
     const record = this.#records.get(id);
-    if (record?.kind === 'Callable') {
+    if (record?.kind === RecordKinds.Callable) {
       const parentId = this.#owner.get(id);
       const parent = parentId === undefined ? undefined : this.#records.get(parentId);
       const name =
-        parent?.kind === 'ClassDeclaration' &&
+        parent?.kind === RecordKinds.ClassDeclaration &&
         record.callableName !== undefined &&
         parent.descriptiveName !== undefined
           ? `${parent.descriptiveName}.${record.callableName}`
           : (record.callableName ?? null);
       return [{ name, source: this.#spans(record.evidenceIds) }];
     }
-    if (record?.kind === 'Operation') {
+    if (record?.kind === RecordKinds.Operation) {
       return (this.#outgoing.get(id) ?? []).flatMap((link) =>
-        link.kind === 'ImplementedBy' ? this.#callables(link.targetId) : [],
+        link.kind === AssociationKinds.ImplementedBy ? this.#callables(link.targetId) : [],
       );
     }
-    if (record?.kind === 'CallSite') {
+    if (record?.kind === RecordKinds.CallSite) {
       return record.applicableBindingIds.flatMap((bindingId) => {
         const binding = this.#records.get(bindingId);
-        return binding?.kind === 'TargetBinding' ? this.#callables(binding.callableId) : [];
+        return binding?.kind === RecordKinds.TargetBinding
+          ? this.#callables(binding.callableId)
+          : [];
       });
     }
     return [];
   }
 
   #spans(
-    ids: readonly RecordId<'SourceSpan'>[],
-    revisionId?: RecordId<'SourceRevision'>,
+    ids: readonly RecordId<typeof RecordKinds.SourceSpan>[],
+    revisionId?: RecordId<typeof RecordKinds.SourceRevision>,
   ): readonly CitedSpan[] {
     return ids.flatMap((id) => {
       const span = this.#records.get(id);
-      return span?.kind === 'SourceSpan' &&
+      return span?.kind === RecordKinds.SourceSpan &&
         (revisionId === undefined || span.revisionId === revisionId)
         ? [{ id, path: span.path, from: span.startLine, to: span.endLine }]
         : [];

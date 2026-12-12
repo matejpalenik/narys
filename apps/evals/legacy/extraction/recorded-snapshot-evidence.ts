@@ -19,6 +19,7 @@ import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snaps
 import { ExtractionEvidence, type SnapshotExtractionEvidence } from './extraction-evidence';
 
 import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const jobOutcomeSchema = z.object({
   extraction: z.object({ phase: z.string() }).optional(),
@@ -135,7 +136,7 @@ export class RecordedSnapshotEvidence {
       if (snapshot === undefined)
         return { error: 'No admitted recorded snapshot exists for this revision.' };
       const origin = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
-      if (origin?.kind !== 'SourceRevision' || origin.revisionIdentifier !== revision)
+      if (origin?.kind !== RecordKinds.SourceRevision || origin.revisionIdentifier !== revision)
         return { error: 'The stored snapshot does not match the pinned evaluation revision.' };
       const {
         rows: [row],
@@ -198,8 +199,8 @@ export class RecordedSnapshotEvidence {
           ...(proposals === undefined ? {} : { proposals }),
           runtimeWorkItems: snapshot.records.filter(
             ({ kind }) =>
-              kind === 'background_work_and_events.WorkItem' ||
-              kind === 'background_work_and_events.WorkerBinding',
+              kind === RecordKinds.BackgroundWorkAndEvents.WorkItem ||
+              kind === RecordKinds.BackgroundWorkAndEvents.WorkerBinding,
           ).length,
           ...(outcome.success ? { outcome: outcome.data } : {}),
           coverage: {

@@ -22,6 +22,7 @@ import { OntologySelection, type OntologyModule } from './ontology-selection';
 import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
 import { SirRdfStatements } from '@narys/semantic-model/domain/sir-rdf-statements';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 type AssociationEndpoints = {
   [Kind in Association['kind']]: Omit<Extract<Association, { kind: Kind }>, 'id'>;
@@ -45,8 +46,8 @@ export class StructuralKnowledge {
 
     const identity = CanonicalIdentity.revisionKey(origin);
     this.revision = {
-      kind: 'SourceRevision',
-      id: CanonicalIdentity.recordId<'SourceRevision'>(origin, identity),
+      kind: RecordKinds.SourceRevision,
+      id: CanonicalIdentity.recordId<typeof RecordKinds.SourceRevision>(origin, identity),
       identity,
       repositoryIdentifier: origin.repository,
       revisionIdentifier: origin.revision,
@@ -107,14 +108,14 @@ export class StructuralKnowledge {
     subjectId: Coverage['subjectId'],
     analysis: Coverage['analysis'],
     reason: string,
-    evidenceIds: readonly RecordId<'SourceSpan'>[],
+    evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[],
   ): void {
     const identity = {
       policy: 'contextual-finding' as const,
       key: CanonicalIdentity.tuple([subjectId, analysis, reason]),
     };
-    const id = CanonicalIdentity.recordId<'AnalysisGap'>(this.#origin, identity);
-    this.establish({ kind: 'AnalysisGap', id, identity, subjectId, reason, evidenceIds });
+    const id = CanonicalIdentity.recordId<typeof RecordKinds.AnalysisGap>(this.#origin, identity);
+    this.establish({ kind: RecordKinds.AnalysisGap, id, identity, subjectId, reason, evidenceIds });
     this.assess({ subjectId, analysis, status: 'partial', gapIds: [id] });
   }
 

@@ -283,6 +283,7 @@ const implementationFiles = [
   'packages/projection/contract/scoped/wire.ts',
   'packages/projection/contract/src/projection-wire-error.ts',
   'packages/projection/contract/src/wire-document.ts',
+  'packages/semantic-model/executable/generated/vocabulary.ts',
 ];
 for (const directory of ['packages/projection/src', 'packages/semantic-model/src']) {
   for (const entry of readdirSync(join(workspace, directory), {

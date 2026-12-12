@@ -1,4 +1,5 @@
 import type { RecordId, SirRecord, Snapshot } from '@narys/semantic-model';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { CanonicalIdentity } from './canonical-identity';
 import mapping from './generated/admission-mapping.json';
 import { SirIntegrityError } from './sir-integrity-error';
@@ -58,21 +59,21 @@ export class SirGraphIntegrity {
     );
     const structural = this.#registry.get('StructuralElement')?.iri ?? '';
     for (const record of this.#records.values()) {
-      if (record.kind === 'WorkflowDefinition') {
+      if (record.kind === RecordKinds.WorkflowDefinition) {
         const scope = this.#records.get(record.scopeId);
         if (
           scope === undefined ||
-          (scope.kind !== 'SourceRevision' &&
+          (scope.kind !== RecordKinds.SourceRevision &&
             !this.#classifications.get(scope.id)?.has(structural)) ||
           record.evidenceIds.length === 0 ||
           record.entryStepIds.some((id) => {
             const step = this.#records.get(id);
-            return step?.kind !== 'WorkflowStep' || step.workflowId !== record.id;
+            return step?.kind !== RecordKinds.WorkflowStep || step.workflowId !== record.id;
           })
         )
           throw new SirIntegrityError(record.id, 'Invalid workflow scope or entry');
       }
-      if (record.kind === 'WorkflowStep') {
+      if (record.kind === RecordKinds.WorkflowStep) {
         const participant = this.#records.get(record.participantId);
         if (
           participant === undefined ||
@@ -83,7 +84,7 @@ export class SirGraphIntegrity {
           throw new SirIntegrityError(record.id, 'Invalid workflow participation');
       }
       if (
-        record.kind === 'WorkflowTransition' &&
+        record.kind === RecordKinds.WorkflowTransition &&
         (record.evidenceIds.length === 0 ||
           record.conditionEvidenceIds.some((id) => !record.evidenceIds.includes(id)) ||
           !witnesses.accepts(record))
@@ -105,7 +106,7 @@ export class SirGraphIntegrity {
         'Record classification is not available in this snapshot',
       );
     }
-    if (record.kind === 'EffectClaim') {
+    if (record.kind === RecordKinds.EffectClaim) {
       throw new SirIntegrityError(
         record.id,
         'Generic effects have no approved ontology vocabulary',
@@ -206,23 +207,26 @@ export class SirGraphIntegrity {
     const paths: GraphLink[] = [];
     const modules: GraphLink[] = [];
     for (const relation of snapshot.associations) {
-      if (relation.kind === 'StructuralPart')
+      if (relation.kind === AssociationKinds.StructuralPart)
         structural.push([relation.sourceId, relation.targetId]);
     }
     for (const record of this.#records.values()) {
       if ('placement' in record && record.placement?.kind === 'child') {
         behavioural.push([record.id, record.placement.parentId]);
       }
-      if (record.kind === 'BehaviorPath' && record.nextPathId !== undefined)
+      if (record.kind === RecordKinds.BehaviorPath && record.nextPathId !== undefined)
         paths.push([record.id, record.nextPathId]);
-      if (record.kind === 'ModuleReferenceResolution' && record.nextResolutionId !== undefined)
+      if (
+        record.kind === RecordKinds.ModuleReferenceResolution &&
+        record.nextResolutionId !== undefined
+      )
         modules.push([record.id, record.nextResolutionId]);
     }
     this.#verifyAcyclic(structural, 'Structural containment');
     this.#verifyAcyclic(behavioural, 'Behavioural containment');
     for (const record of this.#records.values()) {
       if (
-        record.kind === 'BehaviorGroup' &&
+        record.kind === RecordKinds.BehaviorGroup &&
         !record.memberIds.every((id) => SirControlFlow.contains(this.#records, record.regionId, id))
       )
         throw new SirIntegrityError(record.id, 'Behaviour group has a member outside its region');
@@ -273,22 +277,25 @@ export class SirGraphIntegrity {
       scopes.add(scope);
       for (const id of entry.gapIds) {
         const gap = this.#records.get(id);
-        if (gap?.kind !== 'AnalysisGap' || gap.subjectId !== entry.subjectId) {
+        if (gap?.kind !== RecordKinds.AnalysisGap || gap.subjectId !== entry.subjectId) {
           throw new SirIntegrityError(id, 'Coverage refers to a gap in a different scope');
         }
         gaps.add(id);
       }
     }
     for (const record of this.#records.values()) {
-      if (record.kind === 'AnalysisGap' && !gaps.has(record.id)) {
+      if (record.kind === RecordKinds.AnalysisGap && !gaps.has(record.id)) {
         throw new SirIntegrityError(record.id, 'Analysis gap is missing from coverage');
       }
     }
   }
 
-  #verifyEvidenceIds(subject: string, evidenceIds: readonly RecordId<'SourceSpan'>[]): void {
+  #verifyEvidenceIds(
+    subject: string,
+    evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[],
+  ): void {
     for (const id of evidenceIds) {
-      if (this.#records.get(id)?.kind !== 'SourceSpan') {
+      if (this.#records.get(id)?.kind !== RecordKinds.SourceSpan) {
         throw new SirIntegrityError(subject, 'Source evidence reference is absent or not a span');
       }
     }

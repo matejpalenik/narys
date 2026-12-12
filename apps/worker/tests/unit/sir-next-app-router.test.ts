@@ -7,6 +7,7 @@ import { SemanticFindingsContract } from '../../src/feature/semantic-model/contr
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const manifest = '{"name":"transport-example","dependencies":{"next":"16.0.0"}}';
 const config = 'export default function config() { return { basePath: "/service" }; }';
@@ -60,26 +61,26 @@ describe('Next.js App Router registration', () => {
     const { structure, origin, source } = NextAppRouterFixture.extract(sources);
     const snapshot = new SirSnapshotSchema().payload(structure);
     const records = new Map(snapshot.records.map((record) => [record.id, record]));
-    const app = snapshot.records.find((record) => record.kind === 'Application');
+    const app = snapshot.records.find((record) => record.kind === RecordKinds.Application);
     const handler = snapshot.records.find(
-      (record) => record.kind === 'Callable' && record.callableName === 'PUT',
+      (record) => record.kind === RecordKinds.Callable && record.callableName === 'PUT',
     );
-    const operation = snapshot.records.find((record) => record.kind === 'Operation');
+    const operation = snapshot.records.find((record) => record.kind === RecordKinds.Operation);
     const registration = snapshot.records.find(
-      (record) => record.kind === 'backend.RouteRegistration',
+      (record) => record.kind === RecordKinds.Backend.RouteRegistration,
     );
     const declaration = snapshot.records.find(
-      (record) => record.kind === 'backend.RouteDeclaration',
+      (record) => record.kind === RecordKinds.Backend.RouteDeclaration,
     );
     const witness = snapshot.records.find(
-      (record) => record.kind === 'nextjs_app_router.FrameworkRegistrationEvidence',
+      (record) => record.kind === RecordKinds.NextjsAppRouter.FrameworkRegistrationEvidence,
     );
     expect(app?.facets?.map(({ kind }) => kind)).toEqual(['backend.HttpBackendApplication']);
     expect(operation?.extensions).toMatchObject({
       'backend.httpMethod': ['PUT'],
       'backend.mountedPathTemplate': ['/service/items/{itemId}'],
     });
-    const bindingId = operation?.extensions?.['backend.httpHandlerBinding']?.[0];
+    const bindingId = operation?.extensions?.[ExtensionFields.Backend.HttpHandlerBinding]?.[0];
     expect(bindingId).toBeDefined();
     expect(bindingId === undefined ? undefined : records.get(bindingId)).toMatchObject({
       kind: 'TargetBinding',
@@ -112,10 +113,14 @@ describe('Next.js App Router registration', () => {
     );
     const spans = (ids: readonly string[] | undefined) =>
       ids?.map((id) => snapshot.records.find((record) => record.id === id));
-    expect(spans(witness?.extensions?.['nextjs_app_router.methodExportEvidence'])).toEqual([
+    expect(
+      spans(witness?.extensions?.[ExtensionFields.NextjsAppRouter.MethodExportEvidence]),
+    ).toEqual([
       expect.objectContaining({ path: routePath, startLine: 1, startColumn: 17, endColumn: 19 }),
     ]);
-    expect(spans(witness?.extensions?.['nextjs_app_router.routeContextEvidence'])).toEqual(
+    expect(
+      spans(witness?.extensions?.[ExtensionFields.NextjsAppRouter.RouteContextEvidence]),
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ path: 'products/package.json' }),
         expect.objectContaining({ path: 'products/next.config.mjs' }),
@@ -182,9 +187,9 @@ describe('Next.js App Router registration', () => {
       'two/package.json': manifest,
       'two/app/items/[second]/route.ts': route,
     });
-    const applications = structure.records.filter(({ kind }) => kind === 'Application');
+    const applications = structure.records.filter(({ kind }) => kind === RecordKinds.Application);
     const incoming = structure.associations.filter(
-      ({ kind }) => kind === 'backend.HasRouteRegistration',
+      ({ kind }) => kind === AssociationKinds.Backend.HasRouteRegistration,
     );
     expect(applications).toHaveLength(2);
     expect(incoming).toHaveLength(2);
@@ -199,16 +204,18 @@ describe('Next.js App Router registration', () => {
       ['products/src/app/items/[slug]/route.js'],
     );
     const snapshot = new SirSnapshotSchema().payload(structure);
-    const sourceModule = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+    const sourceModule = snapshot.records.find(({ kind }) => kind === RecordKinds.SourceModule);
     const coverage = snapshot.coverage.find(({ analysis }) => analysis === 'nextjs_app_router');
     expect(coverage).toMatchObject({ subjectId: sourceModule?.id, status: 'partial' });
     const [gapId] = coverage?.gapIds ?? [];
     const gap = snapshot.records.find(({ id }) => id === gapId);
-    if (gap?.kind !== 'AnalysisGap') throw new Error('Missing route coverage gap');
+    if (gap?.kind !== RecordKinds.AnalysisGap) throw new Error('Missing route coverage gap');
     expect(gap.subjectId).toBe(sourceModule?.id);
     expect(gap.evidenceIds).toEqual(sourceModule?.evidenceIds);
     expect(gap.reason).toContain('unique');
-    expect(snapshot.records.some(({ kind }) => kind === 'backend.RouteRegistration')).toBe(false);
+    expect(
+      snapshot.records.some(({ kind }) => kind === RecordKinds.Backend.RouteRegistration),
+    ).toBe(false);
   });
 
   it('records the checked method when another export in the same file is unsupported', () => {
@@ -217,9 +224,9 @@ describe('Next.js App Router registration', () => {
       [routePath]: `${route}\nconst post = () => Response.json({});\nexport { post as POST };`,
     });
     const snapshot = new SirSnapshotSchema().payload(structure);
-    const sourceModule = snapshot.records.find(({ kind }) => kind === 'SourceModule');
-    const operation = snapshot.records.find((record) => record.kind === 'Operation');
-    expect(operation?.extensions?.['backend.httpMethod']).toEqual(['PUT']);
+    const sourceModule = snapshot.records.find(({ kind }) => kind === RecordKinds.SourceModule);
+    const operation = snapshot.records.find((record) => record.kind === RecordKinds.Operation);
+    expect(operation?.extensions?.[ExtensionFields.Backend.HttpMethod]).toEqual(['PUT']);
     expect(snapshot.coverage.filter(({ analysis }) => analysis === 'nextjs_app_router')).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ subjectId: operation?.id, status: 'complete' }),
@@ -255,7 +262,9 @@ describe('Next.js App Router registration', () => {
       { 'products/package.json': manifest, [routePath]: route, ...overrides },
       hiddenPaths,
     );
-    expect(structure.records.some(({ kind }) => kind === 'backend.RouteRegistration')).toBe(false);
-    expect(structure.records.some(({ kind }) => kind === 'Callable')).toBe(true);
+    expect(
+      structure.records.some(({ kind }) => kind === RecordKinds.Backend.RouteRegistration),
+    ).toBe(false);
+    expect(structure.records.some(({ kind }) => kind === RecordKinds.Callable)).toBe(true);
   });
 });

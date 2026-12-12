@@ -5,6 +5,7 @@ import type {
   SirRecord,
   Snapshot,
 } from '@narys/semantic-model';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { CanonicalIdentity, type SourceOrigin } from './canonical-identity';
 import { SirControlFlow } from './sir-control-flow';
 import { SirGraphIntegrity } from './sir-graph-integrity';
@@ -22,7 +23,7 @@ export class SirDraft {
   private constructor(snapshot: Snapshot) {
     this.#snapshot = snapshot;
     const revision = snapshot.records.find((record) => record.id === snapshot.sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision') {
+    if (revision?.kind !== RecordKinds.SourceRevision) {
       throw new SirIntegrityError(
         snapshot.sourceRevisionId,
         'The primary source revision is missing',
@@ -68,11 +69,11 @@ export class SirDraft {
     const trusted = EvidenceRevisions.create(authorizedPrimary, dependencies);
     const evidence = new PinnedEvidence(trusted, source);
     for (const record of this.#records.values()) {
-      if (record.kind === 'SourceRevision') trusted.authorize(SirDraft.#origin(record));
+      if (record.kind === RecordKinds.SourceRevision) trusted.authorize(SirDraft.#origin(record));
     }
     let verified = 0;
     for (const record of this.#records.values()) {
-      if (record.kind !== 'SourceSpan') continue;
+      if (record.kind !== RecordKinds.SourceSpan) continue;
       evidence.verify(this.#sourceOrigin(record.revisionId), record);
       verified++;
     }
@@ -107,7 +108,7 @@ export class SirDraft {
   #verifyRevisionRecords(): void {
     const origins = new Set<string>();
     for (const record of this.#records.values()) {
-      if (record.kind === 'SourceRevision') {
+      if (record.kind === RecordKinds.SourceRevision) {
         const key = SirDraft.#originKey(SirDraft.#origin(record));
         if (
           origins.has(key) ||
@@ -118,7 +119,7 @@ export class SirDraft {
         }
         origins.add(key);
       }
-      if (record.kind === 'SourceSpan') {
+      if (record.kind === RecordKinds.SourceSpan) {
         const origin = this.#sourceOrigin(record.revisionId);
         const key = CanonicalIdentity.spanKey(origin, record);
         if (
@@ -141,9 +142,9 @@ export class SirDraft {
     }
   }
 
-  #sourceOrigin(id: RecordId<'SourceRevision'>): SourceOrigin {
+  #sourceOrigin(id: RecordId<typeof RecordKinds.SourceRevision>): SourceOrigin {
     const revision = this.#records.get(id);
-    if (revision?.kind !== 'SourceRevision') {
+    if (revision?.kind !== RecordKinds.SourceRevision) {
       throw new SirIntegrityError(id, 'Source evidence does not identify a source revision');
     }
     return SirDraft.#origin(revision);

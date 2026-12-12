@@ -46,6 +46,7 @@ import { PostgresSirJobs } from '../../../worker/src/feature/semantic-model/infr
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { ProjectionWire } from '@narys/projection/wire';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const root = fileURLToPath(new URL('../../../..', import.meta.url));
 const old = 'a'.repeat(40);
@@ -380,7 +381,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       await db.execute(sql`DROP TRIGGER refuse_job_write ON sir_worker_job`);
       await advance(retry.due);
       const initial = await snapshots.active(workspace.id);
-      expect(initial?.records.some(({ kind }) => kind === 'Callable')).toBe(true);
+      expect(initial?.records.some(({ kind }) => kind === RecordKinds.Callable)).toBe(true);
       expect(initial?.records).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ kind: 'Component' }),
@@ -456,10 +457,11 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
         return JSON.parse((await dependencies.artifacts.read(row.digest)).toString());
       };
       const verifiedModule = initial?.records.find(
-        (record) => record.kind === 'SourceModule' && record.descriptiveName === path,
+        (record) => record.kind === RecordKinds.SourceModule && record.descriptiveName === path,
       );
       const rejectedFinding = initial?.records.find(
-        (record) => record.kind === 'AnalysisGap' && record.reason === 'source-anchor-invalid',
+        (record) =>
+          record.kind === RecordKinds.AnalysisGap && record.reason === 'source-anchor-invalid',
       );
       if (verifiedModule === undefined || rejectedFinding === undefined)
         throw new Error('Missing canonical evidence for the coverage comparison');
@@ -549,7 +551,8 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       expect(
         retained?.records.some(
           (record) =>
-            record.kind === 'AnalysisGap' && record.reason.includes('Semantic artifact validation'),
+            record.kind === RecordKinds.AnalysisGap &&
+            record.reason.includes('Semantic artifact validation'),
         ),
       ).toBe(true);
       expect((await snapshots.active(workspace.id))?.snapshotId).toBe(initial?.snapshotId);

@@ -11,6 +11,7 @@ import type {
 } from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import { ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import {
   StructureReadError,
   type SqlWriteLookup,
@@ -83,35 +84,41 @@ export class InMemoryStructureFacts implements StructureFactsReader {
     for (const context of input.contexts) this.#contextsById.set(context.id, context);
     for (const record of input.records) {
       this.#byId.set(record.id, record);
-      if (record.kind === 'SourceModule') this.#modules.push(record);
-      if (record.kind === 'SemanticRoleClaim')
+      if (record.kind === RecordKinds.SourceModule) this.#modules.push(record);
+      if (record.kind === RecordKinds.SemanticRoleClaim)
         this.#append(this.#rolesBySubject, record.subjectId, record);
-      if (record.kind === 'CallSite' && record.callerId !== undefined)
+      if (record.kind === RecordKinds.CallSite && record.callerId !== undefined)
         this.#append(this.#callsByCaller, record.callerId, record);
-      if (record.kind === 'WrittenModuleReference')
+      if (record.kind === RecordKinds.WrittenModuleReference)
         this.#append(this.#referencesByModule, record.moduleId, record);
-      if (record.kind === 'ModuleReferenceResolution')
+      if (record.kind === RecordKinds.ModuleReferenceResolution)
         this.#append(this.#resolutionsByReference, record.referenceId, record);
-      if (record.kind === 'nextjs_app_router.ComponentUse') {
-        const [reference] = record.extensions?.['nextjs_app_router.componentReference'] ?? [];
+      if (record.kind === RecordKinds.NextjsAppRouter.ComponentUse) {
+        const [reference] =
+          record.extensions?.[ExtensionFields.NextjsAppRouter.ComponentReference] ?? [];
         if (reference !== undefined)
           this.#append(this.#componentUsesByReference, reference, record);
       }
-      if (record.kind === 'auth_backend_bridge.AuthHandoffAssessment') {
-        const [operation] = record.extensions?.['auth_backend_bridge.assessedHttpOperation'] ?? [];
+      if (record.kind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment) {
+        const [operation] =
+          record.extensions?.[ExtensionFields.AuthBackendBridge.AssessedHttpOperation] ?? [];
         if (operation !== undefined) this.#append(this.#authHandoffsByOperation, operation, record);
       }
       this.#indexSqlWriteReferences(record);
-      if (record.kind === 'WorkflowDefinition') this.#definitions.push(record);
-      if (record.kind === 'WorkflowStep' || record.kind === 'WorkflowTransition')
+      if (record.kind === RecordKinds.WorkflowDefinition) this.#definitions.push(record);
+      if (
+        record.kind === RecordKinds.WorkflowStep ||
+        record.kind === RecordKinds.WorkflowTransition
+      )
         this.#append(this.#byWorkflow, record.workflowId, record);
-      if (record.kind === 'frontend.OutboundHttpRequest') {
-        const [call] = record.extensions?.['frontend.requestCallSite'] ?? [];
+      if (record.kind === RecordKinds.Frontend.OutboundHttpRequest) {
+        const [call] = record.extensions?.[ExtensionFields.Frontend.RequestCallSite] ?? [];
         if (call !== undefined)
           this.#append(this.#outboundByCall, CanonicalIdentity.decodeRecordId(call), record);
       }
-      if (record.kind === 'frontend_backend_bridge.ReceiverAssessment') {
-        const [request] = record.extensions?.['frontend_backend_bridge.assessedRequest'] ?? [];
+      if (record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment) {
+        const [request] =
+          record.extensions?.[ExtensionFields.FrontendBackendBridge.AssessedRequest] ?? [];
         if (request !== undefined)
           this.#append(
             this.#assessmentsByRequest,
@@ -123,9 +130,9 @@ export class InMemoryStructureFacts implements StructureFactsReader {
         this.#append(this.#ownersByGuard, record.guardId, record);
       if ('placement' in record && record.placement?.kind === 'child')
         this.#append(this.#childrenByRegion, record.placement.parentId, record);
-      if (record.kind === 'ControlPoint' || record.kind === 'BehaviorGroup')
+      if (record.kind === RecordKinds.ControlPoint || record.kind === RecordKinds.BehaviorGroup)
         this.#append(this.#childrenByRegion, record.regionId, record);
-      if (record.kind === 'ControlFlowTransition') {
+      if (record.kind === RecordKinds.ControlFlowTransition) {
         this.#append(this.#transitionsByEndpoint, record.sourceId, record);
         if (record.targetId !== record.sourceId)
           this.#append(this.#transitionsByEndpoint, record.targetId, record);
@@ -282,18 +289,18 @@ export class InMemoryStructureFacts implements StructureFactsReader {
 
   #indexSqlWriteReferences(record: SirRecord): void {
     const index = this.#sqlWriteReferences;
-    if (record.kind === 'backend_sql_bridge.WriteClaim') {
-      const [handoff] = record.extensions?.['backend_sql_bridge.backendHandoff'] ?? [];
-      const [effect] = record.extensions?.['backend_sql_bridge.sqlWriteEffect'] ?? [];
+    if (record.kind === RecordKinds.BackendSqlBridge.WriteClaim) {
+      const [handoff] = record.extensions?.[ExtensionFields.BackendSqlBridge.BackendHandoff] ?? [];
+      const [effect] = record.extensions?.[ExtensionFields.BackendSqlBridge.SqlWriteEffect] ?? [];
       if (handoff !== undefined) this.#append(index['claims-by-handoff'], handoff, record);
       if (effect !== undefined) this.#append(index['claims-by-effect'], effect, record);
-    } else if (record.kind === 'sql_database.StatementEffect') {
-      const [target] = record.extensions?.['sql_database.actionTargetReference'] ?? [];
+    } else if (record.kind === RecordKinds.SqlDatabase.StatementEffect) {
+      const [target] = record.extensions?.[ExtensionFields.SqlDatabase.ActionTargetReference] ?? [];
       if (target !== undefined) this.#append(index['effects-by-target-reference'], target, record);
-    } else if (record.kind === 'sql_database.TargetReference') {
-      const [table] = record.extensions?.['sql_database.resolvesTo'] ?? [];
+    } else if (record.kind === RecordKinds.SqlDatabase.TargetReference) {
+      const [table] = record.extensions?.[ExtensionFields.SqlDatabase.ResolvesTo] ?? [];
       if (table !== undefined) this.#append(index['target-references-by-table'], table, record);
-    } else if (record.kind === 'BehaviorPath' && record.nextPathId !== undefined) {
+    } else if (record.kind === RecordKinds.BehaviorPath && record.nextPathId !== undefined) {
       this.#append(index['paths-by-continuation'], record.nextPathId, record);
     }
   }

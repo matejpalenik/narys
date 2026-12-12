@@ -53,6 +53,7 @@ import type {
   ArchitecturePairReference,
 } from '@narys/semantic-model/domain/architecture-comparison';
 import type { RetainedSourceExcerpt } from '@narys/semantic-model/domain/source-evidence';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import {
   sirComparisonSide,
   SirViewHandles,
@@ -297,7 +298,7 @@ export class SirWorkspaceReads {
     if (snapshot === undefined) return undefined;
     if (!(await this.#authorizedDependencies(snapshot, dependencyRead))) return undefined;
     const revision = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision') return undefined;
+    if (revision?.kind !== RecordKinds.SourceRevision) return undefined;
     const origins = [this.#origin(revision), ...this.#dependencies(snapshot)];
     return this.#materialize(
       access,
@@ -860,19 +861,21 @@ export class SirWorkspaceReads {
     )
       return undefined;
     const systems = snapshot.records.filter(
-      ({ kind, semanticDescription }) => kind === 'System' && Boolean(semanticDescription?.trim()),
+      ({ kind, semanticDescription }) =>
+        kind === RecordKinds.System && Boolean(semanticDescription?.trim()),
     );
     const architecture =
       systems.length === 1 &&
       snapshot.records.some(
         ({ kind, semanticDescription }) =>
-          (kind === 'Component' || kind === 'Application') && Boolean(semanticDescription?.trim()),
+          (kind === RecordKinds.Component || kind === RecordKinds.Application) &&
+          Boolean(semanticDescription?.trim()),
       )
         ? systems[0]
         : undefined;
     const exposed: ReadonlySet<string> = new Set(
       snapshot.associations.flatMap((relation) =>
-        relation.kind === 'ExposesOperation' ? [relation.sourceId] : [],
+        relation.kind === AssociationKinds.ExposesOperation ? [relation.sourceId] : [],
       ),
     );
     const boundaries = snapshot.records.filter(
@@ -880,7 +883,7 @@ export class SirWorkspaceReads {
         exposed.has(id) &&
         registry.recordKinds[kind].perspectives.some((p) => p === 'architecture'),
     );
-    const applications = boundaries.filter((record) => record.kind === 'Application');
+    const applications = boundaries.filter((record) => record.kind === RecordKinds.Application);
     const capability =
       applications.length === 1
         ? applications[0]
@@ -891,14 +894,14 @@ export class SirWorkspaceReads {
     const [body, anotherBody] =
       overview === undefined
         ? snapshot.records.filter(
-            (record) => record.kind === 'Sequence' && record.placement?.kind === 'root',
+            (record) => record.kind === RecordKinds.Sequence && record.placement?.kind === 'root',
           )
         : [];
     const source = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
     const inventory =
       overview === undefined &&
       (body === undefined || anotherBody !== undefined) &&
-      source?.kind === 'SourceRevision'
+      source?.kind === RecordKinds.SourceRevision
         ? await this.#inventory?.(access, source.revisionIdentifier)
         : undefined;
     const root = overview ?? body;
@@ -1237,7 +1240,7 @@ export class SirWorkspaceReads {
     if (snapshot === undefined) return undefined;
     if (!(await this.#authorizedDependencies(snapshot, dependencyRead))) return undefined;
     const revision = snapshot.records.find((record) => record.id === snapshot.sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision') return undefined;
+    if (revision?.kind !== RecordKinds.SourceRevision) return undefined;
     const primary = this.#origin(revision);
     const dependencies = this.#dependencies(snapshot);
     const authorize =
@@ -1535,7 +1538,7 @@ export class SirWorkspaceReads {
   ): Promise<ProjectionInventory | undefined> {
     if (request.scope.anchor.kind !== 'workspace-index') return undefined;
     const source = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
-    if (source?.kind !== 'SourceRevision') return undefined;
+    if (source?.kind !== RecordKinds.SourceRevision) return undefined;
     return this.#inventory?.(access, source.revisionIdentifier);
   }
 
@@ -1564,13 +1567,14 @@ export class SirWorkspaceReads {
   #canReadPrimary(snapshot: ReadableSirSnapshot, access: AccessGrant): boolean {
     const primary = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
     return (
-      primary?.kind === 'SourceRevision' && primary.repositoryIdentifier === access.repositoryId
+      primary?.kind === RecordKinds.SourceRevision &&
+      primary.repositoryIdentifier === access.repositoryId
     );
   }
 
   #dependencies(snapshot: ReadableSirSnapshot): readonly SourceOrigin[] {
     return snapshot.records.flatMap((record) =>
-      record.kind === 'SourceRevision' && record.id !== snapshot.sourceRevisionId
+      record.kind === RecordKinds.SourceRevision && record.id !== snapshot.sourceRevisionId
         ? [{ repository: record.repositoryIdentifier, revision: record.revisionIdentifier }]
         : [],
     );

@@ -1,19 +1,20 @@
 import type { Association, RecordId, SirRecord } from '@narys/semantic-model';
 import type { RelationContribution } from '../contract/generated/model';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { ProjectionRelations, type RelationshipKnowledge } from './projection-relations';
 import { ProjectionSqlEffects } from './projection-sql-effects';
 import { ProjectionBackendPaths } from './projection-backend-paths';
 
 const writeActions = new Set(['insert', 'update', 'delete']);
 const writePremises = new Set<Association['kind']>([
-  'backend.HasDataAccessHandoff',
-  'sql_database.SpecifiesStatementEffect',
-  'sql_database.ContainsSchemaNamespace',
-  'sql_database.ContainsSchemaObject',
-  'sql_database.DefinesSchemaObject',
+  AssociationKinds.Backend.HasDataAccessHandoff,
+  AssociationKinds.SqlDatabase.SpecifiesStatementEffect,
+  AssociationKinds.SqlDatabase.ContainsSchemaNamespace,
+  AssociationKinds.SqlDatabase.ContainsSchemaObject,
+  AssociationKinds.SqlDatabase.DefinesSchemaObject,
 ]);
 
-type Claim = Extract<SirRecord, { kind: 'backend_sql_bridge.WriteClaim' }>;
+type Claim = Extract<SirRecord, { kind: typeof RecordKinds.BackendSqlBridge.WriteClaim }>;
 type Direction = (source: string, target: string) => RelationContribution['scopeRelation'];
 
 /** Supplies an applicable write or the canonical claim whose targets remain unresolved. */
@@ -62,8 +63,8 @@ export class ProjectionBackendWrites {
     this.#knowledge = knowledge;
 
     for (const claim of knowledge.records.values()) {
-      if (claim.kind !== 'backend_sql_bridge.WriteClaim') continue;
-      const handoffs = claim.extensions?.['backend_sql_bridge.backendHandoff'] ?? [];
+      if (claim.kind !== RecordKinds.BackendSqlBridge.WriteClaim) continue;
+      const handoffs = claim.extensions?.[ExtensionFields.BackendSqlBridge.BackendHandoff] ?? [];
       const [handoff] = handoffs;
       if (handoffs.length === 1 && handoff !== undefined) this.#add(this.#claims, handoff, claim);
     }
@@ -78,8 +79,8 @@ export class ProjectionBackendWrites {
 
   /** Returns the exact SQL effects referenced by a bridge claim. */
   public static effectIds(this: void, record: SirRecord): readonly RecordId[] {
-    return record.kind === 'backend_sql_bridge.WriteClaim'
-      ? (record.extensions?.['backend_sql_bridge.sqlWriteEffect'] ?? [])
+    return record.kind === RecordKinds.BackendSqlBridge.WriteClaim
+      ? (record.extensions?.[ExtensionFields.BackendSqlBridge.SqlWriteEffect] ?? [])
       : [];
   }
 
@@ -88,12 +89,14 @@ export class ProjectionBackendWrites {
     this: void,
     claim: Claim,
     includeTable = true,
-  ): readonly RecordId<'SourceSpan'>[] {
+  ): readonly RecordId<typeof RecordKinds.SourceSpan>[] {
     const ext = claim.extensions;
     return [
-      ...(ext?.['backend_sql_bridge.writePathEvidence'] ?? []).toSorted(),
-      ...(ext?.['backend_sql_bridge.sqlEffectEvidence'] ?? []).toSorted(),
-      ...(includeTable ? (ext?.['backend_sql_bridge.tableBindingEvidence'] ?? []).toSorted() : []),
+      ...(ext?.[ExtensionFields.BackendSqlBridge.WritePathEvidence] ?? []).toSorted(),
+      ...(ext?.[ExtensionFields.BackendSqlBridge.SqlEffectEvidence] ?? []).toSorted(),
+      ...(includeTable
+        ? (ext?.[ExtensionFields.BackendSqlBridge.TableBindingEvidence] ?? []).toSorted()
+        : []),
     ];
   }
 
@@ -136,7 +139,7 @@ export class ProjectionBackendWrites {
     if (this.#paths === undefined) return;
     const writes = new Map<string, BackendWrite>();
     const handoffs = (id: string) =>
-      this.#links(this.#outgoing, id, 'backend.HasDataAccessHandoff');
+      this.#links(this.#outgoing, id, AssociationKinds.Backend.HasDataAccessHandoff);
     const traced = this.#paths.steps(operationId, (step) =>
       handoffs(step.id).some((link) => this.#claims.has(link.targetId)),
     );
@@ -168,25 +171,25 @@ export class ProjectionBackendWrites {
   ): Pick<BackendWrite, 'effect' | 'subjects'> | undefined {
     const { records } = this.#knowledge;
     const handoff = records.get(handoffLink.targetId);
-    if (handoff?.kind !== 'backend.DataAccessHandoff') return undefined;
-    const binding = handoff.extensions?.['backend.handoffUsesBinding'] ?? [];
+    if (handoff?.kind !== RecordKinds.Backend.DataAccessHandoff) return undefined;
+    const binding = handoff.extensions?.[ExtensionFields.Backend.HandoffUsesBinding] ?? [];
     const effects = ProjectionBackendWrites.effectIds(claim);
     const [effectId] = effects;
     const ext = claim.extensions;
-    const tableEvidence = ext?.['backend_sql_bridge.tableBindingEvidence'] ?? [];
+    const tableEvidence = ext?.[ExtensionFields.BackendSqlBridge.TableBindingEvidence] ?? [];
     if (
       binding.length !== 1 ||
       binding[0] !== bindingId ||
       effects.length !== 1 ||
       effectId === undefined ||
-      !ext?.['backend_sql_bridge.writePathEvidence']?.length ||
-      !ext['backend_sql_bridge.sqlEffectEvidence']?.length
+      !ext?.[ExtensionFields.BackendSqlBridge.WritePathEvidence]?.length ||
+      !ext[ExtensionFields.BackendSqlBridge.SqlEffectEvidence]?.length
     )
       return undefined;
     const definitions = this.#links(
       this.#incoming,
       effectId,
-      'sql_database.SpecifiesStatementEffect',
+      AssociationKinds.SqlDatabase.SpecifiesStatementEffect,
     );
     const [definition] = definitions;
     if (definitions.length !== 1 || definition === undefined) return undefined;
@@ -195,11 +198,11 @@ export class ProjectionBackendWrites {
     const evidence = ProjectionBackendWrites.evidenceIds(claim, false);
     const [first] = evidence;
     const span = first === undefined ? undefined : records.get(first);
-    if (span?.kind !== 'SourceSpan') return undefined;
+    if (span?.kind !== RecordKinds.SourceSpan) return undefined;
     const revision = span.revisionId;
     const sameRevision = (id: string) => {
       const cited = records.get(id);
-      return cited?.kind === 'SourceSpan' && cited.revisionId === revision;
+      return cited?.kind === RecordKinds.SourceSpan && cited.revisionId === revision;
     };
     const anchors = handoff.evidenceIds.filter(sameRevision).sort();
     if (anchors.length === 0 || !evidence.every(sameRevision)) return undefined;
@@ -267,13 +270,14 @@ export class ProjectionBackendWrites {
   #writtenTarget(
     effectId: string,
     definitionId: string,
-  ): RecordId<'sql_database.TargetReference'> | undefined {
+  ): RecordId<typeof RecordKinds.SqlDatabase.TargetReference> | undefined {
     const { records } = this.#knowledge;
-    if (records.get(definitionId)?.kind !== 'sql_database.SqlStatementDefinition') return undefined;
+    if (records.get(definitionId)?.kind !== RecordKinds.SqlDatabase.SqlStatementDefinition)
+      return undefined;
     const effect = records.get(effectId);
-    if (effect?.kind !== 'sql_database.StatementEffect') return undefined;
-    const actions = effect.extensions?.['sql_database.actionKind'] ?? [];
-    const targets = effect.extensions?.['sql_database.actionTargetReference'] ?? [];
+    if (effect?.kind !== RecordKinds.SqlDatabase.StatementEffect) return undefined;
+    const actions = effect.extensions?.[ExtensionFields.SqlDatabase.ActionKind] ?? [];
+    const targets = effect.extensions?.[ExtensionFields.SqlDatabase.ActionTargetReference] ?? [];
     const [action] = actions;
     const [id] = targets;
     if (
@@ -286,8 +290,8 @@ export class ProjectionBackendWrites {
       return undefined;
     const target = records.get(id);
     const name =
-      target?.kind === 'sql_database.TargetReference'
-        ? (target.extensions?.['sql_database.writtenTargetExpression'] ?? [])
+      target?.kind === RecordKinds.SqlDatabase.TargetReference
+        ? (target.extensions?.[ExtensionFields.SqlDatabase.WrittenTargetExpression] ?? [])
         : [];
     return name.length === 1 && name[0]?.trim() ? id : undefined;
   }
@@ -297,27 +301,28 @@ export class ProjectionBackendWrites {
     evidence: readonly string[],
   ):
     | {
-        readonly databaseId: RecordId<'DataResource'>;
+        readonly databaseId: RecordId<typeof RecordKinds.DataResource>;
         readonly premises: readonly (Association['id'] | RecordId)[];
       }
     | undefined {
     const { records } = this.#knowledge;
-    if (records.get(target)?.kind !== 'sql_database.Table') return undefined;
+    if (records.get(target)?.kind !== RecordKinds.SqlDatabase.Table) return undefined;
     const cited = new Set(evidence);
     const allocations = this.#links(
       this.#incoming,
       target,
-      'sql_database.ContainsSchemaObject',
+      AssociationKinds.SqlDatabase.ContainsSchemaObject,
     ).flatMap((placement) => {
       const namespace = records.get(placement.sourceId);
-      if (namespace?.kind !== 'sql_database.SchemaNamespace') return [];
+      if (namespace?.kind !== RecordKinds.SqlDatabase.SchemaNamespace) return [];
       return this.#links(
         this.#incoming,
         namespace.id,
-        'sql_database.ContainsSchemaNamespace',
+        AssociationKinds.SqlDatabase.ContainsSchemaNamespace,
       ).flatMap((ownership) => {
         const database = records.get(ownership.sourceId);
-        return database?.kind === 'DataResource' && database.evidenceIds.some((id) => cited.has(id))
+        return database?.kind === RecordKinds.DataResource &&
+          database.evidenceIds.some((id) => cited.has(id))
           ? [
               {
                 databaseId: database.id,
@@ -327,10 +332,14 @@ export class ProjectionBackendWrites {
           : [];
       });
     });
-    const schema = this.#links(this.#incoming, target, 'sql_database.DefinesSchemaObject')
+    const schema = this.#links(
+      this.#incoming,
+      target,
+      AssociationKinds.SqlDatabase.DefinesSchemaObject,
+    )
       .flatMap((definition) => {
         const record = records.get(definition.sourceId);
-        return record?.kind === 'sql_database.SchemaDefinition' &&
+        return record?.kind === RecordKinds.SqlDatabase.SchemaDefinition &&
           record.evidenceIds.some((id) => cited.has(id))
           ? [definition.id, record.id]
           : [];

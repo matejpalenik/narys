@@ -1,22 +1,26 @@
 import type { Association, Record_BehaviorPath, RecordId, SirRecord } from '@narys/semantic-model';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { RelationshipKnowledge } from './projection-relations';
 
 const pathPremises = new Set<Association['kind']>([
-  'backend.HasRouteRegistration',
-  'backend.RegistersRoute',
-  'backend.ExposesHttpOperation',
-  'backend.HasBehaviorPath',
+  AssociationKinds.Backend.HasRouteRegistration,
+  AssociationKinds.Backend.RegistersRoute,
+  AssociationKinds.Backend.ExposesHttpOperation,
+  AssociationKinds.Backend.HasBehaviorPath,
 ]);
 
 type HandlerScope = Extract<
   SirRecord,
   {
-    kind: 'Operation' | 'backend.RouteRegistration' | 'backend.RouteDeclaration';
+    kind:
+      | typeof RecordKinds.Operation
+      | typeof RecordKinds.Backend.RouteRegistration
+      | typeof RecordKinds.Backend.RouteDeclaration;
   }
 >;
 interface BackendMount {
   readonly applicationId: string;
-  readonly registrationId: RecordId<'backend.RouteRegistration'>;
+  readonly registrationId: RecordId<typeof RecordKinds.Backend.RouteRegistration>;
   readonly premises: readonly string[];
   readonly handlerScopes: readonly HandlerScope[];
 }
@@ -24,10 +28,10 @@ interface BackendMount {
 interface CheckedBackendStep {
   readonly step: Record_BehaviorPath;
   readonly applicationId: string;
-  readonly registrationId: RecordId<'backend.RouteRegistration'>;
+  readonly registrationId: RecordId<typeof RecordKinds.Backend.RouteRegistration>;
   readonly premises: readonly string[];
   readonly qualifiers: readonly string[];
-  readonly implementation: RecordId<'TargetBinding'> | undefined;
+  readonly implementation: RecordId<typeof RecordKinds.TargetBinding> | undefined;
 }
 
 /** Verifies the mounted HTTP entry and each selected call in a canonical backend path. */
@@ -60,7 +64,7 @@ export class ProjectionBackendPaths {
     if (excluded === undefined || excluded.size === 0) return undefined;
     return new Set(
       records.flatMap((record) =>
-        record.kind === 'TargetBinding' &&
+        record.kind === RecordKinds.TargetBinding &&
         record.bindingLevel === 'declared' &&
         excluded.has(record.id)
           ? [record.id]
@@ -74,25 +78,25 @@ export class ProjectionBackendPaths {
     this: void,
     record: SirRecord,
   ): {
-    references: readonly RecordId<'WrittenCallableReference'>[];
-    bindings: readonly RecordId<'TargetBinding'>[];
+    references: readonly RecordId<typeof RecordKinds.WrittenCallableReference>[];
+    bindings: readonly RecordId<typeof RecordKinds.TargetBinding>[];
   } {
     if (
-      record.kind !== 'Operation' &&
-      record.kind !== 'backend.RouteRegistration' &&
-      record.kind !== 'backend.RouteDeclaration'
+      record.kind !== RecordKinds.Operation &&
+      record.kind !== RecordKinds.Backend.RouteRegistration &&
+      record.kind !== RecordKinds.Backend.RouteDeclaration
     )
       return { references: [], bindings: [] };
     return {
-      references: record.extensions?.['backend.httpHandlerReference'] ?? [],
-      bindings: record.extensions?.['backend.httpHandlerBinding'] ?? [],
+      references: record.extensions?.[ExtensionFields.Backend.HttpHandlerReference] ?? [],
+      bindings: record.extensions?.[ExtensionFields.Backend.HttpHandlerBinding] ?? [],
     };
   }
 
   /** Identifies candidate operations with canonical path entries. */
   public *operations(): Iterable<string> {
     for (const id of this.#outgoing.keys()) {
-      if (this.#knowledge.records.get(id)?.kind === 'Operation') yield id;
+      if (this.#knowledge.records.get(id)?.kind === RecordKinds.Operation) yield id;
     }
   }
 
@@ -105,11 +109,15 @@ export class ProjectionBackendPaths {
   public *steps(
     operationId: string,
     accepts: (step: Record_BehaviorPath) => boolean,
-    selectedPathId?: RecordId<'BehaviorPath'>,
+    selectedPathId?: RecordId<typeof RecordKinds.BehaviorPath>,
   ): Iterable<CheckedBackendStep> {
     const mount = this.#mount(operationId);
     if (mount === undefined) return;
-    for (const start of this.#links(this.#outgoing, operationId, 'backend.HasBehaviorPath')) {
+    for (const start of this.#links(
+      this.#outgoing,
+      operationId,
+      AssociationKinds.Backend.HasBehaviorPath,
+    )) {
       if (selectedPathId !== undefined && start.targetId !== selectedPathId) continue;
       yield* this.#trace(operationId, start, mount, accepts);
     }
@@ -122,7 +130,7 @@ export class ProjectionBackendPaths {
     accepts: (step: Record_BehaviorPath) => boolean,
   ): Iterable<CheckedBackendStep> {
     const first = this.#knowledge.records.get(start.targetId);
-    if (first?.kind !== 'BehaviorPath' || first.callableId === undefined) return;
+    if (first?.kind !== RecordKinds.BehaviorPath || first.callableId === undefined) return;
     const entry = this.#entry(mount, first.callableId);
     if (entry === undefined) return;
     const path = new Set<string>();
@@ -131,7 +139,7 @@ export class ProjectionBackendPaths {
     let next: RecordId | undefined = start.targetId;
     while (next !== undefined && !path.has(next)) {
       const step = this.#knowledge.records.get(next);
-      if (step?.kind !== 'BehaviorPath') break;
+      if (step?.kind !== RecordKinds.BehaviorPath) break;
       const selected = this.#selectedCall(step);
       if (selected === undefined) break;
       path.add(step.id);
@@ -158,36 +166,48 @@ export class ProjectionBackendPaths {
     const { records } = this.#knowledge;
     const operation = records.get(operationId);
     if (
-      operation?.kind !== 'Operation' ||
-      operation.extensions?.['backend.httpMethod']?.length !== 1 ||
-      operation.extensions['backend.mountedPathTemplate']?.length !== 1
+      operation?.kind !== RecordKinds.Operation ||
+      operation.extensions?.[ExtensionFields.Backend.HttpMethod]?.length !== 1 ||
+      operation.extensions[ExtensionFields.Backend.MountedPathTemplate]?.length !== 1
     )
       return undefined;
-    const links = this.#links(this.#incoming, operation.id, 'backend.ExposesHttpOperation');
+    const links = this.#links(
+      this.#incoming,
+      operation.id,
+      AssociationKinds.Backend.ExposesHttpOperation,
+    );
     const [exposure] = links;
     if (links.length !== 1 || exposure === undefined) return undefined;
     const registration = records.get(exposure.sourceId);
-    if (registration?.kind !== 'backend.RouteRegistration') return undefined;
-    const [contextId] = registration.extensions?.['backend.mountContext'] ?? [];
+    if (registration?.kind !== RecordKinds.Backend.RouteRegistration) return undefined;
+    const [contextId] = registration.extensions?.[ExtensionFields.Backend.MountContext] ?? [];
     const context = contextId === undefined ? undefined : records.get(contextId);
-    const declarations = this.#links(this.#outgoing, registration.id, 'backend.RegistersRoute');
+    const declarations = this.#links(
+      this.#outgoing,
+      registration.id,
+      AssociationKinds.Backend.RegistersRoute,
+    );
     const [registered] = declarations;
     const declaration = registered === undefined ? undefined : records.get(registered.targetId);
     if (
-      context?.kind !== 'backend.MountContext' ||
-      registration.extensions?.['backend.mountContext']?.length !== 1 ||
-      context.extensions?.['backend.mountPrefix']?.length !== 1 ||
+      context?.kind !== RecordKinds.Backend.MountContext ||
+      registration.extensions?.[ExtensionFields.Backend.MountContext]?.length !== 1 ||
+      context.extensions?.[ExtensionFields.Backend.MountPrefix]?.length !== 1 ||
       declarations.length !== 1 ||
       registered === undefined ||
-      declaration?.kind !== 'backend.RouteDeclaration'
+      declaration?.kind !== RecordKinds.Backend.RouteDeclaration
     )
       return undefined;
-    const owners = this.#links(this.#incoming, registration.id, 'backend.HasRouteRegistration');
+    const owners = this.#links(
+      this.#incoming,
+      registration.id,
+      AssociationKinds.Backend.HasRouteRegistration,
+    );
     const [owner] = owners;
     if (
       owners.length !== 1 ||
       owner === undefined ||
-      records.get(owner.sourceId)?.kind !== 'Application'
+      records.get(owner.sourceId)?.kind !== RecordKinds.Application
     )
       return undefined;
     return {
@@ -206,9 +226,12 @@ export class ProjectionBackendPaths {
     };
   }
 
-  #entry(mount: BackendMount, callableId: RecordId<'Callable'>): readonly string[] | undefined {
+  #entry(
+    mount: BackendMount,
+    callableId: RecordId<typeof RecordKinds.Callable>,
+  ): readonly string[] | undefined {
     const { records } = this.#knowledge;
-    if (records.get(callableId)?.kind !== 'Callable') return undefined;
+    if (records.get(callableId)?.kind !== RecordKinds.Callable) return undefined;
     const handlers = mount.handlerScopes.map(ProjectionBackendPaths.handlerIds);
     const references = new Set(handlers.flatMap(({ references }) => references));
     const bindingIds = new Set(
@@ -217,13 +240,14 @@ export class ProjectionBackendPaths {
     const candidates = [...bindingIds].flatMap((id) => {
       const binding = records.get(id);
       if (
-        binding?.kind !== 'TargetBinding' ||
+        binding?.kind !== RecordKinds.TargetBinding ||
         binding.bindingLevel !== 'implementation' ||
         binding.callableId !== callableId
       )
         return [];
       const reference = records.get(binding.referenceId);
-      return reference?.kind === 'WrittenCallableReference' && references.has(reference.id)
+      return reference?.kind === RecordKinds.WrittenCallableReference &&
+        references.has(reference.id)
         ? [binding]
         : [];
     });
@@ -233,16 +257,17 @@ export class ProjectionBackendPaths {
       : undefined;
   }
 
-  #selectedCall(
-    path: Record_BehaviorPath,
-  ):
-    | { readonly premises: readonly string[]; readonly implementation?: RecordId<'TargetBinding'> }
+  #selectedCall(path: Record_BehaviorPath):
+    | {
+        readonly premises: readonly string[];
+        readonly implementation?: RecordId<typeof RecordKinds.TargetBinding>;
+      }
     | undefined {
     const { records } = this.#knowledge;
     if (path.leadingCallSiteId === undefined)
       return path.selectedBindingIds.length === 0 ? { premises: [] } : undefined;
     const call = records.get(path.leadingCallSiteId);
-    if (call?.kind !== 'CallSite') return undefined;
+    if (call?.kind !== RecordKinds.CallSite) return undefined;
     if (
       call.callerId !== undefined &&
       path.callableId !== undefined &&
@@ -250,24 +275,24 @@ export class ProjectionBackendPaths {
     )
       return undefined;
     const reference = records.get(call.targetReferenceId);
-    if (reference?.kind !== 'WrittenCallTargetReference') return undefined;
+    if (reference?.kind !== RecordKinds.WrittenCallTargetReference) return undefined;
     const premises: string[] = [call.id, reference.id];
     if (path.callableId !== undefined) premises.push(path.callableId);
     if (call.callerId !== undefined) premises.push(call.callerId);
-    let implementation: RecordId<'TargetBinding'> | undefined;
+    let implementation: RecordId<typeof RecordKinds.TargetBinding> | undefined;
     for (const id of path.selectedBindingIds.toSorted()) {
       const binding = records.get(id);
       if (
-        (binding?.kind === 'TargetBinding' && binding.bindingLevel === 'declared') ||
+        (binding?.kind === RecordKinds.TargetBinding && binding.bindingLevel === 'declared') ||
         this.#excludedDeclarations?.has(id)
       )
         continue;
       if (
-        binding?.kind !== 'TargetBinding' ||
+        binding?.kind !== RecordKinds.TargetBinding ||
         binding.bindingLevel !== 'implementation' ||
         implementation !== undefined ||
         binding.referenceId !== reference.id ||
-        records.get(binding.callableId)?.kind !== 'Callable'
+        records.get(binding.callableId)?.kind !== RecordKinds.Callable
       )
         return undefined;
       premises.push(binding.id, binding.callableId);

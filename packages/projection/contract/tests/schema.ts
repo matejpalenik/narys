@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { Draft202012SchemaGate } from '../src/schema-gate.ts';
 
 type Case = Readonly<{ name: string; schema: 'request' | 'scene'; valid: boolean; value: unknown }>;
@@ -52,7 +53,7 @@ class SchemaCases {
     });
     negative('computational kind mismatch', 'scene', {
       ...scene,
-      nodes: [{ ...primary, kind: 'Resource' }],
+      nodes: [{ ...primary, kind: RecordKinds.Resource }],
     });
     negative('unregistered variant', 'scene', {
       ...scene,
@@ -68,7 +69,7 @@ class SchemaCases {
     });
     negative('inspector-only type as primary', 'scene', {
       ...scene,
-      nodes: [{ ...primary, recordKind: 'SourceSpan' }],
+      nodes: [{ ...primary, recordKind: RecordKinds.SourceSpan }],
     });
     negative('missing canonical port endpoint', 'scene', {
       ...scene,

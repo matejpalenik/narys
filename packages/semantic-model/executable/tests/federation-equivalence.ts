@@ -12,6 +12,7 @@ import {
   type RdfSidecar,
 } from '../src/rdf.ts';
 import type { RecordId } from '../generated/model.ts';
+import type { RecordKinds } from '../generated/vocabulary.ts';
 import { CanonicalJson } from '../src/identity.ts';
 
 type ParsedRepresentativeGraph = {
@@ -193,7 +194,7 @@ class GraphTransportProbe {
         .filter(
           (t) => t.subject === subject && t.predicate === CoreBindings.iri('has source evidence'),
         )
-        .map((t) => t.object.value as RecordId<'SourceSpan'>);
+        .map((t) => t.object.value as RecordId<typeof RecordKinds.SourceSpan>);
       return {
         id: subject as RecordId,
         identity: { policy: 'fixture', key: subject },

@@ -17,6 +17,7 @@ import {
   type EvidenceSpan,
   type PinnedSourceReader,
 } from '@narys/semantic-model/domain/source-evidence';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 /** How pinned source or available structural analysis limited a finding. */
 type AnchorIssue = { readonly kind: 'unresolved' | 'invalid' | 'unauthorized' | 'unsupported' };
@@ -63,7 +64,7 @@ export class SourceAnchorResolver {
     this.#records = new Map(structure.records.map((record) => [record.id, record]));
     const primary = this.#records.get(structure.sourceRevisionId);
     if (
-      primary?.kind !== 'SourceRevision' ||
+      primary?.kind !== RecordKinds.SourceRevision ||
       primary.repositoryIdentifier !== origin.repository ||
       primary.revisionIdentifier !== origin.revision
     )
@@ -152,14 +153,14 @@ export class SourceAnchorResolver {
   #index(snapshot: Snapshot): void {
     for (const relationship of snapshot.associations) {
       if (
-        relationship.kind === 'StructuralPart' ||
-        relationship.kind === 'Declares' ||
-        relationship.kind === 'CallableHasInput'
+        relationship.kind === AssociationKinds.StructuralPart ||
+        relationship.kind === AssociationKinds.Declares ||
+        relationship.kind === AssociationKinds.CallableHasInput
       )
         this.#addParent(relationship.targetId, relationship.sourceId);
     }
     for (const record of snapshot.records) {
-      if (record.kind !== 'CallSite' || record.ownerId === undefined) continue;
+      if (record.kind !== RecordKinds.CallSite || record.ownerId === undefined) continue;
       this.#addParent(record.targetReferenceId, record.ownerId);
       for (const binding of record.applicableBindingIds) this.#addParent(binding, record.ownerId);
     }
@@ -187,13 +188,13 @@ export class SourceAnchorResolver {
         };
         this.#add(this.#byByte, this.#key(record.kind, span, 'columns'), candidate);
         this.#add(this.#byLine, this.#key(record.kind, span, 'lines'), candidate);
-        if (record.kind === 'SourceModule')
+        if (record.kind === RecordKinds.SourceModule)
           this.#add(
             this.#namedReferents,
             this.#symbolKey(span.path, record.kind, undefined),
             candidate,
           );
-        if (record.kind === 'CallSite' || this.#isDeclaration(record)) {
+        if (record.kind === RecordKinds.CallSite || this.#isDeclaration(record)) {
           for (const qualifier of qualifiers)
             this.#add(
               this.#namedReferents,
@@ -216,7 +217,7 @@ export class SourceAnchorResolver {
       (
         this.#namedReferents.get(this.#symbolKey(interval.path, kind, input.qualifiedSymbol)) ?? []
       ).filter(({ span }) =>
-        kind === 'CallSite'
+        kind === RecordKinds.CallSite
           ? interval.startLine <= span.startLine && span.endLine <= interval.endLine
           : span.startLine <= interval.endLine && interval.startLine <= span.endLine,
       ),
@@ -251,7 +252,7 @@ export class SourceAnchorResolver {
   #spans(ids: readonly string[]): Record_SourceSpan[] {
     return ids.flatMap((id) => {
       const record = this.#records.get(id);
-      return record?.kind === 'SourceSpan' ? [record] : [];
+      return record?.kind === RecordKinds.SourceSpan ? [record] : [];
     });
   }
 
@@ -265,9 +266,12 @@ export class SourceAnchorResolver {
   }
 
   #qualifiedSymbol(record: SirRecord): string | undefined {
-    if (record.kind === 'WrittenCallTargetReference' || record.kind === 'WrittenCallableReference')
+    if (
+      record.kind === RecordKinds.WrittenCallTargetReference ||
+      record.kind === RecordKinds.WrittenCallableReference
+    )
       return record.writtenReferenceText;
-    if (record.kind === 'Callable' && record.callableName === undefined) return undefined;
+    if (record.kind === RecordKinds.Callable && record.callableName === undefined) return undefined;
     if (!this.#isDeclaration(record)) return undefined;
     const names = [];
     const seen = new Set<string>();
@@ -275,12 +279,12 @@ export class SourceAnchorResolver {
     while (node !== undefined && !seen.has(node.id)) {
       seen.add(node.id);
       if (
-        node.kind === 'Callable' ||
-        node.kind === 'ClassDeclaration' ||
-        node.kind === 'InterfaceDeclaration' ||
-        node.kind === 'TypeDeclaration'
+        node.kind === RecordKinds.Callable ||
+        node.kind === RecordKinds.ClassDeclaration ||
+        node.kind === RecordKinds.InterfaceDeclaration ||
+        node.kind === RecordKinds.TypeDeclaration
       ) {
-        const name = node.kind === 'Callable' ? node.callableName : node.descriptiveName;
+        const name = node.kind === RecordKinds.Callable ? node.callableName : node.descriptiveName;
         if (name !== undefined) names.push(name);
       }
       node = this.#owner(node);
@@ -289,16 +293,20 @@ export class SourceAnchorResolver {
   }
 
   #qualifiers(record: SirRecord): readonly string[] {
-    if (record.kind !== 'CallSite') {
+    if (record.kind !== RecordKinds.CallSite) {
       const name = this.#qualifiedSymbol(record);
       return name === undefined ? [] : [name];
     }
     const written = this.#records.get(record.targetReferenceId);
     const names = new Set<string>();
-    if (written?.kind === 'WrittenCallTargetReference') names.add(written.writtenReferenceText);
+    if (written?.kind === RecordKinds.WrittenCallTargetReference)
+      names.add(written.writtenReferenceText);
     for (const id of record.applicableBindingIds) {
       const binding = this.#records.get(id);
-      if (binding?.kind !== 'TargetBinding' || binding.referenceId !== record.targetReferenceId)
+      if (
+        binding?.kind !== RecordKinds.TargetBinding ||
+        binding.referenceId !== record.targetReferenceId
+      )
         continue;
       const callable = this.#records.get(binding.callableId);
       const qualified = callable === undefined ? undefined : this.#qualifiedSymbol(callable);
@@ -309,10 +317,10 @@ export class SourceAnchorResolver {
 
   #isDeclaration(record: SirRecord): boolean {
     return (
-      record.kind === 'Callable' ||
-      record.kind === 'TypeDeclaration' ||
-      record.kind === 'ClassDeclaration' ||
-      record.kind === 'InterfaceDeclaration'
+      record.kind === RecordKinds.Callable ||
+      record.kind === RecordKinds.TypeDeclaration ||
+      record.kind === RecordKinds.ClassDeclaration ||
+      record.kind === RecordKinds.InterfaceDeclaration
     );
   }
 

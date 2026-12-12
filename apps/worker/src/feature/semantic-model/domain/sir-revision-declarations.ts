@@ -4,6 +4,7 @@ import type { RevisionComparisonInput, RevisionDeclaration } from './revision-co
 import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
 import { SirArchitectureRevision } from './sir-architecture-revision';
 import { GitTreePath, type TrackedRepositoryEntry } from '@narys/shared/architecture';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const maximumComparisonInventoryEntries = 8_000;
 
@@ -21,20 +22,23 @@ export class SirRevisionDeclarations {
     const applicable = new Set(associations.map(({ id }) => id));
     const unprovedInputs = new Set(
       snapshot.associations.flatMap((association) =>
-        association.kind === 'CallableHasInput' && !applicable.has(association.id)
+        association.kind === AssociationKinds.CallableHasInput && !applicable.has(association.id)
           ? [association.sourceId]
           : [],
       ),
     );
     for (const edge of associations) {
-      if (edge.kind === 'Declares' || edge.kind === 'StructuralPart') {
+      if (
+        edge.kind === AssociationKinds.Declares ||
+        edge.kind === AssociationKinds.StructuralPart
+      ) {
         const parents = ancestors.get(edge.targetId) ?? new Set<RecordId>();
         parents.add(edge.sourceId);
         ancestors.set(edge.targetId, parents);
       }
-      if (edge.kind === 'CallableHasInput') {
+      if (edge.kind === AssociationKinds.CallableHasInput) {
         const parameter = records.get(edge.targetId);
-        if (parameter?.kind !== 'OperationInput') continue;
+        if (parameter?.kind !== RecordKinds.OperationInput) continue;
         const type =
           parameter.declaredInputTypeId === undefined
             ? undefined
@@ -51,16 +55,17 @@ export class SirRevisionDeclarations {
       }
     }
     const revision = records.get(snapshot.sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision')
+    if (revision?.kind !== RecordKinds.SourceRevision)
       throw new SirIntegrityError(snapshot.snapshotId, 'Comparison has no primary revision');
     const declarations: RevisionDeclaration[] = [];
     const text = new Map<string, string>();
     for (const record of records.values()) {
-      if (record.kind !== 'Callable' || record.callableName === undefined) continue;
+      if (record.kind !== RecordKinds.Callable || record.callableName === undefined) continue;
       if (unprovedInputs.has(record.id)) continue;
       const candidates = record.evidenceIds.flatMap((id) => {
         const span = records.get(id);
-        return span?.kind === 'SourceSpan' && span.revisionId === snapshot.sourceRevisionId
+        return span?.kind === RecordKinds.SourceSpan &&
+          span.revisionId === snapshot.sourceRevisionId
           ? [span]
           : [];
       });
@@ -69,15 +74,15 @@ export class SirRevisionDeclarations {
       const owners = [...(ancestors.get(record.id) ?? [])].flatMap((id) => {
         const owner = records.get(id);
         if (
-          owner?.kind !== 'SourceModule' &&
-          owner?.kind !== 'ClassDeclaration' &&
-          owner?.kind !== 'InterfaceDeclaration'
+          owner?.kind !== RecordKinds.SourceModule &&
+          owner?.kind !== RecordKinds.ClassDeclaration &&
+          owner?.kind !== RecordKinds.InterfaceDeclaration
         )
           return [];
         return owner.evidenceIds.some((id) => {
           const location = records.get(id);
           return (
-            location?.kind === 'SourceSpan' &&
+            location?.kind === RecordKinds.SourceSpan &&
             location.revisionId === span.revisionId &&
             location.path === span.path &&
             location.startByte <= span.startByte &&
@@ -87,7 +92,7 @@ export class SirRevisionDeclarations {
           ? [owner]
           : [];
       });
-      const lexicalTypes = owners.filter(({ kind }) => kind !== 'SourceModule');
+      const lexicalTypes = owners.filter(({ kind }) => kind !== RecordKinds.SourceModule);
       const eligible = lexicalTypes.length > 0 ? lexicalTypes : owners;
       const [owner] = eligible;
       if (eligible.length !== 1 || owner === undefined) continue;
@@ -100,7 +105,7 @@ export class SirRevisionDeclarations {
         startByte: span.startByte,
         symbol: CanonicalIdentity.tuple([
           owner.kind,
-          owner.kind === 'SourceModule' ? null : (owner.descriptiveName ?? null),
+          owner.kind === RecordKinds.SourceModule ? null : (owner.descriptiveName ?? null),
           record.callableName,
         ]),
         signature: CanonicalIdentity.tuple([

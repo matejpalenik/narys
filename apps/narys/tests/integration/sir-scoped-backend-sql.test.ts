@@ -10,6 +10,12 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import {
+  AssociationKinds,
+  ExtensionFields,
+  FacetKinds,
+  RecordKinds,
+} from '@narys/semantic-model/vocabulary';
 import { SourceCoordinates } from '../../../../packages/semantic-model/executable/src/identity';
 import { SemanticContributions } from '../../../worker/src/feature/semantic-model/domain/semantic-contributions';
 import { PostgresStructureReads } from '../../src/feature/semantic-model/infrastructure/persistence/postgres-structure-reads';
@@ -63,29 +69,30 @@ class BackendSqlFixture {
       const statement = span(5);
       const dispatch = span(7);
       const allEvidence = [allocation, definition, statement, dispatch];
-      const operation = snapshot.records.find(({ kind }) => kind === 'Operation');
+      const operation = snapshot.records.find(({ kind }) => kind === RecordKinds.Operation);
       const target = snapshot.records.find(
-        (row) => row.kind === 'Callable' && row.callableName === 'insertFile',
+        (row) => row.kind === RecordKinds.Callable && row.callableName === 'insertFile',
       );
       const handler = snapshot.records.find(
-        (row) => row.kind === 'Callable' && row.callableName === 'POST',
+        (row) => row.kind === RecordKinds.Callable && row.callableName === 'POST',
       );
       if (
-        operation?.kind !== 'Operation' ||
-        target?.kind !== 'Callable' ||
-        handler?.kind !== 'Callable'
+        operation?.kind !== RecordKinds.Operation ||
+        target?.kind !== RecordKinds.Callable ||
+        handler?.kind !== RecordKinds.Callable
       )
         throw new Error('Missing compiled operation or callables.');
       const call = snapshot.records.find(
         (row) =>
-          row.kind === 'CallSite' &&
+          row.kind === RecordKinds.CallSite &&
           row.callerId === handler.id &&
           row.applicableBindingIds.some((id) => {
             const binding = records.get(id);
-            return binding?.kind === 'TargetBinding' && binding.callableId === target.id;
+            return binding?.kind === RecordKinds.TargetBinding && binding.callableId === target.id;
           }),
       );
-      if (call?.kind !== 'CallSite') throw new Error('Missing the source call to insertFile.');
+      if (call?.kind !== RecordKinds.CallSite)
+        throw new Error('Missing the source call to insertFile.');
       const based = <K extends RecordKind>(
         kind: K,
         descriptiveName: string,
@@ -115,13 +122,13 @@ class BackendSqlFixture {
           { basis: 'source-supported', evidenceIds: allEvidence },
         );
       const binding = add({
-        ...based('TargetBinding', 'Local insertFile implementation'),
+        ...based(RecordKinds.TargetBinding, 'Local insertFile implementation'),
         referenceId: call.targetReferenceId,
         callableId: target.id,
         bindingLevel: 'implementation',
       });
       const selected = add({
-        ...based('BehaviorPath', 'Insert the requested file'),
+        ...based(RecordKinds.BehaviorPath, 'Insert the requested file'),
         callableId: handler.id,
         requiredTrueGuardIds: [],
         requiredFalseGuardIds: [],
@@ -129,55 +136,77 @@ class BackendSqlFixture {
         selectedBindingIds: [binding],
       });
       const handoff = add({
-        ...based('backend.DataAccessHandoff', 'Insert the file in SQLite'),
-        extensions: { 'backend.handoffUsesBinding': [binding] },
+        ...based(RecordKinds.Backend.DataAccessHandoff, 'Insert the file in SQLite'),
+        extensions: { [ExtensionFields.Backend.HandoffUsesBinding]: [binding] },
       });
-      relate({ kind: 'backend.HasBehaviorPath', sourceId: operation.id, targetId: selected });
-      relate({ kind: 'backend.HasDataAccessHandoff', sourceId: selected, targetId: handoff });
+      relate({
+        kind: AssociationKinds.Backend.HasBehaviorPath,
+        sourceId: operation.id,
+        targetId: selected,
+      });
+      relate({
+        kind: AssociationKinds.Backend.HasDataAccessHandoff,
+        sourceId: selected,
+        targetId: handoff,
+      });
       const table = add({
-        ...based('sql_database.Table', 'files', [definition]),
-        extensions: { 'sql_database.declaredName': ['files'] },
+        ...based(RecordKinds.SqlDatabase.Table, 'files', [definition]),
+        extensions: { [ExtensionFields.SqlDatabase.DeclaredName]: ['files'] },
       });
       const database = add({
-        ...based('DataResource', 'SQLite file records', [allocation]),
-        facets: [{ kind: 'sql_database.SqlDatabase', evidenceIds: [allocation] }],
+        ...based(RecordKinds.DataResource, 'SQLite file records', [allocation]),
+        facets: [{ kind: FacetKinds.SqlDatabase.SqlDatabase, evidenceIds: [allocation] }],
       });
       const namespace = add({
-        ...based('sql_database.SchemaNamespace', 'main', [definition]),
-        extensions: { 'sql_database.declaredName': ['main'] },
+        ...based(RecordKinds.SqlDatabase.SchemaNamespace, 'main', [definition]),
+        extensions: { [ExtensionFields.SqlDatabase.DeclaredName]: ['main'] },
       });
-      const schema = add(based('sql_database.SchemaDefinition', 'Create files', [definition]));
+      const schema = add(
+        based(RecordKinds.SqlDatabase.SchemaDefinition, 'Create files', [definition]),
+      );
       relate({
-        kind: 'sql_database.ContainsSchemaNamespace',
+        kind: AssociationKinds.SqlDatabase.ContainsSchemaNamespace,
         sourceId: database,
         targetId: namespace,
       });
-      relate({ kind: 'sql_database.ContainsSchemaObject', sourceId: namespace, targetId: table });
-      relate({ kind: 'sql_database.DefinesSchemaObject', sourceId: schema, targetId: table });
+      relate({
+        kind: AssociationKinds.SqlDatabase.ContainsSchemaObject,
+        sourceId: namespace,
+        targetId: table,
+      });
+      relate({
+        kind: AssociationKinds.SqlDatabase.DefinesSchemaObject,
+        sourceId: schema,
+        targetId: table,
+      });
       const reference = add({
-        ...based('sql_database.TargetReference', 'files target', [statement, definition]),
+        ...based(RecordKinds.SqlDatabase.TargetReference, 'files target', [statement, definition]),
         extensions: {
-          'sql_database.writtenTargetExpression': ['files'],
-          'sql_database.resolvesTo': [table],
+          [ExtensionFields.SqlDatabase.WrittenTargetExpression]: ['files'],
+          [ExtensionFields.SqlDatabase.ResolvesTo]: [table],
         },
       });
-      const sql = add(based('sql_database.SqlStatementDefinition', sqlText, [statement]));
+      const sql = add(based(RecordKinds.SqlDatabase.SqlStatementDefinition, sqlText, [statement]));
       const effect = add({
-        ...based('sql_database.StatementEffect', 'Insert a file', [statement]),
+        ...based(RecordKinds.SqlDatabase.StatementEffect, 'Insert a file', [statement]),
         extensions: {
-          'sql_database.actionKind': ['insert'],
-          'sql_database.actionTargetReference': [reference],
+          [ExtensionFields.SqlDatabase.ActionKind]: ['insert'],
+          [ExtensionFields.SqlDatabase.ActionTargetReference]: [reference],
         },
       });
-      relate({ kind: 'sql_database.SpecifiesStatementEffect', sourceId: sql, targetId: effect });
+      relate({
+        kind: AssociationKinds.SqlDatabase.SpecifiesStatementEffect,
+        sourceId: sql,
+        targetId: effect,
+      });
       add({
-        ...based('backend_sql_bridge.WriteClaim', 'POST can insert a file'),
+        ...based(RecordKinds.BackendSqlBridge.WriteClaim, 'POST can insert a file'),
         extensions: {
-          'backend_sql_bridge.backendHandoff': [handoff],
-          'backend_sql_bridge.sqlWriteEffect': [effect],
-          'backend_sql_bridge.writePathEvidence': [dispatch],
-          'backend_sql_bridge.sqlEffectEvidence': [statement],
-          'backend_sql_bridge.tableBindingEvidence': [allocation, definition],
+          [ExtensionFields.BackendSqlBridge.BackendHandoff]: [handoff],
+          [ExtensionFields.BackendSqlBridge.SqlWriteEffect]: [effect],
+          [ExtensionFields.BackendSqlBridge.WritePathEvidence]: [dispatch],
+          [ExtensionFields.BackendSqlBridge.SqlEffectEvidence]: [statement],
+          [ExtensionFields.BackendSqlBridge.TableBindingEvidence]: [allocation, definition],
         },
       });
       return writer.finish({
@@ -199,12 +228,15 @@ describe.skipIf(
     const { workspaceId, origin } = ScopedStructureFixture;
     const admitted = await BackendSqlFixture.admitWrite();
     const canonical = admitted.serialize();
-    const operation = canonical.records.find(({ kind }) => kind === 'Operation');
-    const table = canonical.records.find(({ kind }) => kind === 'sql_database.Table');
-    const claim = canonical.records.find(({ kind }) => kind === 'backend_sql_bridge.WriteClaim');
-    if (!operation || !table || claim?.kind !== 'backend_sql_bridge.WriteClaim')
+    const operation = canonical.records.find(({ kind }) => kind === RecordKinds.Operation);
+    const table = canonical.records.find(({ kind }) => kind === RecordKinds.SqlDatabase.Table);
+    const claim = canonical.records.find(
+      ({ kind }) => kind === RecordKinds.BackendSqlBridge.WriteClaim,
+    );
+    if (!operation || !table || claim?.kind !== RecordKinds.BackendSqlBridge.WriteClaim)
       throw new Error('Missing admitted write premises.');
-    const [evidenceId] = claim.extensions?.['backend_sql_bridge.sqlEffectEvidence'] ?? [];
+    const [evidenceId] =
+      claim.extensions?.[ExtensionFields.BackendSqlBridge.SqlEffectEvidence] ?? [];
     if (evidenceId === undefined) throw new Error('Missing statement source.');
     const database = await PostgresTestDatabase.create();
     const connection = PostgresDatabase.open(await database.scopedReaderConnection());

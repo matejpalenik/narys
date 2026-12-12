@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { SemanticBindingService } from '../../src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
 import { TypeScriptSqlHandoffs } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
@@ -367,7 +368,7 @@ describe('PostgreSQL locked work claim', () => {
     const snapshot = new SirSnapshotSchema().payload(bound.draft.candidate());
     expect(
       snapshot.records.filter(
-        ({ kind }) => kind === 'background_work_and_events.StaticWorkHandoff',
+        ({ kind }) => kind === RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff,
       ),
     ).toHaveLength(1);
 

@@ -5,6 +5,7 @@ import type {
   SirRecord,
   Snapshot,
 } from '@narys/semantic-model';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { CanonicalIdentity } from './canonical-identity';
 import { SirIntegrityError } from './sir-integrity-error';
 import { SirRdfStatements } from './sir-rdf-statements';
@@ -115,7 +116,7 @@ export class SirProvenance {
         throw new SirIntegrityError(subject, 'Invalid or duplicate provenance support');
       }
       for (const evidenceId of support.evidenceIds) {
-        if (this.#records.get(evidenceId)?.kind !== 'SourceSpan') {
+        if (this.#records.get(evidenceId)?.kind !== RecordKinds.SourceSpan) {
           throw new SirIntegrityError(
             subject,
             'Provenance support references missing source evidence',

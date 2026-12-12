@@ -8,6 +8,7 @@ import { SemanticFindingsContract } from '../../../../worker/src/feature/semanti
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { TypeScriptSirAnalysis } from '../../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const setup = { path: 'apps/narys/src/app/api/workspaces/[workspaceId]/setup/route.ts' };
 const commands = { path: 'apps/narys/src/feature/architecture/application/workspace-commands.ts' };
@@ -32,13 +33,13 @@ const receiptRead = { ...composition, from: 96, to: 113 };
 const sealedPublication = { ...composition, from: 512, to: 528 };
 const dueSelection = {
   id: 'due-selection',
-  kind: 'CallSite',
+  kind: RecordKinds.CallSite,
   written: 'runnable.find',
   source: [{ ...analysis, from: 293, to: 293 }],
 };
 const runnableSelection = {
   id: 'runnable-selection',
-  kind: 'CallSite',
+  kind: RecordKinds.CallSite,
   written: 'this.runnable',
   source: [{ ...analysis, from: 292, to: 292 }],
 };
@@ -94,7 +95,7 @@ class RecordedEvaluationFixture {
         architecture: [
           {
             id: 'component',
-            kind: 'Component',
+            kind: RecordKinds.Component,
             label: 'Onboarding',
             description: 'Configure and analyze a workspace.',
             members: (overrides?.memberPaths ?? [commands, analysis]).map((path) => ({
@@ -160,7 +161,7 @@ class RecordedEvaluationFixture {
             from: overrides?.handoffFrom ?? 'setup',
             to: 'claim',
             mechanism: 'handoff',
-            witness: 'background_work_and_events.StaticWorkHandoff',
+            witness: RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff,
             evidence: [commands, analysis],
             conditions: [analysis],
             handoff: {
@@ -178,7 +179,7 @@ class RecordedEvaluationFixture {
                   from: 'claim',
                   to: 'extract',
                   mechanism: 'handoff',
-                  witness: 'background_work_and_events.StaticWorkHandoff',
+                  witness: RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff,
                   evidence: [analysis, extractionStore],
                   conditions: [extractionStore],
                   handoff: {
@@ -205,7 +206,7 @@ class RecordedEvaluationFixture {
                   witness:
                     overrides?.publicationMechanism === 'local'
                       ? 'ControlFlowTransition'
-                      : 'background_work_and_events.StaticWorkHandoff',
+                      : RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff,
                   evidence: [analysis, extractionStore],
                   conditions: [extractionStore],
                   handoff: {
@@ -270,7 +271,7 @@ class RecordedEvaluationFixture {
             from: 'verify',
             to: 'compose',
             mechanism: 'handoff',
-            witness: 'background_work_and_events.StaticWorkHandoff',
+            witness: RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff,
             evidence: [receiptWrite, receiptRead],
             conditions: [composition],
             handoff: {
@@ -459,7 +460,7 @@ describe('recorded Narys extraction evaluation', () => {
     for (const interpretations of [
       [],
       [{ ...interpretation, occurrence: runnableSelection }],
-      [{ ...interpretation, occurrence: { ...dueSelection, kind: 'Evaluation' } }],
+      [{ ...interpretation, occurrence: { ...dueSelection, kind: RecordKinds.Evaluation } }],
       [{ ...interpretation, description: ' ' }],
       [{ ...interpretation, support: [{ ...analysis, from: 150, to: 160 }] }],
     ]) {

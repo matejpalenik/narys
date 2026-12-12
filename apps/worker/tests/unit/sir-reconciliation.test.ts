@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { AssertionSupport, FactProvenance } from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import type { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { SirFactReconciliation } from '../../src/feature/semantic-model/domain/sir-fact-reconciliation';
 
 const origin = { repository: 'sample/repository', revision: 'git:aaaa' };
-const subjectId = CanonicalIdentity.recordId<'Operation'>(origin, {
+const subjectId = CanonicalIdentity.recordId<typeof RecordKinds.Operation>(origin, {
   policy: 'logical-boundary',
   key: 'operation',
 });

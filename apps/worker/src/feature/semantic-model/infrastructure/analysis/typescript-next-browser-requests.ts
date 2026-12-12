@@ -11,6 +11,7 @@ import {
   CanonicalIdentity,
   type SourceOrigin,
 } from '@narys/semantic-model/domain/canonical-identity';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import {
   TypeScriptBrowserBindings,
@@ -65,7 +66,7 @@ interface BrowserEvent {
 interface RequestSegment {
   readonly invocation: BrowserInvocation;
   readonly binding?: Record_TargetBinding;
-  readonly continuationEvidence?: readonly RecordId<'SourceSpan'>[];
+  readonly continuationEvidence?: readonly RecordId<typeof RecordKinds.SourceSpan>[];
 }
 
 interface BrowserAnalysisInput {
@@ -75,7 +76,7 @@ interface BrowserAnalysisInput {
   readonly routes: TypeScriptNextRoutes;
   readonly backend: NextAppRouterKnowledge;
   readonly path: (source: ts.SourceFile) => string;
-  readonly span: (node: ts.Node) => RecordId<'SourceSpan'>;
+  readonly span: (node: ts.Node) => RecordId<typeof RecordKinds.SourceSpan>;
   readonly callable: (node: ts.Declaration) => Record_Callable | undefined;
 }
 
@@ -526,22 +527,25 @@ export class TypeScriptNextBrowserRequests {
       ...new Set([...(app?.evidenceIds ?? []), ...renderEvidence]),
     ].sort();
     const origin = application.packageSource.fileName;
-    const control = this.#identity('frontend.UserInterfaceElement', 'source-occurrence', [
+    const control = this.#identity(RecordKinds.Frontend.UserInterfaceElement, 'source-occurrence', [
       origin,
       controlEvidence,
     ]);
-    const action = this.#identity('frontend.UserAction', 'source-occurrence', [
+    const action = this.#identity(RecordKinds.Frontend.UserAction, 'source-occurrence', [
       control.id,
       triggerEvidence,
     ]);
-    const eventBinding = this.#identity('frontend.EventHandlerBinding', 'contextual-finding', [
-      action.id,
-      event.handler.id,
-    ]);
-    const written = this.#identity('frontend.WrittenRequestDestination', 'source-occurrence', [
-      addressEvidence,
-    ]);
-    const outbound = this.#identity('frontend.OutboundHttpRequest', 'source-occurrence', [
+    const eventBinding = this.#identity(
+      RecordKinds.Frontend.EventHandlerBinding,
+      'contextual-finding',
+      [action.id, event.handler.id],
+    );
+    const written = this.#identity(
+      RecordKinds.Frontend.WrittenRequestDestination,
+      'source-occurrence',
+      [addressEvidence],
+    );
+    const outbound = this.#identity(RecordKinds.Frontend.OutboundHttpRequest, 'source-occurrence', [
       origin,
       final.invocation.site.id,
     ]);
@@ -554,7 +558,7 @@ export class TypeScriptNextBrowserRequests {
     });
     if (app !== undefined) {
       knowledge.relate({
-        kind: 'frontend.HasInterfaceElement',
+        kind: AssociationKinds.Frontend.HasInterfaceElement,
         sourceId: app.id,
         targetId: control.id,
       });
@@ -564,23 +568,23 @@ export class TypeScriptNextBrowserRequests {
       ...eventBinding,
       evidenceIds: [triggerEvidence],
       extensions: {
-        'frontend.boundHandler': [event.handler.id],
-        'frontend.eventTargetElement': [control.id],
-        'frontend.eventType': [event.type],
+        [ExtensionFields.Frontend.BoundHandler]: [event.handler.id],
+        [ExtensionFields.Frontend.EventTargetElement]: [control.id],
+        [ExtensionFields.Frontend.EventType]: [event.type],
       },
     });
     knowledge.relate({
-      kind: 'frontend.OffersUserAction',
+      kind: AssociationKinds.Frontend.OffersUserAction,
       sourceId: control.id,
       targetId: action.id,
     });
     knowledge.relate({
-      kind: 'frontend.HasEventHandlerBinding',
+      kind: AssociationKinds.Frontend.HasEventHandlerBinding,
       sourceId: action.id,
       targetId: eventBinding.id,
     });
 
-    const mounted = operation?.extensions?.['backend.mountedPathTemplate']?.[0]
+    const mounted = operation?.extensions?.[ExtensionFields.Backend.MountedPathTemplate]?.[0]
       ?.slice(1)
       .split('/');
     const relative =
@@ -593,36 +597,38 @@ export class TypeScriptNextBrowserRequests {
     const destination =
       relative === undefined
         ? undefined
-        : this.#identity('frontend.ResolvedRequestDestination', 'contextual-finding', [
+        : this.#identity(RecordKinds.Frontend.ResolvedRequestDestination, 'contextual-finding', [
             outbound.id,
             relative,
           ]);
     knowledge.establish({
       ...written,
       evidenceIds: [addressEvidence],
-      extensions: { 'frontend.writtenDestinationExpression': [request.input.getText()] },
+      extensions: {
+        [ExtensionFields.Frontend.WrittenDestinationExpression]: [request.input.getText()],
+      },
     });
     if (destination !== undefined && relative !== undefined)
       knowledge.establish({
         ...destination,
         evidenceIds: requestEvidence,
         extensions: {
-          'frontend.resolvedDestinationAddress': [relative],
-          'frontend.resolvedDestinationContext': [origin],
+          [ExtensionFields.Frontend.ResolvedDestinationAddress]: [relative],
+          [ExtensionFields.Frontend.ResolvedDestinationContext]: [origin],
         },
       });
     knowledge.establish({
       ...outbound,
       evidenceIds: requestEvidence,
       extensions: {
-        'frontend.requestCallSite': [final.invocation.site.id],
-        'frontend.outboundRequestMethod': [request.method],
-        'frontend.writtenRequestDestination': [written.id],
+        [ExtensionFields.Frontend.RequestCallSite]: [final.invocation.site.id],
+        [ExtensionFields.Frontend.OutboundRequestMethod]: [request.method],
+        [ExtensionFields.Frontend.WrittenRequestDestination]: [written.id],
         ...(destination === undefined
-          ? { 'frontend.destinationResolution': ['unresolved'] }
+          ? { [ExtensionFields.Frontend.DestinationResolution]: ['unresolved'] }
           : {
-              'frontend.resolvedRequestDestination': [destination.id],
-              'frontend.destinationResolution': ['resolved-relative'],
+              [ExtensionFields.Frontend.ResolvedRequestDestination]: [destination.id],
+              [ExtensionFields.Frontend.DestinationResolution]: ['resolved-relative'],
             }),
       },
     });
@@ -630,7 +636,7 @@ export class TypeScriptNextBrowserRequests {
     let next: Record_BehaviorPath | undefined;
     for (const { invocation, binding, continuationEvidence } of [...segments].reverse()) {
       const path = {
-        ...this.#identity('BehaviorPath', 'contextual-finding', [
+        ...this.#identity(RecordKinds.BehaviorPath, 'contextual-finding', [
           action.id,
           invocation.site.id,
           binding?.id ?? '',
@@ -657,7 +663,7 @@ export class TypeScriptNextBrowserRequests {
       knowledge.establish(path);
       if (next === undefined)
         knowledge.relate({
-          kind: 'frontend.CanInitiateOutboundRequest',
+          kind: AssociationKinds.Frontend.CanInitiateOutboundRequest,
           sourceId: path.id,
           targetId: outbound.id,
         });
@@ -665,12 +671,12 @@ export class TypeScriptNextBrowserRequests {
     }
     if (next === undefined) return;
     knowledge.relate({
-      kind: 'frontend.HasBrowserBehaviorPath',
+      kind: AssociationKinds.Frontend.HasBrowserBehaviorPath,
       sourceId: action.id,
       targetId: next.id,
     });
     const assessment = this.#identity(
-      'frontend_backend_bridge.ReceiverAssessment',
+      RecordKinds.FrontendBackendBridge.ReceiverAssessment,
       'contextual-finding',
       [outbound.id, next.id, operation?.id ?? '', ...applicationEvidence],
     );
@@ -679,21 +685,21 @@ export class TypeScriptNextBrowserRequests {
       ...assessment,
       evidenceIds: [triggerEvidence],
       extensions: {
-        'frontend_backend_bridge.assessedRequest': [outbound.id],
-        'frontend_backend_bridge.selectedBrowserPath': [next.id],
-        'frontend_backend_bridge.requestEvidence': requestEvidence,
+        [ExtensionFields.FrontendBackendBridge.AssessedRequest]: [outbound.id],
+        [ExtensionFields.FrontendBackendBridge.SelectedBrowserPath]: [next.id],
+        [ExtensionFields.FrontendBackendBridge.RequestEvidence]: requestEvidence,
         ...(!resolved
           ? {
-              'frontend_backend_bridge.receiverResolution': ['unresolved'],
+              [ExtensionFields.FrontendBackendBridge.ReceiverResolution]: ['unresolved'],
             }
           : {
-              'frontend_backend_bridge.receiverResolution': ['resolved'],
-              'frontend_backend_bridge.receivingApplication': [app.id],
-              'frontend_backend_bridge.receivingOperation': [operation.id],
-              'frontend_backend_bridge.applicationContextEvidence': applicationEvidence.filter(
-                (id) => id !== triggerEvidence,
-              ),
-              'frontend_backend_bridge.receivingOperationEvidence': operation.evidenceIds,
+              [ExtensionFields.FrontendBackendBridge.ReceiverResolution]: ['resolved'],
+              [ExtensionFields.FrontendBackendBridge.ReceivingApplication]: [app.id],
+              [ExtensionFields.FrontendBackendBridge.ReceivingOperation]: [operation.id],
+              [ExtensionFields.FrontendBackendBridge.ApplicationContextEvidence]:
+                applicationEvidence.filter((id) => id !== triggerEvidence),
+              [ExtensionFields.FrontendBackendBridge.ReceivingOperationEvidence]:
+                operation.evidenceIds,
             }),
       },
     });

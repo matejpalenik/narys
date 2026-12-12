@@ -23,6 +23,7 @@ import type {
   RecordId,
   Snapshot,
 } from '../generated/model.ts';
+import { RecordKinds } from '../generated/vocabulary.ts';
 
 const ontologyManifest = import.meta.resolve('@narys/ontology/federation.json');
 const softwareFixtures = new URL('software/fixtures/', ontologyManifest);
@@ -229,7 +230,7 @@ export class BankAccountFixture {
         .filter(
           (t) => t.subject === subject && t.predicate === CoreBindings.iri('has source evidence'),
         )
-        .map((t) => t.object.value as RecordId<'SourceSpan'>);
+        .map((t) => t.object.value as RecordId<typeof RecordKinds.SourceSpan>);
     const recordMeta: RecordMetadata[] = subjects.map((originalId) => {
       const id = mapping[originalId]! as RecordId;
       const kind = subjectKinds.get(originalId)!;
@@ -241,7 +242,7 @@ export class BankAccountFixture {
           ? { facetEvidence: facets.map((kind) => ({ kind, evidenceIds: evidence(id) })) }
           : {}),
       };
-      if (kind === 'SourceSpan') {
+      if (kind === RecordKinds.SourceSpan) {
         const path = value(id, 'has source path') as string;
         const bytes = source.read(manifest.repository, manifest.revision, path);
         if (!bytes) throw Error(`Source absent: ${path}`);
@@ -277,10 +278,10 @@ export class BankAccountFixture {
     });
     const rev = subjects.find((s) => subjectKinds.get(s) === 'SourceRevision');
     if (!rev) throw Error('Fixture revision missing');
-    const sourceRevisionId = mapping[rev]! as RecordId<'SourceRevision'>;
-    const gapGroups = new Map<RecordId, RecordId<'AnalysisGap'>[]>();
+    const sourceRevisionId = mapping[rev]! as RecordId<typeof RecordKinds.SourceRevision>;
+    const gapGroups = new Map<RecordId, RecordId<typeof RecordKinds.AnalysisGap>[]>();
     for (const id of subjects.filter((s) => subjectKinds.get(s) === 'AnalysisGap')) {
-      const gapId = mapping[id]! as RecordId<'AnalysisGap'>;
+      const gapId = mapping[id]! as RecordId<typeof RecordKinds.AnalysisGap>;
       const subjectId = value(gapId, 'has gap subject') as RecordId;
       const gaps = gapGroups.get(subjectId) ?? [];
       gaps.push(gapId);

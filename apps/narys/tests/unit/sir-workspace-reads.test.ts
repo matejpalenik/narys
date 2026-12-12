@@ -21,6 +21,7 @@ import { ProjectionWire } from '@narys/projection/wire';
 import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
 import scopedPins from '@narys/projection/scoped-policy-pins.json';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const sourceFile = new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.ts'));
 const snapshot = new SirSnapshotSchema().decode(
@@ -103,12 +104,13 @@ describe('canonical workspace reads', () => {
     'withholds an immutable pair after access to a %s-only origin is revoked',
     async (exclusive) => {
       const primary = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
-      if (primary?.kind !== 'SourceRevision') throw new Error('Missing primary fixture proof.');
+      if (primary?.kind !== RecordKinds.SourceRevision)
+        throw new Error('Missing primary fixture proof.');
       const origin = { repository: 'private/comparison-dependency', revision: 'd'.repeat(40) };
       const identity = CanonicalIdentity.revisionKey(origin);
       const dependency = {
         ...primary,
-        id: CanonicalIdentity.recordId<'SourceRevision'>(origin, identity),
+        id: CanonicalIdentity.recordId<typeof RecordKinds.SourceRevision>(origin, identity),
         identity,
         repositoryIdentifier: origin.repository,
         revisionIdentifier: origin.revision,
@@ -209,7 +211,7 @@ describe('canonical workspace reads', () => {
         pairId: pair.pairId,
         side: exclusive === 'baseline' ? 'target' : 'baseline',
       } as const;
-      const sourceModule = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+      const sourceModule = snapshot.records.find(({ kind }) => kind === RecordKinds.SourceModule);
       if (sourceModule === undefined) throw new Error('Missing fixture module.');
       const wire = new ScopedProjectionWire();
       const request = wire.request({
@@ -311,7 +313,7 @@ describe('canonical workspace reads', () => {
   );
 
   it('reauthorizes a compatibility result before registration and disclosure in pilot mode', async () => {
-    const root = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+    const root = snapshot.records.find(({ kind }) => kind === RecordKinds.SourceModule);
     if (root === undefined) throw new Error('Missing fixture module.');
     const wire = new ProjectionWire();
     const request = wire.projectionRequest({
@@ -396,15 +398,15 @@ describe('canonical workspace reads', () => {
   it.each(['revoked', 'expired'] as const)(
     'withholds a scoped result when origin access is %s before registration',
     async (state) => {
-      const root = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+      const root = snapshot.records.find(({ kind }) => kind === RecordKinds.SourceModule);
       const primary = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
-      if (root === undefined || primary?.kind !== 'SourceRevision')
+      if (root === undefined || primary?.kind !== RecordKinds.SourceRevision)
         throw new Error('Missing fixture records.');
       const origin = { repository: 'private/dependency', revision: 'd'.repeat(40) };
       const identity = CanonicalIdentity.revisionKey(origin);
       const dependency = {
         ...primary,
-        id: CanonicalIdentity.recordId<'SourceRevision'>(origin, identity),
+        id: CanonicalIdentity.recordId<typeof RecordKinds.SourceRevision>(origin, identity),
         identity,
         repositoryIdentifier: origin.repository,
         revisionIdentifier: origin.revision,
@@ -486,9 +488,9 @@ describe('canonical workspace reads', () => {
   );
 
   it('reserves live access checks before disclosing a deterministic reader limit', async () => {
-    const root = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+    const root = snapshot.records.find(({ kind }) => kind === RecordKinds.SourceModule);
     const primary = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
-    if (root === undefined || primary?.kind !== 'SourceRevision')
+    if (root === undefined || primary?.kind !== RecordKinds.SourceRevision)
       throw new Error('Missing fixture origin or module.');
     const rememberIssued = vi.fn();
     const store: ScopedStructureStore = {
@@ -603,7 +605,9 @@ describe('canonical workspace reads', () => {
       rememberScene: vi.fn(),
       sceneRequest: () => undefined,
     });
-    const exposure = snapshot.associations.find((record) => record.kind === 'ExposesOperation');
+    const exposure = snapshot.associations.find(
+      (record) => record.kind === AssociationKinds.ExposesOperation,
+    );
     const initial = await reads.initial(access);
     expect(initial?.request.scope.lens).toBe('capabilities');
     expect(initial?.request.scope.anchor).toEqual({ kind: 'record', recordId: exposure?.sourceId });
@@ -643,7 +647,7 @@ describe('canonical workspace reads', () => {
   it('withholds the scene when its snapshot contains source without a workspace read grant', async () => {
     const dependency = { repository: 'private/dependency', revision: 'git:1234' };
     const primary = snapshot.records.find((record) => record.id === snapshot.sourceRevisionId);
-    if (primary?.kind !== 'SourceRevision') throw new Error('Missing fixture origin');
+    if (primary?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture origin');
     const identity = CanonicalIdentity.revisionKey(dependency);
     const rememberScene = vi.fn();
     const reads = new SirWorkspaceReads(new ProjectionWire(), {
@@ -653,7 +657,7 @@ describe('canonical workspace reads', () => {
           ...snapshot.records,
           {
             ...primary,
-            id: CanonicalIdentity.recordId<'SourceRevision'>(
+            id: CanonicalIdentity.recordId<typeof RecordKinds.SourceRevision>(
               { repository: primary.repositoryIdentifier, revision: primary.revisionIdentifier },
               identity,
             ),
@@ -698,14 +702,17 @@ describe('canonical workspace reads', () => {
   it('discloses dependency evidence only after an independent source grant', async () => {
     const dependency = { repository: 'sample/dependency', revision: 'b'.repeat(40) };
     const primary = snapshot.records.find((record) => record.id === snapshot.sourceRevisionId);
-    if (primary?.kind !== 'SourceRevision') throw new Error('Missing fixture origin');
+    if (primary?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture origin');
     const identity = CanonicalIdentity.revisionKey(dependency);
-    const revisionId = CanonicalIdentity.recordId<'SourceRevision'>(dependency, identity);
+    const revisionId = CanonicalIdentity.recordId<typeof RecordKinds.SourceRevision>(
+      dependency,
+      identity,
+    );
     const dependent = {
       ...snapshot,
       records: [
         ...snapshot.records.map((record) =>
-          record.kind === 'SourceSpan' ? { ...record, revisionId } : record,
+          record.kind === RecordKinds.SourceSpan ? { ...record, revisionId } : record,
         ),
         {
           ...primary,

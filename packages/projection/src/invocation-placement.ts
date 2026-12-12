@@ -1,5 +1,6 @@
 import type { Association, SirRecord } from '@narys/semantic-model';
 import type { Scope } from '../contract/generated/model';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 interface CallablePlacement {
   readonly ownerId: string;
@@ -25,21 +26,24 @@ export class InvocationPlacement {
     const implementations = [];
     for (const association of associations) {
       const { sourceId, targetId, kind } = association;
-      if (kind === 'ImplementedBy') implementations.push(association);
+      if (kind === AssociationKinds.ImplementedBy) implementations.push(association);
       const owner = records.get(sourceId);
       if (!visible.has(sourceId)) continue;
-      if (kind === 'StructuralPart' && records.get(targetId)?.kind === 'Callable') {
+      if (
+        kind === AssociationKinds.StructuralPart &&
+        records.get(targetId)?.kind === RecordKinds.Callable
+      ) {
         if (
           InvocationPlacement.responsibility(owner) ||
-          owner?.kind === 'ClassDeclaration' ||
-          owner?.kind === 'InterfaceDeclaration'
+          owner?.kind === RecordKinds.ClassDeclaration ||
+          owner?.kind === RecordKinds.InterfaceDeclaration
         ) {
           this.#add(targetId, sourceId, [sourceId, association.id]);
         }
       } else if (
-        kind === 'ExposesOperation' &&
+        kind === AssociationKinds.ExposesOperation &&
         InvocationPlacement.responsibility(owner) &&
-        records.get(targetId)?.kind === 'Operation'
+        records.get(targetId)?.kind === RecordKinds.Operation
       ) {
         const links = exposures.get(targetId) ?? [];
         links.push(association);
@@ -47,7 +51,10 @@ export class InvocationPlacement {
       }
     }
     for (const { id, sourceId, targetId } of implementations) {
-      if (records.get(sourceId)?.kind !== 'Operation' || records.get(targetId)?.kind !== 'Callable')
+      if (
+        records.get(sourceId)?.kind !== RecordKinds.Operation ||
+        records.get(targetId)?.kind !== RecordKinds.Callable
+      )
         continue;
       if (visible.has(sourceId)) {
         this.#add(targetId, sourceId, [sourceId, id]);
@@ -69,7 +76,9 @@ export class InvocationPlacement {
   /** Identifies records that can own architecture responsibilities. */
   public static responsibility(record: SirRecord | undefined): boolean {
     return (
-      record?.kind === 'System' || record?.kind === 'Application' || record?.kind === 'Component'
+      record?.kind === RecordKinds.System ||
+      record?.kind === RecordKinds.Application ||
+      record?.kind === RecordKinds.Component
     );
   }
 

@@ -7,6 +7,7 @@ import {
 import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirSnapshot, type SirOntologyAdmission } from '@narys/semantic-model/domain/sir-snapshot';
 import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import {
   type AnalysisLimitation,
   type CanonicalJobEvidence,
@@ -158,7 +159,10 @@ export class CanonicalSemanticAdmission {
     const architecture = bound.filter((id) => {
       const kind = records.get(id)?.kind;
       return (
-        kind === 'System' || kind === 'Application' || kind === 'Component' || kind === 'Operation'
+        kind === RecordKinds.System ||
+        kind === RecordKinds.Application ||
+        kind === RecordKinds.Component ||
+        kind === RecordKinds.Operation
       );
     });
     return {
@@ -218,7 +222,7 @@ export class CanonicalSemanticAdmission {
       const record = records.get(id);
       for (const spanId of record?.evidenceIds ?? []) {
         const span = records.get(spanId);
-        if (span?.kind === 'SourceSpan') paths.add(span.path);
+        if (span?.kind === RecordKinds.SourceSpan) paths.add(span.path);
       }
     }
     return prepared.scope.planned.map((scope) => {

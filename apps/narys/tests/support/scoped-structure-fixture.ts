@@ -13,6 +13,7 @@ import { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import type { NarysDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { JenaSirOntology } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/jena-sir-ontology';
 import { PinnedOntologyRelease } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/pinned-ontology-release';
@@ -91,7 +92,7 @@ export class ScopedStructureFixture {
     retained?: RetainedSourceEvidence,
   ): Promise<PostgresSirStore> {
     const revision = snapshot.record(snapshot.serialize().sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision') throw new Error('Missing fixture revision.');
+    if (revision?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture revision.');
     const origin = {
       repository: revision.repositoryIdentifier,
       revision: revision.revisionIdentifier,
@@ -121,7 +122,7 @@ export class ScopedStructureFixture {
     const { snapshotId, records } = snapshot.serialize();
     const anchor = records.find(
       (record) =>
-        record.kind === 'SourceModule' &&
+        record.kind === RecordKinds.SourceModule &&
         record.identity.key === CanonicalIdentity.sourceModuleKey(this.path).key,
     );
     if (anchor === undefined) throw new Error('Missing the scoped test module.');

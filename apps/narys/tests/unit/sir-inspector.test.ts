@@ -14,6 +14,7 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { ProjectionWire } from '@narys/projection/wire';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const journey = new URL(import.meta.resolve('@narys/projection/fixtures/golden-journey.json'));
 const cases = new URL(import.meta.resolve('@narys/projection/fixtures/inspector-cases.json'));
@@ -36,7 +37,7 @@ const sceneById = new Map(
   }),
 );
 const origin = snapshot.records.find((record) => record.id === snapshot.sourceRevisionId);
-if (origin?.kind !== 'SourceRevision') throw new Error('Missing fixture origin');
+if (origin?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture origin');
 const sourceOrigin = {
   repository: origin.repositoryIdentifier,
   revision: origin.revisionIdentifier,
@@ -46,7 +47,7 @@ const wire = new ProjectionWire();
 
 describe('selection-bound inspector', () => {
   it('orders member roles independently of validated canonical record order', async () => {
-    const root = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+    const root = snapshot.records.find(({ kind }) => kind === RecordKinds.SourceModule);
     const role = snapshot.records.find(
       ({ descriptiveName }) => descriptiveName === 'Application service responsibility',
     );
@@ -56,8 +57,8 @@ describe('selection-bound inspector', () => {
     const base = [...sceneById.values()].find((scene) => scene.request.mode === 'architecture');
     if (
       root === undefined ||
-      role?.kind !== 'SemanticRoleClaim' ||
-      other?.kind !== 'SemanticRoleClaim' ||
+      role?.kind !== RecordKinds.SemanticRoleClaim ||
+      other?.kind !== RecordKinds.SemanticRoleClaim ||
       base === undefined
     )
       throw new Error('Missing fixture roles or scope.');
@@ -65,7 +66,7 @@ describe('selection-bound inspector', () => {
     const additionalRole = {
       ...role,
       identity,
-      id: CanonicalIdentity.recordId<'SemanticRoleClaim'>(sourceOrigin, identity),
+      id: CanonicalIdentity.recordId<typeof RecordKinds.SemanticRoleClaim>(sourceOrigin, identity),
       roleIri: other.roleIri,
     };
     const provenance = snapshot.provenance.facts.filter(({ subjectId }) => subjectId === role.id);
@@ -149,7 +150,7 @@ describe('selection-bound inspector', () => {
   });
 
   it('resolves a scoped module membership assertion to its pinned source', async () => {
-    const root = snapshot.records.find((record) => record.kind === 'SourceModule');
+    const root = snapshot.records.find((record) => record.kind === RecordKinds.SourceModule);
     const base = [...sceneById.values()].find((scene) => scene.request.mode === 'architecture');
     if (root === undefined || base === undefined) throw new Error('Missing fixture anchor.');
     const projection = {
@@ -193,7 +194,8 @@ describe('selection-bound inspector', () => {
     const assertions = complete.inspect({ ...binding, section: 'assertions', page });
     if (assertions.section !== 'assertions') throw new Error('Expected assertions.');
     const membership = assertions.page.entries.find(
-      (entry) => entry.kind === 'association' && entry.association.kind === 'Declares',
+      (entry) =>
+        entry.kind === 'association' && entry.association.kind === AssociationKinds.Declares,
     );
     if (membership?.kind !== 'association') throw new Error('Missing membership assertion.');
     expect(placement.membershipSupportIds).toContain(membership.association.id);
@@ -246,7 +248,7 @@ describe('selection-bound inspector', () => {
     );
     if (proof.kind !== 'ready') throw new Error(proof.reason);
     const spans = new Set<string>(
-      snapshot.records.filter(({ kind }) => kind === 'SourceSpan').map(({ id }) => id),
+      snapshot.records.filter(({ kind }) => kind === RecordKinds.SourceSpan).map(({ id }) => id),
     );
     expect(records.mock.calls.flatMap(([ids]) => ids.filter((id) => spans.has(id)))).toEqual([
       location.id,
@@ -275,7 +277,7 @@ describe('selection-bound inspector', () => {
     const { request } = example;
     const scene = sceneById.get(request.sceneId);
     const unrelated = snapshot.records.find(
-      (record) => record.kind === 'SourceSpan' && record.id !== request.evidenceId,
+      (record) => record.kind === RecordKinds.SourceSpan && record.id !== request.evidenceId,
     );
     if (scene === undefined || unrelated === undefined) throw new Error('Missing fixture inputs');
     const read = vi.fn(() => readFileSync(sourceFile));

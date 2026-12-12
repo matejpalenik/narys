@@ -13,6 +13,7 @@ import type {
   SirRecord,
 } from '@narys/semantic-model';
 import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 /** The request does not select a scope supported by the admitted snapshot. */
 export class ProjectionScopeError extends Error {
@@ -28,17 +29,20 @@ export type ArchitectureLens = Extract<Lens, 'structure' | 'capabilities' | 'imp
 export class ProjectionNavigation {
   /** Association kinds that the draft.2 architecture view can display directly. */
   public static readonly directRelationshipKinds = [
-    'DependsOn',
-    'ExposesOperation',
-    'ImplementedBy',
+    AssociationKinds.DependsOn,
+    AssociationKinds.ExposesOperation,
+    AssociationKinds.ImplementedBy,
   ] as const;
 
   readonly #outgoing: Map<string, Association[]> = new Map<string, Association[]>();
   readonly #composition: Map<string, Association_StructuralPart> = new Map<
     string,
-    Extract<Association, { kind: 'StructuralPart' }>
+    Extract<Association, { kind: typeof AssociationKinds.StructuralPart }>
   >();
-  readonly #implementations: Extract<Association, { kind: 'ImplementedBy' }>[] = [];
+  readonly #implementations: Extract<
+    Association,
+    { kind: typeof AssociationKinds.ImplementedBy }
+  >[] = [];
   readonly #exposedOperations: Set<string> = new Set<string>();
   readonly #mediatedResources: Set<string> = new Set<string>();
   readonly #groups: Map<string, string[]> = new Map<string, string[]>();
@@ -63,18 +67,21 @@ export class ProjectionNavigation {
       const current = this.#outgoing.get(association.sourceId) ?? [];
       current.push(association);
       this.#outgoing.set(association.sourceId, current);
-      if (association.kind === 'StructuralPart')
+      if (association.kind === AssociationKinds.StructuralPart)
         this.#composition.set(association.targetId, association);
-      if (association.kind === 'ImplementedBy') this.#implementations.push(association);
-      if (association.kind === 'ExposesOperation')
+      if (association.kind === AssociationKinds.ImplementedBy)
+        this.#implementations.push(association);
+      if (association.kind === AssociationKinds.ExposesOperation)
         this.#exposedOperations.add(association.targetId);
     }
     for (const record of snapshot.records) {
-      if (record.kind === 'background_work_and_events.StaticWorkHandoff') {
-        for (const id of record.extensions?.['background_work_and_events.handoffMediator'] ?? [])
+      if (record.kind === RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff) {
+        for (const id of record.extensions?.[
+          ExtensionFields.BackgroundWorkAndEvents.HandoffMediator
+        ] ?? [])
           this.#mediatedResources.add(id);
       }
-      if (record.kind === 'BehaviorGroup') {
+      if (record.kind === RecordKinds.BehaviorGroup) {
         const groups = this.#groups.get(record.regionId) ?? [];
         groups.push(record.id);
         this.#groups.set(record.regionId, groups);
@@ -105,7 +112,7 @@ export class ProjectionNavigation {
   public static supportsStructuralAnchor(record: SirRecord, perspective: Perspective): boolean {
     return (
       registry.recordKinds[record.kind].disposition === 'component' ||
-      (record.kind === 'sql_database.SqlStatementDefinition' && perspective === 'data')
+      (record.kind === RecordKinds.SqlDatabase.SqlStatementDefinition && perspective === 'data')
     );
   }
 
@@ -145,14 +152,14 @@ export class ProjectionNavigation {
     if (
       !this.#resolvedContext &&
       lens === 'structure' &&
-      record?.kind === 'System' &&
+      record?.kind === RecordKinds.System &&
       record.semanticDescription !== undefined
     ) {
       for (const member of this.#records.values()) {
         if (
-          (member.kind === 'Component' ||
-            member.kind === 'Application' ||
-            member.kind === 'DataResource' ||
+          (member.kind === RecordKinds.Component ||
+            member.kind === RecordKinds.Application ||
+            member.kind === RecordKinds.DataResource ||
             this.#mediatedResources.has(member.id)) &&
           !this.#composition.has(member.id) &&
           !result.has(member.id) &&
@@ -164,7 +171,11 @@ export class ProjectionNavigation {
           result.set(member.id, [member.id]);
       }
     }
-    if (!this.#resolvedContext && lens === 'capabilities' && record?.kind === 'Component') {
+    if (
+      !this.#resolvedContext &&
+      lens === 'capabilities' &&
+      record?.kind === RecordKinds.Component
+    ) {
       for (const implementation of this.#implementations) {
         if (!this.#exposedOperations.has(implementation.sourceId)) continue;
         const path = this.#compositionPath(root, implementation.targetId);
@@ -196,13 +207,13 @@ export class ProjectionNavigation {
   /** Selects a system's workflows or one definition's distinct, canonical participations. */
   public workflowMembers(root: string): readonly SirRecord[] {
     const kind = this.#records.get(root)?.kind;
-    if (kind === 'System')
+    if (kind === RecordKinds.System)
       return [...this.#records.values()].filter(
-        (record) => record.kind === 'WorkflowDefinition' && this.#primaryEvidence(record),
+        (record) => record.kind === RecordKinds.WorkflowDefinition && this.#primaryEvidence(record),
       );
-    if (kind === 'WorkflowDefinition')
+    if (kind === RecordKinds.WorkflowDefinition)
       return [...this.#records.values()].filter(
-        (record) => record.kind === 'WorkflowStep' && record.workflowId === root,
+        (record) => record.kind === RecordKinds.WorkflowStep && record.workflowId === root,
       );
     return [];
   }
@@ -230,7 +241,7 @@ export class ProjectionNavigation {
       });
     }
     if (
-      record?.kind === 'Operation' &&
+      record?.kind === RecordKinds.Operation &&
       this.membership(id, 'implementations', perspective).size > 0
     ) {
       actions.push({
@@ -241,7 +252,7 @@ export class ProjectionNavigation {
         detail: 'detailed',
       });
     }
-    if (record?.kind === 'Callable' && this.#roots.has(id)) {
+    if (record?.kind === RecordKinds.Callable && this.#roots.has(id)) {
       actions.push({
         kind: 'open-focus',
         anchorId: id,
@@ -251,7 +262,7 @@ export class ProjectionNavigation {
       });
     }
     if (
-      record?.kind === 'System' &&
+      record?.kind === RecordKinds.System &&
       (this.#hasWorkflowIndex || this.workflowMembers(id).length > 0)
     ) {
       actions.push({
@@ -262,7 +273,7 @@ export class ProjectionNavigation {
         detail: 'overview',
       });
     }
-    if (record?.kind === 'WorkflowDefinition') {
+    if (record?.kind === RecordKinds.WorkflowDefinition) {
       actions.push({
         kind: 'open-focus',
         anchorId: id,
@@ -271,28 +282,28 @@ export class ProjectionNavigation {
         detail: 'overview',
       });
     }
-    if (record?.kind === 'WorkflowStep') actions.push(...this.referenceActions(record));
+    if (record?.kind === RecordKinds.WorkflowStep) actions.push(...this.referenceActions(record));
     return actions;
   }
 
   /** Returns the root placement of an established callable body. */
   public body(callable: string): string {
     const root = this.#roots.get(callable);
-    if (root === undefined || this.#records.get(callable)?.kind !== 'Callable')
+    if (root === undefined || this.#records.get(callable)?.kind !== RecordKinds.Callable)
       throw new ProjectionScopeError('The selected callable has no established body');
     return root;
   }
 
   /** Exposes declaration navigation only for witnessed call bindings in this snapshot. */
   public referenceActions(origin: SirRecord): readonly NavigationAction[] {
-    if (origin.kind === 'WorkflowStep') {
+    if (origin.kind === RecordKinds.WorkflowStep) {
       const participant = this.#records.get(origin.participantId);
       if (participant === undefined)
         throw new ProjectionScopeError('Workflow participation has an unknown target');
       const executable =
         this.#roots.has(participant.id) ||
         'placement' in participant ||
-        participant.kind === 'BehaviorGroup';
+        participant.kind === RecordKinds.BehaviorGroup;
       return [
         {
           kind: 'follow-reference',
@@ -365,14 +376,16 @@ export class ProjectionNavigation {
           ? [target.id]
           : [];
       case 'summary':
-        return origin.kind === 'BehaviorGroup' && origin.memberIds.some((id) => id === target.id)
+        return origin.kind === RecordKinds.BehaviorGroup &&
+          origin.memberIds.some((id) => id === target.id)
           ? [origin.id]
           : [];
       case 'referenced-target': {
-        if (origin.kind === 'WorkflowStep')
+        if (origin.kind === RecordKinds.WorkflowStep)
           return origin.participantId === target.id ? [origin.id] : [];
         const associations = (this.#outgoing.get(origin.id) ?? []).flatMap((a) =>
-          a.targetId === target.id && (a.kind === 'DependsOn' || a.kind === 'ImplementedBy')
+          a.targetId === target.id &&
+          (a.kind === AssociationKinds.DependsOn || a.kind === AssociationKinds.ImplementedBy)
             ? [a.id]
             : [],
         );
@@ -394,10 +407,10 @@ export class ProjectionNavigation {
   }
 
   #callBindings(origin: SirRecord): Record_TargetBinding[] {
-    if (origin.kind !== 'CallSite') return [];
+    if (origin.kind !== RecordKinds.CallSite) return [];
     return origin.applicableBindingIds.flatMap((id) => {
       const binding = this.#records.get(id);
-      return binding?.kind === 'TargetBinding' &&
+      return binding?.kind === RecordKinds.TargetBinding &&
         binding.referenceId === origin.targetReferenceId &&
         (this.#resolvedContext || binding.contextId === undefined) &&
         this.#records.has(binding.callableId)
@@ -410,7 +423,8 @@ export class ProjectionNavigation {
     return record.evidenceIds.some((id) => {
       const evidence = this.#records.get(id);
       return (
-        evidence?.kind === 'SourceSpan' && evidence.revisionId === this.#snapshot.sourceRevisionId
+        evidence?.kind === RecordKinds.SourceSpan &&
+        evidence.revisionId === this.#snapshot.sourceRevisionId
       );
     });
   }
@@ -436,11 +450,11 @@ export class ProjectionNavigation {
   ): boolean {
     switch (lens) {
       case 'capabilities':
-        return kind === 'ExposesOperation';
+        return kind === AssociationKinds.ExposesOperation;
       case 'implementations':
-        return kind === 'ImplementedBy';
+        return kind === AssociationKinds.ImplementedBy;
       case 'structure':
-        if (kind === 'Declares') return perspective === 'implementation';
+        if (kind === AssociationKinds.Declares) return perspective === 'implementation';
         return registry.associations[kind].disposition === 'containment';
     }
   }

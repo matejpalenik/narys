@@ -10,6 +10,7 @@ import type {
   SirRecord,
   Snapshot,
 } from '@narys/semantic-model';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { CanonicalIdentity } from './canonical-identity';
 
 const continuationPredicate = 'urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5';
@@ -18,13 +19,13 @@ const continuationPredicate = 'urn:uuid:507db9ce-360b-43ef-bdb4-b52627da2bd5';
 export interface HttpRequestWitness {
   readonly assessment: Record_frontend_backend_bridge_ReceiverAssessment;
   readonly outbound: Record_frontend_OutboundHttpRequest;
-  readonly pathId: RecordId<'BehaviorPath'>;
+  readonly pathId: RecordId<typeof RecordKinds.BehaviorPath>;
   readonly call: Record_CallSite;
   readonly operation: Record_Operation;
-  readonly receivingApplicationId: RecordId<'Application'>;
-  readonly handlerId: RecordId<'Callable'>;
-  readonly conditions: readonly RecordId<'SourceSpan'>[];
-  readonly evidence: readonly RecordId<'SourceSpan'>[];
+  readonly receivingApplicationId: RecordId<typeof RecordKinds.Application>;
+  readonly handlerId: RecordId<typeof RecordKinds.Callable>;
+  readonly conditions: readonly RecordId<typeof RecordKinds.SourceSpan>[];
+  readonly evidence: readonly RecordId<typeof RecordKinds.SourceSpan>[];
   readonly premiseIds: readonly RecordId[];
   readonly routeAssociations: readonly AssociationId[];
   /** Applicable user-action assertions for the checked initial browser path. */
@@ -62,18 +63,19 @@ export class HttpRequestWitnesses {
 
     for (const { id, kind, sourceId, targetId } of associations) {
       if (
-        kind === 'frontend.HasBrowserBehaviorPath' &&
-        records.get(sourceId)?.kind === 'frontend.UserAction'
+        kind === AssociationKinds.Frontend.HasBrowserBehaviorPath &&
+        records.get(sourceId)?.kind === RecordKinds.Frontend.UserAction
       ) {
         const links = this.#paths.get(targetId) ?? [];
         links.push({ id, sourceId });
         this.#paths.set(targetId, links);
       }
-      if (kind === 'frontend.CanInitiateOutboundRequest')
+      if (kind === AssociationKinds.Frontend.CanInitiateOutboundRequest)
         this.#add(this.#launches, sourceId, targetId);
-      if (kind === 'backend.HasRouteRegistration')
+      if (kind === AssociationKinds.Backend.HasRouteRegistration)
         this.#add(this.#registrations, sourceId, targetId);
-      if (kind === 'backend.ExposesHttpOperation') this.#add(this.#operations, sourceId, targetId);
+      if (kind === AssociationKinds.Backend.ExposesHttpOperation)
+        this.#add(this.#operations, sourceId, targetId);
     }
     for (const record of records.values()) {
       if (
@@ -89,7 +91,7 @@ export class HttpRequestWitnesses {
       }
     }
     for (const assessment of records.values()) {
-      if (assessment.kind !== 'frontend_backend_bridge.ReceiverAssessment') continue;
+      if (assessment.kind !== RecordKinds.FrontendBackendBridge.ReceiverAssessment) continue;
       const witness = this.#resolve(assessment);
       if (witness === undefined) continue;
       this.#byAssessment.set(assessment.id, witness);
@@ -99,7 +101,7 @@ export class HttpRequestWitnesses {
     }
   }
 
-  public at(call: RecordId<'CallSite'>): readonly HttpRequestWitness[] {
+  public at(call: RecordId<typeof RecordKinds.CallSite>): readonly HttpRequestWitness[] {
     return this.#byInvocation.get(call) ?? [];
   }
 
@@ -111,17 +113,21 @@ export class HttpRequestWitnesses {
     assessment: Record_frontend_backend_bridge_ReceiverAssessment,
   ): HttpRequestWitness | undefined {
     const fields = assessment.extensions;
-    const [state] = fields?.['frontend_backend_bridge.receiverResolution'] ?? [];
+    const [state] = fields?.[ExtensionFields.FrontendBackendBridge.ReceiverResolution] ?? [];
     if (state !== 'resolved') return undefined;
-    const outbound = this.#read(fields?.['frontend_backend_bridge.assessedRequest']);
-    const application = this.#read(fields?.['frontend_backend_bridge.receivingApplication']);
-    const operation = this.#read(fields?.['frontend_backend_bridge.receivingOperation']);
-    const path = this.#read(fields?.['frontend_backend_bridge.selectedBrowserPath']);
+    const outbound = this.#read(fields?.[ExtensionFields.FrontendBackendBridge.AssessedRequest]);
+    const application = this.#read(
+      fields?.[ExtensionFields.FrontendBackendBridge.ReceivingApplication],
+    );
+    const operation = this.#read(
+      fields?.[ExtensionFields.FrontendBackendBridge.ReceivingOperation],
+    );
+    const path = this.#read(fields?.[ExtensionFields.FrontendBackendBridge.SelectedBrowserPath]);
     if (
-      outbound?.kind !== 'frontend.OutboundHttpRequest' ||
-      application?.kind !== 'Application' ||
-      operation?.kind !== 'Operation' ||
-      path?.kind !== 'BehaviorPath'
+      outbound?.kind !== RecordKinds.Frontend.OutboundHttpRequest ||
+      application?.kind !== RecordKinds.Application ||
+      operation?.kind !== RecordKinds.Operation ||
+      path?.kind !== RecordKinds.BehaviorPath
     )
       return undefined;
     const browserPathAssociations = this.#paths.get(path.id);
@@ -131,20 +137,23 @@ export class HttpRequestWitnesses {
       .find((id) => this.#operations.get(id)?.has(operation.id));
     if (registration === undefined) return undefined;
     const registrationId = CanonicalIdentity.decodeRecordId(registration);
-    const call = this.#read(outbound.extensions?.['frontend.requestCallSite']);
-    const reference = this.#read(operation.extensions?.['backend.httpHandlerReference']);
-    const handler = this.#read(operation.extensions?.['backend.httpHandlerBinding']);
-    const [sendMethod] = outbound.extensions?.['frontend.outboundRequestMethod'] ?? [];
-    const [receiveMethod] = operation.extensions?.['backend.httpMethod'] ?? [];
+    const call = this.#read(outbound.extensions?.[ExtensionFields.Frontend.RequestCallSite]);
+    const reference = this.#read(
+      operation.extensions?.[ExtensionFields.Backend.HttpHandlerReference],
+    );
+    const handler = this.#read(operation.extensions?.[ExtensionFields.Backend.HttpHandlerBinding]);
+    const [sendMethod] =
+      outbound.extensions?.[ExtensionFields.Frontend.OutboundRequestMethod] ?? [];
+    const [receiveMethod] = operation.extensions?.[ExtensionFields.Backend.HttpMethod] ?? [];
     if (
-      call?.kind !== 'CallSite' ||
+      call?.kind !== RecordKinds.CallSite ||
       sendMethod === undefined ||
       sendMethod !== receiveMethod ||
-      reference?.kind !== 'WrittenCallableReference' ||
-      handler?.kind !== 'TargetBinding' ||
+      reference?.kind !== RecordKinds.WrittenCallableReference ||
+      handler?.kind !== RecordKinds.TargetBinding ||
       handler.referenceId !== reference.id ||
       handler.bindingLevel !== 'implementation' ||
-      this.#records.get(handler.callableId)?.kind !== 'Callable'
+      this.#records.get(handler.callableId)?.kind !== RecordKinds.Callable
     )
       return undefined;
     const origin = this.#path(path, outbound.id, call);
@@ -153,9 +162,9 @@ export class HttpRequestWitnesses {
       ...new Set([
         ...assessment.evidenceIds,
         ...origin.evidence,
-        ...(fields?.['frontend_backend_bridge.requestEvidence'] ?? []),
-        ...(fields?.['frontend_backend_bridge.applicationContextEvidence'] ?? []),
-        ...(fields?.['frontend_backend_bridge.receivingOperationEvidence'] ?? []),
+        ...(fields?.[ExtensionFields.FrontendBackendBridge.RequestEvidence] ?? []),
+        ...(fields?.[ExtensionFields.FrontendBackendBridge.ApplicationContextEvidence] ?? []),
+        ...(fields?.[ExtensionFields.FrontendBackendBridge.ReceivingOperationEvidence] ?? []),
       ]),
     ].sort();
     return {
@@ -180,17 +189,17 @@ export class HttpRequestWitnesses {
       ],
       routeAssociations: [
         CanonicalIdentity.associationId(
-          'backend.HasRouteRegistration',
+          AssociationKinds.Backend.HasRouteRegistration,
           application.id,
           registrationId,
         ),
         CanonicalIdentity.associationId(
-          'backend.ExposesHttpOperation',
+          AssociationKinds.Backend.ExposesHttpOperation,
           registrationId,
           operation.id,
         ),
         CanonicalIdentity.associationId(
-          'frontend.CanInitiateOutboundRequest',
+          AssociationKinds.Frontend.CanInitiateOutboundRequest,
           origin.finalPathId,
           outbound.id,
         ),
@@ -204,8 +213,8 @@ export class HttpRequestWitnesses {
 
   #path(first: Record_BehaviorPath, requestId: string, call: Record_CallSite) {
     const visited = new Set<string>();
-    const conditions = new Set<RecordId<'SourceSpan'>>();
-    const evidence = new Set<RecordId<'SourceSpan'>>();
+    const conditions = new Set<RecordId<typeof RecordKinds.SourceSpan>>();
+    const evidence = new Set<RecordId<typeof RecordKinds.SourceSpan>>();
     const premiseIds = new Set<RecordId>();
     const qualifierIds = new Set<RecordId>();
     let node = first;
@@ -217,7 +226,7 @@ export class HttpRequestWitnesses {
       for (const id of [...node.requiredTrueGuardIds, ...node.requiredFalseGuardIds]) {
         const guard = this.#records.get(id);
         if (
-          guard?.kind !== 'GuardCondition' ||
+          guard?.kind !== RecordKinds.GuardCondition ||
           node.callableId === undefined ||
           !this.#guardOwners.get(id)?.has(node.callableId)
         )
@@ -231,7 +240,8 @@ export class HttpRequestWitnesses {
         for (const span of guard.evidenceIds) conditions.add(span);
       }
       const site = this.#records.get(node.leadingCallSiteId ?? '');
-      if (site?.kind !== 'CallSite' || node.callableId !== site.callerId) return undefined;
+      if (site?.kind !== RecordKinds.CallSite || node.callableId !== site.callerId)
+        return undefined;
       premiseIds.add(site.id);
       premiseIds.add(site.targetReferenceId);
       if (site.callerId !== undefined) premiseIds.add(site.callerId);
@@ -247,7 +257,7 @@ export class HttpRequestWitnesses {
           : undefined;
       }
       const next = this.#records.get(node.nextPathId);
-      if (next?.kind !== 'BehaviorPath') return undefined;
+      if (next?.kind !== RecordKinds.BehaviorPath) return undefined;
       const continuation = this.#continuation(node, site, next);
       if (continuation === undefined) return undefined;
       if (continuation !== 'framework') premiseIds.add(continuation);
@@ -259,12 +269,12 @@ export class HttpRequestWitnesses {
     node: Record_BehaviorPath,
     site: Record_CallSite,
     next: Record_BehaviorPath,
-  ): RecordId<'TargetBinding'> | 'framework' | undefined {
+  ): RecordId<typeof RecordKinds.TargetBinding> | 'framework' | undefined {
     if (node.selectedBindingIds.length > 0) {
       return [...node.selectedBindingIds].sort().find((id) => {
         const binding = this.#records.get(id);
         return (
-          binding?.kind === 'TargetBinding' &&
+          binding?.kind === RecordKinds.TargetBinding &&
           binding.callableId === next.callableId &&
           binding.referenceId === site.targetReferenceId &&
           site.applicableBindingIds.includes(id)
@@ -274,7 +284,7 @@ export class HttpRequestWitnesses {
 
     // Framework wiring can support an immediate continuation without selecting a call target.
     const target = this.#records.get(next.callableId ?? '');
-    if (target?.kind !== 'Callable') return undefined;
+    if (target?.kind !== RecordKinds.Callable) return undefined;
     this.#continuations ??= this.#indexContinuations();
     const fact = this.#continuations.get(node.id);
     if (fact?.object.kind !== 'iri' || fact.object.value !== next.id) return undefined;

@@ -24,6 +24,12 @@ import {
   type SceneDestination,
   type SceneLocation,
 } from '@narys/ui/legacy/workspace/projection-canvas/contracts';
+import {
+  AssociationKinds,
+  ExtensionFields,
+  FacetKinds,
+  RecordKinds,
+} from '@narys/semantic-model/vocabulary';
 
 type Child = { readonly id: string; readonly support?: string };
 type Binding = {
@@ -91,8 +97,12 @@ export class RecursiveProjection implements ProjectionProvider {
   readonly #behaviours: Map<string, Child[]> = new Map<string, Child[]>();
   readonly #implementations: Map<string, Child[]> = new Map<string, Child[]>();
   readonly #relations: Candidate[] = [];
-  readonly #transitions: Extract<SirRecord, { kind: 'ControlFlowTransition' }>[] = [];
-  readonly #roles = new Map<string, Extract<SirRecord, { kind: 'SemanticRoleClaim' }>[]>();
+  readonly #transitions: Extract<SirRecord, { kind: typeof RecordKinds.ControlFlowTransition }>[] =
+    [];
+  readonly #roles = new Map<
+    string,
+    Extract<SirRecord, { kind: typeof RecordKinds.SemanticRoleClaim }>[]
+  >();
   public readonly manifest: Map<string, readonly string[]> = new Map<string, readonly string[]>();
   readonly #pages: Map<string, { readonly binding: string; readonly start: number }> = new Map<
     string,
@@ -107,95 +117,107 @@ export class RecursiveProjection implements ProjectionProvider {
           record.placement.kind === 'child' ? record.placement.parentId : record.ownerId;
         if (owner) append(this.#behaviours, owner, { id: record.id });
       }
-      if (record.kind === 'ControlPoint')
+      if (record.kind === RecordKinds.ControlPoint)
         append(this.#behaviours, record.regionId, { id: record.id });
-      if (record.kind === 'ControlFlowTransition') this.#transitions.push(record);
-      if (record.kind === 'SemanticRoleClaim') append(this.#roles, record.subjectId, record);
+      if (record.kind === RecordKinds.ControlFlowTransition) this.#transitions.push(record);
+      if (record.kind === RecordKinds.SemanticRoleClaim)
+        append(this.#roles, record.subjectId, record);
     }
     for (const association of snapshot.associations) this.#indexAssociation(association);
     for (const record of snapshot.records)
-      if (record.kind === 'frontend_backend_bridge.ReceiverAssessment') this.#indexReceiver(record);
+      if (record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment)
+        this.#indexReceiver(record);
   }
 
   #indexAssociation(relation: Association): void {
     const { kind, id, sourceId, targetId } = relation;
     const membership =
-      kind === 'StructuralPart' ||
-      kind === 'frontend.HasInterfaceElement' ||
-      kind === 'frontend.OffersUserAction'
+      kind === AssociationKinds.StructuralPart ||
+      kind === AssociationKinds.Frontend.HasInterfaceElement ||
+      kind === AssociationKinds.Frontend.OffersUserAction
         ? this.#structural
-        : kind === 'ExposesOperation'
+        : kind === AssociationKinds.ExposesOperation
           ? this.#exposure
-          : kind === 'ImplementedBy'
+          : kind === AssociationKinds.ImplementedBy
             ? this.#implementations
             : undefined;
     if (membership) append(membership, sourceId, { id: targetId, support: id });
-    if (kind === 'DependsOn' || kind === 'ImplementedBy' || kind === 'ExposesOperation')
+    if (
+      kind === AssociationKinds.DependsOn ||
+      kind === AssociationKinds.ImplementedBy ||
+      kind === AssociationKinds.ExposesOperation
+    )
       this.#relations.push({
         source: sourceId,
         target: targetId,
         family:
-          kind === 'DependsOn'
+          kind === AssociationKinds.DependsOn
             ? 'dependency'
-            : kind === 'ImplementedBy'
+            : kind === AssociationKinds.ImplementedBy
               ? 'implementation'
               : 'capability',
         witness: { kind: 'association', associationKind: kind, associationId: id },
-        modality: kind === 'ImplementedBy' ? 'possible-implementation' : 'static-relation',
+        modality:
+          kind === AssociationKinds.ImplementedBy ? 'possible-implementation' : 'static-relation',
       });
   }
 
   #indexReceiver(
-    assessment: Extract<SirRecord, { kind: 'frontend_backend_bridge.ReceiverAssessment' }>,
+    assessment: Extract<
+      SirRecord,
+      { kind: typeof RecordKinds.FrontendBackendBridge.ReceiverAssessment }
+    >,
   ): void {
     const data = assessment.extensions;
-    const outgoing = data?.['frontend_backend_bridge.assessedRequest'];
-    const receivers = data?.['frontend_backend_bridge.receivingOperation'];
-    const applications = data?.['frontend_backend_bridge.receivingApplication'];
-    const paths = data?.['frontend_backend_bridge.selectedBrowserPath'];
+    const outgoing = data?.[ExtensionFields.FrontendBackendBridge.AssessedRequest];
+    const receivers = data?.[ExtensionFields.FrontendBackendBridge.ReceivingOperation];
+    const applications = data?.[ExtensionFields.FrontendBackendBridge.ReceivingApplication];
+    const paths = data?.[ExtensionFields.FrontendBackendBridge.SelectedBrowserPath];
     if (
       assessment.contextId ||
-      data?.['frontend_backend_bridge.receiverResolution']?.[0] !== 'resolved' ||
+      data?.[ExtensionFields.FrontendBackendBridge.ReceiverResolution]?.[0] !== 'resolved' ||
       outgoing?.length !== 1 ||
       receivers?.length !== 1 ||
       applications?.length !== 1 ||
       paths?.length !== 1 ||
-      !data['frontend_backend_bridge.requestEvidence']?.length ||
-      !data['frontend_backend_bridge.applicationContextEvidence']?.length ||
-      !data['frontend_backend_bridge.receivingOperationEvidence']?.length
+      !data[ExtensionFields.FrontendBackendBridge.RequestEvidence]?.length ||
+      !data[ExtensionFields.FrontendBackendBridge.ApplicationContextEvidence]?.length ||
+      !data[ExtensionFields.FrontendBackendBridge.ReceivingOperationEvidence]?.length
     )
       return;
     const request = this.#read(outgoing[0]);
     const receiver = this.#read(receivers[0]);
     const path = this.#read(paths[0]);
     if (
-      request.kind !== 'frontend.OutboundHttpRequest' ||
-      receiver.kind !== 'Operation' ||
-      path.kind !== 'BehaviorPath'
+      request.kind !== RecordKinds.Frontend.OutboundHttpRequest ||
+      receiver.kind !== RecordKinds.Operation ||
+      path.kind !== RecordKinds.BehaviorPath
     )
       return;
-    const source = request.extensions?.['frontend.requestCallSite']?.[0];
-    const method = request.extensions?.['frontend.outboundRequestMethod']?.[0];
+    const source = request.extensions?.[ExtensionFields.Frontend.RequestCallSite]?.[0];
+    const method = request.extensions?.[ExtensionFields.Frontend.OutboundRequestMethod]?.[0];
     if (
       !source ||
       path.leadingCallSiteId !== source ||
       !method ||
-      method !== receiver.extensions?.['backend.httpMethod']?.[0]
+      method !== receiver.extensions?.[ExtensionFields.Backend.HttpMethod]?.[0]
     )
       return;
     const initiates = this.snapshot.associations.find(
       (edge) =>
-        edge.kind === 'frontend.CanInitiateOutboundRequest' &&
+        edge.kind === AssociationKinds.Frontend.CanInitiateOutboundRequest &&
         edge.sourceId === path.id &&
         edge.targetId === request.id,
     );
     const exposed = this.snapshot.associations.find(
-      (edge) => edge.kind === 'backend.ExposesHttpOperation' && edge.targetId === receiver.id,
+      (edge) =>
+        edge.kind === AssociationKinds.Backend.ExposesHttpOperation &&
+        edge.targetId === receiver.id,
     );
     if (!initiates || !exposed) return;
     const registration = this.snapshot.associations.find(
       (edge) =>
-        edge.kind === 'backend.HasRouteRegistration' &&
+        edge.kind === AssociationKinds.Backend.HasRouteRegistration &&
         edge.sourceId === applications[0] &&
         edge.targetId === exposed.sourceId,
     );
@@ -203,8 +225,10 @@ export class RecursiveProjection implements ProjectionProvider {
       !registration ||
       this.snapshot.records.filter(
         (record) =>
-          record.kind === 'frontend_backend_bridge.ReceiverAssessment' &&
-          record.extensions?.['frontend_backend_bridge.assessedRequest']?.includes(outgoing[0]),
+          record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment &&
+          record.extensions?.[ExtensionFields.FrontendBackendBridge.AssessedRequest]?.includes(
+            outgoing[0],
+          ),
       ).length !== 1
     )
       return;
@@ -240,8 +264,8 @@ export class RecursiveProjection implements ProjectionProvider {
     const node = this.#read(id);
     if (node.descriptiveName) {
       const http =
-        node.kind === 'Operation' &&
-        node.facets?.some((facet) => facet.kind === 'backend.HttpOperation')
+        node.kind === RecordKinds.Operation &&
+        node.facets?.some((facet) => facet.kind === FacetKinds.Backend.HttpOperation)
           ? node.writtenExpression
           : undefined;
       return {
@@ -249,7 +273,7 @@ export class RecursiveProjection implements ProjectionProvider {
         labelBasis: 'descriptive-name',
       };
     }
-    if (node.kind === 'Callable' && node.callableName)
+    if (node.kind === RecordKinds.Callable && node.callableName)
       return { label: node.callableName, labelBasis: 'technical-name' };
     return { label: node.kind, labelBasis: 'registered-kind' };
   }
@@ -261,7 +285,7 @@ export class RecursiveProjection implements ProjectionProvider {
       ...(this.#exposure.get(id) ?? []),
       ...(this.#implementations.get(id) ?? []),
       ...(this.#behaviours.get(id) ?? []),
-      ...(record.kind === 'BehaviorGroup' ? record.memberIds.map((id) => ({ id })) : []),
+      ...(record.kind === RecordKinds.BehaviorGroup ? record.memberIds.map((id) => ({ id })) : []),
     ];
     const placed = new Map(
       candidates
@@ -276,7 +300,7 @@ export class RecursiveProjection implements ProjectionProvider {
     for (const id of record.applicableBindingIds) {
       const binding = this.#read(id);
       if (
-        binding.kind !== 'TargetBinding' ||
+        binding.kind !== RecordKinds.TargetBinding ||
         binding.contextId ||
         binding.referenceId !== record.targetReferenceId ||
         (binding.bindingLevel !== 'declared' && binding.bindingLevel !== 'implementation')
@@ -300,9 +324,9 @@ export class RecursiveProjection implements ProjectionProvider {
 
   #lens(id: string): Lens {
     const kind = this.#read(id).kind;
-    if (kind === 'Operation') return 'implementations';
-    if (kind === 'Callable') return 'body';
-    if (kind === 'BehaviorGroup') return 'summary';
+    if (kind === RecordKinds.Operation) return 'implementations';
+    if (kind === RecordKinds.Callable) return 'body';
+    if (kind === RecordKinds.BehaviorGroup) return 'summary';
     if (this.#exposure.has(id)) return 'capabilities';
     return this.#behaviours.has(id) ? 'behaviour' : 'structure';
   }
@@ -453,7 +477,7 @@ export class RecursiveProjection implements ProjectionProvider {
       if (!styles.projectionKind || visible.has(child.id) || trail.includes(child.id)) return;
       const id = await TaskBoardFixture.key('node', [scopeId, 'primary', child.id]);
       const direct = this.#children(child.id);
-      const bindings = record.kind === 'CallSite' ? this.#target(record) : [];
+      const bindings = record.kind === RecordKinds.CallSite ? this.#target(record) : [];
       const references = bindings.filter((binding) => !trail.includes(binding.target));
       const expandable = direct.length > 0 || references.length > 0;
       const expanded = expandable && opened.has(id);
@@ -512,7 +536,7 @@ export class RecursiveProjection implements ProjectionProvider {
           ...(gaps.length
             ? [{ reason: 'analysis-gap', subjectId: child.id, related: await this.#set(gaps) }]
             : []),
-          ...(record.kind === 'CallSite' && !bindings.length
+          ...(record.kind === RecordKinds.CallSite && !bindings.length
             ? [{ reason: 'unresolved-target', subjectId: child.id }]
             : []),
         ],

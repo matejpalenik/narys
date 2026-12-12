@@ -22,6 +22,7 @@ import { SirFactReconciliation } from './sir-fact-reconciliation';
 import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
 import { SirRdfStatements } from '@narys/semantic-model/domain/sir-rdf-statements';
 import type { EvidenceSpan } from '@narys/semantic-model/domain/source-evidence';
+import { AdmissionFields, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 /** Assertion basis and citations for a checked semantic contribution. */
 export type SemanticSupport = Pick<AssertionSupport, 'evidenceIds' | 'contextId'> & {
@@ -35,26 +36,31 @@ export class SemanticContributions {
   readonly #claims: FactProvenance[] = [];
   readonly #links: Map<Association['id'], Association>;
   readonly #relationSupport: Map<Association['id'], readonly AssertionSupport[]>;
-  readonly #handoffGaps: Set<RecordId<'AnalysisGap'>> = new Set<RecordId<'AnalysisGap'>>();
+  readonly #handoffGaps: Set<RecordId<typeof RecordKinds.AnalysisGap>> = new Set<
+    RecordId<typeof RecordKinds.AnalysisGap>
+  >();
   readonly #sourceVerification: AnalysisRun;
   static readonly #predicates: ReadonlySet<string> = new Set(sirPredicates);
   static readonly #descriptiveNameRule = mapping.fields.find(
-    ({ path }) => path === 'descriptiveName',
+    ({ path }) => path === AdmissionFields.DescriptiveName,
   );
   static readonly #descriptionRule = mapping.fields.find(
-    ({ path }) => path === 'semanticDescription',
+    ({ path }) => path === AdmissionFields.SemanticDescription,
   );
   static readonly #callBindingRule = mapping.fields.find(
-    ({ path }) => path === 'applicableBindingIds',
+    ({ path }) => path === AdmissionFields.ApplicableBindingIds,
   );
   static readonly #boundCallableRule = mapping.fields.find(
-    ({ path, kinds }) => path === 'callableId' && kinds !== '*' && kinds.includes('TargetBinding'),
+    ({ path, kinds }) =>
+      path === AdmissionFields.CallableId &&
+      kinds !== '*' &&
+      kinds.includes(RecordKinds.TargetBinding),
   );
   static readonly #assessedRequestRule = mapping.extensions.find(
-    ({ field }) => field === 'frontend_backend_bridge.assessedRequest',
+    ({ field }) => field === ExtensionFields.FrontendBackendBridge.AssessedRequest,
   );
   static readonly #receivingOperationRule = mapping.extensions.find(
-    ({ field }) => field === 'frontend_backend_bridge.receivingOperation',
+    ({ field }) => field === ExtensionFields.FrontendBackendBridge.ReceivingOperation,
   );
   readonly #structure: Snapshot;
   readonly #origin: SourceOrigin;
@@ -84,10 +90,10 @@ export class SemanticContributions {
   }
 
   /** Establishes a verified source span without giving the semantic producer computational authority. */
-  public evidence(span: EvidenceSpan): RecordId<'SourceSpan'> {
+  public evidence(span: EvidenceSpan): RecordId<typeof RecordKinds.SourceSpan> {
     const granularity = span.startColumn === undefined ? 'line' : 'column';
     const identity = CanonicalIdentity.spanKey(this.#origin, { ...span, granularity });
-    const id = CanonicalIdentity.recordId<'SourceSpan'>(this.#origin, identity);
+    const id = CanonicalIdentity.recordId<typeof RecordKinds.SourceSpan>(this.#origin, identity);
     if (this.#existing.has(id) || this.#added.has(id)) return id;
     const record = {
       ...span,
@@ -95,7 +101,7 @@ export class SemanticContributions {
       id,
       identity,
       granularity,
-      kind: 'SourceSpan',
+      kind: RecordKinds.SourceSpan,
       revisionId: this.#structure.sourceRevisionId,
       evidenceIds: [],
     } satisfies Record_SourceSpan;
@@ -129,7 +135,7 @@ export class SemanticContributions {
         support,
         SemanticContributions.#descriptiveNameRule,
       );
-    if (semanticDescription !== undefined && record.kind !== 'WorkflowDefinition')
+    if (semanticDescription !== undefined && record.kind !== RecordKinds.WorkflowDefinition)
       this.describe(record.id, semanticDescription, support);
   }
 
@@ -171,15 +177,15 @@ export class SemanticContributions {
 
   /** Adds support to the two links of a compiler-established invocation. */
   public corroborateInvocation(
-    callId: RecordId<'CallSite'>,
+    callId: RecordId<typeof RecordKinds.CallSite>,
     bindingId: RecordId,
     support: SemanticSupport,
   ): void {
     const call = this.#existing.get(callId);
     const binding = this.#existing.get(bindingId);
     if (
-      call?.kind !== 'CallSite' ||
-      binding?.kind !== 'TargetBinding' ||
+      call?.kind !== RecordKinds.CallSite ||
+      binding?.kind !== RecordKinds.TargetBinding ||
       binding.contextId !== undefined ||
       binding.referenceId !== call.targetReferenceId ||
       !call.applicableBindingIds.includes(binding.id)
@@ -199,16 +205,18 @@ export class SemanticContributions {
 
   /** Adds support to the existing request and receiver links of a checked assessment. */
   public corroborateRequest(
-    assessmentId: RecordId<'frontend_backend_bridge.ReceiverAssessment'>,
+    assessmentId: RecordId<typeof RecordKinds.FrontendBackendBridge.ReceiverAssessment>,
     support: SemanticSupport,
   ): void {
     const record = this.#existing.get(assessmentId);
     const fields =
-      record?.kind === 'frontend_backend_bridge.ReceiverAssessment' ? record.extensions : undefined;
-    const [request] = fields?.['frontend_backend_bridge.assessedRequest'] ?? [];
-    const [operation] = fields?.['frontend_backend_bridge.receivingOperation'] ?? [];
+      record?.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment
+        ? record.extensions
+        : undefined;
+    const [request] = fields?.[ExtensionFields.FrontendBackendBridge.AssessedRequest] ?? [];
+    const [operation] = fields?.[ExtensionFields.FrontendBackendBridge.ReceivingOperation] ?? [];
     if (
-      fields?.['frontend_backend_bridge.receiverResolution']?.[0] !== 'resolved' ||
+      fields?.[ExtensionFields.FrontendBackendBridge.ReceiverResolution]?.[0] !== 'resolved' ||
       request === undefined ||
       operation === undefined
     )
@@ -254,13 +262,13 @@ export class SemanticContributions {
     reason: string,
     evidenceIds: SemanticSupport['evidenceIds'],
     subjectId: Record_AnalysisGap['subjectId'] = this.#structure.sourceRevisionId,
-  ): RecordId<'AnalysisGap'> | undefined {
+  ): RecordId<typeof RecordKinds.AnalysisGap> | undefined {
     const cited =
       evidenceIds.length > 0
         ? evidenceIds
         : (this.#added.get(subjectId)?.evidenceIds ??
           this.#structure.records.flatMap((record) =>
-            record.kind === 'SourceModule' ? record.evidenceIds : [],
+            record.kind === RecordKinds.SourceModule ? record.evidenceIds : [],
           ));
     const scope = [...new Set(cited)].sort();
     if (scope.length === 0) return;
@@ -268,9 +276,9 @@ export class SemanticContributions {
       policy: 'contextual-finding' as const,
       key: CanonicalIdentity.serialize([subjectId, 'semantic-gap', reason, scope], 'preserve'),
     };
-    const id = CanonicalIdentity.recordId<'AnalysisGap'>(this.#origin, identity);
+    const id = CanonicalIdentity.recordId<typeof RecordKinds.AnalysisGap>(this.#origin, identity);
     this.record(
-      { id, kind: 'AnalysisGap', subjectId, reason, identity, evidenceIds: scope },
+      { id, kind: RecordKinds.AnalysisGap, subjectId, reason, identity, evidenceIds: scope },
       { basis: 'inferred', evidenceIds: scope },
     );
     return id;
@@ -341,9 +349,9 @@ export class SemanticContributions {
       if (entry.analysis === 'semantics') semantic.set(entry.subjectId, entry);
       if (entry.analysis === 'background_work_and_events') handoffs.set(entry.subjectId, entry);
     }
-    const gaps = new Map<Coverage['subjectId'], Set<RecordId<'AnalysisGap'>>>();
+    const gaps = new Map<Coverage['subjectId'], Set<RecordId<typeof RecordKinds.AnalysisGap>>>();
     for (const record of this.#added.values()) {
-      if (record.kind === 'background_work_and_events.StaticWorkHandoff') {
+      if (record.kind === RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff) {
         handoffs.set(record.id, {
           subjectId: record.id,
           analysis: 'background_work_and_events',
@@ -351,7 +359,7 @@ export class SemanticContributions {
           gapIds: [],
         });
       }
-      if (record.kind !== 'AnalysisGap') continue;
+      if (record.kind !== RecordKinds.AnalysisGap) continue;
       const ids = gaps.get(record.subjectId) ?? new Set(semantic.get(record.subjectId)?.gapIds);
       ids.add(record.id);
       gaps.set(record.subjectId, ids);
@@ -415,7 +423,7 @@ export class SemanticContributions {
   #intrinsic(record: SirRecord): SirRecord {
     const body = { ...record };
     delete body.descriptiveName;
-    if (body.kind !== 'WorkflowDefinition') delete body.semanticDescription;
+    if (body.kind !== RecordKinds.WorkflowDefinition) delete body.semanticDescription;
     return body;
   }
 

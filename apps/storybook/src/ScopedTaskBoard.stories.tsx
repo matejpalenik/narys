@@ -9,6 +9,7 @@ import {
 } from '@narys/ui/legacy/workspace/projection-canvas/contracts';
 import { WorkspaceCanvas } from '@narys/ui/legacy/workspace/projection-canvas/WorkspaceCanvas';
 import { WorkspaceProjectionProvider } from '@narys/ui/legacy/workspace/projection-canvas/workspace-provider';
+import { AssociationKinds } from '@narys/semantic-model/vocabulary';
 import assessedComparison from './golden/architecture-comparison.json';
 import journey from './taskboard/scoped-journey.json';
 
@@ -53,7 +54,7 @@ const comparisonResponse = {
       kind: 'removed',
       before: {
         id: `urn:narys:sir:association:${'1'.repeat(64)}`,
-        kind: 'DependsOn',
+        kind: AssociationKinds.DependsOn,
         sourceId: serviceId,
         targetId: queueId,
       },
@@ -62,7 +63,7 @@ const comparisonResponse = {
       kind: 'added',
       after: {
         id: `urn:narys:sir:association:${'2'.repeat(64)}`,
-        kind: 'StructuralPart',
+        kind: AssociationKinds.StructuralPart,
         sourceId: serviceId,
         targetId: queueId,
       },
@@ -72,7 +73,7 @@ const comparisonResponse = {
       reason: 'insufficient-coverage',
       after: {
         id: `urn:narys:sir:association:${'3'.repeat(64)}`,
-        kind: 'ExposesOperation',
+        kind: AssociationKinds.ExposesOperation,
         sourceId: serviceId,
         targetId: operationId,
       },

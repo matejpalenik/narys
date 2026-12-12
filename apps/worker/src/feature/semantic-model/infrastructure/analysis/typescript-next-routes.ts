@@ -13,6 +13,12 @@ import {
   CanonicalIdentity,
   type SourceOrigin,
 } from '@narys/semantic-model/domain/canonical-identity';
+import {
+  AssociationKinds,
+  ExtensionFields,
+  FacetKinds,
+  RecordKinds,
+} from '@narys/semantic-model/vocabulary';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import { TypeScriptFlowExpressions } from './typescript-flow-expressions';
 
@@ -417,20 +423,26 @@ export class TypeScriptNextRoutes {
 export class NextAppRouterKnowledge {
   readonly #operations: Map<string, Record_Operation> = new Map<string, Record_Operation>();
   readonly #applications: Map<
-    RecordId<'Application'>,
-    { readonly backend: Record_Application; readonly renderEvidence: Set<RecordId<'SourceSpan'>> }
+    RecordId<typeof RecordKinds.Application>,
+    {
+      readonly backend: Record_Application;
+      readonly renderEvidence: Set<RecordId<typeof RecordKinds.SourceSpan>>;
+    }
   > = new Map<
-    RecordId<'Application'>,
-    { readonly backend: Record_Application; readonly renderEvidence: Set<RecordId<'SourceSpan'>> }
+    RecordId<typeof RecordKinds.Application>,
+    {
+      readonly backend: Record_Application;
+      readonly renderEvidence: Set<RecordId<typeof RecordKinds.SourceSpan>>;
+    }
   >();
   readonly #origin: SourceOrigin;
   readonly #knowledge: StructuralKnowledge;
-  readonly #span: (node: ts.Node, wholeFile?: boolean) => RecordId<'SourceSpan'>;
+  readonly #span: (node: ts.Node, wholeFile?: boolean) => RecordId<typeof RecordKinds.SourceSpan>;
 
   public constructor(
     origin: SourceOrigin,
     knowledge: StructuralKnowledge,
-    span: (node: ts.Node, wholeFile?: boolean) => RecordId<'SourceSpan'>,
+    span: (node: ts.Node, wholeFile?: boolean) => RecordId<typeof RecordKinds.SourceSpan>,
   ) {
     this.#origin = origin;
     this.#knowledge = knowledge;
@@ -440,9 +452,9 @@ export class NextAppRouterKnowledge {
   /** Adds evidence of a rendered control in the same pinned application. */
   public renderedApplication(
     application: NextRoutingApplication,
-    evidence: readonly RecordId<'SourceSpan'>[],
+    evidence: readonly RecordId<typeof RecordKinds.SourceSpan>[],
   ): Record_Application | undefined {
-    const identity = this.#identity('Application', 'logical-boundary', [
+    const identity = this.#identity(RecordKinds.Application, 'logical-boundary', [
       application.packageSource.fileName,
     ]);
     const known = this.#applications.get(identity.id);
@@ -462,7 +474,7 @@ export class NextAppRouterKnowledge {
       this.#knowledge.establish({
         ...backend,
         evidenceIds: [...new Set([...backend.evidenceIds, ...evidenceIds])].sort(),
-        facets: [...(backend.facets ?? []), { kind: 'frontend.WebFrontend', evidenceIds }],
+        facets: [...(backend.facets ?? []), { kind: FacetKinds.Frontend.WebFrontend, evidenceIds }],
       });
     }
   }
@@ -486,28 +498,36 @@ export class NextAppRouterKnowledge {
         ? [this.#span(packageSource, true)]
         : [this.#span(packageSource, true), this.#span(configSource, true)];
     const methodSpan = this.#span(name);
-    const app = this.#identity('Application', 'logical-boundary', [packageSource.fileName]);
-    const mount = this.#identity('backend.MountContext', 'contextual-finding', [app.id, basePath]);
-    const declaration = this.#identity('backend.RouteDeclaration', 'source-declaration', [
+    const app = this.#identity(RecordKinds.Application, 'logical-boundary', [
+      packageSource.fileName,
+    ]);
+    const mount = this.#identity(RecordKinds.Backend.MountContext, 'contextual-finding', [
+      app.id,
+      basePath,
+    ]);
+    const declaration = this.#identity(RecordKinds.Backend.RouteDeclaration, 'source-declaration', [
       module.id,
     ]);
-    const registration = this.#identity('backend.RouteRegistration', 'contextual-finding', [
-      app.id,
-      declaration.id,
-      mount.id,
+    const registration = this.#identity(
+      RecordKinds.Backend.RouteRegistration,
+      'contextual-finding',
+      [app.id, declaration.id, mount.id],
+    );
+    const operation = this.#identity(RecordKinds.Operation, 'logical-boundary', [
+      registration.id,
+      method,
     ]);
-    const operation = this.#identity('Operation', 'logical-boundary', [registration.id, method]);
-    const reference = this.#identity('WrittenCallableReference', 'source-occurrence', [
+    const reference = this.#identity(RecordKinds.WrittenCallableReference, 'source-occurrence', [
       module.id,
       methodSpan,
     ]);
-    const binding = this.#identity('TargetBinding', 'contextual-finding', [
+    const binding = this.#identity(RecordKinds.TargetBinding, 'contextual-finding', [
       registration.id,
       reference.id,
       handler.id,
     ]);
     const framework = this.#identity(
-      'nextjs_app_router.FrameworkRegistrationEvidence',
+      RecordKinds.NextjsAppRouter.FrameworkRegistrationEvidence,
       'contextual-finding',
       [registration.id, operation.id],
     );
@@ -518,33 +538,35 @@ export class NextAppRouterKnowledge {
           ...app,
           descriptiveName: route.application.root,
           evidenceIds: contextSpans,
-          facets: [{ kind: 'backend.HttpBackendApplication', evidenceIds: contextSpans }],
+          facets: [{ kind: FacetKinds.Backend.HttpBackendApplication, evidenceIds: contextSpans }],
         },
         renderEvidence: new Set(),
       });
     this.#knowledge.establish({
       ...mount,
       evidenceIds: contextSpans,
-      extensions: { 'backend.mountPrefix': [basePath] },
+      extensions: { [ExtensionFields.Backend.MountPrefix]: [basePath] },
     });
     this.#knowledge.establish({
       ...declaration,
       evidenceIds: module.evidenceIds,
       extensions: {
-        'backend.routeFragment': [route.path.template],
-        'backend.declaresHttpMethod': route.handlers.map(({ name }) => name.text).sort(),
+        [ExtensionFields.Backend.RouteFragment]: [route.path.template],
+        [ExtensionFields.Backend.DeclaresHttpMethod]: route.handlers
+          .map(({ name }) => name.text)
+          .sort(),
       },
     });
     this.#knowledge.establish({
       ...registration,
       evidenceIds: module.evidenceIds,
-      extensions: { 'backend.mountContext': [mount.id] },
+      extensions: { [ExtensionFields.Backend.MountContext]: [mount.id] },
     });
     this.#knowledge.establish({
       ...reference,
       evidenceIds: [methodSpan],
       writtenReferenceText: method,
-      facets: [{ kind: 'backend.HttpHandlerReference', evidenceIds: [methodSpan] }],
+      facets: [{ kind: FacetKinds.Backend.HttpHandlerReference, evidenceIds: [methodSpan] }],
     });
     this.#knowledge.establish({
       ...binding,
@@ -557,12 +579,12 @@ export class NextAppRouterKnowledge {
       ...operation,
       descriptiveName: `${method} ${address}`,
       evidenceIds: [methodSpan],
-      facets: [{ kind: 'backend.HttpOperation', evidenceIds: [methodSpan] }],
+      facets: [{ kind: FacetKinds.Backend.HttpOperation, evidenceIds: [methodSpan] }],
       extensions: {
-        'backend.httpMethod': [method],
-        'backend.mountedPathTemplate': [address],
-        'backend.httpHandlerReference': [reference.id],
-        'backend.httpHandlerBinding': [binding.id],
+        [ExtensionFields.Backend.HttpMethod]: [method],
+        [ExtensionFields.Backend.MountedPathTemplate]: [address],
+        [ExtensionFields.Backend.HttpHandlerReference]: [reference.id],
+        [ExtensionFields.Backend.HttpHandlerBinding]: [binding.id],
       },
     } satisfies Record_Operation;
     this.#knowledge.establish(httpOperation);
@@ -571,37 +593,45 @@ export class NextAppRouterKnowledge {
       ...framework,
       evidenceIds: module.evidenceIds,
       extensions: {
-        'nextjs_app_router.checkedApplication': [app.id],
-        'nextjs_app_router.routeHandlerFile': [module.id],
-        'nextjs_app_router.writtenMethodExportName': [method],
-        'nextjs_app_router.methodExportEvidence': [methodSpan],
-        'nextjs_app_router.routeContextEvidence': contextSpans,
+        [ExtensionFields.NextjsAppRouter.CheckedApplication]: [app.id],
+        [ExtensionFields.NextjsAppRouter.RouteHandlerFile]: [module.id],
+        [ExtensionFields.NextjsAppRouter.WrittenMethodExportName]: [method],
+        [ExtensionFields.NextjsAppRouter.MethodExportEvidence]: [methodSpan],
+        [ExtensionFields.NextjsAppRouter.RouteContextEvidence]: contextSpans,
       },
     });
     this.#knowledge.relate({
-      kind: 'backend.HasRouteRegistration',
+      kind: AssociationKinds.Backend.HasRouteRegistration,
       sourceId: app.id,
       targetId: registration.id,
     });
     this.#knowledge.relate({
-      kind: 'backend.RegistersRoute',
+      kind: AssociationKinds.Backend.RegistersRoute,
       sourceId: registration.id,
       targetId: declaration.id,
     });
     this.#knowledge.relate({
-      kind: 'backend.ExposesHttpOperation',
+      kind: AssociationKinds.Backend.ExposesHttpOperation,
       sourceId: registration.id,
       targetId: operation.id,
     });
-    this.#knowledge.relate({ kind: 'ExposesOperation', sourceId: app.id, targetId: operation.id });
-    this.#knowledge.relate({ kind: 'ImplementedBy', sourceId: operation.id, targetId: handler.id });
     this.#knowledge.relate({
-      kind: 'nextjs_app_router.SupportsRouteRegistration',
+      kind: AssociationKinds.ExposesOperation,
+      sourceId: app.id,
+      targetId: operation.id,
+    });
+    this.#knowledge.relate({
+      kind: AssociationKinds.ImplementedBy,
+      sourceId: operation.id,
+      targetId: handler.id,
+    });
+    this.#knowledge.relate({
+      kind: AssociationKinds.NextjsAppRouter.SupportsRouteRegistration,
       sourceId: framework.id,
       targetId: registration.id,
     });
     this.#knowledge.relate({
-      kind: 'nextjs_app_router.SupportsRegisteredOperation',
+      kind: AssociationKinds.NextjsAppRouter.SupportsRegisteredOperation,
       sourceId: framework.id,
       targetId: operation.id,
     });

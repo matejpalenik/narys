@@ -13,6 +13,7 @@ import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { AuthHandoffFixture } from '../support/auth-handoff-fixture';
 
 const wire = new ScopedProjectionWire();
@@ -214,14 +215,15 @@ describe('selected authorization handoffs', () => {
       const [allow, deny] = fixture.gates;
       const snapshot = fixture.draft.candidate();
       const condition = snapshot.associations.find(
-        ({ kind, sourceId }) => kind === 'auth.EvaluatesCondition' && sourceId === deny,
+        ({ kind, sourceId }) =>
+          kind === AssociationKinds.Auth.EvaluatesCondition && sourceId === deny,
       )?.targetId;
       if (condition === undefined) throw new Error('Missing denial condition.');
       const requiredEvidence =
         snapshot.records.find((record) => record.id === condition)?.evidenceIds ?? [];
       const source = snapshot.records.find(
         (record) =>
-          record.kind === 'SourceSpan' &&
+          record.kind === RecordKinds.SourceSpan &&
           requiredEvidence.includes(record.id) &&
           record.startLine === 3,
       );

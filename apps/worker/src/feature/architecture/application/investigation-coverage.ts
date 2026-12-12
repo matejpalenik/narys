@@ -1,4 +1,5 @@
 import type { RecordId, SirRecord, Snapshot } from '@narys/semantic-model';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { ExtractionStatus, SemanticBindingResult } from '../../semantic-model/index';
 
 import type { InvestigationScope } from './repository-investigation';
@@ -20,18 +21,18 @@ interface InvestigationReviewInput {
 interface CheckedPath {
   readonly sha256: string;
   compiler?: {
-    readonly moduleId: RecordId<'SourceModule'>;
-    readonly evidenceId: RecordId<'SourceSpan'>;
+    readonly moduleId: RecordId<typeof RecordKinds.SourceModule>;
+    readonly evidenceId: RecordId<typeof RecordKinds.SourceSpan>;
   };
-  readonly bound: Set<RecordId<'SourceSpan'>>;
-  readonly withheld: Set<RecordId<'SourceSpan'>>;
+  readonly bound: Set<RecordId<typeof RecordKinds.SourceSpan>>;
+  readonly withheld: Set<RecordId<typeof RecordKinds.SourceSpan>>;
 }
 
 type ReviewedFinding = SemanticBindingResult['dispositions'][number] & {
-  readonly evidenceIds: readonly RecordId<'SourceSpan'>[];
+  readonly evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[];
   readonly limitations: readonly {
     readonly reason: string;
-    readonly evidenceIds: readonly RecordId<'SourceSpan'>[];
+    readonly evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[];
   }[];
 };
 
@@ -43,8 +44,8 @@ type ReviewedPath = InvestigationScope['included'][number] & {
     | { readonly status: 'unexamined'; readonly reason: string }
     | {
         readonly status: 'checked-citations';
-        readonly boundEvidenceIds: readonly RecordId<'SourceSpan'>[];
-        readonly withheldEvidenceIds: readonly RecordId<'SourceSpan'>[];
+        readonly boundEvidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[];
+        readonly withheldEvidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[];
       };
 };
 
@@ -72,7 +73,7 @@ export class InvestigationCoverage {
     const { extraction, structure, records, scope, binding } = input;
     const revision = records.get(structure.sourceRevisionId);
     if (
-      revision?.kind !== 'SourceRevision' ||
+      revision?.kind !== RecordKinds.SourceRevision ||
       revision.repositoryIdentifier !== extraction.target.origin.repository ||
       revision.revisionIdentifier !== extraction.target.origin.revision
     )
@@ -83,15 +84,15 @@ export class InvestigationCoverage {
         { sha256, bound: new Set(), withheld: new Set() },
       ]),
     );
-    const checkedPath = (id: RecordId<'SourceSpan'>): CheckedPath | undefined => {
+    const checkedPath = (id: RecordId<typeof RecordKinds.SourceSpan>): CheckedPath | undefined => {
       const span = records.get(id);
-      if (span?.kind !== 'SourceSpan' || span.revisionId !== structure.sourceRevisionId)
+      if (span?.kind !== RecordKinds.SourceSpan || span.revisionId !== structure.sourceRevisionId)
         return undefined;
       const path = paths.get(span.path);
       return path?.sha256 === span.fileSha256 ? path : undefined;
     };
     for (const record of structure.records) {
-      if (record.kind !== 'SourceModule') continue;
+      if (record.kind !== RecordKinds.SourceModule) continue;
       for (const evidenceId of record.evidenceIds) {
         const path = checkedPath(evidenceId);
         if (path !== undefined) path.compiler = { moduleId: record.id, evidenceId };
@@ -100,8 +101,8 @@ export class InvestigationCoverage {
 
     const citations = (
       status: 'bound' | 'withheld' | 'unexamined',
-      evidence: readonly RecordId<'SourceSpan'>[],
-    ): readonly RecordId<'SourceSpan'>[] => {
+      evidence: readonly RecordId<typeof RecordKinds.SourceSpan>[],
+    ): readonly RecordId<typeof RecordKinds.SourceSpan>[] => {
       if (status === 'unexamined') return [];
       return evidence.filter((id) => {
         const path = checkedPath(id);

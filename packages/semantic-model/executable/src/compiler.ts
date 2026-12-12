@@ -893,6 +893,66 @@ export class TypeEmitter {
   }
 }
 
+/** Exposes the reviewed SIR vocabulary to TypeScript consumers. */
+export class VocabularyEmitter {
+  public static emit(compiler: ContractCompiler): string {
+    return [
+      '// Generated from reviewed mappings by ContractCompiler. DO NOT EDIT.',
+      this.#object(
+        'RecordKinds',
+        federation.primaries.map(({ kind }) => kind),
+      ),
+      this.#object(
+        'FacetKinds',
+        federation.facets.map(({ kind }) => kind),
+      ),
+      this.#object(
+        'AssociationKinds',
+        compiler.associations.map(({ kind }) => kind),
+      ),
+      this.#object(
+        'ExtensionFields',
+        federation.properties.flatMap(({ fieldKey, representation }) =>
+          fieldKey === undefined || representation === 'typed-association' ? [] : [fieldKey],
+        ),
+      ),
+      this.#object(
+        'AdmissionFields',
+        CoreBindings.fields.map(({ path }) => path),
+      ),
+    ].join('\n\n') + '\n';
+  }
+
+  static #object(name: string, values: readonly string[]): string {
+    const groups = new Map<string, string[]>();
+    for (const value of new Set(values)) {
+      const prefix = value.slice(0, value.indexOf('.') + 1);
+      const group = groups.get(prefix) ?? [];
+      group.push(value);
+      groups.set(prefix, group);
+    }
+    const entries = Array.from(groups, ([prefix, group]) => {
+      if (prefix === '') return group.map((value) => this.#entry(value, prefix, '  ')).join('\n');
+      return [
+        `  ${this.#member(prefix.slice(0, -1))}: Object.freeze({`,
+        ...group.map((value) => this.#entry(value, prefix, '    ')),
+        '  } as const),',
+      ].join('\n');
+    });
+    return [`export const ${name} = Object.freeze({`, ...entries, '} as const);'].join('\n');
+  }
+
+  static #entry(value: string, prefix: string, indent: string): string {
+    return `${indent}${this.#member(value.slice(prefix.length))}: ${JSON.stringify(value)},`;
+  }
+
+  static #member(value: string): string {
+    return value.replace(/(^|_)([a-z])/gu, (_, _separator: string, letter: string) =>
+      letter.toUpperCase(),
+    );
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const c = new ContractCompiler();
   const schema = c.generate();
@@ -901,6 +961,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     JSON.stringify(schema, null, 2) + '\n',
   );
   writeFileSync(new URL('../generated/model.ts', import.meta.url), TypeEmitter.emit(c.defs));
+  writeFileSync(new URL('../generated/vocabulary.ts', import.meta.url), VocabularyEmitter.emit(c));
   console.log(
     JSON.stringify(
       {

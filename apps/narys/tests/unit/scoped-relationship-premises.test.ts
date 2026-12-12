@@ -16,6 +16,7 @@ import {
   VerifiedMemberPrefix,
   VerifiedStructureFacts,
 } from '@narys/projection/structural-projection-read';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { HttpBrowserSourceFixture } from '../support/http-browser-source-fixture';
 import { SemanticContributions } from '../../../worker/src/feature/semantic-model/domain/semantic-contributions';
@@ -108,10 +109,12 @@ it('preserves bounded progress when the first canonical membership window is con
   const text = 'export function first() {} export function second() {} export function third() {}';
   const checked = RelationshipPremiseFixture.compiler({ [path]: text });
   const sourceModule = checked.records.find(
-    (row) => row.kind === 'SourceModule' && row.descriptiveName === path,
+    (row) => row.kind === RecordKinds.SourceModule && row.descriptiveName === path,
   );
   const [first, second] = checked.associations
-    .filter(({ sourceId, kind }) => sourceId === sourceModule?.id && kind === 'Declares')
+    .filter(
+      ({ sourceId, kind }) => sourceId === sourceModule?.id && kind === AssociationKinds.Declares,
+    )
     .sort((a, b) => (a.targetId < b.targetId ? -1 : Number(a.targetId > b.targetId)));
   const premise = checked.provenance.associations.find(
     ({ associationId }) => associationId === first?.id,
@@ -175,10 +178,10 @@ it('discloses a scoped canonical unresolved module reference', async () => {
     'lib.ts': 'export const present = 1;',
   });
   const entry = x.records.find(
-    (r) => r.kind === 'SourceModule' && r.descriptiveName === 'entry.ts',
+    (r) => r.kind === RecordKinds.SourceModule && r.descriptiveName === 'entry.ts',
   );
   const resolution = x.records.find(
-    (r) => r.kind === 'ModuleReferenceResolution' && r.outcome === 'unresolved',
+    (r) => r.kind === RecordKinds.ModuleReferenceResolution && r.outcome === 'unresolved',
   );
   if (!entry || !resolution) throw new Error('expected unresolved admitted reference');
   const projected = await RelationshipPremiseFixture.graph(x, entry.id);
@@ -206,7 +209,7 @@ it('groups two calls at their lexical owners and preserves the exact bindings on
   );
   const snapshot = canonical.candidate();
   const sourceModule = snapshot.records.find(
-    (row) => row.kind === 'SourceModule' && row.descriptiveName === path,
+    (row) => row.kind === RecordKinds.SourceModule && row.descriptiveName === path,
   );
   if (!sourceModule) throw new Error('Missing fixture module.');
   const overview = await RelationshipPremiseFixture.graph(snapshot, sourceModule.id);
@@ -225,7 +228,8 @@ it('groups two calls at their lexical owners and preserves the exact bindings on
   expect(group.contributions).toHaveLength(2);
   const occurrences = snapshot.records.filter(
     (row) =>
-      row.kind === 'CallSite' && group.contributions.some(({ sourceId }) => sourceId === row.id),
+      row.kind === RecordKinds.CallSite &&
+      group.contributions.some(({ sourceId }) => sourceId === row.id),
   );
   expect(occurrences).toHaveLength(2);
   const request = { ...overview.request, expandedNodeIds: [a.id] };
@@ -323,7 +327,7 @@ it('keeps bounded reads and materialization constant as the unrelated fixture gr
     );
     const input = validated.candidate();
     const root = input.records.find(
-      (row) => row.kind === 'SourceModule' && row.descriptiveName === path,
+      (row) => row.kind === RecordKinds.SourceModule && row.descriptiveName === path,
     );
     if (!root) throw new Error('Missing local source module.');
     const request = RelationshipPremiseFixture.scope(input, root.id);
@@ -361,8 +365,12 @@ it('keeps bounded reads and materialization constant as the unrelated fixture gr
 
 it('discloses a relevant HTTP receiver withheld by context', async () => {
   const x = RelationshipPremiseFixture.compiler(HttpBrowserSourceFixture.sources);
-  const sending = x.records.find((r) => r.kind === 'Callable' && r.callableName === 'send');
-  const assessment = x.records.find((r) => r.kind === 'frontend_backend_bridge.ReceiverAssessment');
+  const sending = x.records.find(
+    (r) => r.kind === RecordKinds.Callable && r.callableName === 'send',
+  );
+  const assessment = x.records.find(
+    (r) => r.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
+  );
   if (!sending || !assessment) throw new Error('expected sender and receiver witness');
   const context = {
     id: 'other-app',
@@ -393,26 +401,32 @@ it('discloses a relevant HTTP receiver withheld by context', async () => {
 it('does not repoint an HTTP receiver to an unrelated owner which exposes the same operation', async () => {
   const x = RelationshipPremiseFixture.compiler(HttpBrowserSourceFixture.sources);
   const panel = x.records.find(
-    (r) => r.kind === 'SourceModule' && r.descriptiveName === HttpBrowserSourceFixture.panel,
+    (r) =>
+      r.kind === RecordKinds.SourceModule && r.descriptiveName === HttpBrowserSourceFixture.panel,
   );
-  const sender = x.records.find((r) => r.kind === 'Callable' && r.callableName === 'send');
-  const receiver = x.records.find((r) => r.kind === 'frontend_backend_bridge.ReceiverAssessment');
+  const sender = x.records.find(
+    (r) => r.kind === RecordKinds.Callable && r.callableName === 'send',
+  );
+  const receiver = x.records.find(
+    (r) => r.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
+  );
   const operation = x.records.find(
     (r) =>
-      r.kind === 'Operation' &&
-      r.id === receiver?.extensions?.['frontend_backend_bridge.receivingOperation']?.[0],
+      r.kind === RecordKinds.Operation &&
+      r.id ===
+        receiver?.extensions?.[ExtensionFields.FrontendBackendBridge.ReceivingOperation]?.[0],
   );
   const producer = x.provenance.runs[0];
   if (
-    panel?.kind !== 'SourceModule' ||
+    panel?.kind !== RecordKinds.SourceModule ||
     !sender ||
     !receiver ||
-    operation?.kind !== 'Operation' ||
+    operation?.kind !== RecordKinds.Operation ||
     !producer
   )
     throw new Error('expected starting facts');
   const identity = { policy: 'logical-boundary' as const, key: 'visible-shared-operation-owner' };
-  const ownerId = CanonicalIdentity.recordId<'Component'>(origin, identity);
+  const ownerId = CanonicalIdentity.recordId<typeof RecordKinds.Component>(origin, identity);
   const producerEvidence = { basis: 'source-supported' as const, evidenceIds: panel.evidenceIds };
   const writer = new SemanticContributions(x, origin, {
     ...producer,
@@ -422,7 +436,7 @@ it('does not repoint an HTTP receiver to an unrelated owner which exposes the sa
   writer.record(
     {
       id: ownerId,
-      kind: 'Component',
+      kind: RecordKinds.Component,
       identity,
       descriptiveName: 'Shared interface owner',
       evidenceIds: panel.evidenceIds,
@@ -432,7 +446,7 @@ it('does not repoint an HTTP receiver to an unrelated owner which exposes the sa
   writer.associate(
     {
       id: CanonicalIdentity.associationId('StructuralPart', panel.id, ownerId),
-      kind: 'StructuralPart',
+      kind: AssociationKinds.StructuralPart,
       sourceId: panel.id,
       targetId: ownerId,
     },
@@ -441,7 +455,7 @@ it('does not repoint an HTTP receiver to an unrelated owner which exposes the sa
   writer.associate(
     {
       id: CanonicalIdentity.associationId('ExposesOperation', ownerId, operation.id),
-      kind: 'ExposesOperation',
+      kind: AssociationKinds.ExposesOperation,
       sourceId: ownerId,
       targetId: operation.id,
     },
@@ -457,18 +471,21 @@ it('does not repoint an HTTP receiver to an unrelated owner which exposes the sa
 
 it('does not count two witnesses for one compatible HTTP occurrence as two interactions', async () => {
   const x = RelationshipPremiseFixture.compiler(HttpBrowserSourceFixture.sources);
-  const assessment = x.records.find((r) => r.kind === 'frontend_backend_bridge.ReceiverAssessment');
-  const sender = x.records.find((r) => r.kind === 'Callable' && r.callableName === 'send');
+  const assessment = x.records.find(
+    (r) => r.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
+  );
+  const sender = x.records.find(
+    (r) => r.kind === RecordKinds.Callable && r.callableName === 'send',
+  );
   const producer = x.provenance.runs[0];
   if (!assessment || !sender || !producer) throw new Error('expected starting facts');
   const identity = {
     policy: 'contextual-finding' as const,
     key: 'second-verified-receiver-assessment',
   };
-  const id = CanonicalIdentity.recordId<'frontend_backend_bridge.ReceiverAssessment'>(
-    origin,
-    identity,
-  );
+  const id = CanonicalIdentity.recordId<
+    typeof RecordKinds.FrontendBackendBridge.ReceiverAssessment
+  >(origin, identity);
   const writer = new SemanticContributions(x, origin, {
     ...producer,
     id: 'independent-proof',
@@ -509,8 +526,12 @@ it('discloses a scoped unresolved invocation occurrence', async () => {
   const x = RelationshipPremiseFixture.compiler({
     'entry.ts': 'export function origin() { missing(); }',
   });
-  const owner = x.records.find((r) => r.kind === 'Callable' && r.callableName === 'origin');
-  const call = x.records.find((r) => r.kind === 'CallSite' && r.applicableBindingIds.length === 0);
+  const owner = x.records.find(
+    (r) => r.kind === RecordKinds.Callable && r.callableName === 'origin',
+  );
+  const call = x.records.find(
+    (r) => r.kind === RecordKinds.CallSite && r.applicableBindingIds.length === 0,
+  );
   if (!owner || !call) throw new Error('expected unresolved invocation');
   const projected = await RelationshipPremiseFixture.graph(x, owner.id);
   expect(projected.edges.some((e) => e.kind === 'relation' && e.family === 'invocation')).toBe(
@@ -529,7 +550,7 @@ it('withholds names supplied only by competing wildcard re-exports', async () =>
     'b.ts': 'export const x = 2;',
   });
   const entry = snapshot.records.find(
-    (row) => row.kind === 'SourceModule' && row.descriptiveName === 'entry.ts',
+    (row) => row.kind === RecordKinds.SourceModule && row.descriptiveName === 'entry.ts',
   );
   if (entry === undefined) throw new Error('Missing source entry.');
   const view = await RelationshipPremiseFixture.graph(snapshot, entry.id);
@@ -547,7 +568,7 @@ it('refuses to inspect a re-export whose ordered witness was reversed', async ()
   };
   const snapshot = RelationshipPremiseFixture.compiler(files);
   const entry = snapshot.records.find(
-    (row) => row.kind === 'SourceModule' && row.descriptiveName === 'entry.ts',
+    (row) => row.kind === RecordKinds.SourceModule && row.descriptiveName === 'entry.ts',
   );
   if (entry === undefined) throw new Error('Missing source entry.');
   const exact = await RelationshipPremiseFixture.graph(snapshot, entry.id);
@@ -599,12 +620,12 @@ it('discloses that context excludes a checked invocation target', async () => {
     'entry.ts': 'function target() { return 1; } export function origin() { return target(); }',
   });
   const owner = compiled.records.find(
-    (row) => row.kind === 'Callable' && row.callableName === 'origin',
+    (row) => row.kind === RecordKinds.Callable && row.callableName === 'origin',
   );
   const target = compiled.records.find(
-    (row) => row.kind === 'Callable' && row.callableName === 'target',
+    (row) => row.kind === RecordKinds.Callable && row.callableName === 'target',
   );
-  if (owner?.kind !== 'Callable' || target?.kind !== 'Callable')
+  if (owner?.kind !== RecordKinds.Callable || target?.kind !== RecordKinds.Callable)
     throw new Error('Missing established call endpoints.');
   const context = {
     id: 'alternate-application',
@@ -651,16 +672,17 @@ it('returns a budget fallback when a proved re-export witness exceeds the graph 
     ...files,
   });
   const entry = snapshot.records.find(
-    (row) => row.kind === 'SourceModule' && row.descriptiveName === 'entry.ts',
+    (row) => row.kind === RecordKinds.SourceModule && row.descriptiveName === 'entry.ts',
   );
   if (entry === undefined) throw new Error('Missing original module.');
   const original = snapshot.records.find(
-    (row) => row.kind === 'WrittenModuleReference' && row.moduleId === entry.id,
+    (row) => row.kind === RecordKinds.WrittenModuleReference && row.moduleId === entry.id,
   );
   if (original === undefined) throw new Error('Missing written module reference.');
   expect(
     snapshot.records.find(
-      (row) => row.kind === 'ModuleReferenceResolution' && row.referenceId === original.id,
+      (row) =>
+        row.kind === RecordKinds.ModuleReferenceResolution && row.referenceId === original.id,
     ),
   ).toMatchObject({ outcome: 'resolved' });
   const request = RelationshipPremiseFixture.scope(snapshot, entry.id);
@@ -695,18 +717,18 @@ it('returns a budget fallback when a single invocation has too many admitted bin
     'entry.ts': 'function target() { return 1; } export function origin() { return target(); }',
   });
   const owner = compiled.records.find(
-    (row) => row.kind === 'Callable' && row.callableName === 'origin',
+    (row) => row.kind === RecordKinds.Callable && row.callableName === 'origin',
   );
   const call = compiled.records.find(
-    (row) => row.kind === 'CallSite' && row.callerId === owner?.id,
+    (row) => row.kind === RecordKinds.CallSite && row.callerId === owner?.id,
   );
-  if (owner === undefined || call?.kind !== 'CallSite')
+  if (owner === undefined || call?.kind !== RecordKinds.CallSite)
     throw new Error('Missing established invocation.');
   const binding = compiled.records.find(
-    (row) => row.kind === 'TargetBinding' && call.applicableBindingIds.includes(row.id),
+    (row) => row.kind === RecordKinds.TargetBinding && call.applicableBindingIds.includes(row.id),
   );
   const [run] = compiled.provenance.runs;
-  if (binding?.kind !== 'TargetBinding' || run === undefined)
+  if (binding?.kind !== RecordKinds.TargetBinding || run === undefined)
     throw new Error('Missing established binding.');
   const witnesses = Array.from({ length: 128 }, (_, index) => {
     const identity = {
@@ -716,7 +738,7 @@ it('returns a budget fallback when a single invocation has too many admitted bin
     return {
       ...binding,
       identity,
-      id: CanonicalIdentity.recordId<'TargetBinding'>(origin, identity),
+      id: CanonicalIdentity.recordId<typeof RecordKinds.TargetBinding>(origin, identity),
     };
   });
   const records = compiled.records.map((record) =>

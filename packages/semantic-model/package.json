@@ -8,6 +8,7 @@
   },
   "exports": {
     ".": "./executable/generated/model.ts",
+    "./vocabulary": "./executable/generated/vocabulary.ts",
     "./ontology-mapping.json": "./ontology-mapping.json",
     "./snapshot.draft3.schema.json": "./executable/generated/snapshot.draft3.schema.json",
     "./snapshot.schema.json": "./executable/generated/snapshot.schema.json",

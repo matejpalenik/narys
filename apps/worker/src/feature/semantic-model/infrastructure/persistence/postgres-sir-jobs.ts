@@ -38,6 +38,7 @@ import {
 } from '@narys/shared/workspace-publication/domain/workspace-model-head';
 import type { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { PostgresComparisonIntervals } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-comparison-intervals';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { ArchitectureRevisionSchema } from './architecture-revision-schema';
 
 /** The accepted initial branch and repository associated with this workspace. */
@@ -279,7 +280,7 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
       status.target.workspaceId !== job.workspaceId ||
       status.target.publicationGeneration !==
         (job.submission === null ? job.generation : job.submissionGeneration) ||
-      primary?.kind !== 'SourceRevision' ||
+      primary?.kind !== RecordKinds.SourceRevision ||
       primary.revisionIdentifier !== job.revision ||
       status.target.origin.repository !== primary.repositoryIdentifier ||
       status.target.origin.revision !== primary.revisionIdentifier ||

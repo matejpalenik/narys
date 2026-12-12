@@ -2,6 +2,7 @@ import type { SnapshotId } from '@narys/semantic-model';
 import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
 import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 /** Durable semantic analysis milestones, independent of job lease mechanics. */
 export const ExtractionPhase = Object.freeze({
@@ -159,7 +160,7 @@ export class ExtractionRun {
     const candidate = draft.candidate();
     const primary = candidate.records.find((record) => record.id === candidate.sourceRevisionId);
     if (
-      primary?.kind !== 'SourceRevision' ||
+      primary?.kind !== RecordKinds.SourceRevision ||
       primary.repositoryIdentifier !== this.#target.origin.repository ||
       primary.revisionIdentifier !== this.#target.origin.revision
     ) {

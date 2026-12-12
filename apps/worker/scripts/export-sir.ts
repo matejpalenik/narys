@@ -6,6 +6,7 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import { PostgresSirJobs } from '../src/feature/semantic-model/infrastructure/persistence/postgres-sir-jobs';
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { LocalWorkerEnvironment } from '../src/local-environment';
 
 const { values } = parseArgs({
@@ -29,7 +30,11 @@ try {
   if (!snapshotId) throw new Error('No completed extraction for this workspace and revision.');
   const snapshot = await store.find(workspaceId, snapshotId);
   const origin = snapshot?.records.find((record) => record.id === snapshot.sourceRevisionId);
-  if (!snapshot || origin?.kind !== 'SourceRevision' || origin.revisionIdentifier !== revision)
+  if (
+    !snapshot ||
+    origin?.kind !== RecordKinds.SourceRevision ||
+    origin.revisionIdentifier !== revision
+  )
     throw new Error(
       'The completed extraction does not identify a sealed snapshot for this revision.',
     );

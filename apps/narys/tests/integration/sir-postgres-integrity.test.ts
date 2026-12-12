@@ -6,6 +6,7 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { PostgresSirRows } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-rows';
 import { PostgresQuery } from '@narys/shared/architecture/infrastructure/adapters/postgres/postgres-query';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { PostgresTestDatabase } from '../support/postgres-test-database';
 
 const schema = new SirSnapshotSchema();
@@ -16,7 +17,7 @@ const golden = schema.decode(
   ),
 );
 const root = golden.records.find(({ id }) => id === golden.sourceRevisionId);
-if (root?.kind !== 'SourceRevision') throw new Error('Missing fixture revision.');
+if (root?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture revision.');
 const { repositoryIdentifier: repository, revisionIdentifier: revision } = root;
 const rows = new PostgresSirRows(schema);
 
@@ -281,7 +282,7 @@ describe('PostgreSQL SIR storage constraints', () => {
       PostgresFailure.databaseMessage(/association without provenance/),
     );
     const rootRecord = golden.records.find(({ id }) => id === golden.sourceRevisionId);
-    const other = golden.records.find(({ kind }) => kind === 'Callable');
+    const other = golden.records.find(({ kind }) => kind === RecordKinds.Callable);
     if (rootRecord === undefined || other === undefined)
       throw new Error('Missing cross-snapshot fixture.');
     const minimal = SnapshotFixture.identified({
@@ -322,13 +323,13 @@ describe('PostgreSQL SIR storage constraints', () => {
 
   it('can use the intended access paths for containment, flow, evidence and reference lookups', async () => {
     const key = await SnapshotFixture.write(fixture, 'a', golden);
-    const loop = golden.records.find(({ kind }) => kind === 'Loop');
-    const flow = golden.records.find(({ kind }) => kind === 'ControlFlowTransition');
-    const span = golden.records.find(({ kind }) => kind === 'SourceSpan');
+    const loop = golden.records.find(({ kind }) => kind === RecordKinds.Loop);
+    const flow = golden.records.find(({ kind }) => kind === RecordKinds.ControlFlowTransition);
+    const span = golden.records.find(({ kind }) => kind === RecordKinds.SourceSpan);
     if (
-      loop?.kind !== 'Loop' ||
-      flow?.kind !== 'ControlFlowTransition' ||
-      span?.kind !== 'SourceSpan'
+      loop?.kind !== RecordKinds.Loop ||
+      flow?.kind !== RecordKinds.ControlFlowTransition ||
+      span?.kind !== RecordKinds.SourceSpan
     )
       throw new Error('Missing index fixture.');
     const queries: readonly [SQL, string][] = [

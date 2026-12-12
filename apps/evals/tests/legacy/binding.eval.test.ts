@@ -7,6 +7,7 @@ import {
   type SourceOrigin,
 } from '@narys/semantic-model/domain/canonical-identity';
 import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { SourceAnchorResolver } from '../../../worker/src/feature/semantic-model/domain/source-anchor-resolver';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 
@@ -58,14 +59,14 @@ class BindingFixture {
     return [
       ...new Set(
         snapshot.records.flatMap((record) => {
-          if (record.kind !== 'CallSite') return [];
+          if (record.kind !== RecordKinds.CallSite) return [];
           const owner = record.callerId === undefined ? undefined : records.get(record.callerId);
-          if (owner?.kind !== 'Callable' || owner.callableName !== 'run') return [];
+          if (owner?.kind !== RecordKinds.Callable || owner.callableName !== 'run') return [];
           return record.applicableBindingIds.flatMap((id) => {
             const binding = records.get(id);
-            if (binding?.kind !== 'TargetBinding') return [];
+            if (binding?.kind !== RecordKinds.TargetBinding) return [];
             const target = records.get(binding.callableId);
-            return target?.kind === 'Callable' ? [target.callableName] : [];
+            return target?.kind === RecordKinds.Callable ? [target.callableName] : [];
           });
         }),
       ),
@@ -144,9 +145,9 @@ describe('capability implementation evidence', () => {
   }).bind(artifact);
   const snapshot = bound.draft.candidate();
   const implementations = snapshot.associations.flatMap((link) => {
-    if (link.kind !== 'ImplementedBy') return [];
+    if (link.kind !== AssociationKinds.ImplementedBy) return [];
     const target = snapshot.records.find((record) => record.id === link.targetId);
-    return target?.kind === 'Callable' ? [target.callableName] : [];
+    return target?.kind === RecordKinds.Callable ? [target.callableName] : [];
   });
 
   it('keeps the implementation that the entry actually calls', () => {
@@ -202,7 +203,8 @@ describe('target binding for a file compiled in two projects', () => {
     ] as const) {
       const resolution = resolver.resolve({ ...target, projectPath });
       expect(resolution).toMatchObject({ kind: 'resolved', record: { kind: 'TargetBinding' } });
-      if (resolution.kind !== 'resolved' || resolution.record.kind !== 'TargetBinding') continue;
+      if (resolution.kind !== 'resolved' || resolution.record.kind !== RecordKinds.TargetBinding)
+        continue;
       const id = resolution.record.callableId;
       expect(combined.structure.records.find((record) => record.id === id)).toMatchObject({
         kind: 'Callable',

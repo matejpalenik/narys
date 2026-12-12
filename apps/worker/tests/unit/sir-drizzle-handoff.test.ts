@@ -8,6 +8,7 @@ import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/
 import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { TypeScriptSqlHandoffs } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const origin = { repository: 'fixture:durable-queue', revision: 'fixed' };
 const schema = `import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -208,9 +209,9 @@ describe('SQLite query-builder work handoffs', () => {
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
     expect(result.dispositions.map(({ status }) => status)).toEqual(['bound', 'bound']);
     const handoff = snapshot.records.find(
-      (r) => r.kind === 'background_work_and_events.StaticWorkHandoff',
+      (r) => r.kind === RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff,
     );
-    expect(snapshot.records.find((r) => r.kind === 'WorkflowTransition')).toMatchObject({
+    expect(snapshot.records.find((r) => r.kind === RecordKinds.WorkflowTransition)).toMatchObject({
       progressionKind: 'handoff',
       witnessId: handoff?.id,
     });

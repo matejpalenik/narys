@@ -6,6 +6,7 @@ import {
   SirSchemaError,
   SirSnapshotSchema,
 } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const fixtureUrl = new URL(
   import.meta.resolve('@narys/semantic-model/fixtures/bank-account.sir.json'),
@@ -14,7 +15,7 @@ const fixtureUrl = new URL(
 describe('canonical SIR transport boundary', () => {
   it('decodes the pinned reference and retains independently supported assertions', () => {
     const snapshot = new SirSnapshotSchema().decode(readFileSync(fixtureUrl, 'utf8'));
-    expect(snapshot.records.some((record) => record.kind === 'SourceSpan')).toBe(true);
+    expect(snapshot.records.some((record) => record.kind === RecordKinds.SourceSpan)).toBe(true);
     expect(snapshot.provenance.facts[0]?.supports).not.toHaveLength(0);
   });
 

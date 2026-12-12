@@ -54,6 +54,7 @@ import {
 import type { VerifiedSirSeal } from '@narys/shared/workspace-publication';
 import { PostgresSirSealVerification } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-seal-verification';
 import { PostgresComparisonIntervals } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-comparison-intervals';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type {
   ScopedInitialProjection,
   ScopedStructureStore,
@@ -214,7 +215,7 @@ export class PostgresStructureReads implements ScopedStructureStore {
             ORDER BY a.source_id`,
           2,
         );
-      const applications = await exposed(['Application']);
+      const applications = await exposed([RecordKinds.Application]);
       const boundaries =
         applications.length === 1
           ? applications
@@ -577,7 +578,7 @@ export class PostgresStructureReads implements ScopedStructureStore {
       SELECT payload::text AS payload FROM sir_record
       WHERE snapshot_pk = ${seal.snapshotKey} AND kind = 'SourceRevision'`)) {
       const record = this.#schema.record(payload, seal.schemaVersion);
-      if (record.kind !== 'SourceRevision') throw new StructureReadError('unavailable');
+      if (record.kind !== RecordKinds.SourceRevision) throw new StructureReadError('unavailable');
       origins.push(record);
     }
     const primary = origins.find(({ id }) => id === seal.sourceRevisionId);

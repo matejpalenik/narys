@@ -9,6 +9,12 @@ import type {
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import type { MemberEntry, ProjectionRequest, RouteStep } from '../contract/generated/model';
+import {
+  AssociationKinds,
+  ExtensionFields,
+  FacetKinds,
+  RecordKinds,
+} from '@narys/semantic-model/vocabulary';
 import pins from '../contract/generated/policy-pins.json';
 import scopedPins from '../contract/scoped/generated/policy-pins.json';
 import { scopedProjectionVersion, type ScopedProjectionRequest } from '../contract/scoped/model';
@@ -251,11 +257,11 @@ export interface StructureFactsReader extends HttpPremiseReader {
 }
 
 const localMemberKinds = new Set<SirRecord['kind']>([
-  'SourceModule',
-  'TypeDeclaration',
-  'ClassDeclaration',
-  'InterfaceDeclaration',
-  'Callable',
+  RecordKinds.SourceModule,
+  RecordKinds.TypeDeclaration,
+  RecordKinds.ClassDeclaration,
+  RecordKinds.InterfaceDeclaration,
+  RecordKinds.Callable,
 ]);
 
 /** Certifies the visible members in a checked prefix without supplying an exact scope total. */
@@ -298,7 +304,7 @@ export class VerifiedMemberPrefix {
     const scope = new StructureClosure(reader, control);
     const rootId = CanonicalIdentity.decodeRecordId(anchor.recordId);
     const [root] = await reader.records([rootId]);
-    if (root?.id !== rootId || root.kind !== 'SourceModule')
+    if (root?.id !== rootId || root.kind !== RecordKinds.SourceModule)
       return { kind: 'failed', reason: 'reader-limit' };
     scope.add([root]);
     const kinds = ProjectionNavigation.membershipKinds('structure', perspective);
@@ -477,7 +483,7 @@ export class VerifiedStructureFacts {
       } else {
         const memberLens =
           lens === 'referenced-target'
-            ? root.kind === 'Operation'
+            ? root.kind === RecordKinds.Operation
               ? 'implementations'
               : 'structure'
             : lens;
@@ -488,7 +494,7 @@ export class VerifiedStructureFacts {
         )
           return { kind: 'failed', reason: 'outside-pilot' };
         subjects = await VerifiedStructureFacts.#architecture(scope, root, memberLens, request);
-        if (scoped && root.kind === 'System') await scope.workflowDefinitions();
+        if (scoped && root.kind === RecordKinds.System) await scope.workflowDefinitions();
       }
 
       scope.add(await reader.roles(subjects));
@@ -511,7 +517,7 @@ export class VerifiedStructureFacts {
         coverage,
         provenance,
       };
-      if (scoped && lens === 'workflow' && root.kind === 'System') {
+      if (scoped && lens === 'workflow' && root.kind === RecordKinds.System) {
         const ids = new Set(context.kind === 'selected' ? context.ids : []);
         for (const record of facts.records)
           if (record.contextId !== undefined) ids.add(record.contextId);
@@ -549,7 +555,7 @@ export class VerifiedStructureFacts {
     const scoped = request.schemaVersion === scopedProjectionVersion;
     const supportedRoot = scoped
       ? ProjectionNavigation.supportsStructuralAnchor(root, perspective)
-      : root.kind === 'SourceModule';
+      : root.kind === RecordKinds.SourceModule;
     if (!supportedRoot) throw new StructureReadError('outside-pilot');
 
     const structure = ProjectionNavigation.membershipKinds('structure', perspective);
@@ -600,39 +606,45 @@ export class VerifiedStructureFacts {
     }
     const subjectIds = [...subjects].sort();
     const actionKinds: Association['kind'][] = [...structure, ...capabilities];
-    if (scoped) actionKinds.push('ImplementedBy');
+    if (scoped) actionKinds.push(AssociationKinds.ImplementedBy);
     const actions = await scope.relations('out', subjectIds, actionKinds);
     await scope.load(actions.map(({ targetId }) => targetId));
     const callableIds = (scoped ? subjectIds.map((id) => scope.record(id)) : members).flatMap(
-      (record) => (record.kind === 'Callable' ? [record.id] : []),
+      (record) => (record.kind === RecordKinds.Callable ? [record.id] : []),
     );
     await scope.roots(callableIds);
     if (scoped && request.mode === 'architecture') {
       const callers = new Set(callableIds);
       if (InvocationPlacement.supports(request.scope)) {
         const exposed = actions.flatMap(({ kind, sourceId, targetId }) =>
-          kind === 'ExposesOperation' && InvocationPlacement.responsibility(scope.record(sourceId))
+          kind === AssociationKinds.ExposesOperation &&
+          InvocationPlacement.responsibility(scope.record(sourceId))
             ? [targetId]
             : [],
         );
-        const implementations = await scope.relations('out', exposed, ['ImplementedBy']);
+        const implementations = await scope.relations('out', exposed, [
+          AssociationKinds.ImplementedBy,
+        ]);
         await scope.load(implementations.map(({ targetId }) => targetId));
         for (const { kind, targetId } of [...actions, ...implementations]) {
-          if (kind !== 'ImplementedBy' && kind !== 'StructuralPart') continue;
+          if (kind !== AssociationKinds.ImplementedBy && kind !== AssociationKinds.StructuralPart)
+            continue;
           const target = scope.record(targetId);
-          if (target.kind === 'Callable') callers.add(target.id);
+          if (target.kind === RecordKinds.Callable) callers.add(target.id);
         }
       }
       const calls = await scope.invocations([...callers].sort());
-      await scope.modules(subjectIds.filter((id) => scope.record(id).kind === 'SourceModule'));
+      await scope.modules(
+        subjectIds.filter((id) => scope.record(id).kind === RecordKinds.SourceModule),
+      );
       await StructureHttpClosure.collect(scope, scope.reader, subjectIds, calls);
       await scope.backendWitnesses(subjectIds);
       if (perspective === 'data') {
         const statements = subjectIds.filter(
-          (id) => scope.record(id).kind === 'sql_database.SqlStatementDefinition',
+          (id) => scope.record(id).kind === RecordKinds.SqlDatabase.SqlStatementDefinition,
         );
         const definitions = await scope.relations('out', statements, [
-          'sql_database.SpecifiesStatementEffect',
+          AssociationKinds.SqlDatabase.SpecifiesStatementEffect,
         ]);
         const effects = await scope.load(definitions.map(({ targetId }) => targetId));
         const dependent = await scope.load(effects.flatMap(ProjectionSqlEffects.links));
@@ -688,7 +700,7 @@ export class StructureClosure {
   /** Loads provenance only for the named relationships whose source proves their applicability. */
   public async associationSource(
     links: readonly Association[],
-  ): Promise<readonly RecordId<'SourceSpan'>[]> {
+  ): Promise<readonly RecordId<typeof RecordKinds.SourceSpan>[]> {
     if (links.length === 0) return [];
     const { associations } = await this.reader.provenance({
       subjectIds: [],
@@ -704,38 +716,40 @@ export class StructureClosure {
   public async backendWitnesses(subjects: readonly RecordId[]): Promise<void> {
     const mounted = await this.relations(
       'out',
-      subjects.filter((id) => this.record(id).kind === 'Application'),
-      ['backend.HasRouteRegistration'],
+      subjects.filter((id) => this.record(id).kind === RecordKinds.Application),
+      [AssociationKinds.Backend.HasRouteRegistration],
     );
     const exposed = await this.relations(
       'out',
       mounted.map(({ targetId }) => targetId),
-      ['backend.ExposesHttpOperation'],
+      [AssociationKinds.Backend.ExposesHttpOperation],
     );
     const operations = [
-      ...subjects.filter((id) => this.record(id).kind === 'Operation'),
+      ...subjects.filter((id) => this.record(id).kind === RecordKinds.Operation),
       ...exposed.map(({ targetId }) => targetId),
     ];
     await this.load([...mounted.map(({ targetId }) => targetId), ...operations]);
     const assessments = await this.reader.authHandoffs(operations);
     const namespaces = await this.relations(
       'out',
-      subjects.filter((id) => this.record(id).kind === 'DataResource'),
-      ['sql_database.ContainsSchemaNamespace'],
+      subjects.filter((id) => this.record(id).kind === RecordKinds.DataResource),
+      [AssociationKinds.SqlDatabase.ContainsSchemaNamespace],
     );
     const contained = await this.relations(
       'out',
       namespaces.map(({ targetId }) => targetId),
-      ['sql_database.ContainsSchemaObject'],
+      [AssociationKinds.SqlDatabase.ContainsSchemaObject],
     );
     await this.load(namespaces.map(({ targetId }) => targetId));
     const tables = [
-      ...subjects.filter((id) => this.record(id).kind === 'sql_database.Table'),
+      ...subjects.filter((id) => this.record(id).kind === RecordKinds.SqlDatabase.Table),
       ...(await this.load(contained.map(({ targetId }) => targetId)))
-        .filter(({ kind }) => kind === 'sql_database.Table')
+        .filter(({ kind }) => kind === RecordKinds.SqlDatabase.Table)
         .map(({ id }) => id),
     ];
-    const starts = await this.relations('out', operations, ['backend.HasBehaviorPath']);
+    const starts = await this.relations('out', operations, [
+      AssociationKinds.Backend.HasBehaviorPath,
+    ]);
     const forwardPaths = await this.#backendPaths(
       starts.map(({ targetId }) => targetId),
       'forward',
@@ -743,7 +757,7 @@ export class StructureClosure {
     const forwardHandoffs = await this.relations(
       'out',
       forwardPaths.map(({ id }) => id),
-      ['backend.HasDataAccessHandoff'],
+      [AssociationKinds.Backend.HasDataAccessHandoff],
     );
     const forwardClaims = await this.reader.sqlWriteRecords(
       'claims-by-handoff',
@@ -771,8 +785,9 @@ export class StructureClosure {
     );
     await this.load(
       calls.flatMap((record) => {
-        if (record.kind === 'CallSite') return [record.targetReferenceId];
-        if (record.kind === 'TargetBinding') return [record.referenceId, record.callableId];
+        if (record.kind === RecordKinds.CallSite) return [record.targetReferenceId];
+        if (record.kind === RecordKinds.TargetBinding)
+          return [record.referenceId, record.callableId];
         return [];
       }),
     );
@@ -782,18 +797,18 @@ export class StructureClosure {
     const definitions = await this.relations(
       'in',
       effects.map(({ id }) => id),
-      ['sql_database.SpecifiesStatementEffect'],
+      [AssociationKinds.SqlDatabase.SpecifiesStatementEffect],
     );
     await this.load(definitions.map(({ sourceId }) => sourceId));
     const references = await this.load(effects.flatMap(ProjectionSqlEffects.links));
     const targets = await this.load(references.flatMap(ProjectionSqlEffects.links));
     await this.#backendTables(
-      targets.filter(({ kind }) => kind === 'sql_database.Table').map(({ id }) => id),
+      targets.filter(({ kind }) => kind === RecordKinds.SqlDatabase.Table).map(({ id }) => id),
     );
     await this.load([
       ...handoffs.flatMap(({ evidenceIds }) => evidenceIds),
       ...claims.flatMap((record) =>
-        record.kind === 'backend_sql_bridge.WriteClaim'
+        record.kind === RecordKinds.BackendSqlBridge.WriteClaim
           ? ProjectionBackendWrites.evidenceIds(record)
           : [],
       ),
@@ -830,11 +845,11 @@ export class StructureClosure {
     const handoffs = await this.relations(
       'in',
       claims.flatMap((record) =>
-        record.kind === 'backend_sql_bridge.WriteClaim'
-          ? (record.extensions?.['backend_sql_bridge.backendHandoff'] ?? [])
+        record.kind === RecordKinds.BackendSqlBridge.WriteClaim
+          ? (record.extensions?.[ExtensionFields.BackendSqlBridge.BackendHandoff] ?? [])
           : [],
       ),
-      ['backend.HasDataAccessHandoff'],
+      [AssociationKinds.Backend.HasDataAccessHandoff],
     );
     const paths = await this.#backendPaths(
       handoffs.map(({ sourceId }) => sourceId),
@@ -843,7 +858,7 @@ export class StructureClosure {
     const entries = await this.relations(
       'in',
       paths.map(({ id }) => id),
-      ['backend.HasBehaviorPath'],
+      [AssociationKinds.Backend.HasBehaviorPath],
     );
     return { claims, paths, handoffs, operations: entries.map(({ sourceId }) => sourceId) };
   }
@@ -857,7 +872,7 @@ export class StructureClosure {
     while (batch.length > 0) {
       const recent: Record_BehaviorPath[] = [];
       for (const record of batch) {
-        if (record.kind !== 'BehaviorPath' || paths.has(record.id)) continue;
+        if (record.kind !== RecordKinds.BehaviorPath || paths.has(record.id)) continue;
         paths.set(record.id, record);
         recent.push(record);
       }
@@ -881,17 +896,21 @@ export class StructureClosure {
 
   async #backendMounts(operations: readonly RecordId[]): Promise<void> {
     const handlers = await this.load(operations);
-    const registrations = await this.relations('in', operations, ['backend.ExposesHttpOperation']);
+    const registrations = await this.relations('in', operations, [
+      AssociationKinds.Backend.ExposesHttpOperation,
+    ]);
     const ids = registrations.map(({ sourceId }) => sourceId);
     const mounts = await this.load(ids);
-    const owners = await this.relations('in', ids, ['backend.HasRouteRegistration']);
-    const declarations = await this.relations('out', ids, ['backend.RegistersRoute']);
+    const owners = await this.relations('in', ids, [AssociationKinds.Backend.HasRouteRegistration]);
+    const declarations = await this.relations('out', ids, [
+      AssociationKinds.Backend.RegistersRoute,
+    ]);
     const premises = await this.load([
       ...owners.map(({ sourceId }) => sourceId),
       ...declarations.map(({ targetId }) => targetId),
       ...mounts.flatMap((record) =>
-        record.kind === 'backend.RouteRegistration'
-          ? (record.extensions?.['backend.mountContext'] ?? [])
+        record.kind === RecordKinds.Backend.RouteRegistration
+          ? (record.extensions?.[ExtensionFields.Backend.MountContext] ?? [])
           : [],
       ),
     ]);
@@ -902,21 +921,25 @@ export class StructureClosure {
       }),
     );
     await this.load(
-      bindings.flatMap((record) => (record.kind === 'TargetBinding' ? [record.callableId] : [])),
+      bindings.flatMap((record) =>
+        record.kind === RecordKinds.TargetBinding ? [record.callableId] : [],
+      ),
     );
   }
 
   async #backendTables(tables: readonly RecordId[]): Promise<void> {
     const witnesses = await this.relations('in', tables, [
-      'sql_database.ContainsSchemaObject',
-      'sql_database.DefinesSchemaObject',
+      AssociationKinds.SqlDatabase.ContainsSchemaObject,
+      AssociationKinds.SqlDatabase.DefinesSchemaObject,
     ]);
     const owners = await this.load(witnesses.map(({ sourceId }) => sourceId));
-    const namespaces = owners.filter(({ kind }) => kind === 'sql_database.SchemaNamespace');
+    const namespaces = owners.filter(
+      ({ kind }) => kind === RecordKinds.SqlDatabase.SchemaNamespace,
+    );
     const allocations = await this.relations(
       'in',
       namespaces.map(({ id }) => id),
-      ['sql_database.ContainsSchemaNamespace'],
+      [AssociationKinds.SqlDatabase.ContainsSchemaNamespace],
     );
     await this.load(allocations.map(({ sourceId }) => sourceId));
   }
@@ -964,7 +987,7 @@ export class StructureClosure {
       children = await this.load(parents);
     }
     const qualifierIds = calls.flatMap((call) => {
-      if (call.kind !== 'CallSite') return [];
+      if (call.kind !== RecordKinds.CallSite) return [];
       const path = ProjectionRelations.callPath(call, this.records);
       return path === undefined ? [] : ProjectionRelations.qualifiers(path);
     });
@@ -981,7 +1004,7 @@ export class StructureClosure {
       this.add(resolutions);
       const continuation = new Set<RecordId>();
       const references = resolutions.flatMap((record) => {
-        if (record.kind !== 'ModuleReferenceResolution')
+        if (record.kind !== RecordKinds.ModuleReferenceResolution)
           throw new StructureReadError('unavailable');
         seen.add(record.id);
         const { referenceId, locatedModuleId, nextResolutionId } = record;
@@ -999,7 +1022,7 @@ export class StructureClosure {
     const issuing = await this.load(owners);
     const related = new Set(
       targets.flatMap((record) =>
-        record.kind === 'ModuleReferenceResolution'
+        record.kind === RecordKinds.ModuleReferenceResolution
           ? (ProjectionRelations.modulePath(record, this.records)?.orderedWitness ?? [])
           : [],
       ),
@@ -1007,9 +1030,9 @@ export class StructureClosure {
     await this.load(
       [...issuing, ...premises, ...[...related].map((id) => this.record(id))].flatMap((record) => [
         ...record.evidenceIds,
-        ...(record.kind === 'Application'
+        ...(record.kind === RecordKinds.Application
           ? (record.facets ?? [])
-              .filter(({ kind }) => kind === 'backend.HttpBackendApplication')
+              .filter(({ kind }) => kind === FacetKinds.Backend.HttpBackendApplication)
               .flatMap(({ evidenceIds }) => evidenceIds)
           : []),
       ]),
@@ -1027,18 +1050,21 @@ export class StructureClosure {
     const revision = this.reader.snapshot.sourceRevisionId;
     await this.load([revision]);
     this.coverageSubjects.add(revision);
-    if (root.kind === 'System') {
+    if (root.kind === RecordKinds.System) {
       const definitions = (await this.workflowDefinitions()).map(({ id }) => id);
       const entries = await this.reader.workflowEntries(definitions);
       this.add(entries);
       await this.workflowDetails([...definitions, ...entries.map(({ id }) => id)]);
       return [root.id, ...definitions];
     }
-    if (root.kind !== 'WorkflowDefinition') throw new StructureReadError('invalid-selection');
+    if (root.kind !== RecordKinds.WorkflowDefinition)
+      throw new StructureReadError('invalid-selection');
     const entries = await this.reader.workflowEntries([root.id]);
     this.add(entries);
     const premises = await this.workflowDetails([root.id, ...entries.map(({ id }) => id)]);
-    await this.roots(premises.flatMap((record) => (record.kind === 'Callable' ? [record.id] : [])));
+    await this.roots(
+      premises.flatMap((record) => (record.kind === RecordKinds.Callable ? [record.id] : [])),
+    );
     return [root.id, ...entries.map(({ id }) => id)];
   }
 
@@ -1053,7 +1079,7 @@ export class StructureClosure {
       ].filter((id) => !visited.has(id));
     }
     const assessments = [...visited.values()].filter(
-      ({ kind }) => kind === 'frontend_backend_bridge.ReceiverAssessment',
+      ({ kind }) => kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
     );
     if (assessments.length > 0) {
       await StructureHttpClosure.assessments(this, this.reader, assessments);
@@ -1086,19 +1112,19 @@ export class StructureClosure {
     await this.relations(
       'out',
       sources('capabilities'),
-      ['ExposesOperation'],
+      [AssociationKinds.ExposesOperation],
       targets('capabilities'),
     );
     await this.relations(
       'out',
       sources('implementations'),
-      ['ImplementedBy'],
+      [AssociationKinds.ImplementedBy],
       targets('implementations'),
     );
     await this.relations(
       'out',
       sources('referenced-target'),
-      ['DependsOn', 'ImplementedBy'],
+      [AssociationKinds.DependsOn, AssociationKinds.ImplementedBy],
       targets('referenced-target'),
     );
     await this.roots(sources('body'));
@@ -1106,7 +1132,7 @@ export class StructureClosure {
     await this.load(
       targets('workflow').flatMap((id) => {
         const record = this.record(id);
-        return record.kind === 'WorkflowDefinition' ? record.evidenceIds : [];
+        return record.kind === RecordKinds.WorkflowDefinition ? record.evidenceIds : [];
       }),
     );
   }
@@ -1116,7 +1142,7 @@ export class StructureClosure {
     lens: ProjectionRequest['scope']['lens'],
   ): Promise<readonly RecordId[]> {
     const root =
-      anchor.kind === 'Callable' && (lens === 'body' || lens === 'referenced-target')
+      anchor.kind === RecordKinds.Callable && (lens === 'body' || lens === 'referenced-target')
         ? (await this.roots([anchor.id])).find(
             (record) =>
               'placement' in record &&
@@ -1133,7 +1159,7 @@ export class StructureClosure {
       const rows = await this.reader.executableChildren(parents);
       this.add(rows);
       parents = rows.flatMap((record) => {
-        if (record.kind === 'BehaviorGroup' || members.has(record.id)) return [];
+        if (record.kind === RecordKinds.BehaviorGroup || members.has(record.id)) return [];
         members.add(record.id);
         return 'placement' in record ? [record.id] : [];
       });
@@ -1143,7 +1169,7 @@ export class StructureClosure {
     this.add(transitions);
     await this.load(
       transitions.flatMap((record) =>
-        record.kind === 'ControlFlowTransition'
+        record.kind === RecordKinds.ControlFlowTransition
           ? [
               record.sourceId,
               record.targetId,
@@ -1160,13 +1186,13 @@ export class StructureClosure {
   async #callTargets(records: readonly SirRecord[]): Promise<void> {
     const references = await this.load(
       records.flatMap((record) =>
-        record.kind === 'CallSite'
+        record.kind === RecordKinds.CallSite
           ? [record.targetReferenceId, ...record.applicableBindingIds]
           : [],
       ),
     );
     const targetIds = references.flatMap((record) =>
-      record.kind === 'TargetBinding' ? [record.callableId] : [],
+      record.kind === RecordKinds.TargetBinding ? [record.callableId] : [],
     );
     await this.load(targetIds);
     await this.roots(targetIds);
@@ -1205,7 +1231,7 @@ export class StructureClosure {
   }
 
   public navigationInput(): Pick<StructureFactSet, 'records' | 'associations'> & {
-    readonly sourceRevisionId: RecordId<'SourceRevision'>;
+    readonly sourceRevisionId: RecordId<typeof RecordKinds.SourceRevision>;
   } {
     return {
       records: [...this.records.values()],

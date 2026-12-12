@@ -5,12 +5,14 @@ import { freezeSnapshot, digest, RecursiveProjection } from '../taskboard/recurs
 
 import taskboard from '../taskboard/taskboard.sir.json';
 import bankAccount from '@narys/semantic-model/fixtures/bank-account.sir.json';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const snapshot = freezeSnapshot(taskboard as unknown as Snapshot);
 const provider = new RecursiveProjection(snapshot);
 const anchor = snapshot.records.find(
   (record) =>
-    record.kind === 'Application' && record.descriptiveName === 'TaskBoard Next.js application',
+    record.kind === RecordKinds.Application &&
+    record.descriptiveName === 'TaskBoard Next.js application',
 );
 if (!anchor) throw new Error('Missing fixture application');
 const cancel = new AbortController().signal;
@@ -145,6 +147,6 @@ describe('TaskBoard responsibility projection', () => {
     const scene = await instance.load(await instance.initial(service.id, 'Bank account'), cancel);
     expect(scene.kind).toBe('graph');
     if (scene.kind !== 'graph') throw new Error('Expected service graph');
-    expect(scene.nodes.some((node) => node.kind === 'Operation')).toBe(true);
+    expect(scene.nodes.some((node) => node.kind === RecordKinds.Operation)).toBe(true);
   });
 });

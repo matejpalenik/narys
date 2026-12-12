@@ -27,6 +27,7 @@ import { PostgresQuery } from '@narys/shared/architecture/infrastructure/adapter
 import { PostgresSirRows } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-rows';
 import { PostgresSirSealVerification } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-seal-verification';
 import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { PinnedInventoryFiles } from '../../src/feature/architecture/infrastructure/analysis/pinned-inventory-files';
 import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
 import { PostgresStructureReads } from '../../src/feature/semantic-model/infrastructure/persistence/postgres-structure-reads';
@@ -212,9 +213,11 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)(
           }).draft,
       );
       const canonical = snapshot.serialize();
-      const workflow = canonical.records.find(({ kind }) => kind === 'WorkflowDefinition');
+      const workflow = canonical.records.find(
+        ({ kind }) => kind === RecordKinds.WorkflowDefinition,
+      );
       const handoff = canonical.records.find(
-        ({ kind }) => kind === 'background_work_and_events.StaticWorkHandoff',
+        ({ kind }) => kind === RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff,
       );
       const span = handoff?.evidenceIds[0];
       if (workflow === undefined || handoff === undefined || span === undefined)
@@ -530,7 +533,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)(
         if (output?.kind !== 'exact' || output.view.kind !== 'graph')
           throw new Error('Missing admitted source graph.');
         const callable = output.view.nodes.find(
-          (node) => node.identity === 'primary' && node.recordKind === 'Callable',
+          (node) => node.identity === 'primary' && node.recordKind === RecordKinds.Callable,
         );
         if (callable?.identity !== 'primary') throw new Error('Missing fixture callable.');
         const subject = snapshot.record(CanonicalIdentity.decodeRecordId(callable.primaryId));
@@ -598,16 +601,18 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)(
       const snapshot = await ScopedStructureFixture.admitted(files);
       const canonical = snapshot.serialize();
       const sending = canonical.records.find(
-        (row) => row.kind === 'Callable' && row.callableName === 'send',
+        (row) => row.kind === RecordKinds.Callable && row.callableName === 'send',
       );
       const receiving = canonical.records.find(
-        (row) => row.kind === 'Operation' && row.extensions?.['backend.httpMethod']?.[0] === 'POST',
+        (row) =>
+          row.kind === RecordKinds.Operation &&
+          row.extensions?.[ExtensionFields.Backend.HttpMethod]?.[0] === 'POST',
       );
       const pageModule = canonical.records.find(
-        (row) => row.kind === 'SourceModule' && row.descriptiveName === page,
+        (row) => row.kind === RecordKinds.SourceModule && row.descriptiveName === page,
       );
       const targetModule = canonical.records.find(
-        (row) => row.kind === 'SourceModule' && row.descriptiveName === panel,
+        (row) => row.kind === RecordKinds.SourceModule && row.descriptiveName === panel,
       );
       if (!sending || !receiving || !pageModule || !targetModule)
         throw new Error('Missing established receiver or module in the admitted source.');
@@ -711,9 +716,9 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)(
       ]);
       const snapshot = await ScopedStructureFixture.admitted(files, origin, (draft) => {
         const { records, associations, provenance } = draft.candidate();
-        const call = records.find((row) => row.kind === 'CallSite');
+        const call = records.find((row) => row.kind === RecordKinds.CallSite);
         const run = provenance.runs[0];
-        if (call?.kind !== 'CallSite' || call.callerId === undefined || run === undefined)
+        if (call?.kind !== RecordKinds.CallSite || call.callerId === undefined || run === undefined)
           throw new Error('Missing source-established partial call.');
 
         const knowledge = new StructuralKnowledge(origin, {
@@ -722,20 +727,23 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)(
         });
         for (const record of records) {
           if (
-            record.kind === 'SourceSpan' ||
-            record.kind === 'SourceModule' ||
+            record.kind === RecordKinds.SourceSpan ||
+            record.kind === RecordKinds.SourceModule ||
             record.id === call.callerId ||
             record.id === call.targetReferenceId
           )
             knowledge.establish(record);
         }
         for (const association of associations) {
-          if (association.kind === 'Declares' && association.targetId === call.callerId)
+          if (
+            association.kind === AssociationKinds.Declares &&
+            association.targetId === call.callerId
+          )
             knowledge.associate(association);
         }
         knowledge.establish({
           id: call.id,
-          kind: 'CallSite',
+          kind: RecordKinds.CallSite,
           identity: call.identity,
           evidenceIds: call.evidenceIds,
           callerId: call.callerId,
@@ -751,8 +759,8 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)(
         return knowledge.assemble();
       });
       const canonical = snapshot.serialize();
-      const call = canonical.records.find((row) => row.kind === 'CallSite');
-      if (call?.kind !== 'CallSite') throw new Error('Missing the sealed partial call.');
+      const call = canonical.records.find((row) => row.kind === RecordKinds.CallSite);
+      if (call?.kind !== RecordKinds.CallSite) throw new Error('Missing the sealed partial call.');
       expect(call.ownerId).toBeUndefined();
 
       const database = await PostgresTestDatabase.create();
@@ -1085,7 +1093,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)(
       const snapshot = await ScopedStructureFixture.admitted(files);
       const canonical = snapshot.serialize();
       const callables = canonical.records.filter(
-        (record) => record.kind === 'Callable' && record.callableName === 'execute',
+        (record) => record.kind === RecordKinds.Callable && record.callableName === 'execute',
       );
       const callable = callables[0];
       if (callable === undefined || callables.length !== 1)

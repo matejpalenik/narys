@@ -6,27 +6,28 @@ import type {
 } from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { RelationContribution } from '../contract/generated/model';
+import { ExtensionFields, FacetKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { ProjectionRelations, type RelationshipKnowledge } from './projection-relations';
 
 /** Projects source-written component uses through the checked value import chain. */
 export class ProjectionComponentUses {
   /** Loads the resolution and selected client entry named by the occurrence. */
   public static links(this: void, record: SirRecord): readonly RecordId[] {
-    if (record.kind === 'nextjs_app_router.ComponentUse') {
+    if (record.kind === RecordKinds.NextjsAppRouter.ComponentUse) {
       const ext = record.extensions;
       return [
         ...record.evidenceIds,
-        ...(ext?.['nextjs_app_router.firstResolution'] ?? []),
-        ...(ext?.['nextjs_app_router.resolvedClientEntry'] ?? []),
+        ...(ext?.[ExtensionFields.NextjsAppRouter.FirstResolution] ?? []),
+        ...(ext?.[ExtensionFields.NextjsAppRouter.ResolvedClientEntry] ?? []),
       ];
     }
-    if (record.kind === 'nextjs_app_router.ClientEntry') {
+    if (record.kind === RecordKinds.NextjsAppRouter.ClientEntry) {
       const ext = record.extensions;
       return [
         ...record.evidenceIds,
-        ...(ext?.['nextjs_app_router.entryModule'] ?? []),
-        ...(ext?.['nextjs_app_router.checkedApplication'] ?? []),
-        ...(ext?.['nextjs_app_router.clientDirectiveEvidence'] ?? []),
+        ...(ext?.[ExtensionFields.NextjsAppRouter.EntryModule] ?? []),
+        ...(ext?.[ExtensionFields.NextjsAppRouter.CheckedApplication] ?? []),
+        ...(ext?.[ExtensionFields.NextjsAppRouter.ClientDirectiveEvidence] ?? []),
       ];
     }
     return [];
@@ -37,11 +38,11 @@ export class ProjectionComponentUses {
     record: Record_nextjs_app_router_ComponentUse,
     records: ReadonlyMap<string, SirRecord>,
   ): Record_WrittenModuleReference | undefined {
-    const ids = record.extensions?.['nextjs_app_router.componentReference'] ?? [];
+    const ids = record.extensions?.[ExtensionFields.NextjsAppRouter.ComponentReference] ?? [];
     const [id] = ids;
     const reference = id !== undefined && ids.length === 1 ? records.get(id) : undefined;
-    return reference?.kind === 'WrittenModuleReference' &&
-      records.get(reference.moduleId)?.kind === 'SourceModule'
+    return reference?.kind === RecordKinds.WrittenModuleReference &&
+      records.get(reference.moduleId)?.kind === RecordKinds.SourceModule
       ? reference
       : undefined;
   }
@@ -55,63 +56,65 @@ export class ProjectionComponentUses {
     const { records } = knowledge;
     const ext = record.extensions;
     const reference = this.reference(record, records);
-    const [entryId] = ext?.['nextjs_app_router.resolvedClientEntry'] ?? [];
-    const [firstId] = ext?.['nextjs_app_router.firstResolution'] ?? [];
+    const [entryId] = ext?.[ExtensionFields.NextjsAppRouter.ResolvedClientEntry] ?? [];
+    const [firstId] = ext?.[ExtensionFields.NextjsAppRouter.FirstResolution] ?? [];
+    const names = ext?.[ExtensionFields.NextjsAppRouter.WrittenComponentName] ?? [];
     if (
       reference?.moduleReferenceKind !== 'import' ||
-      ext?.['nextjs_app_router.writtenComponentName']?.length !== 1 ||
-      ext['nextjs_app_router.writtenComponentName'][0] !== reference.writtenLocalName ||
-      ext['nextjs_app_router.resolvedClientEntry']?.length !== 1 ||
+      names.length !== 1 ||
+      names[0] !== reference.writtenLocalName ||
+      ext?.[ExtensionFields.NextjsAppRouter.ResolvedClientEntry]?.length !== 1 ||
       entryId === undefined ||
-      ext['nextjs_app_router.firstResolution']?.length !== 1 ||
+      ext[ExtensionFields.NextjsAppRouter.FirstResolution]?.length !== 1 ||
       firstId === undefined
     )
       return undefined;
     const entry = records.get(entryId);
     const first = records.get(firstId);
     if (
-      entry?.kind !== 'nextjs_app_router.ClientEntry' ||
-      first?.kind !== 'ModuleReferenceResolution' ||
+      entry?.kind !== RecordKinds.NextjsAppRouter.ClientEntry ||
+      first?.kind !== RecordKinds.ModuleReferenceResolution ||
       first.referenceId !== reference.id
     )
       return undefined;
     const client = entry.extensions;
-    const [application] = client?.['nextjs_app_router.checkedApplication'] ?? [];
+    const [application] = client?.[ExtensionFields.NextjsAppRouter.CheckedApplication] ?? [];
     const app = application === undefined ? undefined : records.get(application);
     const appEvidence =
-      app?.kind === 'Application'
+      app?.kind === RecordKinds.Application
         ? (app.facets ?? [])
-            .filter(({ kind }) => kind === 'backend.HttpBackendApplication')
+            .filter(({ kind }) => kind === FacetKinds.Backend.HttpBackendApplication)
             .flatMap(({ evidenceIds }) => evidenceIds)
         : [];
     if (
       appEvidence.length === 0 ||
-      !appEvidence.every((span) => records.get(span)?.kind === 'SourceSpan') ||
-      client?.['nextjs_app_router.checkedApplication']?.length !== 1 ||
+      !appEvidence.every((span) => records.get(span)?.kind === RecordKinds.SourceSpan) ||
+      client?.[ExtensionFields.NextjsAppRouter.CheckedApplication]?.length !== 1 ||
       application === undefined
     )
       return undefined;
     const chain = ProjectionRelations.resolvedModule(first, knowledge, direction);
+    const entryModules = client[ExtensionFields.NextjsAppRouter.EntryModule] ?? [];
     if (
       chain?.witness.kind !== 'qualified' ||
-      client['nextjs_app_router.entryModule']?.length !== 1 ||
-      client['nextjs_app_router.entryModule'][0] !== chain.targetId
+      entryModules.length !== 1 ||
+      entryModules[0] !== chain.targetId
     )
       return undefined;
     const chainEvidence = new Set<string>();
     for (const id of chain.witness.orderedWitness) {
       const premise = records.get(id);
-      if (premise?.kind === 'ModuleReferenceResolution') {
-        const apps = premise.extensions?.['nextjs_app_router.checkedApplication'] ?? [];
+      if (premise?.kind === RecordKinds.ModuleReferenceResolution) {
+        const apps = premise.extensions?.[ExtensionFields.NextjsAppRouter.CheckedApplication] ?? [];
         if (
           apps.length !== 1 ||
           apps[0] !== application ||
           premise.evidenceIds.length === 0 ||
-          !premise.evidenceIds.every((span) => records.get(span)?.kind === 'SourceSpan')
+          !premise.evidenceIds.every((span) => records.get(span)?.kind === RecordKinds.SourceSpan)
         )
           return undefined;
         for (const span of premise.evidenceIds) chainEvidence.add(span);
-      } else if (premise?.kind === 'WrittenModuleReference') {
+      } else if (premise?.kind === RecordKinds.WrittenModuleReference) {
         if (premise.moduleReferenceUsage !== 'value') return undefined;
         const cited = ProjectionComponentUses.#citations(
           premise.evidenceIds,
@@ -123,10 +126,11 @@ export class ProjectionComponentUses {
       }
     }
     const last = records.get(chain.qualifierIds.at(-1) ?? '');
+    const entryExports = client[ExtensionFields.NextjsAppRouter.EntryExportName] ?? [];
     if (
-      last?.kind !== 'WrittenModuleReference' ||
-      client['nextjs_app_router.entryExportName']?.length !== 1 ||
-      client['nextjs_app_router.entryExportName'][0] !== last.referencedExportName
+      last?.kind !== RecordKinds.WrittenModuleReference ||
+      entryExports.length !== 1 ||
+      entryExports[0] !== last.referencedExportName
     )
       return undefined;
 
@@ -141,7 +145,7 @@ export class ProjectionComponentUses {
       knowledge,
     );
     const directive = ProjectionComponentUses.#citations(
-      client['nextjs_app_router.clientDirectiveEvidence'] ?? [],
+      client[ExtensionFields.NextjsAppRouter.ClientDirectiveEvidence] ?? [],
       chain.targetId,
       knowledge,
     );
@@ -177,14 +181,14 @@ export class ProjectionComponentUses {
   }
 
   static #citations(
-    ids: readonly RecordId<'SourceSpan'>[],
+    ids: readonly RecordId<typeof RecordKinds.SourceSpan>[],
     moduleId: string,
     knowledge: RelationshipKnowledge,
   ): readonly RecordId[] {
     const { records, bases } = knowledge;
     const file = (id: string) => {
       const span = records.get(id);
-      return span?.kind === 'SourceSpan' && bases(id).length > 0
+      return span?.kind === RecordKinds.SourceSpan && bases(id).length > 0
         ? CanonicalIdentity.tuple([span.revisionId, span.path, span.fileSha256])
         : undefined;
     };

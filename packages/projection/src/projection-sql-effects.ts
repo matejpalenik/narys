@@ -1,27 +1,33 @@
 import type { Association, RecordId, SirRecord } from '@narys/semantic-model';
 import type { RelationContribution } from '../contract/generated/model';
+import {
+  AssociationKinds,
+  ExtensionFields,
+  FacetKinds,
+  RecordKinds,
+} from '@narys/semantic-model/vocabulary';
 import { ProjectionRelations, type RelationshipKnowledge } from './projection-relations';
 
 const statementActions = new Set(['read', 'insert', 'update', 'delete']);
 const relationKinds = new Set<SirRecord['kind']>([
-  'sql_database.Table',
-  'sql_database.View',
-  'sql_database.NamedRelation',
+  RecordKinds.SqlDatabase.Table,
+  RecordKinds.SqlDatabase.View,
+  RecordKinds.SqlDatabase.NamedRelation,
 ]);
 
 /** Applies the supported SQL statement rule to one admitted definition and target binding. */
 export class ProjectionSqlEffects {
   /** Loads only the references in a statement effect or its written target. */
   public static links(this: void, record: SirRecord): readonly RecordId[] {
-    if (record.kind === 'sql_database.StatementEffect') {
+    if (record.kind === RecordKinds.SqlDatabase.StatementEffect) {
       return [
-        ...(record.extensions?.['sql_database.actionTargetReference'] ?? []),
-        ...(record.extensions?.['sql_database.guardCondition'] ?? []),
-        ...(record.extensions?.['sql_database.withinDeclaredTransactionScope'] ?? []),
+        ...(record.extensions?.[ExtensionFields.SqlDatabase.ActionTargetReference] ?? []),
+        ...(record.extensions?.[ExtensionFields.SqlDatabase.GuardCondition] ?? []),
+        ...(record.extensions?.[ExtensionFields.SqlDatabase.WithinDeclaredTransactionScope] ?? []),
       ];
     }
-    return record.kind === 'sql_database.TargetReference'
-      ? (record.extensions?.['sql_database.resolvesTo'] ?? [])
+    return record.kind === RecordKinds.SqlDatabase.TargetReference
+      ? (record.extensions?.[ExtensionFields.SqlDatabase.ResolvesTo] ?? [])
       : [];
   }
 
@@ -32,16 +38,16 @@ export class ProjectionSqlEffects {
     direction: (source: string, target: string) => RelationContribution['scopeRelation'],
   ): { readonly action: string; readonly contribution: RelationContribution } | undefined {
     const { records } = knowledge;
-    if (definition.kind !== 'sql_database.SpecifiesStatementEffect') return undefined;
+    if (definition.kind !== AssociationKinds.SqlDatabase.SpecifiesStatementEffect) return undefined;
     const statement = records.get(definition.sourceId);
     const effect = records.get(definition.targetId);
     if (
-      statement?.kind !== 'sql_database.SqlStatementDefinition' ||
-      effect?.kind !== 'sql_database.StatementEffect'
+      statement?.kind !== RecordKinds.SqlDatabase.SqlStatementDefinition ||
+      effect?.kind !== RecordKinds.SqlDatabase.StatementEffect
     )
       return undefined;
-    const actions = effect.extensions?.['sql_database.actionKind'] ?? [];
-    const references = effect.extensions?.['sql_database.actionTargetReference'] ?? [];
+    const actions = effect.extensions?.[ExtensionFields.SqlDatabase.ActionKind] ?? [];
+    const references = effect.extensions?.[ExtensionFields.SqlDatabase.ActionTargetReference] ?? [];
     const [action] = actions;
     const [refId] = references;
     if (
@@ -53,9 +59,10 @@ export class ProjectionSqlEffects {
     )
       return undefined;
     const reference = records.get(refId);
-    if (reference?.kind !== 'sql_database.TargetReference') return undefined;
-    const written = reference.extensions?.['sql_database.writtenTargetExpression'] ?? [];
-    const targets = reference.extensions?.['sql_database.resolvesTo'] ?? [];
+    if (reference?.kind !== RecordKinds.SqlDatabase.TargetReference) return undefined;
+    const written =
+      reference.extensions?.[ExtensionFields.SqlDatabase.WrittenTargetExpression] ?? [];
+    const targets = reference.extensions?.[ExtensionFields.SqlDatabase.ResolvesTo] ?? [];
     const [targetId] = targets;
     const target = targetId === undefined ? undefined : records.get(targetId);
     if (
@@ -66,14 +73,17 @@ export class ProjectionSqlEffects {
       !relationKinds.has(target.kind)
     )
       return undefined;
-    const guards = effect.extensions?.['sql_database.guardCondition'] ?? [];
-    const transactions = effect.extensions?.['sql_database.withinDeclaredTransactionScope'] ?? [];
+    const guards = effect.extensions?.[ExtensionFields.SqlDatabase.GuardCondition] ?? [];
+    const transactions =
+      effect.extensions?.[ExtensionFields.SqlDatabase.WithinDeclaredTransactionScope] ?? [];
     if (
       guards.some((id) => {
         const kind = records.get(id)?.kind;
-        return kind !== 'GuardCondition' && kind !== 'sql_database.GuardCondition';
+        return (
+          kind !== RecordKinds.GuardCondition && kind !== FacetKinds.SqlDatabase.GuardCondition
+        );
       }) ||
-      transactions.some((id) => records.get(id)?.kind !== 'sql_database.TransactionScope')
+      transactions.some((id) => records.get(id)?.kind !== RecordKinds.SqlDatabase.TransactionScope)
     )
       return undefined;
     const qualifierIds = [...new Set([...guards, ...transactions])].sort();
@@ -90,7 +100,7 @@ export class ProjectionSqlEffects {
           modality: 'potential-effect',
           witness: {
             kind: 'qualified',
-            recordKind: 'sql_database.StatementEffect',
+            recordKind: RecordKinds.SqlDatabase.StatementEffect,
             recordId: effect.id,
             orderedWitness,
           },

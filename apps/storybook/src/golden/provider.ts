@@ -15,6 +15,7 @@ import type {
   ProjectionRequest as LegacyProjectionRequest,
   ProjectionScene as LegacyProjectionScene,
 } from '@narys/projection/model';
+import { AssociationKinds } from '@narys/semantic-model/vocabulary';
 
 const files = import.meta.glob<unknown>(
   [
@@ -204,7 +205,8 @@ class GoldenProjection {
           edge.family === 'implementation' &&
           edge.contributions.some(
             ({ witness }) =>
-              witness.kind === 'association' && witness.associationKind === 'ImplementedBy',
+              witness.kind === 'association' &&
+              witness.associationKind === AssociationKinds.ImplementedBy,
           ),
       );
       if (implementation?.kind === 'relation')
@@ -294,7 +296,7 @@ class GoldenProjection {
           edge.contributions.some(
             (item) =>
               item.witness.kind === 'association' &&
-              item.witness.associationKind === 'ImplementedBy' &&
+              item.witness.associationKind === AssociationKinds.ImplementedBy &&
               item.targetId === canonicalId(node) &&
               step.canonicalSupportIds.includes(item.witness.associationId),
           ),

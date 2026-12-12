@@ -49,6 +49,7 @@ import {
   EvidenceVerificationError,
   type PinnedEvidence,
 } from '@narys/semantic-model/domain/source-evidence';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { ProjectionKeys } from './projection-keys';
 import { ProjectionPaging } from './projection-paging';
 import { ProjectionScopeError } from './sir-projection';
@@ -153,10 +154,13 @@ class InspectorPaging {
 
 // The overview wire contract bounds the coverage and gap lists. The subject list is paged.
 const overviewListSize = 64;
-const contractInputs = new Set<Association['kind']>(['OperationHasInput', 'CallableHasInput']);
+const contractInputs = new Set<Association['kind']>([
+  AssociationKinds.OperationHasInput,
+  AssociationKinds.CallableHasInput,
+]);
 const contractOutcomes = new Set<Association['kind']>([
-  'OperationHasOutcome',
-  'CallableHasOutcome',
+  AssociationKinds.OperationHasOutcome,
+  AssociationKinds.CallableHasOutcome,
 ]);
 
 interface InspectorRecordSelection {
@@ -230,11 +234,11 @@ class InspectorRecordEvidence {
     read: (id: string) => SirRecord,
     options?: {
       readonly includeTable: boolean;
-      readonly allows?: (id: RecordId<'SourceSpan'>) => boolean;
+      readonly allows?: (id: RecordId<typeof RecordKinds.SourceSpan>) => boolean;
       readonly filterByContext?: boolean;
     },
-  ): readonly RecordId<'SourceSpan'>[] {
-    if (record.kind === 'backend_sql_bridge.WriteClaim') {
+  ): readonly RecordId<typeof RecordKinds.SourceSpan>[] {
+    if (record.kind === RecordKinds.BackendSqlBridge.WriteClaim) {
       const includeTable = options?.includeTable ?? true;
       return [
         ...new Set([
@@ -245,25 +249,25 @@ class InspectorRecordEvidence {
         .filter((id) => options?.allows?.(id) ?? true)
         .sort();
     }
-    if (record.kind === 'auth_backend_bridge.AuthHandoffAssessment')
+    if (record.kind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment)
       return ProjectionAuthorization.evidenceIds(record).filter(
         (id) => options?.allows?.(id) ?? true,
       );
     if (
-      record.kind === 'nextjs_app_router.ComponentUse' ||
-      record.kind === 'frontend.EventHandlerBinding' ||
+      record.kind === RecordKinds.NextjsAppRouter.ComponentUse ||
+      record.kind === RecordKinds.Frontend.EventHandlerBinding ||
       options?.filterByContext
     )
       return record.evidenceIds.filter((id) => options?.allows?.(id) ?? true).sort();
-    if (record.kind !== 'frontend_backend_bridge.ReceiverAssessment')
+    if (record.kind !== RecordKinds.FrontendBackendBridge.ReceiverAssessment)
       return record.evidenceIds.toSorted();
     const request = record.extensions;
     return [
       ...new Set([
         ...record.evidenceIds,
-        ...(request?.['frontend_backend_bridge.requestEvidence'] ?? []),
-        ...(request?.['frontend_backend_bridge.applicationContextEvidence'] ?? []),
-        ...(request?.['frontend_backend_bridge.receivingOperationEvidence'] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.RequestEvidence] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.ApplicationContextEvidence] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.ReceivingOperationEvidence] ?? []),
         ...[...this.browserPaths(record, read)].flatMap((path) => path.evidenceIds),
       ]),
     ].sort();
@@ -273,12 +277,12 @@ class InspectorRecordEvidence {
     receiver: Record_frontend_backend_bridge_ReceiverAssessment,
     read: (id: string) => SirRecord,
   ): Iterable<Record_BehaviorPath> {
-    let id: RecordId<'BehaviorPath'> | undefined =
-      receiver.extensions?.['frontend_backend_bridge.selectedBrowserPath']?.[0];
+    let id: RecordId<typeof RecordKinds.BehaviorPath> | undefined =
+      receiver.extensions?.[ExtensionFields.FrontendBackendBridge.SelectedBrowserPath]?.[0];
     const visited = new Set<string>();
     while (id !== undefined) {
       const path = read(id);
-      if (path.kind !== 'BehaviorPath' || visited.has(id))
+      if (path.kind !== RecordKinds.BehaviorPath || visited.has(id))
         throw new ProjectionScopeError('Invalid selected browser path');
       visited.add(id);
       yield path;
@@ -371,7 +375,7 @@ export class VerifiedStructureSelection {
             ) {
               known ??= new Map(projection.facts.records.map((record) => [record.id, record]));
               const call = known.get(witness.callSiteId);
-              if (call?.kind !== 'CallSite' || call.callerId === undefined)
+              if (call?.kind !== RecordKinds.CallSite || call.callerId === undefined)
                 return { kind: 'failed', reason: 'invalid-selection' };
               const path = ProjectionRelations.callPath(call, known);
               if (path === undefined) return { kind: 'failed', reason: 'invalid-selection' };
@@ -406,7 +410,7 @@ export class VerifiedStructureSelection {
               }
             } else if (
               witness.kind === 'qualified' &&
-              witness.recordKind === 'WorkflowTransition'
+              witness.recordKind === RecordKinds.WorkflowTransition
             ) {
               const details = await closure.workflowDetails([
                 CanonicalIdentity.decodeRecordId(witness.recordId),
@@ -415,13 +419,13 @@ export class VerifiedStructureSelection {
               for (const { id } of closure.associations.values()) associations.add(id);
             } else if (
               witness.kind === 'qualified' &&
-              (witness.recordKind === 'ModuleReferenceResolution' ||
-                witness.recordKind === 'sql_database.StatementEffect' ||
-                witness.recordKind === 'backend_sql_bridge.WriteClaim' ||
-                witness.recordKind === 'auth_backend_bridge.AuthHandoffAssessment' ||
-                witness.recordKind === 'nextjs_app_router.ComponentUse' ||
-                witness.recordKind === 'frontend.EventHandlerBinding' ||
-                witness.recordKind === 'frontend_backend_bridge.ReceiverAssessment') &&
+              (witness.recordKind === RecordKinds.ModuleReferenceResolution ||
+                witness.recordKind === RecordKinds.SqlDatabase.StatementEffect ||
+                witness.recordKind === RecordKinds.BackendSqlBridge.WriteClaim ||
+                witness.recordKind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment ||
+                witness.recordKind === RecordKinds.NextjsAppRouter.ComponentUse ||
+                witness.recordKind === RecordKinds.Frontend.EventHandlerBinding ||
+                witness.recordKind === RecordKinds.FrontendBackendBridge.ReceiverAssessment) &&
               scene.schemaVersion === scopedProjectionVersion
             ) {
               records.add(CanonicalIdentity.decodeRecordId(witness.recordId));
@@ -432,7 +436,7 @@ export class VerifiedStructureSelection {
                 else {
                   const association = VerifiedStructureSelection.#associationId(projection, id);
                   associations.add(association);
-                  if (witness.recordKind === 'frontend.EventHandlerBinding')
+                  if (witness.recordKind === RecordKinds.Frontend.EventHandlerBinding)
                     sourceProofAssociations.add(association);
                 }
               }
@@ -494,10 +498,10 @@ export class VerifiedStructureSelection {
         const claim = closure.record(id);
         if (
           filterByContext ||
-          claim.kind === 'backend_sql_bridge.WriteClaim' ||
-          claim.kind === 'auth_backend_bridge.AuthHandoffAssessment' ||
-          claim.kind === 'frontend.EventHandlerBinding' ||
-          claim.kind === 'nextjs_app_router.ComponentUse'
+          claim.kind === RecordKinds.BackendSqlBridge.WriteClaim ||
+          claim.kind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment ||
+          claim.kind === RecordKinds.Frontend.EventHandlerBinding ||
+          claim.kind === RecordKinds.NextjsAppRouter.ComponentUse
         ) {
           const spans = InspectorRecordEvidence.ids(claim, (key) => closure.record(key), {
             includeTable,
@@ -534,7 +538,7 @@ export class VerifiedStructureSelection {
         const locations = await closure.load(ids);
         await closure.load(
           locations.flatMap((location) =>
-            location.kind === 'SourceSpan' ? [location.revisionId] : [],
+            location.kind === RecordKinds.SourceSpan ? [location.revisionId] : [],
           ),
         );
       }
@@ -585,7 +589,9 @@ export class VerifiedStructureSelection {
             coverage: [],
             provenance,
           })
-          .facts.records.flatMap((record) => (record.kind === 'SourceSpan' ? [record.id] : [])),
+          .facts.records.flatMap((record) =>
+            record.kind === RecordKinds.SourceSpan ? [record.id] : [],
+          ),
       );
     if (citation.kind === 'record') {
       const id = CanonicalIdentity.decodeRecordId(citation.recordId);
@@ -593,10 +599,10 @@ export class VerifiedStructureSelection {
       const record = closure.record(id);
       if (
         (!filterByContext &&
-          record.kind !== 'backend_sql_bridge.WriteClaim' &&
-          record.kind !== 'auth_backend_bridge.AuthHandoffAssessment' &&
-          record.kind !== 'frontend.EventHandlerBinding' &&
-          record.kind !== 'nextjs_app_router.ComponentUse') ||
+          record.kind !== RecordKinds.BackendSqlBridge.WriteClaim &&
+          record.kind !== RecordKinds.AuthBackendBridge.AuthHandoffAssessment &&
+          record.kind !== RecordKinds.Frontend.EventHandlerBinding &&
+          record.kind !== RecordKinds.NextjsAppRouter.ComponentUse) ||
         policy === undefined
       )
         return InspectorRecordEvidence.ids(record, (key) => closure.record(key));
@@ -645,28 +651,31 @@ export class VerifiedStructureSelection {
     records: Set<RecordId>,
     associations: Set<Association['id']>,
   ): Promise<void> {
-    if (subject.kind === 'WorkflowDefinition' || subject.kind === 'WorkflowStep') {
+    if (
+      subject.kind === RecordKinds.WorkflowDefinition ||
+      subject.kind === RecordKinds.WorkflowStep
+    ) {
       for (const { id } of await closure.workflowDetails([subject.id])) records.add(id);
     }
-    if (subject.kind === 'CallSite') {
+    if (subject.kind === RecordKinds.CallSite) {
       records.add(subject.targetReferenceId);
       for (const id of subject.applicableBindingIds) records.add(id);
       if (subject.placement?.kind === 'child') {
         const [parent] = await closure.load([subject.placement.parentId]);
-        if (parent?.kind === 'Await') records.add(parent.id);
+        if (parent?.kind === RecordKinds.Await) records.add(parent.id);
       }
     }
-    if (subject.kind !== 'Callable' && subject.kind !== 'Operation') return;
+    if (subject.kind !== RecordKinds.Callable && subject.kind !== RecordKinds.Operation) return;
     const contract = await closure.relations(
       'out',
       [subject.id],
-      [...contractInputs, ...contractOutcomes, 'ImplementedBy'],
+      [...contractInputs, ...contractOutcomes, AssociationKinds.ImplementedBy],
     );
     for (const relation of contract) {
       records.add(relation.targetId);
       associations.add(relation.id);
     }
-    if (subject.kind !== 'Callable') return;
+    if (subject.kind !== RecordKinds.Callable) return;
     const roots = await reader.callableRoots([subject.id]);
     closure.add(roots);
     for (const root of roots) records.add(root.id);
@@ -930,7 +939,7 @@ export class SirInspector {
       selected = this.#selectRelationship(selection);
     } else throw new ProjectionScopeError('Selection is unavailable in this scene');
     for (const record of this.#records.values()) {
-      if (record.kind === 'AnalysisGap' && selected.records.has(record.subjectId))
+      if (record.kind === RecordKinds.AnalysisGap && selected.records.has(record.subjectId))
         selected.records.add(record.id);
     }
     return selected;
@@ -965,7 +974,7 @@ export class SirInspector {
     } else {
       roles = this.#snapshot.records
         .flatMap((record) =>
-          record.kind === 'SemanticRoleClaim' && record.subjectId === id
+          record.kind === RecordKinds.SemanticRoleClaim && record.subjectId === id
             ? [{ claimId: record.id, roleIri: record.roleIri, basis: record.basis }]
             : [],
         )
@@ -974,7 +983,7 @@ export class SirInspector {
     for (const role of roles) {
       const claim = this.#record(role.claimId);
       if (
-        claim.kind !== 'SemanticRoleClaim' ||
+        claim.kind !== RecordKinds.SemanticRoleClaim ||
         claim.subjectId !== id ||
         claim.roleIri !== role.roleIri ||
         claim.basis !== role.basis
@@ -986,11 +995,11 @@ export class SirInspector {
     for (const action of navigation) {
       if (action.kind !== 'open-focus' || action.lens !== 'summary') continue;
       const group = this.#record(action.anchorId);
-      if (group.kind !== 'BehaviorGroup' || group.regionId !== id)
+      if (group.kind !== RecordKinds.BehaviorGroup || group.regionId !== id)
         throw new ProjectionScopeError('Summary navigation does not match the selected region');
       records.add(group.id);
     }
-    if (subject.kind === 'BehaviorGroup') members = [...subject.memberIds].sort();
+    if (subject.kind === RecordKinds.BehaviorGroup) members = [...subject.memberIds].sort();
     const detail = this.#detail(subject, records, associations);
     return {
       label,
@@ -1007,16 +1016,16 @@ export class SirInspector {
   }
 
   #detail(record: SirRecord, records: Set<string>, associations: Set<string>): Detail {
-    if (record.kind === 'CallSite') {
+    if (record.kind === RecordKinds.CallSite) {
       const written = this.#record(record.targetReferenceId);
-      if (written.kind !== 'WrittenCallTargetReference')
+      if (written.kind !== RecordKinds.WrittenCallTargetReference)
         throw new ProjectionScopeError('Invocation lacks a written callable reference');
       records.add(written.id);
       const bindings = record.applicableBindingIds.flatMap((id) => {
         const binding = this.#records.get(id);
         if (binding === undefined && this.#scene.schemaVersion === scopedProjectionVersion)
           return [];
-        if (binding?.kind !== 'TargetBinding' || binding.referenceId !== written.id)
+        if (binding?.kind !== RecordKinds.TargetBinding || binding.referenceId !== written.id)
           throw new ProjectionScopeError('Invocation binding belongs to a different reference');
         if (
           binding.contextId !== undefined &&
@@ -1028,7 +1037,7 @@ export class SirInspector {
       });
       if (
         record.placement?.kind === 'child' &&
-        this.#record(record.placement.parentId).kind === 'Await'
+        this.#record(record.placement.parentId).kind === RecordKinds.Await
       ) {
         records.add(record.placement.parentId);
       }
@@ -1046,7 +1055,7 @@ export class SirInspector {
         effectAssessment: 'not-assessed-in-this-view',
       };
     }
-    if (record.kind === 'Operation' || record.kind === 'Callable') {
+    if (record.kind === RecordKinds.Operation || record.kind === RecordKinds.Callable) {
       const inputs: RecordBrief[] = [],
         outcomes: RecordBrief[] = [],
         implementations: RecordBrief[] = [];
@@ -1057,7 +1066,7 @@ export class SirInspector {
           ? inputs
           : contractOutcomes.has(kind)
             ? outcomes
-            : kind === 'ImplementedBy'
+            : kind === AssociationKinds.ImplementedBy
               ? implementations
               : undefined;
         if (destination === undefined) continue;
@@ -1066,7 +1075,7 @@ export class SirInspector {
         associations.add(association.id);
       }
       const body =
-        record.kind === 'Callable'
+        record.kind === RecordKinds.Callable
           ? this.#snapshot.records.find(
               (candidate) =>
                 'placement' in candidate &&
@@ -1083,14 +1092,14 @@ export class SirInspector {
         ...(body === undefined ? {} : { bodyId: body.id }),
       };
     }
-    if (record.kind === 'BehaviorGroup')
+    if (record.kind === RecordKinds.BehaviorGroup)
       return {
         kind: 'summary',
         basis: record.basis,
         memberCount: record.memberIds.length,
         internalReachability: 'not-projected',
       };
-    if (record.kind === 'WorkflowDefinition') {
+    if (record.kind === RecordKinds.WorkflowDefinition) {
       for (const id of record.entryStepIds) records.add(this.#record(id).id);
       return {
         kind: 'workflow',
@@ -1098,7 +1107,7 @@ export class SirInspector {
         entryStepIds: record.entryStepIds,
       };
     }
-    if (record.kind === 'WorkflowStep') {
+    if (record.kind === RecordKinds.WorkflowStep) {
       records.add(this.#record(record.workflowId).id);
       records.add(this.#record(record.participantId).id);
       return {
@@ -1142,7 +1151,10 @@ export class SirInspector {
     port?: Port,
   ): Detail {
     const transition = this.#record(edge.transitionId);
-    if (transition.kind !== 'ControlFlowTransition' || transition.ownerId !== edge.ownerId) {
+    if (
+      transition.kind !== RecordKinds.ControlFlowTransition ||
+      transition.ownerId !== edge.ownerId
+    ) {
       throw new ProjectionScopeError('Selected edge has no matching canonical flow');
     }
     const { sourceId, targetId, guardId, cleanup } = transition;
@@ -1157,7 +1169,7 @@ export class SirInspector {
     let guardExpression: string | undefined;
     if (guardId !== undefined) {
       const guard = this.#record(guardId);
-      if (guard.kind !== 'GuardCondition')
+      if (guard.kind !== RecordKinds.GuardCondition)
         throw new ProjectionScopeError('Selected edge requires a canonical guard');
       records.add(guard.id);
       guardExpression = guard.guardExpression;
@@ -1190,7 +1202,7 @@ export class SirInspector {
     let placements: InvocationPlacement | undefined;
     for (const contribution of edge.contributions) {
       const witness = contribution.witness;
-      if (witness.kind === 'qualified' && witness.recordKind === 'WorkflowTransition') {
+      if (witness.kind === 'qualified' && witness.recordKind === RecordKinds.WorkflowTransition) {
         progression.push(this.#progression(contribution, witness, records, associations));
         continue;
       }
@@ -1217,7 +1229,7 @@ export class SirInspector {
       }
       if (
         witness.kind === 'qualified' &&
-        witness.recordKind === 'frontend.EventHandlerBinding' &&
+        witness.recordKind === RecordKinds.Frontend.EventHandlerBinding &&
         edge.family === 'event-binding' &&
         this.#scene.schemaVersion === scopedProjectionVersion
       ) {
@@ -1235,7 +1247,7 @@ export class SirInspector {
         );
         const encoded = CanonicalIdentity.serialize(contribution, 'preserve');
         const matches =
-          record.kind === 'frontend.EventHandlerBinding' &&
+          record.kind === RecordKinds.Frontend.EventHandlerBinding &&
           [
             ...eventBindings.forBinding(record, members, (source, target) =>
               !members.has(source) ? 'incoming' : members.has(target) ? 'internal' : 'outgoing',
@@ -1258,7 +1270,7 @@ export class SirInspector {
       }
       if (
         witness.kind === 'qualified' &&
-        witness.recordKind === 'auth_backend_bridge.AuthHandoffAssessment' &&
+        witness.recordKind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment &&
         edge.family === 'authorization' &&
         this.#scene.schemaVersion === scopedProjectionVersion
       ) {
@@ -1273,7 +1285,7 @@ export class SirInspector {
           this.#excludedDeclarations,
         );
         const record = this.#record(witness.recordId);
-        if (record.kind !== 'auth_backend_bridge.AuthHandoffAssessment')
+        if (record.kind !== RecordKinds.AuthBackendBridge.AuthHandoffAssessment)
           throw new ProjectionScopeError('Authorization does not identify an assessed handoff');
         const members = new Set(
           this.#graph().nodes.flatMap((node) =>
@@ -1304,8 +1316,8 @@ export class SirInspector {
       }
       if (
         witness.kind === 'qualified' &&
-        (witness.recordKind === 'sql_database.StatementEffect' ||
-          witness.recordKind === 'backend_sql_bridge.WriteClaim') &&
+        (witness.recordKind === RecordKinds.SqlDatabase.StatementEffect ||
+          witness.recordKind === RecordKinds.BackendSqlBridge.WriteClaim) &&
         edge.family === 'effect' &&
         this.#scene.schemaVersion === scopedProjectionVersion
       ) {
@@ -1319,7 +1331,7 @@ export class SirInspector {
           CanonicalIdentity.serialize(checked, 'preserve') ===
             CanonicalIdentity.serialize(contribution, 'preserve');
         let matches = false;
-        if (witness.recordKind === 'backend_sql_bridge.WriteClaim') {
+        if (witness.recordKind === RecordKinds.BackendSqlBridge.WriteClaim) {
           writes ??= new ProjectionBackendWrites(
             knowledge,
             this.#snapshot.associations,
@@ -1366,9 +1378,9 @@ export class SirInspector {
       }
       if (
         witness.kind === 'qualified' &&
-        ((witness.recordKind === 'ModuleReferenceResolution' &&
+        ((witness.recordKind === RecordKinds.ModuleReferenceResolution &&
           edge.family === 'module-reference') ||
-          (witness.recordKind === 'nextjs_app_router.ComponentUse' &&
+          (witness.recordKind === RecordKinds.NextjsAppRouter.ComponentUse &&
             edge.family === 'framework-reference')) &&
         this.#scene.schemaVersion === scopedProjectionVersion
       ) {
@@ -1380,9 +1392,9 @@ export class SirInspector {
           contribution.targetId,
         );
         const checked =
-          record.kind === 'ModuleReferenceResolution'
+          record.kind === RecordKinds.ModuleReferenceResolution
             ? ProjectionRelations.resolvedModule(record, knowledge, () => direction)
-            : record.kind === 'nextjs_app_router.ComponentUse'
+            : record.kind === RecordKinds.NextjsAppRouter.ComponentUse
               ? ProjectionComponentUses.derive(record, knowledge, () => direction)
               : undefined;
         if (
@@ -1391,7 +1403,7 @@ export class SirInspector {
             CanonicalIdentity.serialize(contribution, 'preserve')
         )
           throw new ProjectionScopeError(
-            witness.recordKind === 'ModuleReferenceResolution'
+            witness.recordKind === RecordKinds.ModuleReferenceResolution
               ? 'Module premises do not match the issued relationship'
               : 'Component use premises do not match the issued relationship',
           );
@@ -1401,7 +1413,7 @@ export class SirInspector {
       }
       if (
         witness.kind === 'qualified' &&
-        witness.recordKind === 'frontend_backend_bridge.ReceiverAssessment' &&
+        witness.recordKind === RecordKinds.FrontendBackendBridge.ReceiverAssessment &&
         edge.family === 'request' &&
         this.#scene.schemaVersion === scopedProjectionVersion
       ) {
@@ -1416,7 +1428,7 @@ export class SirInspector {
           return node?.identity === 'primary' ? node.primaryId : node?.canonicalId;
         };
         const checked =
-          receiver.kind === 'frontend_backend_bridge.ReceiverAssessment' &&
+          receiver.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment &&
           requests
             .forScope(visible)
             .some(
@@ -1500,7 +1512,7 @@ export class SirInspector {
     if (witness.kind !== 'binding' || edge.family !== 'invocation')
       throw new ProjectionScopeError('Relationship witness is unavailable');
     const call = this.#record(witness.callSiteId);
-    if (call.kind !== 'CallSite' || call.callerId === undefined)
+    if (call.kind !== RecordKinds.CallSite || call.callerId === undefined)
       throw new ProjectionScopeError('Relationship has no callable owner');
     const source = placements?.owner(call.callerId);
     const target = placements?.owner(contribution.targetId);
@@ -1565,11 +1577,11 @@ export class SirInspector {
     const [support, invocation] = witness.orderedWitness;
     const scoped = this.#scene.schemaVersion === scopedProjectionVersion;
     const route =
-      scoped && transition.kind === 'WorkflowTransition'
+      scoped && transition.kind === RecordKinds.WorkflowTransition
         ? new WorkflowProjectionPremises(this.#snapshot).transition(transition, () => true)
         : [];
     if (
-      transition.kind !== 'WorkflowTransition' ||
+      transition.kind !== RecordKinds.WorkflowTransition ||
       route === undefined ||
       scope.lens !== 'workflow' ||
       scope.anchor.kind !== 'record' ||
@@ -1612,30 +1624,33 @@ export class SirInspector {
       witnessId: transition.witnessId,
       conditionEvidenceIds: transition.conditionEvidenceIds,
     };
-    if (canonical.kind === 'frontend_backend_bridge.ReceiverAssessment') {
+    if (canonical.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment) {
       const request = canonical.extensions;
       for (const id of [
-        ...(request?.['frontend_backend_bridge.assessedRequest'] ?? []),
-        ...(request?.['frontend_backend_bridge.receivingApplication'] ?? []),
-        ...(request?.['frontend_backend_bridge.receivingOperation'] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.AssessedRequest] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.ReceivingApplication] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.ReceivingOperation] ?? []),
       ])
         records.add(this.#record(id).id);
       for (const path of InspectorRecordEvidence.browserPaths(canonical, (id) => this.#record(id)))
         records.add(path.id);
       return detail;
     }
-    if (canonical.kind !== 'background_work_and_events.StaticWorkHandoff') return detail;
+    if (canonical.kind !== RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff) return detail;
     const extension = canonical.extensions;
-    const [mediator] = extension?.['background_work_and_events.handoffMediator'] ?? [];
-    const [claimSiteId] = extension?.['background_work_and_events.handoffClaimSite'] ?? [];
-    const [dispatchSiteId] = extension?.['background_work_and_events.handoffDispatchSite'] ?? [];
+    const [mediator] = extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffMediator] ?? [];
+    const [claimSiteId] =
+      extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffClaimSite] ?? [];
+    const [dispatchSiteId] =
+      extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffDispatchSite] ?? [];
     if (mediator === undefined || claimSiteId === undefined || dispatchSiteId === undefined)
       throw new ProjectionScopeError('Incomplete canonical work handoff');
-    const correlationKeys = extension?.['background_work_and_events.handoffCorrelationKey'] ?? [];
+    const correlationKeys =
+      extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffCorrelationKey] ?? [];
     const correlationEvidenceIds =
-      extension?.['background_work_and_events.handoffCorrelationEvidence'] ?? [];
+      extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffCorrelationEvidence] ?? [];
     const eligibilityEvidenceIds =
-      extension?.['background_work_and_events.handoffEligibilityEvidence'] ?? [];
+      extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffEligibilityEvidence] ?? [];
     for (const id of [
       mediator,
       claimSiteId,
@@ -1666,7 +1681,7 @@ export class SirInspector {
     const gapRecords = [...selection.records]
       .map((id) => this.#record(id))
       .flatMap((record) =>
-        record.kind === 'AnalysisGap'
+        record.kind === RecordKinds.AnalysisGap
           ? [{ gapId: record.id, subjectId: record.subjectId, reason: record.reason }]
           : [],
       );
@@ -1719,7 +1734,7 @@ export class SirInspector {
       if (checkedSource) {
         supportedSources ??= new Set(
           this.#snapshot.provenance.facts.flatMap(({ subjectId, supports }) =>
-            supports.length > 0 && this.#records.get(subjectId)?.kind === 'SourceSpan'
+            supports.length > 0 && this.#records.get(subjectId)?.kind === RecordKinds.SourceSpan
               ? [subjectId]
               : [],
           ),
@@ -1784,11 +1799,12 @@ export class SirInspector {
     const conditions = new Map<string, Set<string>>();
     for (const id of associations) {
       const link = this.#association(id);
-      if (link.kind !== 'auth.EvaluatesCondition' || !qualifiers.has(link.sourceId)) continue;
+      if (link.kind !== AssociationKinds.Auth.EvaluatesCondition || !qualifiers.has(link.sourceId))
+        continue;
       const predicate = this.#record(link.targetId);
-      if (predicate.kind !== 'auth.AuthorizationCondition') continue;
+      if (predicate.kind !== RecordKinds.Auth.AuthorizationCondition) continue;
       const descriptions = conditions.get(link.sourceId) ?? new Set<string>();
-      for (const label of predicate.extensions?.['auth.conditionDescription'] ?? []) {
+      for (const label of predicate.extensions?.[ExtensionFields.Auth.ConditionDescription] ?? []) {
         if (label.trim()) descriptions.add(label);
       }
       conditions.set(link.sourceId, descriptions);
@@ -1807,16 +1823,18 @@ export class SirInspector {
     if (node?.identity !== 'primary') return [];
     return node.contributingRecordIds.flatMap((id) => {
       const claim = this.#records.get(id);
-      if (claim?.kind !== 'backend_sql_bridge.WriteClaim') return [];
+      if (claim?.kind !== RecordKinds.BackendSqlBridge.WriteClaim) return [];
       const [effectId] = ProjectionBackendWrites.effectIds(claim);
       if (effectId === undefined || !selection.records.has(effectId)) return [];
       const effect = this.#records.get(effectId);
-      if (effect?.kind !== 'sql_database.StatementEffect') return [];
-      const [targetId] = effect.extensions?.['sql_database.actionTargetReference'] ?? [];
+      if (effect?.kind !== RecordKinds.SqlDatabase.StatementEffect) return [];
+      const [targetId] =
+        effect.extensions?.[ExtensionFields.SqlDatabase.ActionTargetReference] ?? [];
       if (targetId === undefined || !selection.records.has(targetId)) return [];
       const target = this.#records.get(targetId);
-      if (target?.kind !== 'sql_database.TargetReference') return [];
-      const [writtenTarget] = target.extensions?.['sql_database.writtenTargetExpression'] ?? [];
+      if (target?.kind !== RecordKinds.SqlDatabase.TargetReference) return [];
+      const [writtenTarget] =
+        target.extensions?.[ExtensionFields.SqlDatabase.WrittenTargetExpression] ?? [];
       return writtenTarget === undefined ? [] : [{ claimId: claim.id, writtenTarget }];
     });
   }
@@ -1854,10 +1872,10 @@ export class SirInspector {
 
   #location(id: string): EvidenceLocation {
     const record = this.#record(id);
-    if (record.kind !== 'SourceSpan')
+    if (record.kind !== RecordKinds.SourceSpan)
       throw new ProjectionScopeError('Citation does not identify a source span');
     const revision = this.#record(record.revisionId);
-    if (revision.kind !== 'SourceRevision')
+    if (revision.kind !== RecordKinds.SourceRevision)
       throw new ProjectionScopeError('Source span has no pinned origin');
     const { repositoryIdentifier, revisionIdentifier } = revision;
     this.#evidence.authorizeOrigin({
@@ -1941,7 +1959,9 @@ export class SirInspector {
       id,
       recordKind: record.kind,
       label:
-        record.kind === 'AnalysisGap' ? record.reason : (record.descriptiveName ?? record.kind),
+        record.kind === RecordKinds.AnalysisGap
+          ? record.reason
+          : (record.descriptiveName ?? record.kind),
     };
   }
 

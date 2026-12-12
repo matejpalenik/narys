@@ -1,5 +1,6 @@
 import type { AssertionSupport, Context, SirRecord } from '@narys/semantic-model';
 import type { ContextSelection } from '../contract/generated/model';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { StructureFactSet } from './projection-facts';
 
 /** Supplies applicable canonical facts and the visible subjects of any withheld premises. */
@@ -73,7 +74,7 @@ export class ProjectionContextPolicy {
     );
     for (const record of records) {
       if (
-        record.kind === 'CallSite' &&
+        record.kind === RecordKinds.CallSite &&
         record.applicableBindingIds.some((id) => excludedRecords.has(id))
       )
         withheld.add(record.id);

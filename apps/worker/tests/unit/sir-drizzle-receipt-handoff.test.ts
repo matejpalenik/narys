@@ -10,6 +10,7 @@ import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/
 import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { TypeScriptSqlHandoffs } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const origin = { repository: 'fixture:receipts', revision: 'fixed' };
 const schema = `import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
@@ -320,7 +321,9 @@ describe('SQLite ordered receipt handoffs', () => {
     }).bind(SemanticFindingsContract.decode(raw, identity));
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
     expect(result.dispositions.map(({ status }) => status)).toEqual(['bound', 'bound']);
-    expect(snapshot.records.find(({ kind }) => kind === 'WorkflowTransition')).toMatchObject({
+    expect(
+      snapshot.records.find(({ kind }) => kind === RecordKinds.WorkflowTransition),
+    ).toMatchObject({
       progressionKind: 'handoff',
       basis: 'inferred',
       witnessId: snapshot.records.find(
@@ -939,7 +942,7 @@ describe('SQLite persisted cursor continuations', () => {
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
     const records = new Map(snapshot.records.map((record) => [record.id, record]));
     const progressionRecords = snapshot.records.flatMap((record) =>
-      record.kind === 'WorkflowTransition'
+      record.kind === RecordKinds.WorkflowTransition
         ? [
             [
               records.get(record.fromStepId)?.descriptiveName,
@@ -1128,7 +1131,7 @@ describe('SQLite persisted cursor continuations', () => {
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
     const records = new Map(snapshot.records.map((record) => [record.id, record]));
     const accepted = snapshot.records.flatMap((record) =>
-      record.kind === 'WorkflowTransition'
+      record.kind === RecordKinds.WorkflowTransition
         ? [
             [
               records.get(record.fromStepId)?.descriptiveName,
@@ -1148,7 +1151,7 @@ describe('SQLite persisted cursor continuations', () => {
     expect(
       snapshot.records.filter(
         (record) =>
-          record.kind === 'AnalysisGap' &&
+          record.kind === RecordKinds.AnalysisGap &&
           record.reason === 'workflow-qualified-witness-not-established',
       ),
     ).toHaveLength(3);
@@ -1267,8 +1270,9 @@ describe('SQLite persisted cursor continuations', () => {
     const admitted = bind(policy);
     const snapshot = new SirSnapshotSchema().payload(admitted.draft.candidate());
     expect(admitted.dispositions.map(({ status }) => status)).toEqual(['bound', 'bound']);
-    const transition = snapshot.records.find(({ kind }) => kind === 'WorkflowTransition');
-    if (transition?.kind !== 'WorkflowTransition') throw new Error('Missing workflow transition');
+    const transition = snapshot.records.find(({ kind }) => kind === RecordKinds.WorkflowTransition);
+    if (transition?.kind !== RecordKinds.WorkflowTransition)
+      throw new Error('Missing workflow transition');
     const witness = snapshot.records.find(({ id }) => id === transition.witnessId);
     expect(transition).toMatchObject({ progressionKind: 'handoff', basis: 'inferred' });
     expect(witness).toMatchObject({
@@ -1298,7 +1302,9 @@ describe('SQLite persisted cursor continuations', () => {
       reason: 'work-handoff-callback-dispatch-not-established',
     });
     expect(
-      mismatched.draft.candidate().records.some(({ kind }) => kind === 'WorkflowTransition'),
+      mismatched.draft
+        .candidate()
+        .records.some(({ kind }) => kind === RecordKinds.WorkflowTransition),
     ).toBe(false);
   }, 15_000);
 

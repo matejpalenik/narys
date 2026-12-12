@@ -6,6 +6,7 @@ import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
 import { SirRdfStatements } from '@narys/semantic-model/domain/sir-rdf-statements';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const read = vi.fn(() =>
   readFileSync(new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.ts'))),
@@ -47,8 +48,10 @@ describe('canonical SIR draft', () => {
   });
 
   it('rejects a dangling association endpoint even if its identity was recomputed', () => {
-    const association = golden.associations.find((entry) => entry.kind === 'StructuralPart');
-    const component = golden.records.find((entry) => entry.kind === 'ClassDeclaration');
+    const association = golden.associations.find(
+      (entry) => entry.kind === AssociationKinds.StructuralPart,
+    );
+    const component = golden.records.find((entry) => entry.kind === RecordKinds.ClassDeclaration);
     if (association === undefined || component === undefined)
       throw new Error('Missing fixture data');
     const changed = {
@@ -121,9 +124,13 @@ describe('canonical SIR draft', () => {
   it('rejects a control-flow transition whose pending completion cannot enter cleanup', () => {
     const transition = golden.records.find(
       (record) =>
-        record.kind === 'ControlFlowTransition' && record.transitionKind === 'finally-resume',
+        record.kind === RecordKinds.ControlFlowTransition &&
+        record.transitionKind === 'finally-resume',
     );
-    if (transition?.kind !== 'ControlFlowTransition' || transition.cleanup === undefined) {
+    if (
+      transition?.kind !== RecordKinds.ControlFlowTransition ||
+      transition.cleanup === undefined
+    ) {
       throw new Error('Missing fixture cleanup');
     }
     const cleanup = { ...transition.cleanup, token: 'unmatched-token' };
@@ -139,7 +146,9 @@ describe('canonical SIR draft', () => {
   });
 
   it('rejects cyclic structural containment independently of proposal order and provenance', () => {
-    const association = golden.associations.find((entry) => entry.kind === 'StructuralPart');
+    const association = golden.associations.find(
+      (entry) => entry.kind === AssociationKinds.StructuralPart,
+    );
     if (association === undefined) throw new Error('Missing fixture containment');
     const reverse = {
       ...association,

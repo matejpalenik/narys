@@ -4,6 +4,7 @@ import type {
   RecordId,
   SirRecord,
 } from '@narys/semantic-model';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { CanonicalIdentity } from './canonical-identity';
 import { SirIntegrityError } from './sir-integrity-error';
 
@@ -39,7 +40,7 @@ export class SirControlFlow {
     const children = new Map<RecordId, Set<number>>();
     for (const record of this.#records.values()) {
       if (
-        record.kind === 'ControlFlowTransition' &&
+        record.kind === RecordKinds.ControlFlowTransition &&
         record.transitionKind === 'finally-enter' &&
         record.cleanup !== undefined
       ) {
@@ -50,7 +51,7 @@ export class SirControlFlow {
       if (
         'ownerId' in record &&
         record.ownerId !== undefined &&
-        this.#records.get(record.ownerId)?.kind !== 'Callable'
+        this.#records.get(record.ownerId)?.kind !== RecordKinds.Callable
       ) {
         throw new SirIntegrityError(record.id, 'Executable knowledge requires a callable owner');
       }
@@ -75,10 +76,14 @@ export class SirControlFlow {
           children.set(parentId, occupied);
         }
       }
-      if (record.kind === 'ControlPoint' && this.#ownerOf(record.regionId) !== record.ownerId) {
+      if (
+        record.kind === RecordKinds.ControlPoint &&
+        this.#ownerOf(record.regionId) !== record.ownerId
+      ) {
         throw new SirIntegrityError(record.id, 'Control point crosses callable owners');
       }
-      if (record.kind === 'ControlFlowTransition') this.#verifyTransition(record, cleanupEntries);
+      if (record.kind === RecordKinds.ControlFlowTransition)
+        this.#verifyTransition(record, cleanupEntries);
     }
   }
 
@@ -92,7 +97,7 @@ export class SirControlFlow {
     const { transitionKind, cleanup, guardId, caseExpression } = record;
     if (
       (transitionKind === 'true' || transitionKind === 'false') &&
-      (guardId === undefined || this.#records.get(guardId)?.kind !== 'GuardCondition')
+      (guardId === undefined || this.#records.get(guardId)?.kind !== RecordKinds.GuardCondition)
     ) {
       throw new SirIntegrityError(record.id, 'Conditional flow requires a canonical guard');
     }
@@ -105,7 +110,7 @@ export class SirControlFlow {
     }
     if (cleanup === undefined) return;
     const boundary = this.#records.get(cleanup.boundaryId);
-    if (boundary?.kind !== 'ExceptionBoundary' || boundary.ownerId !== record.ownerId) {
+    if (boundary?.kind !== RecordKinds.ExceptionBoundary || boundary.ownerId !== record.ownerId) {
       throw new SirIntegrityError(record.id, 'Cleanup requires a boundary in the same callable');
     }
     if (
@@ -116,7 +121,7 @@ export class SirControlFlow {
     }
   }
 
-  #ownerOf(id: RecordId): RecordId<'Callable'> | undefined {
+  #ownerOf(id: RecordId): RecordId<typeof RecordKinds.Callable> | undefined {
     const record = this.#records.get(id);
     return record !== undefined && 'ownerId' in record ? record.ownerId : undefined;
   }

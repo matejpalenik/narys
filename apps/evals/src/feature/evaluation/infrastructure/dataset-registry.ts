@@ -1,25 +1,16 @@
 import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Fingerprint } from '../domain/fingerprint';
-import type { EvaluationCase, EvaluationFeature } from '../application/contracts';
+import type { DatasetFeature, EvaluationCase } from '../application/contracts';
 import { caseManifest, runMetrics, type CaseManifest, type QualityPolicy } from '../domain/model';
 import { SafeFiles } from '../../../infrastructure/safe-files';
 
 /** Discovers explicit manifests in path order without walking registered fixture trees. */
 export class DatasetRegistry<Input, GroundTruth> {
   readonly #root: string;
-  readonly #feature: Pick<
-    EvaluationFeature<Input, GroundTruth, never, never>,
-    'id' | 'capabilities' | 'assertions' | 'metrics' | 'modes' | 'loadCase'
-  >;
+  readonly #feature: DatasetFeature<Input, GroundTruth>;
 
-  public constructor(
-    root: string,
-    feature: Pick<
-      EvaluationFeature<Input, GroundTruth, never, never>,
-      'id' | 'capabilities' | 'assertions' | 'metrics' | 'modes' | 'loadCase'
-    >,
-  ) {
+  public constructor(root: string, feature: DatasetFeature<Input, GroundTruth>) {
     this.#root = root;
     this.#feature = feature;
   }

@@ -31,6 +31,7 @@ import type { Context, Record_ControlFlowTransition, SirRecord } from '@narys/se
 import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import { ProjectionKeys } from './projection-keys';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { ProjectionPaging, type ProjectionPagingContext } from './projection-paging';
 import {
   type ArchitectureLens,
@@ -183,12 +184,12 @@ export class SirProjection {
       const excluded = eligible.excludedRecords;
       for (const record of complete.records) {
         if (excluded.has(record.id)) {
-          if (record.kind === 'ControlPoint') this.#unprovedFlow.add(record.regionId);
+          if (record.kind === RecordKinds.ControlPoint) this.#unprovedFlow.add(record.regionId);
           if ('placement' in record && record.placement?.kind === 'child')
             this.#unprovedFlow.add(record.placement.parentId);
         }
         if (
-          record.kind === 'ControlFlowTransition' &&
+          record.kind === RecordKinds.ControlFlowTransition &&
           (excluded.has(record.id) ||
             excluded.has(record.sourceId) ||
             excluded.has(record.targetId) ||
@@ -204,7 +205,8 @@ export class SirProjection {
     this.#paging = new ProjectionPaging(paging);
     this.#records = new Map(snapshot.records.map((record) => [record.id, record]));
     this.#workflowDefinitions =
-      scopedRequest !== undefined && complete.records.some(({ kind }) => kind === 'System')
+      scopedRequest !== undefined &&
+      complete.records.some(({ kind }) => kind === RecordKinds.System)
         ? WorkflowProjectionPremises.definitions(
             eligible?.excludedRecords.size
               ? new Map(complete.records.map((record) => [record.id, record]))
@@ -226,9 +228,11 @@ export class SirProjection {
         unsupportedContext = true;
       if ('placement' in record && record.placement?.kind === 'child')
         this.#append(this.#children, record.placement.parentId, record.id);
-      if (record.kind === 'ControlPoint') this.#append(this.#children, record.regionId, record.id);
-      if (record.kind === 'AnalysisGap') this.#append(this.#gaps, record.subjectId, record.id);
-      if (record.kind === 'SemanticRoleClaim') {
+      if (record.kind === RecordKinds.ControlPoint)
+        this.#append(this.#children, record.regionId, record.id);
+      if (record.kind === RecordKinds.AnalysisGap)
+        this.#append(this.#gaps, record.subjectId, record.id);
+      if (record.kind === RecordKinds.SemanticRoleClaim) {
         this.#append(this.#roles, record.subjectId, {
           claimId: record.id,
           roleIri: record.roleIri,
@@ -326,18 +330,18 @@ export class SirProjection {
       scope.perspective === 'workflow' &&
       (request.mode === 'architecture' || request.mode === 'membership')
     ) {
-      if (root.kind !== 'System' && root.kind !== 'WorkflowDefinition')
+      if (root.kind !== RecordKinds.System && root.kind !== RecordKinds.WorkflowDefinition)
         throw new ProjectionScopeError('Workflow navigation requires a system or workflow anchor');
       return this.#workflow(request, scopeId, root.id);
     }
     if (scope.lens === 'referenced-target') {
       if (scope.route.at(-1)?.kind !== 'referenced-target')
         throw new ProjectionScopeError('Reference navigation requires a witnessed target');
-      if (request.mode === 'control-flow' && root.kind === 'Callable')
+      if (request.mode === 'control-flow' && root.kind === RecordKinds.Callable)
         return this.#flow(request, scopeId, this.#navigation.body(root.id));
       if (request.mode === 'control-flow' && 'placement' in root && root.placement !== undefined)
         return this.#flow(request, scopeId, root.id);
-      if (request.mode === 'membership' && root.kind === 'BehaviorGroup') {
+      if (request.mode === 'membership' && root.kind === RecordKinds.BehaviorGroup) {
         return this.#fallback(
           this.#common(request, scopeId, root.id, new Set(root.memberIds)),
           root.id,
@@ -350,7 +354,7 @@ export class SirProjection {
           request,
           scopeId,
           root.id,
-          root.kind === 'Operation' ? 'implementations' : 'structure',
+          root.kind === RecordKinds.Operation ? 'implementations' : 'structure',
         );
     }
     if (request.mode === 'control-flow' && scope.lens === 'body')
@@ -369,14 +373,14 @@ export class SirProjection {
         scope.lens === 'structure' ||
         scope.lens === 'implementations')
     ) {
-      if (scope.lens === 'implementations' && root.kind !== 'Operation')
+      if (scope.lens === 'implementations' && root.kind !== RecordKinds.Operation)
         throw new ProjectionScopeError('Implementation navigation requires an operation anchor');
       return this.#architecture(request, scopeId, root.id, scope.lens);
     }
     if (
       request.mode === 'membership' &&
       scope.lens === 'summary' &&
-      root.kind === 'BehaviorGroup'
+      root.kind === RecordKinds.BehaviorGroup
     ) {
       if (request.expandedNodeIds.length !== 0)
         throw new ProjectionScopeError('This scope is a membership list');
@@ -397,7 +401,9 @@ export class SirProjection {
   }
 
   #qualifiedInWorkflow(record: SirRecord | undefined): boolean {
-    return record?.kind === 'TargetBinding' || record?.kind === 'WorkflowTransition';
+    return (
+      record?.kind === RecordKinds.TargetBinding || record?.kind === RecordKinds.WorkflowTransition
+    );
   }
 
   #workflow<Request extends EngineRequest>(
@@ -412,7 +418,7 @@ export class SirProjection {
     const scoped = request.schemaVersion === scopedProjectionVersion;
     const rootKind = this.#record(root).kind;
     const witnesses = new Map<string, readonly string[]>();
-    if (rootKind === 'WorkflowDefinition' && this.#workflowPremises !== undefined) {
+    if (rootKind === RecordKinds.WorkflowDefinition && this.#workflowPremises !== undefined) {
       const required = this.#workflowPremises.required(root);
       if (required === undefined)
         throw new ProjectionScopeError('Workflow has unavailable canonical premises');
@@ -421,7 +427,7 @@ export class SirProjection {
       for (const id of required) {
         if (!available(id)) throw new ProjectionContextError('unsupported-context');
         const transition = this.#records.get(id);
-        if (transition?.kind !== 'WorkflowTransition') continue;
+        if (transition?.kind !== RecordKinds.WorkflowTransition) continue;
         const support = this.#workflowPremises.transition(transition, available);
         if (support === undefined) throw new ProjectionContextError('unsupported-context');
         witnesses.set(transition.id, support);
@@ -430,7 +436,7 @@ export class SirProjection {
     const membership = this.#navigation.workflowMembers(root);
     const contexts = new Map<string, WorkflowContextEligibility>();
     let hiddenDefinitions = false;
-    if (rootKind === 'System' && this.#workflowPremises !== undefined) {
+    if (rootKind === RecordKinds.System && this.#workflowPremises !== undefined) {
       const routeWitnesses = [
         root,
         ...request.scope.route.flatMap(({ fromId, toId, supportIds }) => [
@@ -502,7 +508,7 @@ export class SirProjection {
         ...this.#primary(common, member.id, 'leaf', [member.id]),
         membershipSupportIds: [member.id],
         navigation:
-          member.kind === 'WorkflowDefinition'
+          member.kind === RecordKinds.WorkflowDefinition
             ? [
                 {
                   kind: 'open-focus',
@@ -518,7 +524,8 @@ export class SirProjection {
     const placements = new Map(nodes.map((node) => [node.primaryId, node.id]));
     const edges: RelationEdge[] = [];
     for (const transition of this.#snapshot.records) {
-      if (transition.kind !== 'WorkflowTransition' || transition.workflowId !== root) continue;
+      if (transition.kind !== RecordKinds.WorkflowTransition || transition.workflowId !== root)
+        continue;
       if (scoped && transition.conditionEvidenceIds.length > 128) return fallback();
       const sourceNodeId = placements.get(transition.fromStepId);
       const targetNodeId = placements.get(transition.toStepId);
@@ -544,7 +551,7 @@ export class SirProjection {
             modality: 'static-relation',
             witness: {
               kind: 'qualified',
-              recordKind: 'WorkflowTransition',
+              recordKind: RecordKinds.WorkflowTransition,
               recordId: transition.id,
               orderedWitness: [
                 transition.witnessId,
@@ -596,7 +603,7 @@ export class SirProjection {
       throw new ProjectionScopeError('The workspace inventory selection is unavailable');
     const members = new Set<string>();
     for (const record of this.#records.values()) {
-      if (record.kind !== 'SourceModule') continue;
+      if (record.kind !== RecordKinds.SourceModule) continue;
       if (
         !registry.recordKinds.SourceModule.perspectives.some((p) => p === request.scope.perspective)
       )
@@ -605,7 +612,7 @@ export class SirProjection {
         record.evidenceIds.some((id) => {
           const span = this.#records.get(id);
           return (
-            span?.kind === 'SourceSpan' &&
+            span?.kind === RecordKinds.SourceSpan &&
             span.revisionId === this.#snapshot.sourceRevisionId &&
             inventory.trackedPaths.has(span.path)
           );
@@ -718,7 +725,7 @@ export class SirProjection {
     const incident: string[] = [];
     for (const record of this.#records.values()) {
       if (
-        record.kind !== 'ControlFlowTransition' ||
+        record.kind !== RecordKinds.ControlFlowTransition ||
         (!members.has(record.sourceId) && !members.has(record.targetId))
       )
         continue;
@@ -1099,7 +1106,7 @@ export class SirProjection {
     let authorization: ProjectionAuthorization | undefined;
     let eventBindings: ProjectionEventBindings | undefined;
     for (const record of this.#records.values()) {
-      if (record.kind === 'CallSite' && record.callerId !== undefined) {
+      if (record.kind === RecordKinds.CallSite && record.callerId !== undefined) {
         const source = invocationPlacement?.owner(record.callerId);
         const direct = members.has(record.callerId);
         if (!direct && source === undefined) continue;
@@ -1130,15 +1137,16 @@ export class SirProjection {
           );
         }
         if (contributions.length === 0) unresolved.add(record.id);
-      } else if (record.kind === 'ModuleReferenceResolution') {
+      } else if (record.kind === RecordKinds.ModuleReferenceResolution) {
         const written = this.#records.get(record.referenceId);
-        if (written?.kind !== 'WrittenModuleReference' || !members.has(written.moduleId)) continue;
+        if (written?.kind !== RecordKinds.WrittenModuleReference || !members.has(written.moduleId))
+          continue;
         const contribution = ProjectionRelations.resolvedModule(record, knowledge, relation);
         if (contribution !== undefined) {
           resolvedModules.add(written.id);
           contribute('module-reference', written.moduleId, contribution);
         }
-      } else if (record.kind === 'nextjs_app_router.ComponentUse') {
+      } else if (record.kind === RecordKinds.NextjsAppRouter.ComponentUse) {
         const reference = ProjectionComponentUses.reference(record, this.#records);
         if (reference === undefined || !members.has(reference.moduleId)) continue;
         const contribution = ProjectionComponentUses.derive(record, knowledge, relation);
@@ -1146,7 +1154,7 @@ export class SirProjection {
           unresolved.add(record.id);
           retainSubjects(reference.moduleId, [record.id]);
         } else contribute('framework-reference', reference.moduleId, contribution);
-      } else if (record.kind === 'auth_backend_bridge.AuthHandoffAssessment') {
+      } else if (record.kind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment) {
         authorization ??= new ProjectionAuthorization(
           knowledge,
           this.#snapshot.associations,
@@ -1169,11 +1177,12 @@ export class SirProjection {
           );
         if (checks.length === 0) retainSubjects(owner, [record.id]);
         if (
-          record.extensions?.['auth_backend_bridge.authHandoffResolution']?.[0] !== 'resolved' ||
+          record.extensions?.[ExtensionFields.AuthBackendBridge.AuthHandoffResolution]?.[0] !==
+            'resolved' ||
           checks.length < ProjectionAuthorization.gateIds(record).length
         )
           unresolved.add(record.id);
-      } else if (record.kind === 'frontend.EventHandlerBinding') {
+      } else if (record.kind === RecordKinds.Frontend.EventHandlerBinding) {
         eventBindings ??= new ProjectionEventBindings(knowledge, this.#snapshot.associations);
         for (const { owner, event, contribution } of eventBindings.forBinding(
           record,
@@ -1193,7 +1202,7 @@ export class SirProjection {
               owner !== contribution.sourceId,
             );
         }
-      } else if (record.kind === 'frontend_backend_bridge.ReceiverAssessment') {
+      } else if (record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment) {
         requests ??= new ProjectionHttpRelations(this.#records, this.#snapshot);
         const source = requests.owners(record, members);
         if (source.length === 0) continue;
@@ -1228,7 +1237,7 @@ export class SirProjection {
     if (includeSql) {
       for (const definition of this.#snapshot.associations) {
         if (
-          definition.kind !== 'sql_database.SpecifiesStatementEffect' ||
+          definition.kind !== AssociationKinds.SqlDatabase.SpecifiesStatementEffect ||
           !members.has(definition.sourceId)
         )
           continue;
@@ -1246,7 +1255,7 @@ export class SirProjection {
     }
     for (const record of this.#records.values()) {
       if (
-        record.kind === 'WrittenModuleReference' &&
+        record.kind === RecordKinds.WrittenModuleReference &&
         members.has(record.moduleId) &&
         !resolvedModules.has(record.id)
       )
@@ -1324,7 +1333,7 @@ export class SirProjection {
     let eventBindings: ProjectionEventBindings | undefined;
     let applicableEvents: ProjectionEventBindings | undefined;
     for (const record of records.values()) {
-      if (record.kind === 'CallSite' && record.callerId !== undefined) {
+      if (record.kind === RecordKinds.CallSite && record.callerId !== undefined) {
         const direct = members.has(record.callerId);
         const source = placements?.owner(record.callerId);
         if (!direct && source === undefined) continue;
@@ -1353,16 +1362,17 @@ export class SirProjection {
           )
             excluded(source?.ownerId ?? record.callerId, record.id);
         }
-      } else if (record.kind === 'ModuleReferenceResolution') {
+      } else if (record.kind === RecordKinds.ModuleReferenceResolution) {
         const written = records.get(record.referenceId);
-        if (written?.kind !== 'WrittenModuleReference' || !members.has(written.moduleId)) continue;
+        if (written?.kind !== RecordKinds.WrittenModuleReference || !members.has(written.moduleId))
+          continue;
         const compatible = ProjectionRelations.resolvedModule(record, knowledge, () => 'outgoing');
         if (
           compatible?.witness.kind === 'qualified' &&
           compatible.witness.orderedWitness.some(missing)
         )
           excluded(written.moduleId, written.id);
-      } else if (record.kind === 'nextjs_app_router.ComponentUse') {
+      } else if (record.kind === RecordKinds.NextjsAppRouter.ComponentUse) {
         const reference = ProjectionComponentUses.reference(record, records);
         if (reference === undefined || !members.has(reference.moduleId)) continue;
         const expected = ProjectionComponentUses.derive(record, knowledge, () => 'outgoing');
@@ -1373,7 +1383,7 @@ export class SirProjection {
           continue;
         const applicable = this.#records.get(record.id);
         if (
-          applicable?.kind !== 'nextjs_app_router.ComponentUse' ||
+          applicable?.kind !== RecordKinds.NextjsAppRouter.ComponentUse ||
           ProjectionComponentUses.derive(
             applicable,
             this.#relationshipKnowledge(),
@@ -1381,7 +1391,7 @@ export class SirProjection {
           ) === undefined
         )
           excluded(reference.moduleId, record.id);
-      } else if (record.kind === 'auth_backend_bridge.AuthHandoffAssessment') {
+      } else if (record.kind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment) {
         authorization ??= new ProjectionAuthorization(knowledge, raw.associations);
         const owner = authorization.owner(record, members);
         if (
@@ -1395,7 +1405,7 @@ export class SirProjection {
             )
         )
           excluded(owner, record.id);
-      } else if (record.kind === 'frontend.EventHandlerBinding') {
+      } else if (record.kind === RecordKinds.Frontend.EventHandlerBinding) {
         eventBindings ??= new ProjectionEventBindings(knowledge, raw.associations);
         applicableEvents ??= new ProjectionEventBindings(
           this.#relationshipKnowledge(),
@@ -1403,7 +1413,7 @@ export class SirProjection {
         );
         const applicable = this.#records.get(record.id);
         const checkedOwners = new Set(
-          applicable?.kind === 'frontend.EventHandlerBinding'
+          applicable?.kind === RecordKinds.Frontend.EventHandlerBinding
             ? [...applicableEvents.forBinding(applicable, members, () => 'outgoing')].flatMap(
                 ({ owner, contribution }) => (contribution === undefined ? [] : [owner]),
               )
@@ -1422,7 +1432,7 @@ export class SirProjection {
           )
             excluded(owner, record.id);
         }
-      } else if (record.kind === 'frontend_backend_bridge.ReceiverAssessment') {
+      } else if (record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment) {
         receivers ??= new ProjectionHttpRelations(records, raw);
         for (const { ownerId, contribution } of receivers.forAssessment(record, members))
           if (missing(record.id) || contribution.witness.orderedWitness.some(missing))
@@ -1432,7 +1442,7 @@ export class SirProjection {
     if (includeSql) {
       for (const definition of raw.associations) {
         if (
-          definition.kind !== 'sql_database.SpecifiesStatementEffect' ||
+          definition.kind !== AssociationKinds.SqlDatabase.SpecifiesStatementEffect ||
           !members.has(definition.sourceId)
         )
           continue;
@@ -1614,7 +1624,7 @@ export class SirProjection {
     if (gaps !== undefined)
       disclosures.push({ reason: 'analysis-gap', subjectId: id, related: this.#set(gaps) });
     if (
-      record.kind === 'CallSite' &&
+      record.kind === RecordKinds.CallSite &&
       (this.#scopedRequest === undefined
         ? record.applicableBindingIds.length === 0
         : !record.applicableBindingIds.some((id) => this.#records.has(id)))
@@ -1728,14 +1738,15 @@ export class SirProjection {
   ): MemberCandidate<Request> {
     const lexical = direct
       .map((id) => this.#record(id))
-      .filter((rec) => rec.kind !== 'ControlPoint')
+      .filter((rec) => rec.kind !== RecordKinds.ControlPoint)
       .sort((a, b) => {
         const position = (r: SirRecord): number =>
           'placement' in r && r.placement?.kind === 'child' ? r.placement.sourceOrder : 0;
         return position(a) - position(b) || this.#compare(a.id, b.id);
       });
     const executable =
-      common.request.mode === 'control-flow' || this.#record(root).kind === 'BehaviorGroup';
+      common.request.mode === 'control-flow' ||
+      this.#record(root).kind === RecordKinds.BehaviorGroup;
     const perspective = common.request.scope.perspective;
     const entries: MemberEntry[] = lexical.map((record) => ({
       recordId: record.id,
@@ -1836,18 +1847,18 @@ export class SirProjection {
   }
 
   #label(record: SirRecord): Pick<MemberEntry, 'label' | 'labelBasis'> {
-    if (record.kind === 'WorkflowStep' && record.descriptiveName === undefined) {
+    if (record.kind === RecordKinds.WorkflowStep && record.descriptiveName === undefined) {
       const participant = this.#record(record.participantId);
       return this.#label(participant);
     }
     if (
       this.#scopedRequest !== undefined &&
-      record.kind === 'CallSite' &&
+      record.kind === RecordKinds.CallSite &&
       record.descriptiveName === undefined
     ) {
       const written = this.#records.get(record.targetReferenceId);
       if (
-        written?.kind === 'WrittenCallTargetReference' &&
+        written?.kind === RecordKinds.WrittenCallTargetReference &&
         written.writtenReferenceText.length <= 512
       )
         return { label: written.writtenReferenceText, labelBasis: 'technical-name' };

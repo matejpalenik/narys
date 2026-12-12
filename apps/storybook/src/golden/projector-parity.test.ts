@@ -5,6 +5,7 @@ import { WorkspaceProjectionProvider } from '@narys/ui/legacy/workspace/projecti
 import { SirProjection } from '@narys/projection/engine';
 import { ProjectionWire } from '@narys/projection/wire';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { canonicalLocation } from './canonical-provider';
 
 describe('Canonical projector to Storybook canvas', () => {
@@ -25,14 +26,15 @@ describe('Canonical projector to Storybook canvas', () => {
       return Response.json(wire.scene(projector.scene(request)));
     });
     const operation = snapshot.records.find(
-      (record) => record.kind === 'Operation' && record.descriptiveName === 'Process bank account',
+      (record) =>
+        record.kind === RecordKinds.Operation && record.descriptiveName === 'Process bank account',
     );
     const callable = snapshot.records.find(
-      (record) => record.kind === 'Callable' && record.descriptiveName === 'execute',
+      (record) => record.kind === RecordKinds.Callable && record.descriptiveName === 'execute',
     );
     const witness = snapshot.associations.find(
       (relation) =>
-        relation.kind === 'ImplementedBy' &&
+        relation.kind === AssociationKinds.ImplementedBy &&
         relation.sourceId === operation?.id &&
         relation.targetId === callable?.id,
     );
@@ -62,7 +64,7 @@ describe('Canonical projector to Storybook canvas', () => {
     const before = await provider.load(destination, signal);
     if (before.kind !== 'graph') throw new Error('Expected the callable body graph.');
     const root = before.nodes.find(
-      (node) => node.identity === 'primary' && node.recordKind === 'Sequence',
+      (node) => node.identity === 'primary' && node.recordKind === RecordKinds.Sequence,
     );
     if (!root || root.identity !== 'primary') throw new Error('Missing body placement.');
     const expanded = await provider.load(

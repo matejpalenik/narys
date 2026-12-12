@@ -11,6 +11,7 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { PostgresSirRows } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-rows';
 import { PostgresSirSealVerification } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-seal-verification';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { SirRevisionDeclarations } from '../../../worker/src/feature/semantic-model/domain/sir-revision-declarations';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { SqliteCutover } from '../../scripts/sqlite-cutover/import-snapshot';
@@ -117,7 +118,7 @@ it.each([
       const storedDeclarations = CanonicalIdentity.serialize(declarations);
       const outcome = legacy ? null : { status: 'failed' };
       const source = golden.records.find(({ id }) => id === golden.sourceRevisionId);
-      if (source?.kind !== 'SourceRevision') throw new Error('Missing fixture revision.');
+      if (source?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture revision.');
       const { db } = original;
       const instant = new Date('2026-12-05T05:42:33.123+01:00');
       await db.insert(user).values({

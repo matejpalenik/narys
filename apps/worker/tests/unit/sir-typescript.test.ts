@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 
 const file = new URL(import.meta.resolve('@narys/semantic-model/fixtures/bank-account.ts'));
@@ -44,14 +45,15 @@ it('keeps possible exceptions off proved numeric local updates and comparisons',
   );
   const from = (text: string) =>
     snapshot.records
-      .filter((row) => row.kind === 'ControlFlowTransition')
+      .filter((row) => row.kind === RecordKinds.ControlFlowTransition)
       .filter(({ sourceId }) => {
         const record = recordById.get(sourceId);
-        if (record?.kind !== 'Evaluation' && record?.kind !== 'Assignment') return false;
+        if (record?.kind !== RecordKinds.Evaluation && record?.kind !== RecordKinds.Assignment)
+          return false;
         return record.evidenceIds.some((id) => {
           const span = recordById.get(id);
           return (
-            span?.kind === 'SourceSpan' &&
+            span?.kind === RecordKinds.SourceSpan &&
             source.subarray(span.startByte, span.endByteExclusive).toString('utf8') === text
           );
         });
@@ -75,17 +77,18 @@ it('derives await failure, loop transfer, and qualified cleanup from the pinned 
     snapshot.records.map((record) => [record.id, record]),
   );
   const execute = snapshot.records.find(
-    (record) => record.kind === 'Callable' && record.callableName === 'execute',
+    (record) => record.kind === RecordKinds.Callable && record.callableName === 'execute',
   );
   const edges = snapshot.records
-    .filter((record) => record.kind === 'ControlFlowTransition')
+    .filter((record) => record.kind === RecordKinds.ControlFlowTransition)
     .filter((record) => record.ownerId === execute?.id);
   const callNamed = (name: string) =>
     snapshot.records.find((record) => {
-      if (record.kind !== 'CallSite') return false;
+      if (record.kind !== RecordKinds.CallSite) return false;
       const written = records.get(record.targetReferenceId);
       return (
-        written?.kind === 'WrittenCallTargetReference' && written.writtenReferenceText === name
+        written?.kind === RecordKinds.WrittenCallTargetReference &&
+        written.writtenReferenceText === name
       );
     });
   const save = callNamed('this.repository.save');
@@ -94,7 +97,7 @@ it('derives await failure, loop transfer, and qualified cleanup from the pinned 
     (edge) =>
       edge.sourceId === save?.id &&
       edge.transitionKind === 'normal' &&
-      records.get(edge.targetId)?.kind === 'Await',
+      records.get(edge.targetId)?.kind === RecordKinds.Await,
   )?.targetId;
   expect(saveAwait).toBeDefined();
   expect(
@@ -113,10 +116,10 @@ it('derives await failure, loop transfer, and qualified cleanup from the pinned 
   ]);
   expect(new Set(resumes.map((edge) => edge.cleanup?.token)).size).toBe(4);
   const finalLog = snapshot.records.find((record) => {
-    if (record.kind !== 'CallSite') return false;
+    if (record.kind !== RecordKinds.CallSite) return false;
     const span = records.get(record.evidenceIds[0] ?? '');
     return (
-      span?.kind === 'SourceSpan' &&
+      span?.kind === RecordKinds.SourceSpan &&
       bytes.subarray(span.startByte, span.endByteExclusive).toString().includes('Completed attempt')
     );
   });
@@ -127,7 +130,7 @@ it('derives await failure, loop transfer, and qualified cleanup from the pinned 
       return (
         edge.sourceId === finalLog?.id &&
         edge.transitionKind === 'exception' &&
-        target?.kind === 'ControlPoint' &&
+        target?.kind === RecordKinds.ControlPoint &&
         target.pointKind === 'exception-exit'
       );
     }),
@@ -148,8 +151,8 @@ it('visits a conditional inside a template substitution before returning', () =>
     ],
   });
   const records = draft.candidate().records;
-  expect(records.some((record) => record.kind === 'Decision')).toBe(true);
-  const flow = records.filter((record) => record.kind === 'ControlFlowTransition');
+  expect(records.some((record) => record.kind === RecordKinds.Decision)).toBe(true);
+  const flow = records.filter((record) => record.kind === RecordKinds.ControlFlowTransition);
   expect(flow.some((record) => record.transitionKind === 'true')).toBe(true);
   expect(flow.some((record) => record.transitionKind === 'false')).toBe(true);
   expect(flow.some((record) => record.transitionKind === 'return')).toBe(true);
@@ -172,13 +175,13 @@ it('preserves guarded calls under a parenthesized conditional spread argument', 
     })
     .candidate();
   const label = snapshot.records.find(
-    (row) => row.kind === 'Callable' && row.callableName === 'label',
+    (row) => row.kind === RecordKinds.Callable && row.callableName === 'label',
   );
   const decision = snapshot.records.find(
-    (row) => row.kind === 'Decision' && row.ownerId === label?.id,
+    (row) => row.kind === RecordKinds.Decision && row.ownerId === label?.id,
   );
-  if (decision?.kind !== 'Decision') throw new Error('Missing conditional decision.');
-  const flow = snapshot.records.filter((row) => row.kind === 'ControlFlowTransition');
+  if (decision?.kind !== RecordKinds.Decision) throw new Error('Missing conditional decision.');
+  const flow = snapshot.records.filter((row) => row.kind === RecordKinds.ControlFlowTransition);
   const branches = flow.filter(({ guardId }) => guardId === decision.guardId);
   expect(branches.map(({ transitionKind }) => transitionKind).toSorted()).toEqual([
     'false',
@@ -186,7 +189,7 @@ it('preserves guarded calls under a parenthesized conditional spread argument', 
   ]);
   const text = (evidenceId: string | undefined) => {
     const span = snapshot.records.find(({ id }) => id === evidenceId);
-    return span?.kind === 'SourceSpan'
+    return span?.kind === RecordKinds.SourceSpan
       ? source.subarray(span.startByte, span.endByteExclusive).toString('utf8')
       : undefined;
   };
@@ -221,9 +224,13 @@ it('resolves a call reached through an awaited typed service factory', () => {
       ],
     })
     .candidate();
-  const target = records.find((r) => r.kind === 'Callable' && r.callableName === 'execute');
+  const target = records.find(
+    (r) => r.kind === RecordKinds.Callable && r.callableName === 'execute',
+  );
   const reference = records.find(
-    (r) => r.kind === 'WrittenCallTargetReference' && r.writtenReferenceText === 'service.execute',
+    (r) =>
+      r.kind === RecordKinds.WrittenCallTargetReference &&
+      r.writtenReferenceText === 'service.execute',
   );
   expect(records).toContainEqual(
     expect.objectContaining({
@@ -232,7 +239,7 @@ it('resolves a call reached through an awaited typed service factory', () => {
       callableId: target?.id,
     }),
   );
-  expect(records.filter((r) => r.kind === 'SourceModule')).toHaveLength(1);
+  expect(records.filter((r) => r.kind === RecordKinds.SourceModule)).toHaveLength(1);
 });
 
 describe('deterministic TypeScript SIR declarations', () => {
@@ -269,28 +276,30 @@ export class Publisher {
     const excerpts = (ids: readonly string[]) =>
       ids.flatMap((id) => {
         const span = records.get(id);
-        return span?.kind === 'SourceSpan'
+        return span?.kind === RecordKinds.SourceSpan
           ? [source.subarray(span.startByte, span.endByteExclusive).toString()]
           : [];
       });
     const targetAt = (written: string) => {
       const reference = snapshot.records.find(
         (record) =>
-          record.kind === 'WrittenCallTargetReference' && record.writtenReferenceText === written,
+          record.kind === RecordKinds.WrittenCallTargetReference &&
+          record.writtenReferenceText === written,
       );
       const call = snapshot.records.find(
-        (record) => record.kind === 'CallSite' && record.targetReferenceId === reference?.id,
+        (record) =>
+          record.kind === RecordKinds.CallSite && record.targetReferenceId === reference?.id,
       );
-      if (call?.kind !== 'CallSite') throw new Error('Missing callback test call');
+      if (call?.kind !== RecordKinds.CallSite) throw new Error('Missing callback test call');
       return call.applicableBindingIds.flatMap((id) => {
         const binding = records.get(id);
-        if (binding?.kind !== 'TargetBinding') return [];
+        if (binding?.kind !== RecordKinds.TargetBinding) return [];
         const target = records.get(binding.callableId);
         const context = snapshot.contexts.find(({ id }) => id === binding.contextId);
         return [
           {
             level: binding.bindingLevel,
-            target: target?.kind === 'Callable' ? excerpts(target.evidenceIds) : [],
+            target: target?.kind === RecordKinds.Callable ? excerpts(target.evidenceIds) : [],
             ingress: excerpts(context?.evidenceIds ?? []),
             evidence: excerpts(binding.evidenceIds),
             contextId: binding.contextId,
@@ -503,19 +512,21 @@ export function preview(id: string) {
     );
     const receiver = snapshot.records.find(
       (record) =>
-        record.kind === 'WrittenCallTargetReference' && record.writtenReferenceText === written,
+        record.kind === RecordKinds.WrittenCallTargetReference &&
+        record.writtenReferenceText === written,
     );
     if (receiver === undefined) throw new Error(`Missing call to ${written}`);
     const bindings = snapshot.records
-      .filter((record) => record.kind === 'TargetBinding')
+      .filter((record) => record.kind === RecordKinds.TargetBinding)
       .filter(({ referenceId }) => referenceId === receiver.id);
     return bindings.map((binding) => {
       const owner = snapshot.associations.find(
-        ({ kind, targetId }) => kind === 'StructuralPart' && targetId === binding.callableId,
+        ({ kind, targetId }) =>
+          kind === AssociationKinds.StructuralPart && targetId === binding.callableId,
       )?.sourceId;
       const evidence = binding.evidenceIds.flatMap((id) => {
         const span = records.get(id);
-        if (span?.kind !== 'SourceSpan') return [];
+        if (span?.kind !== RecordKinds.SourceSpan) return [];
         const source = sources.get(span.path);
         return source === undefined
           ? []
@@ -1166,18 +1177,19 @@ class Runner {
       ]),
     );
     const command = snapshot.records.find(
-      (record) => record.kind === 'OperationInput' && record.inputName === 'command',
+      (record) => record.kind === RecordKinds.OperationInput && record.inputName === 'command',
     );
-    if (command?.kind !== 'OperationInput') throw new Error('Missing declared command input');
+    if (command?.kind !== RecordKinds.OperationInput)
+      throw new Error('Missing declared command input');
     expect(command.declaredInputTypeId).toBeDefined();
     expect(
       snapshot.records.filter(
         (record) =>
-          record.kind === 'WrittenCallTargetReference' &&
+          record.kind === RecordKinds.WrittenCallTargetReference &&
           record.writtenReferenceText === 'account.isFrozen',
       ),
     ).toHaveLength(2);
-    expect(snapshot.records.some((record) => record.kind === 'EffectClaim')).toBe(false);
+    expect(snapshot.records.some((record) => record.kind === RecordKinds.EffectClaim)).toBe(false);
     expect(snapshot.coverage).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ analysis: 'behavior', status: 'partial' }),
@@ -1195,11 +1207,11 @@ class Runner {
     });
     const snapshot = draft.candidate();
     const callable = snapshot.records.find(
-      (record) => record.kind === 'Callable' && record.callableName === 'later',
+      (record) => record.kind === RecordKinds.Callable && record.callableName === 'later',
     );
     expect(callable).toBeDefined();
     const span = snapshot.records.find((record) => record.id === callable?.evidenceIds[0]);
-    if (span?.kind !== 'SourceSpan') throw new Error('Missing declaration source span');
+    if (span?.kind !== RecordKinds.SourceSpan) throw new Error('Missing declaration source span');
     expect(span.startByte).toBeGreaterThan(400_000);
     expect(draft.verifyEvidence({ read: () => bytes }, origin, [])).toBeGreaterThan(0);
   });
@@ -1209,9 +1221,9 @@ class Runner {
     const snapshot = new TypeScriptSirAnalysis()
       .extract({ origin, files: [{ path: 'return.ts', bytes }], startedAt: '2026-12-05T00:00:00Z' })
       .candidate();
-    const returns = snapshot.records.filter((record) => record.kind === 'Return');
+    const returns = snapshot.records.filter((record) => record.kind === RecordKinds.Return);
     const transitions = snapshot.records.filter(
-      (record) => record.kind === 'ControlFlowTransition',
+      (record) => record.kind === RecordKinds.ControlFlowTransition,
     );
     expect(returns).toHaveLength(2);
     expect(transitions.map((record) => record.transitionKind)).toEqual(['normal', 'return']);
@@ -1235,17 +1247,18 @@ class Runner {
     const snapshot = new TypeScriptSirAnalysis()
       .extract({ origin, files, startedAt: '2026-12-05T00:00:00Z' })
       .candidate();
-    const invocation = snapshot.records.find((record) => record.kind === 'CallSite');
+    const invocation = snapshot.records.find((record) => record.kind === RecordKinds.CallSite);
     const declaration = snapshot.records.find(
-      (record) => record.kind === 'Callable' && record.callableName === 'save',
+      (record) => record.kind === RecordKinds.Callable && record.callableName === 'save',
     );
     const type = snapshot.records.find(
-      (record) => record.kind === 'InterfaceDeclaration' && record.descriptiveName === 'Store',
+      (record) =>
+        record.kind === RecordKinds.InterfaceDeclaration && record.descriptiveName === 'Store',
     );
     expect(declaration).toBeDefined();
     expect(type).toBeDefined();
     expect(invocation).toBeDefined();
-    const bindings = snapshot.records.filter((record) => record.kind === 'TargetBinding');
+    const bindings = snapshot.records.filter((record) => record.kind === RecordKinds.TargetBinding);
     expect(bindings).toHaveLength(1);
     expect(bindings[0]).toMatchObject({
       bindingLevel: 'declared',
@@ -1255,7 +1268,7 @@ class Runner {
     expect(invocation?.applicableBindingIds).toEqual([bindings[0]?.id]);
     expect(
       snapshot.records.find(
-        (record) => record.kind === 'OperationInput' && record.inputName === 'store',
+        (record) => record.kind === RecordKinds.OperationInput && record.inputName === 'store',
       ),
     ).toMatchObject({
       declaredInputTypeId: type?.id,
@@ -1309,14 +1322,14 @@ class Runner {
     const records = new Map(snapshot.records.map((record) => [record.id, record]));
     const bindingsFor = (name: string) => {
       const call = snapshot.records.find((record) => {
-        if (record.kind !== 'CallSite') return false;
+        if (record.kind !== RecordKinds.CallSite) return false;
         const reference = records.get(record.targetReferenceId);
         return (
-          reference?.kind === 'WrittenCallTargetReference' &&
+          reference?.kind === RecordKinds.WrittenCallTargetReference &&
           reference.writtenReferenceText === name
         );
       });
-      if (call?.kind !== 'CallSite') throw new Error(`Missing call to ${name}`);
+      if (call?.kind !== RecordKinds.CallSite) throw new Error(`Missing call to ${name}`);
       return call.applicableBindingIds.map((id) => records.get(id));
     };
     for (const [name, callableName] of [
@@ -1325,7 +1338,7 @@ class Runner {
       ['alias', 'importedArrow'],
     ] as const) {
       const callable = snapshot.records.find(
-        (record) => record.kind === 'Callable' && record.callableName === callableName,
+        (record) => record.kind === RecordKinds.Callable && record.callableName === callableName,
       );
       expect(callable).toBeDefined();
       expect(bindingsFor(name)).toEqual([
@@ -1376,9 +1389,11 @@ it('builds exact guarded flow for nested decisions and a loop without sending ab
   const lines = (id: string) => {
     const evidence = records.get(id)?.evidenceIds[0];
     const span = evidence === undefined ? undefined : records.get(evidence);
-    return span?.kind === 'SourceSpan' ? span.startLine : undefined;
+    return span?.kind === RecordKinds.SourceSpan ? span.startLine : undefined;
   };
-  const flow = snapshot.records.filter((record) => record.kind === 'ControlFlowTransition');
+  const flow = snapshot.records.filter(
+    (record) => record.kind === RecordKinds.ControlFlowTransition,
+  );
   expect(snapshot.coverage).toEqual(
     expect.arrayContaining([expect.objectContaining({ analysis: 'behavior', status: 'complete' })]),
   );
@@ -1389,7 +1404,7 @@ it('builds exact guarded flow for nested decisions and a loop without sending ab
   ] as const) {
     const routed = flow.filter(({ guardId }) => {
       const guard = guardId === undefined ? undefined : records.get(guardId);
-      return guard?.kind === 'GuardCondition' && guard.guardExpression === guardText;
+      return guard?.kind === RecordKinds.GuardCondition && guard.guardExpression === guardText;
     });
     expect(routed.map(({ transitionKind }) => transitionKind).sort()).toEqual(['false', 'true']);
     expect(routed.map(({ sourceId }) => lines(sourceId))).toEqual([expected, expected]);
@@ -1423,7 +1438,7 @@ it('retains a partial coverage gap when a guard could run arbitrary user code', 
   expect(result.coverage).toEqual(
     expect.arrayContaining([expect.objectContaining({ analysis: 'behavior', status: 'partial' })]),
   );
-  expect(result.records.some((r) => r.kind === 'ControlFlowTransition')).toBe(false);
+  expect(result.records.some((r) => r.kind === RecordKinds.ControlFlowTransition)).toBe(false);
 });
 
 it('preserves guard operand order and distinct short-circuit paths', () => {
@@ -1438,12 +1453,12 @@ it('preserves guard operand order and distinct short-circuit paths', () => {
     })
     .candidate();
   const first = snapshot.records.find(
-    (r) => r.kind === 'GuardCondition' && r.guardExpression === 'a',
+    (r) => r.kind === RecordKinds.GuardCondition && r.guardExpression === 'a',
   );
   const second = snapshot.records.find(
-    (r) => r.kind === 'GuardCondition' && r.guardExpression === 'b',
+    (r) => r.kind === RecordKinds.GuardCondition && r.guardExpression === 'b',
   );
-  const flow = snapshot.records.filter((r) => r.kind === 'ControlFlowTransition');
+  const flow = snapshot.records.filter((r) => r.kind === RecordKinds.ControlFlowTransition);
   const secondCheck = flow.find((r) => r.guardId === second?.id && r.guardId !== undefined);
   const continueFirst = flow.find((r) => r.transitionKind === 'true' && r.guardId === first?.id);
   const skipFirst = flow.find((r) => r.transitionKind === 'false' && r.guardId === first?.id);
@@ -1471,7 +1486,7 @@ it('preserves switch fallthrough with distinct case, unmatched, and break transf
       startedAt: '2026-12-05T00:00:00Z',
     })
     .candidate();
-  const flow = snapshot.records.filter((r) => r.kind === 'ControlFlowTransition');
+  const flow = snapshot.records.filter((r) => r.kind === RecordKinds.ControlFlowTransition);
   const first = flow.find((r) => r.transitionKind === 'case' && r.caseExpression === '1');
   const second = flow.find((r) => r.transitionKind === 'case' && r.caseExpression === '2');
   const unmatched = flow.find((r) => r.transitionKind === 'case-unmatched');
@@ -1515,7 +1530,7 @@ it('uses pinned compiler settings and the project root selection for declaration
   });
   const result = draft.candidate();
   const declaration = result.records.find(
-    (r) => r.kind === 'Callable' && r.callableName === 'publish',
+    (r) => r.kind === RecordKinds.Callable && r.callableName === 'publish',
   );
   expect(declaration).toBeDefined();
   expect(result.records).toEqual(
@@ -1529,7 +1544,7 @@ it('uses pinned compiler settings and the project root selection for declaration
   );
   expect(
     result.records.some(
-      (r) => r.kind === 'Callable' && r.callableName === 'outsideConfiguredRoots',
+      (r) => r.kind === RecordKinds.Callable && r.callableName === 'outsideConfiguredRoots',
     ),
   ).toBe(false);
   expect(result.coverage).toEqual(
@@ -1561,8 +1576,10 @@ it('binds a declaration already established in another pinned compiler program',
       files: Object.entries(sources).map(([path, value]) => ({ path, bytes: Buffer.from(value) })),
     })
     .candidate();
-  const method = result.records.find((r) => r.kind === 'Callable' && r.callableName === 'publish');
-  const type = result.records.find((r) => r.kind === 'InterfaceDeclaration');
+  const method = result.records.find(
+    (r) => r.kind === RecordKinds.Callable && r.callableName === 'publish',
+  );
+  const type = result.records.find((r) => r.kind === RecordKinds.InterfaceDeclaration);
   expect(method).toBeDefined();
   expect(type).toBeDefined();
   expect(result.records).toEqual(
@@ -1595,7 +1612,7 @@ it('keeps return and propagation distinct through the same finally block', () =>
       ],
     })
     .candidate();
-  const flow = result.records.filter((record) => record.kind === 'ControlFlowTransition');
+  const flow = result.records.filter((record) => record.kind === RecordKinds.ControlFlowTransition);
   const entries = flow.filter((record) => record.transitionKind === 'finally-enter');
   const resumes = flow.filter((record) => record.transitionKind === 'finally-resume');
   expect(entries.map((r) => r.cleanup?.completionKind).sort()).toEqual(['return', 'throw']);
@@ -1634,15 +1651,17 @@ it('routes a caught throw through cleanup before resuming the enclosing loop', (
       ],
     })
     .candidate();
-  const flow = result.records.filter((record) => record.kind === 'ControlFlowTransition');
+  const flow = result.records.filter((record) => record.kind === RecordKinds.ControlFlowTransition);
   const caught = flow.find((record) => record.transitionKind === 'throw');
   const entry = flow.find((record) => record.transitionKind === 'finally-enter');
   const resume = flow.find((record) => record.transitionKind === 'finally-resume');
   const loopTest = result.records.find(
     (record) =>
-      record.kind === 'ControlPoint' &&
+      record.kind === RecordKinds.ControlPoint &&
       record.pointKind === 'test' &&
-      result.records.some((region) => region.id === record.regionId && region.kind === 'Loop'),
+      result.records.some(
+        (region) => region.id === record.regionId && region.kind === RecordKinds.Loop,
+      ),
   );
   expect(caught?.sourceId).toBe(result.records.find((r) => r.kind === 'Throw')?.id);
   expect(result.records.find((record) => record.id === caught?.targetId)?.kind).toBe(

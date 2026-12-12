@@ -9,6 +9,7 @@ import {
   CanonicalIdentity,
   type SourceOrigin,
 } from '@narys/semantic-model/domain/canonical-identity';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import { TypeScriptBodyAnalysis } from './typescript-body-analysis';
 import { TypeScriptFlowExpressions } from './typescript-flow-expressions';
@@ -75,11 +76,11 @@ export class TypeScriptBrowserCalls {
         const site = this.#knowledge.find(
           CanonicalIdentity.recordId(
             this.#origin,
-            TypeScriptBodyAnalysis.occurrenceKey(owner.id, node, 'CallSite'),
+            TypeScriptBodyAnalysis.occurrenceKey(owner.id, node, RecordKinds.CallSite),
           ),
         );
         const conditions = this.#conditions(callable.body, owner, node, renderedTruth);
-        if (site?.kind === 'CallSite' && conditions !== undefined)
+        if (site?.kind === RecordKinds.CallSite && conditions !== undefined)
           found.push({ expression: node, site, ...conditions });
       }
       node.forEachChild(visit);
@@ -95,7 +96,9 @@ export class TypeScriptBrowserCalls {
     if (callable === undefined) return undefined;
     const bindings = call.site.applicableBindingIds.flatMap((id) => {
       const binding = this.#knowledge.find(id);
-      return binding?.kind === 'TargetBinding' && binding.contextId === undefined ? [binding] : [];
+      return binding?.kind === RecordKinds.TargetBinding && binding.contextId === undefined
+        ? [binding]
+        : [];
     });
     const [binding] = bindings;
     return bindings.length === 1 && binding?.callableId === callable.id
@@ -116,9 +119,13 @@ export class TypeScriptBrowserCalls {
       if (constant !== undefined) return constant === value;
       const supplied = renderedTruth(condition);
       if (supplied !== undefined && supplied !== value) return false;
-      const key = TypeScriptBodyAnalysis.occurrenceKey(owner.id, condition, 'GuardCondition');
+      const key = TypeScriptBodyAnalysis.occurrenceKey(
+        owner.id,
+        condition,
+        RecordKinds.GuardCondition,
+      );
       const guard = this.#knowledge.find(CanonicalIdentity.recordId(this.#origin, key));
-      if (guard?.kind !== 'GuardCondition') return false;
+      if (guard?.kind !== RecordKinds.GuardCondition) return false;
       const required = value ? positive : negative;
       const impossible = value ? negative : positive;
       if (impossible.has(guard.id)) return false;

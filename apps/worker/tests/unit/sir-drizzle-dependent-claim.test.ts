@@ -8,6 +8,7 @@ import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/
 import { TypeScriptSqlHandoffs } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const origin = { repository: 'fixture:dependent-lease', revision: 'fixed' };
 const schema = `import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core';
@@ -327,14 +328,16 @@ describe('SQLite dependent work claims', () => {
     }).bind(SemanticFindingsContract.decode(raw, identity));
     expect(result.dispositions.map(({ status }) => status)).toEqual(['bound', 'bound']);
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
-    const outcomes = snapshot.records.filter((record) => record.kind === 'WorkflowTransition');
+    const outcomes = snapshot.records.filter(
+      (record) => record.kind === RecordKinds.WorkflowTransition,
+    );
     const edge = outcomes.find(({ progressionKind }) => progressionKind === 'handoff');
     expect(outcomes.map(({ progressionKind }) => progressionKind).sort()).toEqual(mechanisms);
     expect(outcomes.filter(({ contextId }) => contextId !== undefined)).toHaveLength(contexts);
     expect(
       snapshot.records.some(
         (r) =>
-          r.kind === 'SourceSpan' &&
+          r.kind === RecordKinds.SourceSpan &&
           r.path === 'runtime.ts' &&
           r.startLine === 7 &&
           r.endLine === 7 &&

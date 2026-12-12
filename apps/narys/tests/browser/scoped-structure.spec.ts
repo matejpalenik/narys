@@ -12,6 +12,7 @@ import type {
   ScopedProjectionRequest,
 } from '@narys/projection/scoped-model';
 import type { InspectorRequest } from '@narys/projection/inspector-model';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { browserWorkspace, groupedCallsFixture } from './workspace-data';
 
 const api = '/api/workspaces/' + browserWorkspace.id;
@@ -559,7 +560,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
   const graph = await sceneFor(graphRequest);
   if (graph.kind !== 'graph') throw new Error('Expected an exact structure graph.');
   const active = graph.nodes.find(
-    (node) => node.identity === 'primary' && node.recordKind === 'Callable',
+    (node) => node.identity === 'primary' && node.recordKind === RecordKinds.Callable,
   );
   if (active?.identity !== 'primary') throw new Error('Missing test callable.');
   const binding = {
@@ -608,7 +609,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
   const assertions = await inspect({ ...binding, section: 'assertions', page: slice });
   if (assertions.section !== 'assertions') throw new Error('Missing assertions.');
   const membership = assertions.page.entries.find(
-    (entry) => entry.kind === 'association' && entry.association.kind === 'Declares',
+    (entry) => entry.kind === 'association' && entry.association.kind === AssociationKinds.Declares,
   );
   if (membership?.kind !== 'association') throw new Error('Missing membership assertion.');
   expect(active.membershipSupportIds).toContain(membership.association.id);
@@ -732,7 +733,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     if (issuedSource.kind !== 'exact' || issuedSource.view.kind !== 'graph')
       throw new Error('Expected the verified source module on the exact side.');
     const callable = issuedSource.view.nodes.find(
-      (node) => node.identity === 'primary' && node.recordKind === 'Callable',
+      (node) => node.identity === 'primary' && node.recordKind === RecordKinds.Callable,
     );
     if (callable?.identity !== 'primary') throw new Error('Missing component evidence.');
     const source = {
@@ -813,7 +814,7 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
     if (own.kind !== 'exact' || own.view.kind !== 'graph')
       throw new Error('Missing guest architecture.');
     const declared = own.view.nodes.find(
-      (node) => node.identity === 'primary' && node.recordKind === 'Callable',
+      (node) => node.identity === 'primary' && node.recordKind === RecordKinds.Callable,
     );
     if (declared?.identity !== 'primary') throw new Error('Missing public evidence target.');
     const selection = {

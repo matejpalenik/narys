@@ -16,6 +16,7 @@ import { PostgresSirJobs } from '../../../worker/src/feature/semantic-model/infr
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { CanonicalPublicationFixture } from '../support/canonical-publication-fixture';
 import { TaskBoardPublicationFixture } from '../support/taskboard-publication-fixture';
 import {
@@ -45,7 +46,7 @@ class BrowserWorkspaceFixture {
     readonly moduleId: RecordId | undefined;
     readonly pagingModuleId: RecordId | undefined;
     readonly groupedCallsModuleId: RecordId | undefined;
-    readonly requestApplicationId: RecordId<'Application'> | undefined;
+    readonly requestApplicationId: RecordId<typeof RecordKinds.Application> | undefined;
     readonly journey: ReturnType<typeof TaskBoardPublicationFixture.journeyRecords> | undefined;
   }> {
     const fixture = browserWorkspace;
@@ -208,7 +209,7 @@ class BrowserWorkspaceFixture {
       const moduleId = (path: string) => {
         const key = CanonicalIdentity.sourceModuleKey(path).key;
         return data.records.find(
-          (record) => record.kind === 'SourceModule' && record.identity.key === key,
+          (record) => record.kind === RecordKinds.SourceModule && record.identity.key === key,
         )?.id;
       };
       return {

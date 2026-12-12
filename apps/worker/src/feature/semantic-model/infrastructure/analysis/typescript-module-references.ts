@@ -8,11 +8,12 @@ import {
   CanonicalIdentity,
   type SourceOrigin,
 } from '@narys/semantic-model/domain/canonical-identity';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 
 interface ModuleReference {
   readonly record: Record_WrittenModuleReference;
-  readonly locatedModuleId: RecordId<'SourceModule'> | undefined;
+  readonly locatedModuleId: RecordId<typeof RecordKinds.SourceModule> | undefined;
 }
 
 /** Records written import and re-export names with checked local module resolution. */
@@ -20,15 +21,17 @@ export class TypeScriptModuleReferences {
   readonly #origin: SourceOrigin;
   readonly #checker: ts.TypeChecker;
   readonly #knowledge: StructuralKnowledge;
-  readonly #moduleId: (source: ts.SourceFile) => RecordId<'SourceModule'> | undefined;
-  readonly #span: (node: ts.Node) => RecordId<'SourceSpan'>;
+  readonly #moduleId: (
+    source: ts.SourceFile,
+  ) => RecordId<typeof RecordKinds.SourceModule> | undefined;
+  readonly #span: (node: ts.Node) => RecordId<typeof RecordKinds.SourceSpan>;
 
   public constructor(
     origin: SourceOrigin,
     checker: ts.TypeChecker,
     knowledge: StructuralKnowledge,
-    moduleId: (source: ts.SourceFile) => RecordId<'SourceModule'> | undefined,
-    span: (node: ts.Node) => RecordId<'SourceSpan'>,
+    moduleId: (source: ts.SourceFile) => RecordId<typeof RecordKinds.SourceModule> | undefined,
+    span: (node: ts.Node) => RecordId<typeof RecordKinds.SourceSpan>,
   ) {
     this.#origin = origin;
     this.#checker = checker;
@@ -95,8 +98,11 @@ export class TypeScriptModuleReferences {
         };
         return {
           record: {
-            id: CanonicalIdentity.recordId<'WrittenModuleReference'>(this.#origin, identity),
-            kind: 'WrittenModuleReference',
+            id: CanonicalIdentity.recordId<typeof RecordKinds.WrittenModuleReference>(
+              this.#origin,
+              identity,
+            ),
+            kind: RecordKinds.WrittenModuleReference,
             identity,
             moduleId,
             evidenceIds,
@@ -202,8 +208,11 @@ export class TypeScriptModuleReferences {
         key: CanonicalIdentity.tuple([record.id, 'module-resolution']),
       };
       const base = {
-        id: CanonicalIdentity.recordId<'ModuleReferenceResolution'>(this.#origin, identity),
-        kind: 'ModuleReferenceResolution' as const,
+        id: CanonicalIdentity.recordId<typeof RecordKinds.ModuleReferenceResolution>(
+          this.#origin,
+          identity,
+        ),
+        kind: RecordKinds.ModuleReferenceResolution,
         identity,
         referenceId: record.id,
         evidenceIds: record.evidenceIds,

@@ -6,6 +6,7 @@ import legacySchema from '@narys/semantic-model/snapshot.draft3.schema.json';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { PostgresSirRows } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-rows';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const golden = new SirSnapshotSchema().decode(
   readFileSync(
@@ -22,7 +23,7 @@ describe('canonical PostgreSQL SIR rows', () => {
       try {
         const { db } = fixture;
         const source = golden.records.find((record) => record.id === golden.sourceRevisionId);
-        if (source?.kind !== 'SourceRevision') throw new Error('Missing fixture origin');
+        if (source?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture origin');
         await db.execute(sql`INSERT INTO architecture_workspace
           (id, repository_id, repository_owner, repository_name, repository_url, selected_path,
            initial_revision, configured_by, created_at)
@@ -89,7 +90,8 @@ describe('canonical PostgreSQL SIR rows', () => {
           expect(Object.isFrozen(restored)).toBe(true);
           expect(Object.isFrozen(restored.records)).toBe(true);
           const origin = restored.records.find(({ id }) => id === restored.sourceRevisionId);
-          if (origin?.kind !== 'SourceRevision') throw new Error('Missing restored origin');
+          if (origin?.kind !== RecordKinds.SourceRevision)
+            throw new Error('Missing restored origin');
           expect(Reflect.set(origin.identity, 'key', 'altered')).toBe(false);
           expect(Object.isFrozen(restored.ontology.modules)).toBe(true);
           for (const fact of restored.provenance.facts)

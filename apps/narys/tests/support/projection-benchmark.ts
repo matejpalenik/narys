@@ -23,6 +23,7 @@ import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serializ
 import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { PostgresQuery } from '@narys/shared/architecture/infrastructure/adapters/postgres/postgres-query';
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { PostgresStructureReads } from '../../src/feature/semantic-model/infrastructure/persistence/postgres-structure-reads';
 import { PostgresTestDatabase } from './postgres-test-database';
 import { ScopedStructureFixture } from './scoped-structure-fixture';
@@ -156,7 +157,7 @@ interface PublicBenchmarkScope {
   readonly origin: SourceOrigin;
   readonly canonical: Snapshot;
   readonly request: ScopedProjectionRequest;
-  readonly moduleId: RecordId<'SourceModule'>;
+  readonly moduleId: RecordId<typeof RecordKinds.SourceModule>;
 }
 
 type FreshProcessSample = z.output<typeof freshReaderOutput> & { readonly elapsedMs: number };
@@ -400,16 +401,16 @@ export class ProjectionBenchmark {
     const revision = input.snapshot.record(canonical.sourceRevisionId);
     const moduleKey = CanonicalIdentity.sourceModuleKey(path).key;
     const sourceModule = canonical.records.find(
-      (record) => record.kind === 'SourceModule' && record.identity.key === moduleKey,
+      (record) => record.kind === RecordKinds.SourceModule && record.identity.key === moduleKey,
     );
     const callable = input.snapshot.record(CanonicalIdentity.decodeRecordId(input.callableId));
     if (
-      revision?.kind !== 'SourceRevision' ||
-      sourceModule?.kind !== 'SourceModule' ||
-      callable?.kind !== 'Callable' ||
+      revision?.kind !== RecordKinds.SourceRevision ||
+      sourceModule?.kind !== RecordKinds.SourceModule ||
+      callable?.kind !== RecordKinds.Callable ||
       !callable.evidenceIds.some((id) => {
         const span = input.snapshot.record(id);
-        return span?.kind === 'SourceSpan' && span.path === path;
+        return span?.kind === RecordKinds.SourceSpan && span.path === path;
       })
     )
       throw new Error('The pinned revision does not establish the benchmark scope.');
@@ -490,7 +491,8 @@ export class ProjectionBenchmark {
           ? undefined
           : canonical.records.find(
               (record) =>
-                record.kind === 'Callable' && record.callableName === options.bodyCallable,
+                record.kind === RecordKinds.Callable &&
+                record.callableName === options.bodyCallable,
             );
       if (options.bodyCallable !== undefined && body === undefined)
         throw new Error('The benchmark source did not establish the requested callable.');
@@ -518,7 +520,7 @@ export class ProjectionBenchmark {
         },
       });
       const caller = canonical.records.find(
-        (record) => record.kind === 'Callable' && record.callableName === 'batch',
+        (record) => record.kind === RecordKinds.Callable && record.callableName === 'batch',
       );
       if (legacy.scope.anchor.kind !== 'record')
         throw new Error('The benchmark requires the fixture’s exact module.');

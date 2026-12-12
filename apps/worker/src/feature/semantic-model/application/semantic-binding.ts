@@ -40,6 +40,7 @@ import type {
   WorkHandoffProof,
 } from '../domain/workflow-evidence-policy';
 import { WorkflowWitnesses } from '@narys/semantic-model/domain/workflow-witnesses';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import type {
   FindingEvidenceAnchor,
   FindingReference,
@@ -69,9 +70,12 @@ export type FindingDisposition =
 export type WorkflowTransitionDisposition = {
   readonly findingId: string;
   readonly index: number;
-  readonly evidenceIds: readonly RecordId<'SourceSpan'>[];
+  readonly evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[];
 } & (
-  | { readonly status: 'bound'; readonly recordIds: readonly RecordId<'WorkflowTransition'>[] }
+  | {
+      readonly status: 'bound';
+      readonly recordIds: readonly RecordId<typeof RecordKinds.WorkflowTransition>[];
+    }
   | { readonly status: 'withheld' | 'unexamined'; readonly reason: string }
 );
 
@@ -88,7 +92,7 @@ interface Binding {
   readonly support: SemanticSupport;
   readonly associations?: readonly Association[];
   readonly describe?: string;
-  readonly invocationId?: RecordId<'CallSite'>;
+  readonly invocationId?: RecordId<typeof RecordKinds.CallSite>;
   readonly ownership?: readonly RecordId[];
   readonly steps?: ReadonlyMap<string, Record_WorkflowStep>;
   readonly relatedRecords?: readonly SirRecord[];
@@ -97,19 +101,19 @@ interface Binding {
 
 interface BindingLimitation {
   readonly reason: string;
-  readonly evidenceIds: readonly RecordId<'SourceSpan'>[];
-  readonly reviewedEvidenceIds?: readonly RecordId<'SourceSpan'>[];
+  readonly evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[];
+  readonly reviewedEvidenceIds?: readonly RecordId<typeof RecordKinds.SourceSpan>[];
 }
 
 /** Recorded citations and rejected parts of a locally checked finding. */
 interface FindingSourceReview {
-  readonly evidenceIds: readonly RecordId<'SourceSpan'>[];
+  readonly evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[];
   readonly limitations: readonly BindingLimitation[];
 }
 
 interface SourceChecks {
-  readonly verified: Set<RecordId<'SourceSpan'>>;
-  readonly rejected: Set<RecordId<'SourceSpan'>>;
+  readonly verified: Set<RecordId<typeof RecordKinds.SourceSpan>>;
+  readonly rejected: Set<RecordId<typeof RecordKinds.SourceSpan>>;
 }
 
 interface WorkflowProgression {
@@ -117,14 +121,14 @@ interface WorkflowProgression {
   readonly to: Record_WorkflowStep;
   readonly kind: Record_WorkflowTransition['progressionKind'];
   readonly witness: SirRecord;
-  readonly invocationId?: RecordId<'CallSite'>;
-  readonly conditions: readonly RecordId<'SourceSpan'>[];
+  readonly invocationId?: RecordId<typeof RecordKinds.CallSite>;
+  readonly conditions: readonly RecordId<typeof RecordKinds.SourceSpan>[];
 }
 
 interface CursorEvidence {
   readonly admission: Record_CallSite;
-  readonly produced: RecordId<'SourceSpan'>;
-  readonly consumed: readonly RecordId<'SourceSpan'>[];
+  readonly produced: RecordId<typeof RecordKinds.SourceSpan>;
+  readonly consumed: readonly RecordId<typeof RecordKinds.SourceSpan>[];
   readonly bindings: readonly FindingEvidenceAnchor[];
 }
 
@@ -140,7 +144,11 @@ type StructuralMember = Extract<
   SirRecord,
   {
     kind:
-      'SourceModule' | 'Callable' | 'ClassDeclaration' | 'TypeDeclaration' | 'InterfaceDeclaration';
+      | typeof RecordKinds.SourceModule
+      | typeof RecordKinds.Callable
+      | typeof RecordKinds.ClassDeclaration
+      | typeof RecordKinds.TypeDeclaration
+      | typeof RecordKinds.InterfaceDeclaration;
   }
 >;
 type BehaviorMember = Extract<
@@ -175,12 +183,12 @@ class BindingAttempt {
   readonly #existingOwners: Map<string, string> = new Map<string, string>();
   readonly #bindings: Map<string, Binding> = new Map<string, Binding>();
   readonly #withheld: Map<string, string> = new Map<string, string>();
-  readonly #cited: Map<string, readonly RecordId<'SourceSpan'>[]> = new Map<
+  readonly #cited: Map<string, readonly RecordId<typeof RecordKinds.SourceSpan>[]> = new Map<
     string,
-    readonly RecordId<'SourceSpan'>[]
+    readonly RecordId<typeof RecordKinds.SourceSpan>[]
   >();
-  readonly #citedSpans: Map<RecordId<'SourceSpan'>, EvidenceSpan> = new Map<
-    RecordId<'SourceSpan'>,
+  readonly #citedSpans: Map<RecordId<typeof RecordKinds.SourceSpan>, EvidenceSpan> = new Map<
+    RecordId<typeof RecordKinds.SourceSpan>,
     EvidenceSpan
   >();
   readonly #checkedEvidence: Map<string, SourceChecks> = new Map<string, SourceChecks>();
@@ -204,7 +212,7 @@ class BindingAttempt {
     this.#writer = new SemanticContributions(context.structure, context.origin, context.producer);
     this.#records = new Map(context.structure.records.map((record) => [record.id, record]));
     for (const association of context.structure.associations) {
-      if (association.kind === 'StructuralPart')
+      if (association.kind === AssociationKinds.StructuralPart)
         this.#existingOwners.set(association.targetId, association.sourceId);
     }
   }
@@ -280,7 +288,7 @@ class BindingAttempt {
           binding.record.id,
           binding.support,
         );
-      else if (binding.record.kind === 'frontend_backend_bridge.ReceiverAssessment')
+      else if (binding.record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment)
         this.#writer.corroborateRequest(binding.record.id, binding.support);
       else if (binding.describe !== undefined)
         this.#writer.describe(binding.record.id, binding.describe, binding.support);
@@ -289,7 +297,8 @@ class BindingAttempt {
         this.#writer.associate(association, binding.support);
       for (const related of binding.relatedRecords ?? [])
         this.#writer.record(related, binding.support);
-      const workflow = binding.record.kind === 'WorkflowDefinition' ? binding.record : undefined;
+      const workflow =
+        binding.record.kind === RecordKinds.WorkflowDefinition ? binding.record : undefined;
       const limitations = [...(binding.limitations ?? [])];
       for (const limitation of limitations)
         this.#writer.gap(limitation.reason, limitation.evidenceIds, workflow?.id);
@@ -431,7 +440,7 @@ class BindingAttempt {
       case 'system-purpose':
         return {
           record: {
-            ...this.#identity('System', [this.#context.structure.sourceRevisionId]),
+            ...this.#identity(RecordKinds.System, [this.#context.structure.sourceRevisionId]),
             descriptiveName: finding.name,
             semanticDescription: finding.purpose,
             evidenceIds: support.evidenceIds,
@@ -451,7 +460,11 @@ class BindingAttempt {
             throw new RejectedFinding('unknown-semantic-role');
           return {
             record: {
-              ...this.#identity('SemanticRoleClaim', [subject.id, finding.role, finding.basis]),
+              ...this.#identity(RecordKinds.SemanticRoleClaim, [
+                subject.id,
+                finding.role,
+                finding.basis,
+              ]),
               subjectId: subject.id,
               roleIri: finding.role,
               basis: finding.basis,
@@ -482,7 +495,7 @@ class BindingAttempt {
     });
     const membership = this.#normalizedIds(members.map(({ record }) => record));
     const record = {
-      ...this.#identity('Component', [
+      ...this.#identity(RecordKinds.Component, [
         scope?.id ?? this.#context.structure.sourceRevisionId,
         ...membership,
       ]),
@@ -494,16 +507,22 @@ class BindingAttempt {
     const associations: Association[] = [];
     for (const { role, record: member } of members) {
       if (role === 'participant') {
-        associations.push(this.#association('ComponentParticipation', record.id, member.id));
+        associations.push(
+          this.#association(AssociationKinds.ComponentParticipation, record.id, member.id),
+        );
         continue;
       }
       const owner = this.#existingOwners.get(member.id);
       if (owner === undefined)
-        associations.push(this.#association('StructuralPart', record.id, member.id));
+        associations.push(this.#association(AssociationKinds.StructuralPart, record.id, member.id));
       else if (!existing.has(owner)) throw new RejectedFinding('existing-structural-owner');
     }
-    if (scope?.kind === 'System' || scope?.kind === 'Application' || scope?.kind === 'Component')
-      associations.push(this.#association('StructuralPart', scope.id, record.id));
+    if (
+      scope?.kind === RecordKinds.System ||
+      scope?.kind === RecordKinds.Application ||
+      scope?.kind === RecordKinds.Component
+    )
+      associations.push(this.#association(AssociationKinds.StructuralPart, scope.id, record.id));
     const ownership = members.flatMap(({ role, record: member }) =>
       role === 'owner' ? [member.id] : [],
     );
@@ -533,7 +552,7 @@ class BindingAttempt {
     if (entries.length === 0 || implementations.length === 0)
       throw new RejectedFinding('capability-entry-or-implementation-unestablished');
     const record = {
-      ...this.#identity('Operation', [
+      ...this.#identity(RecordKinds.Operation, [
         scope.id,
         entries.length,
         ...entries,
@@ -548,8 +567,10 @@ class BindingAttempt {
       support,
       limitations,
       associations: [
-        this.#association('ExposesOperation', scope.id, record.id),
-        ...implementations.map(({ id }) => this.#association('ImplementedBy', record.id, id)),
+        this.#association(AssociationKinds.ExposesOperation, scope.id, record.id),
+        ...implementations.map(({ id }) =>
+          this.#association(AssociationKinds.ImplementedBy, record.id, id),
+        ),
       ],
     };
   }
@@ -559,11 +580,11 @@ class BindingAttempt {
     entries: readonly SirRecord[],
     citations: SemanticSupport['evidenceIds'],
   ): Record_Callable {
-    if (candidate.kind === 'Callable') return candidate;
+    if (candidate.kind === RecordKinds.Callable) return candidate;
     const methods = new Map<string, Record_Callable>();
-    if (candidate.kind === 'ClassDeclaration') {
+    if (candidate.kind === RecordKinds.ClassDeclaration) {
       for (const entry of entries) {
-        const calls = entry.kind === 'CallSite' ? [entry] : this.#callsOf(entry.id);
+        const calls = entry.kind === RecordKinds.CallSite ? [entry] : this.#callsOf(entry.id);
         for (const call of calls) {
           const method = this.#uniqueCallableTarget(call);
           if (
@@ -575,7 +596,7 @@ class BindingAttempt {
             method.evidenceIds.some((id) => {
               const declaration = this.#records.get(id);
               return (
-                declaration?.kind === 'SourceSpan' &&
+                declaration?.kind === RecordKinds.SourceSpan &&
                 citations.some((citation) => {
                   const verified = this.#citedSpans.get(citation);
                   return verified !== undefined && this.#citesOccurrence(verified, declaration);
@@ -597,7 +618,7 @@ class BindingAttempt {
     if (this.#callsByCaller === undefined) {
       const byCaller = new Map<string, Record_CallSite[]>();
       for (const record of this.#records.values()) {
-        if (record.kind !== 'CallSite' || record.callerId === undefined) continue;
+        if (record.kind !== RecordKinds.CallSite || record.callerId === undefined) continue;
         const calls = byCaller.get(record.callerId);
         if (calls === undefined) byCaller.set(record.callerId, [record]);
         else calls.push(record);
@@ -654,7 +675,7 @@ class BindingAttempt {
       return member;
     });
     const record = {
-      ...this.#identity('BehaviorGroup', [region.id, ...this.#normalizedIds(members)]),
+      ...this.#identity(RecordKinds.BehaviorGroup, [region.id, ...this.#normalizedIds(members)]),
       descriptiveName: finding.name,
       ...(finding.purpose === undefined ? {} : { semanticDescription: finding.purpose }),
       evidenceIds: support.evidenceIds,
@@ -706,7 +727,7 @@ class BindingAttempt {
     const outcomes = [...parts.values()].flatMap(({ outcome }) =>
       outcome === undefined ? [] : [outcome],
     );
-    const definition = this.#identity('WorkflowDefinition', [
+    const definition = this.#identity(RecordKinds.WorkflowDefinition, [
       scopeId,
       CanonicalIdentity.tuple([...new Set(entries)].sort()),
       CanonicalIdentity.tuple([...new Set(outcomes)].sort()),
@@ -714,7 +735,7 @@ class BindingAttempt {
     const steps = new Map<string, Record_WorkflowStep>();
     for (const { step, participant, occurrence, outcome } of parts.values()) {
       const record = {
-        ...this.#identity('WorkflowStep', [definition.id, participant.id, occurrence]),
+        ...this.#identity(RecordKinds.WorkflowStep, [definition.id, participant.id, occurrence]),
         workflowId: definition.id,
         participantId: participant.id,
         occurrenceSpanId: occurrence,
@@ -748,12 +769,13 @@ class BindingAttempt {
     if (reference === undefined) return this.#context.structure.sourceRevisionId;
     const scope = this.#reference(reference);
     if (this.#isExposingElement(scope)) return scope.id;
-    if (scope.kind === 'Operation' && reference.kind === 'finding') {
+    if (scope.kind === RecordKinds.Operation && reference.kind === 'finding') {
       const exposure = this.#bindings
         .get(reference.id)
         ?.associations?.find(
           (association) =>
-            association.kind === 'ExposesOperation' && association.targetId === scope.id,
+            association.kind === AssociationKinds.ExposesOperation &&
+            association.targetId === scope.id,
         );
       if (exposure !== undefined) return exposure.sourceId;
     }
@@ -785,7 +807,7 @@ class BindingAttempt {
     const workSpan = this.#verifiedSpan(relation.work);
     const consumer = this.#reference(relation.consumer);
     const declaration =
-      relation.consumer.kind === 'source' && consumer.kind === 'Callable'
+      relation.consumer.kind === 'source' && consumer.kind === RecordKinds.Callable
         ? this.#resolveSource(relation.consumer.anchor)
         : undefined;
     const proof = this.#context.workflowEvidence?.handoff({
@@ -807,16 +829,16 @@ class BindingAttempt {
     const claim = this.#resolve({ ...proof.claim, kind: 'invocation' });
     const dispatch = this.#resolve({ ...proof.dispatch, kind: 'invocation' });
     if (
-      write.kind !== 'CallSite' ||
-      admissionSite.kind !== 'CallSite' ||
-      claim.kind !== 'CallSite' ||
-      dispatch.kind !== 'CallSite'
+      write.kind !== RecordKinds.CallSite ||
+      admissionSite.kind !== RecordKinds.CallSite ||
+      claim.kind !== RecordKinds.CallSite ||
+      dispatch.kind !== RecordKinds.CallSite
     )
       throw new RejectedFinding('work-handoff-call-site-not-established');
     for (const { invocation, callable } of proof.adapterBindings ?? []) {
       const call = this.#resolve({ ...invocation, kind: 'invocation' });
       const adapter = this.#resolve({ ...callable, kind: 'callable' });
-      if (call.kind !== 'CallSite' || this.#uniqueCallableTarget(call)?.id !== adapter.id)
+      if (call.kind !== RecordKinds.CallSite || this.#uniqueCallableTarget(call)?.id !== adapter.id)
         throw new RejectedFinding('work-handoff-adapter-not-established');
     }
     const producer = this.#reference(relation.producer);
@@ -829,13 +851,13 @@ class BindingAttempt {
       const entry = this.#resolve({ ...ingress, kind: 'invocation' });
       const admissionDispatch = this.#resolve({ ...invocation, kind: 'invocation' });
       if (
-        entry.kind !== 'CallSite' ||
-        admissionDispatch.kind !== 'CallSite' ||
-        producer.kind !== 'Callable' ||
+        entry.kind !== RecordKinds.CallSite ||
+        admissionDispatch.kind !== RecordKinds.CallSite ||
+        producer.kind !== RecordKinds.Callable ||
         !admissionDispatch.applicableBindingIds.some((id) => {
           const target = this.#records.get(id);
           return (
-            target?.kind === 'TargetBinding' &&
+            target?.kind === RecordKinds.TargetBinding &&
             target.callableId === producer.id &&
             target.bindingLevel === 'implementation' &&
             entry.evidenceIds.some((evidence) => target.evidenceIds.includes(evidence))
@@ -853,7 +875,10 @@ class BindingAttempt {
     if (proof.forwarding !== undefined) {
       const forwarding = this.#resolve({ ...proof.forwarding.invocation, kind: 'invocation' });
       const called = this.#resolve({ ...proof.forwarding.callable, kind: 'callable' });
-      if (forwarding.kind !== 'CallSite' || this.#callableTarget(forwarding).id !== called.id)
+      if (
+        forwarding.kind !== RecordKinds.CallSite ||
+        this.#callableTarget(forwarding).id !== called.id
+      )
         throw new RejectedFinding('work-handoff-forwarding-not-established');
       this.#participationEvidence(called, proof.claim);
     }
@@ -923,13 +948,13 @@ class BindingAttempt {
     const resourceParts = [resourceSupport, proof.resource];
     const mediator = {
       ...(this.#modules.has('sql_database')
-        ? this.#identity('sql_database.Table', resourceParts)
-        : this.#identity('DataResource', resourceParts)),
+        ? this.#identity(RecordKinds.SqlDatabase.Table, resourceParts)
+        : this.#identity(RecordKinds.DataResource, resourceParts)),
       descriptiveName: proof.resource,
       evidenceIds: [resourceSupport],
     } satisfies SirRecord;
     const work = {
-      ...this.#identity('background_work_and_events.WorkDefinition', [
+      ...this.#identity(RecordKinds.BackgroundWorkAndEvents.WorkDefinition, [
         mediator.id,
         dispatchTarget.id,
         ...proof.discriminator,
@@ -939,7 +964,7 @@ class BindingAttempt {
       ].sort(),
     } satisfies SirRecord;
     const admission = {
-      ...this.#identity('background_work_and_events.WorkAdmission', [write.id, work.id]),
+      ...this.#identity(RecordKinds.BackgroundWorkAndEvents.WorkAdmission, [write.id, work.id]),
       evidenceIds: [
         ...new Set([
           admissionEvidence,
@@ -950,7 +975,7 @@ class BindingAttempt {
       ].sort(),
     } satisfies SirRecord;
     const handler = {
-      ...this.#identity('background_work_and_events.WorkHandler', [
+      ...this.#identity(RecordKinds.BackgroundWorkAndEvents.WorkHandler, [
         dispatch.id,
         dispatchTarget.id,
         work.id,
@@ -972,7 +997,7 @@ class BindingAttempt {
       ]),
     ].sort();
     const record = {
-      ...this.#identity('background_work_and_events.StaticWorkHandoff', [
+      ...this.#identity(RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff, [
         admission.id,
         work.id,
         handler.id,
@@ -983,18 +1008,18 @@ class BindingAttempt {
       ]),
       evidenceIds,
       extensions: {
-        'background_work_and_events.handoffAdmission': [admission.id],
-        'background_work_and_events.handoffDefinition': [work.id],
-        'background_work_and_events.handoffHandler': [handler.id],
-        'background_work_and_events.handoffMediator': [mediator.id],
-        'background_work_and_events.handoffClaimSite': [claim.id],
-        'background_work_and_events.handoffDispatchSite': [dispatch.id],
-        'background_work_and_events.handoffCorrelationKey': [
+        [ExtensionFields.BackgroundWorkAndEvents.HandoffAdmission]: [admission.id],
+        [ExtensionFields.BackgroundWorkAndEvents.HandoffDefinition]: [work.id],
+        [ExtensionFields.BackgroundWorkAndEvents.HandoffHandler]: [handler.id],
+        [ExtensionFields.BackgroundWorkAndEvents.HandoffMediator]: [mediator.id],
+        [ExtensionFields.BackgroundWorkAndEvents.HandoffClaimSite]: [claim.id],
+        [ExtensionFields.BackgroundWorkAndEvents.HandoffDispatchSite]: [dispatch.id],
+        [ExtensionFields.BackgroundWorkAndEvents.HandoffCorrelationKey]: [
           ...new Set([...proof.keys, ...proof.discriminator]),
         ].sort(),
-        'background_work_and_events.handoffCorrelationEvidence': correlationEvidence,
-        'background_work_and_events.handoffEligibilityEvidence': eligibilityEvidence,
-        'background_work_and_events.handoffBasis': ['inferred'],
+        [ExtensionFields.BackgroundWorkAndEvents.HandoffCorrelationEvidence]: correlationEvidence,
+        [ExtensionFields.BackgroundWorkAndEvents.HandoffEligibilityEvidence]: eligibilityEvidence,
+        [ExtensionFields.BackgroundWorkAndEvents.HandoffBasis]: ['inferred'],
       },
     } satisfies Record_background_work_and_events_StaticWorkHandoff;
     return {
@@ -1004,13 +1029,13 @@ class BindingAttempt {
       associations: [
         ...admissionSites.map((site) =>
           this.#association(
-            'background_work_and_events.HasAdmissionCallSite',
+            AssociationKinds.BackgroundWorkAndEvents.HasAdmissionCallSite,
             admission.id,
             site.id,
           ),
         ),
         this.#association(
-          'background_work_and_events.HasHandlerCallable',
+          AssociationKinds.BackgroundWorkAndEvents.HasHandlerCallable,
           handler.id,
           dispatchTarget.id,
         ),
@@ -1027,7 +1052,7 @@ class BindingAttempt {
     const call = this.#resolve({ ...occurrence, kind: 'invocation' });
     const caller = this.#reference(source);
     if (
-      call.kind !== 'CallSite' ||
+      call.kind !== RecordKinds.CallSite ||
       (caller.id !== call.id && !this.#matchesInvocationEndpoint(source, caller, call.callerId))
     ) {
       throw new RejectedFinding('invocation-caller-not-established');
@@ -1061,7 +1086,7 @@ class BindingAttempt {
     const caller = this.#reference(source);
     const receiving = this.#reference(target);
     if (
-      call.kind !== 'CallSite' ||
+      call.kind !== RecordKinds.CallSite ||
       (caller.id !== call.id && !this.#matchesInvocationEndpoint(source, caller, call.callerId))
     )
       throw new RejectedFinding('request-caller-not-established');
@@ -1087,7 +1112,7 @@ class BindingAttempt {
                 const established = this.#records.get(id);
                 return (
                   span !== undefined &&
-                  established?.kind === 'SourceSpan' &&
+                  established?.kind === RecordKinds.SourceSpan &&
                   this.#citesOccurrence(span, established)
                 );
               }),
@@ -1108,17 +1133,19 @@ class BindingAttempt {
   #matchesInvocationEndpoint(
     reference: FindingReference,
     participant: SirRecord,
-    callableId: RecordId<'Callable'> | undefined,
+    callableId: RecordId<typeof RecordKinds.Callable> | undefined,
   ): boolean {
-    if (participant.kind === 'Callable') return participant.id === callableId;
+    if (participant.kind === RecordKinds.Callable) return participant.id === callableId;
     return (
-      participant.kind === 'Operation' &&
+      participant.kind === RecordKinds.Operation &&
       reference.kind === 'finding' &&
       (this.#bindings
         .get(reference.id)
         ?.associations?.some(
           ({ kind, sourceId, targetId }) =>
-            kind === 'ImplementedBy' && sourceId === participant.id && targetId === callableId,
+            kind === AssociationKinds.ImplementedBy &&
+            sourceId === participant.id &&
+            targetId === callableId,
         ) ??
         false)
     );
@@ -1171,7 +1198,7 @@ class BindingAttempt {
       ? dispatch.id === receiver.entry.id && producer.callable.id === receiver.callable.id
       : dispatch.callerId === receiver.callable.id || receiver.entry.callerId === handler.id;
     if (
-      writer.kind !== 'Callable' ||
+      writer.kind !== RecordKinds.Callable ||
       producer.apply.id !== receiver.apply.id ||
       this.#uniqueCallableTarget(producer.entry)?.id !== writer.id ||
       this.#uniqueCallableTarget(receiver.entry)?.id !== writer.id ||
@@ -1196,13 +1223,13 @@ class BindingAttempt {
     const entry = this.#resolve({ ...ingress, kind: 'invocation' });
     const callable = this.#resolve({ ...target, kind: 'callable' });
     if (
-      apply.kind !== 'CallSite' ||
-      entry.kind !== 'CallSite' ||
-      callable.kind !== 'Callable' ||
+      apply.kind !== RecordKinds.CallSite ||
+      entry.kind !== RecordKinds.CallSite ||
+      callable.kind !== RecordKinds.Callable ||
       !apply.applicableBindingIds.some((id) => {
         const binding = this.#records.get(id);
         if (
-          binding?.kind !== 'TargetBinding' ||
+          binding?.kind !== RecordKinds.TargetBinding ||
           binding.referenceId !== apply.targetReferenceId ||
           binding.callableId !== callable.id ||
           binding.bindingLevel !== 'implementation' ||
@@ -1228,7 +1255,7 @@ class BindingAttempt {
       .map((id) => this.#records.get(id))
       .filter(
         (record): record is Record_TargetBinding =>
-          record?.kind === 'TargetBinding' &&
+          record?.kind === RecordKinds.TargetBinding &&
           record.referenceId === site.targetReferenceId &&
           record.contextId === undefined,
       );
@@ -1241,7 +1268,7 @@ class BindingAttempt {
   #uniqueCallableTarget(site: Record_CallSite): Record_Callable | undefined {
     const targets = new Set(this.#contextlessBindings(site).map(({ callableId }) => callableId));
     const target = targets.size === 1 ? this.#records.get([...targets][0] ?? '') : undefined;
-    return target?.kind === 'Callable' ? target : undefined;
+    return target?.kind === RecordKinds.Callable ? target : undefined;
   }
 
   #citesOccurrence(first: EvidenceSpan, second: EvidenceSpan): boolean {
@@ -1255,11 +1282,11 @@ class BindingAttempt {
   #stepOccurrence(
     participant: SirRecord,
     step: WorkflowFinding['steps'][number],
-  ): RecordId<'SourceSpan'> {
+  ): RecordId<typeof RecordKinds.SourceSpan> {
     const { occurrence } = step;
     const anchor = step.participant.kind === 'source' ? step.participant.anchor : undefined;
     if (
-      participant.kind === 'Callable' &&
+      participant.kind === RecordKinds.Callable &&
       anchor?.kind === 'callable' &&
       anchor.qualifiedSymbol !== undefined &&
       anchor.path === occurrence.path &&
@@ -1294,16 +1321,16 @@ class BindingAttempt {
   #participationEvidence(
     participant: SirRecord,
     anchor: FindingEvidenceAnchor,
-  ): RecordId<'SourceSpan'> {
+  ): RecordId<typeof RecordKinds.SourceSpan> {
     const span = this.#verifiedSpan(anchor);
-    const context: RecordId<'SourceSpan'>[] = [...participant.evidenceIds];
-    const members = participant.kind === 'BehaviorGroup' ? participant.memberIds : [];
+    const context: RecordId<typeof RecordKinds.SourceSpan>[] = [...participant.evidenceIds];
+    const members = participant.kind === RecordKinds.BehaviorGroup ? participant.memberIds : [];
     for (const member of members) context.push(...(this.#records.get(member)?.evidenceIds ?? []));
-    if (participant.kind === 'Operation') {
+    if (participant.kind === RecordKinds.Operation) {
       for (const binding of this.#bindings.values()) {
         if (binding.record.id !== participant.id) continue;
         for (const association of binding.associations ?? []) {
-          if (association.kind === 'ImplementedBy')
+          if (association.kind === AssociationKinds.ImplementedBy)
             context.push(...(this.#records.get(association.targetId)?.evidenceIds ?? []));
         }
       }
@@ -1311,12 +1338,14 @@ class BindingAttempt {
     if (!context.some((id) => this.#cites(span, id))) {
       const call = this.#resolveSource({ ...anchor, kind: 'invocation' });
       if (
-        participant.kind !== 'Callable' ||
+        participant.kind !== RecordKinds.Callable ||
         call.kind !== 'resolved' ||
-        call.record.kind !== 'CallSite' ||
+        call.record.kind !== RecordKinds.CallSite ||
         !call.record.applicableBindingIds.some((id) => {
           const binding = this.#records.get(id);
-          return binding?.kind === 'TargetBinding' && binding.callableId === participant.id;
+          return (
+            binding?.kind === RecordKinds.TargetBinding && binding.callableId === participant.id
+          );
         })
       )
         throw new RejectedFinding('workflow-occurrence-not-linked-to-participant');
@@ -1336,12 +1365,12 @@ class BindingAttempt {
       throw new RejectedFinding('unknown-transition-step');
     const { progression } = finding;
     let witness: SirRecord;
-    let invocationId: RecordId<'CallSite'> | undefined;
-    let conditions: readonly RecordId<'SourceSpan'>[] = [];
-    let requestEvidence: readonly RecordId<'SourceSpan'>[] = [];
+    let invocationId: RecordId<typeof RecordKinds.CallSite> | undefined;
+    let conditions: readonly RecordId<typeof RecordKinds.SourceSpan>[] = [];
+    let requestEvidence: readonly RecordId<typeof RecordKinds.SourceSpan>[] = [];
     if (progression.kind === 'invocation') {
       const call = this.#resolve(progression.witness);
-      if (call.kind !== 'CallSite')
+      if (call.kind !== RecordKinds.CallSite)
         throw new RejectedFinding('workflow-invocation-binding-not-established');
       const binding = witnesses.invocation(from, to, call);
       if (binding === undefined) {
@@ -1356,7 +1385,7 @@ class BindingAttempt {
       conditions = this.#enclosingGuards(call);
     } else if (progression.kind === 'local') {
       const flow = this.#resolve(progression.witness);
-      if (flow.kind !== 'ControlFlowTransition' || !witnesses.local(from, to, flow))
+      if (flow.kind !== RecordKinds.ControlFlowTransition || !witnesses.local(from, to, flow))
         throw new RejectedFinding('workflow-control-witness-not-established');
       witness = flow;
       conditions =
@@ -1371,12 +1400,13 @@ class BindingAttempt {
     } else {
       witness = this.#reference(progression.witness);
       if (
-        witness.kind !== 'background_work_and_events.StaticWorkHandoff' ||
+        witness.kind !== RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff ||
         !witnesses.handoff(from, to, witness)
       )
         throw new RejectedFinding('workflow-qualified-witness-not-established');
       conditions =
-        witness.extensions?.['background_work_and_events.handoffEligibilityEvidence'] ?? [];
+        witness.extensions?.[ExtensionFields.BackgroundWorkAndEvents.HandoffEligibilityEvidence] ??
+        [];
     }
     this.#verifyTransitionConditions(finding, conditions);
     const transition = this.#recordTransition(
@@ -1462,7 +1492,11 @@ class BindingAttempt {
   ): readonly Record_WorkflowTransition[] | undefined {
     const root = records.get(from.participantId);
     const caller = call.callerId === undefined ? undefined : records.get(call.callerId);
-    if (root?.kind !== 'Callable' || caller?.kind !== 'Callable' || root.id === caller.id)
+    if (
+      root?.kind !== RecordKinds.Callable ||
+      caller?.kind !== RecordKinds.Callable ||
+      root.id === caller.id
+    )
       return undefined;
     const path = this.#sameReceiverPath(root.id, caller.id);
     if (path === undefined) return undefined;
@@ -1510,14 +1544,17 @@ class BindingAttempt {
   }
 
   #sameReceiverPath(
-    first: RecordId<'Callable'>,
-    last: RecordId<'Callable'>,
+    first: RecordId<typeof RecordKinds.Callable>,
+    last: RecordId<typeof RecordKinds.Callable>,
   ): readonly DelegatedCall[] | undefined {
     const owner = this.#existingOwners.get(first);
     if (owner === undefined || this.#existingOwners.get(last) !== owner) return undefined;
     const reachable = new Set([first]);
-    const calls = new Map<RecordId<'Callable'>, DelegatedCall[]>();
-    const callers = new Map<RecordId<'Callable'>, RecordId<'Callable'>[]>();
+    const calls = new Map<RecordId<typeof RecordKinds.Callable>, DelegatedCall[]>();
+    const callers = new Map<
+      RecordId<typeof RecordKinds.Callable>,
+      RecordId<typeof RecordKinds.Callable>[]
+    >();
     for (const caller of reachable) {
       if (caller === last) continue;
       for (const site of this.#callsOf(caller)) {
@@ -1527,7 +1564,7 @@ class BindingAttempt {
           target?.callableKind !== 'method' ||
           target.callableName === undefined ||
           this.#existingOwners.get(target.id) !== owner ||
-          reference?.kind !== 'WrittenCallTargetReference' ||
+          reference?.kind !== RecordKinds.WrittenCallTargetReference ||
           reference.writtenReferenceText !== `this.${target.callableName}`
         )
           continue;
@@ -1544,7 +1581,7 @@ class BindingAttempt {
     for (const target of leadsToTarget)
       for (const caller of callers.get(target) ?? []) leadsToTarget.add(caller);
     const path: DelegatedCall[] = [];
-    const seen = new Set<RecordId<'Callable'>>();
+    const seen = new Set<RecordId<typeof RecordKinds.Callable>>();
     let current = first;
     while (current !== last && !seen.has(current)) {
       seen.add(current);
@@ -1560,15 +1597,15 @@ class BindingAttempt {
   }
 
   #delegatedStep(
-    workflowId: RecordId<'WorkflowDefinition'>,
+    workflowId: RecordId<typeof RecordKinds.WorkflowDefinition>,
     { site, target }: DelegatedCall,
     records: ReadonlyMap<string, SirRecord>,
   ): Record_WorkflowStep | undefined {
     const [occurrence] = site.evidenceIds;
     if (occurrence === undefined) return undefined;
-    const identity = this.#identity('WorkflowStep', [workflowId, target.id, occurrence]);
+    const identity = this.#identity(RecordKinds.WorkflowStep, [workflowId, target.id, occurrence]);
     const existing = records.get(identity.id);
-    return existing?.kind === 'WorkflowStep'
+    return existing?.kind === RecordKinds.WorkflowStep
       ? existing
       : {
           ...identity,
@@ -1587,7 +1624,7 @@ class BindingAttempt {
 
   #verifyTransitionConditions(
     finding: WorkflowFinding['transitions'][number],
-    conditions: readonly RecordId<'SourceSpan'>[],
+    conditions: readonly RecordId<typeof RecordKinds.SourceSpan>[],
   ): void {
     const statedConditions = (finding.conditions ?? []).map((anchor) => this.#verifiedSpan(anchor));
     if (
@@ -1615,16 +1652,16 @@ class BindingAttempt {
   #recordTransition(
     { from, to, kind, witness, invocationId, conditions }: WorkflowProgression,
     claimBasis: SemanticSupport['basis'],
-    evidence: readonly RecordId<'SourceSpan'>[],
+    evidence: readonly RecordId<typeof RecordKinds.SourceSpan>[],
   ): Record_WorkflowTransition {
     const conditionEvidenceIds = [...new Set(conditions)].sort();
     const evidenceIds = [
       ...new Set([...evidence, ...witness.evidenceIds, ...conditionEvidenceIds]),
     ].sort();
     const basis = kind === 'handoff' ? 'inferred' : 'source-supported';
-    const contextId = witness.kind === 'TargetBinding' ? witness.contextId : undefined;
+    const contextId = witness.kind === RecordKinds.TargetBinding ? witness.contextId : undefined;
     const record = {
-      ...this.#identity('WorkflowTransition', [
+      ...this.#identity(RecordKinds.WorkflowTransition, [
         from.workflowId,
         from.id,
         to.id,
@@ -1652,14 +1689,14 @@ class BindingAttempt {
     return record;
   }
 
-  #enclosingGuards(site: SirRecord): readonly RecordId<'SourceSpan'>[] {
-    const guards: RecordId<'SourceSpan'>[] = [];
+  #enclosingGuards(site: SirRecord): readonly RecordId<typeof RecordKinds.SourceSpan>[] {
+    const guards: RecordId<typeof RecordKinds.SourceSpan>[] = [];
     let current: SirRecord | undefined = site;
     while (current !== undefined && 'placement' in current && current.placement?.kind === 'child') {
       const parent = this.#records.get(current.placement.parentId);
       if (
-        current.kind === 'BranchRegion' &&
-        parent?.kind === 'Decision' &&
+        current.kind === RecordKinds.BranchRegion &&
+        parent?.kind === RecordKinds.Decision &&
         parent.guardId !== undefined
       )
         guards.push(...(this.#records.get(parent.guardId)?.evidenceIds ?? []));
@@ -1668,9 +1705,9 @@ class BindingAttempt {
     return guards;
   }
 
-  #cites(span: EvidenceSpan, id: RecordId<'SourceSpan'>): boolean {
+  #cites(span: EvidenceSpan, id: RecordId<typeof RecordKinds.SourceSpan>): boolean {
     const record = this.#records.get(id);
-    const canonical = record?.kind === 'SourceSpan' ? record : this.#citedSpans.get(id);
+    const canonical = record?.kind === RecordKinds.SourceSpan ? record : this.#citedSpans.get(id);
     if (canonical === undefined || canonical.path !== span.path) return false;
     return (
       (canonical.startByte <= span.startByte &&
@@ -1684,7 +1721,7 @@ class BindingAttempt {
   #rejectConflictingWorkflows(): void {
     const boundaries = new Map<RecordId, { key: string; findings: string[] }>();
     for (const [id, binding] of this.#bindings) {
-      if (binding.record.kind !== 'WorkflowDefinition') continue;
+      if (binding.record.kind !== RecordKinds.WorkflowDefinition) continue;
       const { record } = binding;
       const signature = CanonicalIdentity.tuple([
         record.semanticDescription,
@@ -1757,7 +1794,9 @@ class BindingAttempt {
     return resolution;
   }
 
-  #verifiedEvidence(evidence: readonly FindingEvidenceAnchor[]): readonly RecordId<'SourceSpan'>[] {
+  #verifiedEvidence(
+    evidence: readonly FindingEvidenceAnchor[],
+  ): readonly RecordId<typeof RecordKinds.SourceSpan>[] {
     const verified = evidence.map((anchor) => this.#verifiedSpan(anchor));
     return [...new Set(verified.map((span) => this.#addEvidence(span)))].sort();
   }
@@ -1765,7 +1804,7 @@ class BindingAttempt {
   #addEvidence(
     span: EvidenceSpan,
     verified = this.#activeEvidence?.verified,
-  ): RecordId<'SourceSpan'> {
+  ): RecordId<typeof RecordKinds.SourceSpan> {
     const id = this.#writer.evidence(span);
     this.#citedSpans.set(id, span);
     verified?.add(id);
@@ -1818,11 +1857,11 @@ class BindingAttempt {
 
   #structuralMember(record: SirRecord): record is StructuralMember {
     return (
-      record.kind === 'SourceModule' ||
-      record.kind === 'Callable' ||
-      record.kind === 'ClassDeclaration' ||
-      record.kind === 'TypeDeclaration' ||
-      record.kind === 'InterfaceDeclaration'
+      record.kind === RecordKinds.SourceModule ||
+      record.kind === RecordKinds.Callable ||
+      record.kind === RecordKinds.ClassDeclaration ||
+      record.kind === RecordKinds.TypeDeclaration ||
+      record.kind === RecordKinds.InterfaceDeclaration
     );
   }
 
@@ -1831,20 +1870,20 @@ class BindingAttempt {
     {
       kind:
         | StructuralMember['kind']
-        | 'System'
-        | 'Application'
-        | 'Component'
-        | 'Resource'
-        | 'DataResource';
+        | typeof RecordKinds.System
+        | typeof RecordKinds.Application
+        | typeof RecordKinds.Component
+        | typeof RecordKinds.Resource
+        | typeof RecordKinds.DataResource;
     }
   > {
     return (
       this.#structuralMember(record) ||
-      record.kind === 'System' ||
-      record.kind === 'Application' ||
-      record.kind === 'Component' ||
-      record.kind === 'Resource' ||
-      record.kind === 'DataResource'
+      record.kind === RecordKinds.System ||
+      record.kind === RecordKinds.Application ||
+      record.kind === RecordKinds.Component ||
+      record.kind === RecordKinds.Resource ||
+      record.kind === RecordKinds.DataResource
     );
   }
 
@@ -1855,29 +1894,29 @@ class BindingAttempt {
     { kind: Record_BehaviorGroup['regionId'] extends RecordId<infer Kind> ? Kind : never }
   > {
     return (
-      record.kind === 'Sequence' ||
-      record.kind === 'Loop' ||
-      record.kind === 'CollectionIteration' ||
-      record.kind === 'Decision' ||
-      record.kind === 'MultiWaySelection' ||
-      record.kind === 'BranchRegion' ||
-      record.kind === 'ExceptionBoundary' ||
-      record.kind === 'CatchClause' ||
-      record.kind === 'FinallyClause'
+      record.kind === RecordKinds.Sequence ||
+      record.kind === RecordKinds.Loop ||
+      record.kind === RecordKinds.CollectionIteration ||
+      record.kind === RecordKinds.Decision ||
+      record.kind === RecordKinds.MultiWaySelection ||
+      record.kind === RecordKinds.BranchRegion ||
+      record.kind === RecordKinds.ExceptionBoundary ||
+      record.kind === RecordKinds.CatchClause ||
+      record.kind === RecordKinds.FinallyClause
     );
   }
 
   #isBehaviorMember(record: SirRecord): record is BehaviorMember {
     return (
       this.#isRegion(record) ||
-      record.kind === 'CallSite' ||
-      record.kind === 'Assignment' ||
-      record.kind === 'Evaluation' ||
-      record.kind === 'Return' ||
-      record.kind === 'Throw' ||
-      record.kind === 'Break' ||
-      record.kind === 'Continue' ||
-      record.kind === 'Await'
+      record.kind === RecordKinds.CallSite ||
+      record.kind === RecordKinds.Assignment ||
+      record.kind === RecordKinds.Evaluation ||
+      record.kind === RecordKinds.Return ||
+      record.kind === RecordKinds.Throw ||
+      record.kind === RecordKinds.Break ||
+      record.kind === RecordKinds.Continue ||
+      record.kind === RecordKinds.Await
     );
   }
 

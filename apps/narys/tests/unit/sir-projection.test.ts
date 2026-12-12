@@ -16,6 +16,7 @@ import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/
 import { ProjectionWire } from '@narys/projection/wire';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const journey = new URL(import.meta.resolve('@narys/projection/fixtures/golden-journey.json'));
 const serviceCapabilities = new URL(
@@ -49,7 +50,7 @@ describe('canonical recursive projection', () => {
   it.each(['architecture', 'membership'] as const)(
     'matches the complete engine for bounded module %s',
     async (mode) => {
-      const root = snapshot.records.find((entry) => entry.kind === 'SourceModule');
+      const root = snapshot.records.find((entry) => entry.kind === RecordKinds.SourceModule);
       if (root === undefined) throw new Error('Missing fixture module.');
       const request: ProjectionRequest = {
         ...overview.request,
@@ -84,7 +85,7 @@ describe('canonical recursive projection', () => {
   );
 
   it('refuses module membership when the first row cannot fit the reader budget', async () => {
-    const root = snapshot.records.find((entry) => entry.kind === 'SourceModule');
+    const root = snapshot.records.find((entry) => entry.kind === RecordKinds.SourceModule);
     if (root === undefined) throw new Error('Missing fixture module.');
     const request: ProjectionRequest = {
       ...overview.request,
@@ -111,10 +112,10 @@ describe('canonical recursive projection', () => {
   });
 
   it('emits identical scoped coverage for equivalent canonical gap orders', async () => {
-    const root = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+    const root = snapshot.records.find(({ kind }) => kind === RecordKinds.SourceModule);
     const coverage = snapshot.coverage.find(({ gapIds }) => gapIds.length > 1);
     const knownDeclaration = snapshot.associations.find(
-      ({ sourceId, kind }) => sourceId === root?.id && kind === 'Declares',
+      ({ sourceId, kind }) => sourceId === root?.id && kind === AssociationKinds.Declares,
     );
     const support = snapshot.provenance.associations.find(
       ({ associationId }) => associationId === knownDeclaration?.id,
@@ -122,7 +123,7 @@ describe('canonical recursive projection', () => {
     if (root === undefined || coverage === undefined || support === undefined)
       throw new Error('Missing fixture definition or coverage.');
     const association = {
-      kind: 'Declares',
+      kind: AssociationKinds.Declares,
       id: CanonicalIdentity.associationId('Declares', root.id, coverage.subjectId),
       sourceId: root.id,
       targetId: coverage.subjectId,
@@ -266,15 +267,16 @@ describe('canonical recursive projection', () => {
     }).bind(SemanticFindingsContract.decode(payload, identity));
     expect(result.dispositions.map(({ status }) => status)).toEqual(['bound', 'bound']);
     const admitted = new SirSnapshotSchema().payload(result.draft.candidate());
-    const group = admitted.records.find((row) => row.kind === 'BehaviorGroup');
-    const decision = admitted.records.find((row) => row.kind === 'Decision');
+    const group = admitted.records.find((row) => row.kind === RecordKinds.BehaviorGroup);
+    const decision = admitted.records.find((row) => row.kind === RecordKinds.Decision);
     const occurrence = admitted.records.find(
-      (row) => row.kind === 'CallSite' && row.semanticDescription === 'Choose a candidate.',
+      (row) =>
+        row.kind === RecordKinds.CallSite && row.semanticDescription === 'Choose a candidate.',
     );
     const callable = admitted.records.find(
-      (row) => row.kind === 'Callable' && row.callableName === 'choose',
+      (row) => row.kind === RecordKinds.Callable && row.callableName === 'choose',
     );
-    if (!group || !decision || occurrence?.kind !== 'CallSite' || !callable)
+    if (!group || !decision || occurrence?.kind !== RecordKinds.CallSite || !callable)
       throw new Error('Missing bound source records');
     const wire = new ProjectionWire();
     const projector = new SirProjection(admitted, 'admitted');
@@ -299,7 +301,7 @@ describe('canonical recursive projection', () => {
     const other = scene.nodes.find(
       (node) =>
         node.identity === 'primary' &&
-        node.recordKind === 'BranchRegion' &&
+        node.recordKind === RecordKinds.BranchRegion &&
         node.primaryId !== group.regionId,
     );
     if (!branch || !other) throw new Error('Missing branch placements');
@@ -421,8 +423,8 @@ describe('canonical recursive projection', () => {
         ],
       })
       .candidate();
-    const binding = extracted.records.find((record) => record.kind === 'TargetBinding');
-    const call = extracted.records.find((record) => record.kind === 'CallSite');
+    const binding = extracted.records.find((record) => record.kind === RecordKinds.TargetBinding);
+    const call = extracted.records.find((record) => record.kind === RecordKinds.CallSite);
     if (binding === undefined || call === undefined)
       throw new Error('Missing compiler binding fixture');
     const request = {
@@ -448,7 +450,7 @@ describe('canonical recursive projection', () => {
     const result = new ProjectionWire().scene(projector.scene(request));
     const body = extracted.records.find(
       (record) =>
-        record.kind === 'Sequence' &&
+        record.kind === RecordKinds.Sequence &&
         record.placement?.kind === 'root' &&
         record.ownerId === binding.callableId,
     );
@@ -476,7 +478,9 @@ describe('canonical recursive projection', () => {
     const callable = record('Callable', 'execute');
     const implementation = snapshot.associations.find(
       ({ kind, sourceId, targetId }) =>
-        kind === 'ImplementedBy' && sourceId === operation.id && targetId === callable.id,
+        kind === AssociationKinds.ImplementedBy &&
+        sourceId === operation.id &&
+        targetId === callable.id,
     );
     if (implementation === undefined) throw new Error('Missing implementation witness.');
     const first = overview.request;
@@ -496,7 +500,7 @@ describe('canonical recursive projection', () => {
       structure.nodes.some(
         (node) =>
           node.identity === 'primary' &&
-          node.recordKind === 'ClassDeclaration' &&
+          node.recordKind === RecordKinds.ClassDeclaration &&
           node.membershipSupportIds.length > 0,
       ),
     ).toBe(true);
@@ -547,7 +551,7 @@ describe('canonical recursive projection', () => {
       executable.nodes.some(
         (node) =>
           node.identity === 'primary' &&
-          node.recordKind === 'Sequence' &&
+          node.recordKind === RecordKinds.Sequence &&
           node.primaryId !== callable.id,
       ),
     ).toBe(true);
@@ -562,7 +566,7 @@ describe('canonical recursive projection', () => {
   it('retains the parent identity and assigns each exact transition to the visible endpoint level', () => {
     const root = snapshot.records.find(
       (value) =>
-        value.kind === 'Sequence' &&
+        value.kind === RecordKinds.Sequence &&
         value.placement?.kind === 'root' &&
         value.ownerId === record('Callable', 'execute').id,
     );
@@ -611,19 +615,19 @@ describe('canonical recursive projection', () => {
 });
 
 it('pages oversized membership with a scope-bound authenticated cursor and preserves the full member set', () => {
-  const root = snapshot.records.find((record) => record.kind === 'SourceModule');
+  const root = snapshot.records.find((record) => record.kind === RecordKinds.SourceModule);
   if (root === undefined) throw new Error('Missing fixture module.');
   const origin = { repository: 'fixture', revision: 'large-projection' };
   const declared = Array.from({ length: 275 }, (_, index) => {
     const identity = { policy: 'contextual-finding' as const, key: String(index) };
     return {
       ...root,
-      id: CanonicalIdentity.recordId<'SourceModule'>(origin, identity),
+      id: CanonicalIdentity.recordId<typeof RecordKinds.SourceModule>(origin, identity),
       descriptiveName: 'Member ' + index,
     };
   });
   const relationships = declared.map(({ id }) => ({
-    kind: 'StructuralPart' as const,
+    kind: AssociationKinds.StructuralPart,
     id: CanonicalIdentity.associationId('StructuralPart', root.id, id),
     sourceId: root.id,
     targetId: id,

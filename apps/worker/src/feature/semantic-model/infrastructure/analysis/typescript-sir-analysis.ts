@@ -16,6 +16,12 @@ import {
 } from '@narys/semantic-model/domain/canonical-identity';
 import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
+import {
+  AssociationKinds,
+  ExtensionFields,
+  FacetKinds,
+  RecordKinds,
+} from '@narys/semantic-model/vocabulary';
 import { StructuralKnowledge } from '../../domain/structural-knowledge';
 import {
   type ImplementationTarget,
@@ -55,7 +61,11 @@ export interface TypeScriptAnalysisInput {
   readonly workspaceRoots?: readonly string[];
 }
 
-type DeclaredType = RecordId<'ClassDeclaration' | 'InterfaceDeclaration' | 'TypeDeclaration'>;
+type DeclaredType = RecordId<
+  | typeof RecordKinds.ClassDeclaration
+  | typeof RecordKinds.InterfaceDeclaration
+  | typeof RecordKinds.TypeDeclaration
+>;
 type CallableSyntax =
   | ts.FunctionDeclaration
   | ts.MethodDeclaration
@@ -162,8 +172,11 @@ export class TypeScriptSirAnalysis {
     for (const { declarations, sources } of programs)
       declarations.establishModuleReferences(sources);
     for (const { declarations } of programs) declarations.establishBodyCallables();
-    const implementations = new Map<RecordId<'SourceSpan'>, Map<string, ImplementationTarget>>();
-    const applications = new Map<string, Set<RecordId<'SourceSpan'>>>();
+    const implementations = new Map<
+      RecordId<typeof RecordKinds.SourceSpan>,
+      Map<string, ImplementationTarget>
+    >();
+    const applications = new Map<string, Set<RecordId<typeof RecordKinds.SourceSpan>>>();
     for (const { declarations } of programs)
       declarations.collectImplementationTargets(implementations, applications);
     for (const [id, entries] of applications)
@@ -203,10 +216,13 @@ export class TypeScriptSirAnalysis {
         policy: 'contextual-finding' as const,
         key: CanonicalIdentity.tuple([knowledge.revision.id, 'typescript-project-coverage']),
       };
-      const gap = CanonicalIdentity.recordId<'AnalysisGap'>(input.origin, identity);
+      const gap = CanonicalIdentity.recordId<typeof RecordKinds.AnalysisGap>(
+        input.origin,
+        identity,
+      );
       knowledge.establish({
         id: gap,
-        kind: 'AnalysisGap',
+        kind: RecordKinds.AnalysisGap,
         identity,
         evidenceIds: spans,
         subjectId: knowledge.revision.id,
@@ -289,9 +305,9 @@ export class TypeScriptSirAnalysis {
 }
 
 class TypeScriptDeclarations {
-  readonly #moduleIds: Map<string, RecordId<'SourceModule'>> = new Map<
+  readonly #moduleIds: Map<string, RecordId<typeof RecordKinds.SourceModule>> = new Map<
     string,
-    RecordId<'SourceModule'>
+    RecordId<typeof RecordKinds.SourceModule>
   >();
   readonly #routes: Map<ts.SourceFile, NextRoute> = new Map<ts.SourceFile, NextRoute>();
   readonly #checker: ts.TypeChecker;
@@ -300,7 +316,7 @@ class TypeScriptDeclarations {
   readonly #bodies: {
     source: ts.SourceFile;
     body: ts.ConciseBody;
-    owner: RecordId<'Callable'>;
+    owner: RecordId<typeof RecordKinds.Callable>;
   }[] = [];
   readonly #origin: SourceOrigin;
   readonly #knowledge: StructuralKnowledge;
@@ -357,7 +373,7 @@ class TypeScriptDeclarations {
     const path = TypeScriptSirAnalysis.repositoryPath(source.fileName);
     const span = this.#evidence.establish(source, 0, source.text.length, true);
     const identity = CanonicalIdentity.sourceModuleKey(path);
-    const id = CanonicalIdentity.recordId<'SourceModule'>(this.#origin, identity);
+    const id = CanonicalIdentity.recordId<typeof RecordKinds.SourceModule>(this.#origin, identity);
     const routeAssessment = this.#nextRoutes.forModule(path, source, this.#checker);
     const route = routeAssessment?.route;
     const invalidSyntax =
@@ -365,16 +381,18 @@ class TypeScriptDeclarations {
     const verifiedRoute = route !== undefined && !invalidSyntax;
     const [dynamic] = route?.path.dynamicSegments ?? [];
     const sourceModule = {
-      kind: 'SourceModule',
+      kind: RecordKinds.SourceModule,
       id,
       identity,
       descriptiveName: path,
       evidenceIds: [span],
       ...(verifiedRoute
-        ? { facets: [{ kind: 'nextjs_app_router.RouteHandlerFile', evidenceIds: [span] }] }
+        ? { facets: [{ kind: FacetKinds.NextjsAppRouter.RouteHandlerFile, evidenceIds: [span] }] }
         : {}),
       ...(verifiedRoute && dynamic !== undefined && route.path.dynamicSegments.length === 1
-        ? { extensions: { 'nextjs_app_router.writtenDynamicRouteSegment': [dynamic] } }
+        ? {
+            extensions: { [ExtensionFields.NextjsAppRouter.WrittenDynamicRouteSegment]: [dynamic] },
+          }
         : {}),
     } satisfies Record_SourceModule;
     this.#knowledge.establish(sourceModule);
@@ -394,13 +412,13 @@ class TypeScriptDeclarations {
       ) {
         if (node.name === undefined) continue;
         const declaration = ts.isClassDeclaration(node)
-          ? this.#declaration(source, node, 'ClassDeclaration', node.name.text)
+          ? this.#declaration(source, node, RecordKinds.ClassDeclaration, node.name.text)
           : ts.isInterfaceDeclaration(node)
-            ? this.#declaration(source, node, 'InterfaceDeclaration', node.name.text)
-            : this.#declaration(source, node, 'TypeDeclaration', node.name.text);
+            ? this.#declaration(source, node, RecordKinds.InterfaceDeclaration, node.name.text)
+            : this.#declaration(source, node, RecordKinds.TypeDeclaration, node.name.text);
         this.#knowledge.establish(declaration);
         this.#types.set(node, declaration.id);
-        this.#knowledge.associate(this.#relation('Declares', id, declaration.id));
+        this.#knowledge.associate(this.#relation(AssociationKinds.Declares, id, declaration.id));
       }
     }
   }
@@ -412,7 +430,7 @@ class TypeScriptDeclarations {
       if (ts.isFunctionDeclaration(node) && node.name !== undefined) {
         this.#knowledge.associate(
           this.#relation(
-            'Declares',
+            AssociationKinds.Declares,
             moduleId,
             this.#callable(source, node, node.name.text, 'function'),
           ),
@@ -422,7 +440,7 @@ class TypeScriptDeclarations {
       const type = this.#types.get(node);
       if (type === undefined) continue;
       for (const member of node.members) {
-        let callable: RecordId<'Callable'> | undefined;
+        let callable: RecordId<typeof RecordKinds.Callable> | undefined;
         if (ts.isMethodDeclaration(member) || ts.isMethodSignature(member)) {
           callable = this.#callable(source, member, member.name.getText(source), 'method');
         } else if (ts.isConstructorDeclaration(member)) {
@@ -431,18 +449,20 @@ class TypeScriptDeclarations {
           callable = this.#callable(source, member, member.name.getText(source), 'accessor');
         }
         if (callable !== undefined)
-          this.#knowledge.associate(this.#relation('StructuralPart', type, callable));
+          this.#knowledge.associate(
+            this.#relation(AssociationKinds.StructuralPart, type, callable),
+          );
       }
     }
     this.#discoverFunctionExpressions(source, source, (callable) => {
-      this.#knowledge.associate(this.#relation('Declares', moduleId, callable));
+      this.#knowledge.associate(this.#relation(AssociationKinds.Declares, moduleId, callable));
     });
     const route = this.#routes.get(source);
     const sourceModule = this.#knowledge.find(moduleId);
-    if (route !== undefined && sourceModule?.kind === 'SourceModule') {
+    if (route !== undefined && sourceModule?.kind === RecordKinds.SourceModule) {
       for (const method of route.handlers) {
         const handler = this.#knownDeclaration(method);
-        if (handler?.kind === 'Callable')
+        if (handler?.kind === RecordKinds.Callable)
           this.#nextKnowledge.establish(route, sourceModule, handler, method.name);
       }
     }
@@ -470,7 +490,7 @@ class TypeScriptDeclarations {
   public establishBodyCallables(): void {
     for (const { source, body, owner } of this.#bodies) {
       this.#discoverFunctionExpressions(source, body, (callable) => {
-        this.#knowledge.associate(this.#relation('StructuralPart', owner, callable));
+        this.#knowledge.associate(this.#relation(AssociationKinds.StructuralPart, owner, callable));
       });
     }
   }
@@ -501,15 +521,15 @@ class TypeScriptDeclarations {
         this.#evidence.establish(node.getSourceFile(), node.getStart(), node.getEnd()),
       callable: (node) => {
         const record = this.#knownDeclaration(node);
-        return record?.kind === 'Callable' ? record : undefined;
+        return record?.kind === RecordKinds.Callable ? record : undefined;
       },
     });
     for (const source of sources) requests.establish(source);
   }
 
   public collectImplementationTargets(
-    established: Map<RecordId<'SourceSpan'>, Map<string, ImplementationTarget>>,
-    ingress: Map<string, Set<RecordId<'SourceSpan'>>>,
+    established: Map<RecordId<typeof RecordKinds.SourceSpan>, Map<string, ImplementationTarget>>,
+    ingress: Map<string, Set<RecordId<typeof RecordKinds.SourceSpan>>>,
   ): void {
     const bodies = this.#bodies.map(({ body }) => body);
     const classes = new TypeScriptClassUses(this.#program);
@@ -530,7 +550,7 @@ class TypeScriptDeclarations {
           const { entry, target, evidence } = proof;
           const callee = this.#knownDeclaration(target);
           if (
-            callee?.kind !== 'Callable' ||
+            callee?.kind !== RecordKinds.Callable ||
             !evidence.every((node) =>
               this.#digests.has(
                 TypeScriptSirAnalysis.repositoryPath(node.getSourceFile().fileName),
@@ -546,7 +566,8 @@ class TypeScriptDeclarations {
               : CanonicalIdentity.tuple([allocation, this.#compilerScope]);
           const contextId = `app-${CanonicalIdentity.sha256(identity).slice(0, 60)}`;
           const entrySpan = span(entry);
-          const entries = ingress.get(contextId) ?? new Set<RecordId<'SourceSpan'>>();
+          const entries =
+            ingress.get(contextId) ?? new Set<RecordId<typeof RecordKinds.SourceSpan>>();
           entries.add(entrySpan);
           ingress.set(contextId, entries);
           return [
@@ -577,7 +598,7 @@ class TypeScriptDeclarations {
   #discoverFunctionExpressions(
     source: ts.SourceFile,
     root: ts.Node,
-    establishOwner: (callable: RecordId<'Callable'>) => void,
+    establishOwner: (callable: RecordId<typeof RecordKinds.Callable>) => void,
   ): void {
     const visit = (node: ts.Node): void => {
       if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
@@ -599,8 +620,8 @@ class TypeScriptDeclarations {
     node: CallableSyntax,
     name: string | undefined,
     callableKind: NonNullable<Record_Callable['callableKind']>,
-  ): RecordId<'Callable'> {
-    const record = this.#declaration(source, node, 'Callable', name);
+  ): RecordId<typeof RecordKinds.Callable> {
+    const record = this.#declaration(source, node, RecordKinds.Callable, name);
     this.#knowledge.establish({
       ...record,
       ...(name === undefined ? {} : { callableName: name }),
@@ -608,24 +629,28 @@ class TypeScriptDeclarations {
     });
     for (const parameter of node.parameters) {
       const name = parameter.name.getText(source);
-      const declaration = this.#declaration(source, parameter, 'OperationInput', name);
+      const declaration = this.#declaration(source, parameter, RecordKinds.OperationInput, name);
       const declaredInputTypeId = this.#declaredInputType(parameter);
       this.#knowledge.establish({
         ...declaration,
         inputName: name,
         ...(declaredInputTypeId === undefined ? {} : { declaredInputTypeId }),
       });
-      this.#knowledge.associate(this.#relation('CallableHasInput', record.id, declaration.id));
+      this.#knowledge.associate(
+        this.#relation(AssociationKinds.CallableHasInput, record.id, declaration.id),
+      );
     }
     if (node.type !== undefined) {
       const outcome = this.#declaration(
         source,
         node.type,
-        'DeclaredOutcome',
+        RecordKinds.DeclaredOutcome,
         node.type.getText(source),
       );
       this.#knowledge.establish(outcome);
-      this.#knowledge.associate(this.#relation('CallableHasOutcome', record.id, outcome.id));
+      this.#knowledge.associate(
+        this.#relation(AssociationKinds.CallableHasOutcome, record.id, outcome.id),
+      );
     }
     if ('body' in node && node.body !== undefined) {
       this.#bodies.push({ source, body: node.body, owner: record.id });
@@ -642,16 +667,18 @@ class TypeScriptDeclarations {
     for (const declaration of resolved.declarations ?? []) {
       const record = this.#knownDeclaration(declaration);
       if (
-        record?.kind === 'ClassDeclaration' ||
-        record?.kind === 'InterfaceDeclaration' ||
-        record?.kind === 'TypeDeclaration'
+        record?.kind === RecordKinds.ClassDeclaration ||
+        record?.kind === RecordKinds.InterfaceDeclaration ||
+        record?.kind === RecordKinds.TypeDeclaration
       )
         return record.id;
     }
     return undefined;
   }
 
-  #declaredTarget(call: ts.CallExpression | ts.NewExpression): RecordId<'Callable'> | undefined {
+  #declaredTarget(
+    call: ts.CallExpression | ts.NewExpression,
+  ): RecordId<typeof RecordKinds.Callable> | undefined {
     const anchor = ts.isPropertyAccessExpression(call.expression)
       ? call.expression.name
       : call.expression;
@@ -661,7 +688,7 @@ class TypeScriptDeclarations {
       (symbol.flags & ts.SymbolFlags.Alias) !== 0 ? this.#checker.getAliasedSymbol(symbol) : symbol;
     const declarations = resolved.declarations ?? [];
     let constInitializer: ts.ArrowFunction | ts.FunctionExpression | undefined;
-    if (!declarations.some((node) => this.#knownDeclaration(node)?.kind === 'Callable')) {
+    if (!declarations.some((node) => this.#knownDeclaration(node)?.kind === RecordKinds.Callable)) {
       // The symbol names the variable, while the callable is established on its initializer.
       const [variable] = declarations;
       if (
@@ -699,7 +726,7 @@ class TypeScriptDeclarations {
     )
       return undefined;
     const target = this.#knownDeclaration(declaration);
-    return target?.kind === 'Callable' ? target.id : undefined;
+    return target?.kind === RecordKinds.Callable ? target.id : undefined;
   }
 
   #namesConstValue(
@@ -746,7 +773,7 @@ class TypeScriptDeclarations {
     kind: Kind,
     descriptiveName: string | undefined,
   ): {
-    evidenceIds: RecordId<'SourceSpan'>[];
+    evidenceIds: RecordId<typeof RecordKinds.SourceSpan>[];
     descriptiveName?: string;
     kind: Kind;
     id: RecordId<Kind>;
@@ -811,7 +838,7 @@ class TypeScriptSourceEvidence {
     first: number,
     last: number,
     file = false,
-  ): RecordId<'SourceSpan'> {
+  ): RecordId<typeof RecordKinds.SourceSpan> {
     const path = TypeScriptSirAnalysis.repositoryPath(source.fileName);
     const fileSha256 = this.#digests.get(path);
     if (fileSha256 === undefined)
@@ -823,11 +850,11 @@ class TypeScriptSourceEvidence {
     const granularity = file ? 'line' : 'column';
     const sourcePath = { path, startByte, endByteExclusive, granularity } as const;
     const identity = CanonicalIdentity.spanKey(this.#origin, sourcePath);
-    const id = CanonicalIdentity.recordId<'SourceSpan'>(this.#origin, identity);
+    const id = CanonicalIdentity.recordId<typeof RecordKinds.SourceSpan>(this.#origin, identity);
     const value: Record_SourceSpan = {
       ...sourcePath,
       id,
-      kind: 'SourceSpan',
+      kind: RecordKinds.SourceSpan,
       identity,
       evidenceIds: [],
       revisionId: this.#knowledge.revision.id,

@@ -13,6 +13,7 @@ import { ExtractionRun } from '../../../worker/src/feature/semantic-model/domain
 import { SemanticContributions } from '../../../worker/src/feature/semantic-model/domain/semantic-contributions';
 import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { HttpBrowserSourceFixture } from './http-browser-source-fixture';
 
 /** Provides one checked architecture finding for tests of the real first-map gate. */
@@ -59,22 +60,25 @@ export class CanonicalPublicationFixture {
   public static withItemsApi(
     draft: SirDraft,
     origin: SourceOrigin,
-  ): { readonly draft: SirDraft; readonly requestApplicationId: RecordId<'Application'> } {
+  ): {
+    readonly draft: SirDraft;
+    readonly requestApplicationId: RecordId<typeof RecordKinds.Application>;
+  } {
     const snapshot = draft.candidate();
     const { workspaceRoot, route, sources } = HttpBrowserSourceFixture;
     const records = new Map(snapshot.records.map((record) => [record.id, record]));
     const operations = snapshot.records.flatMap((record) =>
-      record.kind === 'Operation' &&
+      record.kind === RecordKinds.Operation &&
       record.evidenceIds.some((id) => {
         const span = records.get(id);
-        return span?.kind === 'SourceSpan' && span.path === workspaceRoot + route;
+        return span?.kind === RecordKinds.SourceSpan && span.path === workspaceRoot + route;
       })
         ? [record]
         : [],
     );
     const registrations = new Set(
       snapshot.associations.flatMap((association) =>
-        association.kind === 'backend.ExposesHttpOperation' &&
+        association.kind === AssociationKinds.Backend.ExposesHttpOperation &&
         operations.some(({ id }) => id === association.targetId)
           ? [association.sourceId]
           : [],
@@ -82,7 +86,7 @@ export class CanonicalPublicationFixture {
     );
     const applications = new Set(
       snapshot.associations.flatMap((association) =>
-        association.kind === 'backend.HasRouteRegistration' &&
+        association.kind === AssociationKinds.Backend.HasRouteRegistration &&
         registrations.has(association.targetId)
           ? [association.sourceId]
           : [],
@@ -96,7 +100,7 @@ export class CanonicalPublicationFixture {
       policy: 'contextual-finding',
       key: CanonicalIdentity.tuple([applicationId, 'items-api']),
     } as const;
-    const backendId = CanonicalIdentity.recordId<'Component'>(origin, identity);
+    const backendId = CanonicalIdentity.recordId<typeof RecordKinds.Component>(origin, identity);
     const writer = new SemanticContributions(snapshot, origin, {
       id: 'checked-items-api',
       producer: 'checked-items-api',
@@ -112,7 +116,7 @@ export class CanonicalPublicationFixture {
       {
         id: backendId,
         identity,
-        kind: 'Component',
+        kind: RecordKinds.Component,
         descriptiveName: 'Items API',
         evidenceIds: support.evidenceIds,
       },
@@ -121,7 +125,7 @@ export class CanonicalPublicationFixture {
     writer.associate(
       {
         id: CanonicalIdentity.associationId('StructuralPart', applicationId, backendId),
-        kind: 'StructuralPart',
+        kind: AssociationKinds.StructuralPart,
         sourceId: applicationId,
         targetId: backendId,
       },
@@ -131,7 +135,7 @@ export class CanonicalPublicationFixture {
       writer.associate(
         {
           id: CanonicalIdentity.associationId('ExposesOperation', backendId, operation.id),
-          kind: 'ExposesOperation',
+          kind: AssociationKinds.ExposesOperation,
           sourceId: backendId,
           targetId: operation.id,
         },
@@ -149,7 +153,7 @@ export class CanonicalPublicationFixture {
   ): { readonly extraction: ExtractionRun; readonly evidence: CanonicalJobEvidence } {
     const data = snapshot.serialize();
     const revision = snapshot.record(data.sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision') throw new Error('Missing fixture revision');
+    if (revision?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture revision');
     const extraction = ExtractionRun.start({
       runId: `${job.workspaceId}/${job.revision}`,
       workspaceId: job.workspaceId,
@@ -170,7 +174,9 @@ export class CanonicalPublicationFixture {
       inventory: { digest: inventory, trackedEntries },
       plannedScopes: ['.'],
       scopes: [{ scope: '.', result: 'checked' }],
-      architecture: data.records.flatMap((record) => (record.kind === 'System' ? [record.id] : [])),
+      architecture: data.records.flatMap((record) =>
+        record.kind === RecordKinds.System ? [record.id] : [],
+      ),
     } satisfies CanonicalJobEvidence;
     return { extraction, evidence };
   }

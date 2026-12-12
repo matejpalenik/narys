@@ -13,6 +13,12 @@ import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serializ
 import mapping from '@narys/semantic-model/admission-mapping.json';
 import { SourceCoordinates } from '../../../../packages/semantic-model/executable/src/identity';
 import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import {
+  AdmissionFields,
+  ExtensionFields,
+  FacetKinds,
+  RecordKinds,
+} from '@narys/semantic-model/vocabulary';
 import { SemanticContributions } from '../../../worker/src/feature/semantic-model/domain/semantic-contributions';
 import { PostgresStructureReads } from '../../src/feature/semantic-model/infrastructure/persistence/postgres-structure-reads';
 import { PostgresTestDatabase } from '../support/postgres-test-database';
@@ -40,14 +46,17 @@ class NextComponentFixture {
     return ScopedStructureFixture.admitted(files, origin, (draft) => {
       const snapshot = draft.candidate();
       const reference = snapshot.records.find(
-        (row) => row.kind === 'WrittenModuleReference' && row.writtenLocalName === 'Panel',
+        (row) =>
+          row.kind === RecordKinds.WrittenModuleReference && row.writtenLocalName === 'Panel',
       );
-      if (reference?.kind !== 'WrittenModuleReference') throw new Error('Missing compiled import.');
+      if (reference?.kind !== RecordKinds.WrittenModuleReference)
+        throw new Error('Missing compiled import.');
       const resolution = snapshot.records.find(
-        (row) => row.kind === 'ModuleReferenceResolution' && row.referenceId === reference.id,
+        (row) =>
+          row.kind === RecordKinds.ModuleReferenceResolution && row.referenceId === reference.id,
       );
       if (
-        resolution?.kind !== 'ModuleReferenceResolution' ||
+        resolution?.kind !== RecordKinds.ModuleReferenceResolution ||
         resolution.locatedModuleId === undefined
       )
         throw new Error('Missing the compiler resolution for Panel.');
@@ -70,7 +79,7 @@ class NextComponentFixture {
       };
       const basis = <K extends RecordKind>(
         kind: K,
-        evidenceIds: readonly RecordId<'SourceSpan'>[],
+        evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[],
       ) => {
         const identity = {
           policy: 'contextual-finding',
@@ -86,32 +95,32 @@ class NextComponentFixture {
       };
       const config = span(packageFile, 1);
       const application = add({
-        ...basis('Application', [config]),
-        facets: [{ kind: 'backend.HttpBackendApplication', evidenceIds: [config] }],
+        ...basis(RecordKinds.Application, [config]),
+        facets: [{ kind: FacetKinds.Backend.HttpBackendApplication, evidenceIds: [config] }],
       });
       const definition = span(panel, 2);
       const entry = add({
-        ...basis('nextjs_app_router.ClientEntry', [definition]),
+        ...basis(RecordKinds.NextjsAppRouter.ClientEntry, [definition]),
         extensions: {
-          'nextjs_app_router.entryModule': [resolution.locatedModuleId],
-          'nextjs_app_router.entryExportName': ['Panel'],
-          'nextjs_app_router.checkedApplication': [application],
-          'nextjs_app_router.clientDirectiveEvidence': [span(panel, 1)],
+          [ExtensionFields.NextjsAppRouter.EntryModule]: [resolution.locatedModuleId],
+          [ExtensionFields.NextjsAppRouter.EntryExportName]: ['Panel'],
+          [ExtensionFields.NextjsAppRouter.CheckedApplication]: [application],
+          [ExtensionFields.NextjsAppRouter.ClientDirectiveEvidence]: [span(panel, 1)],
         },
       });
       const checkedResolution = add({
         ...resolution,
-        ...basis('ModuleReferenceResolution', [span(page, 1), definition]),
-        extensions: { 'nextjs_app_router.checkedApplication': [application] },
+        ...basis(RecordKinds.ModuleReferenceResolution, [span(page, 1), definition]),
+        extensions: { [ExtensionFields.NextjsAppRouter.CheckedApplication]: [application] },
       });
       const render = span(page, 2);
       add({
-        ...basis('nextjs_app_router.ComponentUse', [render]),
+        ...basis(RecordKinds.NextjsAppRouter.ComponentUse, [render]),
         extensions: {
-          'nextjs_app_router.writtenComponentName': ['Panel'],
-          'nextjs_app_router.componentReference': [reference.id],
-          'nextjs_app_router.firstResolution': [checkedResolution],
-          'nextjs_app_router.resolvedClientEntry': [entry],
+          [ExtensionFields.NextjsAppRouter.WrittenComponentName]: ['Panel'],
+          [ExtensionFields.NextjsAppRouter.ComponentReference]: [reference.id],
+          [ExtensionFields.NextjsAppRouter.FirstResolution]: [checkedResolution],
+          [ExtensionFields.NextjsAppRouter.ResolvedClientEntry]: [entry],
         },
       });
       const { snapshotId: previous, ...described } = writer
@@ -129,7 +138,7 @@ class NextComponentFixture {
         .candidate();
       // The test observes the imported binding in the JSX expression in the pinned page.
       const usePredicate = mapping.fields.find(
-        ({ path }) => path === 'moduleReferenceUsage',
+        ({ path }) => path === AdmissionFields.ModuleReferenceUsage,
       )?.predicate;
       if (usePredicate === undefined) throw new Error('Missing registered module use predicate.');
       const checked = {
@@ -182,21 +191,25 @@ describe.skipIf(
     const { workspaceId, origin } = ScopedStructureFixture;
     const admitted = await NextComponentFixture.admitComponentUse();
     const canonical = admitted.serialize();
-    const claim = canonical.records.find((row) => row.kind === 'nextjs_app_router.ComponentUse');
-    const reference = canonical.records.find(
-      (row) => row.kind === 'WrittenModuleReference' && row.writtenLocalName === 'Panel',
+    const claim = canonical.records.find(
+      (row) => row.kind === RecordKinds.NextjsAppRouter.ComponentUse,
     );
-    const entry = canonical.records.find((row) => row.kind === 'nextjs_app_router.ClientEntry');
+    const reference = canonical.records.find(
+      (row) => row.kind === RecordKinds.WrittenModuleReference && row.writtenLocalName === 'Panel',
+    );
+    const entry = canonical.records.find(
+      (row) => row.kind === RecordKinds.NextjsAppRouter.ClientEntry,
+    );
     const evidenceId = claim?.evidenceIds[0];
     const targetId =
-      entry?.kind === 'nextjs_app_router.ClientEntry'
-        ? entry.extensions?.['nextjs_app_router.entryModule']?.[0]
+      entry?.kind === RecordKinds.NextjsAppRouter.ClientEntry
+        ? entry.extensions?.[ExtensionFields.NextjsAppRouter.EntryModule]?.[0]
         : undefined;
     if (
       claim === undefined ||
       evidenceId === undefined ||
       targetId === undefined ||
-      reference?.kind !== 'WrittenModuleReference'
+      reference?.kind !== RecordKinds.WrittenModuleReference
     )
       throw new Error('Missing the checked component use.');
     const database = await PostgresTestDatabase.create();

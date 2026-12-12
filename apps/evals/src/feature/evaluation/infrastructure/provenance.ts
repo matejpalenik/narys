@@ -36,6 +36,7 @@ export class Provenance {
         'packages/semantic-model/src',
         'packages/semantic-model/executable/generated/snapshot.schema.json',
         'packages/semantic-model/executable/generated/model.ts',
+        'packages/semantic-model/executable/generated/vocabulary.ts',
         'packages/semantic-model/ontology-mapping.json',
         'packages/semantic-model/extension-registry.json',
         'packages/ontology/federation.json',

@@ -14,6 +14,7 @@ import { CanonicalJson } from './identity.ts';
 import { SirRdfCodec } from './rdf.ts';
 import type { JsonSchemaValidator, Violation } from './schema-adapter.ts';
 import type { RecordKind } from '../generated/model.ts';
+import { AssociationKinds, ExtensionFields, FacetKinds, RecordKinds } from '../generated/vocabulary.ts';
 
 /** Produced by the application, never by the model. Handles are session-scoped capability names, not canonical IDs. */
 export interface ExtractionTask {
@@ -45,20 +46,20 @@ export interface ExtractionBatch {
 }
 
 export class ExtractionContract {
-  public static readonly semanticCoreKinds = [
-    'System',
-    'Application',
-    'Component',
-    'Resource',
-    'DataResource',
-    'Operation',
-    'OperationInput',
-    'DeclaredOutcome',
-    'SemanticRoleClaim',
-    'BehaviorGroup',
-    'BehaviorPath',
-    'AnalysisGap',
-  ];
+  public static readonly semanticCoreKinds: readonly RecordKind[] = Object.freeze([
+    RecordKinds.System,
+    RecordKinds.Application,
+    RecordKinds.Component,
+    RecordKinds.Resource,
+    RecordKinds.DataResource,
+    RecordKinds.Operation,
+    RecordKinds.OperationInput,
+    RecordKinds.DeclaredOutcome,
+    RecordKinds.SemanticRoleClaim,
+    RecordKinds.BehaviorGroup,
+    RecordKinds.BehaviorPath,
+    RecordKinds.AnalysisGap,
+  ]);
   public static readonly semanticCorePredicates = [
     'has descriptive name',
     'has claim subject',
@@ -116,7 +117,9 @@ export class ExtractionContract {
           !c ||
           !federation.primary(kind) ||
           !task.modules.includes(c.module) ||
-          ['SourceRevision', 'SourceSpan', 'EffectClaim'].includes(kind) ||
+          kind === RecordKinds.SourceRevision ||
+          kind === RecordKinds.SourceSpan ||
+          kind === RecordKinds.EffectClaim ||
           c.sourceMode === 'source-described-scenario-or-external-observation-only'
         )
           fail(`unavailable slot kind ${kind}`);
@@ -258,7 +261,7 @@ export class ExtractionContract {
         );
       } else {
         const range = core?.rangeIris ?? spec?.allowedTargetClassIris ?? [];
-        const permitsSpan = range.includes(federation.byKind.get('SourceSpan')!.iri);
+        const permitsSpan = range.includes(federation.byKind.get(RecordKinds.SourceSpan)!.iri);
         variants.push(
           Schemas.object({
             kind: { const: 'assertReference' },
@@ -376,7 +379,7 @@ export class ExtractionContract {
         // Qualified evidence properties refer to pre-authorized span handles in the evidence channel; never a model-minted span.
         const range = core?.rangeIris ?? spec?.allowedTargetClassIris ?? [];
         if (task.evidenceHandles.includes(p.targetHandle as string)) {
-          if (!range.includes(federation.byKind.get('SourceSpan')!.iri))
+          if (!range.includes(federation.byKind.get(RecordKinds.SourceSpan)!.iri))
             fail('Evidence handle used for an incompatible reference');
         } else check(p.targetHandle, range, 'Field target');
       }
@@ -388,7 +391,7 @@ export class ExtractionContract {
 /** Small illustrative task: semantic classification of already-established operation and input identities. */
 export class ExampleExtraction {
   public static task(): ExtractionTask {
-    const p = federation.properties.find((x) => x.fieldKey === 'backend.httpMethod');
+    const p = federation.properties.find((x) => x.fieldKey === ExtensionFields.Backend.HttpMethod);
     if (!p) throw Error('Registry changed');
     return {
       taskId: 'classifyHttpOperation',
@@ -396,33 +399,33 @@ export class ExampleExtraction {
       modules: ['software', 'backend'],
       ontologyPins: federation.pins,
       existing: [
-        { handle: 'operation', kind: 'Operation', facets: [] },
-        { handle: 'input', kind: 'OperationInput', facets: [] },
+        { handle: 'operation', kind: RecordKinds.Operation, facets: [] },
+        { handle: 'input', kind: RecordKinds.OperationInput, facets: [] },
       ],
       slots: [],
       evidenceHandles: ['routeDeclaration', 'requestInput'],
       contextHandles: ['applicationContext'],
-      allowedFacetKinds: ['backend.HttpOperation', 'backend.HttpRequestInput'],
+      allowedFacetKinds: [FacetKinds.Backend.HttpOperation, FacetKinds.Backend.HttpRequestInput],
       allowedPredicateIris: [p.iri],
-      allowedAssociationKinds: ['backend.HasHttpRequestInput'],
+      allowedAssociationKinds: [AssociationKinds.Backend.HasHttpRequestInput],
       maxProposals: 6,
     };
   }
   public static batch(): ExtractionBatch {
-    const p = federation.properties.find((x) => x.fieldKey === 'backend.httpMethod')!;
+    const p = federation.properties.find((x) => x.fieldKey === ExtensionFields.Backend.HttpMethod)!;
     return {
       taskId: 'classifyHttpOperation',
       proposals: [
         {
           kind: 'attachFacet',
-          facetKind: 'backend.HttpOperation',
+          facetKind: FacetKinds.Backend.HttpOperation,
           subjectHandle: 'operation',
           contextHandle: 'applicationContext',
           evidenceHandles: ['routeDeclaration'],
         },
         {
           kind: 'attachFacet',
-          facetKind: 'backend.HttpRequestInput',
+          facetKind: FacetKinds.Backend.HttpRequestInput,
           subjectHandle: 'input',
           contextHandle: 'applicationContext',
           evidenceHandles: ['requestInput'],
@@ -437,7 +440,7 @@ export class ExampleExtraction {
         },
         {
           kind: 'assertAssociation',
-          associationKind: 'backend.HasHttpRequestInput',
+          associationKind: AssociationKinds.Backend.HasHttpRequestInput,
           sourceHandle: 'operation',
           targetHandle: 'input',
           contextHandle: 'applicationContext',

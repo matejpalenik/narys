@@ -3,6 +3,7 @@ import type { ExtractionRun, ExtractionStatus } from '../domain/extraction-run';
 import type { RevisionComparisonInput } from '../domain/revision-comparison';
 import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import type { RetainedSourceEvidence } from '@narys/semantic-model/domain/retained-source-evidence';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type {
   ManagedSemanticDiagnostic,
   ManagedSemanticOutcome,
@@ -92,10 +93,10 @@ export class FirstMapEligibility {
       (record) =>
         architecture.has(record.id) &&
         record.evidenceIds.length > 0 &&
-        (record.kind === 'System' ||
-          record.kind === 'Application' ||
-          record.kind === 'Component' ||
-          record.kind === 'Operation'),
+        (record.kind === RecordKinds.System ||
+          record.kind === RecordKinds.Application ||
+          record.kind === RecordKinds.Component ||
+          record.kind === RecordKinds.Operation),
     );
   }
 }

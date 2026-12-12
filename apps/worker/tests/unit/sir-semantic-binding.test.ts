@@ -6,6 +6,7 @@ import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { SemanticFindingsContract } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const origin = { repository: 'fixture:service', revision: 'fixed-source' };
 const files = new Map([
@@ -187,7 +188,7 @@ describe('canonical knowledge contributed by source findings', () => {
       },
     ]);
     const snapshot = result.draft.candidate();
-    const [bound] = snapshot.records.filter(({ kind }) => kind === 'WorkflowTransition');
+    const [bound] = snapshot.records.filter(({ kind }) => kind === RecordKinds.WorkflowTransition);
     expect(bound).toBeDefined();
     expect(result.dispositions[0]).toMatchObject({ id, status: 'bound' });
     expect(result.transitionDispositions).toMatchObject([
@@ -209,7 +210,7 @@ describe('canonical knowledge contributed by source findings', () => {
     const evidence = result.findingEvidence.get(id);
     const pathOf = (span: string) => {
       const record = snapshot.records.find(({ id }) => id === span);
-      return record?.kind === 'SourceSpan' ? record.path : undefined;
+      return record?.kind === RecordKinds.SourceSpan ? record.path : undefined;
     };
     expect(new Set(evidence?.evidenceIds.map(pathOf))).toEqual(new Set(['start.ts', 'queue.ts']));
     expect(
@@ -221,16 +222,17 @@ describe('canonical knowledge contributed by source findings', () => {
     const result = SemanticBindingFixture.bind([invocation]);
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
     const submitCallable = candidate.records.find(
-      (record) => record.kind === 'Callable' && record.callableName === 'submit',
+      (record) => record.kind === RecordKinds.Callable && record.callableName === 'submit',
     );
     const call = candidate.records.find(
-      (record) => record.kind === 'CallSite' && record.callerId === submitCallable?.id,
+      (record) => record.kind === RecordKinds.CallSite && record.callerId === submitCallable?.id,
     );
-    if (call?.kind !== 'CallSite') throw new Error('Expected the compiled invocation');
+    if (call?.kind !== RecordKinds.CallSite) throw new Error('Expected the compiled invocation');
     const target = candidate.records.find(
-      (record) => record.kind === 'TargetBinding' && call.applicableBindingIds.includes(record.id),
+      (record) =>
+        record.kind === RecordKinds.TargetBinding && call.applicableBindingIds.includes(record.id),
     );
-    if (target?.kind !== 'TargetBinding') throw new Error('Expected the compiled target');
+    if (target?.kind !== RecordKinds.TargetBinding) throw new Error('Expected the compiled target');
     expect(result.dispositions).toEqual([
       { id: invocation.id, status: 'bound', recordId: target.id },
     ]);
@@ -240,7 +242,7 @@ describe('canonical knowledge contributed by source findings', () => {
       callee?.evidenceIds[0],
     );
     const computational = ({ kind }: { kind: string }) =>
-      kind === 'CallSite' || kind === 'TargetBinding';
+      kind === RecordKinds.CallSite || kind === RecordKinds.TargetBinding;
     expect(snapshot.records.filter(computational)).toEqual(candidate.records.filter(computational));
     const corroborated = snapshot.provenance.facts.filter(({ supports }) =>
       supports.some(({ runId }) => runId === producer.id),
@@ -363,7 +365,9 @@ describe('canonical knowledge contributed by source findings', () => {
     const snapshot = new SirSnapshotSchema().payload(
       SemanticBindingFixture.bind([finding]).draft.candidate(),
     );
-    const implementation = snapshot.associations.find(({ kind }) => kind === 'ImplementedBy');
+    const implementation = snapshot.associations.find(
+      ({ kind }) => kind === AssociationKinds.ImplementedBy,
+    );
     expect(snapshot.records.find(({ id }) => id === implementation?.targetId)).toMatchObject({
       kind: 'Callable',
       callableName: 'run',
@@ -414,26 +418,33 @@ describe('canonical knowledge contributed by source findings', () => {
       responsibility,
     ]);
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
-    expect(snapshot.records.filter(({ kind }) => kind === 'Component')).toHaveLength(1);
-    expect(snapshot.records.filter(({ kind }) => kind === 'Operation')).toHaveLength(2);
-    expect(snapshot.records.filter(({ kind }) => kind === 'BehaviorGroup')).toHaveLength(1);
-    expect(snapshot.associations.filter(({ kind }) => kind === 'ImplementedBy')).toHaveLength(4);
-    expect(snapshot.associations.filter(({ kind }) => kind === 'ExposesOperation')).toHaveLength(2);
-    expect(snapshot.records.filter(({ kind }) => kind === 'Callable')).toEqual(
+    expect(snapshot.records.filter(({ kind }) => kind === RecordKinds.Component)).toHaveLength(1);
+    expect(snapshot.records.filter(({ kind }) => kind === RecordKinds.Operation)).toHaveLength(2);
+    expect(snapshot.records.filter(({ kind }) => kind === RecordKinds.BehaviorGroup)).toHaveLength(
+      1,
+    );
+    expect(
+      snapshot.associations.filter(({ kind }) => kind === AssociationKinds.ImplementedBy),
+    ).toHaveLength(4);
+    expect(
+      snapshot.associations.filter(({ kind }) => kind === AssociationKinds.ExposesOperation),
+    ).toHaveLength(2);
+    expect(snapshot.records.filter(({ kind }) => kind === RecordKinds.Callable)).toEqual(
       candidate.records.filter(({ kind }) => kind === 'Callable'),
     );
     const put = snapshot.records.find(
-      (record) => record.kind === 'Callable' && record.callableName === 'put',
+      (record) => record.kind === RecordKinds.Callable && record.callableName === 'put',
     );
     const fromAnotherCallable = snapshot.records.find(
-      (record) => record.kind === 'Return' && record.ownerId !== put?.id,
+      (record) => record.kind === RecordKinds.Return && record.ownerId !== put?.id,
     );
-    if (fromAnotherCallable?.kind !== 'Return') throw new Error('Expected compiled return');
+    if (fromAnotherCallable?.kind !== RecordKinds.Return)
+      throw new Error('Expected compiled return');
     const { snapshotId, ...body } = snapshot;
     const outsideGroup = {
       ...body,
       records: body.records.map((record) =>
-        record.kind === 'BehaviorGroup'
+        record.kind === RecordKinds.BehaviorGroup
           ? { ...record, memberIds: [fromAnotherCallable.id] }
           : record,
       ),
@@ -466,12 +477,12 @@ describe('canonical knowledge contributed by source findings', () => {
       { ...first, id: 'also-renamed' },
     ]).draft.candidate();
     expect(one.snapshotId).toBe(two.snapshotId);
-    const component = one.records.find(({ kind }) => kind === 'Component');
+    const component = one.records.find(({ kind }) => kind === RecordKinds.Component);
     expect(component?.evidenceIds).toHaveLength(2);
     expect(
       SemanticBindingFixture.bind([{ ...first, name: 'Another display name' }])
         .draft.candidate()
-        .records.find(({ kind }) => kind === 'Component')?.id,
+        .records.find(({ kind }) => kind === RecordKinds.Component)?.id,
     ).toBe(component?.id);
   });
 
@@ -504,10 +515,12 @@ describe('canonical knowledge contributed by source findings', () => {
     };
     const result = SemanticBindingFixture.bind([capability, first, independent, second]);
     const snapshot = result.draft.candidate();
-    expect(snapshot.records.some(({ kind }) => kind === 'System')).toBe(true);
-    expect(snapshot.records.some(({ kind }) => kind === 'Component' || kind === 'Operation')).toBe(
-      false,
-    );
+    expect(snapshot.records.some(({ kind }) => kind === RecordKinds.System)).toBe(true);
+    expect(
+      snapshot.records.some(
+        ({ kind }) => kind === RecordKinds.Component || kind === RecordKinds.Operation,
+      ),
+    ).toBe(false);
     expect(snapshot.coverage.find(({ analysis }) => analysis === 'semantics')).toMatchObject({
       status: 'partial',
     });
@@ -550,7 +563,7 @@ describe('canonical knowledge contributed by source findings', () => {
     };
     const result = SemanticBindingFixture.bind([missing, invalid, interpretation]);
     expect(
-      result.draft.candidate().records.find(({ kind }) => kind === 'Assignment'),
+      result.draft.candidate().records.find(({ kind }) => kind === RecordKinds.Assignment),
     ).toMatchObject({ semanticDescription: 'Initialize attempt counter' });
     expect(result.dispositions.filter(({ status }) => status === 'withheld')).toHaveLength(2);
   });
@@ -572,12 +585,12 @@ describe('canonical knowledge contributed by source findings', () => {
       },
     ]);
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
-    const operation = snapshot.records.find(({ kind }) => kind === 'Operation');
+    const operation = snapshot.records.find(({ kind }) => kind === RecordKinds.Operation);
     const entry = snapshot.records.find(
-      (record) => record.kind === 'Callable' && record.callableName === 'submit',
+      (record) => record.kind === RecordKinds.Callable && record.callableName === 'submit',
     );
     const implementation = snapshot.records.find(
-      (record) => record.kind === 'Callable' && record.callableName === 'put',
+      (record) => record.kind === RecordKinds.Callable && record.callableName === 'put',
     );
     expect(operation).toBeDefined();
     expect(snapshot.associations).toContainEqual(
@@ -587,9 +600,9 @@ describe('canonical knowledge contributed by source findings', () => {
         targetId: operation?.id,
       }),
     );
-    expect(snapshot.associations.filter(({ kind }) => kind === 'ImplementedBy')).toEqual([
-      expect.objectContaining({ sourceId: operation?.id, targetId: implementation?.id }),
-    ]);
+    expect(
+      snapshot.associations.filter(({ kind }) => kind === AssociationKinds.ImplementedBy),
+    ).toEqual([expect.objectContaining({ sourceId: operation?.id, targetId: implementation?.id })]);
     expect(snapshot.records).toContainEqual(
       expect.objectContaining({ kind: 'AnalysisGap', reason: 'invalid-capability-implementation' }),
     );
@@ -609,10 +622,12 @@ describe('canonical knowledge contributed by source findings', () => {
       SemanticBindingFixture.bind([interpretation]).draft.candidate(),
     );
     const put = snapshot.records.find(
-      (record) => record.kind === 'Callable' && record.callableName === 'put',
+      (record) => record.kind === RecordKinds.Callable && record.callableName === 'put',
     );
     expect(put).toMatchObject({ descriptiveName: 'put' });
-    expect(snapshot.records.find(({ kind }) => kind === 'SemanticRoleClaim')).toMatchObject({
+    expect(
+      snapshot.records.find(({ kind }) => kind === RecordKinds.SemanticRoleClaim),
+    ).toMatchObject({
       roleIri: role,
       subjectId: put?.id,
       semanticDescription: 'Store pending work',

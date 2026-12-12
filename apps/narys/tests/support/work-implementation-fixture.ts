@@ -4,6 +4,7 @@ import type { Association, AssociationId, RecordId } from '@narys/semantic-model
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { SourceCoordinates } from '../../../../packages/semantic-model/executable/src/identity';
 import { SemanticContributions } from '../../../worker/src/feature/semantic-model/domain/semantic-contributions';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
@@ -20,12 +21,12 @@ const bytes = Buffer.from(
 );
 
 interface WorkImplementationEvidence extends PinnedSourceFixture {
-  readonly registration: RecordId<'SourceSpan'>;
-  readonly linkEvidence: RecordId<'SourceSpan'>;
-  readonly define: RecordId<'background_work_and_events.WorkDefinition'>;
-  readonly handler: RecordId<'background_work_and_events.WorkHandler'>;
-  readonly operation: RecordId<'Operation'>;
-  readonly callable: RecordId<'Callable'>;
+  readonly registration: RecordId<typeof RecordKinds.SourceSpan>;
+  readonly linkEvidence: RecordId<typeof RecordKinds.SourceSpan>;
+  readonly define: RecordId<typeof RecordKinds.BackgroundWorkAndEvents.WorkDefinition>;
+  readonly handler: RecordId<typeof RecordKinds.BackgroundWorkAndEvents.WorkHandler>;
+  readonly operation: RecordId<typeof RecordKinds.Operation>;
+  readonly callable: RecordId<typeof RecordKinds.Callable>;
   readonly callableLink: AssociationId;
   readonly operationLink: AssociationId;
 }
@@ -55,9 +56,9 @@ export class WorkImplementationFixture {
       })
       .candidate();
     const target = snapshot.records.find(
-      (row) => row.kind === 'Callable' && row.callableName === 'rebuild',
+      (row) => row.kind === RecordKinds.Callable && row.callableName === 'rebuild',
     );
-    assert(target?.kind === 'Callable');
+    assert(target?.kind === RecordKinds.Callable);
     const producer = {
       id: 'checked-work-implementation',
       producer: 'checked-work-implementation',
@@ -85,8 +86,8 @@ export class WorkImplementationFixture {
         : registration;
     const basis = <
       K extends
-        | 'background_work_and_events.WorkDefinition'
-        | 'background_work_and_events.WorkHandler'
+        | typeof RecordKinds.BackgroundWorkAndEvents.WorkDefinition
+        | typeof RecordKinds.BackgroundWorkAndEvents.WorkHandler
         | 'Operation',
     >(
       kind: K,
@@ -105,14 +106,14 @@ export class WorkImplementationFixture {
       };
     };
     const definition = basis(
-      'background_work_and_events.WorkDefinition',
+      RecordKinds.BackgroundWorkAndEvents.WorkDefinition,
       'Rebuild index definition',
     );
     const configuredHandler = basis(
-      'background_work_and_events.WorkHandler',
+      RecordKinds.BackgroundWorkAndEvents.WorkHandler,
       'Rebuild index handler',
     );
-    const configuredOperation = basis('Operation', 'Rebuild index operation');
+    const configuredOperation = basis(RecordKinds.Operation, 'Rebuild index operation');
     for (const record of [definition, configuredHandler, configuredOperation])
       writer.record(record, { basis: 'source-supported', evidenceIds: [registration] });
     const { id: define } = definition;
@@ -129,12 +130,12 @@ export class WorkImplementationFixture {
       return id;
     };
     const callableLink = relate({
-      kind: 'background_work_and_events.HasHandlerCallable',
+      kind: AssociationKinds.BackgroundWorkAndEvents.HasHandlerCallable,
       sourceId: handler,
       targetId: target.id,
     });
     const operationLink = relate({
-      kind: 'background_work_and_events.HasWorkOperation',
+      kind: AssociationKinds.BackgroundWorkAndEvents.HasWorkOperation,
       sourceId: define,
       targetId: operation,
     });

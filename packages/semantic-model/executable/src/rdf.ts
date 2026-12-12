@@ -7,6 +7,7 @@ import type {
   SirRecord,
   Snapshot,
 } from '../generated/model.ts';
+import { RecordKinds } from '../generated/vocabulary.ts';
 
 export type RdfObject =
   | { readonly kind: 'iri'; readonly value: string }
@@ -26,7 +27,7 @@ export interface RecordMetadata {
   readonly contextId?: string;
   readonly facetEvidence?: readonly {
     readonly kind: string;
-    readonly evidenceIds: readonly RecordId<'SourceSpan'>[];
+    readonly evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[];
   }[];
   readonly span?: {
     readonly fileSha256: string;
@@ -173,7 +174,7 @@ export class SirRdfCodec {
     const recordMeta: RecordMetadata[] = [];
     for (const row of snapshot.records) {
       const r = row as unknown as MutableRecord;
-      const facets = (r.facets ?? []) as { kind: string; evidenceIds: RecordId<'SourceSpan'>[] }[];
+      const facets = (r.facets ?? []) as { kind: string; evidenceIds: RecordId<typeof RecordKinds.SourceSpan>[] }[];
       const primaryIri = federation.byKind.get(r.kind)!.iri;
       // Emit the primary type only if not implied by an explicitly classified facet.
       if (
@@ -232,7 +233,7 @@ export class SirRdfCodec {
         identity: row.identity,
         ...(r.contextId ? { contextId: r.contextId as string } : {}),
         ...(facets.length ? { facetEvidence: facets } : {}),
-        ...(r.kind === 'SourceSpan'
+        ...(r.kind === RecordKinds.SourceSpan
           ? {
               span: {
                 fileSha256: r.fileSha256 as string,

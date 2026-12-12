@@ -10,6 +10,7 @@ import {
   HttpRequestWitnesses,
   type HttpRequestWitness,
 } from '@narys/semantic-model/domain/http-request-witnesses';
+import { ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { StructureFactSet } from './projection-facts';
 import type { RelationshipKnowledge } from './projection-relations';
 
@@ -37,7 +38,11 @@ export class WorkflowProjectionPremises {
     this.#associations = new Set(facts.associations.map(({ id }) => id));
     for (const record of facts.records) {
       this.#records.set(record.id, record);
-      if (record.kind !== 'WorkflowStep' && record.kind !== 'WorkflowTransition') continue;
+      if (
+        record.kind !== RecordKinds.WorkflowStep &&
+        record.kind !== RecordKinds.WorkflowTransition
+      )
+        continue;
       const entries = this.#entries.get(record.workflowId) ?? [];
       entries.push(record.id);
       this.#entries.set(record.workflowId, entries);
@@ -57,10 +62,10 @@ export class WorkflowProjectionPremises {
     primaryRevisionId: string,
   ): readonly string[] {
     return [...records.values()].flatMap((record) =>
-      record.kind === 'WorkflowDefinition' &&
+      record.kind === RecordKinds.WorkflowDefinition &&
       record.evidenceIds.some((id) => {
         const span = records.get(id);
-        return span?.kind === 'SourceSpan' && span.revisionId === primaryRevisionId;
+        return span?.kind === RecordKinds.SourceSpan && span.revisionId === primaryRevisionId;
       })
         ? [record.id]
         : [],
@@ -72,7 +77,7 @@ export class WorkflowProjectionPremises {
     const pending = new Set([workflowId, ...(this.#entries.get(workflowId) ?? [])]);
     for (const id of pending) {
       const record = this.#records.get(id);
-      if (record?.kind === 'WorkflowTransition') {
+      if (record?.kind === RecordKinds.WorkflowTransition) {
         const premises = this.transition(record);
         if (premises === undefined) return undefined;
         for (const link of premises) pending.add(link);
@@ -99,7 +104,10 @@ export class WorkflowProjectionPremises {
     let candidates = this.#commonContexts(new Set([...required, ...routeWitnesses]), allowed);
     for (const id of required) {
       const transition = this.#records.get(id);
-      if (transition?.kind !== 'WorkflowTransition' || transition.progressionKind !== 'request')
+      if (
+        transition?.kind !== RecordKinds.WorkflowTransition ||
+        transition.progressionKind !== 'request'
+      )
         continue;
       const request = this.#httpWitness(transition);
       if (request === undefined) return { kind: 'unavailable' };
@@ -203,10 +211,11 @@ export class WorkflowProjectionPremises {
 
   /** Returns the exact references that prove one canonical workflow record. */
   public static links(record: SirRecord): readonly RecordId[] {
-    if (record.kind === 'WorkflowDefinition') return [record.scopeId, ...record.entryStepIds];
-    if (record.kind === 'WorkflowStep') return [record.workflowId, record.participantId];
-    if (record.kind === 'TargetBinding') return [record.referenceId, record.callableId];
-    if (record.kind === 'WorkflowTransition')
+    if (record.kind === RecordKinds.WorkflowDefinition)
+      return [record.scopeId, ...record.entryStepIds];
+    if (record.kind === RecordKinds.WorkflowStep) return [record.workflowId, record.participantId];
+    if (record.kind === RecordKinds.TargetBinding) return [record.referenceId, record.callableId];
+    if (record.kind === RecordKinds.WorkflowTransition)
       return [
         record.workflowId,
         record.fromStepId,
@@ -215,25 +224,25 @@ export class WorkflowProjectionPremises {
         ...record.conditionEvidenceIds,
         ...(record.invocationId === undefined ? [] : [record.invocationId]),
       ];
-    if (record.kind === 'BehaviorPath')
+    if (record.kind === RecordKinds.BehaviorPath)
       return record.nextPathId === undefined ? [] : [record.nextPathId];
-    if (record.kind === 'frontend_backend_bridge.ReceiverAssessment')
+    if (record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment)
       return WorkflowProjectionPremises.#extensions(record.extensions, [
-        'frontend_backend_bridge.assessedRequest',
-        'frontend_backend_bridge.receivingApplication',
-        'frontend_backend_bridge.receivingOperation',
-        'frontend_backend_bridge.selectedBrowserPath',
+        ExtensionFields.FrontendBackendBridge.AssessedRequest,
+        ExtensionFields.FrontendBackendBridge.ReceivingApplication,
+        ExtensionFields.FrontendBackendBridge.ReceivingOperation,
+        ExtensionFields.FrontendBackendBridge.SelectedBrowserPath,
       ]);
-    if (record.kind === 'background_work_and_events.StaticWorkHandoff')
+    if (record.kind === RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff)
       return WorkflowProjectionPremises.#extensions(record.extensions, [
-        'background_work_and_events.handoffAdmission',
-        'background_work_and_events.handoffDefinition',
-        'background_work_and_events.handoffHandler',
-        'background_work_and_events.handoffMediator',
-        'background_work_and_events.handoffClaimSite',
-        'background_work_and_events.handoffDispatchSite',
-        'background_work_and_events.handoffCorrelationEvidence',
-        'background_work_and_events.handoffEligibilityEvidence',
+        ExtensionFields.BackgroundWorkAndEvents.HandoffAdmission,
+        ExtensionFields.BackgroundWorkAndEvents.HandoffDefinition,
+        ExtensionFields.BackgroundWorkAndEvents.HandoffHandler,
+        ExtensionFields.BackgroundWorkAndEvents.HandoffMediator,
+        ExtensionFields.BackgroundWorkAndEvents.HandoffClaimSite,
+        ExtensionFields.BackgroundWorkAndEvents.HandoffDispatchSite,
+        ExtensionFields.BackgroundWorkAndEvents.HandoffCorrelationEvidence,
+        ExtensionFields.BackgroundWorkAndEvents.HandoffEligibilityEvidence,
       ]);
     return [];
   }

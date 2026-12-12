@@ -17,6 +17,7 @@ import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastruc
 import { ProjectionWire } from '@narys/projection/wire';
 import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { WorkHandoffFixture } from '../support/work-handoff-fixture';
 
 const { NARYS_JENA_BIN, NARYS_SIR_ONTOLOGY_DIR } = process.env;
@@ -86,9 +87,9 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     );
     const snapshot = new SirSnapshotSchema().payload(admitted.serialize());
     const receiver = snapshot.records.find(
-      (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
+      (record) => record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
     );
-    const operation = snapshot.records.find((record) => record.kind === 'Operation');
+    const operation = snapshot.records.find((record) => record.kind === RecordKinds.Operation);
     expect(receiver?.extensions).toMatchObject({
       'frontend_backend_bridge.receiverResolution': ['resolved'],
       'frontend_backend_bridge.receivingOperation': [operation?.id],
@@ -99,12 +100,14 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
       status: 'complete',
       gapIds: [],
     });
-    const firstId = receiver?.extensions?.['frontend_backend_bridge.selectedBrowserPath']?.[0];
+    const firstId =
+      receiver?.extensions?.[ExtensionFields.FrontendBackendBridge.SelectedBrowserPath]?.[0];
     const first = snapshot.records.find((record) => record.id === firstId);
-    if (first?.kind !== 'BehaviorPath') throw new Error('Missing admitted callback path');
+    if (first?.kind !== RecordKinds.BehaviorPath) throw new Error('Missing admitted callback path');
     expect(first.selectedBindingIds).toEqual([]);
     const mutation = snapshot.records.find((record) => record.id === first.nextPathId);
-    if (mutation?.kind !== 'BehaviorPath') throw new Error('Missing admitted mutation path');
+    if (mutation?.kind !== RecordKinds.BehaviorPath)
+      throw new Error('Missing admitted mutation path');
     expect(mutation.selectedBindingIds).toEqual([]);
     expect(mutation.nextPathId).toBeDefined();
   }, 30_000);
@@ -154,8 +157,10 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
       },
     );
     const snapshot = new SirSnapshotSchema().payload(admitted.serialize());
-    const operations = snapshot.records.filter(({ kind }) => kind === 'Operation');
-    const registration = snapshot.records.find(({ kind }) => kind === 'backend.RouteRegistration');
+    const operations = snapshot.records.filter(({ kind }) => kind === RecordKinds.Operation);
+    const registration = snapshot.records.find(
+      ({ kind }) => kind === RecordKinds.Backend.RouteRegistration,
+    );
     expect(operations.map(({ descriptiveName }) => descriptiveName).sort()).toEqual([
       'GET /service/tasks/{taskId}',
       'POST /service/tasks/{taskId}',
@@ -163,7 +168,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     expect(
       snapshot.associations.filter(
         ({ kind, sourceId }) =>
-          kind === 'backend.ExposesHttpOperation' && sourceId === registration?.id,
+          kind === AssociationKinds.Backend.ExposesHttpOperation && sourceId === registration?.id,
       ),
     ).toHaveLength(2);
     const coverage = snapshot.coverage.filter(({ analysis }) => analysis === 'nextjs_app_router');
@@ -175,7 +180,8 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     const gap = coverage.find(({ status }) => status === 'partial');
     const routeModule = snapshot.records.find(
       (record) =>
-        record.kind === 'SourceModule' && record.descriptiveName === 'app/tasks/[taskId]/route.ts',
+        record.kind === RecordKinds.SourceModule &&
+        record.descriptiveName === 'app/tasks/[taskId]/route.ts',
     );
     expect(gap?.subjectId).toBe(routeModule?.id);
     expect(gap?.gapIds).toHaveLength(1);
@@ -362,9 +368,10 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     );
     const transition = admitted
       .serialize()
-      .records.find((record) => record.kind === 'WorkflowTransition');
+      .records.find((record) => record.kind === RecordKinds.WorkflowTransition);
     expect(transition).toMatchObject({ progressionKind: 'handoff', basis: 'inferred' });
-    if (transition?.kind !== 'WorkflowTransition') throw new Error('Workflow was not admitted');
+    if (transition?.kind !== RecordKinds.WorkflowTransition)
+      throw new Error('Workflow was not admitted');
     expect(transition.conditionEvidenceIds.length).toBeGreaterThan(0);
     const handoff = admitted.record(transition.witnessId);
     expect(handoff?.kind).toBe('background_work_and_events.StaticWorkHandoff');
@@ -423,7 +430,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     const release = await PinnedOntologyRelease.load(NARYS_SIR_ONTOLOGY_DIR);
     const ontology = new JenaSirOntology(NARYS_JENA_BIN, NARYS_SIR_ONTOLOGY_DIR, release.admission);
     const origin = fixture.records.find((record) => record.id === fixture.sourceRevisionId);
-    if (origin?.kind !== 'SourceRevision') throw new Error('Missing fixture origin');
+    if (origin?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture origin');
     const sourceFile = new URL(
       import.meta.resolve('@narys/semantic-model/fixtures/bank-account.ts'),
     );
@@ -438,7 +445,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     await expect(
       SirSnapshot.admit(draft, acquired, ontology, { verify: () => Promise.resolve() }),
     ).rejects.toThrow(/fixture/i);
-    const span = fixture.records.find((record) => record.kind === 'SourceSpan');
+    const span = fixture.records.find((record) => record.kind === RecordKinds.SourceSpan);
     const unsupported = statements.filter((statement) => statement.subject !== span?.id);
     await expect(ontology.verify(fixture.ontology, unsupported)).rejects.toThrow(/SHACL/);
   }, 30_000);
@@ -492,7 +499,8 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     const resumes = snapshot
       .serialize()
       .records.flatMap((record) =>
-        record.kind === 'ControlFlowTransition' && record.transitionKind === 'finally-resume'
+        record.kind === RecordKinds.ControlFlowTransition &&
+        record.transitionKind === 'finally-resume'
           ? [record.cleanup?.completionKind]
           : [],
       );
@@ -538,16 +546,16 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     const data = snapshot.serialize();
     const call = data.records.find(
       (record) =>
-        record.kind === 'CallSite' &&
+        record.kind === RecordKinds.CallSite &&
         data.records.some(
           (reference) =>
-            reference.kind === 'WrittenCallTargetReference' &&
+            reference.kind === RecordKinds.WrittenCallTargetReference &&
             reference.id === record.targetReferenceId &&
             reference.writtenReferenceText === 'this.repository.save',
         ),
     );
     if (
-      call?.kind !== 'CallSite' ||
+      call?.kind !== RecordKinds.CallSite ||
       call.placement?.kind !== 'child' ||
       call.evidenceIds[0] === undefined
     ) {

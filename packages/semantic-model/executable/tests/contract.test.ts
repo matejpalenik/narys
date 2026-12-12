@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ContractCompiler, CoreBindings, federation, TypeEmitter } from '../src/compiler.ts';
+import {
+  ContractCompiler,
+  CoreBindings,
+  federation,
+  TypeEmitter,
+  VocabularyEmitter,
+} from '../src/compiler.ts';
 import { CanonicalJson, IdentityAllocator, SourceCoordinates } from '../src/identity.ts';
 import { RdfGraph, SirRdfCodec } from '../src/rdf.ts';
 import { ExampleExtraction, ExtractionContract } from '../src/extraction.ts';
@@ -57,6 +63,10 @@ test('all reviewed ontology terms are represented; generated contracts are repro
   assert.equal(
     readFileSync(new URL('../generated/model.ts', import.meta.url), 'utf8'),
     TypeEmitter.emit(c.defs),
+  );
+  assert.equal(
+    readFileSync(new URL('../generated/vocabulary.ts', import.meta.url), 'utf8'),
+    VocabularyEmitter.emit(c),
   );
 });
 

@@ -26,6 +26,10 @@ import { ProjectionScopeError } from '@narys/projection/engine';
 import registry from '@narys/projection/mapping-registry.json';
 import type { EvidenceLocation } from '@narys/projection/inspector-model';
 import {
+  SourceBindingPolicy,
+  type SourceBindingPolicyId,
+} from '@narys/semantic-model/domain/source-binding-policy';
+import {
   StructureReadError,
   type StructureAssociationLookup,
   type StructureFactsReader,
@@ -722,6 +726,15 @@ class ScopedPostgresQuery {
 
 /** Selects canonical rows in one already-verified snapshot transaction. */
 class PostgresStructureFacts implements StructureFactsReader {
+  public async sourceBindingPolicy(): Promise<SourceBindingPolicyId> {
+    const versions = await this.#query.rows<{ readonly version: unknown }>(
+      sql`SELECT DISTINCT payload->>'producerVersion' AS version FROM sir_producer_run
+      WHERE snapshot_pk = ${this.#key} AND payload->>'producer' = ${SourceBindingPolicy.producer}`,
+      2,
+    );
+    return SourceBindingPolicy.fromVersions(versions.map(({ version }) => version));
+  }
+
   public async sourceModules(): Promise<readonly SirRecord[]> {
     return this.#decodeRecords(
       await this.#query.rows<PayloadRow>(sql`

@@ -7,6 +7,8 @@ import type {
   SirRecord,
 } from '@narys/semantic-model';
 import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import admissionMapping from '@narys/semantic-model/admission-mapping.json' with { type: 'json' };
+import type { SelectedInterpretation } from '../contract/workspace-inspection-provenance';
 import type {
   Edge,
   Node,
@@ -49,7 +51,12 @@ import {
   EvidenceVerificationError,
   type PinnedEvidence,
 } from '@narys/semantic-model/domain/source-evidence';
-import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
+import {
+  AdmissionFields,
+  AssociationKinds,
+  ExtensionFields,
+  RecordKinds,
+} from '@narys/semantic-model/vocabulary';
 import { ProjectionKeys } from './projection-keys';
 import { ProjectionPaging } from './projection-paging';
 import { ProjectionScopeError } from './sir-projection';
@@ -154,6 +161,12 @@ class InspectorPaging {
 
 // The overview wire contract bounds the coverage and gap lists. The subject list is paged.
 const overviewListSize = 64;
+const descriptiveNamePredicate = admissionMapping.fields.find(
+  ({ path }) => path === AdmissionFields.DescriptiveName,
+)?.predicate;
+const semanticDescriptionPredicate = admissionMapping.fields.find(
+  ({ path }) => path === AdmissionFields.SemanticDescription,
+)?.predicate;
 const contractInputs = new Set<Association['kind']>([
   AssociationKinds.OperationHasInput,
   AssociationKinds.CallableHasInput,
@@ -323,6 +336,7 @@ export class VerifiedStructureSelection {
       const closure = new StructureClosure(reader, control);
       const records = new Set<RecordId>();
       const associations = new Set<Association['id']>();
+      const implementationSubjects = new Set<RecordId>();
       const sourceProofAssociations = new Set<Association['id']>();
       let filterByContext = false;
       if (request.selection.kind === 'edge' || request.selection.kind === 'port') {
@@ -348,6 +362,15 @@ export class VerifiedStructureSelection {
                 witness.associationId,
               );
               associations.add(id);
+              if (
+                request.section === 'overview' &&
+                witness.associationKind === AssociationKinds.ImplementedBy
+              ) {
+                const link = projection.facts.associations.find((candidate) => candidate.id === id);
+                if (link?.kind !== AssociationKinds.ImplementedBy)
+                  throw new StructureReadError('unavailable');
+                implementationSubjects.add(link.sourceId);
+              }
               if (
                 scene.schemaVersion === scopedProjectionVersion &&
                 ProjectionRelations.isWorkImplementation(witness.associationKind)
@@ -484,9 +507,15 @@ export class VerifiedStructureSelection {
         );
       }
 
-      const coverage = await reader.coverage([...records].sort());
-      for (const entry of coverage) for (const gap of entry.gapIds) records.add(gap);
-      await closure.load([...records]);
+      const coverage = await reader.coverage(
+        [...new Set([...records, ...implementationSubjects])].sort(),
+      );
+      const implementationGaps = new Set<RecordId>();
+      for (const entry of coverage) {
+        const gaps = records.has(entry.subjectId) ? records : implementationGaps;
+        for (const gap of entry.gapIds) gaps.add(gap);
+      }
+      await closure.load([...records, ...implementationGaps]);
       const includeTable = request.selection.kind === 'edge' || request.selection.kind === 'port';
       const citationSubjects = new Set(records);
       if (
@@ -789,8 +818,9 @@ export class SirInspector {
   /** Returns selection-bound canonical evidence without granting access to arbitrary record IDs. */
   public inspect<Version extends ProjectionTransportVersion>(
     request: ProjectionInspectionRequest<Version>,
+    onInterpretation?: (interpretation: SelectedInterpretation) => void,
   ): ProjectionInspectionResponse<Version> {
-    return structuredClone(this.#answer(request));
+    return structuredClone(this.#answer(request, onInterpretation));
   }
 
   /** Resolves the exact authorized location without issuing a source-provider read. */
@@ -811,6 +841,7 @@ export class SirInspector {
 
   #answer<Version extends ProjectionTransportVersion>(
     request: ProjectionInspectionRequest<Version>,
+    onInterpretation: ((interpretation: SelectedInterpretation) => void) | undefined,
   ): ProjectionInspectionResponse<Version> {
     this.#verifyBinding(request);
     const binding: Omit<ResponseBinding, 'schemaVersion'> & { readonly schemaVersion: Version } = {
@@ -826,6 +857,7 @@ export class SirInspector {
     const assertions = this.#assertions(selection);
     switch (request.section) {
       case 'overview': {
+        onInterpretation?.(this.#interpretation(selection, assertions));
         const unresolvedWrites =
           request.schemaVersion === scopedProjectionVersion
             ? this.#unresolvedWrites(selection)
@@ -913,6 +945,40 @@ export class SirInspector {
         };
       }
     }
+  }
+
+  #interpretation(
+    selection: SelectionKnowledge,
+    assertions: readonly SupportedAssertion[],
+  ): SelectedInterpretation {
+    const subject = selection.subject;
+    if (subject === undefined) return { interpretedLabel: false };
+    const codexRuns = new Set(
+      this.#snapshot.provenance.runs.flatMap(({ id, producer }) =>
+        producer === 'codex' ? [id] : [],
+      ),
+    );
+    let interpretedLabel = false;
+    let descriptionAssertionId: string | undefined;
+    for (const { entry, supports } of assertions) {
+      if (
+        entry.kind !== 'fact' ||
+        entry.subjectId !== subject.id ||
+        entry.object.kind !== 'literal' ||
+        (entry.predicateIri !== descriptiveNamePredicate &&
+          entry.predicateIri !== semanticDescriptionPredicate) ||
+        supports.length === 0 ||
+        !supports.every(({ runId, basis }) => basis !== 'deterministic' && codexRuns.has(runId))
+      )
+        continue;
+      if (entry.predicateIri === descriptiveNamePredicate && entry.object.value === selection.label)
+        interpretedLabel = true;
+      if (entry.predicateIri === semanticDescriptionPredicate) descriptionAssertionId = entry.id;
+    }
+    return {
+      interpretedLabel,
+      ...(descriptionAssertionId === undefined ? {} : { descriptionAssertionId }),
+    };
   }
 
   #verifyBinding(request: ProjectionInspectionRequest): void {
@@ -1678,16 +1744,28 @@ export class SirInspector {
 
   #overview(selection: SelectionKnowledge, assertionCount: number): Overview {
     const { label, subject, node, roles, navigation, disclosures, detail } = selection;
-    const gapRecords = [...selection.records]
+    const implementationSubjects = new Set<string>();
+    for (const id of selection.associations) {
+      const association = this.#association(id);
+      if (association.kind === AssociationKinds.ImplementedBy)
+        implementationSubjects.add(association.sourceId);
+    }
+    const coverage = this.#snapshot.coverage
+      .filter(
+        ({ subjectId, gapIds }) =>
+          selection.records.has(subjectId) ||
+          (gapIds.length > 0 && implementationSubjects.has(subjectId)),
+      )
+      .toSorted(ProjectionPaging.compareCoverage);
+    const gapRecords = [
+      ...new Set([...selection.records, ...coverage.flatMap(({ gapIds }) => gapIds)]),
+    ]
       .map((id) => this.#record(id))
       .flatMap((record) =>
         record.kind === RecordKinds.AnalysisGap
           ? [{ gapId: record.id, subjectId: record.subjectId, reason: record.reason }]
           : [],
       );
-    const coverage = this.#snapshot.coverage
-      .filter(({ subjectId }) => selection.records.has(subjectId))
-      .toSorted(ProjectionPaging.compareCoverage);
     gapRecords.sort((a, b) => this.#compare(a.gapId, b.gapId));
     const limited = gapRecords.length > overviewListSize || coverage.length > overviewListSize;
     return {

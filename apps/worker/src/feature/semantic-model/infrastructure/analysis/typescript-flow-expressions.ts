@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { TypeScriptLiteralTruth } from '../../application/typescript-literal-truth';
 
 /** Includes the evaluation of a spread property within its surrounding object expression. */
 export type FlowExpression = ts.Expression | ts.SpreadAssignment;
@@ -16,16 +17,7 @@ export class TypeScriptFlowExpressions {
 
   /** Evaluates the truth of a supported literal condition without running source code. */
   public static literalTruth(expression: ts.Expression): boolean | undefined {
-    const node = this.unwrap(expression);
-    if (node.kind === ts.SyntaxKind.TrueKeyword || node.kind === ts.SyntaxKind.FalseKeyword)
-      return node.kind === ts.SyntaxKind.TrueKeyword;
-    if (ts.isStringLiteralLike(node)) return node.text.length > 0;
-    if (node.kind === ts.SyntaxKind.NullKeyword) return false;
-    if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.ExclamationToken) {
-      const truth = this.literalTruth(node.operand);
-      return truth === undefined ? undefined : !truth;
-    }
-    return undefined;
+    return TypeScriptLiteralTruth.of(expression);
   }
 
   public static operands(expression: FlowExpression): readonly FlowExpression[] | undefined {

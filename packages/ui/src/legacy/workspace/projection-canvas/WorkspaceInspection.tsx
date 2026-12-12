@@ -2,7 +2,12 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { Binding, RecordBrief } from '@narys/projection/inspector-model';
+import type { Binding, Citation, Overview, RecordBrief } from '@narys/projection/inspector-model';
+import {
+  sourceBindingProducer,
+  witnessedSourceBindingVersion,
+  type SourceBindingPolicyId,
+} from '@narys/projection/workspace-inspection-provenance';
 import { scopedProjectionVersion, type ScopedExactScene } from '@narys/projection/scoped-model';
 import { Button } from '../repository-canvas/narys-repository/Primitives/Button';
 import {
@@ -15,10 +20,30 @@ import type { InspectionContext } from './inspector';
 import { humanize } from './presentation';
 import { SourceOccurrence } from './SourceOccurrence';
 import { RelationshipContributions } from './RelationshipContributions';
+import { AdmissionEvidence } from './AdmissionEvidence';
 import type { WorkspaceProjectionProvider } from './workspace-provider';
 
 type WorkspaceInspectionBinding = Omit<Binding, 'schemaVersion'> & {
   readonly schemaVersion: InspectionContext['scene']['schemaVersion'];
+};
+
+const capabilityLimitations: Readonly<Record<string, string>> = {
+  'capability-citation-unrelated': 'A citation did not support an admitted implementation.',
+  'capability-class-ambiguous':
+    'Source analysis could not identify one implementation method for the class.',
+  'capability-connection-unconfirmed':
+    'A proposed implementation has no source-checked connection to an entry.',
+  'capability-dispatch-unconfirmed':
+    'Source analysis could not establish a unique implementation for a call.',
+  'capability-entry-body-unconfirmed': 'A proposed entry has no checked executable body.',
+  'capability-entry-connection-unconfirmed':
+    'A proposed entry has no connection to an admitted implementation.',
+  'capability-entry-outside-exposing-scope': 'A proposed entry is outside the named scope.',
+  'capability-entry-or-implementation-unestablished':
+    'No proposed entry and implementation pair could be established.',
+  'capability-traversal-limit': 'Source analysis reached its call traversal limit.',
+  'capability-witness-source-unconfirmed': 'A decisive source excerpt could not be verified.',
+  'invalid-capability-implementation': 'A proposed implementation has no checked executable body.',
 };
 
 /** Renders selection-bound evidence using the same Canvas inspector as Storybook. */
@@ -122,6 +147,19 @@ export function WorkspaceInspection({
           {query.isPending && <p role="status">Loading inspection…</p>}
           {overview && (
             <>
+              <WorkspaceKnowledge
+                scene={scene}
+                binding={binding}
+                overview={overview}
+                policy={query.data?.admissionPolicy ?? 'unknown'}
+                interpretedLabel={query.data?.interpretedLabel === true}
+                descriptionAssertionId={query.data?.descriptionAssertionId}
+                provider={provider}
+                contribution={contribution}
+                associationId={
+                  relationship?.kind === 'association' ? relationship.associationId : undefined
+                }
+              />
               {overview.detail.kind === 'invocation' && (
                 <dl>
                   <dt>Established invocation</dt>
@@ -173,7 +211,11 @@ export function WorkspaceInspection({
               {overview.gapRecords.length > 0 && (
                 <ul>
                   {overview.gapRecords.map((gap) => (
-                    <li key={gap.gapId}>{gap.reason}</li>
+                    <li key={gap.gapId}>
+                      {Object.hasOwn(capabilityLimitations, gap.reason)
+                        ? capabilityLimitations[gap.reason]
+                        : gap.reason}
+                    </li>
                   ))}
                 </ul>
               )}
@@ -200,7 +242,7 @@ export function WorkspaceInspection({
                     key={JSON.stringify([scene.sceneId, selection, recordId, contribution])}
                     scene={scene}
                     binding={binding}
-                    recordId={recordId}
+                    citation={{ kind: 'record', recordId }}
                     provider={provider}
                     contribution={contribution}
                   />
@@ -215,7 +257,7 @@ export function WorkspaceInspection({
                   key={JSON.stringify([scene.sceneId, selection, request.sourceId, contribution])}
                   scene={scene}
                   binding={binding}
-                  recordId={request.sourceId}
+                  citation={{ kind: 'record', recordId: request.sourceId }}
                   provider={provider}
                   contribution={contribution}
                 />
@@ -226,7 +268,7 @@ export function WorkspaceInspection({
                   key={JSON.stringify([scene.sceneId, selection, request.targetId, contribution])}
                   scene={scene}
                   binding={binding}
-                  recordId={request.targetId}
+                  citation={{ kind: 'record', recordId: request.targetId }}
                   provider={provider}
                   contribution={contribution}
                 />
@@ -237,7 +279,7 @@ export function WorkspaceInspection({
               key={JSON.stringify([scene.sceneId, selection, subject, contribution])}
               scene={scene}
               binding={binding}
-              recordId={subject}
+              citation={{ kind: 'record', recordId: subject }}
               provider={provider}
               contribution={contribution}
             />
@@ -253,7 +295,7 @@ export function WorkspaceInspection({
                   key={JSON.stringify([scene.sceneId, selection, claimId])}
                   scene={scene}
                   binding={binding}
-                  recordId={claimId}
+                  citation={{ kind: 'record', recordId: claimId }}
                   provider={provider}
                   contribution={contribution}
                 />
@@ -277,6 +319,166 @@ export function WorkspaceInspection({
         )}
       </Tabs>
     </section>
+  );
+}
+
+interface WorkspaceKnowledgeRead {
+  readonly scene: InspectionContext['scene'];
+  readonly binding: WorkspaceInspectionBinding;
+  readonly provider: WorkspaceProjectionProvider;
+  readonly contribution: string | undefined;
+}
+
+function WorkspaceKnowledge({
+  overview,
+  policy,
+  interpretedLabel,
+  descriptionAssertionId,
+  associationId,
+  ...read
+}: WorkspaceKnowledgeRead & {
+  readonly overview: Overview;
+  readonly policy: SourceBindingPolicyId;
+  readonly interpretedLabel: boolean;
+  readonly descriptionAssertionId: string | undefined;
+  readonly associationId: string | undefined;
+}) {
+  const { scene, binding, provider, contribution } = read;
+  const [offset, setOffset] = useState(0);
+  const selected = overview.primary;
+  const targets = overview.detail.kind === 'contract' ? overview.detail.implementations : [];
+  const content =
+    selected?.recordKind === 'Operation' ||
+    selected?.recordKind === 'Component' ||
+    selected?.recordKind === 'System' ||
+    selected?.recordKind === 'Callable' ||
+    selected?.recordKind === 'WorkflowDefinition' ||
+    associationId !== undefined;
+  const assertions = useQuery({
+    queryKey: ['workspace-knowledge', provider.inspectionKey(scene), binding, contribution, offset],
+    enabled: content && overview.assertionCount > 0,
+    queryFn: ({ signal }) =>
+      provider.inspect(
+        scene,
+        { ...binding, section: 'assertions', page: { offset, limit: 32 } },
+        signal,
+        contribution,
+      ),
+    retry: false,
+  });
+  const page = assertions.data?.section === 'assertions' ? assertions.data.page : undefined;
+  const description = page?.entries.find(
+    (entry) =>
+      entry.kind === 'fact' &&
+      entry.id === descriptionAssertionId &&
+      entry.subjectId === selected?.id,
+  );
+  const interpretation =
+    description?.kind === 'fact' &&
+    description.object.kind === 'literal' &&
+    typeof description.object.value === 'string'
+      ? description.object.value
+      : undefined;
+  const implementations = (page?.entries ?? []).flatMap((entry) => {
+    if (entry.kind !== 'association' || entry.association.kind !== 'ImplementedBy') return [];
+    const association = entry.association;
+    if (association.sourceId !== selected?.id && association.id !== associationId) return [];
+    return [
+      {
+        id: entry.id,
+        label:
+          targets.find(({ id }) => id === association.targetId)?.label ?? 'this implementation',
+        evidence: <WorkspaceImplementationEvidence {...read} assertionId={entry.id} />,
+      },
+    ];
+  });
+  return (
+    <AdmissionEvidence
+      policy={policy}
+      interpretedLabel={interpretedLabel}
+      {...(interpretation === undefined ? {} : { interpretation })}
+      implementations={implementations}
+    >
+      {assertions.isError && <p role="alert">Claim support is unavailable.</p>}
+      {page && offset > 0 && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          onClick={() => setOffset(Math.max(0, offset - page.limit))}
+        >
+          Previous assertions
+        </Button>
+      )}
+      {page?.nextOffset !== undefined && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          onClick={() => setOffset(page.nextOffset ?? 0)}
+        >
+          More assertions
+        </Button>
+      )}
+    </AdmissionEvidence>
+  );
+}
+
+function useWorkspaceSupports(
+  { scene, binding, provider, contribution }: WorkspaceKnowledgeRead,
+  assertionId: string | undefined,
+) {
+  return useQuery({
+    queryKey: [
+      'workspace-claim-support',
+      provider.inspectionKey(scene),
+      binding,
+      contribution,
+      assertionId,
+    ],
+    enabled: assertionId !== undefined,
+    queryFn: ({ signal }) => {
+      if (assertionId === undefined) throw new Error('Select an assertion first.');
+      return provider.inspect(
+        scene,
+        { ...binding, section: 'supports', assertionId, page: { offset: 0, limit: 20 } },
+        signal,
+        contribution,
+      );
+    },
+    retry: false,
+  });
+}
+
+function WorkspaceImplementationEvidence({
+  assertionId,
+  ...read
+}: WorkspaceKnowledgeRead & { readonly assertionId: string }) {
+  const query = useWorkspaceSupports(read, assertionId);
+  if (query.isPending) return <p role="status">Loading implementation support…</p>;
+  if (query.isError) return <p role="alert">Implementation support is unavailable.</p>;
+  const supports = query.data?.section === 'supports' ? query.data.page.entries : [];
+  const established = supports.find(
+    ({ basis, run }) =>
+      basis === 'deterministic' ||
+      (basis === 'source-supported' &&
+        run.producer === sourceBindingProducer &&
+        run.producerVersion === witnessedSourceBindingVersion),
+  );
+  const support = established ?? supports[0];
+  if (support === undefined) return <p>No implementation support is available.</p>;
+  return (
+    <>
+      <p>
+        {established === undefined
+          ? 'Recorded relationship without source confirmation'
+          : 'Supported by source analysis'}
+      </p>
+      <WorkspaceSource
+        {...read}
+        citation={{ kind: 'support', assertionId, supportId: support.id }}
+      />
+    </>
   );
 }
 
@@ -322,19 +524,18 @@ function WorkspaceContributions({
 function WorkspaceSource({
   scene,
   binding,
-  recordId,
+  citation,
   provider,
   contribution,
 }: {
   readonly scene: InspectionContext['scene'];
   readonly binding: WorkspaceInspectionBinding;
-  readonly recordId: string;
+  readonly citation: Citation;
   readonly provider: WorkspaceProjectionProvider;
   readonly contribution: string | undefined;
 }) {
   const [offset, setOffset] = useState(0);
   const [evidenceId, setEvidenceId] = useState<string>();
-  const citation = { kind: 'record', recordId } as const;
   const evidence = useQuery({
     queryKey: [
       'workspace-evidence',
@@ -343,7 +544,7 @@ function WorkspaceSource({
       contribution,
       binding.selection.kind,
       binding.selection.id,
-      recordId,
+      citation,
       offset,
     ],
     queryFn: ({ signal }) =>
@@ -369,7 +570,7 @@ function WorkspaceSource({
       contribution,
       binding.selection.kind,
       binding.selection.id,
-      recordId,
+      citation,
       evidenceId,
     ],
     enabled: evidenceId !== undefined,
@@ -405,9 +606,12 @@ function WorkspaceSource({
             key={entry.id}
             variant="ghost"
             size="xs"
+            className="projection-evidence-button"
             onClick={() => setEvidenceId(entry.id)}
           >
-            {entry.path} · {start === end ? start : `${start}–${end}`}
+            <span>
+              {entry.path} · {start === end ? start : `${start}–${end}`}
+            </span>
           </Button>
         );
       })}

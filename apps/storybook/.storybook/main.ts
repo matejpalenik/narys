@@ -14,6 +14,7 @@ const config: StorybookConfig = {
     '../src/ScopedTaskBoard.stories.tsx',
     '../src/ScopedWorkflow.stories.tsx',
     '../src/ScopedWitnessSources.stories.tsx',
+    '../src/CapabilityInspection.stories.tsx',
     '../src/RelationshipContributions.stories.tsx',
   ],
   addons: ['@storybook/addon-a11y', '@storybook/addon-vitest'],

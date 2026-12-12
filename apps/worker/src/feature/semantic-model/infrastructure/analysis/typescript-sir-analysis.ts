@@ -24,6 +24,7 @@ import {
 } from '@narys/semantic-model/vocabulary';
 import { StructuralKnowledge } from '../../domain/structural-knowledge';
 import {
+  type DeclaredCallTarget,
   type ImplementationTarget,
   type ImplementationTargets,
   TypeScriptBodyAnalysis,
@@ -39,6 +40,7 @@ import {
   type NextRoute,
 } from './typescript-next-routes';
 import { TypeScriptProjects, type TypeScriptProject } from './typescript-projects';
+import { TypeScriptStaticDispatch } from './typescript-static-dispatch';
 import { TypeScriptWorkspaceLinks } from './typescript-workspace-links';
 
 export type { TypeScriptProject } from './typescript-projects';
@@ -139,6 +141,7 @@ export class TypeScriptSirAnalysis {
         ? TypeScriptProjects.select(files, defaultRoots, TypeScriptSirAnalysis.#virtualRoot)
         : { projects: input.projects, issues: [] };
     const examined = new Set<string>();
+    const programCounts = new Map<string, number>();
     const links = new TypeScriptWorkspaceLinks(
       files,
       workspaceRoots,
@@ -158,8 +161,9 @@ export class TypeScriptSirAnalysis {
       );
       const sources = program.getSourceFiles().filter((source) => {
         const path = TypeScriptSirAnalysis.repositoryPath(source.fileName);
-        if (!digests.has(path) || !TypeScriptSirAnalysis.#isSource(path) || examined.has(path))
-          return false;
+        if (!digests.has(path) || !TypeScriptSirAnalysis.#isSource(path)) return false;
+        programCounts.set(path, (programCounts.get(path) ?? 0) + 1);
+        if (examined.has(path)) return false;
         examined.add(path);
         return true;
       });
@@ -185,7 +189,11 @@ export class TypeScriptSirAnalysis {
         kind: 'application-resolution',
         evidenceIds: [...entries].sort(),
       });
-    for (const { declarations } of programs) declarations.establishBodies(implementations);
+    const sharedInputs = new Set(
+      [...programCounts].flatMap(([path, count]) => (count > 1 ? [path] : [])),
+    );
+    for (const { declarations } of programs)
+      declarations.establishBodies(implementations, sharedInputs);
     for (const { declarations, sources } of programs)
       declarations.establishBrowserRequests(sources);
     nextKnowledge.establishApplications();
@@ -311,6 +319,7 @@ class TypeScriptDeclarations {
   >();
   readonly #routes: Map<ts.SourceFile, NextRoute> = new Map<ts.SourceFile, NextRoute>();
   readonly #checker: ts.TypeChecker;
+  readonly #staticDispatch: TypeScriptStaticDispatch;
   readonly #compilerScope: string | undefined;
   readonly #types: Map<ts.Declaration, DeclaredType> = new Map<ts.Declaration, DeclaredType>();
   readonly #bodies: {
@@ -345,6 +354,7 @@ class TypeScriptDeclarations {
     this.#nextKnowledge = nextKnowledge;
 
     this.#checker = program.getTypeChecker();
+    this.#staticDispatch = new TypeScriptStaticDispatch(program);
     if (distinguishPrograms) {
       const options = program.getCompilerOptions();
       this.#compilerScope = CanonicalIdentity.sha256(
@@ -495,14 +505,18 @@ class TypeScriptDeclarations {
     }
   }
 
-  public establishBodies(implementations: ImplementationTargets): void {
+  public establishBodies(
+    implementations: ImplementationTargets,
+    sharedInputs: ReadonlySet<string>,
+  ): void {
     for (const { source, body, owner } of this.#bodies) {
+      const shared = sharedInputs.has(TypeScriptSirAnalysis.repositoryPath(source.fileName));
       new TypeScriptBodyAnalysis(
         this.#origin,
         this.#knowledge,
         owner,
         (node) => this.#evidence.establish(source, node.getStart(source), node.getEnd()),
-        (call) => this.#declaredTarget(call),
+        (call) => this.#declaredTarget(call, shared),
         implementations,
         this.#checker,
       ).analyze(body);
@@ -678,7 +692,8 @@ class TypeScriptDeclarations {
 
   #declaredTarget(
     call: ts.CallExpression | ts.NewExpression,
-  ): RecordId<typeof RecordKinds.Callable> | undefined {
+    shared: boolean,
+  ): DeclaredCallTarget | undefined {
     const anchor = ts.isPropertyAccessExpression(call.expression)
       ? call.expression.name
       : call.expression;
@@ -726,7 +741,22 @@ class TypeScriptDeclarations {
     )
       return undefined;
     const target = this.#knownDeclaration(declaration);
-    return target?.kind === RecordKinds.Callable ? target.id : undefined;
+    if (target?.kind !== RecordKinds.Callable) return undefined;
+    const confirmed =
+      shared || (constInitializer === undefined && !declarations.includes(declaration))
+        ? undefined
+        : this.#staticDispatch.evidence(call.expression, resolved);
+    return {
+      callableId: target.id,
+      ...(confirmed === undefined
+        ? {}
+        : {
+            receiverEvidence: confirmed.map((node) => {
+              const source = node.getSourceFile();
+              return this.#evidence.establish(source, node.getStart(source), node.getEnd());
+            }),
+          }),
+    };
   }
 
   #namesConstValue(

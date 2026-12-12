@@ -2,6 +2,14 @@
 
 The worker claims durable jobs, acquires the pinned source, runs managed Codex extraction, binds the returned findings to the local structural model, and publishes admitted SIR. The web app enqueues jobs and reads the sealed snapshots. Both use `@narys/shared` for repository contracts and PostgreSQL storage and `@narys/semantic-model` for snapshot contracts and validation. [Source-first extraction](../../docs/extraction/README.md)
 
+## Semantic capability admission
+
+The worker can admit a proposed capability when a pinned entry has an executable body or a unique static path to a concrete implementation. Source analysis verifies the call targets and checks each citation against the specific relationship. The inspector shows the short source excerpts for each admitted implementation, and any unconfirmed parts appear as analysis gaps. The capability name and purpose supplied by Codex remain AI interpretations.
+
+The search examines up to 16 call steps and 2,048 call sites for an entry and implementation pair. It excludes code that the checked source cannot reach, such as a skipped literal branch. It follows supported aliases, directly observed arguments and simple local factory returns. The implementation support includes the short source spans that establish the receiver when it matters. Conflicting compiler contexts, known replacements and unresolved targets can leave a relationship unconfirmed. The evidence describes a static source relationship.
+
+Snapshots record the source binding policy as the `narys-source-binding` producer version. Version 2 uses these source checks. Version 1 identifies earlier admission, and the inspector reports an unrecorded or unavailable policy when applicable. Previously published snapshots retain their original contents and policy. Architecture comparisons across different analysis versions report incompatible inputs.
+
 ## Run locally
 
 Set the worker values in `apps/narys/.env.local` and run the migrations from the repository root. Set `NARYS_MANAGED_EXTRACTION_ROOT` to the absolute path of the trusted Narys checkout and `NARYS_JENA_BIN` to the absolute path of the Apache Jena `bin` directory. [Environment template](../narys/.env.example) · [Application setup](../../README.md#run-the-application-starter)

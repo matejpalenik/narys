@@ -31,6 +31,7 @@ Terminology used in Narys and its codebase. The product owner chose **Architectu
 | **Association** | A typed link between two SIR records, such as a component exposing an operation. |
 | **Snapshot** | An immutable SIR graph with its own `snapshotId`. An admitted correction can produce a new snapshot for the same Git commit. |
 | **Admission** | The checks a candidate snapshot must pass before publication. They cover its schema, graph invariants, ontology constraints and pinned source evidence. |
+| **Source binding policy** | The versioned rules that bind findings to pinned source. A snapshot records the version used when it was produced. |
 | **Projection** | A view derived from a snapshot for a specific scope. The projection engine selects and organizes records and relationships for the canvas and inspector. |
 | **Coverage** | The extent of analysis recorded for a subject. Coverage identifies complete, partial and unassessed analysis and links to applicable gaps. |
 

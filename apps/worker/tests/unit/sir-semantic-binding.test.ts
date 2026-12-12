@@ -11,6 +11,22 @@ import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary'
 const origin = { repository: 'fixture:service', revision: 'fixed-source' };
 const files = new Map([
   [
+    'payments.ts',
+    Buffer.from(
+      [
+        'export function read(): number {',
+        '  return 1;',
+        '}',
+        '',
+        'export function unrelated(): number {',
+        '  return 2;',
+        '}',
+        '',
+        'const flag = false;',
+      ].join('\n'),
+    ),
+  ],
+  [
     'queue.ts',
     Buffer.from('export function put() {\n  const attempts = 0;\n  return attempts;\n}\n'),
   ],
@@ -126,6 +142,47 @@ const invocation = {
 };
 
 describe('canonical knowledge contributed by source findings', () => {
+  it('withholds the fabricated credit card encryption capability cited to an unrelated flag', () => {
+    const read = {
+      ...SemanticBindingFixture.lines('payments.ts', 1, 3),
+      kind: 'callable',
+      qualifiedSymbol: 'read',
+    };
+    const result = SemanticBindingFixture.bind([
+      {
+        id: 'encrypt-credit-cards',
+        kind: 'capability',
+        basis: 'source-supported',
+        name: 'Encrypt credit card numbers',
+        purpose: 'The software encrypts credit card numbers.',
+        exposedBy: { kind: 'source', anchor: read },
+        entries: [read],
+        implementations: [
+          {
+            ...SemanticBindingFixture.lines('payments.ts', 5, 7),
+            kind: 'callable',
+            qualifiedSymbol: 'unrelated',
+          },
+        ],
+        evidence: [SemanticBindingFixture.lines('payments.ts', 9)],
+      },
+    ]);
+    const snapshot = result.draft.candidate();
+    expect({
+      dispositions: result.dispositions,
+      operations: snapshot.records.flatMap((record) =>
+        record.kind === RecordKinds.Operation ? [record.descriptiveName] : [],
+      ),
+      implementations: snapshot.associations.filter(
+        ({ kind }) => kind === AssociationKinds.ImplementedBy,
+      ),
+    }).toEqual({
+      dispositions: [expect.objectContaining({ id: 'encrypt-credit-cards', status: 'withheld' })],
+      operations: [],
+      implementations: [],
+    });
+  });
+
   it('records each workflow progression from its own source check', () => {
     const advances = (line: number) => ({
       from: 'submit',
@@ -269,6 +326,7 @@ describe('canonical knowledge contributed by source findings', () => {
   it('connects capability references through their exact compiled implementations', () => {
     const capability = (id: string, method: typeof submit) => ({
       ...support,
+      evidence: [SemanticBindingFixture.lines(method.path, method.range.startLine + 1)],
       kind: 'capability',
       id,
       name: id,
@@ -300,7 +358,9 @@ describe('canonical knowledge contributed by source findings', () => {
     ]);
     expect(mismatched.dispositions.find(({ id }) => id === proposal.id)).toMatchObject({
       status: 'withheld',
+      reason: 'invocation-caller-not-established',
     });
+    expect(mismatched.dispositions.find(({ id }) => id === 'submit')?.status).toBe('bound');
   });
 
   it.each([
@@ -390,6 +450,7 @@ describe('canonical knowledge contributed by source findings', () => {
     };
     const capability = {
       ...support,
+      evidence: [...support.evidence, SemanticBindingFixture.lines('start.ts', 3)],
       kind: 'capability',
       id: 'submit',
       name: 'Start a job',
@@ -414,7 +475,14 @@ describe('canonical knowledge contributed by source findings', () => {
     const result = SemanticBindingFixture.bind([
       capability,
       group,
-      { ...capability, id: 'retry', name: 'Retry a job', entries: [retry] },
+      {
+        ...capability,
+        id: 'retry',
+        name: 'Retry a job',
+        entries: [retry],
+        implementations: [queue, retry],
+        evidence: [...support.evidence, SemanticBindingFixture.lines('start.ts', 6)],
+      },
       responsibility,
     ]);
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
@@ -454,6 +522,46 @@ describe('canonical knowledge contributed by source findings', () => {
     expect(() => SirDraft.reconstruct({ ...outsideGroup, snapshotId: changedId })).toThrow(
       /outside its region/i,
     );
+  });
+
+  it('does not use a shared implementation to connect two entry points that do not call each other', () => {
+    const finding = {
+      ...support,
+      id: 'retry-job',
+      kind: 'capability',
+      name: 'Retry a job',
+      purpose: 'Try accepting a job again',
+      exposedBy: { kind: 'source', anchor: retry },
+      entries: [retry],
+      implementations: [queue, submit],
+      evidence: [
+        ...support.evidence,
+        SemanticBindingFixture.lines('start.ts', 3),
+        SemanticBindingFixture.lines('start.ts', 6),
+      ],
+    };
+    const result = SemanticBindingFixture.bind([finding]);
+    const snapshot = result.draft.candidate();
+    const implementation = snapshot.associations.filter(
+      ({ kind }) => kind === AssociationKinds.ImplementedBy,
+    );
+    const record = result.dispositions[0];
+    expect(record?.status).toBe('bound');
+    expect(implementation).toHaveLength(1);
+    expect(snapshot.records.find(({ id }) => id === implementation[0]?.targetId)).toMatchObject({
+      kind: RecordKinds.Callable,
+      callableName: 'put',
+    });
+    expect(result.findingEvidence.get(finding.id)?.limitations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ reason: 'capability-connection-unconfirmed' }),
+        expect.objectContaining({ reason: 'capability-citation-unrelated' }),
+      ]),
+    );
+    const [withoutUnsupported] = SemanticBindingFixture.bind([
+      { ...finding, implementations: [queue] },
+    ]).dispositions;
+    expect(record).toEqual(withoutUnsupported);
   });
 
   it('deduplicates equivalent identities and retains qualifying evidence across reordered findings', () => {

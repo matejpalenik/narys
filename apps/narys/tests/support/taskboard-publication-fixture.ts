@@ -185,8 +185,8 @@ export class TaskBoardPublicationFixture {
       source: { read: (_origin, path) => this.read(path) },
       producer: {
         id: 'taskboard-checked-findings',
-        producer: 'TaskBoard checked findings',
-        producerVersion: '1',
+        producer: 'codex',
+        producerVersion: 'controlled-taskboard',
         inputSha256: digest,
         startedAt: '2026-12-05T00:00:00Z',
       },
@@ -220,10 +220,13 @@ export class TaskBoardPublicationFixture {
           name: 'Apply task operations',
           purpose: 'Check the request and apply supported operations to project tasks.',
           basis: 'source-supported',
-          evidence: [patch],
+          evidence: [patch, areas[0].evidence],
           exposedBy: { kind: 'finding', id: 'backend' },
           entries: [{ kind: 'callable', ...patch }],
-          implementations: [{ kind: 'callable', ...patch }],
+          implementations: [
+            { kind: 'callable', ...patch },
+            { kind: 'callable', ...areas[0].evidence },
+          ],
         },
       ],
     });

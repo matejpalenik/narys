@@ -11,6 +11,7 @@ import {
 import { InMemoryStructureFacts } from '@narys/projection/in-memory-structure-facts';
 import { StructureReadBudget } from '@narys/projection/structural-projection-read';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { SourceBindingPolicy } from '@narys/semantic-model/domain/source-binding-policy';
 import {
   architectureComparisonPolicy,
   architectureComparisonVersion,
@@ -54,6 +55,87 @@ const access: AccessGrant = {
 };
 
 describe('canonical workspace reads', () => {
+  it.each([
+    [['1'], '1'],
+    [['2'], '2'],
+    [['2', '2'], '2'],
+    [['1', '2'], 'unknown'],
+    [['future'], 'unknown'],
+    [[], 'unrecorded'],
+  ] as const)(
+    'reports producer versions %j from the exact selected snapshot',
+    async (versions, policy) => {
+      const [producer] = snapshot.provenance.runs;
+      if (producer === undefined) throw new Error('Expected fixture provenance.');
+      const { snapshotId: fixtureSnapshot, ...base } = snapshot;
+      const body = {
+        ...base,
+        provenance: {
+          ...base.provenance,
+          runs: [
+            ...base.provenance.runs,
+            ...versions.map((producerVersion, position) => ({
+              ...producer,
+              id: `recorded-admission-policy-${position}`,
+              producer: SourceBindingPolicy.producer,
+              producerVersion,
+            })),
+          ],
+        },
+      };
+      const historical = { ...body, snapshotId: CanonicalIdentity.snapshotId(body) };
+      if (versions.length === 0) expect(historical.snapshotId).toBe(fixtureSnapshot);
+      const original = CanonicalIdentity.jsonBytes(historical);
+      const request = {
+        ...scene.request,
+        scope: { ...scene.request.scope, snapshotId: historical.snapshotId },
+      };
+      const reads = new SirWorkspaceReads(new ProjectionWire(), {
+        find: (workspaceId, id) =>
+          workspaceId === access.workspaceId && id === historical.snapshotId
+            ? historical
+            : undefined,
+        rememberScene: vi.fn(),
+        sceneRequest: (workspaceId, id) =>
+          workspaceId === access.workspaceId && id === historical.snapshotId ? request : undefined,
+      });
+      const projected = await reads.project(access, request);
+      if (projected?.kind !== 'graph' || projected.nodes[0] === undefined)
+        throw new Error('Expected the projected historical selection.');
+      const provenance = vi.fn();
+      const inspection = {
+        schemaVersion: request.schemaVersion,
+        snapshotId: historical.snapshotId,
+        sceneId: projected.sceneId,
+        selection: { kind: 'node' as const, id: projected.nodes[0].id },
+        section: 'overview' as const,
+      };
+      await expect(
+        reads.inspect(
+          { ...access, workspaceId: 'unrelated-workspace' },
+          inspection,
+          () => Promise.resolve(undefined),
+          undefined,
+          undefined,
+          provenance,
+        ),
+      ).resolves.toBeUndefined();
+      expect(provenance).not.toHaveBeenCalled();
+      await expect(
+        reads.inspect(
+          access,
+          inspection,
+          () => Promise.resolve(undefined),
+          undefined,
+          undefined,
+          provenance,
+        ),
+      ).resolves.toMatchObject({ section: 'overview', snapshotId: historical.snapshotId });
+      expect(provenance).toHaveBeenCalledWith({ policy, interpretedLabel: false });
+      expect(CanonicalIdentity.jsonBytes(historical)).toEqual(original);
+    },
+  );
+
   it.each(['deadline', 'storage-failure', 'cancelled'] as const)(
     'retains a typed %s failure while resolving the scoped snapshot',
     async (reason) => {

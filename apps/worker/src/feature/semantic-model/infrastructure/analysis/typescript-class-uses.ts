@@ -54,10 +54,19 @@ export class TypeScriptClassUses {
   public preservesMethods(
     owner: ts.ClassDeclaration,
     captured?: ts.PropertyAccessExpression,
+    canExtend = false,
   ): boolean {
     return this.#uses(owner).every((node) => {
       const value = this.#valueAt(node);
       if (ts.isNewExpression(value.parent) && value.parent.expression === value) return true;
+      if (
+        canExtend &&
+        ts.isExpressionWithTypeArguments(value.parent) &&
+        value.parent.expression === value &&
+        ts.isHeritageClause(value.parent.parent) &&
+        value.parent.parent.token === ts.SyntaxKind.ExtendsKeyword
+      )
+        return true;
       if (!ts.isPropertyAccessExpression(value.parent) || value.parent.expression !== value)
         return false;
       if (value.parent === captured) return true;

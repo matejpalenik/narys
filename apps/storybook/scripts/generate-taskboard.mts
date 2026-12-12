@@ -3,11 +3,17 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { strict as assert } from 'node:assert';
 import { TypeScriptSirAnalysis } from '../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
-import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import {
+  CanonicalIdentity,
+  type SourceOrigin,
+} from '@narys/semantic-model/domain/canonical-identity';
 import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirRdfStatements } from '@narys/semantic-model/domain/sir-rdf-statements';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
-import { JenaSirOntology } from '../../worker/src/feature/semantic-model/infrastructure/ontology/jena-sir-ontology';
+import {
+  JenaSirOntology,
+  type PinnedOntologyAsset,
+} from '../../worker/src/feature/semantic-model/infrastructure/ontology/jena-sir-ontology';
 import type {
   Snapshot,
   SirRecord,
@@ -39,9 +45,6 @@ const seed = new TypeScriptSirAnalysis()
     startedAt: '2026-12-05T00:00:00Z',
   })
   .candidate();
-
-const records = new Map<string, SirRecord>(seed.records.map((record) => [record.id, record]));
-const relations: Association[] = [...seed.associations];
 const fixtureRun = {
   id: 'taskboard-authored',
   producer: 'TaskBoard source-backed fixture',
@@ -52,115 +55,250 @@ const fixtureRun = {
 type Kind<K extends RecordKind> = Extract<SirRecord, { kind: K }>;
 type Contents<K extends RecordKind> = Omit<Kind<K>, 'kind' | 'id' | 'identity' | 'evidenceIds'>;
 
-function span(path: string, needle: string, length = needle.length) {
-  const bytes = source.get(path);
-  assert(bytes, path);
-  const text = bytes.toString('utf8');
-  const start = text.indexOf(needle);
-  assert(
-    start >= 0 && text.indexOf(needle, start + needle.length) === -1,
-    `Ambiguous source evidence: ${path} · ${needle}`,
-  );
-  const end = start + length;
-  const startByte = Buffer.byteLength(text.slice(0, start));
-  const endByteExclusive = Buffer.byteLength(text.slice(0, end));
-  const granularity = 'column';
-  const identity = CanonicalIdentity.spanKey(origin, {
-    path,
-    startByte,
-    endByteExclusive,
-    granularity,
-  });
-  const id = CanonicalIdentity.recordId<'SourceSpan'>(origin, identity);
-  const lines = text.slice(0, start).split('\n');
-  const endLines = text.slice(0, end).split('\n');
-  records.set(id, {
-    kind: 'SourceSpan',
-    id,
-    identity,
-    evidenceIds: [],
-    revisionId: seed.sourceRevisionId,
-    path,
-    fileSha256: CanonicalIdentity.sha256(bytes),
-    startByte,
-    endByteExclusive,
-    granularity,
-    startLine: lines.length,
-    endLine: endLines.length,
-    startColumn: [...(lines.at(-1) ?? '')].length + 1,
-    endColumn: [...(endLines.at(-1) ?? '')].length,
-  });
-  return id;
+type DescribeOccurrence = <K extends RecordKind>(
+  kind: K,
+  prefix: string,
+  description: string,
+) => Kind<K>;
+
+/** Builds the authored facts and supports for the pinned TaskBoard fixture. */
+class TaskBoardFixtureBuilder {
+  readonly #source: ReadonlyMap<string, Buffer>;
+  readonly #origin: SourceOrigin;
+  readonly #sourceRevisionId: RecordId<'SourceRevision'>;
+  readonly #provenanceRunId: string;
+  readonly #routeTemplate: string;
+  readonly #records: Map<string, SirRecord>;
+  readonly #relations: Association[];
+
+  public constructor(input: {
+    readonly source: ReadonlyMap<string, Buffer>;
+    readonly origin: SourceOrigin;
+    readonly seed: Snapshot;
+    readonly provenanceRunId: string;
+    readonly routeTemplate: string;
+  }) {
+    this.#source = input.source;
+    this.#origin = input.origin;
+    this.#sourceRevisionId = input.seed.sourceRevisionId;
+    this.#provenanceRunId = input.provenanceRunId;
+    this.#routeTemplate = input.routeTemplate;
+    this.#records = new Map(input.seed.records.map((record) => [record.id, record]));
+    this.#relations = [...input.seed.associations];
+  }
+
+  public find(id: string): SirRecord | undefined {
+    return this.#records.get(id);
+  }
+
+  public replace(id: string, record: SirRecord): void {
+    this.#records.set(id, record);
+  }
+
+  public records(): readonly SirRecord[] {
+    return [...this.#records.values()];
+  }
+
+  public associations(): readonly Association[] {
+    return [...this.#relations];
+  }
+
+  public span(path: string, needle: string, length = needle.length): RecordId<'SourceSpan'> {
+    const bytes = this.#source.get(path);
+    assert(bytes, path);
+    const text = bytes.toString('utf8');
+    const start = text.indexOf(needle);
+    assert(
+      start >= 0 && text.indexOf(needle, start + needle.length) === -1,
+      `Ambiguous source evidence: ${path} · ${needle}`,
+    );
+    const end = start + length;
+    const startByte = Buffer.byteLength(text.slice(0, start));
+    const endByteExclusive = Buffer.byteLength(text.slice(0, end));
+    const granularity = 'column';
+    const identity = CanonicalIdentity.spanKey(this.#origin, {
+      path,
+      startByte,
+      endByteExclusive,
+      granularity,
+    });
+    const id = CanonicalIdentity.recordId<'SourceSpan'>(this.#origin, identity);
+    const lines = text.slice(0, start).split('\n');
+    const endLines = text.slice(0, end).split('\n');
+    this.#records.set(id, {
+      kind: 'SourceSpan',
+      id,
+      identity,
+      evidenceIds: [],
+      revisionId: this.#sourceRevisionId,
+      path,
+      fileSha256: CanonicalIdentity.sha256(bytes),
+      startByte,
+      endByteExclusive,
+      granularity,
+      startLine: lines.length,
+      endLine: endLines.length,
+      startColumn: [...(lines.at(-1) ?? '')].length + 1,
+      endColumn: [...(endLines.at(-1) ?? '')].length,
+    });
+    return id;
+  }
+
+  public record<K extends RecordKind>(
+    kind: K,
+    policy: IdentityKey['policy'],
+    key: readonly string[],
+    evidenceIds: readonly RecordId<'SourceSpan'>[],
+    fields: Contents<K>,
+  ): RecordId<K> {
+    const identity = { policy, key: CanonicalIdentity.tuple(key) };
+    const id = CanonicalIdentity.recordId<K>(this.#origin, identity);
+    // The generated wire schema checks this generic construction against the registered discriminators.
+    this.#records.set(id, { ...fields, kind, id, identity, evidenceIds } as unknown as Kind<K>);
+    return id;
+  }
+
+  public link<K extends Association['kind']>(
+    kind: K,
+    sourceId: Extract<Association, { kind: K }>['sourceId'],
+    targetId: Extract<Association, { kind: K }>['targetId'],
+  ): void {
+    const id = CanonicalIdentity.associationId(kind, sourceId, targetId);
+    this.#relations.push({ kind, id, sourceId, targetId } as Extract<Association, { kind: K }>);
+  }
+
+  public get<K extends RecordKind>(id: RecordId<K>, kind: K): Kind<K> {
+    const item = this.#records.get(id);
+    assert(item?.kind === kind, `Missing ${kind}: ${id}`);
+    return item as Kind<K>;
+  }
+
+  public all<K extends RecordKind>(kind: K): readonly Kind<K>[] {
+    return [...this.#records.values()].filter((item): item is Kind<K> => item.kind === kind);
+  }
+
+  public excerpt(record: SirRecord): string {
+    const id = record.evidenceIds[0];
+    if (!id) return '';
+    const evidence = this.get(id, 'SourceSpan');
+    return (
+      this.#source
+        .get(evidence.path)
+        ?.subarray(evidence.startByte, evidence.endByteExclusive)
+        .toString('utf8') ?? ''
+    );
+  }
+
+  public named<K extends RecordKind>(kind: K, name: string): Kind<K> {
+    const found = this.all(kind).find(
+      (rec) => rec.descriptiveName === name || ('callableName' in rec && rec.callableName === name),
+    );
+    assert(found, `Missing ${kind} ${name}`);
+    return found;
+  }
+
+  public operation(
+    parent: RecordId<'Component'>,
+    title: string,
+    name: string,
+    method?: string,
+  ): RecordId<'Operation'> {
+    const callable = this.named('Callable', name);
+    const id = this.record(
+      'Operation',
+      'logical-boundary',
+      [parent, callable.id],
+      callable.evidenceIds,
+      {
+        descriptiveName: title,
+        ...(method
+          ? {
+              writtenExpression: `${method} ${this.#routeTemplate}`,
+              facets: [{ kind: 'backend.HttpOperation', evidenceIds: callable.evidenceIds }],
+              extensions: {
+                'backend.httpMethod': [method],
+                'backend.mountedPathTemplate': [this.#routeTemplate],
+              },
+            }
+          : {}),
+      },
+    );
+    this.link('ExposesOperation', parent, id);
+    this.link('ImplementedBy', id, callable.id);
+    return id;
+  }
+
+  public sourceModule(path: string): RecordId<'SourceModule'> {
+    const module = this.all('SourceModule').find(
+      (item) => this.get(item.evidenceIds[0], 'SourceSpan').path === path,
+    );
+    assert(module, path);
+    return module.id;
+  }
+
+  public describeBody(callable: string, label: string): DescribeOccurrence {
+    const subject = this.named('Callable', callable);
+    const root = this.all('Sequence').find(
+      (item) => item.ownerId === subject.id && item.placement.kind === 'root',
+    );
+    assert(root, callable);
+    this.#records.set(root.id, { ...root, descriptiveName: label });
+    return <K extends RecordKind>(kind: K, prefix: string, description: string): Kind<K> => {
+      const matches = this.all(kind).filter(
+        (item) =>
+          'ownerId' in item && item.ownerId === subject.id && this.excerpt(item).startsWith(prefix),
+      );
+      assert.equal(
+        matches.length,
+        1,
+        `Unique source occurrence for ${callable} · ${kind} · ${prefix}`,
+      );
+      const match = matches[0];
+      assert(match);
+      this.#records.set(match.id, { ...match, descriptiveName: description });
+      return match;
+    };
+  }
+
+  public supports(evidenceIds: readonly RecordId<'SourceSpan'>[]): FactProvenance['supports'] {
+    return [
+      {
+        runId: this.#provenanceRunId,
+        basis: 'fixture' as const,
+        evidenceIds: [...new Set(evidenceIds)],
+      },
+    ];
+  }
 }
 
-function record<K extends RecordKind>(
-  kind: K,
-  policy: IdentityKey['policy'],
-  key: readonly string[],
-  evidenceIds: readonly RecordId<'SourceSpan'>[],
-  fields: Contents<K>,
-) {
-  const identity = { policy, key: CanonicalIdentity.tuple(key) };
-  const id = CanonicalIdentity.recordId<K>(origin, identity);
-  // The generated wire schema checks this generic construction against the registered discriminators.
-  records.set(id, { ...fields, kind, id, identity, evidenceIds } as unknown as Kind<K>);
-  return id;
-}
-function link<K extends Association['kind']>(
-  kind: K,
-  sourceId: Extract<Association, { kind: K }>['sourceId'],
-  targetId: Extract<Association, { kind: K }>['targetId'],
-) {
-  const id = CanonicalIdentity.associationId(kind, sourceId, targetId);
-  relations.push({ kind, id, sourceId, targetId } as Extract<Association, { kind: K }>);
-}
-function get<K extends RecordKind>(id: RecordId<K>, kind: K): Kind<K> {
-  const item = records.get(id);
-  assert(item?.kind === kind, `Missing ${kind}: ${id}`);
-  return item as Kind<K>;
-}
-function all<K extends RecordKind>(kind: K) {
-  return [...records.values()].filter((item): item is Kind<K> => item.kind === kind);
-}
-function excerpt(record: SirRecord) {
-  const id = record.evidenceIds[0];
-  if (!id) return '';
-  const evidence = get(id, 'SourceSpan');
-  return (
-    source
-      .get(evidence.path)
-      ?.subarray(evidence.startByte, evidence.endByteExclusive)
-      .toString('utf8') ?? ''
-  );
-}
-function named<K extends RecordKind>(kind: K, name: string) {
-  const found = all(kind).find(
-    (rec) => rec.descriptiveName === name || ('callableName' in rec && rec.callableName === name),
-  );
-  assert(found, `Missing ${kind} ${name}`);
-  return found;
-}
+const specifier = '/api/projects/{projectId}/tasks';
+const fixture = new TaskBoardFixtureBuilder({
+  source,
+  origin,
+  seed,
+  provenanceRunId: fixtureRun.id,
+  routeTemplate: specifier,
+});
 
 const route = 'src/app/api/projects/[projectId]/tasks/route.ts';
 const taskFile = 'src/tasks.ts';
 const page = 'src/app/projects/[projectId]/page.tsx';
 const client = 'src/TaskBoard.tsx';
 const databaseFile = 'src/database.ts';
-const specifier = '/api/projects/{projectId}/tasks';
 const authorization = 'src/auth.ts';
-const pageEvidence = span(page, '<TaskBoard projectId={projectId} />');
-const handlerEvidence = named('Callable', 'PATCH').evidenceIds[0];
-const databaseEvidence = span(databaseFile, "new DatabaseSync(':memory:')");
-const authEvidence = named('Callable', 'resolveSession').evidenceIds[0];
+const pageEvidence = fixture.span(page, '<TaskBoard projectId={projectId} />');
+const handlerEvidence = fixture.named('Callable', 'PATCH').evidenceIds[0];
+const databaseEvidence = fixture.span(databaseFile, "new DatabaseSync(':memory:')");
+const authEvidence = fixture.named('Callable', 'resolveSession').evidenceIds[0];
 
-const root = record(
+const root = fixture.record(
   'System',
   'logical-boundary',
   ['taskboard', pageEvidence, handlerEvidence],
   [pageEvidence, handlerEvidence, databaseEvidence],
   { descriptiveName: 'TaskBoard' },
 );
-const host = record(
+const host = fixture.record(
   'Application',
   'logical-boundary',
   ['next-host', root],
@@ -173,51 +311,49 @@ const host = record(
     ],
   },
 );
-link('StructuralPart', root, host);
-const frontend = record('Application', 'logical-boundary', ['browser', host], [pageEvidence], {
-  descriptiveName: 'Frontend',
-  facets: [{ kind: 'frontend.WebFrontend', evidenceIds: [pageEvidence] }],
-});
-const backend = record('Component', 'logical-boundary', ['requests', host], [handlerEvidence], {
-  descriptiveName: 'Backend',
-});
-const auth = record('Component', 'logical-boundary', ['access', host], [authEvidence], {
+fixture.link('StructuralPart', root, host);
+const frontend = fixture.record(
+  'Application',
+  'logical-boundary',
+  ['browser', host],
+  [pageEvidence],
+  {
+    descriptiveName: 'Frontend',
+    facets: [{ kind: 'frontend.WebFrontend', evidenceIds: [pageEvidence] }],
+  },
+);
+const backend = fixture.record(
+  'Component',
+  'logical-boundary',
+  ['requests', host],
+  [handlerEvidence],
+  {
+    descriptiveName: 'Backend',
+  },
+);
+const auth = fixture.record('Component', 'logical-boundary', ['access', host], [authEvidence], {
   descriptiveName: 'Authentication',
 });
-const data = record('DataResource', 'logical-boundary', ['sqlite', host], [databaseEvidence], {
-  descriptiveName: 'Database',
-});
-for (const part of [frontend, backend, auth, data]) link('StructuralPart', host, part);
-link('DependsOn', frontend, backend);
-link('DependsOn', backend, auth);
-link('DependsOn', backend, data);
-link('DependsOn', auth, data);
-
-function operation(parent: typeof backend, title: string, name: string, method?: string) {
-  const callable = named('Callable', name);
-  const id = record('Operation', 'logical-boundary', [parent, callable.id], callable.evidenceIds, {
-    descriptiveName: title,
-    ...(method
-      ? {
-          writtenExpression: `${method} ${specifier}`,
-          facets: [{ kind: 'backend.HttpOperation', evidenceIds: callable.evidenceIds }],
-          extensions: {
-            'backend.httpMethod': [method],
-            'backend.mountedPathTemplate': [specifier],
-          },
-        }
-      : {}),
-  });
-  link('ExposesOperation', parent, id);
-  link('ImplementedBy', id, callable.id);
-  return id;
-}
+const data = fixture.record(
+  'DataResource',
+  'logical-boundary',
+  ['sqlite', host],
+  [databaseEvidence],
+  {
+    descriptiveName: 'Database',
+  },
+);
+for (const part of [frontend, backend, auth, data]) fixture.link('StructuralPart', host, part);
+fixture.link('DependsOn', frontend, backend);
+fixture.link('DependsOn', backend, auth);
+fixture.link('DependsOn', backend, data);
+fixture.link('DependsOn', auth, data);
 const apis = [
-  operation(backend, 'Retrieve project tasks', 'GET', 'GET'),
-  operation(backend, 'Create task', 'POST', 'POST'),
-  operation(backend, 'Apply task operations', 'PATCH', 'PATCH'),
+  fixture.operation(backend, 'Retrieve project tasks', 'GET', 'GET'),
+  fixture.operation(backend, 'Create task', 'POST', 'POST'),
+  fixture.operation(backend, 'Apply task operations', 'PATCH', 'PATCH'),
 ];
-const mount = record(
+const mount = fixture.record(
   'backend.MountContext',
   'contextual-finding',
   [host, route, 'root mount'],
@@ -225,8 +361,8 @@ const mount = record(
   { extensions: { 'backend.mountPrefix': [''] } },
 );
 for (const [index, method] of ['GET', 'POST', 'PATCH'].entries()) {
-  const handler = named('Callable', method);
-  const declaration = record(
+  const handler = fixture.named('Callable', method);
+  const declaration = fixture.record(
     'backend.RouteDeclaration',
     'source-declaration',
     [route, handler.id],
@@ -235,15 +371,15 @@ for (const [index, method] of ['GET', 'POST', 'PATCH'].entries()) {
       extensions: { 'backend.declaresHttpMethod': [method], 'backend.routeFragment': [specifier] },
     },
   );
-  const registration = record(
+  const registration = fixture.record(
     'backend.RouteRegistration',
     'contextual-finding',
     [host, declaration, mount],
     handler.evidenceIds,
     { extensions: { 'backend.mountContext': [mount] } },
   );
-  const methodExport = span(route, `export async function ${method}(`);
-  const reference = record(
+  const methodExport = fixture.span(route, `export async function ${method}(`);
+  const reference = fixture.record(
     'WrittenCallableReference',
     'source-occurrence',
     [registration, methodExport],
@@ -253,15 +389,15 @@ for (const [index, method] of ['GET', 'POST', 'PATCH'].entries()) {
       facets: [{ kind: 'backend.HttpHandlerReference', evidenceIds: [methodExport] }],
     },
   );
-  const binding = record(
+  const binding = fixture.record(
     'TargetBinding',
     'contextual-finding',
     [registration, reference, handler.id],
     [methodExport],
     { referenceId: reference, callableId: handler.id, bindingLevel: 'implementation' },
   );
-  const operation = get(apis[index], 'Operation');
-  records.set(operation.id, {
+  const operation = fixture.get(apis[index], 'Operation');
+  fixture.replace(operation.id, {
     ...operation,
     extensions: {
       ...operation.extensions,
@@ -269,17 +405,20 @@ for (const [index, method] of ['GET', 'POST', 'PATCH'].entries()) {
       'backend.httpHandlerBinding': [binding],
     },
   });
-  link('backend.HasRouteRegistration', host, registration);
-  link('backend.RegistersRoute', registration, declaration);
-  link('backend.ExposesHttpOperation', registration, apis[index]);
+  fixture.link('backend.HasRouteRegistration', host, registration);
+  fixture.link('backend.RegistersRoute', registration, declaration);
+  fixture.link('backend.ExposesHttpOperation', registration, apis[index]);
 }
-operation(auth, 'Resolve session', 'resolveSession');
-operation(auth, 'Check project access', 'mayEdit');
+fixture.operation(auth, 'Resolve session', 'resolveSession');
+fixture.operation(auth, 'Check project access', 'mayEdit');
 const browserCallables = ['listTasks', 'createTask', 'submitOperations'].map((name) => {
-  const match = all('Callable').find(
-    (callable) =>
-      callable.callableName === name && get(callable.evidenceIds[0], 'SourceSpan').path === client,
-  );
+  const match = fixture
+    .all('Callable')
+    .find(
+      (callable) =>
+        callable.callableName === name &&
+        fixture.get(callable.evidenceIds[0], 'SourceSpan').path === client,
+    );
   assert(match);
   return match;
 });
@@ -289,44 +428,44 @@ for (const [index, title] of [
   'Complete or reopen tasks',
 ].entries()) {
   const callable = browserCallables[index];
-  const id = record(
+  const id = fixture.record(
     'Operation',
     'logical-boundary',
     [frontend, callable.id],
     callable.evidenceIds,
     { descriptiveName: title },
   );
-  link('ExposesOperation', frontend, id);
-  link('ImplementedBy', id, callable.id);
+  fixture.link('ExposesOperation', frontend, id);
+  fixture.link('ImplementedBy', id, callable.id);
 }
-const controls = record(
+const controls = fixture.record(
   'frontend.UserInterfaceElement',
   'source-occurrence',
   [client, pageEvidence],
   [pageEvidence],
   { descriptiveName: 'Project task controls' },
 );
-link('frontend.HasInterfaceElement', frontend, controls);
+fixture.link('frontend.HasInterfaceElement', frontend, controls);
 for (const [index, method] of ['GET', 'POST', 'PATCH'].entries()) {
   const callable = browserCallables[index];
-  const call = all('CallSite').find(
-    (item) => item.callerId === callable.id && excerpt(item).startsWith('fetch('),
-  );
+  const call = fixture
+    .all('CallSite')
+    .find((item) => item.callerId === callable.id && fixture.excerpt(item).startsWith('fetch('));
   assert(call);
   const eventEvidence = [
-    span(client, 'void listTasks(projectId).then'),
-    span(client, 'await createTask(projectId, title)'),
-    span(client, 'const summary = await submitOperations(projectId'),
+    fixture.span(client, 'void listTasks(projectId).then'),
+    fixture.span(client, 'await createTask(projectId, title)'),
+    fixture.span(client, 'const summary = await submitOperations(projectId'),
   ][index];
-  const action = record(
+  const action = fixture.record(
     'frontend.UserAction',
     'source-occurrence',
     [controls, method],
     [eventEvidence],
     { descriptiveName: ['Load tasks', 'Submit a new task', 'Submit status changes'][index] },
   );
-  link('frontend.OffersUserAction', controls, action);
-  const path = record(
+  fixture.link('frontend.OffersUserAction', controls, action);
+  const path = fixture.record(
     'BehaviorPath',
     'contextual-finding',
     [action, callable.id, call.id],
@@ -340,7 +479,7 @@ for (const [index, method] of ['GET', 'POST', 'PATCH'].entries()) {
       selectedBindingIds: [],
     },
   );
-  const written = record(
+  const written = fixture.record(
     'frontend.WrittenRequestDestination',
     'source-occurrence',
     [call.id, 'fetch destination'],
@@ -348,14 +487,14 @@ for (const [index, method] of ['GET', 'POST', 'PATCH'].entries()) {
     {
       extensions: {
         'frontend.writtenDestinationExpression': [
-          excerpt(call).split(',')[0].slice('fetch('.length),
+          fixture.excerpt(call).split(',')[0].slice('fetch('.length),
         ],
       },
     },
   );
-  const writtenAddress = excerpt(call).split(',')[0].slice('fetch('.length);
+  const writtenAddress = fixture.excerpt(call).split(',')[0].slice('fetch('.length);
   assert.equal(writtenAddress, `\`/api/projects/\${encodeURIComponent(projectId)}/tasks\``);
-  const destination = record(
+  const destination = fixture.record(
     'frontend.ResolvedRequestDestination',
     'contextual-finding',
     [written, host],
@@ -369,7 +508,7 @@ for (const [index, method] of ['GET', 'POST', 'PATCH'].entries()) {
       },
     },
   );
-  const outbound = record(
+  const outbound = fixture.record(
     'frontend.OutboundHttpRequest',
     'source-occurrence',
     [call.id, 'fetch'],
@@ -384,10 +523,10 @@ for (const [index, method] of ['GET', 'POST', 'PATCH'].entries()) {
       },
     },
   );
-  link('frontend.HasBrowserBehaviorPath', action, path);
-  link('frontend.CanInitiateOutboundRequest', path, outbound);
-  const op = get(apis[index], 'Operation');
-  record(
+  fixture.link('frontend.HasBrowserBehaviorPath', action, path);
+  fixture.link('frontend.CanInitiateOutboundRequest', path, outbound);
+  const op = fixture.get(apis[index], 'Operation');
+  fixture.record(
     'frontend_backend_bridge.ReceiverAssessment',
     'contextual-finding',
     [outbound, path, host, op.id],
@@ -407,23 +546,25 @@ for (const [index, method] of ['GET', 'POST', 'PATCH'].entries()) {
     },
   );
 }
-const patch = named('Callable', 'PATCH');
-const accessGuard = all('Decision').find(
-  (item) => item.ownerId === patch.id && excerpt(item).startsWith('if (!access.mayEdit'),
-);
+const patch = fixture.named('Callable', 'PATCH');
+const accessGuard = fixture
+  .all('Decision')
+  .find(
+    (item) => item.ownerId === patch.id && fixture.excerpt(item).startsWith('if (!access.mayEdit'),
+  );
 assert(accessGuard?.guardId);
-const lookupEvidence = span(
+const lookupEvidence = fixture.span(
   authorization,
   'SELECT can_edit FROM project_members WHERE project_id = ? AND user_id = ?',
 );
-const gate = record(
+const gate = fixture.record(
   'auth.AuthorizationGate',
   'source-occurrence',
   [patch.id, accessGuard.id],
   [...accessGuard.evidenceIds, lookupEvidence],
   { descriptiveName: 'Check project edit access' },
 );
-const condition = record(
+const condition = fixture.record(
   'auth.AuthorizationCondition',
   'source-occurrence',
   [gate, accessGuard.guardId],
@@ -435,22 +576,22 @@ const condition = record(
     },
   },
 );
-const protectedPatch = record(
+const protectedPatch = fixture.record(
   'auth.ProtectedOperation',
   'contextual-finding',
   [apis[2], gate],
   patch.evidenceIds,
   { descriptiveName: 'Apply task operations' },
 );
-link('auth.EvaluatesCondition', gate, condition);
-link('auth.HasAuthorizationGuard', condition, accessGuard.guardId);
-link('auth.HasGateBehavior', gate, accessGuard.id);
-link('auth.GuardsOperation', gate, protectedPatch);
-const sessionEvidence = span(
+fixture.link('auth.EvaluatesCondition', gate, condition);
+fixture.link('auth.HasAuthorizationGuard', condition, accessGuard.guardId);
+fixture.link('auth.HasGateBehavior', gate, accessGuard.id);
+fixture.link('auth.GuardsOperation', gate, protectedPatch);
+const sessionEvidence = fixture.span(
   authorization,
   'SELECT user_id FROM sessions WHERE token = ? AND expires_at > ?',
 );
-const identityCheck = record(
+const identityCheck = fixture.record(
   'auth.RequestIdentityBinding',
   'source-occurrence',
   [patch.id, sessionEvidence],
@@ -460,23 +601,15 @@ const identityCheck = record(
     extensions: { 'auth.bindingSite': [authEvidence], 'auth.bindingResolution': ['unresolved'] },
   },
 );
-link('auth.EvaluatesRequestIdentity', gate, identityCheck);
-
-const sourceModule = (path: string) => {
-  const module = all('SourceModule').find(
-    (item) => get(item.evidenceIds[0], 'SourceSpan').path === path,
-  );
-  assert(module, path);
-  return module.id;
-};
-const importEvidence = span(route, "import { ProjectAccess } from '../../../../../auth';");
-const imported = record(
+fixture.link('auth.EvaluatesRequestIdentity', gate, identityCheck);
+const importEvidence = fixture.span(route, "import { ProjectAccess } from '../../../../../auth';");
+const imported = fixture.record(
   'WrittenModuleReference',
   'source-occurrence',
-  [sourceModule(route), importEvidence],
+  [fixture.sourceModule(route), importEvidence],
   [importEvidence],
   {
-    moduleId: sourceModule(route),
+    moduleId: fixture.sourceModule(route),
     moduleSpecifier: '../../../../../auth',
     writtenLocalName: 'ProjectAccess',
     referencedExportName: 'ProjectAccess',
@@ -484,28 +617,28 @@ const imported = record(
     moduleReferenceUsage: 'value',
   },
 );
-record(
+fixture.record(
   'ModuleReferenceResolution',
   'contextual-finding',
-  [imported, sourceModule(authorization)],
+  [imported, fixture.sourceModule(authorization)],
   [importEvidence, authEvidence],
   {
     referenceId: imported,
-    locatedModuleId: sourceModule(authorization),
+    locatedModuleId: fixture.sourceModule(authorization),
     outcome: 'resolved',
   },
 );
 
 for (const table of ['users', 'sessions', 'projects', 'project_members', 'tasks']) {
-  const evidence = span(databaseFile, `CREATE TABLE ${table} (`);
-  const id = record('sql_database.Table', 'logical-boundary', [data, table], [evidence], {
+  const evidence = fixture.span(databaseFile, `CREATE TABLE ${table} (`);
+  const id = fixture.record('sql_database.Table', 'logical-boundary', [data, table], [evidence], {
     descriptiveName: table,
     extensions: { 'sql_database.declaredName': [table] },
   });
-  link('StructuralPart', data, id);
+  fixture.link('StructuralPart', data, id);
 }
 
-const tasksTable = named('sql_database.Table', 'tasks');
+const tasksTable = fixture.named('sql_database.Table', 'tasks');
 for (const [action, sql] of [
   [
     'read',
@@ -515,15 +648,15 @@ for (const [action, sql] of [
   ['insert', 'INSERT INTO tasks (id, project_id, title) VALUES (?, ?, ?)', 'create'],
   ['update', 'UPDATE tasks SET completed = ? WHERE id = ? AND project_id = ?', 'saveAll'],
 ] as const) {
-  const evidence = span(databaseFile, sql);
-  const def = record(
+  const evidence = fixture.span(databaseFile, sql);
+  const def = fixture.record(
     'sql_database.SqlStatementDefinition',
     'source-declaration',
-    [sourceModule(databaseFile), evidence],
+    [fixture.sourceModule(databaseFile), evidence],
     [evidence],
     { descriptiveName: sql, writtenExpression: sql },
   );
-  const target = record(
+  const target = fixture.record(
     'sql_database.TargetReference',
     'source-occurrence',
     [def, tasksTable.id],
@@ -535,7 +668,7 @@ for (const [action, sql] of [
       },
     },
   );
-  const effect = record(
+  const effect = fixture.record(
     'sql_database.StatementEffect',
     'contextual-finding',
     [def, action, target],
@@ -547,33 +680,9 @@ for (const [action, sql] of [
       },
     },
   );
-  link('sql_database.SpecifiesStatementEffect', def, effect);
+  fixture.link('sql_database.SpecifiesStatementEffect', def, effect);
 }
-
-function describeBody(callable: string, label: string) {
-  const subject = named('Callable', callable);
-  const root = all('Sequence').find(
-    (item) => item.ownerId === subject.id && item.placement.kind === 'root',
-  );
-  assert(root, callable);
-  records.set(root.id, { ...root, descriptiveName: label });
-  return <K extends RecordKind>(kind: K, prefix: string, description: string): Kind<K> => {
-    const matches = all(kind).filter(
-      (item) =>
-        'ownerId' in item && item.ownerId === subject.id && excerpt(item).startsWith(prefix),
-    );
-    assert.equal(
-      matches.length,
-      1,
-      `Unique source occurrence for ${callable} · ${kind} · ${prefix}`,
-    );
-    const match = matches[0];
-    assert(match);
-    records.set(match.id, { ...match, descriptiveName: description });
-    return match;
-  };
-}
-const handler = describeBody('PATCH', 'PATCH request body');
+const handler = fixture.describeBody('PATCH', 'PATCH request body');
 handler('CallSite', 'access.resolveSession', 'Resolve session');
 handler('Assignment', 'command =', 'Validate task operations');
 handler('Assignment', '{ projectId } = await params', 'Read project identity');
@@ -586,59 +695,63 @@ handler('Return', 'return new Response(null, { status: 400', 'Return validation 
 handler('Return', 'return new Response(null, { status: 403', 'Return forbidden');
 handler('Return', 'return Response.json(result)', 'Return processing result');
 
-const applicationService = describeBody('execute', 'Task-operation service body');
+const applicationService = fixture.describeBody('execute', 'Task-operation service body');
 const operationLoop = applicationService(
   'CollectionIteration',
   'for (const operation',
   'Process requested operations',
 );
-const loopBody = all('Sequence').find(
-  (item) => item.placement.kind === 'child' && item.placement.parentId === operationLoop.id,
-);
+const loopBody = fixture
+  .all('Sequence')
+  .find((item) => item.placement.kind === 'child' && item.placement.parentId === operationLoop.id);
 assert(loopBody);
-records.set(loopBody.id, { ...loopBody, descriptiveName: 'Per-operation body' });
+fixture.replace(loopBody.id, { ...loopBody, descriptiveName: 'Per-operation body' });
 const invalidOperation = applicationService(
   'Decision',
   'if (!task',
   'Missing task or invalid operation?',
 );
-const skipBranch = all('BranchRegion').find(
-  (branch) =>
-    branch.placement.kind === 'child' && branch.placement.parentId === invalidOperation.id,
-);
+const skipBranch = fixture
+  .all('BranchRegion')
+  .find(
+    (branch) =>
+      branch.placement.kind === 'child' && branch.placement.parentId === invalidOperation.id,
+  );
 assert(skipBranch);
-records.set(skipBranch.id, { ...skipBranch, descriptiveName: 'Skip invalid operation' });
+fixture.replace(skipBranch.id, { ...skipBranch, descriptiveName: 'Skip invalid operation' });
 applicationService('Continue', 'continue', 'Continue with next operation');
 applicationService('MultiWaySelection', 'switch (operation.type)', 'Select operation type');
 applicationService('CallSite', 'changedTasks.set', 'Register changed task');
-const serviceOwner = named('Callable', 'execute').id;
-const caseExits = all('ControlFlowTransition').filter(
-  ({ ownerId, transitionKind }) => ownerId === serviceOwner && transitionKind === 'break',
-);
+const serviceOwner = fixture.named('Callable', 'execute').id;
+const caseExits = fixture
+  .all('ControlFlowTransition')
+  .filter(({ ownerId, transitionKind }) => ownerId === serviceOwner && transitionKind === 'break');
 assert.equal(caseExits.length, 2);
 assert.equal(caseExits[0]?.targetId, caseExits[1]?.targetId);
-const caseJoin = records.get(caseExits[0]?.targetId ?? '');
+const caseJoin = fixture.find(caseExits[0]?.targetId ?? '');
 assert(caseJoin);
-records.set(caseJoin.id, { ...caseJoin, descriptiveName: 'Operation cases rejoin' });
+fixture.replace(caseJoin.id, { ...caseJoin, descriptiveName: 'Operation cases rejoin' });
 applicationService('CallSite', 'task.complete', 'Complete task');
 applicationService('CallSite', 'task.reopen', 'Reopen task');
 const persistence = applicationService('Decision', 'if (processed > 0', 'Changes to persist?');
-const persistBranch = all('BranchRegion').find(
-  (branch) => branch.placement.kind === 'child' && branch.placement.parentId === persistence.id,
-);
+const persistBranch = fixture
+  .all('BranchRegion')
+  .find(
+    (branch) => branch.placement.kind === 'child' && branch.placement.parentId === persistence.id,
+  );
 assert(persistBranch);
-records.set(persistBranch.id, { ...persistBranch, descriptiveName: 'Persist changed tasks' });
+fixture.replace(persistBranch.id, { ...persistBranch, descriptiveName: 'Persist changed tasks' });
 applicationService('Await', 'await this.repository.saveAll', 'Await persistence');
 applicationService('CallSite', 'this.repository.saveAll', 'Save changed tasks');
 
-const service = named('Callable', 'execute');
-const serviceRoot = all('Sequence').find(
-  (item) => item.ownerId === service.id && item.placement.kind === 'root',
-);
+const service = fixture.named('Callable', 'execute');
+const serviceRoot = fixture
+  .all('Sequence')
+  .find((item) => item.ownerId === service.id && item.placement.kind === 'root');
 assert(serviceRoot);
-const iteration = all('CollectionIteration').find((item) => item.ownerId === service.id);
+const iteration = fixture.all('CollectionIteration').find((item) => item.ownerId === service.id);
 assert(iteration);
-record(
+fixture.record(
   'BehaviorGroup',
   'contextual-finding',
   [serviceRoot.id, iteration.id],
@@ -650,7 +763,7 @@ record(
     basis: 'source-supported',
   },
 );
-record(
+fixture.record(
   'SemanticRoleClaim',
   'contextual-finding',
   [service.id, 'application service'],
@@ -661,22 +774,24 @@ record(
     basis: 'source-supported',
   },
 );
-const requestInput = record(
+const requestInput = fixture.record(
   'OperationInput',
   'contextual-finding',
   [apis[2], 'operations payload'],
-  named('Callable', 'parseOperations').evidenceIds,
+  fixture.named('Callable', 'parseOperations').evidenceIds,
   {
     inputName: 'Operations and dry-run flag',
   },
 );
-link('OperationHasInput', apis[2], requestInput);
+fixture.link('OperationHasInput', apis[2], requestInput);
 for (const status of [401, 400, 403]) {
-  const match = all('Return').find(
-    (item) => item.ownerId === patch.id && excerpt(item).includes(`status: ${status}`),
-  );
+  const match = fixture
+    .all('Return')
+    .find(
+      (item) => item.ownerId === patch.id && fixture.excerpt(item).includes(`status: ${status}`),
+    );
   assert(match);
-  const outcome = record(
+  const outcome = fixture.record(
     'DeclaredOutcome',
     'contextual-finding',
     [apis[2], String(status)],
@@ -685,10 +800,11 @@ for (const status of [401, 400, 403]) {
       descriptiveName: `HTTP ${status}`,
     },
   );
-  link('OperationHasOutcome', apis[2], outcome);
+  fixture.link('OperationHasOutcome', apis[2], outcome);
 }
 
 const { snapshotId: _seedId, ...body } = seed;
+const relations = fixture.associations();
 const construction = {
   ...body,
   ontology: {
@@ -702,7 +818,7 @@ const construction = {
       'sql_database',
     ] as const,
   },
-  records: [...records.values()],
+  records: [...fixture.records()],
   associations: relations,
   provenance: { ...seed.provenance, runs: [...seed.provenance.runs, fixtureRun] },
 };
@@ -720,9 +836,6 @@ const assertions = new Map(
 const relationshipKeys = new Set(
   relations.map((item) => SirRdfStatements.key(SirRdfStatements.association(item))),
 );
-const supports = (evidenceIds: readonly RecordId<'SourceSpan'>[]) => [
-  { runId: fixtureRun.id, basis: 'fixture' as const, evidenceIds: [...new Set(evidenceIds)] },
-];
 const relationshipSupport = new Map(
   seed.provenance.associations.map((item) => [item.associationId, item]),
 );
@@ -735,14 +848,14 @@ const completed = {
       if (relationshipKeys.has(key)) return [];
       const original = assertions.get(key);
       if (original) return [original];
-      const subject = records.get(statement.subject);
+      const subject = fixture.find(statement.subject);
       assert(subject, statement.subject);
       return [
         {
           subjectId: subject.id,
           predicateIri: statement.predicate,
           object: statement.object,
-          supports: supports(subject.evidenceIds),
+          supports: fixture.supports(subject.evidenceIds),
         } as FactProvenance,
       ];
     }),
@@ -750,9 +863,9 @@ const completed = {
       (item) =>
         relationshipSupport.get(item.id) ?? {
           associationId: item.id,
-          supports: supports([
-            ...(records.get(item.sourceId)?.evidenceIds ?? []),
-            ...(records.get(item.targetId)?.evidenceIds ?? []),
+          supports: fixture.supports([
+            ...(fixture.find(item.sourceId)?.evidenceIds ?? []),
+            ...(fixture.find(item.targetId)?.evidenceIds ?? []),
           ]),
         },
     ),
@@ -765,34 +878,48 @@ const draft = SirDraft.reconstruct(snapshot);
 const count = draft.verifyEvidence({ read: (_origin, path) => source.get(path) }, origin, []);
 const jena = process.env.NARYS_JENA_BIN;
 if (!jena) throw new Error('NARYS_JENA_BIN is required for canonical fixture validation.');
-const asset = (path: string) => ({
-  path,
-  sha256: CanonicalIdentity.sha256(readFileSync(join(ontologyRoot, path))),
-});
-const modules = Object.fromEntries(
-  snapshot.ontology.modules.map((name) => [
-    name,
-    {
-      graph: asset(`${name}/ontology.ttl`),
-      shapes: asset(`${name}/shapes.ttl`),
-      integrity: readdirSync(join(ontologyRoot, name, 'queries'))
-        .filter((file) => {
-          if (!file.endsWith('violations.rq')) return false;
-          // A conformance query over a negative test report is not an instance integrity query.
-          const query = readFileSync(join(ontologyRoot, name, 'queries', file), 'utf8').replace(
-            /^\s*#.*$/gmu,
-            '',
-          );
-          return /\bSELECT\b/iu.test(query) && !query.includes('sh:ValidationReport');
-        })
-        .map((file) => asset(`${name}/queries/${file}`)),
-    },
-  ]),
-);
-await new JenaSirOntology(jena, ontologyRoot, modules).verify(
-  snapshot.ontology,
-  SirRdfStatements.assertedBy(snapshot),
-);
+class TaskBoardOntologyVerification {
+  readonly #jena: string;
+  readonly #root: string;
+
+  public constructor(jena: string, root: string) {
+    this.#jena = jena;
+    this.#root = root;
+  }
+
+  public async verify(snapshot: Snapshot): Promise<void> {
+    const modules = Object.fromEntries(
+      snapshot.ontology.modules.map((name) => [
+        name,
+        {
+          graph: this.#asset(`${name}/ontology.ttl`),
+          shapes: this.#asset(`${name}/shapes.ttl`),
+          integrity: readdirSync(join(this.#root, name, 'queries'))
+            .filter((file) => {
+              if (!file.endsWith('violations.rq')) return false;
+              // A conformance query over a negative test report is not an instance integrity query.
+              const query = readFileSync(join(this.#root, name, 'queries', file), 'utf8').replace(
+                /^\s*#.*$/gmu,
+                '',
+              );
+              return /\bSELECT\b/iu.test(query) && !query.includes('sh:ValidationReport');
+            })
+            .map((file) => this.#asset(`${name}/queries/${file}`)),
+        },
+      ]),
+    );
+    await new JenaSirOntology(this.#jena, this.#root, modules).verify(
+      snapshot.ontology,
+      SirRdfStatements.assertedBy(snapshot),
+    );
+  }
+
+  #asset(path: string): PinnedOntologyAsset {
+    return { path, sha256: CanonicalIdentity.sha256(readFileSync(join(this.#root, path))) };
+  }
+}
+
+await new TaskBoardOntologyVerification(jena, ontologyRoot).verify(snapshot);
 const artifact = JSON.stringify(snapshot);
 const destination = new URL('../src/taskboard/taskboard.draft4.sir.json', import.meta.url);
 const artifactDigest = CanonicalIdentity.sha256(artifact);

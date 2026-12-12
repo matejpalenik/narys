@@ -1,3 +1,4 @@
+import type { RecordId } from '@narys/semantic-model';
 import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import {
@@ -9,33 +10,50 @@ import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastr
 import { SirRevisionDeclarations } from '../../src/feature/semantic-model/domain/sir-revision-declarations';
 import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const repository = 'fixture/architecture-revisions';
 const baselineOrigin = { repository, revision: '1'.repeat(40) };
 const targetOrigin = { repository, revision: '2'.repeat(40) };
-const record = (origin: typeof baselineOrigin, key: string) =>
-  CanonicalIdentity.recordId(origin, { policy: 'logical-boundary', key });
-const one = (origin: typeof baselineOrigin, label: string, path: string, changed = false) => ({
-  id: record(origin, label),
-  kind: 'Component' as const,
-  label,
-  anchor: { path, symbol: label, rule: 'source-anchored-role' as const },
-  shape: CanonicalIdentity.sha256(label),
-  source: CanonicalIdentity.sha256(changed ? label + ' changed bytes' : label),
-  evidenceIds: [record(origin, label + ':evidence')],
-});
-const site = one(baselineOrigin, 'Site', 'src/site.ts');
-const moved = one(targetOrigin, 'Site', 'src/web.ts', true);
-const removed = one(baselineOrigin, 'Queue', 'src/queue.ts');
-const added = one(targetOrigin, 'Cache', 'src/cache.ts');
-const uncertain = one(targetOrigin, 'Store', 'src/store.ts');
-const another = { ...moved, id: record(targetOrigin, 'second Site') };
-const leaf = one(baselineOrigin, 'Jobs', 'src/jobs.ts');
-const targetLeaf = one(targetOrigin, 'Jobs', 'src/jobs.ts');
-const unrelated = one(targetOrigin, 'Formatter', 'src/formatter.ts');
+
+class ArchitectureComparisonFixture {
+  private constructor() {}
+
+  public static record(this: void, origin: typeof baselineOrigin, key: string): RecordId {
+    return CanonicalIdentity.recordId(origin, { policy: 'logical-boundary', key });
+  }
+
+  public static one(
+    this: void,
+    origin: typeof baselineOrigin,
+    label: string,
+    path: string,
+    changed = false,
+  ): ArchitectureRevision['subjects'][number] {
+    return {
+      id: ArchitectureComparisonFixture.record(origin, label),
+      kind: RecordKinds.Component,
+      label,
+      anchor: { path, symbol: label, rule: 'source-anchored-role' as const },
+      shape: CanonicalIdentity.sha256(label),
+      source: CanonicalIdentity.sha256(changed ? label + ' changed bytes' : label),
+      evidenceIds: [ArchitectureComparisonFixture.record(origin, label + ':evidence')],
+    };
+  }
+}
+
+const site = ArchitectureComparisonFixture.one(baselineOrigin, 'Site', 'src/site.ts');
+const moved = ArchitectureComparisonFixture.one(targetOrigin, 'Site', 'src/web.ts', true);
+const removed = ArchitectureComparisonFixture.one(baselineOrigin, 'Queue', 'src/queue.ts');
+const added = ArchitectureComparisonFixture.one(targetOrigin, 'Cache', 'src/cache.ts');
+const uncertain = ArchitectureComparisonFixture.one(targetOrigin, 'Store', 'src/store.ts');
+const another = { ...moved, id: ArchitectureComparisonFixture.record(targetOrigin, 'second Site') };
+const leaf = ArchitectureComparisonFixture.one(baselineOrigin, 'Jobs', 'src/jobs.ts');
+const targetLeaf = ArchitectureComparisonFixture.one(targetOrigin, 'Jobs', 'src/jobs.ts');
+const unrelated = ArchitectureComparisonFixture.one(targetOrigin, 'Formatter', 'src/formatter.ts');
 const beforeRelation = {
   id: CanonicalIdentity.associationId('DependsOn', site.id, leaf.id),
-  kind: 'DependsOn' as const,
+  kind: AssociationKinds.DependsOn,
   sourceId: site.id,
   targetId: leaf.id,
   evidenceIds: site.evidenceIds,
@@ -45,7 +63,7 @@ const baseline: ArchitectureRevision = {
   repository,
   revision: baselineOrigin.revision,
   compatibility: 'verified-fixture-v1',
-  scopeId: record(baselineOrigin, 'source scope'),
+  scopeId: ArchitectureComparisonFixture.record(baselineOrigin, 'source scope'),
   subjects: [site, leaf, removed],
   relationships: [beforeRelation],
   completeKinds: [],
@@ -56,11 +74,11 @@ const target: ArchitectureRevision = {
   repository,
   revision: targetOrigin.revision,
   compatibility: baseline.compatibility,
-  scopeId: record(targetOrigin, 'source scope'),
+  scopeId: ArchitectureComparisonFixture.record(targetOrigin, 'source scope'),
   subjects: [added, unrelated, moved, targetLeaf],
   relationships: [],
-  completeKinds: ['Component'],
-  completePredicates: ['DependsOn'],
+  completeKinds: [RecordKinds.Component],
+  completePredicates: [AssociationKinds.DependsOn],
 };
 const purpose = { kind: 'branch-landing', integrationId: 'landing/source-change' } as const;
 const movedPath = {
@@ -155,10 +173,10 @@ describe('evidence-bearing architecture comparison', () => {
     const retiredModule = left.subjects.find(({ label }) => label === 'src/removed.ts');
     const addedModule = right.subjects.find(({ label }) => label === 'src/added.ts');
     const retiredDeclaration = left.relationships.find(
-      ({ kind, sourceId }) => kind === 'Declares' && sourceId === retiredModule?.id,
+      ({ kind, sourceId }) => kind === AssociationKinds.Declares && sourceId === retiredModule?.id,
     );
     const addedDeclaration = right.relationships.find(
-      ({ kind, sourceId }) => kind === 'Declares' && sourceId === addedModule?.id,
+      ({ kind, sourceId }) => kind === AssociationKinds.Declares && sourceId === addedModule?.id,
     );
     if (retiredDeclaration === undefined || addedDeclaration === undefined)
       throw new Error('Missing fixture declarations.');
@@ -186,7 +204,7 @@ describe('evidence-bearing architecture comparison', () => {
       compared.relationshipChanges.find(
         (entry) =>
           'after' in entry &&
-          entry.after?.kind === 'StructuralPart' &&
+          entry.after?.kind === AssociationKinds.StructuralPart &&
           entry.after.targetId === save?.id,
       ),
     ).toMatchObject({ kind: 'undetermined' });
@@ -210,10 +228,10 @@ describe('evidence-bearing architecture comparison', () => {
       })
       .candidate();
     const declaration = snapshot.records.find(
-      (row) => row.kind === 'Callable' && row.callableName === 'caller',
+      (row) => row.kind === RecordKinds.Callable && row.callableName === 'caller',
     );
     const ownership = snapshot.associations.find(
-      ({ kind, targetId }) => kind === 'Declares' && targetId === declaration?.id,
+      ({ kind, targetId }) => kind === AssociationKinds.Declares && targetId === declaration?.id,
     );
     if (!declaration || !ownership) throw new Error('Missing compiler declaration owner.');
     const contextId = 'application-only';
@@ -292,9 +310,9 @@ describe('evidence-bearing architecture comparison', () => {
         .candidate();
     const input = build(targetOrigin);
     const callable = input.records.find(
-      (row) => row.kind === 'Callable' && row.callableName === 'read',
+      (row) => row.kind === RecordKinds.Callable && row.callableName === 'read',
     );
-    const unit = input.records.find(({ kind }) => kind === 'SourceModule');
+    const unit = input.records.find(({ kind }) => kind === RecordKinds.SourceModule);
     const primary = callable?.evidenceIds[0];
     const supplementary = unit?.evidenceIds[0];
     const support = input.provenance.facts.find(
@@ -379,7 +397,7 @@ describe('evidence-bearing architecture comparison', () => {
     const after = observed(targetOrigin, 'new.ts');
     const change = ArchitectureComparison.compare(before, after, purpose).subjectChanges;
     expect(
-      change.find((item) => 'before' in item && item.before?.kind === 'SourceModule'),
+      change.find((item) => 'before' in item && item.before?.kind === RecordKinds.SourceModule),
     ).toMatchObject({
       kind: 'relocated',
       correspondence: { rule: 'verified-path-move', move: { before: 'old.ts', after: 'new.ts' } },

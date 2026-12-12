@@ -43,7 +43,7 @@ export interface ManagedSemanticDiagnostic {
 
 /** An action was rejected or its acknowledgement remains uncertain. */
 export class ManagedSemanticFailure extends Error {
-  constructor(readonly diagnostic: ManagedSemanticDiagnostic) {
+  public constructor(readonly diagnostic: ManagedSemanticDiagnostic) {
     super(`Managed semantic ${diagnostic.operation} failed (${diagnostic.code})`);
     this.name = 'ManagedSemanticFailure';
   }

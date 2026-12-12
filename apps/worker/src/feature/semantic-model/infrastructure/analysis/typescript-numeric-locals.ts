@@ -10,12 +10,15 @@ const numericComparisons: ReadonlySet<ts.SyntaxKind> = new Set([
 
 /** Proves primitive number operations using the local declaration and each write in its closure. */
 export class TypeScriptNumericLocals {
-  private readonly declarations = new Map<ts.Symbol, ts.VariableDeclaration>();
+  readonly #declarations: Map<ts.Symbol, ts.VariableDeclaration> = new Map<
+    ts.Symbol,
+    ts.VariableDeclaration
+  >();
+  readonly #checker: ts.TypeChecker;
 
-  constructor(
-    body: ts.Block,
-    private readonly checker: ts.TypeChecker,
-  ) {
+  public constructor(body: ts.Block, checker: ts.TypeChecker) {
+    this.#checker = checker;
+
     for (const statement of body.statements) {
       if (
         !ts.isVariableStatement(statement) ||
@@ -31,56 +34,56 @@ export class TypeScriptNumericLocals {
         )
           continue;
         const symbol = checker.getSymbolAtLocation(name);
-        if (symbol !== undefined) this.declarations.set(symbol, declaration);
+        if (symbol !== undefined) this.#declarations.set(symbol, declaration);
       }
     }
-    if (this.declarations.size > 0) this.checkWrites(body);
+    if (this.#declarations.size > 0) this.#checkWrites(body);
   }
 
   /** Checks whether the operation has no coercion hooks or failing variable write. */
-  provesNoException(node: FlowExpression): boolean {
+  public provesNoException(node: FlowExpression): boolean {
     if (
       (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
       TypeScriptFlowExpressions.localUpdate(node)
     )
-      return this.isNumber(node.operand);
+      return this.#isNumber(node.operand);
     return (
       ts.isBinaryExpression(node) &&
       numericComparisons.has(node.operatorToken.kind) &&
-      this.isNumber(node.left) &&
-      this.isNumber(node.right)
+      this.#isNumber(node.left) &&
+      this.#isNumber(node.right)
     );
   }
 
-  private isNumber(expression: ts.Expression): boolean {
+  #isNumber(expression: ts.Expression): boolean {
     const node = TypeScriptFlowExpressions.unwrap(expression);
     if (ts.isNumericLiteral(node)) return true;
     if (!ts.isIdentifier(node)) return false;
-    const symbol = this.checker.getSymbolAtLocation(node);
-    const declaration = symbol === undefined ? undefined : this.declarations.get(symbol);
+    const symbol = this.#checker.getSymbolAtLocation(node);
+    const declaration = symbol === undefined ? undefined : this.#declarations.get(symbol);
     return declaration !== undefined && node.getStart() >= declaration.getEnd();
   }
 
-  private checkWrites(node: ts.Node): void {
-    if (this.declarations.size === 0) return;
+  #checkWrites(node: ts.Node): void {
+    if (this.#declarations.size === 0) return;
     if (ts.isCallExpression(node)) {
-      if (this.mayCallDirectEval(node.expression)) this.declarations.clear();
+      if (this.#mayCallDirectEval(node.expression)) this.#declarations.clear();
     } else if (
       ts.isBinaryExpression(node) &&
       node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
       node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
     ) {
-      this.withholdWrites(node.left);
+      this.#withholdWrites(node.left);
     } else if (
       (ts.isForOfStatement(node) || ts.isForInStatement(node)) &&
       !ts.isVariableDeclarationList(node.initializer)
     ) {
-      this.withholdWrites(node.initializer);
+      this.#withholdWrites(node.initializer);
     }
-    ts.forEachChild(node, (child) => this.checkWrites(child));
+    ts.forEachChild(node, (child) => this.#checkWrites(child));
   }
 
-  private mayCallDirectEval(target: ts.Expression): boolean {
+  #mayCallDirectEval(target: ts.Expression): boolean {
     // These wrappers erase to the same callable reference in the emitted JavaScript.
     while (
       ts.isParenthesizedExpression(target) ||
@@ -95,11 +98,11 @@ export class TypeScriptNumericLocals {
     return ts.isIdentifier(target) && target.text === 'eval';
   }
 
-  private withholdWrites(node: ts.Node): void {
+  #withholdWrites(node: ts.Node): void {
     if (ts.isIdentifier(node)) {
-      const symbol = this.checker.getSymbolAtLocation(node);
-      if (symbol !== undefined) this.declarations.delete(symbol);
+      const symbol = this.#checker.getSymbolAtLocation(node);
+      if (symbol !== undefined) this.#declarations.delete(symbol);
     }
-    ts.forEachChild(node, (child) => this.withholdWrites(child));
+    ts.forEachChild(node, (child) => this.#withholdWrites(child));
   }
 }

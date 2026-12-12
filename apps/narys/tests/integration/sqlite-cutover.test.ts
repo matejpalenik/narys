@@ -11,6 +11,7 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { PostgresSirRows } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-rows';
 import { PostgresSirSealVerification } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-seal-verification';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { SirRevisionDeclarations } from '../../../worker/src/feature/semantic-model/domain/sir-revision-declarations';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { SqliteCutover } from '../../scripts/sqlite-cutover/import-snapshot';
@@ -23,67 +24,72 @@ const thirdHistory = '264b9e57b664aeaa7fd62b3f592a3f882596e9bf23a06ce14d8750765a
 
 type SourceColumn = { table_name: string; column_name: string; data_type: string };
 
-/** Builds a SQLite cutover input from application rows using the former scalar representations. */
-async function writeBackup(
-  path: string,
-  fixture: PostgresTestDatabase,
-  legacy: boolean,
-): Promise<void> {
-  const source = new DatabaseSync(path);
-  try {
-    source.exec('CREATE TABLE __drizzle_migrations (created_at INTEGER, hash TEXT)');
-    const journal = source.prepare('INSERT INTO __drizzle_migrations VALUES (?, ?)');
-    journal.run(1796473221695, firstHistory);
-    journal.run(1796473226130, secondHistory);
-    if (!legacy) journal.run(1796499600000, thirdHistory);
-    const columns = await fixture.db.execute<SourceColumn>(sql`
+class SqliteBackupFixture {
+  private constructor() {}
+
+  /** Builds a SQLite cutover input from application rows using the former scalar representations. */
+  public static async writeBackup(
+    this: void,
+    path: string,
+    fixture: PostgresTestDatabase,
+    legacy: boolean,
+  ): Promise<void> {
+    const source = new DatabaseSync(path);
+    try {
+      source.exec('CREATE TABLE __drizzle_migrations (created_at INTEGER, hash TEXT)');
+      const journal = source.prepare('INSERT INTO __drizzle_migrations VALUES (?, ?)');
+      journal.run(1796473221695, firstHistory);
+      journal.run(1796473226130, secondHistory);
+      if (!legacy) journal.run(1796499600000, thirdHistory);
+      const columns = await fixture.db.execute<SourceColumn>(sql`
       SELECT table_name, column_name, data_type FROM information_schema.columns
       WHERE table_schema = 'public' AND is_generated = 'NEVER'
       ORDER BY table_name, ordinal_position`);
-    const grouped = Map.groupBy(columns.rows, ({ table_name }) => table_name);
-    for (const [table, definition] of grouped) {
-      const fields = definition.filter(({ column_name }) => {
-        if (table === 'architecture_workspace')
-          return !['published', 'publication_generation'].includes(column_name);
-        if (table === 'sir_worker_job')
-          return (
-            column_name !== 'attempt_generation' && !(legacy && column_name === 'outcome_json')
-          );
-        return true;
-      });
-      const names = fields.map(({ column_name }) => pg.escapeIdentifier(column_name));
-      const types = fields.map(({ data_type, column_name }) => {
-        if (column_name === 'sequence') return 'INTEGER PRIMARY KEY AUTOINCREMENT';
-        return ['integer', 'bigint', 'boolean', 'timestamp with time zone'].includes(data_type)
-          ? 'INTEGER'
-          : 'TEXT';
-      });
-      source.exec(
-        `CREATE TABLE ${pg.escapeIdentifier(table)} (${names.map((column, index) => `${column} ${types[index]}`).join(', ')})`,
-      );
-      const { rows } = await fixture.db.$client.query<Record<string, string | null>>(
-        `SELECT ${names.map((column) => `${column}::text AS ${column}`).join(', ')} FROM ${pg.escapeIdentifier(table)}`,
-      );
-      const insert = source.prepare(
-        `INSERT INTO ${pg.escapeIdentifier(table)} VALUES (${fields.map(() => '?').join(', ')})`,
-      );
-      for (const row of rows) {
-        insert.run(
-          ...fields.map(({ column_name, data_type }): SQLInputValue => {
-            const value = row[column_name];
-            if (value == null) return null;
-            if (data_type === 'boolean') return value === 'true' ? 1 : 0;
-            if (data_type === 'timestamp with time zone') return new Date(value).getTime();
-            if (data_type === 'integer' || data_type === 'bigint') return BigInt(value);
-            return value;
-          }),
+      const grouped = Map.groupBy(columns.rows, ({ table_name }) => table_name);
+      for (const [table, definition] of grouped) {
+        const fields = definition.filter(({ column_name }) => {
+          if (table === 'architecture_workspace')
+            return !['published', 'publication_generation'].includes(column_name);
+          if (table === 'sir_worker_job')
+            return (
+              column_name !== 'attempt_generation' && !(legacy && column_name === 'outcome_json')
+            );
+          return true;
+        });
+        const names = fields.map(({ column_name }) => pg.escapeIdentifier(column_name));
+        const types = fields.map(({ data_type, column_name }) => {
+          if (column_name === 'sequence') return 'INTEGER PRIMARY KEY AUTOINCREMENT';
+          return ['integer', 'bigint', 'boolean', 'timestamp with time zone'].includes(data_type)
+            ? 'INTEGER'
+            : 'TEXT';
+        });
+        source.exec(
+          `CREATE TABLE ${pg.escapeIdentifier(table)} (${names.map((column, index) => `${column} ${types[index]}`).join(', ')})`,
         );
+        const { rows } = await fixture.db.$client.query<Record<string, string | null>>(
+          `SELECT ${names.map((column) => `${column}::text AS ${column}`).join(', ')} FROM ${pg.escapeIdentifier(table)}`,
+        );
+        const insert = source.prepare(
+          `INSERT INTO ${pg.escapeIdentifier(table)} VALUES (${fields.map(() => '?').join(', ')})`,
+        );
+        for (const row of rows) {
+          insert.run(
+            ...fields.map(({ column_name, data_type }): SQLInputValue => {
+              const value = row[column_name];
+              if (value == null) return null;
+              if (data_type === 'boolean') return value === 'true' ? 1 : 0;
+              if (data_type === 'timestamp with time zone') return new Date(value).getTime();
+              if (data_type === 'integer' || data_type === 'bigint') return BigInt(value);
+              return value;
+            }),
+          );
+        }
       }
+      // SQLite retains its high-water mark after a delivery has been removed.
+      source.exec("INSERT INTO sqlite_sequence (name, seq) VALUES ('github_delivery', 250)");
+    } finally {
+      source.close();
     }
-    // SQLite retains its high-water mark after a delivery has been removed.
-    source.exec("INSERT INTO sqlite_sequence (name, seq) VALUES ('github_delivery', 250)");
-  } finally {
-    source.close();
   }
 }
 
@@ -112,7 +118,7 @@ it.each([
       const storedDeclarations = CanonicalIdentity.serialize(declarations);
       const outcome = legacy ? null : { status: 'failed' };
       const source = golden.records.find(({ id }) => id === golden.sourceRevisionId);
-      if (source?.kind !== 'SourceRevision') throw new Error('Missing fixture revision.');
+      if (source?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture revision.');
       const { db } = original;
       const instant = new Date('2026-12-05T05:42:33.123+01:00');
       await db.insert(user).values({
@@ -147,7 +153,7 @@ it.each([
           sql`UPDATE sir_snapshot SET state = 'sealed', sealed_at = 2 WHERE snapshot_pk = 7`,
         );
       });
-      await writeBackup(backup, original, legacy);
+      await SqliteBackupFixture.writeBackup(backup, original, legacy);
       const changeSource = (statement: string, ...parameters: SQLInputValue[]) => {
         const connection = new DatabaseSync(backup);
         try {

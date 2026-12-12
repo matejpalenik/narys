@@ -1,17 +1,22 @@
 import ts from 'typescript';
+import type { TypeScriptCallbackTargets } from './typescript-callback-targets';
+import type { TypeScriptClassUses } from './typescript-class-uses';
+import { TypeScriptConstructedOptions } from './typescript-constructed-options';
+import { TypeScriptFlowExpressions } from './typescript-flow-expressions';
 import { TypeScriptParameterReferences } from './typescript-parameter-references';
 
 /** A possible dispatch backed by one explicit allocation and its concrete dependencies. */
 export interface ConstructedReceiverBinding {
   readonly allocation: ts.NewExpression;
   readonly entry: ts.CallExpression;
-  readonly target: ts.MethodDeclaration;
+  readonly target: ts.MethodDeclaration | ts.ArrowFunction;
   readonly evidence: readonly ts.Node[];
 }
 
 interface Value {
   readonly expression: ts.Expression;
   readonly evidence: readonly ts.Node[];
+  readonly concrete?: ts.ClassDeclaration;
 }
 
 interface ForwardedBinding {
@@ -20,39 +25,62 @@ interface ForwardedBinding {
   readonly evidence: readonly ts.Node[];
 }
 
+interface ReceiverContinuation {
+  readonly callable: ts.MethodDeclaration | ts.ArrowFunction;
+  readonly evidence: readonly ts.Node[];
+  readonly requiresStableOptions: boolean;
+}
+
 /** Follows fresh receivers and explicit argument forwarding in pinned TypeScript. */
 export class TypeScriptConstructedReceivers {
-  private readonly returns = new Map<ts.FunctionDeclaration, ts.Expression | undefined>();
+  readonly #returns: Map<ts.FunctionDeclaration, ts.Expression | undefined> = new Map<
+    ts.FunctionDeclaration,
+    ts.Expression | undefined
+  >();
+  readonly #options: TypeScriptConstructedOptions;
+  readonly #checker: ts.TypeChecker;
+  readonly #classes: TypeScriptClassUses;
+  readonly #callbacks: TypeScriptCallbackTargets;
 
-  constructor(private readonly checker: ts.TypeChecker) {}
+  public constructor(
+    checker: ts.TypeChecker,
+    classes: TypeScriptClassUses,
+    callbacks: TypeScriptCallbackTargets,
+  ) {
+    this.#checker = checker;
+    this.#classes = classes;
+    this.#callbacks = callbacks;
+
+    this.#options = new TypeScriptConstructedOptions(checker, classes);
+  }
 
   /** Locates possible implementation targets independently of semantic findings. */
-  bindings(
+  public bindings(
     bodies: readonly ts.ConciseBody[],
   ): ReadonlyMap<ts.CallExpression, readonly ConstructedReceiverBinding[]> {
     const bindings = new Map<ts.CallExpression, ConstructedReceiverBinding[]>();
     for (const body of bodies) {
-      this.visit(body, (entry) => {
+      this.#visit(body, (entry) => {
         if (!ts.isCallExpression(entry) || !ts.isPropertyAccessExpression(entry.expression)) return;
-        const receiver = this.value(entry.expression.expression);
+        const receiver = this.#value(entry.expression.expression);
         if (receiver === undefined || !ts.isNewExpression(receiver.expression)) return;
         const allocation = receiver.expression;
-        const owner = this.concreteClass(allocation);
+        const owner = this.#classes.classOf(allocation);
         const target =
-          owner === undefined ? undefined : this.method(owner, entry.expression.name.text);
+          owner === undefined ? undefined : this.#method(owner, entry.expression.name.text);
         if (
           owner === undefined ||
           target === undefined ||
-          this.checker.getResolvedSignature(entry)?.declaration !== target
+          this.#checker.getResolvedSignature(entry)?.declaration !== target
         )
           return;
-        this.follow(allocation, owner, target, entry, [entry, ...receiver.evidence], bindings);
+        this.#follow(allocation, owner, target, entry, [entry, ...receiver.evidence], bindings);
       });
     }
     return bindings;
   }
 
-  private follow(
+  #follow(
     allocation: ts.NewExpression,
     owner: ts.ClassDeclaration,
     initial: ts.MethodDeclaration,
@@ -61,59 +89,119 @@ export class TypeScriptConstructedReceivers {
     bindings: Map<ts.CallExpression, ConstructedReceiverBinding[]>,
   ): void {
     const constructor = owner.members.find(ts.isConstructorDeclaration);
-    if (
-      constructor?.body?.statements.length !== 0 ||
-      allocation.arguments?.some(ts.isSpreadElement)
-    )
-      return;
+    if (constructor?.body === undefined || allocation.arguments?.some(ts.isSpreadElement)) return;
     const remember = (
       site: ts.CallExpression,
-      target: ts.MethodDeclaration,
+      target: ConstructedReceiverBinding['target'],
       evidence: readonly ts.Node[],
     ): void => {
       const current = bindings.get(site) ?? [];
       current.push({ allocation, entry, target, evidence });
       bindings.set(site, current);
     };
-    const visit = [{ method: initial, evidence: receiverEvidence }];
-    const seen = new Set([initial]);
-    for (const { method, evidence } of visit) {
-      const body = method.body;
+    const visit: ReceiverContinuation[] = [
+      { callable: initial, evidence: receiverEvidence, requiresStableOptions: false },
+    ];
+    const seen = new Set<ReceiverContinuation['callable']>([initial]);
+    const follow = (continuation: ReceiverContinuation): void => {
+      if (seen.has(continuation.callable)) return;
+      seen.add(continuation.callable);
+      visit.push(continuation);
+    };
+    for (const { callable, evidence, requiresStableOptions } of visit) {
+      const body = callable.body;
       if (body === undefined) continue;
-      this.visit(body, (call) => {
+      this.#visit(body, (call) => {
         if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression)) return;
         const { expression, name } = call.expression;
         if (expression.kind === ts.SyntaxKind.ThisKeyword) {
-          const next = this.method(owner, name.text);
+          const next = this.#method(owner, name.text);
           if (
             next !== undefined &&
-            !seen.has(next) &&
-            this.checker.getResolvedSignature(call)?.declaration === next
+            this.#checker.getResolvedSignature(call)?.declaration === next
           ) {
-            seen.add(next);
-            visit.push({ method: next, evidence: [...evidence, call] });
+            follow({ callable: next, evidence: [...evidence, call], requiresStableOptions });
+            for (const supplied of this.#callbacks.at(call)) {
+              if (ts.isArrowFunction(supplied.target))
+                follow({
+                  callable: supplied.target,
+                  evidence: [...evidence, ...supplied.evidence],
+                  requiresStableOptions: true,
+                });
+            }
           }
           return;
         }
-        const declared = this.checker.getResolvedSignature(call)?.declaration;
+        const declared = this.#checker.getResolvedSignature(call)?.declaration;
         if (declared === undefined || !ts.isMethodSignature(declared)) return;
-        const value = this.dependency(expression, constructor, allocation);
+        const value = this.#dependency(
+          expression,
+          constructor,
+          allocation,
+          entry,
+          name.text,
+          requiresStableOptions,
+        );
         if (value === undefined || !ts.isNewExpression(value.expression)) return;
-        const concrete = this.concreteClass(value.expression);
-        const target = concrete === undefined ? undefined : this.method(concrete, name.text);
+        const concrete = this.#classes.classOf(value.expression);
+        const target = concrete === undefined ? undefined : this.#method(concrete, name.text);
         if (target === undefined) return;
         const dispatch = [...evidence, call, ...value.evidence, target];
         remember(call, target, dispatch);
-        for (const binding of this.forwardedTargets(call, target, owner, (argument) =>
-          this.dependency(argument, constructor, allocation),
+        if (value.concrete !== undefined)
+          this.#constructorCallbacks(value.expression, value.concrete, target, dispatch, remember);
+        for (const binding of this.#forwardedTargets(call, target, owner, (argument) =>
+          this.#dependency(argument, constructor, allocation),
         ))
           remember(binding.site, binding.target, [...dispatch, ...binding.evidence]);
       });
     }
   }
 
+  #constructorCallbacks(
+    allocation: ts.NewExpression,
+    owner: ts.ClassDeclaration,
+    initial: ts.MethodDeclaration,
+    evidence: readonly ts.Node[],
+    remember: (
+      site: ts.CallExpression,
+      target: ts.ArrowFunction,
+      evidence: readonly ts.Node[],
+    ) => void,
+  ): void {
+    const pending = [{ method: initial, evidence }];
+    const seen = new Set([initial]);
+    for (const step of pending) {
+      if (step.method.body === undefined) continue;
+      this.#visit(step.method.body, (call) => {
+        if (
+          !ts.isCallExpression(call) ||
+          ts.isCallChain(call) ||
+          !ts.isPropertyAccessExpression(call.expression)
+        )
+          return;
+        const { expression, name } = call.expression;
+        if (expression.kind !== ts.SyntaxKind.ThisKeyword) return;
+        const arrow = this.#classes.suppliedArrow(call.expression, owner, allocation);
+        if (arrow !== undefined) {
+          remember(call, arrow.target, [...step.evidence, call, arrow.parameter, arrow.target]);
+          return;
+        }
+        const next = this.#method(owner, name.text);
+        if (
+          next === undefined ||
+          seen.has(next) ||
+          this.#checker.getResolvedSignature(call)?.getDeclaration() !== next
+        )
+          return;
+        seen.add(next);
+        pending.push({ method: next, evidence: [...step.evidence, call, next] });
+      });
+    }
+  }
+
   /** Carries explicit readonly dependencies through an unmodified rest tuple. */
-  private forwardedTargets(
+  #forwardedTargets(
     invocation: ts.CallExpression,
     initial: ts.MethodDeclaration,
     owner: ts.ClassDeclaration,
@@ -123,7 +211,7 @@ export class TypeScriptConstructedReceivers {
     const delegates: ts.CallExpression[] = [];
     const visited = new Set([initial]);
     let method = initial;
-    for (let step = this.delegate(method); step !== undefined; step = this.delegate(method)) {
+    for (let step = this.#delegate(method); step !== undefined; step = this.#delegate(method)) {
       if (visited.has(step.method)) return [];
       visited.add(step.method);
       delegates.push(step.call);
@@ -133,7 +221,7 @@ export class TypeScriptConstructedReceivers {
       delegates.length === 0 ||
       method.body === undefined ||
       !ts.isPropertyAccessExpression(invocation.expression) ||
-      !this.readonlyPath(invocation.expression.expression, owner)
+      !this.#readonlyPath(invocation.expression.expression, owner)
     )
       return [];
     const body = method.body;
@@ -150,28 +238,28 @@ export class TypeScriptConstructedReceivers {
         parameter === undefined ||
         !ts.isIdentifier(parameter.name) ||
         parameter.dotDotDotToken !== undefined ||
-        !this.readonlyPath(argument, owner)
+        !this.#readonlyPath(argument, owner)
       )
         continue;
       const value = dependency(argument);
       if (value === undefined || !ts.isNewExpression(value.expression)) continue;
-      const concrete = this.concreteClass(value.expression);
+      const concrete = this.#classes.classOf(value.expression);
       if (concrete !== undefined)
         receivers.set(parameter, { concrete, evidence: [argument, ...value.evidence] });
     }
     if (receivers.size === 0) return [];
     const bindings: ForwardedBinding[] = [];
-    this.visit(body, (site) => {
+    this.#visit(body, (site) => {
       if (!ts.isCallExpression(site) || !ts.isPropertyAccessExpression(site.expression)) return;
       const { expression, name } = site.expression;
       if (!ts.isIdentifier(expression)) return;
-      const parameter = this.checker.getSymbolAtLocation(expression)?.valueDeclaration;
+      const parameter = this.#checker.getSymbolAtLocation(expression)?.valueDeclaration;
       if (parameter === undefined || !ts.isParameter(parameter)) return;
       const received = receivers.get(parameter);
-      if (received === undefined || !this.canReadParameter(body, parameter, expression)) return;
-      const declared = this.checker.getResolvedSignature(site)?.declaration;
+      if (received === undefined || !this.#canReadParameter(body, parameter, expression)) return;
+      const declared = this.#checker.getResolvedSignature(site)?.declaration;
       if (declared === undefined || !ts.isMethodSignature(declared)) return;
-      const target = this.method(received.concrete, name.text);
+      const target = this.#method(received.concrete, name.text);
       if (target !== undefined)
         bindings.push({
           site,
@@ -182,7 +270,9 @@ export class TypeScriptConstructedReceivers {
     return bindings;
   }
 
-  private delegate(method: ts.MethodDeclaration) {
+  #delegate(
+    method: ts.MethodDeclaration,
+  ): { method: ts.MethodDeclaration; call: ts.CallExpression } | undefined {
     const [parameter] = method.parameters;
     const [statement] = method.body?.statements ?? [];
     if (
@@ -211,24 +301,24 @@ export class TypeScriptConstructedReceivers {
       !ts.isSpreadElement(spread) ||
       !ts.isIdentifier(spread.expression) ||
       !ts.isNewExpression(allocation) ||
-      TypeScriptParameterReferences.find(this.checker, method.body, parameter).some(
+      TypeScriptParameterReferences.find(this.#checker, method.body, parameter).some(
         ({ node }) => node !== spread.expression,
       ) ||
-      this.checker.getSymbolAtLocation(spread.expression)?.valueDeclaration !== parameter
+      this.#checker.getSymbolAtLocation(spread.expression)?.valueDeclaration !== parameter
     )
       return undefined;
-    const owner = this.concreteClass(allocation);
-    const target = owner === undefined ? undefined : this.method(owner, name.text);
-    return target !== undefined && this.checker.getResolvedSignature(call)?.declaration === target
+    const owner = this.#classes.classOf(allocation);
+    const target = owner === undefined ? undefined : this.#method(owner, name.text);
+    return target !== undefined && this.#checker.getResolvedSignature(call)?.declaration === target
       ? { method: target, call }
       : undefined;
   }
 
-  private readonlyPath(expression: ts.Expression, owner: ts.ClassDeclaration): boolean {
+  #readonlyPath(expression: ts.Expression, owner: ts.ClassDeclaration): boolean {
     const path = new Map<ts.Declaration, ts.PropertyAccessExpression>();
     let current = expression;
     while (ts.isPropertyAccessExpression(current) && current.questionDotToken === undefined) {
-      const declared = this.checker.getSymbolAtLocation(current.name)?.valueDeclaration;
+      const declared = this.#checker.getSymbolAtLocation(current.name)?.valueDeclaration;
       if (
         declared === undefined ||
         !ts.canHaveModifiers(declared) ||
@@ -241,12 +331,12 @@ export class TypeScriptConstructedReceivers {
     if (path.size === 0 || current.kind !== ts.SyntaxKind.ThisKeyword) return false;
     const unsafe = (node: ts.Node): boolean | undefined => {
       if (ts.isPropertyAccessExpression(node)) {
-        const declaration = this.checker.getSymbolAtLocation(node.name)?.valueDeclaration;
+        const declaration = this.#checker.getSymbolAtLocation(node.name)?.valueDeclaration;
         const original = declaration === undefined ? undefined : path.get(declaration);
         if (original !== undefined && node !== original) {
           const next = node.parent;
           if (!ts.isPropertyAccessExpression(next) || next.expression !== node) return true;
-          if (original === expression && this.writesMember(next)) return true;
+          if (original === expression && TypeScriptFlowExpressions.writesMember(next)) return true;
         }
       }
       return node.forEachChild(unsafe);
@@ -254,46 +344,7 @@ export class TypeScriptConstructedReceivers {
     return unsafe(owner) !== true;
   }
 
-  private accessesMember(
-    node: ts.Node,
-    receiver: ts.Expression,
-  ): node is ts.PropertyAccessExpression | ts.ElementAccessExpression {
-    return (
-      (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
-      node.expression === receiver
-    );
-  }
-
-  private writesMember(first: ts.Expression): boolean {
-    let subject = first;
-    while (true) {
-      const outer = subject.parent;
-      if (
-        this.accessesMember(outer, subject) ||
-        ((ts.isParenthesizedExpression(outer) ||
-          ts.isAsExpression(outer) ||
-          ts.isNonNullExpression(outer) ||
-          ts.isTypeAssertionExpression(outer) ||
-          ts.isSatisfiesExpression(outer)) &&
-          outer.expression === subject)
-      )
-        subject = outer;
-      else break;
-    }
-    const parent = subject.parent;
-    return (
-      (ts.isBinaryExpression(parent) &&
-        parent.left === subject &&
-        parent.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
-        parent.operatorToken.kind <= ts.SyntaxKind.LastAssignment) ||
-      ts.isDeleteExpression(parent) ||
-      ((ts.isPrefixUnaryExpression(parent) || ts.isPostfixUnaryExpression(parent)) &&
-        (parent.operator === ts.SyntaxKind.PlusPlusToken ||
-          parent.operator === ts.SyntaxKind.MinusMinusToken))
-    );
-  }
-
-  private canReadParameter(
+  #canReadParameter(
     body: ts.Block,
     parameter: ts.ParameterDeclaration,
     receiver: ts.Identifier,
@@ -301,15 +352,18 @@ export class TypeScriptConstructedReceivers {
     for (let node = receiver.parent; node !== body; node = node.parent) {
       if (ts.isIterationStatement(node, false)) return false;
     }
-    return TypeScriptParameterReferences.find(this.checker, body, parameter).every(
+    return TypeScriptParameterReferences.find(this.#checker, body, parameter).every(
       ({ node, captured }) => !captured && node.getStart() >= receiver.getStart(),
     );
   }
 
-  private dependency(
+  #dependency(
     expression: ts.Expression,
     constructor: ts.ConstructorDeclaration,
     allocation: ts.NewExpression,
+    entry?: ts.CallExpression,
+    member?: string,
+    requiresStableOptions = false,
   ): Value | undefined {
     const fields: ts.MemberName[] = [];
     let receiver = expression;
@@ -330,14 +384,44 @@ export class TypeScriptConstructedReceivers {
     const parameter = constructor.parameters[index];
     const argument = allocation.arguments?.[index];
     if (parameter === undefined || argument === undefined) return undefined;
-    return this.value(
+    if (
+      requiresStableOptions ||
+      constructor.body?.statements.length !== 0 ||
+      (ts.isObjectLiteralExpression(argument) && argument.properties.some(ts.isSpreadAssignment))
+    ) {
+      const [slot] = path;
+      const owner = constructor.parent;
+      const access = entry?.expression;
+      if (
+        slot === undefined ||
+        path.length !== 1 ||
+        member === undefined ||
+        !ts.isObjectLiteralExpression(argument) ||
+        !ts.isClassDeclaration(owner) ||
+        access === undefined ||
+        !ts.isPropertyAccessExpression(access) ||
+        access.expression !== allocation ||
+        !this.#readonlyPath(expression, owner)
+      )
+        return undefined;
+      return this.#options.read({
+        constructor,
+        parameter,
+        owner,
+        object: argument,
+        entryMethod: access.name.text,
+        slot: slot.text,
+        member,
+      });
+    }
+    return this.#value(
       argument,
       path.map(({ text }) => text),
       [parameter],
     );
   }
 
-  private value(
+  #value(
     expression: ts.Expression,
     properties: readonly string[] = [],
     evidence: readonly ts.Node[] = [],
@@ -346,9 +430,9 @@ export class TypeScriptConstructedReceivers {
     if (seen.has(expression)) return undefined;
     const visited = new Set(seen).add(expression);
     if (ts.isParenthesizedExpression(expression) || ts.isAwaitExpression(expression))
-      return this.value(expression.expression, properties, evidence, visited);
+      return this.#value(expression.expression, properties, evidence, visited);
     if (ts.isPropertyAccessExpression(expression) && expression.questionDotToken === undefined)
-      return this.value(
+      return this.#value(
         expression.expression,
         [expression.name.text, ...properties],
         evidence,
@@ -360,8 +444,8 @@ export class TypeScriptConstructedReceivers {
         : undefined;
       const symbol =
         property === undefined
-          ? this.checker.getSymbolAtLocation(expression)
-          : this.checker.getShorthandAssignmentValueSymbol(property);
+          ? this.#checker.getSymbolAtLocation(expression)
+          : this.#checker.getShorthandAssignmentValueSymbol(property);
       const declaration = symbol?.valueDeclaration;
       if (
         symbol === undefined ||
@@ -374,7 +458,7 @@ export class TypeScriptConstructedReceivers {
         declaration.getEnd() > expression.getStart()
       )
         return undefined;
-      const selected = this.value(
+      const selected = this.#value(
         declaration.initializer,
         properties,
         [...evidence, declaration],
@@ -382,19 +466,19 @@ export class TypeScriptConstructedReceivers {
       );
       return selected !== undefined &&
         ts.isNewExpression(selected.expression) &&
-        this.unchanged(declaration, symbol, expression, properties[0])
+        this.#unchanged(declaration, symbol, expression, properties[0])
         ? selected
         : undefined;
     }
     const [property, ...rest] = properties;
     if (property === undefined) return { expression, evidence: [...evidence, expression] };
     if (ts.isCallExpression(expression) && expression.questionDotToken === undefined) {
-      const factory = this.checker.getResolvedSignature(expression)?.declaration;
+      const factory = this.#checker.getResolvedSignature(expression)?.declaration;
       if (factory === undefined || !ts.isFunctionDeclaration(factory)) return undefined;
-      const returned = this.singleReturn(factory);
+      const returned = this.#singleReturn(factory);
       return returned === undefined
         ? undefined
-        : this.value(returned, properties, [...evidence, expression], visited);
+        : this.#value(returned, properties, [...evidence, expression], visited);
     }
     if (!ts.isObjectLiteralExpression(expression)) return undefined;
     const fields = new Map<string, ts.Expression>();
@@ -408,10 +492,10 @@ export class TypeScriptConstructedReceivers {
       fields.set(field.name.text, ts.isPropertyAssignment(field) ? field.initializer : field.name);
     }
     const selected = fields.get(property);
-    return selected === undefined ? undefined : this.value(selected, rest, evidence, visited);
+    return selected === undefined ? undefined : this.#value(selected, rest, evidence, visited);
   }
 
-  private unchanged(
+  #unchanged(
     declaration: ts.VariableDeclaration,
     symbol: ts.Symbol,
     reference: ts.Identifier,
@@ -427,8 +511,8 @@ export class TypeScriptConstructedReceivers {
       if (ts.isIdentifier(node) && node.text === reference.text) {
         const parent = node.parent;
         const found = ts.isShorthandPropertyAssignment(parent)
-          ? this.checker.getShorthandAssignmentValueSymbol(parent)
-          : this.checker.getSymbolAtLocation(node);
+          ? this.#checker.getShorthandAssignmentValueSymbol(parent)
+          : this.#checker.getSymbolAtLocation(node);
         if (
           found === symbol &&
           (selectedProperty === undefined ||
@@ -444,32 +528,18 @@ export class TypeScriptConstructedReceivers {
     return intact;
   }
 
-  private singleReturn(factory: ts.FunctionDeclaration): ts.Expression | undefined {
-    if (!this.returns.has(factory) && factory.body !== undefined) {
+  #singleReturn(factory: ts.FunctionDeclaration): ts.Expression | undefined {
+    if (!this.#returns.has(factory) && factory.body !== undefined) {
       const returns: ts.ReturnStatement[] = [];
-      this.visit(factory.body, (node) => {
+      this.#visit(factory.body, (node) => {
         if (ts.isReturnStatement(node)) returns.push(node);
       });
-      this.returns.set(factory, returns.length === 1 ? returns[0]?.expression : undefined);
+      this.#returns.set(factory, returns.length === 1 ? returns[0]?.expression : undefined);
     }
-    return this.returns.get(factory);
+    return this.#returns.get(factory);
   }
 
-  private concreteClass(allocation: ts.NewExpression): ts.ClassDeclaration | undefined {
-    const reference = this.checker.getSymbolAtLocation(allocation.expression);
-    const symbol =
-      reference !== undefined && (reference.flags & ts.SymbolFlags.Alias) !== 0
-        ? this.checker.getAliasedSymbol(reference)
-        : reference;
-    const owner = symbol?.valueDeclaration;
-    return owner !== undefined &&
-      ts.isClassDeclaration(owner) &&
-      !owner.heritageClauses?.some(({ token }) => token === ts.SyntaxKind.ExtendsKeyword)
-      ? owner
-      : undefined;
-  }
-
-  private method(owner: ts.ClassDeclaration, name: string): ts.MethodDeclaration | undefined {
+  #method(owner: ts.ClassDeclaration, name: string): ts.MethodDeclaration | undefined {
     const members = owner.members.filter(
       (member) =>
         member.name !== undefined && ts.isIdentifier(member.name) && member.name.text === name,
@@ -479,12 +549,13 @@ export class TypeScriptConstructedReceivers {
       candidate !== undefined &&
       ts.isMethodDeclaration(candidate) &&
       candidate.body !== undefined &&
+      candidate.asteriskToken === undefined &&
       !candidate.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.StaticKeyword)
       ? candidate
       : undefined;
   }
 
-  private visit(body: ts.ConciseBody, operation: (node: ts.Node) => void): void {
+  #visit(body: ts.ConciseBody, operation: (node: ts.Node) => void): void {
     const walk = (node: ts.Node): void => {
       if (ts.isFunctionLike(node) || ts.isClassLike(node)) return;
       operation(node);

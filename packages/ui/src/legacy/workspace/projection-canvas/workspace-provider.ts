@@ -112,26 +112,37 @@ export type { ComparisonSide } from './contracts';
 
 /** Provides scenes and evidence from the workspace's authorized, versioned SIR APIs. */
 export class WorkspaceProjectionProvider implements ProjectionProvider {
-  private readonly base: string;
-  private inspectionSchema: ValidateFunction<InspectorResponse> | undefined;
-  private readonly issued = new WeakMap<
+  readonly #base: string;
+  #inspectionSchema: ValidateFunction<InspectorResponse> | undefined;
+  readonly #issued: WeakMap<
+    ScopedExactScene,
+    {
+      readonly result: Extract<ScopedProjectionResult, { kind: 'exact' }>;
+      readonly comparison: SceneComparison | undefined;
+    }
+  > = new WeakMap<
     ScopedExactScene,
     {
       readonly result: Extract<ScopedProjectionResult, { kind: 'exact' }>;
       readonly comparison: SceneComparison | undefined;
     }
   >();
+  readonly #transport: typeof fetch;
+  readonly #scopedProjection: boolean;
 
-  constructor(
+  public constructor(
     workspaceId: string,
-    private readonly transport: typeof fetch = (input, init) => fetch(input, init),
-    private readonly scopedProjection = false,
+    transport: typeof fetch = (input, init) => fetch(input, init),
+    scopedProjection = false,
   ) {
-    this.base = `/api/workspaces/${encodeURIComponent(workspaceId)}`;
+    this.#transport = transport;
+    this.#scopedProjection = scopedProjection;
+
+    this.#base = `/api/workspaces/${encodeURIComponent(workspaceId)}`;
   }
 
   /** Loads the active scope or opens a selected historical comparison snapshot. */
-  async initial(
+  public async initial(
     signal: AbortSignal,
     snapshotId?: string,
     pair?: SceneComparison,
@@ -141,23 +152,23 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
       parameters.set('pairId', pair.id);
       parameters.set('side', pair.side);
     } else if (snapshotId !== undefined) parameters.set('snapshotId', snapshotId);
-    if (this.scopedProjection) parameters.set('projectionVersion', scopedProjectionVersion);
+    if (this.#scopedProjection) parameters.set('projectionVersion', scopedProjectionVersion);
     const query = parameters.size === 0 ? '' : `?${parameters.toString()}`;
-    const result = await this.transport(`${this.base}/projection${query}`, { signal });
+    const result = await this.#transport(`${this.#base}/projection${query}`, { signal });
     if (result.status === 202 && snapshotId === undefined) return null;
     if (!result.ok) throw new Error('The workspace projection is unavailable.');
     const raw: unknown = await result.json();
-    const scene = isScopedVersion(raw) ? this.receiveScoped(raw, undefined, pair) : readScene(raw);
+    const scene = isScopedVersion(raw) ? this.#receiveScoped(raw, undefined, pair) : readScene(raw);
     if (snapshotId !== undefined && scene.request.scope.snapshotId !== snapshotId)
       throw new Error('The projection belongs to a different snapshot.');
     return scene;
   }
 
   /** Loads only the requested scene and validates the server's binding. */
-  async load(location: SceneDestination, signal: AbortSignal): Promise<ProjectionScene> {
+  public async load(location: SceneDestination, signal: AbortSignal): Promise<ProjectionScene> {
     if (location.request.schemaVersion !== scopedProjectionVersion)
-      return readScene(await this.post('projection', location.request, signal), location);
-    const response = await this.request(
+      return readScene(await this.#post('projection', location.request, signal), location);
+    const response = await this.#request(
       'projection',
       location.request,
       signal,
@@ -177,10 +188,10 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
       }
     }
     if (!response.ok) throw new Error('The selected workspace information is unavailable.');
-    return this.receiveScoped(await response.json(), location);
+    return this.#receiveScoped(await response.json(), location);
   }
 
-  private receiveScoped(
+  #receiveScoped(
     raw: unknown,
     location?: SceneDestination,
     comparison = location?.comparison,
@@ -198,15 +209,15 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
     if (issued.scopeId !== issued.view.scopeId)
       throw new Error('Projection does not match the issued scope.');
     const scene = readScene(issued.view, location);
-    this.issued.set(issued.view, { result: issued, comparison });
+    this.#issued.set(issued.view, { result: issued, comparison });
     return scene;
   }
 
   /** Exposes only the continuation issued for the currently displayed page. */
-  continuation(scene: ProjectionScene): SceneDestination | undefined {
+  public continuation(scene: ProjectionScene): SceneDestination | undefined {
     if (scene.schemaVersion !== scopedProjectionVersion || scene.kind !== 'member-list')
       return undefined;
-    const continuation = this.issued.get(scene)?.result.continuation;
+    const continuation = this.#issued.get(scene)?.result.continuation;
     return continuation === undefined
       ? undefined
       : {
@@ -216,10 +227,10 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
   }
 
   /** Builds navigation from the authorized scene's projected actions. */
-  actions(scene: ProjectionScene): readonly SceneAction[] {
+  public actions(scene: ProjectionScene): readonly SceneAction[] {
     if (scene.schemaVersion === scopedProjectionVersion) {
-      const actions = this.scopedActions(scene);
-      return [...actions, ...this.receivingOperationActions(scene, actions)];
+      const actions = this.#scopedActions(scene);
+      return [...actions, ...this.#receivingOperationActions(scene, actions)];
     }
     const selections =
       scene.kind === 'graph'
@@ -271,7 +282,7 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
     );
   }
 
-  private receivingOperationActions(
+  #receivingOperationActions(
     scene: ScopedExactScene,
     actions: readonly SceneAction[],
   ): readonly SceneAction[] {
@@ -332,7 +343,7 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
     });
   }
 
-  private scopedActions(scene: ScopedExactScene): readonly SceneAction[] {
+  #scopedActions(scene: ScopedExactScene): readonly SceneAction[] {
     const visible = new Map(
       scene.kind === 'graph'
         ? scene.nodes.map(
@@ -447,7 +458,7 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
   }
 
   /** Rejects a response that has changed the selection, scene, revision or citation. */
-  async inspect(
+  public async inspect(
     scene: ProjectionScene,
     request: ProjectionInspectionRequest,
     signal: AbortSignal,
@@ -455,10 +466,10 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
   ): Promise<ProjectionInspectionResponse> {
     let response: ProjectionInspectionResponse;
     if (scene.schemaVersion === scopedProjectionVersion) {
-      const issued = this.issued.get(scene);
+      const issued = this.#issued.get(scene);
       if (issued === undefined) throw new Error('The issued projection is unavailable.');
       const protectedResponse = scopedWire().inspectionResponse(
-        await this.post(
+        await this.#post(
           'inspector',
           {
             ...request,
@@ -477,11 +488,11 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
         throw new Error('The inspector response belongs to a different result.');
       response = protectedResponse;
     } else {
-      const raw = await this.post('inspector', request, signal);
-      this.inspectionSchema ??= new Ajv2020({ strict: true }).compile<InspectorResponse>(
+      const raw = await this.#post('inspector', request, signal);
+      this.#inspectionSchema ??= new Ajv2020({ strict: true }).compile<InspectorResponse>(
         inspectorSchema,
       );
-      if (!this.inspectionSchema(raw)) throw new Error('The inspector response is invalid.');
+      if (!this.#inspectionSchema(raw)) throw new Error('The inspector response is invalid.');
       response = raw;
     }
     if (
@@ -504,17 +515,17 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
   }
 
   /** Loads an authorized contribution page from the selected exact graph. */
-  async contributions(
+  public async contributions(
     scene: ScopedExactScene,
     edgeId: string,
     page: PageRequest,
     signal: AbortSignal,
   ): Promise<ScopedContributionPageResponse['page']> {
-    const issued = this.issued.get(scene);
+    const issued = this.#issued.get(scene);
     if (issued === undefined) throw new Error('The issued projection is unavailable.');
     const selection = { kind: 'edge', id: edgeId } as const;
     const response = scopedWire().inspectionResponse(
-      await this.post(
+      await this.#post(
         'inspector',
         {
           section: 'contributions',
@@ -546,15 +557,15 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
   }
 
   /** Prevents a fresh authorization from sharing evidence cached under a previous result handle. */
-  inspectionKey(scene: ProjectionScene): string | undefined {
+  public inspectionKey(scene: ProjectionScene): string | undefined {
     return scene.schemaVersion === scopedProjectionVersion
-      ? this.issued.get(scene)?.result.resultHandle
+      ? this.#issued.get(scene)?.result.resultHandle
       : undefined;
   }
 
   /** Supplies the available before and after snapshot references. */
-  async comparisons(signal: AbortSignal) {
-    const response = await this.transport(`${this.base}/comparison`, { signal });
+  public async comparisons(signal: AbortSignal) {
+    const response = await this.#transport(`${this.#base}/comparison`, { signal });
     if (!response.ok) throw new Error('Comparisons are unavailable.');
     return changes.parse(await response.json()).map(({ integrationId, comparison }) => ({
       integrationId,
@@ -564,13 +575,13 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
   }
 
   /** Retrieves the authorized bounded review for the latest or a retained exact comparison. */
-  async architectureComparison(
+  public async architectureComparison(
     signal: AbortSignal,
     pairId?: string,
   ): Promise<WorkspaceArchitecturePair | null> {
     const query = new URLSearchParams({ format: 'architecture' });
     if (pairId !== undefined) query.set('pairId', pairId);
-    const response = await this.transport(`${this.base}/comparison?${query}`, { signal });
+    const response = await this.#transport(`${this.#base}/comparison?${query}`, { signal });
     if (response.status === 404) return null;
     if (!response.ok) throw new Error('The architecture comparison is unavailable.');
     const comparison = architecturePair.parse(await response.json());
@@ -579,18 +590,18 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
     return comparison;
   }
 
-  private async post(
+  async #post(
     endpoint: 'projection' | 'inspector',
     body: unknown,
     signal: AbortSignal,
     comparison?: SceneComparison,
   ): Promise<unknown> {
-    const result = await this.request(endpoint, body, signal, comparison);
+    const result = await this.#request(endpoint, body, signal, comparison);
     if (!result.ok) throw new Error('The selected workspace information is unavailable.');
     return result.json() as Promise<unknown>;
   }
 
-  private request(
+  #request(
     endpoint: 'projection' | 'inspector',
     body: unknown,
     signal: AbortSignal,
@@ -600,7 +611,7 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
       comparison === undefined
         ? ''
         : '?' + new URLSearchParams({ pairId: comparison.id, side: comparison.side }).toString();
-    return this.transport(`${this.base}/${endpoint}${query}`, {
+    return this.#transport(`${this.#base}/${endpoint}${query}`, {
       method: 'POST',
       signal,
       headers: { 'content-type': 'application/json' },

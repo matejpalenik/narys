@@ -14,20 +14,20 @@ export interface ResolvedOntologySelection {
 export class OntologySelection {
   private constructor() {}
 
-  static registeredModules(): readonly OntologyModule[] {
-    return Object.keys(dependencies) as OntologyModule[];
+  public static registeredModules(): readonly OntologyModule[] {
+    return Object.keys(dependencies).filter(OntologySelection.#isModule);
   }
 
   /** Resolves dependencies for modules whose applicability was checked by the caller. */
-  static closureFor(applicable: ReadonlySet<OntologyModule>): ResolvedOntologySelection {
+  public static closureFor(applicable: ReadonlySet<OntologyModule>): ResolvedOntologySelection {
     const closure = new Set<OntologyModule>();
     const visit = (moduleId: OntologyModule): void => {
       if (closure.has(moduleId)) return;
       closure.add(moduleId);
       for (const dependency of dependencies[moduleId]) {
-        if (!Object.hasOwn(dependencies, dependency))
+        if (!OntologySelection.#isModule(dependency))
           throw new TypeError('Unknown dependency in the pinned federation');
-        visit(dependency as OntologyModule);
+        visit(dependency);
       }
     };
     for (const moduleId of applicable) visit(moduleId);
@@ -37,5 +37,9 @@ export class OntologySelection {
       imported: registered.filter((moduleId) => closure.has(moduleId) && !applicable.has(moduleId)),
       validationModules: registered.filter((moduleId) => closure.has(moduleId)),
     };
+  }
+
+  static #isModule(name: string): name is OntologyModule {
+    return Object.hasOwn(dependencies, name);
   }
 }

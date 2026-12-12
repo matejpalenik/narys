@@ -2,68 +2,100 @@ import { describe, expect, it } from 'vitest';
 import type { Snapshot } from '@narys/semantic-model';
 import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
-import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import {
+  CanonicalIdentity,
+  type SourceOrigin,
+} from '@narys/semantic-model/domain/canonical-identity';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { SourceAnchorResolver } from '../../../worker/src/feature/semantic-model/domain/source-anchor-resolver';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 
 const origin = { repository: 'fixture:service', revision: 'fixed-source' };
 const startedAt = '2026-12-05T00:00:00Z';
 
-function extract(sources: Readonly<Record<string, string>>) {
-  const files = Object.entries(sources).map(([path, text]) => ({
-    path,
-    bytes: Buffer.from(text),
-  }));
-  const source = {
-    read: (requested: typeof origin, path: string) =>
-      requested.repository === origin.repository && requested.revision === origin.revision
-        ? files.find((file) => file.path === path)?.bytes
-        : undefined,
-  };
-  const structure = new TypeScriptSirAnalysis().extract({ origin, files, startedAt }).candidate();
-  return { origin, source, structure };
+interface BindingSource {
+  readonly origin: SourceOrigin;
+  readonly source: PinnedSourceReader;
+  readonly structure: Snapshot;
 }
 
-function lines(path: string, line: number) {
-  return { path, range: { kind: 'lines' as const, startLine: line, endLine: line } };
+interface LineAnchor {
+  readonly path: string;
+  readonly range: { readonly kind: 'lines'; readonly startLine: number; readonly endLine: number };
 }
 
-function configuredProject() {
-  return JSON.stringify({
-    compilerOptions: { baseUrl: '.', paths: { '@service': ['./service.ts'] } },
-    files: ['../shared/entry.ts'],
-  });
-}
+class BindingFixture {
+  private constructor() {}
 
-function runTargets(snapshot: Snapshot) {
-  const records = new Map(snapshot.records.map((record) => [record.id, record]));
-  return [
-    ...new Set(
-      snapshot.records.flatMap((record) => {
-        if (record.kind !== 'CallSite') return [];
-        const owner = record.callerId === undefined ? undefined : records.get(record.callerId);
-        if (owner?.kind !== 'Callable' || owner.callableName !== 'run') return [];
-        return record.applicableBindingIds.flatMap((id) => {
-          const binding = records.get(id);
-          if (binding?.kind !== 'TargetBinding') return [];
-          const target = records.get(binding.callableId);
-          return target?.kind === 'Callable' ? [target.callableName] : [];
-        });
-      }),
-    ),
-  ].sort();
+  public static extract(sources: Readonly<Record<string, string>>): BindingSource {
+    const files = Object.entries(sources).map(([path, text]) => ({
+      path,
+      bytes: Buffer.from(text),
+    }));
+    const source = {
+      read: (requested: typeof origin, path: string) =>
+        requested.repository === origin.repository && requested.revision === origin.revision
+          ? files.find((file) => file.path === path)?.bytes
+          : undefined,
+    };
+    const structure = new TypeScriptSirAnalysis().extract({ origin, files, startedAt }).candidate();
+    return { origin, source, structure };
+  }
+
+  public static lines(path: string, line: number): LineAnchor {
+    return { path, range: { kind: 'lines', startLine: line, endLine: line } };
+  }
+
+  public static configuredProject(): string {
+    return JSON.stringify({
+      compilerOptions: { baseUrl: '.', paths: { '@service': ['./service.ts'] } },
+      files: ['../shared/entry.ts'],
+    });
+  }
+
+  public static runTargets(snapshot: Snapshot): readonly (string | undefined)[] {
+    const records = new Map(snapshot.records.map((record) => [record.id, record]));
+    return [
+      ...new Set(
+        snapshot.records.flatMap((record) => {
+          if (record.kind !== RecordKinds.CallSite) return [];
+          const owner = record.callerId === undefined ? undefined : records.get(record.callerId);
+          if (owner?.kind !== RecordKinds.Callable || owner.callableName !== 'run') return [];
+          return record.applicableBindingIds.flatMap((id) => {
+            const binding = records.get(id);
+            if (binding?.kind !== RecordKinds.TargetBinding) return [];
+            const target = records.get(binding.callableId);
+            return target?.kind === RecordKinds.Callable ? [target.callableName] : [];
+          });
+        }),
+      ),
+    ].sort();
+  }
 }
 
 describe('capability implementation evidence', () => {
-  const source = extract({
+  const source = BindingFixture.extract({
     'entry.ts':
       'import { selected } from "./helpers.js";\nexport function route() { return selected(); }\n',
     'helpers.ts':
       'export function selected() { return 1; }\nexport function unrelated() { return 2; }\n',
   });
-  const entry = { ...lines('entry.ts', 2), kind: 'callable', qualifiedSymbol: 'route' };
-  const selected = { ...lines('helpers.ts', 1), kind: 'callable', qualifiedSymbol: 'selected' };
-  const unrelated = { ...lines('helpers.ts', 2), kind: 'callable', qualifiedSymbol: 'unrelated' };
+  const entry = {
+    ...BindingFixture.lines('entry.ts', 2),
+    kind: 'callable',
+    qualifiedSymbol: 'route',
+  };
+  const selected = {
+    ...BindingFixture.lines('helpers.ts', 1),
+    kind: 'callable',
+    qualifiedSymbol: 'selected',
+  };
+  const unrelated = {
+    ...BindingFixture.lines('helpers.ts', 2),
+    kind: 'callable',
+    qualifiedSymbol: 'unrelated',
+  };
   const attempt = {
     runId: 'offline/capability',
     federationSha256: source.structure.ontology.federationSha256,
@@ -74,7 +106,11 @@ describe('capability implementation evidence', () => {
         ...attempt,
         version: 'narys-semantic-findings/v1',
         ontologySelection: [
-          { module: 'software', applicability: 'applicable', evidence: [lines('entry.ts', 2)] },
+          {
+            module: 'software',
+            applicability: 'applicable',
+            evidence: [BindingFixture.lines('entry.ts', 2)],
+          },
         ],
         findings: [
           {
@@ -86,7 +122,11 @@ describe('capability implementation evidence', () => {
             exposedBy: { kind: 'source', anchor: entry },
             entries: [entry],
             implementations: [selected, unrelated],
-            evidence: [lines('entry.ts', 2), lines('helpers.ts', 1), lines('helpers.ts', 2)],
+            evidence: [
+              BindingFixture.lines('entry.ts', 2),
+              BindingFixture.lines('helpers.ts', 1),
+              BindingFixture.lines('helpers.ts', 2),
+            ],
           },
         ],
       }),
@@ -105,9 +145,9 @@ describe('capability implementation evidence', () => {
   }).bind(artifact);
   const snapshot = bound.draft.candidate();
   const implementations = snapshot.associations.flatMap((link) => {
-    if (link.kind !== 'ImplementedBy') return [];
+    if (link.kind !== AssociationKinds.ImplementedBy) return [];
     const target = snapshot.records.find((record) => record.id === link.targetId);
-    return target?.kind === 'Callable' ? [target.callableName] : [];
+    return target?.kind === RecordKinds.Callable ? [target.callableName] : [];
   });
 
   it('keeps the implementation that the entry actually calls', () => {
@@ -126,27 +166,32 @@ describe('target binding for a file compiled in two projects', () => {
       'import { service } from "@service";\nexport function run() { return service(); }\n',
   };
   const projectA = {
-    'app-a/tsconfig.json': configuredProject(),
+    'app-a/tsconfig.json': BindingFixture.configuredProject(),
     'app-a/service.ts': 'function serviceA() { return "a"; }\nexport { serviceA as service };\n',
   };
   const projectB = {
-    'app-b/tsconfig.json': configuredProject(),
+    'app-b/tsconfig.json': BindingFixture.configuredProject(),
     'app-b/service.ts': 'function serviceB() { return "b"; }\nexport { serviceB as service };\n',
   };
-  const combined = extract({ ...shared, ...projectA, ...projectB });
-  const target = { ...lines('shared/entry.ts', 2), kind: 'target-binding' as const };
+  const combined = BindingFixture.extract({ ...shared, ...projectA, ...projectB });
+  const target = { ...BindingFixture.lines('shared/entry.ts', 2), kind: 'target-binding' as const };
 
   it('resolves each target when compiled by itself', () => {
-    expect(runTargets(extract({ ...shared, ...projectA }).structure)).toEqual(['serviceA']);
-    expect(runTargets(extract({ ...shared, ...projectB }).structure)).toEqual(['serviceB']);
+    expect(
+      BindingFixture.runTargets(BindingFixture.extract({ ...shared, ...projectA }).structure),
+    ).toEqual(['serviceA']);
+    expect(
+      BindingFixture.runTargets(BindingFixture.extract({ ...shared, ...projectB }).structure),
+    ).toEqual(['serviceB']);
   });
 
   it('retains both targets when both projects compile the same call', () => {
-    expect(runTargets(combined.structure)).toEqual(['serviceA', 'serviceB']);
-    expect(runTargets(extract({ ...projectB, ...projectA, ...shared }).structure)).toEqual([
-      'serviceA',
-      'serviceB',
-    ]);
+    expect(BindingFixture.runTargets(combined.structure)).toEqual(['serviceA', 'serviceB']);
+    expect(
+      BindingFixture.runTargets(
+        BindingFixture.extract({ ...projectB, ...projectA, ...shared }).structure,
+      ),
+    ).toEqual(['serviceA', 'serviceB']);
   });
 
   it('requires a project to distinguish different targets at the same occurrence', () => {
@@ -158,7 +203,8 @@ describe('target binding for a file compiled in two projects', () => {
     ] as const) {
       const resolution = resolver.resolve({ ...target, projectPath });
       expect(resolution).toMatchObject({ kind: 'resolved', record: { kind: 'TargetBinding' } });
-      if (resolution.kind !== 'resolved' || resolution.record.kind !== 'TargetBinding') continue;
+      if (resolution.kind !== 'resolved' || resolution.record.kind !== RecordKinds.TargetBinding)
+        continue;
       const id = resolution.record.callableId;
       expect(combined.structure.records.find((record) => record.id === id)).toMatchObject({
         kind: 'Callable',

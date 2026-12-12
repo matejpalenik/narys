@@ -9,6 +9,7 @@ import {
   VerifiedStructureFacts,
 } from '@narys/projection/structural-projection-read';
 import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 
 const origin = { repository: 'sample/calls', revision: '7'.repeat(40) };
@@ -32,17 +33,17 @@ const snapshot = new TypeScriptSirAnalysis()
     ],
   })
   .candidate();
-const sourceModule = snapshot.records.find(({ kind }) => kind === 'SourceModule');
+const sourceModule = snapshot.records.find(({ kind }) => kind === RecordKinds.SourceModule);
 const caller = snapshot.records.find(
-  (row) => row.kind === 'Callable' && row.callableName === 'caller',
+  (row) => row.kind === RecordKinds.Callable && row.callableName === 'caller',
 );
 const target = snapshot.records.find(
-  (row) => row.kind === 'Callable' && row.callableName === 'target',
+  (row) => row.kind === RecordKinds.Callable && row.callableName === 'target',
 );
 if (sourceModule === undefined || caller === undefined || target === undefined)
   throw new Error('Missing fixture module and declared callables.');
 const calls = snapshot.records.filter(
-  (row) => row.kind === 'CallSite' && row.callerId === caller.id,
+  (row) => row.kind === RecordKinds.CallSite && row.callerId === caller.id,
 );
 const wire = new ScopedProjectionWire();
 const request = wire.request({

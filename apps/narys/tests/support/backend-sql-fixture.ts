@@ -1,3 +1,6 @@
+import type { RecordId } from '@narys/semantic-model';
+import { z } from 'zod';
+import type { NamedSourceFixture } from './pinned-source-fixture';
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
@@ -11,21 +14,35 @@ const root = new URL(
 );
 const modules = ['software', 'backend', 'sql_database', 'backend_sql_bridge'];
 
-type Graph = 'fastify' | 'fastify-unresolved-implementation' | 'flask' | 'flask-unresolved';
-type Framework = 'fastify' | 'flask';
-interface SourceManifest {
-  readonly repository: string;
-  readonly revision: string;
-  readonly files: Readonly<Record<string, string>>;
-}
+const frameworkName = z.enum(['fastify', 'flask']);
+const graphName = z.enum([
+  'fastify',
+  'fastify-unresolved-implementation',
+  'flask',
+  'flask-unresolved',
+]);
+const manifestSchema = z.object({
+  graphs: z.record(graphName, z.object({ framework: frameworkName })),
+  sources: z.record(
+    frameworkName,
+    z.object({
+      repository: z.string(),
+      revision: z.string(),
+      files: z.record(z.string(), z.string()),
+    }),
+  ),
+});
+type Graph = z.output<typeof graphName>;
 
 /** Imports the existing ontology cases and verifies the canonical payload against their pinned source. */
 export class BackendSqlFixture {
-  static open(graph: Graph, fixtureVariant: (rdf: string) => string = (rdf) => rdf) {
-    const manifest = JSON.parse(readFileSync(new URL('source-evidence.json', root), 'utf8')) as {
-      readonly graphs: Readonly<Record<Graph, { readonly framework: Framework }>>;
-      readonly sources: Readonly<Record<Framework, SourceManifest>>;
-    };
+  public static open(
+    graph: Graph,
+    fixtureVariant: (rdf: string) => string = (rdf) => rdf,
+  ): NamedSourceFixture {
+    const manifest = manifestSchema.parse(
+      JSON.parse(readFileSync(new URL('source-evidence.json', root), 'utf8')),
+    );
     const { framework } = manifest.graphs[graph];
     const { repository, revision, files } = manifest.sources[framework];
     const primary = { repository, revision };
@@ -55,7 +72,7 @@ export class BackendSqlFixture {
       draft,
       primary,
       source,
-      id(this: void, name: string) {
+      id(this: void, name: string): RecordId {
         const id = mapping[`urn:narys:backend-sql-bridge:representative:${framework}:${name}`];
         assert(id, name);
         return CanonicalIdentity.decodeRecordId(id);

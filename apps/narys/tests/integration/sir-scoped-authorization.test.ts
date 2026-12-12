@@ -7,6 +7,7 @@ import { VerifiedStructureFacts } from '@narys/projection/structural-projection-
 import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import { ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { PostgresStructureReads } from '../../src/feature/semantic-model/infrastructure/persistence/postgres-structure-reads';
 import { AuthHandoffFixture } from '../support/auth-handoff-fixture';
 import { PostgresTestDatabase } from '../support/postgres-test-database';
@@ -27,10 +28,11 @@ describe.skipIf(
     );
     const canonical = admitted.serialize();
     const claim = canonical.records.find(
-      (row) => row.kind === 'auth_backend_bridge.AuthHandoffAssessment',
+      (row) => row.kind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment,
     );
-    const operation = claim?.extensions?.['auth_backend_bridge.assessedHttpOperation']?.[0];
-    const evidenceId = claim?.extensions?.['auth_backend_bridge.authPathEvidence']?.[0];
+    const operation =
+      claim?.extensions?.[ExtensionFields.AuthBackendBridge.AssessedHttpOperation]?.[0];
+    const evidenceId = claim?.extensions?.[ExtensionFields.AuthBackendBridge.AuthPathEvidence]?.[0];
     if (claim === undefined || operation === undefined || evidenceId === undefined)
       throw new Error('Missing admitted authorization premises.');
     const database = await PostgresTestDatabase.create();

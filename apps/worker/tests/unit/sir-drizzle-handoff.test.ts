@@ -1,3 +1,5 @@
+import type { WorkHandoffProof } from '../../src/feature/semantic-model/domain/workflow-evidence-policy';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
 import { describe, expect, it } from 'vitest';
 import { SemanticBindingService } from '../../src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
@@ -6,6 +8,7 @@ import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/
 import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { TypeScriptSqlHandoffs } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const origin = { repository: 'fixture:durable-queue', revision: 'fixed' };
 const schema = `import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -66,40 +69,50 @@ export function tick(db, handler, now, tenant) {
   return worker.process(now, tenant);
 }`;
 
-function files(overrides: Readonly<Record<string, string>> = {}) {
-  const source = new Map(
-    Object.entries({
-      'schema.ts': schema,
-      'writer.ts': writer,
-      'store.ts': store,
-      'worker.ts': worker,
-      'runtime.ts': runtime,
-      'states.ts': "export const State = { Waiting: 'waiting', Running: 'running' } as const;",
-      ...overrides,
-    }).map(([path, text]) => [path, Buffer.from(text)]),
-  );
-  const reader = { read: (_origin: typeof origin, path: string) => source.get(path) };
-  return { source, reader };
-}
+class DrizzleHandoffFixture {
+  private constructor() {}
 
-function proof(overrides: Readonly<Record<string, string>> = {}) {
-  const { reader } = files(overrides);
-  const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), reader);
-  const lines = (path: string, startLine: number, endLine: number) =>
-    pinned.locate(origin, path, { startLine, endLine });
-  const evidence = {
-    write: lines('writer.ts', 6, 6),
-    claim: lines('store.ts', 6, 19),
-    dispatch: lines('runtime.ts', 4, 5),
-    mediator: lines('schema.ts', 5, 10),
-    consumer: lines('worker.ts', 3, 8),
-  };
-  return new TypeScriptSqlHandoffs(origin, reader).handoff(evidence);
+  public static files(
+    this: void,
+    overrides: Readonly<Record<string, string>> = {},
+  ): { readonly source: ReadonlyMap<string, Buffer>; readonly reader: PinnedSourceReader } {
+    const source = new Map(
+      Object.entries({
+        'schema.ts': schema,
+        'writer.ts': writer,
+        'store.ts': store,
+        'worker.ts': worker,
+        'runtime.ts': runtime,
+        'states.ts': "export const State = { Waiting: 'waiting', Running: 'running' } as const;",
+        ...overrides,
+      }).map(([path, text]) => [path, Buffer.from(text)]),
+    );
+    const reader = { read: (_origin: typeof origin, path: string) => source.get(path) };
+    return { source, reader };
+  }
+
+  public static proof(
+    this: void,
+    overrides: Readonly<Record<string, string>> = {},
+  ): WorkHandoffProof | undefined {
+    const { reader } = DrizzleHandoffFixture.files(overrides);
+    const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), reader);
+    const lines = (path: string, startLine: number, endLine: number) =>
+      pinned.locate(origin, path, { startLine, endLine });
+    const evidence = {
+      write: lines('writer.ts', 6, 6),
+      claim: lines('store.ts', 6, 19),
+      dispatch: lines('runtime.ts', 4, 5),
+      mediator: lines('schema.ts', 5, 10),
+      consumer: lines('worker.ts', 3, 8),
+    };
+    return new TypeScriptSqlHandoffs(origin, reader).handoff(evidence);
+  }
 }
 
 describe('SQLite query-builder work handoffs', () => {
   it('connects the scheduling step to the worker entry with a qualified canonical handoff', () => {
-    const { source, reader } = files();
+    const { source, reader } = DrizzleHandoffFixture.files();
     const startedAt = '2026-12-05T00:00:00.000Z';
     const draft = new TypeScriptSirAnalysis().extract({
       origin,
@@ -196,16 +209,16 @@ describe('SQLite query-builder work handoffs', () => {
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
     expect(result.dispositions.map(({ status }) => status)).toEqual(['bound', 'bound']);
     const handoff = snapshot.records.find(
-      (r) => r.kind === 'background_work_and_events.StaticWorkHandoff',
+      (r) => r.kind === RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff,
     );
-    expect(snapshot.records.find((r) => r.kind === 'WorkflowTransition')).toMatchObject({
+    expect(snapshot.records.find((r) => r.kind === RecordKinds.WorkflowTransition)).toMatchObject({
       progressionKind: 'handoff',
       witnessId: handoff?.id,
     });
   });
 
   it('correlates the pending insert and immediate claim to the guarded use of the wired store', () => {
-    const result = proof();
+    const result = DrizzleHandoffFixture.proof();
     expect(result).toMatchObject({
       resource: 'task',
       keys: ['source_hash', 'task_id', 'tenant_id'],
@@ -259,6 +272,6 @@ describe('SQLite query-builder work handoffs', () => {
       { 'writer.ts': writer.replace('revision: hash', "revision: 'stale'") },
     ],
   ])('withholds the claim for %s', (_reason, overrides) => {
-    expect(proof(overrides)).toBeUndefined();
+    expect(DrizzleHandoffFixture.proof(overrides)).toBeUndefined();
   });
 });

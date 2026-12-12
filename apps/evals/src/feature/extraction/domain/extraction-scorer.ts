@@ -3,7 +3,7 @@ import {
   type SemanticFinding,
   type SemanticFindingsArtifact,
 } from '@narys/worker/findings';
-import type { Assessment } from '../../evaluation/application/contracts';
+import type { Assessment } from '../../evaluation';
 import {
   Failure,
   Metrics,
@@ -55,11 +55,11 @@ interface Check {
 
 /** Scores only reviewed semantics and reports reference validity and canonical admission independently. */
 export class ExtractionScorer {
-  assess(manifest: CaseManifest, truth: GroundTruth, output: ExtractionOutput): Assessment {
+  public assess(manifest: CaseManifest, truth: GroundTruth, output: ExtractionOutput): Assessment {
     const metrics: Record<string, Metric> = {};
     const checks: Partial<Record<AssertionId, Check>> = {};
     const diagnostics: Diagnostic[] = [];
-    const contract = this.contract(output);
+    const contract = this.#contract(output);
     metrics['contract-validity'] = { kind: 'value', value: contract.kind === 'valid' ? 1 : 0 };
     checks[ExtractionAssertion.Contract] =
       contract.kind === 'valid'
@@ -67,7 +67,7 @@ export class ExtractionScorer {
             expected: 'Production envelope, run identity and unique finding aliases',
             observed: 'Validated',
           }
-        : this.failure(
+        : this.#failure(
             'Production envelope, run identity and unique finding aliases',
             contract.reason,
             Failure.Contract,
@@ -75,9 +75,9 @@ export class ExtractionScorer {
           );
 
     if (contract.kind === 'valid') {
-      this.scoreFindings(truth, contract.artifact, output, checks, metrics, diagnostics);
-      this.scoreEvidence(output, checks, metrics);
-      this.scoreOntology(truth, contract.artifact, checks);
+      this.#scoreFindings(truth, contract.artifact, output, checks, metrics, diagnostics);
+      this.#scoreEvidence(output, checks, metrics);
+      this.#scoreOntology(truth, contract.artifact, checks);
     } else {
       for (const metric of semanticMetrics)
         metrics[metric] = { kind: 'unavailable', reason: contract.reason };
@@ -87,7 +87,7 @@ export class ExtractionScorer {
       checks[ExtractionAssertion.Admission] =
         output.admission.kind === 'admitted'
           ? { expected: 'Canonical snapshot passes production admission', observed: 'Admitted' }
-          : this.failure(
+          : this.#failure(
               'Canonical snapshot passes production admission',
               output.admission.reason,
               Failure.Admission,
@@ -110,12 +110,12 @@ export class ExtractionScorer {
 
     const assertions = manifest.assertions.map((id) => {
       const known = Object.values(ExtractionAssertion).find((candidate) => candidate === id);
-      return this.result(manifest, id, known === undefined ? undefined : checks[known]);
+      return this.#result(manifest, id, known === undefined ? undefined : checks[known]);
     });
     return { assertions, metrics, diagnostics };
   }
 
-  private contract(
+  #contract(
     output: ExtractionOutput,
   ): { kind: 'valid'; artifact: SemanticFindingsArtifact } | { kind: 'invalid'; reason: string } {
     if (output.discovery.kind !== 'retrieved')
@@ -137,7 +137,7 @@ export class ExtractionScorer {
     }
   }
 
-  private scoreFindings(
+  #scoreFindings(
     truth: GroundTruth,
     artifact: SemanticFindingsArtifact,
     output: ExtractionOutput,
@@ -145,7 +145,7 @@ export class ExtractionScorer {
     metrics: Record<string, Metric>,
     diagnostics: Diagnostic[],
   ): void {
-    const actual = artifact.findings.filter((finding) => this.inScope(finding, truth));
+    const actual = artifact.findings.filter((finding) => this.#inScope(finding, truth));
     const matcher = new SemanticMatcher(actual, truth.expectations, truth.reviewedEquivalents);
     const required = truth.expectations.filter(({ category }) => category === 'required');
     const optional = truth.expectations.filter(({ category }) => category === 'optional');
@@ -246,7 +246,7 @@ export class ExtractionScorer {
     checks[ExtractionAssertion.Required] =
       required.length === 0
         ? { expected: 'Required finding annotations', metric: 'required-recall' }
-        : this.ids(
+        : this.#ids(
             'All required findings match',
             absent.map(({ id }) => id),
             Failure.Missing,
@@ -255,7 +255,7 @@ export class ExtractionScorer {
     checks[ExtractionAssertion.Forbidden] = truth.expectations.some(
       ({ category }) => category === 'forbidden',
     )
-      ? this.ids(
+      ? this.#ids(
           'No prohibited findings',
           [
             ...new Set(
@@ -271,7 +271,7 @@ export class ExtractionScorer {
     checks[ExtractionAssertion.Correctness] =
       credited.size + incorrect.length === 0
         ? { expected: 'At least one assessed semantic finding', metric: 'assessed-precision' }
-        : this.ids(
+        : this.#ids(
             'All assessed findings are correct',
             incorrect.map(({ id }) => id),
             Failure.Incorrect,
@@ -280,7 +280,7 @@ export class ExtractionScorer {
     checks[ExtractionAssertion.Unresolved] = truth.expectations.some(
       ({ category }) => category === 'unresolved',
     )
-      ? this.ids(
+      ? this.#ids(
           'Each unresolved expectation follows its annotation',
           unresolvedFailures,
           Failure.Incorrect,
@@ -318,7 +318,7 @@ export class ExtractionScorer {
           )
         );
       });
-      checks[ExtractionAssertion.Support] = this.ids(
+      checks[ExtractionAssertion.Support] = this.#ids(
         'Matched findings have valid, explicitly reviewed citations',
         unsupported.map(({ id }) => id),
         Failure.Evidence,
@@ -347,7 +347,7 @@ export class ExtractionScorer {
           .filter(({ finding }) => !admitted.has(finding.id))
           .map(({ expectation }) => expectation.id),
       ];
-      checks[ExtractionAssertion.Admitted] = this.ids(
+      checks[ExtractionAssertion.Admitted] = this.#ids(
         'All required findings match and contribute to canonical admission',
         unmatched,
         Failure.Admission,
@@ -356,7 +356,7 @@ export class ExtractionScorer {
     }
   }
 
-  private scoreEvidence(
+  #scoreEvidence(
     output: ExtractionOutput,
     checks: Partial<Record<AssertionId, Check>>,
     metrics: Record<string, Metric>,
@@ -368,7 +368,7 @@ export class ExtractionScorer {
       output.references.length,
     );
     if (output.references.length > 0)
-      checks[ExtractionAssertion.References] = this.ids(
+      checks[ExtractionAssertion.References] = this.#ids(
         'Citations resolve in the pinned source bytes',
         invalid.map(({ owner, path, reason }) => `${owner} ${path} (${reason ?? 'unavailable'})`),
         Failure.Evidence,
@@ -379,14 +379,14 @@ export class ExtractionScorer {
         ({ resolution }) => resolution === 'resolved' || resolution === 'unresolved',
       )
     )
-      checks[ExtractionAssertion.Anchors] = this.ids(
+      checks[ExtractionAssertion.Anchors] = this.#ids(
         'Typed source anchors resolve to structural records',
         unresolved.map(({ owner, path }) => `${owner} ${path}`),
         Failure.Evidence,
       );
   }
 
-  private scoreOntology(
+  #scoreOntology(
     truth: GroundTruth,
     artifact: SemanticFindingsArtifact,
     checks: Partial<Record<AssertionId, Check>>,
@@ -416,14 +416,14 @@ export class ExtractionScorer {
         .filter((name) => selected.has(name))
         .map((name) => `Unexpected ${name}`),
     ];
-    checks[ExtractionAssertion.Ontology] = this.ids(
+    checks[ExtractionAssertion.Ontology] = this.#ids(
       'Managed applicability meets required and forbidden ontology selections',
       issues,
       Failure.Incorrect,
     );
   }
 
-  private inScope(finding: SemanticFinding, truth: GroundTruth): boolean {
+  #inScope(finding: SemanticFinding, truth: GroundTruth): boolean {
     const citations = finding.evidence ?? [];
     return (
       truth.scope.paths.includes('.') ||
@@ -433,7 +433,7 @@ export class ExtractionScorer {
     );
   }
 
-  private result(manifest: CaseManifest, id: string, check: Check | undefined): AssertionResult {
+  #result(manifest: CaseManifest, id: string, check: Check | undefined): AssertionResult {
     const capability = manifest.capabilities.includes(id)
       ? id
       : (manifest.capabilities[0] ?? 'extraction');
@@ -455,17 +455,17 @@ export class ExtractionScorer {
     };
   }
 
-  private ids(
+  #ids(
     expected: string,
     failures: readonly string[],
     category: Diagnostic['category'],
     metric?: string,
   ): Check {
-    if (failures.length > 0) return this.failure(expected, failures.join(', '), category, metric);
+    if (failures.length > 0) return this.#failure(expected, failures.join(', '), category, metric);
     return { expected, observed: 'Satisfied', ...(metric === undefined ? {} : { metric }) };
   }
 
-  private failure(
+  #failure(
     expected: string,
     observed: string,
     category: Diagnostic['category'],

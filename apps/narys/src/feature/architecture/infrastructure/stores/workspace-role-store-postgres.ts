@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import type { WorkspaceRole } from '@narys/shared/architecture/application/workspace-access';
+import type { WorkspaceRole } from '@narys/shared/architecture';
 import { PostgresQuery } from '@narys/shared/architecture/infrastructure/adapters/postgres/postgres-query';
 import { account } from '@narys/shared/architecture/infrastructure/access/schema-auth-postgres';
 import {
@@ -20,13 +20,17 @@ export interface ChangeWorkspaceRole {
 
 /** Grants or revokes a workspace role by the immutable GitHub account ID. */
 export class PostgresWorkspaceRoles {
-  constructor(private readonly db: NarysDatabase) {}
+  readonly #db: NarysDatabase;
+
+  public constructor(db: NarysDatabase) {
+    this.#db = db;
+  }
 
   /** Applies the requested role only after the account and workspace exist locally. */
-  async change(
+  public async change(
     input: ChangeWorkspaceRole,
   ): Promise<'saved' | 'unknown-account' | 'unknown-workspace'> {
-    return PostgresDatabase.transaction(this.db, async (transaction) => {
+    return PostgresDatabase.transaction(this.#db, async (transaction) => {
       await PostgresQuery.lockWorkspace(transaction, input.workspaceId);
       const [workspace] = await transaction
         .select({ id: architectureWorkspace.id })

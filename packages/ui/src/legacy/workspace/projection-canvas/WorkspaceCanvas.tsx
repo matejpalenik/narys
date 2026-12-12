@@ -11,7 +11,7 @@ import type {
   WorkspaceArchitecturePair,
   WorkspaceProjectionProvider,
 } from './workspace-provider';
-import { humanize } from './presentation';
+import { describeArchitectureRelationship, humanize } from './presentation';
 
 /** Selection state and commands for an available immutable revision comparison. */
 export interface WorkspaceComparisonControls {
@@ -113,24 +113,6 @@ const uncertainty = {
   'ambiguous-correspondence': 'More than one element matches',
 };
 
-const relationshipVerbs = {
-  StructuralPart: 'contains',
-  Declares: 'declares',
-  DependsOn: 'depends on',
-  ExposesOperation: 'exposes',
-  ImplementedBy: 'is implemented by',
-};
-
-function describeRelationship(
-  side: 'Before' | 'After',
-  relationship: { kind: keyof typeof relationshipVerbs; sourceId: string; targetId: string },
-  labels: ReadonlyMap<string, string>,
-) {
-  const source = labels.get(relationship.sourceId) ?? 'Endpoint label unavailable';
-  const target = labels.get(relationship.targetId) ?? 'Endpoint label unavailable';
-  return `${side} · ${source} ${relationshipVerbs[relationship.kind]} ${target}`;
-}
-
 function ArchitectureRelationships({ pair }: { readonly pair: WorkspaceArchitecturePair }) {
   const baseline = new Map(pair.relationshipLabels?.baseline.map(({ id, label }) => [id, label]));
   const target = new Map(pair.relationshipLabels?.target.map(({ id, label }) => [id, label]));
@@ -142,8 +124,8 @@ function ArchitectureRelationships({ pair }: { readonly pair: WorkspaceArchitect
             const before = 'before' in change ? change.before : undefined;
             const after = 'after' in change ? change.after : undefined;
             const description = [
-              before && describeRelationship('Before', before, baseline),
-              after && describeRelationship('After', after, target),
+              before && describeArchitectureRelationship('Before', before, baseline),
+              after && describeArchitectureRelationship('After', after, target),
               humanize(change.kind),
               change.kind === 'undetermined' ? uncertainty[change.reason] : undefined,
             ];

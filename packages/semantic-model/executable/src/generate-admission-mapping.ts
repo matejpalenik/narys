@@ -6,7 +6,7 @@ import { SirRdfCodec } from './rdf.ts';
 
 /** Projects the reviewed executable mappings into read-only runtime admission data. */
 class AdmissionMappingGenerator {
-  static generate(): string {
+  public static generate(): string {
     const classes = new Map(
       federation.classes.map((entry) => [
         entry.kind,
@@ -81,10 +81,7 @@ class AdmissionMappingGenerator {
   }
 }
 
-const target = new URL(
-  '../../src/domain/generated/admission-mapping.json',
-  import.meta.url,
-);
+const target = new URL('../../src/domain/generated/admission-mapping.json', import.meta.url);
 const filepath = fileURLToPath(target);
 const generated = await format(AdmissionMappingGenerator.generate(), {
   ...(await resolveConfig(filepath)),

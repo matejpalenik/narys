@@ -8,6 +8,8 @@ trap 'rm -rf -- "$runtime_dir"' EXIT
 
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$fixture_dir/source/flask:$deps_dir/python" python3 - <<'PY'
 from importlib.metadata import version
+from sqlite3 import Connection
+from typing import Final
 
 from app import build_app
 from storage import connection
@@ -27,23 +29,40 @@ assert {
     for method in rule.methods & {"GET", "POST"}
 } == expected_routes
 
-def stored_filenames():
-    return [row[0] for row in connection.execute("SELECT filename FROM files ORDER BY filename")]
 
+class StoredFiles:
+    def __init__(self, database: Connection) -> None:
+        self._database: Final = database
+
+    def filenames(self) -> list[str]:
+        names: list[str] = []
+        for row in self._database.execute(
+            "SELECT filename FROM files ORDER BY filename"
+        ):
+            name: object = row[0]
+            if not isinstance(name, str):
+                raise AssertionError("Expected a stored filename.")
+            names.append(name)
+        return names
+
+
+stored = StoredFiles(connection)
 with app.test_client() as client:
     for path in ("/api/files", "/v2/files"):
         assert client.get(path).status_code == 200
-        before = stored_filenames()
+        before = stored.filenames()
         rejected = client.post(path, json={})
         assert rejected.status_code == 400
         assert rejected.json == {"error": "filename required"}
-        assert stored_filenames() == before
+        assert stored.filenames() == before
         filename = f"{path.split('/')[1]}.txt"
         created = client.post(path, json={"filename": filename})
         assert created.status_code == 201
         assert created.json == {"filename": filename}
-        assert stored_filenames() == sorted([*before, filename])
-print("Flask 3.1.2: both mounts, distinct methods, validation, and direct writes passed")
+        assert stored.filenames() == sorted([*before, filename])
+print(
+    "Flask 3.1.2: both mounts, distinct methods, validation, and direct writes passed"
+)
 PY
 
 cp -- "$fixture_dir"/source/fastify/*.mjs "$runtime_dir/"

@@ -1,3 +1,6 @@
+import type { WorkHandoffProof } from '../../src/feature/semantic-model/domain/workflow-evidence-policy';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
+import type { FindingSourceAnchor } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
 import { describe, expect, it } from 'vitest';
 import { SemanticBindingService } from '../../src/feature/semantic-model/application/semantic-binding';
 import { SemanticFindingsContract } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
@@ -7,6 +10,7 @@ import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/
 import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { TypeScriptSqlHandoffs } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 const origin = { repository: 'fixture:receipts', revision: 'fixed' };
 const schema = `import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
@@ -109,41 +113,87 @@ export class Composer {
   private apply(tx, key, value) { tx.insert(applied).values({ job: key, payload: value }).run(); }
 }`;
 
-function fixture(overrides: Readonly<Record<string, string>> = {}) {
-  const files = { 'schema.ts': schema, 'writer.ts': writer, 'reader.ts': reader, ...overrides };
-  const bytes = new Map(Object.entries(files).map(([path, text]) => [path, Buffer.from(text)]));
-  const source = { read: (_origin: typeof origin, path: string) => bytes.get(path) };
-  const anchor = (path: keyof typeof files, first: string, last?: string) => {
-    const text = files[path].split('\n');
-    const startLine = text.findIndex((line) => line.includes(first)) + 1;
-    const endLine =
-      last === undefined ? startLine : text.findIndex((line) => line.includes(last)) + 1;
-    return { path, range: { kind: 'lines' as const, startLine, endLine } };
-  };
-  return { bytes, source, anchor };
-}
+class ReceiptHandoffFixture {
+  private constructor() {}
 
-function proof(overrides: Readonly<Record<string, string>> = {}) {
-  const { source, anchor } = fixture(overrides);
-  const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), source);
-  const lines: (...input: Parameters<typeof anchor>) => ReturnType<typeof pinned.locate> = (
-    ...input
-  ) => {
-    const { path, range } = anchor(...input);
-    return pinned.locate(origin, path, range);
-  };
-  return new TypeScriptSqlHandoffs(origin, source).handoff({
-    write: lines('writer.ts', 'tx.insert(receipts)'),
-    mediator: lines('schema.ts', 'const receipts', "uniqueIndex('position_key')"),
-    claim: lines('reader.ts', 'const row =', '.orderBy('),
-    dispatch: lines('reader.ts', 'if (value) this.apply'),
-    consumer: lines('reader.ts', 'async advance', 'private write'),
-  });
+  public static fixture(
+    this: void,
+    overrides: Readonly<Record<string, string>> = {},
+  ): {
+    readonly bytes: ReadonlyMap<string, Buffer>;
+    readonly source: PinnedSourceReader;
+    readonly anchor: (
+      path: 'schema.ts' | 'writer.ts' | 'reader.ts',
+      first: string,
+      last?: string,
+    ) => {
+      readonly path: string;
+      readonly range: Extract<FindingSourceAnchor['range'], { kind: 'lines' }>;
+    };
+  } {
+    const files = { 'schema.ts': schema, 'writer.ts': writer, 'reader.ts': reader, ...overrides };
+    const bytes = new Map(Object.entries(files).map(([path, text]) => [path, Buffer.from(text)]));
+    const source = { read: (_origin: typeof origin, path: string) => bytes.get(path) };
+    const anchor = (path: keyof typeof files, first: string, last?: string) => {
+      const text = files[path].split('\n');
+      const startLine = text.findIndex((line) => line.includes(first)) + 1;
+      const endLine =
+        last === undefined ? startLine : text.findIndex((line) => line.includes(last)) + 1;
+      return { path, range: { kind: 'lines' as const, startLine, endLine } };
+    };
+    return { bytes, source, anchor };
+  }
+
+  public static proof(
+    this: void,
+    overrides: Readonly<Record<string, string>> = {},
+  ): WorkHandoffProof | undefined {
+    const { source, anchor } = ReceiptHandoffFixture.fixture(overrides);
+    const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), source);
+    const lines: (...input: Parameters<typeof anchor>) => ReturnType<typeof pinned.locate> = (
+      ...input
+    ) => {
+      const { path, range } = anchor(...input);
+      return pinned.locate(origin, path, range);
+    };
+    return new TypeScriptSqlHandoffs(origin, source).handoff({
+      write: lines('writer.ts', 'tx.insert(receipts)'),
+      mediator: lines('schema.ts', 'const receipts', "uniqueIndex('position_key')"),
+      claim: lines('reader.ts', 'const row =', '.orderBy('),
+      dispatch: lines('reader.ts', 'if (value) this.apply'),
+      consumer: lines('reader.ts', 'async advance', 'private write'),
+    });
+  }
+
+  public static continuation(
+    this: void,
+    overrides: Readonly<Record<string, string>> = {},
+    work = "stage: 'done', payload: cursor.payload };",
+  ): WorkHandoffProof | undefined {
+    const { source, anchor } = ReceiptHandoffFixture.fixture({
+      'schema.ts': cursorSchema,
+      'reader.ts': phasedReader,
+      ...overrides,
+    });
+    const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), source);
+    const lines = (...input: Parameters<typeof anchor>) => {
+      const { path, range } = anchor(...input);
+      return pinned.locate(origin, path, range);
+    };
+    return new TypeScriptSqlHandoffs(origin, source).handoff({
+      write: lines('reader.ts', 'tx.insert(state)', '.onConflictDoUpdate('),
+      claim: lines('reader.ts', 'const cursor =', '.get()?.value'),
+      mediator: lines('schema.ts', 'const positions', 'const receipts'),
+      dispatch: lines('writer.ts', 'return new Composer'),
+      consumer: lines('reader.ts', 'async advance', 'private project'),
+      work: lines('reader.ts', work),
+    });
+  }
 }
 
 describe('SQLite ordered receipt handoffs', () => {
   it('binds a fenced receipt write to its ordered consumption and application', () => {
-    expect(proof()).toMatchObject({
+    expect(ReceiptHandoffFixture.proof()).toMatchObject({
       resource: 'receipt',
       keys: ['customer_key', 'job', 'sequence', 'subject', 'target_digest'],
       dispatch: { path: 'reader.ts', range: { startLine: 19 } },
@@ -156,9 +206,9 @@ describe('SQLite ordered receipt handoffs', () => {
       'for (const item of value.entries) this.persist(tx, key, item); }\n' +
         '  private persist(tx, key, item) { tx.insert(applied).values({ job: key, payload: item }).run(); }',
     );
-    expect(proof({ 'reader.ts': delegated })?.resource).toBe('receipt');
+    expect(ReceiptHandoffFixture.proof({ 'reader.ts': delegated })?.resource).toBe('receipt');
     expect(
-      proof({
+      ReceiptHandoffFixture.proof({
         'reader.ts': delegated.replace(
           'for (const item of value.entries)',
           'value.entries = replacement; for (const item of value.entries)',
@@ -168,7 +218,7 @@ describe('SQLite ordered receipt handoffs', () => {
   });
 
   it('uses the enclosing admission and exact claim as the canonical workflow witness', () => {
-    const { bytes, source, anchor } = fixture();
+    const { bytes, source, anchor } = ReceiptHandoffFixture.fixture();
     const startedAt = '2026-12-05T00:00:00.000Z';
     const structure = new TypeScriptSirAnalysis()
       .extract({
@@ -271,7 +321,9 @@ describe('SQLite ordered receipt handoffs', () => {
     }).bind(SemanticFindingsContract.decode(raw, identity));
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
     expect(result.dispositions.map(({ status }) => status)).toEqual(['bound', 'bound']);
-    expect(snapshot.records.find(({ kind }) => kind === 'WorkflowTransition')).toMatchObject({
+    expect(
+      snapshot.records.find(({ kind }) => kind === RecordKinds.WorkflowTransition),
+    ).toMatchObject({
       progressionKind: 'handoff',
       basis: 'inferred',
       witnessId: snapshot.records.find(
@@ -394,7 +446,9 @@ describe('SQLite ordered receipt handoffs', () => {
   ])('withholds the edge for %s', (_label, path, before, after) => {
     const base = { 'schema.ts': schema, 'writer.ts': writer, 'reader.ts': reader };
     const key = path as keyof typeof base;
-    expect(proof({ [key]: base[key].replace(before, after) })).toBeUndefined();
+    expect(
+      ReceiptHandoffFixture.proof({ [key]: base[key].replace(before, after) }),
+    ).toBeUndefined();
   });
 });
 
@@ -490,33 +544,9 @@ const delegatedReader = phasedReader
   private project`,
   );
 
-function continuation(
-  overrides: Readonly<Record<string, string>> = {},
-  work = "stage: 'done', payload: cursor.payload };",
-) {
-  const { source, anchor } = fixture({
-    'schema.ts': cursorSchema,
-    'reader.ts': phasedReader,
-    ...overrides,
-  });
-  const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), source);
-  const lines = (...input: Parameters<typeof anchor>) => {
-    const { path, range } = anchor(...input);
-    return pinned.locate(origin, path, range);
-  };
-  return new TypeScriptSqlHandoffs(origin, source).handoff({
-    write: lines('reader.ts', 'tx.insert(state)', '.onConflictDoUpdate('),
-    claim: lines('reader.ts', 'const cursor =', '.get()?.value'),
-    mediator: lines('schema.ts', 'const positions', 'const receipts'),
-    dispatch: lines('writer.ts', 'return new Composer'),
-    consumer: lines('reader.ts', 'async advance', 'private project'),
-    work: lines('reader.ts', work),
-  });
-}
-
 describe('SQLite persisted cursor continuations', () => {
   it('correlates a saved phase with the later fenced read and its durable handler', () => {
-    expect(continuation()).toMatchObject({
+    expect(ReceiptHandoffFixture.continuation()).toMatchObject({
       resource: 'position',
       keys: ['customer_key', 'job', 'target_digest'],
       discriminator: ["stage='done'"],
@@ -526,7 +556,9 @@ describe('SQLite persisted cursor continuations', () => {
   });
 
   it('correlates a saved receipt position with a later read in the same phase', () => {
-    expect(continuation({ 'schema.ts': jsonCursorSchema }, advancedReceipt)).toMatchObject({
+    expect(
+      ReceiptHandoffFixture.continuation({ 'schema.ts': jsonCursorSchema }, advancedReceipt),
+    ).toMatchObject({
       resource: 'position',
       keys: ['customer_key', 'job', 'sequence', 'subject', 'target_digest'],
       discriminator: ["stage='read'"],
@@ -566,17 +598,19 @@ describe('SQLite persisted cursor continuations', () => {
       'schema.ts': jsonCursorSchema,
       'reader.ts': phasedReader.replace(before, after),
     };
-    expect(continuation(sources, advancedReceipt)).toBeUndefined();
+    expect(ReceiptHandoffFixture.continuation(sources, advancedReceipt)).toBeUndefined();
   });
 
   it('requires a cursor column that round-trips the saved object', () => {
-    expect(continuation({ 'schema.ts': cursorSchema }, advancedReceipt)).toBeUndefined();
+    expect(
+      ReceiptHandoffFixture.continuation({ 'schema.ts': cursorSchema }, advancedReceipt),
+    ).toBeUndefined();
   });
 
   it.each(["stage: 'arrange'", "stage: 'validate', payload:"])(
     'recognizes %s as a useful intermediate continuation under the same stored cursor',
     (work) => {
-      const observed = continuation({ 'reader.ts': stagedReader }, work);
+      const observed = ReceiptHandoffFixture.continuation({ 'reader.ts': stagedReader }, work);
       expect(observed?.discriminator).toEqual([
         work.includes('arrange') ? "stage='arrange'" : "stage='validate'",
       ]);
@@ -590,7 +624,7 @@ describe('SQLite persisted cursor continuations', () => {
     ['just polls the same phase', "stage: 'validate', payload:", "stage: 'arrange', payload:"],
   ])('withholds the intermediate handoff when its handler %s', (_case, before, after) => {
     expect(
-      continuation(
+      ReceiptHandoffFixture.continuation(
         { 'reader.ts': stagedReader.replace(before, after) },
         "return { stage: 'arrange', payload:",
       ),
@@ -601,7 +635,7 @@ describe('SQLite persisted cursor continuations', () => {
     ["stage: 'join', after:", "stage='join'"],
     ["stage: 'validate', payload:", "stage='validate'"],
   ])('links the separate callback that saves %s under the same run', (anchor, phase) => {
-    const proof = continuation(
+    const proof = ReceiptHandoffFixture.continuation(
       { 'schema.ts': delegatedSchema, 'reader.ts': delegatedReader },
       anchor,
     );
@@ -642,8 +676,10 @@ describe('SQLite persisted cursor continuations', () => {
   ])('withholds both delegated handoffs when %s', (_case, before, after) => {
     const code = delegatedReader.replace(before, after);
     const sources = { 'schema.ts': delegatedSchema, 'reader.ts': code };
-    expect(continuation(sources, "stage: 'join', after:")).toBeUndefined();
-    expect(continuation(sources, "stage: 'validate', payload:")).toBeUndefined();
+    expect(ReceiptHandoffFixture.continuation(sources, "stage: 'join', after:")).toBeUndefined();
+    expect(
+      ReceiptHandoffFixture.continuation(sources, "stage: 'validate', payload:"),
+    ).toBeUndefined();
   });
 
   it('requires the delegated keyset to be unique within its selected run and category', () => {
@@ -652,7 +688,7 @@ describe('SQLite persisted cursor continuations', () => {
       "uniqueIndex('endpoint_position').on(table.job, table.kind, table.id, table.other)",
     );
     expect(
-      continuation(
+      ReceiptHandoffFixture.continuation(
         { 'schema.ts': nonUnique, 'reader.ts': delegatedReader },
         "stage: 'join', after:",
       ),
@@ -664,7 +700,7 @@ describe('SQLite persisted cursor continuations', () => {
       'schema.ts': delegatedSchema,
       'reader.ts': delegatedReader.replace("stage: 'join', after:", "stage: 'join', ignored:"),
     };
-    expect(continuation(sources, "stage: 'join', ignored:")).toBeUndefined();
+    expect(ReceiptHandoffFixture.continuation(sources, "stage: 'join', ignored:")).toBeUndefined();
   });
 
   it('withholds a delegated read and write after unconditional return', () => {
@@ -675,12 +711,14 @@ describe('SQLite persisted cursor continuations', () => {
         '    return;\n    const candidate = this.db.select()',
       ),
     };
-    expect(continuation(sources, "stage: 'join', after:")).toBeUndefined();
-    expect(continuation(sources, "stage: 'validate', payload:")).toBeUndefined();
+    expect(ReceiptHandoffFixture.continuation(sources, "stage: 'join', after:")).toBeUndefined();
+    expect(
+      ReceiptHandoffFixture.continuation(sources, "stage: 'validate', payload:"),
+    ).toBeUndefined();
   });
 
   it('connects receipt resumption, delegated selection, and the shared switch in canonical SIR', () => {
-    const { bytes, source, anchor } = fixture({
+    const { bytes, source, anchor } = ReceiptHandoffFixture.fixture({
       'schema.ts': delegatedSchema.replace(
         "text('cursor').notNull()",
         "text('cursor', { mode: 'json' }).notNull()",
@@ -904,7 +942,7 @@ describe('SQLite persisted cursor continuations', () => {
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
     const records = new Map(snapshot.records.map((record) => [record.id, record]));
     const progressionRecords = snapshot.records.flatMap((record) =>
-      record.kind === 'WorkflowTransition'
+      record.kind === RecordKinds.WorkflowTransition
         ? [
             [
               records.get(record.fromStepId)?.descriptiveName,
@@ -978,7 +1016,7 @@ describe('SQLite persisted cursor continuations', () => {
           ? { stage: 'arrange', payload: cursor.payload }
           : { stage: 'skipped', payload: cursor.payload };`,
     );
-    const { bytes, source, anchor } = fixture({
+    const { bytes, source, anchor } = ReceiptHandoffFixture.fixture({
       'schema.ts': cursorSchema,
       'reader.ts': branchingReader,
     });
@@ -1093,7 +1131,7 @@ describe('SQLite persisted cursor continuations', () => {
     const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
     const records = new Map(snapshot.records.map((record) => [record.id, record]));
     const accepted = snapshot.records.flatMap((record) =>
-      record.kind === 'WorkflowTransition'
+      record.kind === RecordKinds.WorkflowTransition
         ? [
             [
               records.get(record.fromStepId)?.descriptiveName,
@@ -1113,7 +1151,7 @@ describe('SQLite persisted cursor continuations', () => {
     expect(
       snapshot.records.filter(
         (record) =>
-          record.kind === 'AnalysisGap' &&
+          record.kind === RecordKinds.AnalysisGap &&
           record.reason === 'workflow-qualified-witness-not-established',
       ),
     ).toHaveLength(3);
@@ -1121,7 +1159,7 @@ describe('SQLite persisted cursor continuations', () => {
   }, 15_000);
 
   it('admits progression only under the writer context that supplies the consuming callback', () => {
-    const { bytes, source, anchor } = fixture({
+    const { bytes, source, anchor } = ReceiptHandoffFixture.fixture({
       'schema.ts': cursorSchema,
       'reader.ts': phasedReader,
     });
@@ -1232,8 +1270,9 @@ describe('SQLite persisted cursor continuations', () => {
     const admitted = bind(policy);
     const snapshot = new SirSnapshotSchema().payload(admitted.draft.candidate());
     expect(admitted.dispositions.map(({ status }) => status)).toEqual(['bound', 'bound']);
-    const transition = snapshot.records.find(({ kind }) => kind === 'WorkflowTransition');
-    if (transition?.kind !== 'WorkflowTransition') throw new Error('Missing workflow transition');
+    const transition = snapshot.records.find(({ kind }) => kind === RecordKinds.WorkflowTransition);
+    if (transition?.kind !== RecordKinds.WorkflowTransition)
+      throw new Error('Missing workflow transition');
     const witness = snapshot.records.find(({ id }) => id === transition.witnessId);
     expect(transition).toMatchObject({ progressionKind: 'handoff', basis: 'inferred' });
     expect(witness).toMatchObject({
@@ -1263,7 +1302,9 @@ describe('SQLite persisted cursor continuations', () => {
       reason: 'work-handoff-callback-dispatch-not-established',
     });
     expect(
-      mismatched.draft.candidate().records.some(({ kind }) => kind === 'WorkflowTransition'),
+      mismatched.draft
+        .candidate()
+        .records.some(({ kind }) => kind === RecordKinds.WorkflowTransition),
     ).toBe(false);
   }, 15_000);
 
@@ -1314,6 +1355,8 @@ describe('SQLite persisted cursor continuations', () => {
       "return true ? { stage: 'validate' } : { stage: 'done', payload: cursor.payload };",
     ],
   ])('withholds the continuation when %s', (_case, before, after) => {
-    expect(continuation({ 'reader.ts': phasedReader.replace(before, after) })).toBeUndefined();
+    expect(
+      ReceiptHandoffFixture.continuation({ 'reader.ts': phasedReader.replace(before, after) }),
+    ).toBeUndefined();
   });
 });

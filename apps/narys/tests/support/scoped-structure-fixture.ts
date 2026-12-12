@@ -13,24 +13,25 @@ import { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import type { NarysDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 import { JenaSirOntology } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/jena-sir-ontology';
 import { PinnedOntologyRelease } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/pinned-ontology-release';
 
 /** Reproduces deterministic source admission for protected structure tests. */
 export class ScopedStructureFixture {
-  static readonly workspaceId = 'scope-fixture';
-  static readonly origin: SourceOrigin = {
+  public static readonly workspaceId = 'scope-fixture' as const;
+  public static readonly origin: SourceOrigin = {
     repository: 'sample/projection',
     revision: '9'.repeat(40),
   };
-  static readonly path = 'types.ts';
-  static readonly paging = {
+  public static readonly path: string = 'types.ts';
+  public static readonly paging: { workspaceId: string; cursorSecret: string } = {
     workspaceId: this.workspaceId,
     cursorSecret: 'projection-test-cursor',
   };
 
-  static budget(rows = 24_000, requestSignal?: AbortSignal): StructureReadBudget {
+  public static budget(rows = 24_000, requestSignal?: AbortSignal): StructureReadBudget {
     return new StructureReadBudget(
       {
         statements: 400,
@@ -43,7 +44,7 @@ export class ScopedStructureFixture {
     );
   }
 
-  static async admitted(
+  public static async admitted(
     files: ReadonlyMap<string, Uint8Array>,
     origin = this.origin,
     reconcile?: (structure: SirDraft) => SirDraft,
@@ -85,13 +86,13 @@ export class ScopedStructureFixture {
     );
   }
 
-  static async publish(
+  public static async publish(
     db: NarysDatabase,
     snapshot: SirSnapshot,
     retained?: RetainedSourceEvidence,
   ): Promise<PostgresSirStore> {
     const revision = snapshot.record(snapshot.serialize().sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision') throw new Error('Missing fixture revision.');
+    if (revision?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture revision.');
     const origin = {
       repository: revision.repositoryIdentifier,
       revision: revision.revisionIdentifier,
@@ -114,11 +115,14 @@ export class ScopedStructureFixture {
     return store;
   }
 
-  static request(snapshot: SirSnapshot, mode: 'architecture' | 'membership'): ProjectionRequest {
+  public static request(
+    snapshot: SirSnapshot,
+    mode: 'architecture' | 'membership',
+  ): ProjectionRequest {
     const { snapshotId, records } = snapshot.serialize();
     const anchor = records.find(
       (record) =>
-        record.kind === 'SourceModule' &&
+        record.kind === RecordKinds.SourceModule &&
         record.identity.key === CanonicalIdentity.sourceModuleKey(this.path).key,
     );
     if (anchor === undefined) throw new Error('Missing the scoped test module.');

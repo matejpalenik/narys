@@ -34,7 +34,7 @@ import {
 import { ProjectionGraph } from './graph';
 import { ScopeReadNotice, type ScopeReadNoticeProps } from './ScopeReadNotice';
 import { Inspector, type InspectionContext } from './inspector';
-import { edgePresentation, humanize, nodePresentation } from './presentation';
+import { edgePresentation, humanize, nodePresentation, placementLabel } from './presentation';
 import type { CanvasEdge, CanvasNode } from './react-flow-adapter';
 import { useProjectionSession } from './session';
 import './projection-canvas.css';
@@ -54,10 +54,6 @@ interface CanvasProps {
   readonly initialTheme?: 'light' | 'dark';
   readonly themeControl?: ProjectionThemeControl | undefined;
   readonly extraControls?: ReactNode;
-}
-
-function readBoundPortLabel(scene: Extract<ProjectionScene, { kind: 'graph' }>, nodeId: string) {
-  return scene.nodes.find(({ id }) => id === nodeId)?.label ?? 'Unknown placement';
 }
 
 function MapList({
@@ -95,7 +91,7 @@ function MapList({
         return {
           kind: 'edge' as const,
           id: edge.id,
-          label: `${edgePresentation(edge).name}: ${readBoundPortLabel(scene, source)} → ${readBoundPortLabel(scene, target)}`,
+          label: `${edgePresentation(edge).name}: ${placementLabel(scene.nodes, source)} → ${placementLabel(scene.nodes, target)}`,
           type: 'Relationship',
         };
       }),
@@ -106,7 +102,7 @@ function MapList({
         return {
           kind: 'port' as const,
           id: port.id,
-          label: `${port.direction === 'in' ? 'Incoming' : 'Outgoing'} · ${readBoundPortLabel(scene, port.nodeId)}${edge ? ` · ${edgePresentation(edge).name}` : ''}`,
+          label: `${port.direction === 'in' ? 'Incoming' : 'Outgoing'} · ${placementLabel(scene.nodes, port.nodeId)}${edge ? ` · ${edgePresentation(edge).name}` : ''}`,
           type: 'Semantic port',
         };
       }),

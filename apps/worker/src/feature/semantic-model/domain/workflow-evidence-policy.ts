@@ -29,6 +29,11 @@ export interface WorkHandoffProof {
   readonly eligibility: SourceLocation;
   readonly mediatorDeclaration?: SourceLocation;
   readonly admission?: SourceLocation;
+  /** Requires each database adapter call to resolve to the checked source implementation. */
+  readonly adapterBindings?: readonly {
+    readonly invocation: SourceLocation;
+    readonly callable: SourceLocation;
+  }[];
   readonly admissionDispatch?: {
     readonly invocation: SourceLocation;
     readonly ingress: SourceLocation;

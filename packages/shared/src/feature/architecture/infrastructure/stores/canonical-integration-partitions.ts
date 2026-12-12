@@ -12,7 +12,7 @@ interface PartitionInterval {
 export class CanonicalIntegrationPartitions {
   private constructor() {}
 
-  static async replacementParents(
+  public static async replacementParents(
     tx: Pick<NarysTransaction, 'select' | 'update'>,
     workspaceId: string,
     proposed: readonly TrackedIntegration[],
@@ -34,7 +34,11 @@ export class CanonicalIntegrationPartitions {
     }));
     const parents = new Map<string, string>();
     for (const branch of branchRows) {
-      for (const before of this.completePartition(intervals, branch.before, branch.after)) {
+      for (const before of CanonicalIntegrationPartitions.#completePartition(
+        intervals,
+        branch.before,
+        branch.after,
+      )) {
         parents.set(before, branch.id);
       }
     }
@@ -42,7 +46,7 @@ export class CanonicalIntegrationPartitions {
   }
 
   /** Cancels overlapping provisional work before it can publish when its exact partition is known. */
-  static async discardUnpublished(
+  public static async discardUnpublished(
     tx: Pick<NarysTransaction, 'select' | 'update'>,
     workspaceId: string,
     ids: readonly string[],
@@ -61,7 +65,7 @@ export class CanonicalIntegrationPartitions {
       );
   }
 
-  static async replaceReady(
+  public static async replaceReady(
     tx: Pick<NarysTransaction, 'select' | 'update'>,
     workspaceId: string,
   ): Promise<void> {
@@ -93,7 +97,10 @@ export class CanonicalIntegrationPartitions {
         revisions: integration.revisions,
         attributed: integration.attribution.kind === 'pull-request',
       }));
-      if (this.completePartition(intervals, coarse.before, coarse.after).length > 1) {
+      if (
+        CanonicalIntegrationPartitions.#completePartition(intervals, coarse.before, coarse.after)
+          .length > 1
+      ) {
         await tx
           .update(mergeIntegration)
           .set({ superseded: true })
@@ -104,7 +111,7 @@ export class CanonicalIntegrationPartitions {
     }
   }
 
-  private static completePartition(
+  static #completePartition(
     intervals: readonly PartitionInterval[],
     before: string,
     after: string,

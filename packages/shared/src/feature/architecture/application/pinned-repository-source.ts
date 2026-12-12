@@ -3,7 +3,7 @@ import type { AnalysisRunReference, ArtifactDigest } from './repository-analysis
 
 /** A temporary upstream failure during an authorized pinned source operation. */
 export class PinnedSourceTemporarilyUnavailable extends Error {
-  constructor() {
+  public constructor() {
     super('The pinned Git source is temporarily unavailable.');
     this.name = 'PinnedSourceTemporarilyUnavailable';
   }
@@ -57,7 +57,7 @@ export interface PinnedSourceWindow {
 /** Matches a complete repository inventory against the recorded Git tree entries. */
 export class RepositoryInventory {
   /** Rejects ambiguous or incomplete directory structure before the inventory becomes visible. */
-  static verify(entries: readonly TrackedRepositoryEntry[]): void {
+  public static verify(entries: readonly TrackedRepositoryEntry[]): void {
     const entriesByPath = new Map(entries.map((entry) => [entry.path, entry]));
     if (entriesByPath.size !== entries.length)
       throw new Error('Duplicate tracked repository path.');

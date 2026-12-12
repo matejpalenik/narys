@@ -13,9 +13,57 @@ interface MetricSummary {
   readonly max?: number;
 }
 
+type ResourceSummary = {
+  readonly total: number | null;
+  readonly measured: number;
+  readonly unavailable: number;
+};
+
+type ExecutionSummary = {
+  readonly completed: number;
+  readonly passed: number;
+  readonly failed: number;
+  readonly errors: number;
+  readonly timedOut: number;
+  readonly cancelled: number;
+  readonly criticalFailures: number;
+  readonly groups: Readonly<
+    Record<
+      string,
+      {
+        readonly executions: number;
+        readonly metrics: Record<string, MetricSummary>;
+        readonly usage: ResourceSummary;
+        readonly consumedModelCents: ResourceSummary;
+        readonly sessionCreationAttempts: ResourceSummary;
+        readonly originalConsumedModelCents: ResourceSummary;
+      }
+    >
+  >;
+};
+
+type RunComparisonReport = {
+  readonly baseline: { readonly run: string; readonly variant: string };
+  readonly candidate: { readonly run: string; readonly variant: string };
+  readonly metrics: Readonly<
+    Record<
+      string,
+      {
+        readonly baseline: MetricSummary | null;
+        readonly candidate: MetricSummary | null;
+        readonly delta: number | null;
+      }
+    >
+  >;
+};
+
+type ComparedVariant = RecordedRun['manifest']['variants'][number] & {
+  readonly results: readonly ExecutionResult[];
+};
+
 /** Preserves execution variability and uses ratio counts for micro-aggregation. */
 export class RunSummary {
-  static summarize(results: readonly ExecutionResult[]) {
+  public static summarize(results: readonly ExecutionResult[]): ExecutionSummary {
     const groups = new Map<string, ExecutionResult[]>();
     for (const result of results) {
       const id = `${result.identity.variantId}/${result.identity.mode}`;
@@ -45,14 +93,16 @@ export class RunSummary {
             {
               executions: group.length,
               metrics: this.metrics(group),
-              usage: this.resources(group.map(({ resources }) => resources.usage?.totalTokens)),
-              consumedModelCents: this.resources(
+              usage: RunSummary.#resources(
+                group.map(({ resources }) => resources.usage?.totalTokens),
+              ),
+              consumedModelCents: RunSummary.#resources(
                 group.map(({ resources }) => resources.consumedModelCents),
               ),
-              sessionCreationAttempts: this.resources(
+              sessionCreationAttempts: RunSummary.#resources(
                 group.map(({ resources }) => resources.sessionCreationAttempts),
               ),
-              originalConsumedModelCents: this.resources(
+              originalConsumedModelCents: RunSummary.#resources(
                 group.map(({ originalResources }) => originalResources?.consumedModelCents),
               ),
             },
@@ -61,16 +111,16 @@ export class RunSummary {
     };
   }
 
-  static metrics(results: readonly ExecutionResult[]): Record<string, MetricSummary> {
+  public static metrics(results: readonly ExecutionResult[]): Record<string, MetricSummary> {
     const names = new Set(results.flatMap(({ metrics }) => Object.keys(metrics)));
     return Object.fromEntries(
       [...names]
         .sort()
-        .map((name) => [name, this.aggregate(results.map(({ metrics }) => metrics[name]))]),
+        .map((name) => [name, RunSummary.#aggregate(results.map(({ metrics }) => metrics[name]))]),
     );
   }
 
-  private static aggregate(metrics: readonly (Metric | undefined)[]): MetricSummary {
+  static #aggregate(metrics: readonly (Metric | undefined)[]): MetricSummary {
     const ratios = metrics.filter((metric) => metric?.kind === 'ratio');
     const values = metrics.filter((metric) => metric?.kind === 'value').map(({ value }) => value);
     if (ratios.length > 0 && values.length === 0) {
@@ -100,7 +150,7 @@ export class RunSummary {
     return { aggregation: 'unavailable', value: null, measured: 0, unavailable: metrics.length };
   }
 
-  private static resources(values: readonly (number | null | undefined)[]) {
+  static #resources(values: readonly (number | null | undefined)[]): ResourceSummary {
     const known = values.filter((value) => typeof value === 'number');
     return {
       total: known.length === 0 ? null : known.reduce((sum, value) => sum + value, 0),
@@ -112,14 +162,14 @@ export class RunSummary {
 
 /** Compares only equivalent inputs, modes and metric definitions. */
 export class RunComparison {
-  static compare(
+  public static compare(
     baseline: RecordedRun,
     candidate: RecordedRun,
     baselineVariant?: string,
     candidateVariant?: string,
-  ) {
-    const first = this.variant(baseline, baselineVariant);
-    const second = this.variant(candidate, candidateVariant);
+  ): RunComparisonReport {
+    const first = RunComparison.#variant(baseline, baselineVariant);
+    const second = RunComparison.#variant(candidate, candidateVariant);
     const left = baseline.manifest;
     const right = candidate.manifest;
     if (
@@ -132,7 +182,7 @@ export class RunComparison {
       left.scorer !== right.scorer ||
       Fingerprint.json(left.policy) !== Fingerprint.json(right.policy) ||
       first.mode !== second.mode ||
-      this.coordinates(first.results) !== this.coordinates(second.results)
+      RunComparison.#coordinates(first.results) !== RunComparison.#coordinates(second.results)
     )
       throw new Error(
         'Runs are incompatible. Compare complete runs with the same cases, fixtures, annotations, mode, repetitions and scorer.',
@@ -166,7 +216,7 @@ export class RunComparison {
     };
   }
 
-  private static variant(run: RecordedRun, id: string | undefined) {
+  static #variant(run: RecordedRun, id: string | undefined): ComparedVariant {
     const variant =
       id === undefined && run.manifest.variants.length === 1
         ? run.manifest.variants[0]
@@ -179,7 +229,7 @@ export class RunComparison {
     };
   }
 
-  private static coordinates(results: readonly ExecutionResult[]): string {
+  static #coordinates(results: readonly ExecutionResult[]): string {
     return JSON.stringify(
       results
         .map(({ identity, scopeDigest }) => [

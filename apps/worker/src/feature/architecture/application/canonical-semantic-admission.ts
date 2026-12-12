@@ -1,5 +1,5 @@
 import type { AnalysisRun, RecordId, SirRecord, Snapshot } from '@narys/semantic-model';
-import type { ArtifactDigest } from '@narys/shared/architecture/application/repository-analysis-contract';
+import type { ArtifactDigest } from '@narys/shared/architecture';
 import {
   CanonicalIdentity,
   type SourceOrigin,
@@ -7,42 +7,56 @@ import {
 import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirSnapshot, type SirOntologyAdmission } from '@narys/semantic-model/domain/sir-snapshot';
 import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
-import type { CanonicalJobEvidence } from '../../semantic-model/application/canonical-analysis-jobs';
-import type { ManagedSemanticOutcome } from '../../semantic-model/application/managed-semantic-discovery';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import {
-  SemanticBindingService,
+  type AnalysisLimitation,
+  type CanonicalJobEvidence,
+  type ExtractionRun,
   type FindingDisposition,
-} from '../../semantic-model/application/semantic-binding';
-import {
+  type ManagedSemanticOutcome,
+  type OntologyModule,
   SEMANTIC_FINDINGS_VERSION,
-  SemanticFindingsContract,
+  SemanticBindingService,
+  SemanticContributions,
   type SemanticFindingsArtifact,
-} from '../../semantic-model/contract/semantic-findings-contract';
-import type { ExtractionRun, AnalysisLimitation } from '../../semantic-model/domain/extraction-run';
-import type { OntologyModule } from '../../semantic-model/domain/ontology-selection';
-import { SemanticContributions } from '../../semantic-model/domain/semantic-contributions';
-import type { WorkflowEvidencePolicy } from '../../semantic-model/domain/workflow-evidence-policy';
+  SemanticFindingsContract,
+  type WorkflowEvidencePolicy,
+} from '../../semantic-model/index';
+
+import { InvestigationCoverage } from './investigation-coverage';
 import type { PreparedSemanticInvestigation } from './repository-investigation';
 
 type TerminalDiscovery = Exclude<ManagedSemanticOutcome, { kind: 'waiting' }>;
 
 /** Reconciles and verifies the canonical result before any workspace publication. */
 export class CanonicalSemanticAdmission {
-  constructor(
-    private readonly deps: {
-      readonly artifacts: { write(bytes: Uint8Array): Promise<ArtifactDigest> };
-      readonly model: string;
-      readonly investigable: readonly OntologyModule[];
-      readonly workflowEvidence: (
-        origin: SourceOrigin,
-        source: PinnedSourceReader,
-      ) => WorkflowEvidencePolicy;
-      readonly validate: (candidate: Snapshot) => void;
-      readonly ontology: SirOntologyAdmission;
-    },
-  ) {}
+  readonly #deps: {
+    readonly artifacts: { write(bytes: Uint8Array): Promise<ArtifactDigest> };
+    readonly model: string;
+    readonly investigable: readonly OntologyModule[];
+    readonly workflowEvidence: (
+      origin: SourceOrigin,
+      source: PinnedSourceReader,
+    ) => WorkflowEvidencePolicy;
+    readonly validate: (candidate: Snapshot) => void;
+    readonly ontology: SirOntologyAdmission;
+  };
 
-  async reconcile(
+  public constructor(deps: {
+    readonly artifacts: { write(bytes: Uint8Array): Promise<ArtifactDigest> };
+    readonly model: string;
+    readonly investigable: readonly OntologyModule[];
+    readonly workflowEvidence: (
+      origin: SourceOrigin,
+      source: PinnedSourceReader,
+    ) => WorkflowEvidencePolicy;
+    readonly validate: (candidate: Snapshot) => void;
+    readonly ontology: SirOntologyAdmission;
+  }) {
+    this.#deps = deps;
+  }
+
+  public async reconcile(
     terminal: TerminalDiscovery,
     prepared: PreparedSemanticInvestigation,
     structure: SirDraft,
@@ -51,6 +65,7 @@ export class CanonicalSemanticAdmission {
       readonly origin: SourceOrigin;
       readonly startedAt: string;
       readonly fingerprint: string;
+      readonly sourceScopeDigest?: string;
     },
   ): Promise<{
     draft: SirDraft;
@@ -63,7 +78,7 @@ export class CanonicalSemanticAdmission {
     const source = CanonicalSemanticAdmission.reader(attempt.origin, prepared.source);
     const artifactDigest =
       terminal.kind === 'completed'
-        ? await this.deps.artifacts.write(terminal.findings)
+        ? await this.#deps.artifacts.write(terminal.findings)
         : undefined;
     if (artifactDigest !== undefined) extraction.recordSemanticArtifact(artifactDigest);
     let artifact: SemanticFindingsArtifact | undefined;
@@ -92,7 +107,7 @@ export class CanonicalSemanticAdmission {
     const producer: AnalysisRun = {
       id: `${artifact === undefined ? 'narys' : 'codex'}-${runKey}`,
       producer: artifact === undefined ? 'narys-extraction' : 'codex',
-      producerVersion: artifact === undefined ? '1' : this.deps.model,
+      producerVersion: artifact === undefined ? '1' : this.#deps.model,
       startedAt: attempt.startedAt,
       inputSha256: CanonicalIdentity.sha256(attempt.fingerprint),
     };
@@ -101,14 +116,14 @@ export class CanonicalSemanticAdmission {
       source,
       structure: base,
       producer,
-      investigable: this.deps.investigable,
-      workflowEvidence: this.deps.workflowEvidence(attempt.origin, source),
+      investigable: this.#deps.investigable,
+      workflowEvidence: this.#deps.workflowEvidence(attempt.origin, source),
     });
     const initial = artifact === undefined ? undefined : binder.bind(artifact);
     const bindingDigest =
       initial === undefined || artifactDigest === undefined
         ? undefined
-        : await this.deps.artifacts.write(
+        : await this.#deps.artifacts.write(
             CanonicalIdentity.jsonBytes({
               version: SEMANTIC_FINDINGS_VERSION,
               findingsDigest: artifactDigest,
@@ -116,18 +131,38 @@ export class CanonicalSemanticAdmission {
             }),
           );
     const candidate =
-      initial?.draft ?? this.partial(structure, attempt.origin, producer, limitation);
+      initial?.draft ?? this.#partial(structure, attempt.origin, producer, limitation);
     const bound =
       initial?.dispositions.flatMap((finding) =>
         finding.status === 'bound' ? [finding.recordId] : [],
       ) ?? [];
+    const snapshot = candidate.candidate();
     const records = new Map<RecordId, SirRecord>(
-      candidate.candidate().records.map((record) => [record.id, record]),
+      snapshot.records.map((record) => [record.id, record]),
+    );
+    const coverageDigest = await this.#deps.artifacts.write(
+      CanonicalIdentity.jsonBytes(
+        InvestigationCoverage.review({
+          extraction: extraction.status(),
+          scope: prepared.scope,
+          sourceScopeDigest: attempt.sourceScopeDigest,
+          structure: base,
+          candidateId: snapshot.snapshotId,
+          records,
+          binding: initial,
+          findingsDigest: artifactDigest,
+          bindingDigest,
+          limitationCode: limitation?.code,
+        }),
+      ),
     );
     const architecture = bound.filter((id) => {
       const kind = records.get(id)?.kind;
       return (
-        kind === 'System' || kind === 'Application' || kind === 'Component' || kind === 'Operation'
+        kind === RecordKinds.System ||
+        kind === RecordKinds.Application ||
+        kind === RecordKinds.Component ||
+        kind === RecordKinds.Operation
       );
     });
     return {
@@ -136,11 +171,12 @@ export class CanonicalSemanticAdmission {
       ...(initial === undefined ? {} : { dispositions: initial.dispositions }),
       reproduce: () =>
         artifact === undefined
-          ? this.partial(structure, attempt.origin, producer, limitation)
+          ? this.#partial(structure, attempt.origin, producer, limitation)
           : binder.bind(artifact).draft,
       evidence: {
         architecture,
-        scopes: this.scopes(prepared, candidate, bound),
+        scopes: this.#scopes(prepared, records, bound),
+        coverageDigest,
         ...(terminal.kind === 'unavailable' ? { provider: terminal.diagnostic } : {}),
         ...(terminal.kind === 'completed' && artifactDigest !== undefined
           ? {
@@ -161,7 +197,7 @@ export class CanonicalSemanticAdmission {
     };
   }
 
-  private partial(
+  #partial(
     structure: SirDraft,
     origin: SourceOrigin,
     producer: AnalysisRun,
@@ -173,20 +209,20 @@ export class CanonicalSemanticAdmission {
     return writer.finish(base.ontology);
   }
 
-  private scopes(
+  #scopes(
     prepared: PreparedSemanticInvestigation,
-    draft: SirDraft,
+    records: ReadonlyMap<RecordId, SirRecord>,
     bound: readonly RecordId[],
-  ) {
-    const records = new Map<RecordId, SirRecord>(
-      draft.candidate().records.map((record) => [record.id, record]),
-    );
+  ): (
+    | { scope: string; result: 'checked'; reason?: never }
+    | { scope: string; result: 'gap'; reason: string }
+  )[] {
     const paths = new Set<string>();
     for (const id of bound) {
       const record = records.get(id);
       for (const spanId of record?.evidenceIds ?? []) {
         const span = records.get(spanId);
-        if (span?.kind === 'SourceSpan') paths.add(span.path);
+        if (span?.kind === RecordKinds.SourceSpan) paths.add(span.path);
       }
     }
     return prepared.scope.planned.map((scope) => {
@@ -203,14 +239,14 @@ export class CanonicalSemanticAdmission {
     });
   }
 
-  async admit(
+  public async admit(
     draft: SirDraft,
     reproduce: () => SirDraft,
     prepared: PreparedSemanticInvestigation,
     extraction: ExtractionRun,
     primary: SourceOrigin,
   ): Promise<SirSnapshot> {
-    this.deps.validate(draft.candidate());
+    this.#deps.validate(draft.candidate());
     extraction.registerCandidate(draft);
     const admitted = await SirSnapshot.admit(
       draft,
@@ -219,7 +255,7 @@ export class CanonicalSemanticAdmission {
         dependencies: [],
         source: CanonicalSemanticAdmission.reader(primary, prepared.source),
       },
-      this.deps.ontology,
+      this.#deps.ontology,
       {
         verify: (snapshot) =>
           snapshot.snapshotId === reproduce().candidate().snapshotId
@@ -231,7 +267,10 @@ export class CanonicalSemanticAdmission {
     return admitted;
   }
 
-  static reader(origin: SourceOrigin, files: ReadonlyMap<string, Uint8Array>): PinnedSourceReader {
+  public static reader(
+    origin: SourceOrigin,
+    files: ReadonlyMap<string, Uint8Array>,
+  ): PinnedSourceReader {
     return {
       read: (requested, path) =>
         requested.repository === origin.repository && requested.revision === origin.revision

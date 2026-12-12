@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest';
 import { execFile } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, mkdir, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
@@ -21,7 +22,69 @@ const state = {
   spend_control: { limit: 100, consumed: null },
   vault_ids: [],
 };
-const page = (data: unknown[]) => ({ object: 'list', data, has_more: false });
+
+class ManagedSessionFixture {
+  private constructor() {}
+
+  public static page(
+    this: void,
+    data: unknown[],
+  ): { readonly object: string; readonly data: readonly unknown[]; readonly has_more: boolean } {
+    return { object: 'list', data, has_more: false };
+  }
+
+  public static async sourceFirstInput(
+    this: void,
+    bytes: Uint8Array,
+  ): Promise<
+    Extract<Awaited<ReturnType<typeof SemanticInvestigationPackage.prepare>>, { kind: 'ready' }> & {
+      readonly authorize: Mock<() => Promise<void>>;
+    }
+  > {
+    const run = {
+      runId: 'offline/managed',
+      workspaceId: 'offline',
+      source: {
+        branch: 'main',
+        commit: 'a'.repeat(40),
+        sourceCodeRepository: {
+          id: '1',
+          owner: 'demo',
+          name: 'queue',
+          url: 'https://example.test/queue',
+        },
+      },
+    };
+    const result = await SemanticInvestigationPackage.prepare({
+      run,
+      policy: {
+        kind: RepositoryAnalysisPolicyKind.Repository,
+        configurationBlob: null,
+        ignoreBlob: null,
+        ignores: () => false,
+      },
+      entries: [
+        {
+          path: 'program.ts',
+          mode: '100644',
+          objectId: createHash('sha1')
+            .update(`blob ${bytes.byteLength}\0`)
+            .update(bytes)
+            .digest('hex'),
+        },
+      ],
+      trusted: {
+        federationSha256: 'a'.repeat(64),
+        investigableModules: ['software'],
+        ontologyNotes: new Map(),
+        skill: new Map([['SKILL.md', Buffer.from('Investigate source and write findings')]]),
+      },
+      read: () => Promise.resolve(bytes),
+    });
+    if (result.kind !== 'ready') throw new Error('Expected source-only package');
+    return { ...result, authorize: vi.fn(() => Promise.resolve()) };
+  }
+}
 
 const sessionRequest = z.object({
   metadata: z.record(z.string(), z.string()),
@@ -62,7 +125,8 @@ class SourceFirstProvider {
         return Response.json({ id, bytes: file.size });
       }
       if (pathname === '/v1/agents/sessions') {
-        if (request.method === 'GET') return Response.json(page(active ? [active] : []));
+        if (request.method === 'GET')
+          return Response.json(ManagedSessionFixture.page(active ? [active] : []));
         this.creates++;
         this.creation = sessionRequest.parse(await request.json());
         for (const attachment of this.creation.environment.files)
@@ -77,7 +141,7 @@ class SourceFirstProvider {
       if (pathname.endsWith('/environments/env_test/files')) {
         if (request.method === 'GET') {
           return Response.json(
-            page(
+            ManagedSessionFixture.page(
               [...this.archiveFiles].map(([path, bytes]) => ({
                 path,
                 environment_id: 'env_test',
@@ -97,7 +161,7 @@ class SourceFirstProvider {
       }
       if (pathname.endsWith('/turns'))
         return Response.json(
-          page(
+          ManagedSessionFixture.page(
             this.turn
               ? [
                   {
@@ -119,7 +183,7 @@ class SourceFirstProvider {
       }
       if (pathname.endsWith('/artifacts')) {
         return Response.json(
-          page(
+          ManagedSessionFixture.page(
             [...this.outputs].map(([path, content]) => ({
               id: Buffer.from(path).toString('base64url'),
               path: `/workspace/outputs/${path}`,
@@ -165,51 +229,6 @@ class SourceFirstProvider {
   }
 }
 
-async function sourceFirstInput(bytes: Uint8Array) {
-  const run = {
-    runId: 'offline/managed',
-    workspaceId: 'offline',
-    source: {
-      branch: 'main',
-      commit: 'a'.repeat(40),
-      sourceCodeRepository: {
-        id: '1',
-        owner: 'demo',
-        name: 'queue',
-        url: 'https://example.test/queue',
-      },
-    },
-  };
-  const result = await SemanticInvestigationPackage.prepare({
-    run,
-    policy: {
-      kind: RepositoryAnalysisPolicyKind.Repository,
-      configurationBlob: null,
-      ignoreBlob: null,
-      ignores: () => false,
-    },
-    entries: [
-      {
-        path: 'program.ts',
-        mode: '100644',
-        objectId: createHash('sha1')
-          .update(`blob ${bytes.byteLength}\0`)
-          .update(bytes)
-          .digest('hex'),
-      },
-    ],
-    trusted: {
-      federationSha256: 'a'.repeat(64),
-      investigableModules: ['software'],
-      ontologyNotes: new Map(),
-      skill: new Map([['SKILL.md', Buffer.from('Investigate source and write findings')]]),
-    },
-    read: () => Promise.resolve(bytes),
-  });
-  if (result.kind !== 'ready') throw new Error('Expected source-only package');
-  return { ...result, authorize: vi.fn(() => Promise.resolve()) };
-}
-
 describe('source-first managed semantic discovery', () => {
   const config = { model: 'codex-test', spendLimitCents: 100 };
   const signal = new AbortController().signal;
@@ -217,7 +236,7 @@ describe('source-first managed semantic discovery', () => {
   it('submits the source-first package and verifies the returned artifact context', async () => {
     const provider = new SourceFirstProvider();
     const adapter = new ManagedSemanticSession(provider.api, config);
-    const input = await sourceFirstInput(Buffer.from('x'.repeat(501_234)));
+    const input = await ManagedSessionFixture.sourceFirstInput(Buffer.from('x'.repeat(501_234)));
     const receipt = await adapter.start(input, signal);
     expect(await adapter.start(input, signal)).toEqual(receipt);
     expect(provider.creates).toBe(1);
@@ -270,7 +289,7 @@ describe('source-first managed semantic discovery', () => {
   it('requires every verified fragment of a split findings artifact', async () => {
     const provider = new SourceFirstProvider();
     const adapter = new ManagedSemanticSession(provider.api, config);
-    const input = await sourceFirstInput(Buffer.from('work()'));
+    const input = await ManagedSessionFixture.sourceFirstInput(Buffer.from('work()'));
     const receipt = await adapter.start(input, signal);
     const findings = Buffer.from(JSON.stringify({ complete: 'text'.repeat(200_000) }));
     const sha256 = (value: Uint8Array) => createHash('sha256').update(value).digest('hex');
@@ -304,7 +323,7 @@ describe('source-first managed semantic discovery', () => {
     const provider = new SourceFirstProvider();
     provider.loseCreateResponse = true;
     const adapter = new ManagedSemanticSession(provider.api, config);
-    const input = await sourceFirstInput(Buffer.from('work()'));
+    const input = await ManagedSessionFixture.sourceFirstInput(Buffer.from('work()'));
     const record = vi.fn<(fingerprint: string) => void>();
     await expect(
       adapter.start({ ...input, rememberSubmission: record }, signal),
@@ -332,7 +351,7 @@ describe('source-first managed semantic discovery', () => {
       attachmentBytes: 120_000,
       initialAttachments: 1,
     });
-    const input = await sourceFirstInput(randomBytes(501_234));
+    const input = await ManagedSessionFixture.sourceFirstInput(randomBytes(501_234));
     const receipt = await adapter.start(input, signal);
     expect(receipt.stageBeforeTurn).toBe(true);
     expect(provider.creation?.input).toBeUndefined();

@@ -55,7 +55,7 @@ export interface RevisionComparisonResult {
 export class RevisionComparison {
   private constructor() {}
 
-  static between(
+  public static between(
     baseline: RevisionComparisonInput,
     target: RevisionComparisonInput,
     renames: readonly RevisionRename[] = [],
@@ -73,15 +73,17 @@ export class RevisionComparison {
 
     const targetIndex = new Map<string, RevisionDeclaration[]>();
     for (const declaration of target.records) {
-      const key = this.anchor(declaration.path, declaration);
+      const key = RevisionComparison.#anchor(declaration.path, declaration);
       const entries = targetIndex.get(key) ?? [];
       entries.push(declaration);
       targetIndex.set(key, entries);
     }
-    const orderedBaseline = [...baseline.records].sort(this.byId);
+    const orderedBaseline = [...baseline.records].sort(RevisionComparison.#byId);
     const candidates = orderedBaseline.map((declaration) => {
       const paths = renamedPaths.get(declaration.path) ?? [declaration.path];
-      return [...paths].flatMap((path) => targetIndex.get(this.anchor(path, declaration)) ?? []);
+      return [...paths].flatMap(
+        (path) => targetIndex.get(RevisionComparison.#anchor(path, declaration)) ?? [],
+      );
     });
     const baselineCount = new Map<RecordId, number>();
     for (const matches of candidates) {
@@ -104,12 +106,12 @@ export class RevisionComparison {
         };
       }
       return {
-        kind: this.classify(declaration, match),
+        kind: RevisionComparison.#classify(declaration, match),
         baseline: declaration.id,
         target: match.id,
       };
     });
-    for (const declaration of [...target.records].sort(this.byId)) {
+    for (const declaration of [...target.records].sort(RevisionComparison.#byId)) {
       if (baselineCount.has(declaration.id)) continue;
       changes.push(
         baseline.completeness === 'complete'
@@ -124,15 +126,15 @@ export class RevisionComparison {
     });
   }
 
-  private static anchor(path: string, declaration: RevisionDeclaration): string {
+  static #anchor(path: string, declaration: RevisionDeclaration): string {
     return CanonicalIdentity.tuple([path, declaration.symbol, declaration.signature]);
   }
 
-  private static byId(this: void, left: RevisionDeclaration, right: RevisionDeclaration): number {
+  static #byId(this: void, left: RevisionDeclaration, right: RevisionDeclaration): number {
     return left.id < right.id ? -1 : Number(left.id > right.id);
   }
 
-  private static classify(
+  static #classify(
     baseline: RevisionDeclaration,
     target: RevisionDeclaration,
   ): 'unchanged' | 'modified' | 'relocated' {

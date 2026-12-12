@@ -1,15 +1,17 @@
 /** Identifies why the worker cannot apply the pinned repository analysis policy. */
-export enum RepositoryPolicyCoverageReason {
-  Unreadable = 'policy-unreadable',
-  Invalid = 'configuration-invalid',
-}
+export const RepositoryPolicyCoverageReason = Object.freeze({
+  Unreadable: 'policy-unreadable',
+  Invalid: 'configuration-invalid',
+} as const);
+export type RepositoryPolicyCoverageReason =
+  (typeof RepositoryPolicyCoverageReason)[keyof typeof RepositoryPolicyCoverageReason];
 
 /** Identifies a branch name that can be resolved as an exact GitHub branch ref. */
 export class TrackedBranch {
   private constructor(readonly value: string) {}
 
   /** Accepts a plain Git branch name, without revision expressions. */
-  static decode(value: unknown): TrackedBranch | undefined {
+  public static decode(value: unknown): TrackedBranch | undefined {
     if (
       typeof value !== 'string' ||
       value.length === 0 ||

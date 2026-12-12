@@ -1,11 +1,11 @@
 import {
-  GitHubSignalKind,
   type GitHubSignal,
+  GitHubSignalKind,
   type IntegrationAttribution,
   type IntegrationRecord,
   type IntegrationRevisions,
   type TrackedIntegration,
-} from '@narys/shared/architecture/domain/integration';
+} from '@narys/shared/architecture';
 
 /** A checked first-parent commit and the pull requests GitHub associates with it. */
 export interface BranchCommit {
@@ -45,7 +45,7 @@ interface PullInterval {
 /** Partitions a verified branch path without treating a PR's reported base as its before revision. */
 export class IntegrationHistoryPlanner {
   /** Establishes PR boundaries where corroborated and preserves ambiguous work by branch revision. */
-  static plan(input: PlanIntegrationHistory): readonly TrackedIntegration[] {
+  public static plan(input: PlanIntegrationHistory): readonly TrackedIntegration[] {
     const { commits, previous, branch, signals, pulls } = input;
     const bySha = new Map(commits.map(({ sha }, index) => [sha, index]));
     const observedPushes = signals
@@ -62,7 +62,11 @@ export class IntegrationHistoryPlanner {
       const end = bySha.get(pull.mergeCommit);
       if (pull.branch !== branch || end === undefined) continue;
       const ending = commits[end];
-      if (ending === undefined || !this.exclusivelyAssociated(ending, pull.number)) continue;
+      if (
+        ending === undefined ||
+        !IntegrationHistoryPlanner.#exclusivelyAssociated(ending, pull.number)
+      )
+        continue;
       const previousSha = ending.parents[0];
       let start: number | undefined;
       if (
@@ -78,7 +82,7 @@ export class IntegrationHistoryPlanner {
           if (
             prior === undefined ||
             prior.parents.length !== 1 ||
-            !this.exclusivelyAssociated(prior, pull.number)
+            !IntegrationHistoryPlanner.#exclusivelyAssociated(prior, pull.number)
           )
             break;
           beginning -= 1;
@@ -112,18 +116,20 @@ export class IntegrationHistoryPlanner {
       const last = subset.at(-1);
       const before = first?.parents[0];
       if (first !== undefined && last !== undefined && before !== undefined) {
-        results.push(this.integration(input, subset, before, last, confirmed?.pull));
+        results.push(
+          IntegrationHistoryPlanner.#integration(input, subset, before, last, confirmed?.pull),
+        );
       }
       index = end + 1;
     }
     return results;
   }
 
-  private static exclusivelyAssociated(commit: BranchCommit, number: number): boolean {
+  static #exclusivelyAssociated(commit: BranchCommit, number: number): boolean {
     return commit.pullNumbers.length === 1 && commit.pullNumbers[0] === number;
   }
 
-  private static integration(
+  static #integration(
     input: PlanIntegrationHistory,
     commits: readonly BranchCommit[],
     before: string,

@@ -1,3 +1,4 @@
+import type { FindingSourceAnchor } from '../../src/feature/semantic-model/contract/semantic-findings-contract';
 import { describe, expect, it } from 'vitest';
 import { SourceAnchorResolver } from '../../src/feature/semantic-model/domain/source-anchor-resolver';
 import { TypeScriptSirAnalysis } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
@@ -33,34 +34,49 @@ const snapshot = new TypeScriptSirAnalysis()
     startedAt: '2026-12-05T00:00:00Z',
   })
   .candidate();
-const read = (requested: typeof origin, filename: string): Uint8Array | undefined => {
-  return requested.repository === origin.repository &&
-    requested.revision === origin.revision &&
-    filename === path
-    ? source
-    : undefined;
-};
+
+class SourceAnchorFixture {
+  private constructor() {}
+
+  public static read(
+    this: void,
+    requested: typeof origin,
+    filename: string,
+  ): Uint8Array | undefined {
+    return requested.repository === origin.repository &&
+      requested.revision === origin.revision &&
+      filename === path
+      ? source
+      : undefined;
+  }
+
+  public static exact(
+    this: void,
+    line: number,
+    excerpt: string,
+    last = false,
+  ): Extract<FindingSourceAnchor['range'], { kind: 'columns' }> {
+    const content = lines[line - 1];
+    if (content === undefined) throw new RangeError('Outside the fixture');
+    const position = last ? content.lastIndexOf(excerpt) : content.indexOf(excerpt);
+    if (position === -1) throw new RangeError('Excerpt absent from fixture');
+    const startColumn = [...content.slice(0, position)].length + 1;
+    return {
+      kind: 'columns' as const,
+      startLine: line,
+      startColumn,
+      endLine: line,
+      endColumn: startColumn + [...excerpt].length - 1,
+    };
+  }
+}
+
 const resolver = new SourceAnchorResolver({
   origin,
   structure: snapshot,
-  source: { read },
+  source: { read: SourceAnchorFixture.read },
   excludedPaths: new Set(['ignored.ts']),
 });
-
-function exact(line: number, excerpt: string, last = false) {
-  const content = lines[line - 1];
-  if (content === undefined) throw new RangeError('Outside the fixture');
-  const position = last ? content.lastIndexOf(excerpt) : content.indexOf(excerpt);
-  if (position === -1) throw new RangeError('Excerpt absent from fixture');
-  const startColumn = [...content.slice(0, position)].length + 1;
-  return {
-    kind: 'columns' as const,
-    startLine: line,
-    startColumn,
-    endLine: line,
-    endColumn: startColumn + [...excerpt].length - 1,
-  };
-}
 
 describe('binding source anchors to TypeScript structural knowledge', () => {
   it('distinguishes methods with the same name by pinned coordinates and declaration scope', () => {
@@ -118,8 +134,11 @@ describe('binding source anchors to TypeScript structural knowledge', () => {
         qualifiedSymbol: 'Alpha.run',
       },
     };
-    const first = resolver.resolve({ ...anchor, range: exact(3, excerpt) });
-    const second = resolver.resolve({ ...anchor, range: exact(3, excerpt, true) });
+    const first = resolver.resolve({ ...anchor, range: SourceAnchorFixture.exact(3, excerpt) });
+    const second = resolver.resolve({
+      ...anchor,
+      range: SourceAnchorFixture.exact(3, excerpt, true),
+    });
     if (first.kind !== 'resolved' || second.kind !== 'resolved')
       throw new Error('Expected both call occurrences');
     expect(second.record.id).not.toBe(first.record.id);
@@ -133,7 +152,7 @@ describe('binding source anchors to TypeScript structural knowledge', () => {
   });
 
   it('distinguishes two canonical kinds at the same written symbol span', () => {
-    const anchor = { path, range: exact(3, 'sink'), excerpt: 'sink' };
+    const anchor = { path, range: SourceAnchorFixture.exact(3, 'sink'), excerpt: 'sink' };
     expect(resolver.resolve({ ...anchor, kind: 'written-reference' })).toMatchObject({
       kind: 'resolved',
       record: { kind: 'WrittenCallTargetReference' },
@@ -187,7 +206,7 @@ describe('binding source anchors to TypeScript structural knowledge', () => {
         kind: 'callable',
         qualifiedSymbol: 'pick',
         excerpt: signature,
-        range: exact(12, signature),
+        range: SourceAnchorFixture.exact(12, signature),
       }),
     ).toMatchObject({ kind: 'resolved', record: { kind: 'Callable' } });
   });
@@ -206,7 +225,7 @@ describe('binding source anchors to TypeScript structural knowledge', () => {
         path,
         kind: 'callable',
         qualifiedSymbol: 'callbacks',
-        range: exact(14, '() => { sink("callback"); }'),
+        range: SourceAnchorFixture.exact(14, '() => { sink("callback"); }'),
       }),
     ).toMatchObject({ kind: 'unresolved' });
   });
@@ -216,7 +235,7 @@ describe('binding source anchors to TypeScript structural knowledge', () => {
     const callback = resolver.resolve({
       path,
       kind: 'callable',
-      range: exact(14, excerpt),
+      range: SourceAnchorFixture.exact(14, excerpt),
       excerpt,
     });
     expect(callback).toMatchObject({
@@ -225,7 +244,11 @@ describe('binding source anchors to TypeScript structural knowledge', () => {
     });
     if (callback.kind !== 'resolved') throw new Error('Expected callback');
     expect(
-      resolver.resolve({ path, kind: 'invocation', range: exact(14, 'sink("callback")') }),
+      resolver.resolve({
+        path,
+        kind: 'invocation',
+        range: SourceAnchorFixture.exact(14, 'sink("callback")'),
+      }),
     ).toMatchObject({ kind: 'resolved', record: { ownerId: callback.record.id } });
   });
 
@@ -234,14 +257,14 @@ describe('binding source anchors to TypeScript structural knowledge', () => {
       path,
       kind: 'callable',
       qualifiedSymbol: 'read',
-      range: exact(18, '() => sink("expression callback")'),
+      range: SourceAnchorFixture.exact(18, '() => sink("expression callback")'),
     });
     if (callback.kind !== 'resolved') throw new Error('Expected the expression-bodied callable');
     expect(
       resolver.resolve({
         path,
         kind: 'invocation',
-        range: exact(18, 'sink("expression callback")'),
+        range: SourceAnchorFixture.exact(18, 'sink("expression callback")'),
       }),
     ).toMatchObject({ kind: 'resolved', record: { callerId: callback.record.id } });
     expect(snapshot.coverage).toContainEqual(
@@ -254,7 +277,11 @@ describe('binding source anchors to TypeScript structural knowledge', () => {
   });
 
   it('withholds bad source, excluded paths, unsupported syntax, and missing compiler context', () => {
-    const anchor = { path, kind: 'invocation' as const, range: exact(3, 'sink("💡")') };
+    const anchor = {
+      path,
+      kind: 'invocation' as const,
+      range: SourceAnchorFixture.exact(3, 'sink("💡")'),
+    };
     expect(resolver.resolve({ ...anchor, path: '../queue.ts' })).toMatchObject({ kind: 'invalid' });
     expect(resolver.resolve({ ...anchor, path: 'ignored.ts' })).toMatchObject({
       kind: 'unauthorized',
@@ -269,14 +296,17 @@ describe('binding source anchors to TypeScript structural knowledge', () => {
       kind: 'unsupported',
     });
     expect(
-      resolver.resolve({ ...anchor, range: exact(17, 'sink("module initialization")') }),
+      resolver.resolve({
+        ...anchor,
+        range: SourceAnchorFixture.exact(17, 'sink("module initialization")'),
+      }),
     ).toMatchObject({ kind: 'unsupported' });
     expect(
       () =>
         new SourceAnchorResolver({
           origin: { ...origin, revision: 'wrong' },
           structure: snapshot,
-          source: { read },
+          source: { read: SourceAnchorFixture.read },
         }),
     ).toThrow(/unauthorized/i);
   });

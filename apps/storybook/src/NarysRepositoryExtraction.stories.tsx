@@ -6,6 +6,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { WorkspaceCanvas } from '@narys/ui/legacy/workspace/projection-canvas/WorkspaceCanvas';
 import type { WorkspaceArchitecturePair } from '@narys/ui/legacy/workspace/projection-canvas/workspace-provider';
 import { GitHubSessionControl, WorkspaceEntry } from '@narys/ui/legacy/workspace/workspace-entry';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { useCatalogColorScheme } from '../.storybook/preview-theme';
 import type { ColorScheme } from '../.storybook/theme';
 import { canonicalFixture, canonicalLocation } from './golden/canonical-provider';
@@ -158,7 +159,7 @@ export const ArchitectureComparison: Story = {
       outcome: 'compared',
       baselineCoverage: {
         scopeId: `urn:narys:sir:record:${'1'.repeat(64)}`,
-        completeKinds: ['SourceModule'],
+        completeKinds: [RecordKinds.SourceModule],
         completePredicates: [],
       },
       targetCoverage: {

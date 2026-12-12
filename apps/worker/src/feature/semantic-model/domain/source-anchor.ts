@@ -4,44 +4,45 @@ import {
   EvidenceVerificationError,
   PinnedEvidence,
 } from '@narys/semantic-model/domain/source-evidence';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 /** Computational kinds an agent can name using source coordinates. */
 export const SOURCE_REFERENT_KINDS = Object.freeze({
-  module: ['SourceModule'],
-  'type-declaration': ['TypeDeclaration'],
-  class: ['ClassDeclaration'],
-  interface: ['InterfaceDeclaration'],
-  callable: ['Callable'],
-  input: ['OperationInput'],
+  module: [RecordKinds.SourceModule],
+  'type-declaration': [RecordKinds.TypeDeclaration],
+  class: [RecordKinds.ClassDeclaration],
+  interface: [RecordKinds.InterfaceDeclaration],
+  callable: [RecordKinds.Callable],
+  input: [RecordKinds.OperationInput],
   region: [
-    'Sequence',
-    'Loop',
-    'CollectionIteration',
-    'Decision',
-    'MultiWaySelection',
-    'BranchRegion',
-    'ExceptionBoundary',
-    'CatchClause',
-    'FinallyClause',
+    RecordKinds.Sequence,
+    RecordKinds.Loop,
+    RecordKinds.CollectionIteration,
+    RecordKinds.Decision,
+    RecordKinds.MultiWaySelection,
+    RecordKinds.BranchRegion,
+    RecordKinds.ExceptionBoundary,
+    RecordKinds.CatchClause,
+    RecordKinds.FinallyClause,
   ],
-  iteration: ['Loop', 'CollectionIteration'],
-  decision: ['Decision', 'MultiWaySelection'],
-  guard: ['GuardCondition'],
-  invocation: ['CallSite'],
-  assignment: ['Assignment'],
-  evaluation: ['Evaluation'],
-  return: ['Return'],
-  throw: ['Throw'],
-  await: ['Await'],
-  break: ['Break'],
-  continue: ['Continue'],
+  iteration: [RecordKinds.Loop, RecordKinds.CollectionIteration],
+  decision: [RecordKinds.Decision, RecordKinds.MultiWaySelection],
+  guard: [RecordKinds.GuardCondition],
+  invocation: [RecordKinds.CallSite],
+  assignment: [RecordKinds.Assignment],
+  evaluation: [RecordKinds.Evaluation],
+  return: [RecordKinds.Return],
+  throw: [RecordKinds.Throw],
+  await: [RecordKinds.Await],
+  break: [RecordKinds.Break],
+  continue: [RecordKinds.Continue],
   'written-reference': [
-    'WrittenCallableReference',
-    'WrittenCallTargetReference',
-    'WrittenModuleReference',
+    RecordKinds.WrittenCallableReference,
+    RecordKinds.WrittenCallTargetReference,
+    RecordKinds.WrittenModuleReference,
   ],
-  'target-binding': ['TargetBinding', 'ModuleReferenceResolution'],
-  'control-transfer': ['ControlFlowTransition'],
+  'target-binding': [RecordKinds.TargetBinding, RecordKinds.ModuleReferenceResolution],
+  'control-transfer': [RecordKinds.ControlFlowTransition],
 } as const satisfies Readonly<Record<string, readonly RecordKind[]>>);
 
 /** A named class of computational source referent. */
@@ -84,15 +85,15 @@ export class SourceAnchor {
     Object.freeze(this);
   }
 
-  static at({ path, range, excerpt }: SourceLocation): SourceAnchor {
+  public static at({ path, range, excerpt }: SourceLocation): SourceAnchor {
     PinnedEvidence.assertPath(path);
     if (
-      !this.positive(range.startLine) ||
-      !this.positive(range.endLine) ||
+      !SourceAnchor.#positive(range.startLine) ||
+      !SourceAnchor.#positive(range.endLine) ||
       range.startLine > range.endLine ||
       (range.kind === 'columns' &&
-        (!this.positive(range.startColumn) ||
-          !this.positive(range.endColumn) ||
+        (!SourceAnchor.#positive(range.startColumn) ||
+          !SourceAnchor.#positive(range.endColumn) ||
           (range.startLine === range.endLine && range.startColumn > range.endColumn)))
     ) {
       throw new EvidenceVerificationError(EvidenceIssue.InvalidRange);
@@ -100,7 +101,7 @@ export class SourceAnchor {
     return new SourceAnchor(path, Object.freeze({ ...range }), excerpt);
   }
 
-  private static positive(value: number): boolean {
+  static #positive(value: number): boolean {
     return Number.isSafeInteger(value) && value > 0;
   }
 }

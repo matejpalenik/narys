@@ -1,3 +1,7 @@
+import type { FindingSourceAnchor } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
+import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
+import type { ProjectionScene } from '@narys/projection/model';
 import { describe, expect, it } from 'vitest';
 import pins from '@narys/projection/policy-pins.json';
 import type { Snapshot } from '@narys/semantic-model';
@@ -19,22 +23,126 @@ import {
   StructureReadBudget,
   VerifiedStructureFacts,
 } from '@narys/projection/structural-projection-read';
+import {
+  AssociationKinds,
+  ExtensionFields,
+  FacetKinds,
+  RecordKinds,
+} from '@narys/semantic-model/vocabulary';
 import { HttpBrowserSourceFixture } from '../support/http-browser-source-fixture';
 
 const { sources: fixture, panel, route, page } = HttpBrowserSourceFixture;
-const lines = (path: string, startLine: number, endLine = startLine) => ({
-  path,
-  range: { kind: 'lines', startLine, endLine },
-});
-const evidence = [lines(page, 2), lines(panel, 3, 7), lines(panel, 10), lines(route, 2)];
+
+class HttpRequestFixture {
+  private constructor() {}
+
+  public static lines(
+    this: void,
+    path: string,
+    startLine: number,
+    endLine = startLine,
+  ): {
+    readonly path: string;
+    readonly range: Extract<FindingSourceAnchor['range'], { kind: 'lines' }>;
+  } {
+    return {
+      path,
+      range: { kind: 'lines', startLine, endLine },
+    };
+  }
+
+  public static bind(
+    this: void,
+    sources: Readonly<Record<string, string>>,
+    findings: readonly unknown[] = [request, workflow],
+  ): ReturnType<SemanticBindingService['bind']> & {
+    readonly snapshot: Snapshot;
+    readonly structure: Snapshot;
+    readonly origin: SourceOrigin;
+    readonly source: PinnedSourceReader;
+  } {
+    const origin = {
+      repository: 'fixture:browser-request',
+      revision: CanonicalIdentity.sha256(CanonicalIdentity.serialize(sources)),
+    };
+    const startedAt = '2026-12-05T00:00:00.000Z';
+    const files = new Map(Object.entries(sources).map(([path, text]) => [path, Buffer.from(text)]));
+    const structure = new TypeScriptSirAnalysis()
+      .extract({ origin, startedAt, files: [...files].map(([path, bytes]) => ({ path, bytes })) })
+      .candidate();
+    const identity = {
+      runId: 'offline/browser',
+      federationSha256: structure.ontology.federationSha256,
+    };
+    const bytes = CanonicalIdentity.jsonBytes({
+      ...identity,
+      version: 'narys-semantic-findings/v1',
+      ontologySelection: [],
+      findings,
+    });
+    const source = { read: (_origin: typeof origin, path: string) => files.get(path) };
+    const result = new SemanticBindingService({
+      origin,
+      structure,
+      source,
+      producer: {
+        id: 'offline-browser',
+        producer: 'codex',
+        producerVersion: 'fixture',
+        inputSha256: CanonicalIdentity.sha256(bytes),
+        startedAt,
+      },
+    }).bind(SemanticFindingsContract.decode(bytes, identity));
+    return {
+      ...result,
+      snapshot: new SirSnapshotSchema().payload(result.draft.candidate()),
+      structure,
+      origin,
+      source,
+    };
+  }
+
+  public static projectWorkflow(
+    this: void,
+    snapshot: Snapshot,
+    workflowId: string,
+  ): ProjectionScene {
+    const wire = new ProjectionWire();
+    const projectionRequest = wire.projectionRequest({
+      schemaVersion: pins.version,
+      scope: {
+        snapshotId: snapshot.snapshotId,
+        anchor: { kind: 'record', recordId: workflowId },
+        lens: 'workflow',
+        perspective: 'workflow',
+        context: { kind: 'contextless' },
+        route: [],
+        policyVersion: pins.version,
+        policyDigest: pins.policyDigest,
+      },
+      mode: 'architecture',
+      detail: 'overview',
+      expandedNodeIds: [],
+      budget: { maxPrimary: 12, maxNodes: 20, maxEdges: 24 },
+    });
+    return wire.scene(new SirProjection(snapshot, 'fixture').scene(projectionRequest));
+  }
+}
+
+const evidence = [
+  HttpRequestFixture.lines(page, 2),
+  HttpRequestFixture.lines(panel, 3, 7),
+  HttpRequestFixture.lines(panel, 10),
+  HttpRequestFixture.lines(route, 2),
+];
 const requestLine = fixture[panel].split('\n')[9] ?? '';
 const send = {
   kind: 'source',
-  anchor: { ...lines(panel, 9, 11), kind: 'callable', qualifiedSymbol: 'send' },
+  anchor: { ...HttpRequestFixture.lines(panel, 9, 11), kind: 'callable', qualifiedSymbol: 'send' },
 };
 const receive = {
   kind: 'source',
-  anchor: { ...lines(route, 2), kind: 'callable', qualifiedSymbol: 'POST' },
+  anchor: { ...HttpRequestFixture.lines(route, 2), kind: 'callable', qualifiedSymbol: 'POST' },
 };
 const request = {
   id: 'request',
@@ -66,8 +174,18 @@ const workflow = {
   evidence,
   entries: ['send'],
   steps: [
-    { id: 'send', name: 'POST the item', participant: send, occurrence: lines(panel, 10) },
-    { id: 'receive', name: 'Accept the item', participant: receive, occurrence: lines(route, 2) },
+    {
+      id: 'send',
+      name: 'POST the item',
+      participant: send,
+      occurrence: HttpRequestFixture.lines(panel, 10),
+    },
+    {
+      id: 'receive',
+      name: 'Accept the item',
+      participant: receive,
+      occurrence: HttpRequestFixture.lines(route, 2),
+    },
   ],
   transitions: [
     {
@@ -76,7 +194,7 @@ const workflow = {
       progression: { kind: 'request', witness: { kind: 'finding', id: 'request' } },
       basis: 'source-supported',
       evidence,
-      conditions: [lines(panel, 5)],
+      conditions: [HttpRequestFixture.lines(panel, 5)],
     },
   ],
 };
@@ -114,11 +232,11 @@ const mutationFixture = {
   ].join('\n'),
 };
 const mutationRequestEvidence = [
-  lines(page, 2),
-  lines(panel, 5, 6),
-  lines(selection, 1, 11),
-  lines(panel, 10),
-  lines(route, 2),
+  HttpRequestFixture.lines(page, 2),
+  HttpRequestFixture.lines(panel, 5, 6),
+  HttpRequestFixture.lines(selection, 1, 11),
+  HttpRequestFixture.lines(panel, 10),
+  HttpRequestFixture.lines(route, 2),
 ];
 const mutationRequestLine = mutationFixture[panel].split('\n')[9] ?? '';
 const mutationRequest = {
@@ -145,7 +263,7 @@ const mutationWorkflow = {
     {
       ...workflow.transitions[0],
       evidence: mutationRequestEvidence,
-      conditions: [lines(panel, 6), lines(selection, 10)],
+      conditions: [HttpRequestFixture.lines(panel, 6), HttpRequestFixture.lines(selection, 10)],
     },
   ],
 };
@@ -198,58 +316,13 @@ const setupFixture = {
   ].join('\n'),
 };
 
-function bind(
-  sources: Readonly<Record<string, string>>,
-  findings: readonly unknown[] = [request, workflow],
-) {
-  const origin = {
-    repository: 'fixture:browser-request',
-    revision: CanonicalIdentity.sha256(CanonicalIdentity.serialize(sources)),
-  };
-  const startedAt = '2026-12-05T00:00:00.000Z';
-  const files = new Map(Object.entries(sources).map(([path, text]) => [path, Buffer.from(text)]));
-  const structure = new TypeScriptSirAnalysis()
-    .extract({ origin, startedAt, files: [...files].map(([path, bytes]) => ({ path, bytes })) })
-    .candidate();
-  const identity = {
-    runId: 'offline/browser',
-    federationSha256: structure.ontology.federationSha256,
-  };
-  const bytes = CanonicalIdentity.jsonBytes({
-    ...identity,
-    version: 'narys-semantic-findings/v1',
-    ontologySelection: [],
-    findings,
-  });
-  const source = { read: (_origin: typeof origin, path: string) => files.get(path) };
-  const result = new SemanticBindingService({
-    origin,
-    structure,
-    source,
-    producer: {
-      id: 'offline-browser',
-      producer: 'codex',
-      producerVersion: 'fixture',
-      inputSha256: CanonicalIdentity.sha256(bytes),
-      startedAt,
-    },
-  }).bind(SemanticFindingsContract.decode(bytes, identity));
-  return {
-    ...result,
-    snapshot: new SirSnapshotSchema().payload(result.draft.candidate()),
-    structure,
-    origin,
-    source,
-  };
-}
-
 describe('repository setup through a React factory and a supplied client', () => {
   it('witnesses the native form request and the static client selected by the screen', () => {
-    const { snapshot, origin, source } = bind(setupFixture, []);
+    const { snapshot, origin, source } = HttpRequestFixture.bind(setupFixture, []);
     const records = new Map(snapshot.records.map((record) => [record.id as string, record]));
     const requests = new HttpRequestWitnesses(records, snapshot.associations, snapshot.provenance);
     const assessment = snapshot.records.find(
-      (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
+      (record) => record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
     );
     if (assessment === undefined) throw new Error('Missing setup request assessment.');
     const witness = requests.forAssessment(assessment.id);
@@ -259,7 +332,7 @@ describe('repository setup through a React factory and a supplied client', () =>
     const reader = new PinnedEvidence(EvidenceRevisions.create(origin, []), source);
     const excerpts = witness.evidence.flatMap((id) => {
       const span = records.get(id);
-      return span?.kind === 'SourceSpan' ? [reader.verify(origin, span)] : [];
+      return span?.kind === RecordKinds.SourceSpan ? [reader.verify(origin, span)] : [];
     });
     expect(excerpts).toEqual(
       expect.arrayContaining([
@@ -406,9 +479,14 @@ describe('repository setup through a React factory and a supplied client', () =>
   ])('withholds the setup request when %s', (_description, path, original, changed) => {
     const before = setupFixture[path as keyof typeof setupFixture];
     expect(before).toContain(original);
-    const { snapshot } = bind({ ...setupFixture, [path]: before.replace(original, changed) }, []);
+    const { snapshot } = HttpRequestFixture.bind(
+      { ...setupFixture, [path]: before.replace(original, changed) },
+      [],
+    );
     expect(
-      snapshot.records.some(({ kind }) => kind === 'frontend_backend_bridge.ReceiverAssessment'),
+      snapshot.records.some(
+        ({ kind }) => kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
+      ),
     ).toBe(false);
   });
 
@@ -432,38 +510,18 @@ describe('repository setup through a React factory and a supplied client', () =>
           '  : render(Patch, { client: SetupClient });',
         ].join('\n'),
       );
-    const { snapshot } = bind({ ...setupFixture, [screen]: shared }, []);
+    const { snapshot } = HttpRequestFixture.bind({ ...setupFixture, [screen]: shared }, []);
     expect(
-      snapshot.records.some(({ kind }) => kind === 'frontend_backend_bridge.ReceiverAssessment'),
+      snapshot.records.some(
+        ({ kind }) => kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
+      ),
     ).toBe(false);
   });
 });
 
-function projectWorkflow(snapshot: Snapshot, workflowId: string) {
-  const wire = new ProjectionWire();
-  const projectionRequest = wire.projectionRequest({
-    schemaVersion: pins.version,
-    scope: {
-      snapshotId: snapshot.snapshotId,
-      anchor: { kind: 'record', recordId: workflowId },
-      lens: 'workflow',
-      perspective: 'workflow',
-      context: { kind: 'contextless' },
-      route: [],
-      policyVersion: pins.version,
-      policyDigest: pins.policyDigest,
-    },
-    mode: 'architecture',
-    detail: 'overview',
-    expandedNodeIds: [],
-    budget: { maxPrimary: 12, maxNodes: 20, maxEdges: 24 },
-  });
-  return wire.scene(new SirProjection(snapshot, 'fixture').scene(projectionRequest));
-}
-
 describe('same-origin request through rendered component props and a mutation', () => {
   it('preserves both guards and the two source-backed continuations of the browser path', () => {
-    const { snapshot, dispositions, origin, source } = bind(mutationFixture, [
+    const { snapshot, dispositions, origin, source } = HttpRequestFixture.bind(mutationFixture, [
       mutationRequest,
       mutationWorkflow,
     ]);
@@ -472,7 +530,9 @@ describe('same-origin request through rendered component props and a mutation', 
       expect.objectContaining({ id: 'workflow', status: 'bound' }),
     ]);
     const records = new Map(snapshot.records.map((record) => [record.id as string, record]));
-    const result = snapshot.records.find((record) => record.kind === 'WorkflowTransition');
+    const result = snapshot.records.find(
+      (record) => record.kind === RecordKinds.WorkflowTransition,
+    );
     if (result === undefined) throw new Error('Missing qualified browser request');
     expect(result.progressionKind).toBe('request');
     expect(result.conditionEvidenceIds.map((id) => records.get(id))).toEqual(
@@ -482,14 +542,15 @@ describe('same-origin request through rendered component props and a mutation', 
       ]),
     );
     const receiver = records.get(result.witnessId);
-    if (receiver?.kind !== 'frontend_backend_bridge.ReceiverAssessment')
+    if (receiver?.kind !== RecordKinds.FrontendBackendBridge.ReceiverAssessment)
       throw new Error('Missing request receiver');
     const first = records.get(
-      receiver?.extensions?.['frontend_backend_bridge.selectedBrowserPath']?.[0] ?? '',
+      receiver?.extensions?.[ExtensionFields.FrontendBackendBridge.SelectedBrowserPath]?.[0] ?? '',
     );
-    if (first?.kind !== 'BehaviorPath') throw new Error('Missing selected browser path');
+    if (first?.kind !== RecordKinds.BehaviorPath) throw new Error('Missing selected browser path');
     const mutation = records.get(first.nextPathId ?? '');
-    if (mutation?.kind !== 'BehaviorPath') throw new Error('Missing checked mutation dispatch');
+    if (mutation?.kind !== RecordKinds.BehaviorPath)
+      throw new Error('Missing checked mutation dispatch');
     expect(first.selectedBindingIds).toEqual([]);
     expect(mutation.selectedBindingIds).toEqual([]);
     expect(mutation.nextPathId).toBeDefined();
@@ -504,9 +565,9 @@ describe('same-origin request through rendered component props and a mutation', 
     );
     const dependency = mutation.evidenceIds.find((id) => {
       const span = records.get(id);
-      return span?.kind === 'SourceSpan' && span.path === 'package.json';
+      return span?.kind === RecordKinds.SourceSpan && span.path === 'package.json';
     });
-    const scene = projectWorkflow(snapshot, result.workflowId);
+    const scene = HttpRequestFixture.projectWorkflow(snapshot, result.workflowId);
     const edge =
       scene.kind === 'graph' &&
       scene.edges.find(
@@ -544,14 +605,15 @@ describe('same-origin request through rendered component props and a mutation', 
   });
 
   it('requires the compiler support for the exact continuation selected from a prop', () => {
-    const { structure } = bind(mutationFixture, []);
+    const { structure } = HttpRequestFixture.bind(mutationFixture, []);
     const receiver = structure.records.find(
-      (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
+      (record) => record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
     );
     if (receiver === undefined) throw new Error('Missing request receiver');
-    const firstId = receiver.extensions?.['frontend_backend_bridge.selectedBrowserPath']?.[0];
+    const firstId =
+      receiver.extensions?.[ExtensionFields.FrontendBackendBridge.SelectedBrowserPath]?.[0];
     const first = structure.records.find((record) => record.id === firstId);
-    if (first?.kind !== 'BehaviorPath') throw new Error('Missing selected browser path');
+    if (first?.kind !== RecordKinds.BehaviorPath) throw new Error('Missing selected browser path');
     const records = new Map(structure.records.map((record) => [record.id as string, record]));
     const { associations, provenance } = structure;
     expect(
@@ -593,15 +655,17 @@ describe('same-origin request through rendered component props and a mutation', 
       'src/client/panel.tsx': mutationFixture[panel].replace('./selection.js', '../selection.js'),
       [dependency]: '{"dependencies":{"@tanstack/react-query":"5.108.4"}}',
     };
-    const { snapshot } = bind(moved, []);
+    const { snapshot } = HttpRequestFixture.bind(moved, []);
     expect(
       snapshot.records.some(
         (record) =>
-          record.kind === 'frontend_backend_bridge.ReceiverAssessment' &&
-          record.extensions?.['frontend_backend_bridge.receiverResolution']?.includes('resolved'),
+          record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment &&
+          record.extensions?.[ExtensionFields.FrontendBackendBridge.ReceiverResolution]?.includes(
+            'resolved',
+          ),
       ),
     ).toBe(true);
-    const otherPin = bind(
+    const otherPin = HttpRequestFixture.bind(
       {
         ...moved,
         'package.json': mutationFixture['package.json'],
@@ -611,13 +675,13 @@ describe('same-origin request through rendered component props and a mutation', 
     );
     expect(
       otherPin.snapshot.records.some(
-        ({ kind }) => kind === 'frontend_backend_bridge.ReceiverAssessment',
+        ({ kind }) => kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
       ),
     ).toBe(false);
   });
 
   it('withholds a callback closed over a hook after the render returns', () => {
-    const { snapshot } = bind(
+    const { snapshot } = HttpRequestFixture.bind(
       {
         ...mutationFixture,
         [panel]: mutationFixture[panel]
@@ -633,7 +697,9 @@ describe('same-origin request through rendered component props and a mutation', 
       [],
     );
     expect(
-      snapshot.records.some(({ kind }) => kind === 'frontend_backend_bridge.ReceiverAssessment'),
+      snapshot.records.some(
+        ({ kind }) => kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
+      ),
     ).toBe(false);
   });
 
@@ -685,64 +751,77 @@ describe('same-origin request through rendered component props and a mutation', 
   ])('withholds the request when %s', (_description, path, original, changed) => {
     const before = mutationFixture[path as keyof typeof mutationFixture];
     expect(before).toContain(original);
-    const { snapshot } = bind(
+    const { snapshot } = HttpRequestFixture.bind(
       { ...mutationFixture, [path]: before.replace(original, changed) },
       [],
     );
     expect(
-      snapshot.records.some(({ kind }) => kind === 'frontend_backend_bridge.ReceiverAssessment'),
+      snapshot.records.some(
+        ({ kind }) => kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
+      ),
     ).toBe(false);
     expect(
       snapshot.records.some(
         (record) =>
-          record.kind === 'Application' &&
-          record.facets?.some(({ kind }) => kind === 'frontend.WebFrontend'),
+          record.kind === RecordKinds.Application &&
+          record.facets?.some(({ kind }) => kind === FacetKinds.Frontend.WebFrontend),
       ),
     ).toBe(false);
-    expect(snapshot.associations.some(({ kind }) => kind === 'frontend.HasInterfaceElement')).toBe(
-      false,
-    );
+    expect(
+      snapshot.associations.some(
+        ({ kind }) => kind === AssociationKinds.Frontend.HasInterfaceElement,
+      ),
+    ).toBe(false);
   });
 });
 
 describe('same-origin browser request workflow', () => {
   it('projects and inspects a possible guarded receiver in the bounded architecture graph', async () => {
-    const { structure, origin, source } = bind(fixture, []);
-    const outbound = structure.records.find(({ kind }) => kind === 'frontend.OutboundHttpRequest');
+    const { structure, origin, source } = HttpRequestFixture.bind(fixture, []);
+    const outbound = structure.records.find(
+      ({ kind }) => kind === RecordKinds.Frontend.OutboundHttpRequest,
+    );
     const receiver = structure.records.find(
-      ({ kind }) => kind === 'frontend_backend_bridge.ReceiverAssessment',
+      ({ kind }) => kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
     );
     const sending = structure.records.find(
-      (row) => row.kind === 'Callable' && row.callableName === 'send',
+      (row) => row.kind === RecordKinds.Callable && row.callableName === 'send',
     );
     const receiving = structure.records.find(
-      (row) => row.kind === 'Operation' && row.extensions?.['backend.httpMethod']?.[0] === 'POST',
+      (row) =>
+        row.kind === RecordKinds.Operation &&
+        row.extensions?.[ExtensionFields.Backend.HttpMethod]?.[0] === 'POST',
     );
     const wrongMethod = structure.records.find(
-      (row) => row.kind === 'Operation' && row.extensions?.['backend.httpMethod']?.[0] === 'GET',
+      (row) =>
+        row.kind === RecordKinds.Operation &&
+        row.extensions?.[ExtensionFields.Backend.HttpMethod]?.[0] === 'GET',
     );
     if (
       !outbound ||
-      receiver?.kind !== 'frontend_backend_bridge.ReceiverAssessment' ||
+      receiver?.kind !== RecordKinds.FrontendBackendBridge.ReceiverAssessment ||
       !sending ||
       !receiving ||
-      wrongMethod?.kind !== 'Operation'
+      wrongMethod?.kind !== RecordKinds.Operation
     )
       throw new Error('Missing established browser and route witnesses.');
     const form = structure.records.find(
       ({ kind, descriptiveName }) =>
-        kind === 'frontend.UserInterfaceElement' && descriptiveName === 'form',
+        kind === RecordKinds.Frontend.UserInterfaceElement && descriptiveName === 'form',
     );
     const application = structure.records.find(
-      ({ id }) => id === receiver.extensions?.['frontend_backend_bridge.receivingApplication']?.[0],
+      ({ id }) =>
+        id ===
+        receiver.extensions?.[ExtensionFields.FrontendBackendBridge.ReceivingApplication]?.[0],
     );
-    if (form === undefined || application?.kind !== 'Application')
+    if (form === undefined || application?.kind !== RecordKinds.Application)
       throw new Error('Missing the verified form or application.');
     const renderEvidence = application.facets?.find(
-      ({ kind }) => kind === 'frontend.WebFrontend',
+      ({ kind }) => kind === FacetKinds.Frontend.WebFrontend,
     )?.evidenceIds;
     const renderSources = structure.records.filter(
-      (record) => record.kind === 'SourceSpan' && renderEvidence?.includes(record.id) === true,
+      (record) =>
+        record.kind === RecordKinds.SourceSpan && renderEvidence?.includes(record.id) === true,
     );
     expect(renderSources).toEqual(
       expect.arrayContaining([
@@ -758,9 +837,11 @@ describe('same-origin browser request workflow', () => {
       }),
     );
     const first = structure.records.find(
-      ({ id }) => id === receiver.extensions?.['frontend_backend_bridge.selectedBrowserPath']?.[0],
+      ({ id }) =>
+        id ===
+        receiver.extensions?.[ExtensionFields.FrontendBackendBridge.SelectedBrowserPath]?.[0],
     );
-    if (first?.kind !== 'BehaviorPath' || first.requiredFalseGuardIds.length !== 1)
+    if (first?.kind !== RecordKinds.BehaviorPath || first.requiredFalseGuardIds.length !== 1)
       throw new Error('Missing the checked false guard.');
     const wire = new ScopedProjectionWire();
     const request = wire.request({
@@ -892,18 +973,19 @@ describe('same-origin browser request workflow', () => {
       {
         ...structure,
         associations: structure.associations.filter(
-          ({ kind }) => kind !== 'backend.HasRouteRegistration',
+          ({ kind }) => kind !== AssociationKinds.Backend.HasRouteRegistration,
         ),
       },
       {
         ...structure,
         records: structure.records.map((row) =>
-          row.kind === 'frontend_backend_bridge.ReceiverAssessment' && row.id === receiver.id
+          row.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment &&
+          row.id === receiver.id
             ? {
                 ...row,
                 extensions: {
                   ...row.extensions,
-                  'frontend_backend_bridge.receivingOperation': [wrongMethod.id],
+                  [ExtensionFields.FrontendBackendBridge.ReceivingOperation]: [wrongMethod.id],
                 },
               }
             : row,
@@ -914,16 +996,19 @@ describe('same-origin browser request workflow', () => {
   });
 
   it('connects the actual rendered submit path to the exact registered method and keeps the guard', () => {
-    const { snapshot, dispositions, structure } = bind(fixture);
+    const { snapshot, dispositions, structure } = HttpRequestFixture.bind(fixture);
     const records = new Map(snapshot.records.map((record) => [record.id, record]));
     const receiver = snapshot.records.find(
-      (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
+      (record) => record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
     );
     const registered = snapshot.records.find(
       (record) =>
-        record.kind === 'Operation' && record.extensions?.['backend.httpMethod']?.includes('POST'),
+        record.kind === RecordKinds.Operation &&
+        record.extensions?.[ExtensionFields.Backend.HttpMethod]?.includes('POST'),
     );
-    const transition = snapshot.records.find((record) => record.kind === 'WorkflowTransition');
+    const transition = snapshot.records.find(
+      (record) => record.kind === RecordKinds.WorkflowTransition,
+    );
     expect(receiver?.extensions).toMatchObject({
       'frontend_backend_bridge.receiverResolution': ['resolved'],
       'frontend_backend_bridge.receivingOperation': [registered?.id],
@@ -946,13 +1031,17 @@ describe('same-origin browser request workflow', () => {
       expect.objectContaining({ path: panel, startLine: 5 }),
     ]);
     const selected = snapshot.records.find(
-      ({ id }) => id === receiver?.extensions?.['frontend_backend_bridge.selectedBrowserPath']?.[0],
+      ({ id }) =>
+        id ===
+        receiver?.extensions?.[ExtensionFields.FrontendBackendBridge.SelectedBrowserPath]?.[0],
     );
     expect(selected).toMatchObject({
       kind: 'BehaviorPath',
     });
-    expect(selected?.kind === 'BehaviorPath' && selected.requiredFalseGuardIds).toHaveLength(1);
-    expect(selected?.kind === 'BehaviorPath' && selected.nextPathId).toBeTruthy();
+    expect(
+      selected?.kind === RecordKinds.BehaviorPath && selected.requiredFalseGuardIds,
+    ).toHaveLength(1);
+    expect(selected?.kind === RecordKinds.BehaviorPath && selected.nextPathId).toBeTruthy();
     expect(
       snapshot.provenance.facts.some(
         ({ subjectId, supports }) =>
@@ -961,9 +1050,9 @@ describe('same-origin browser request workflow', () => {
           supports.some(({ runId }) => runId === 'offline-browser'),
       ),
     ).toBe(true);
-    const definition = snapshot.records.find(({ kind }) => kind === 'WorkflowDefinition');
+    const definition = snapshot.records.find(({ kind }) => kind === RecordKinds.WorkflowDefinition);
     if (definition === undefined) throw new Error('Missing workflow');
-    const scene = projectWorkflow(snapshot, definition.id);
+    const scene = HttpRequestFixture.projectWorkflow(snapshot, definition.id);
     expect(scene.kind === 'graph' && scene.edges).toEqual([
       expect.objectContaining({
         family: 'request',
@@ -974,12 +1063,17 @@ describe('same-origin browser request workflow', () => {
     ]);
   });
 
-  it.each(['backend.HasRouteRegistration', 'frontend.HasBrowserBehaviorPath'] as const)(
+  it.each([
+    AssociationKinds.Backend.HasRouteRegistration,
+    AssociationKinds.Frontend.HasBrowserBehaviorPath,
+  ] as const)(
     'requires the selected %s context for the HTTP workflow progression',
     async (premiseKind) => {
-      const { snapshot, origin, source } = bind(fixture);
+      const { snapshot, origin, source } = HttpRequestFixture.bind(fixture);
       const registration = snapshot.associations.find(({ kind }) => kind === premiseKind);
-      const definition = snapshot.records.find(({ kind }) => kind === 'WorkflowDefinition');
+      const definition = snapshot.records.find(
+        ({ kind }) => kind === RecordKinds.WorkflowDefinition,
+      );
       const assertion = snapshot.provenance.associations.find(
         ({ associationId }) => associationId === registration?.id,
       );
@@ -1068,16 +1162,16 @@ describe('same-origin browser request workflow', () => {
   );
 
   it('retains the unresolved receiver gap for an observed request with no registered method', () => {
-    const { snapshot } = bind({
+    const { snapshot } = HttpRequestFixture.bind({
       ...fixture,
       [panel]: fixture[panel].replace('method: "POST"', 'method: "DELETE"'),
     });
     const receiver = snapshot.records.find(
-      (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
+      (record) => record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
     );
-    expect(receiver?.extensions?.['frontend_backend_bridge.receiverResolution']).toEqual([
-      'unresolved',
-    ]);
+    expect(
+      receiver?.extensions?.[ExtensionFields.FrontendBackendBridge.ReceiverResolution],
+    ).toEqual(['unresolved']);
     const coverage = snapshot.coverage.find(
       ({ analysis, subjectId }) =>
         analysis === 'frontend_backend_bridge' && subjectId === receiver?.id,
@@ -1085,23 +1179,25 @@ describe('same-origin browser request workflow', () => {
     expect(coverage?.status).toBe('partial');
     const [gapId] = coverage?.gapIds ?? [];
     const gap = snapshot.records.find(({ id }) => id === gapId);
-    if (gap?.kind !== 'AnalysisGap') throw new Error('Missing receiver coverage gap');
+    if (gap?.kind !== RecordKinds.AnalysisGap) throw new Error('Missing receiver coverage gap');
     expect(gap.subjectId).toBe(receiver?.id);
     expect(gap.reason).toContain('receiving operation');
     expect(
       snapshot.records.filter(
-        (record) => record.kind === 'SourceSpan' && gap.evidenceIds.includes(record.id),
+        (record) => record.kind === RecordKinds.SourceSpan && gap.evidenceIds.includes(record.id),
       ),
     ).toContainEqual(expect.objectContaining({ kind: 'SourceSpan', path: panel, startLine: 10 }));
-    expect(snapshot.records.some(({ kind }) => kind === 'WorkflowTransition')).toBe(false);
+    expect(snapshot.records.some(({ kind }) => kind === RecordKinds.WorkflowTransition)).toBe(
+      false,
+    );
   });
 
   it('withholds a different receiver at the same path and preserves the verified registration', () => {
     const target = {
       kind: 'source',
-      anchor: { ...lines(route, 1), kind: 'callable', qualifiedSymbol: 'GET' },
+      anchor: { ...HttpRequestFixture.lines(route, 1), kind: 'callable', qualifiedSymbol: 'GET' },
     };
-    const { snapshot, dispositions } = bind(fixture, [
+    const { snapshot, dispositions } = HttpRequestFixture.bind(fixture, [
       { ...request, relationship: { ...request.relationship, target } },
       workflow,
     ]);
@@ -1110,12 +1206,14 @@ describe('same-origin browser request workflow', () => {
       status: 'withheld',
       reason: 'request-receiver-not-established',
     });
-    expect(snapshot.records.some((record) => record.kind === 'WorkflowTransition')).toBe(false);
+    expect(snapshot.records.some((record) => record.kind === RecordKinds.WorkflowTransition)).toBe(
+      false,
+    );
     expect(
       snapshot.records.filter(
         (record) =>
-          record.kind === 'Operation' &&
-          record.facets?.some(({ kind }) => kind === 'backend.HttpOperation'),
+          record.kind === RecordKinds.Operation &&
+          record.facets?.some(({ kind }) => kind === FacetKinds.Backend.HttpOperation),
       ),
     ).toHaveLength(2);
   });
@@ -1126,7 +1224,7 @@ describe('same-origin browser request workflow', () => {
     ['"fixed"', 'resolved'],
   ])('checks whether an encoded %s establishes a fixed route', (argument, resolution) => {
     const { [route]: routeSource, ...source } = fixture;
-    const { snapshot } = bind(
+    const { snapshot } = HttpRequestFixture.bind(
       {
         ...source,
         [panel]: source[panel].replace(
@@ -1138,15 +1236,15 @@ describe('same-origin browser request workflow', () => {
       [],
     );
     const receiver = snapshot.records.find(
-      (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
+      (record) => record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
     );
-    expect(receiver?.extensions?.['frontend_backend_bridge.receiverResolution']).toEqual([
-      resolution,
-    ]);
+    expect(
+      receiver?.extensions?.[ExtensionFields.FrontendBackendBridge.ReceiverResolution],
+    ).toEqual([resolution]);
   });
 
   it('keeps the possible request when the rendered prop is reassigned before its guard', () => {
-    const { snapshot } = bind(
+    const { snapshot } = HttpRequestFixture.bind(
       {
         ...fixture,
         [page]: fixture[page].replace('item="item-1"', 'item=""'),
@@ -1158,15 +1256,15 @@ describe('same-origin browser request workflow', () => {
       [],
     );
     const receiver = snapshot.records.find(
-      (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
+      (record) => record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
     );
-    expect(receiver?.extensions?.['frontend_backend_bridge.receiverResolution']).toEqual([
-      'resolved',
-    ]);
+    expect(
+      receiver?.extensions?.[ExtensionFields.FrontendBackendBridge.ReceiverResolution],
+    ).toEqual(['resolved']);
   });
 
   it('keeps the request inside explicitly visible and interactive markup', () => {
-    const { snapshot } = bind(
+    const { snapshot } = HttpRequestFixture.bind(
       {
         ...fixture,
         [page]: fixture[page].replace(
@@ -1178,8 +1276,8 @@ describe('same-origin browser request workflow', () => {
     );
     expect(
       snapshot.records.find(
-        (record) => record.kind === 'frontend_backend_bridge.ReceiverAssessment',
-      )?.extensions?.['frontend_backend_bridge.receiverResolution'],
+        (record) => record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment,
+      )?.extensions?.[ExtensionFields.FrontendBackendBridge.ReceiverResolution],
     ).toEqual(['resolved']);
   });
 
@@ -1320,25 +1418,28 @@ describe('same-origin browser request workflow', () => {
       },
     ],
   ] as const)('withholds workflow progression for %s', (_reason, overrides) => {
-    const { snapshot, dispositions } = bind({ ...fixture, ...overrides });
+    const { snapshot, dispositions } = HttpRequestFixture.bind({ ...fixture, ...overrides });
     expect(dispositions).toContainEqual(
       expect.objectContaining({ id: 'request', status: 'withheld' }),
     );
     expect(
       snapshot.records.some(
         (record) =>
-          record.kind === 'frontend_backend_bridge.ReceiverAssessment' &&
-          record.extensions?.['frontend_backend_bridge.receiverResolution']?.includes('resolved'),
+          record.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment &&
+          record.extensions?.[ExtensionFields.FrontendBackendBridge.ReceiverResolution]?.includes(
+            'resolved',
+          ),
       ),
     ).toBe(false);
     expect(
       snapshot.records.some(
-        (record) => record.kind === 'WorkflowTransition' && record.progressionKind === 'request',
+        (record) =>
+          record.kind === RecordKinds.WorkflowTransition && record.progressionKind === 'request',
       ),
     ).toBe(false);
     expect(
       snapshot.records.some(
-        (record) => record.kind === 'Callable' && record.callableName === 'send',
+        (record) => record.kind === RecordKinds.Callable && record.callableName === 'send',
       ),
     ).toBe(true);
   });

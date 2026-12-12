@@ -1,15 +1,14 @@
 import { parse } from 'smol-toml';
 import { z } from 'zod';
-import type {
-  AnalysisRunReference,
-  ArtifactDigest,
-} from '@narys/shared/architecture/application/repository-analysis-contract';
-import type { PinnedSourceCodeRepositorySource } from '@narys/shared/architecture/application/pinned-repository-source';
 import {
+  type AnalysisRunReference,
+  type ArtifactDigest,
+  type PinnedSourceCodeRepositorySource,
   RepositoryPolicyCoverageReason,
   type TrackedRepositoryEntry,
-} from '@narys/shared/architecture/domain/repository-analysis';
-import { repositoryIgnore } from './repository-ignore';
+} from '@narys/shared/architecture';
+
+import { RepositoryIgnore } from './repository-ignore';
 
 /** Supplies the pinned inventory and source reader for both policy files. */
 interface ReadRepositoryAnalysisPolicy {
@@ -21,11 +20,13 @@ interface ReadRepositoryAnalysisPolicy {
 }
 
 /** Names the possible outcomes of reading the pinned root policy. */
-export enum RepositoryAnalysisPolicyKind {
-  Repository = 'repository',
-  Configured = 'configured',
-  Failed = 'failed',
-}
+export const RepositoryAnalysisPolicyKind = Object.freeze({
+  Repository: 'repository',
+  Configured: 'configured',
+  Failed: 'failed',
+} as const);
+export type RepositoryAnalysisPolicyKind =
+  (typeof RepositoryAnalysisPolicyKind)[keyof typeof RepositoryAnalysisPolicyKind];
 
 /** Identifies the control blobs and the exclusion predicate for valid policy. */
 interface ValidRepositoryAnalysisPolicy {
@@ -36,16 +37,19 @@ interface ValidRepositoryAnalysisPolicy {
 
 /** Distinguishes default discovery, an explicit selection, and policy failure. */
 export type RepositoryAnalysisPolicyResult =
-  | (ValidRepositoryAnalysisPolicy & { readonly kind: RepositoryAnalysisPolicyKind.Repository })
   | (ValidRepositoryAnalysisPolicy & {
-      readonly kind: RepositoryAnalysisPolicyKind.Configured;
+      readonly kind: typeof RepositoryAnalysisPolicyKind.Repository;
+    })
+  | (ValidRepositoryAnalysisPolicy & {
+      readonly kind: typeof RepositoryAnalysisPolicyKind.Configured;
       readonly directories: readonly string[];
     })
   | {
-      readonly kind: RepositoryAnalysisPolicyKind.Failed;
+      readonly kind: typeof RepositoryAnalysisPolicyKind.Failed;
       readonly file: 'narys.toml' | '.narysignore';
       readonly reason:
-        RepositoryPolicyCoverageReason.Unreadable | RepositoryPolicyCoverageReason.Invalid;
+        | typeof RepositoryPolicyCoverageReason.Unreadable
+        | typeof RepositoryPolicyCoverageReason.Invalid;
     };
 
 const directory = z
@@ -62,9 +66,11 @@ const config = z.strictObject({ projects: z.array(directory).optional() });
 /** Reads and validates the root policy blobs through the pinned source reader. */
 export class RepositoryAnalysisPolicy {
   /** Applies strict TOML validation and constructs the existing ignore predicate. */
-  static async read(input: ReadRepositoryAnalysisPolicy): Promise<RepositoryAnalysisPolicyResult> {
-    const configuration = await this.control(input, 'narys.toml');
-    const ignore = await this.control(input, '.narysignore');
+  public static async read(
+    input: ReadRepositoryAnalysisPolicy,
+  ): Promise<RepositoryAnalysisPolicyResult> {
+    const configuration = await RepositoryAnalysisPolicy.#control(input, 'narys.toml');
+    const ignore = await RepositoryAnalysisPolicy.#control(input, '.narysignore');
     if (configuration === undefined || ignore === undefined) {
       return {
         kind: RepositoryAnalysisPolicyKind.Failed,
@@ -79,7 +85,7 @@ export class RepositoryAnalysisPolicy {
       const common = {
         configurationBlob: configuration?.blob ?? null,
         ignoreBlob: ignore?.blob ?? null,
-        ignores: repositoryIgnore(ignore?.text ?? ''),
+        ignores: RepositoryIgnore.compile(ignore?.text ?? ''),
       };
       return projects === undefined
         ? { ...common, kind: RepositoryAnalysisPolicyKind.Repository }
@@ -97,7 +103,7 @@ export class RepositoryAnalysisPolicy {
     }
   }
 
-  private static async control(
+  static async #control(
     { entries, readFile, run, inventory, signal }: ReadRepositoryAnalysisPolicy,
     path: 'narys.toml' | '.narysignore',
   ): Promise<{ readonly text: string; readonly blob: string } | null | undefined> {

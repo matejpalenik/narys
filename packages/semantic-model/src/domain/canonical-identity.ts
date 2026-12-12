@@ -27,17 +27,17 @@ export class CanonicalIdentity {
   private constructor() {}
 
   /** Hashes exact content before any textual normalization. */
-  static sha256(content: string | Uint8Array): Sha256 {
+  public static sha256(content: string | Uint8Array): Sha256 {
     return createHash('sha256').update(content).digest('hex') as Sha256;
   }
 
   /** Preserves the order of discriminators within an identity key. */
-  static tuple(parts: readonly (string | number | null)[]): string {
+  public static tuple(parts: readonly (string | number | null)[]): string {
     return JSON.stringify(parts);
   }
 
   /** Identifies an instance within the primary revision, independently of its classification. */
-  static recordId<Kind extends RecordKind = RecordKind>(
+  public static recordId<Kind extends RecordKind = RecordKind>(
     primary: SourceOrigin,
     identity: IdentityKey,
   ): RecordId<Kind> {
@@ -46,21 +46,21 @@ export class CanonicalIdentity {
   }
 
   /** Identifies an ordinary association by its registered kind and canonical endpoints. */
-  static associationId(kind: string, sourceId: RecordId, targetId: RecordId): AssociationId {
+  public static associationId(kind: string, sourceId: RecordId, targetId: RecordId): AssociationId {
     return `urn:narys:sir:association:${this.sha256(this.tuple([kind, sourceId, targetId]))}` as AssociationId;
   }
 
   /** Identifies a complete snapshot body. Its wire arrays represent sets. */
-  static snapshotId(body: unknown): SnapshotId {
+  public static snapshotId(body: unknown): SnapshotId {
     const hash = createHash('sha256');
-    this.write(body, 'set', (fragment) => {
+    CanonicalIdentity.#write(body, 'set', (fragment) => {
       hash.update(fragment);
     });
     return `urn:narys:sir:snapshot:${hash.digest('hex')}` as SnapshotId;
   }
 
   /** Decodes a persisted or requested snapshot identity. */
-  static decodeSnapshotId(value: string): SnapshotId {
+  public static decodeSnapshotId(value: string): SnapshotId {
     if (!/^urn:narys:sir:snapshot:[a-f0-9]{64}$/.test(value)) {
       throw new TypeError('Invalid canonical snapshot identity');
     }
@@ -68,30 +68,30 @@ export class CanonicalIdentity {
   }
 
   /** Decodes a persisted canonical record identifier. */
-  static decodeRecordId(value: string): RecordId {
+  public static decodeRecordId(value: string): RecordId {
     if (!/^urn:narys:sir:record:[a-f0-9]{64}$/.test(value))
       throw new TypeError('Invalid canonical record identity');
     return value as RecordId;
   }
 
   /** Decodes a persisted SHA-256 digest. */
-  static decodeSha256(value: string): Sha256 {
+  public static decodeSha256(value: string): Sha256 {
     if (!/^[a-f0-9]{64}$/.test(value)) throw new TypeError('Invalid canonical SHA-256 digest');
     return value as Sha256;
   }
 
   /** Identifies an immutable source origin admitted to the snapshot. */
-  static revisionKey(origin: SourceOrigin): IdentityKey {
+  public static revisionKey(origin: SourceOrigin): IdentityKey {
     return { policy: 'revision', key: this.tuple([origin.repository, origin.revision]) };
   }
 
   /** Identifies a source module by its verified path in the primary revision. */
-  static sourceModuleKey(path: string): IdentityKey {
+  public static sourceModuleKey(path: string): IdentityKey {
     return { policy: 'source-declaration', key: this.tuple(['module', path]) };
   }
 
   /** Includes the actual origin so equal paths and offsets in dependencies cannot alias. */
-  static spanKey(origin: SourceOrigin, span: SpanIdentity): IdentityKey {
+  public static spanKey(origin: SourceOrigin, span: SpanIdentity): IdentityKey {
     return {
       policy: 'source-span',
       key: this.tuple([
@@ -106,17 +106,17 @@ export class CanonicalIdentity {
   }
 
   /** Serializes validated SIR JSON using the contract's key and set ordering. */
-  static serialize(value: unknown, order: 'set' | 'preserve' = 'set'): string {
+  public static serialize(value: unknown, order: 'set' | 'preserve' = 'set'): string {
     const fragments: string[] = [];
-    this.write(value, order, (fragment) => fragments.push(fragment));
+    CanonicalIdentity.#write(value, order, (fragment) => fragments.push(fragment));
     return fragments.join('');
   }
 
   /** Encodes an existing JSON document without changing member order or joining it into one string. */
-  static jsonBytes(value: unknown): Uint8Array {
+  public static jsonBytes(value: unknown): Uint8Array {
     const buffers: Buffer[] = [];
     let pending = '';
-    this.write(value, 'document', (fragment) => {
+    CanonicalIdentity.#write(value, 'document', (fragment) => {
       pending += fragment;
       if (pending.length >= 65_536) {
         buffers.push(Buffer.from(pending));
@@ -128,7 +128,7 @@ export class CanonicalIdentity {
   }
 
   /** Freezes a canonical JSON tree in place before sharing it. */
-  static freeze<Value>(value: Value): Value {
+  public static freeze<Value>(value: Value): Value {
     if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
       Object.freeze(value);
       for (const child of Object.values(value)) this.freeze(child);
@@ -136,7 +136,7 @@ export class CanonicalIdentity {
     return value;
   }
 
-  private static write(
+  static #write(
     value: unknown,
     order: 'set' | 'preserve' | 'document',
     append: (fragment: string) => void,
@@ -160,7 +160,7 @@ export class CanonicalIdentity {
       } else {
         for (const [index, member] of value.entries()) {
           if (index > 0) append(',');
-          this.write(member, order, append);
+          CanonicalIdentity.#write(member, order, append);
         }
       }
       append(']');
@@ -174,7 +174,7 @@ export class CanonicalIdentity {
       for (const [index, [key, member]] of entries.entries()) {
         if (index > 0) append(',');
         append(JSON.stringify(key) + ':');
-        this.write(member, order, append);
+        CanonicalIdentity.#write(member, order, append);
       }
       append('}');
       return;

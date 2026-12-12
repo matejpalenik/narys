@@ -144,19 +144,25 @@ const relations = {
 
 const terms = new Map(Object.entries({ ...graphTerms, ...relations }));
 
-export function localizeGraphTerm(label: string, locale: string) {
-  const language = locale === 'fr' ? 0 : locale === 'de' ? 1 : locale === 'cs' ? 2 : undefined;
-  if (language === undefined) return label;
-  const exact = terms.get(label);
-  if (exact) return exact[language];
-  if (label.includes(' / '))
-    return label
-      .split(' / ')
-      .map((term) => terms.get(term)?.[language] ?? term)
-      .join(' / ');
-  for (const [prefix, variants] of Object.entries(relations)) {
-    if (label.startsWith(prefix + ' '))
-      return variants[language] + ' ' + label.slice(prefix.length + 1);
+class GraphTerms {
+  private constructor() {}
+
+  public static localize(this: void, label: string, locale: string): string {
+    const language = locale === 'fr' ? 0 : locale === 'de' ? 1 : locale === 'cs' ? 2 : undefined;
+    if (language === undefined) return label;
+    const exact = terms.get(label);
+    if (exact) return exact[language];
+    if (label.includes(' / '))
+      return label
+        .split(' / ')
+        .map((term) => terms.get(term)?.[language] ?? term)
+        .join(' / ');
+    for (const [prefix, variants] of Object.entries(relations)) {
+      if (label.startsWith(prefix + ' '))
+        return variants[language] + ' ' + label.slice(prefix.length + 1);
+    }
+    return label;
   }
-  return label;
 }
+
+export const localizeGraphTerm = GraphTerms.localize;

@@ -7,6 +7,7 @@ import {
   StructureReadBudget,
   VerifiedStructureFacts,
 } from '@narys/projection/structural-projection-read';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
 
 const snapshot = new TypeScriptSirAnalysis()
@@ -29,10 +30,10 @@ const snapshot = new TypeScriptSirAnalysis()
   })
   .candidate();
 const entry = snapshot.records.find(
-  (row) => row.kind === 'SourceModule' && row.descriptiveName === 'entry.ts',
+  (row) => row.kind === RecordKinds.SourceModule && row.descriptiveName === 'entry.ts',
 );
 const target = snapshot.records.find(
-  (row) => row.kind === 'SourceModule' && row.descriptiveName === 'implementation.ts',
+  (row) => row.kind === RecordKinds.SourceModule && row.descriptiveName === 'implementation.ts',
 );
 if (entry === undefined || target === undefined) throw new Error('Missing fixture modules.');
 const wire = new ScopedProjectionWire();
@@ -92,7 +93,8 @@ describe('scoped module references', () => {
 
     const reference = snapshot.records.find(
       (record) =>
-        record.kind === 'WrittenModuleReference' && record.writtenLocalName === 'publicName',
+        record.kind === RecordKinds.WrittenModuleReference &&
+        record.writtenLocalName === 'publicName',
     );
     if (reference === undefined) throw new Error('Missing the intermediate re-export.');
     const incomplete = {

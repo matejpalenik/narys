@@ -1,17 +1,22 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { SirProjection } from '@narys/projection/engine';
+import type { SourceResult } from '@narys/projection/inspector-model';
+import type { Edge } from '@narys/projection/model';
+import type { Snapshot } from '@narys/semantic-model';
 import { SirInspector } from '@narys/projection/inspector';
-import type {
-  ProjectionInspectionRequest,
-  ScopedExactScene,
-  ScopedProjectionResult,
+import {
+  scopedProjectionVersion,
+  type ProjectionInspectionRequest,
+  type ScopedExactScene,
+  type ScopedProjectionResult,
 } from '@narys/projection/scoped-model';
 import pins from '@narys/projection/scoped-policy-pins.json';
 import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import type { ProjectionScene } from '@narys/ui/legacy/workspace/projection-canvas/contracts';
 import { WorkspaceProjectionProvider } from '@narys/ui/legacy/workspace/projection-canvas/workspace-provider';
 
 const root = new URL('../taskboard/', import.meta.url);
@@ -33,8 +38,9 @@ const evidence = new PinnedEvidence(
   { read: (_origin, path) => readFileSync(new URL(path, root)) },
 );
 const wire = new ScopedProjectionWire();
+assert.equal(pins.version, scopedProjectionVersion);
 const initial = wire.request({
-  schemaVersion: pins.version,
+  schemaVersion: scopedProjectionVersion,
   scope: {
     snapshotId: snapshot.snapshotId,
     anchor: { kind: 'record', recordId: application.id },
@@ -81,7 +87,7 @@ const provider = new WorkspaceProjectionProvider('taskboard-fixture', async (_in
   const digest = CanonicalIdentity.sha256(CanonicalIdentity.serialize(view));
   const result = {
     kind: 'exact',
-    schemaVersion: pins.version,
+    schemaVersion: scopedProjectionVersion,
     view,
     scopeId: view.scopeId,
     resultId: 'result:' + digest,
@@ -93,134 +99,169 @@ const provider = new WorkspaceProjectionProvider('taskboard-fixture', async (_in
 });
 
 const signal = new AbortController().signal;
-let scene = await provider.load({ label: 'TaskBoard', request: initial }, signal);
-async function open(label: string): Promise<void> {
-  const action = provider.actions(scene).find((candidate) => candidate.label === label);
-  assert(action, `Missing witnessed TaskBoard action ${label}`);
-  scene = await provider.load(action.destination, signal);
-}
-async function inspectRecord(
-  view: ScopedExactScene,
-  selection: ProjectionInspectionRequest['selection'],
-  recordId: string,
-) {
-  const binding = {
-    schemaVersion: view.schemaVersion,
-    snapshotId: snapshot.snapshotId,
-    sceneId: view.sceneId,
-    selection,
-  };
-  const citation = { kind: 'record' as const, recordId };
-  const locations = await provider.inspect(
-    view,
-    { ...binding, section: 'evidence', citation, page: { offset: 0, limit: 20 } },
-    signal,
-  );
-  assert(locations.section === 'evidence');
-  const location = locations.page.entries[0];
-  assert(location);
-  const request = {
-    ...binding,
-    section: 'source',
-    citation,
-    evidenceId: location.id,
-  } satisfies ProjectionInspectionRequest;
-  const response = await provider.inspect(view, request, signal);
-  assert(response.section === 'source' && response.data.status === 'verified');
-  return response.data;
-}
+class TaskBoardProjectionJourney {
+  readonly #provider: WorkspaceProjectionProvider;
+  readonly #snapshot: Snapshot;
+  readonly #signal: AbortSignal;
+  #scene: ProjectionScene;
 
-async function inspectSource(view: ScopedExactScene, label: string): Promise<void> {
-  assert(view.kind === 'graph');
-  const node = view.nodes.find(
-    (candidate) => candidate.identity === 'primary' && candidate.label === label,
-  );
-  assert(node?.identity === 'primary', label);
-  const selection = { kind: 'node', id: node.id } as const;
-  const overview = await provider.inspect(
-    view,
-    {
+  public constructor(input: {
+    readonly provider: WorkspaceProjectionProvider;
+    readonly snapshot: Snapshot;
+    readonly signal: AbortSignal;
+    readonly scene: ProjectionScene;
+  }) {
+    this.#provider = input.provider;
+    this.#snapshot = input.snapshot;
+    this.#signal = input.signal;
+    this.#scene = input.scene;
+  }
+
+  public get scene(): ProjectionScene {
+    return this.#scene;
+  }
+
+  public async open(label: string): Promise<void> {
+    const action = this.#provider
+      .actions(this.#scene)
+      .find((candidate) => candidate.label === label);
+    assert(action, `Missing witnessed TaskBoard action ${label}`);
+    this.#scene = await this.#provider.load(action.destination, this.#signal);
+  }
+  public async inspectSource(view: ScopedExactScene, label: string): Promise<void> {
+    assert(view.kind === 'graph');
+    const node = view.nodes.find(
+      (candidate) => candidate.identity === 'primary' && candidate.label === label,
+    );
+    assert(node?.identity === 'primary', label);
+    const selection = { kind: 'node', id: node.id } as const;
+    const overview = await this.#provider.inspect(
+      view,
+      {
+        schemaVersion: view.schemaVersion,
+        snapshotId: this.#snapshot.snapshotId,
+        sceneId: view.sceneId,
+        selection,
+        section: 'overview',
+      },
+      this.#signal,
+    );
+    assert(overview.section === 'overview' && overview.data.primary?.id === node.primaryId);
+    await this.#inspectRecord(view, selection, node.primaryId);
+  }
+
+  public async inspectPatch(view: ScopedExactScene): Promise<Extract<Edge, { kind: 'relation' }>> {
+    assert(view.kind === 'graph');
+    const patch = view.edges.find(
+      (edge) =>
+        edge.kind === 'relation' &&
+        edge.family === 'request' &&
+        edge.contributions.length === 1 &&
+        this.#snapshot.records.some(
+          (record) =>
+            record.id === edge.contributions[0]?.targetId &&
+            record.kind === 'Operation' &&
+            record.extensions?.['backend.httpMethod']?.[0] === 'PATCH',
+        ),
+    );
+    assert(patch?.kind === 'relation');
+    const request = patch.contributions[0];
+    assert(
+      request?.witness.kind === 'qualified' &&
+        request.witness.recordKind === 'frontend_backend_bridge.ReceiverAssessment',
+    );
+    const binding = {
       schemaVersion: view.schemaVersion,
-      snapshotId: snapshot.snapshotId,
+      snapshotId: this.#snapshot.snapshotId,
+      sceneId: view.sceneId,
+      selection: { kind: 'edge', id: patch.id },
+    } as const;
+    const handoff = await this.#provider.inspect(
+      view,
+      { ...binding, section: 'overview' },
+      this.#signal,
+    );
+    assert(handoff.section === 'overview' && handoff.data.detail.kind === 'relation');
+    assert.deepEqual(handoff.data.detail.contributions, [request]);
+    const sending = await this.#inspectRecord(view, binding.selection, request.sourceId);
+    const receiving = await this.#inspectRecord(view, binding.selection, request.targetId);
+    assert.equal(sending.location.path, 'src/TaskBoard.tsx');
+    assert.match(sending.excerpt, /method: 'PATCH'/u);
+    assert.match(receiving.location.path, /tasks\/route\.ts$/u);
+    assert.match(receiving.excerpt, /export async function PATCH/u);
+    return patch;
+  }
+
+  async #inspectRecord(
+    view: ScopedExactScene,
+    selection: ProjectionInspectionRequest['selection'],
+    recordId: string,
+  ): Promise<Extract<SourceResult, { status: 'verified' }>> {
+    const binding = {
+      schemaVersion: view.schemaVersion,
+      snapshotId: this.#snapshot.snapshotId,
       sceneId: view.sceneId,
       selection,
-      section: 'overview',
-    },
-    signal,
-  );
-  assert(overview.section === 'overview' && overview.data.primary?.id === node.primaryId);
-  await inspectRecord(view, selection, node.primaryId);
+    };
+    const citation = { kind: 'record' as const, recordId };
+    const locations = await this.#provider.inspect(
+      view,
+      { ...binding, section: 'evidence', citation, page: { offset: 0, limit: 20 } },
+      this.#signal,
+    );
+    assert(locations.section === 'evidence');
+    const location = locations.page.entries[0];
+    assert(location);
+    const request = {
+      ...binding,
+      section: 'source',
+      citation,
+      evidenceId: location.id,
+    } satisfies ProjectionInspectionRequest;
+    const response = await this.#provider.inspect(view, request, this.#signal);
+    assert(response.section === 'source' && response.data.status === 'verified');
+    return response.data;
+  }
 }
 
-async function inspectPatch(view: ScopedExactScene) {
-  assert(view.kind === 'graph');
-  const patch = view.edges.find(
-    (edge) =>
-      edge.kind === 'relation' &&
-      edge.family === 'request' &&
-      edge.contributions.length === 1 &&
-      snapshot.records.some(
-        (record) =>
-          record.id === edge.contributions[0]?.targetId &&
-          record.kind === 'Operation' &&
-          record.extensions?.['backend.httpMethod']?.[0] === 'PATCH',
-      ),
-  );
-  assert(patch?.kind === 'relation');
-  const request = patch.contributions[0];
-  assert(
-    request?.witness.kind === 'qualified' &&
-      request.witness.recordKind === 'frontend_backend_bridge.ReceiverAssessment',
-  );
-  const binding = {
-    schemaVersion: view.schemaVersion,
-    snapshotId: snapshot.snapshotId,
-    sceneId: view.sceneId,
-    selection: { kind: 'edge', id: patch.id },
-  } as const;
-  const handoff = await provider.inspect(view, { ...binding, section: 'overview' }, signal);
-  assert(handoff.section === 'overview' && handoff.data.detail.kind === 'relation');
-  assert.deepEqual(handoff.data.detail.contributions, [request]);
-  const sending = await inspectRecord(view, binding.selection, request.sourceId);
-  const receiving = await inspectRecord(view, binding.selection, request.targetId);
-  assert.equal(sending.location.path, 'src/TaskBoard.tsx');
-  assert.match(sending.excerpt, /method: 'PATCH'/u);
-  assert.match(receiving.location.path, /tasks\/route\.ts$/u);
-  assert.match(receiving.excerpt, /export async function PATCH/u);
-  return patch;
-}
+const journey = new TaskBoardProjectionJourney({
+  provider,
+  snapshot,
+  signal,
+  scene: await provider.load({ label: 'TaskBoard', request: initial }, signal),
+});
 
-assert(scene.schemaVersion === pins.version);
-const patch = await inspectPatch(scene);
+assert(journey.scene.schemaVersion === scopedProjectionVersion);
+const patch = await journey.inspectPatch(journey.scene);
 
-await open('Open Backend operations');
-await open('Open Apply task operations implementation');
-assert(scene.schemaVersion === pins.version);
-await inspectSource(scene, 'PATCH');
-await open('Open PATCH body');
-await open('Expand Request task operations');
-await open('Expand Await application service');
-await open('Follow Apply task operations service');
-assert(scene.schemaVersion === pins.version);
-assert.equal(scene.flowInventory?.incident.kind, 'inline');
-if (scene.flowInventory?.incident.kind === 'inline')
-  assert.equal(scene.flowInventory.incident.ids.length, 89);
+await journey.open('Open Backend operations');
+await journey.open('Open Apply task operations implementation');
+assert(journey.scene.schemaVersion === scopedProjectionVersion);
+await journey.inspectSource(journey.scene, 'PATCH');
+await journey.open('Open PATCH body');
+await journey.open('Expand Request task operations');
+await journey.open('Expand Await application service');
+await journey.open('Follow Apply task operations service');
+assert(journey.scene.schemaVersion === scopedProjectionVersion);
+assert.equal(journey.scene.flowInventory?.incident.kind, 'inline');
+if (journey.scene.flowInventory?.incident.kind === 'inline')
+  assert.equal(journey.scene.flowInventory.incident.ids.length, 89);
 
-await open('Expand Process requested operations');
-await open('Expand Per-operation body');
-await open('Expand Missing task or invalid operation?');
-await open('Expand Skip invalid operation');
-assert(scene.schemaVersion === pins.version);
-await inspectSource(scene, 'Continue with next operation');
-await open('Expand Select operation type');
-await open('Expand Register changed task');
-assert(scene.schemaVersion === pins.version);
-await inspectSource(scene, 'Operation cases rejoin');
-await open('Expand Changes to persist?');
-await open('Expand Persist changed tasks');
-await open('Expand Await persistence');
-assert(scene.schemaVersion === pins.version);
-await inspectSource(scene, 'Save changed tasks');
+await journey.open('Expand Process requested operations');
+await journey.open('Expand Per-operation body');
+await journey.open('Expand Missing task or invalid operation?');
+await journey.open('Expand Skip invalid operation');
+assert(journey.scene.schemaVersion === scopedProjectionVersion);
+await journey.inspectSource(journey.scene, 'Continue with next operation');
+await journey.open('Expand Select operation type');
+await journey.open('Expand Register changed task');
+assert(journey.scene.schemaVersion === scopedProjectionVersion);
+await journey.inspectSource(journey.scene, 'Operation cases rejoin');
+await journey.open('Expand Changes to persist?');
+await journey.open('Expand Persist changed tasks');
+await journey.open('Expand Await persistence');
+assert(journey.scene.schemaVersion === scopedProjectionVersion);
+await journey.inspectSource(journey.scene, 'Save changed tasks');
 
 const frontend = snapshot.records.find(
   (row) => row.kind === 'Application' && row.descriptiveName === 'Frontend',
@@ -231,8 +272,8 @@ const directInitial = wire.request({
   scope: { ...initial.scope, anchor: { kind: 'record', recordId: frontend.id } },
 });
 const directScene = await provider.load({ label: 'Frontend', request: directInitial }, signal);
-assert(directScene.schemaVersion === pins.version && directScene.kind === 'graph');
-const directPatch = await inspectPatch(directScene);
+assert(directScene.schemaVersion === scopedProjectionVersion && directScene.kind === 'graph');
+const directPatch = await journey.inspectPatch(directScene);
 const directTarget = directScene.nodes.find(({ id }) => id === directPatch.targetNodeId);
 assert(directTarget?.recordKind === 'Operation');
 await provider.inspect(

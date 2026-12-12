@@ -1,3 +1,6 @@
+import type { RecordId } from '@narys/semantic-model';
+import { z } from 'zod';
+import type { NamedSourceFixture } from './pinned-source-fixture';
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
@@ -22,23 +25,27 @@ const scope = new Set([
   'binding-span',
   'handler-span',
 ]);
-interface SourceManifest {
-  readonly namespace: string;
-  readonly repository: string;
-  readonly revision: string;
-  readonly files: Readonly<Record<string, string>>;
-}
+const manifestSchema = z.object({
+  sources: z.object({
+    'native-dom': z.object({
+      namespace: z.string(),
+      repository: z.string(),
+      revision: z.string(),
+      files: z.record(z.string(), z.string()),
+    }),
+  }),
+});
 
 /** Imports only the registered event from the pinned native DOM fixture. */
 export class EventBindingFixture {
-  static open(
+  public static open(
     resolved: boolean,
     sourceContext?: string,
     contextualSpan: 'binding-span' | 'button-span' = 'binding-span',
-  ) {
-    const manifest = JSON.parse(readFileSync(new URL('source-evidence.json', root), 'utf8')) as {
-      readonly sources: { readonly 'native-dom': SourceManifest };
-    };
+  ): NamedSourceFixture {
+    const manifest = manifestSchema.parse(
+      JSON.parse(readFileSync(new URL('source-evidence.json', root), 'utf8')),
+    );
     const { namespace, repository, revision, files } = manifest.sources['native-dom'];
     const primary = { repository, revision };
     const content = new Map(
@@ -80,11 +87,11 @@ export class EventBindingFixture {
       ['software', 'frontend'],
       'native-dom-event-binding-fixture',
     );
-    function id(name: string) {
+    const id = (name: string): RecordId => {
       const value = mapping[namespace + name];
       assert(value, name);
       return CanonicalIdentity.decodeRecordId(value);
-    }
+    };
     const { snapshotId, ...original } = snapshot;
     const body =
       sourceContext === undefined

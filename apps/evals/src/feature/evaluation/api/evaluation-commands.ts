@@ -11,7 +11,7 @@ import { limitsSchema, Profile, profileName, qualityPolicy } from '../domain/mod
 import { ExecutionPlan, profiles } from '../domain/planning';
 import type { DatasetRegistry } from '../infrastructure/dataset-registry';
 import type { Provenance } from '../infrastructure/provenance';
-import { SafeFiles } from '../infrastructure/safe-files';
+import { SafeFiles } from '../../../infrastructure/safe-files';
 import type { EvaluationArguments } from './arguments';
 
 const profileConfiguration = z.strictObject({
@@ -34,26 +34,30 @@ interface Variants<Settings> {
   validate(config: string | undefined): Promise<void>;
 }
 
+type EvaluationCommandDependencies<Input, Truth, Settings, Output> = {
+  readonly appRoot: string;
+  readonly artifacts: string;
+  readonly engine: EvaluationEngine;
+  readonly registry: DatasetRegistry<Input, Truth>;
+  readonly store: RunStore;
+  readonly feature: EvaluationFeature<Input, Truth, Settings, Output>;
+  readonly variants: Variants<Settings>;
+  readonly provenance: Provenance;
+  readonly allowLive: boolean;
+  readonly beforeLive: (variants: readonly ResolvedVariant<Settings>[]) => void;
+  readonly log: (message: string) => void;
+};
+
 /** Applies one command to whichever feature the composition root registered. */
 export class EvaluationCommands<Input, Truth, Settings, Output> {
-  constructor(
-    private readonly deps: {
-      readonly appRoot: string;
-      readonly artifacts: string;
-      readonly engine: EvaluationEngine;
-      readonly registry: DatasetRegistry<Input, Truth>;
-      readonly store: RunStore;
-      readonly feature: EvaluationFeature<Input, Truth, Settings, Output>;
-      readonly variants: Variants<Settings>;
-      readonly provenance: Provenance;
-      readonly allowLive: boolean;
-      readonly beforeLive: (variants: readonly ResolvedVariant<Settings>[]) => void;
-      readonly log: (message: string) => void;
-    },
-  ) {}
+  readonly #deps: EvaluationCommandDependencies<Input, Truth, Settings, Output>;
 
-  async execute(args: EvaluationArguments, signal: AbortSignal): Promise<number> {
-    const { deps } = this;
+  public constructor(deps: EvaluationCommandDependencies<Input, Truth, Settings, Output>) {
+    this.#deps = deps;
+  }
+
+  public async execute(args: EvaluationArguments, signal: AbortSignal): Promise<number> {
+    const deps = this.#deps;
     const entries = await deps.registry.discover();
     if (
       args.selection.capability !== undefined &&
@@ -113,7 +117,7 @@ export class EvaluationCommands<Input, Truth, Settings, Output> {
         policy,
         signal,
       );
-      this.report(run);
+      this.#report(run);
       return RunEvaluation.exitCode(run.manifest, run.results);
     }
     if (args.command !== 'run') throw new Error('Unknown feature command.');
@@ -184,20 +188,20 @@ export class EvaluationCommands<Input, Truth, Settings, Output> {
         return deps.feature.execute(entry.input, variant.settings, identity, runId, trialSignal);
       },
     });
-    this.report(run);
+    this.#report(run);
     return RunEvaluation.exitCode(run.manifest, run.results);
   }
 
-  private report(
+  #report(
     run: Awaited<ReturnType<RunEvaluation<Input, Truth, Settings, Output>['execute']>>,
   ): void {
-    this.deps.log(
+    this.#deps.log(
       JSON.stringify(
         {
           run: run.manifest.id,
           status: run.manifest.status,
           ...run.summary,
-          artifacts: `${this.deps.artifacts}/runs/${run.manifest.id}`,
+          artifacts: `${this.#deps.artifacts}/runs/${run.manifest.id}`,
           ...(run.manifest.failure === undefined ? {} : { failure: run.manifest.failure }),
         },
         null,

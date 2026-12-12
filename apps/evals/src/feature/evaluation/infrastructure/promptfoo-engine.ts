@@ -7,7 +7,7 @@ import type { EngineReceipt, EngineRow, EvaluationEngine } from '../application/
 
 /** Owns the project-local Promptfoo database and the supported loopback viewer. */
 export class PromptfooLocal {
-  static configure(directory: string): void {
+  public static configure(directory: string): void {
     Object.assign(process.env, {
       PROMPTFOO_CONFIG_DIR: directory,
       PROMPTFOO_DISABLE_TELEMETRY: '1',
@@ -20,7 +20,7 @@ export class PromptfooLocal {
     });
   }
 
-  static async prepare(): Promise<void> {
+  public static async prepare(): Promise<void> {
     const directory = process.env.PROMPTFOO_CONFIG_DIR;
     if (directory === undefined) throw new Error('Promptfoo local storage is not configured.');
     const parent = dirname(directory);
@@ -39,7 +39,7 @@ export class PromptfooLocal {
     }
   }
 
-  static async view(args: readonly string[], cwd: string): Promise<number> {
+  public static async view(args: readonly string[], cwd: string): Promise<number> {
     await this.prepare();
     const preload = new URL('./viewer-loopback.mjs', import.meta.url).href;
     return new Promise((complete, fail) => {
@@ -67,9 +67,11 @@ export class PromptfooLocal {
 
 /** Promptfoo schedules the explicit rows and invokes Narys's deterministic assertions. */
 export class PromptfooEngine implements EvaluationEngine {
-  readonly version = packageInfo.dependencies.promptfoo;
+  public readonly version: string = packageInfo.dependencies.promptfoo;
 
-  async evaluate(input: Parameters<EvaluationEngine['evaluate']>[0]): Promise<EngineReceipt> {
+  public async evaluate(
+    input: Parameters<EvaluationEngine['evaluate']>[0],
+  ): Promise<EngineReceipt> {
     await PromptfooLocal.prepare();
     const { evaluate } = await import('../../../../vendor/promptfoo/runtime');
     const index = new Map(input.rows.map((row) => [row.identity.id, row]));

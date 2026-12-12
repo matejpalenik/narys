@@ -10,28 +10,35 @@ export interface DrizzleStoreCall {
 
 /** Establishes a particular store method through a verified constructor dependency. */
 export class TypeScriptDrizzleWiring {
-  constructor(private readonly syntax: TypeScriptDrizzleSyntax) {}
+  readonly #syntax: TypeScriptDrizzleSyntax;
 
-  calls(entry: ts.CallExpression, storeMethod: ts.MethodDeclaration): readonly DrizzleStoreCall[] {
+  public constructor(syntax: TypeScriptDrizzleSyntax) {
+    this.#syntax = syntax;
+  }
+
+  public calls(
+    entry: ts.CallExpression,
+    storeMethod: ts.MethodDeclaration,
+  ): readonly DrizzleStoreCall[] {
     if (!ts.isPropertyAccessExpression(entry.expression) || !ts.isIdentifier(storeMethod.name))
       return [];
     const receiver = entry.expression.expression;
     const worker = ts.isIdentifier(receiver)
-      ? this.syntax.precedingConst(entry, receiver.text)
+      ? this.#syntax.precedingConst(entry, receiver.text)
       : receiver;
     if (worker === undefined || !ts.isNewExpression(worker) || !ts.isIdentifier(worker.expression))
       return [];
-    const workerClass = this.syntax.classNamed(worker.expression);
+    const workerClass = this.#syntax.classNamed(worker.expression);
     const entryName = entry.expression.name.text;
     const methods =
       workerClass?.members
         .filter(ts.isMethodDeclaration)
-        .filter(({ name }) => this.syntax.sameIdentifier(name, entryName)) ?? [];
+        .filter(({ name }) => this.#syntax.sameIdentifier(name, entryName)) ?? [];
     const [method] = methods;
     const constructors = workerClass?.members.filter(ts.isConstructorDeclaration) ?? [];
     const [constructor] = constructors;
     const parameter = constructor?.parameters[0];
-    const dependencies = this.syntax.properties(worker.arguments?.[0]);
+    const dependencies = this.#syntax.properties(worker.arguments?.[0]);
     if (
       methods.length !== 1 ||
       method?.body === undefined ||
@@ -50,12 +57,12 @@ export class TypeScriptDrizzleWiring {
     const visit = (node: ts.Node): void => {
       if (ts.isFunctionLike(node) || ts.isClassLike(node)) return;
       if (ts.isCallExpression(node)) {
-        const path = this.syntax.path(node.expression);
+        const path = this.#syntax.path(node.expression);
         const field = path?.[2];
         const argument = field === undefined ? undefined : dependencies.get(field);
         const store =
           argument !== undefined && ts.isIdentifier(argument)
-            ? this.syntax.precedingConst(argument, argument.text)
+            ? this.#syntax.precedingConst(argument, argument.text)
             : argument;
         if (
           path?.length === 4 &&
@@ -65,8 +72,8 @@ export class TypeScriptDrizzleWiring {
           store !== undefined &&
           ts.isNewExpression(store) &&
           ts.isIdentifier(store.expression) &&
-          this.syntax.classNamed(store.expression) === storeMethod.parent &&
-          !this.syntax.unreachable(node)
+          this.#syntax.classNamed(store.expression) === storeMethod.parent &&
+          !this.#syntax.unreachable(node)
         )
           confirmed.push({ entry, method, invocation: node, construction: store });
       }
@@ -76,7 +83,10 @@ export class TypeScriptDrizzleWiring {
     return confirmed;
   }
 
-  guardsBetween(first: ts.CallExpression, second: ts.CallExpression): readonly ts.Expression[] {
+  public guardsBetween(
+    first: ts.CallExpression,
+    second: ts.CallExpression,
+  ): readonly ts.Expression[] {
     let node: ts.Node = second;
     while (!ts.isBlock(node.parent) && !ts.isSourceFile(node.parent)) node = node.parent;
     if (!ts.isBlock(node.parent)) return [];

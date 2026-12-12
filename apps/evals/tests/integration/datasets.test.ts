@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { expect, it } from 'vitest';
 import { DatasetRegistry } from '../../src/feature/evaluation/infrastructure/dataset-registry';
-import { Secrets } from '../../src/feature/evaluation/infrastructure/secrets';
+import { Secrets } from '../../src/infrastructure/secrets';
 import { ExtractionFeature } from '../../src/feature/extraction/infrastructure/extraction-feature';
 import { ExtractionProvider } from '../../src/feature/extraction/infrastructure/extraction-provider';
 import { temporaryCase } from '../support/extraction-input';

@@ -1,3 +1,4 @@
+import type { GroundTruth } from '../../src/feature/extraction/domain/ground-truth';
 import { describe, expect, it } from 'vitest';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { SemanticFinding, SemanticFindingsArtifact } from '@narys/worker/findings';
@@ -18,40 +19,52 @@ import {
 } from '../support/extraction-input';
 
 const source = { repository: 'fixture/source', revision: 'r' };
-function output(
-  value: SemanticFindingsArtifact,
-  content = 'export const probe = 1;\n',
-): ExtractionOutput {
-  const text = JSON.stringify(value);
-  return {
-    version: 1,
-    input: { ...source, sourceDigest: 'a'.repeat(64) },
-    cleanup: 'deleted',
-    discovery: {
-      kind: 'retrieved',
-      text,
-      identity: { runId: envelope.runId, federationSha256: envelope.federationSha256 },
-      sha256: CanonicalIdentity.sha256(text),
-      redacted: false,
-    },
-    admission: { kind: 'not-run' },
-    references: new ReferenceEvidence(
-      source,
-      new Map([[anchor.path, Buffer.from(content)]]),
-    ).inspect(value),
-  };
+
+class ScoringFixture {
+  private constructor() {}
+
+  public static output(
+    this: void,
+    value: SemanticFindingsArtifact,
+    content = 'export const probe = 1;\n',
+  ): ExtractionOutput {
+    const text = JSON.stringify(value);
+    return {
+      version: 1,
+      input: { ...source, sourceDigest: 'a'.repeat(64) },
+      cleanup: 'deleted',
+      discovery: {
+        kind: 'retrieved',
+        text,
+        identity: { runId: envelope.runId, federationSha256: envelope.federationSha256 },
+        sha256: CanonicalIdentity.sha256(text),
+        redacted: false,
+      },
+      admission: { kind: 'not-run' },
+      references: new ReferenceEvidence(
+        source,
+        new Map([[anchor.path, Buffer.from(content)]]),
+      ).inspect(value),
+    };
+  }
+
+  public static truth(
+    this: void,
+    expectations: readonly unknown[],
+    completeness = 'partial',
+  ): GroundTruth {
+    return GroundTruthContract.parse({
+      version: 1,
+      completeness,
+      scope: { paths: ['src'] },
+      ontology: { required: ['software'], forbidden: ['auth'] },
+      expectations,
+    });
+  }
 }
+
 const account = responsibility('expected');
 const expectation = { id: 'expected', finding: account, category: 'required' };
-function truth(expectations: readonly unknown[], completeness = 'partial') {
-  return GroundTruthContract.parse({
-    version: 1,
-    completeness,
-    scope: { paths: ['src'] },
-    ontology: { required: ['software'], forbidden: ['auth'] },
-    expectations,
-  });
-}
 
 describe('extraction scoring', () => {
   it('accepts reviewed anchor and evidence encodings while rejecting forbidden and duplicate claims', () => {
@@ -111,7 +124,7 @@ describe('extraction scoring', () => {
         .assess(
           manifest('offline'),
           truth,
-          output(
+          ScoringFixture.output(
             artifact(findings),
             'export function check(label: string) {\n  return label.length > 0;\n}\n',
           ),
@@ -148,11 +161,15 @@ describe('extraction scoring', () => {
       responsibility('duplicate2'),
       purpose('unreviewed', 'Unreviewed purpose'),
     ]);
-    const expected = truth([
+    const expected = ScoringFixture.truth([
       expectation,
       { ...expectation, id: 'second', finding: responsibility('second') },
     ]);
-    const result = new ExtractionScorer().assess(manifest('offline'), expected, output(data));
+    const result = new ExtractionScorer().assess(
+      manifest('offline'),
+      expected,
+      ScoringFixture.output(data),
+    );
     expect(result.metrics).toMatchObject({
       'required-recall': { numerator: 1, denominator: 2 },
       'assessed-precision': { numerator: 1, denominator: 2 },
@@ -164,7 +181,7 @@ describe('extraction scoring', () => {
     const shuffled = new ExtractionScorer().assess(
       manifest('offline'),
       expected,
-      output(artifact([...data.findings].reverse())),
+      ScoringFixture.output(artifact([...data.findings].reverse())),
     );
     expect(shuffled.metrics).toEqual(result.metrics);
   });
@@ -192,7 +209,7 @@ describe('extraction scoring', () => {
       basis: 'inferred',
       evidence: [evidence],
     };
-    const expected = truth(
+    const expected = ScoringFixture.truth(
       [
         expectation,
         {
@@ -214,20 +231,20 @@ describe('extraction scoring', () => {
     const valid = new ExtractionScorer().assess(
       manifest('offline'),
       expected,
-      output(artifact([responsibility('actual'), limitation])),
+      ScoringFixture.output(artifact([responsibility('actual'), limitation])),
     );
     expect(valid.metrics['semantic-f1']?.kind).toBe('unavailable');
     const onlyRequired = new ExtractionScorer().assess(
       manifest('offline'),
-      truth([expectation], 'exhaustive'),
-      output(artifact([responsibility('actual')])),
+      ScoringFixture.truth([expectation], 'exhaustive'),
+      ScoringFixture.output(artifact([responsibility('actual')])),
     );
     expect(Metrics.number(onlyRequired.metrics['semantic-f1'])).toBe(1);
     expect(valid.assertions.find(({ id }) => id === 'unresolved-findings')?.status).toBe('passed');
     const invalid = new ExtractionScorer().assess(
       manifest('offline'),
       expected,
-      output(artifact([interpretation, prohibited])),
+      ScoringFixture.output(artifact([interpretation, prohibited])),
     );
     expect(invalid.metrics['forbidden-count']).toEqual({ kind: 'value', value: 1 });
     expect(invalid.assertions.find(({ id }) => id === 'unresolved-findings')?.status).toBe(
@@ -236,7 +253,7 @@ describe('extraction scoring', () => {
     const missing = new ExtractionScorer().assess(
       manifest('offline'),
       expected,
-      output(artifact([])),
+      ScoringFixture.output(artifact([])),
     );
     expect(missing.assertions.find(({ id }) => id === 'unresolved-findings')?.status).toBe(
       'failed',
@@ -251,11 +268,11 @@ describe('extraction scoring', () => {
         { ...evidence, range: { kind: 'lines' as const, startLine: 7, endLine: 7 } },
       ],
     };
-    const expected = truth([{ ...expectation, reviewedEvidence: [evidence] }]);
+    const expected = ScoringFixture.truth([{ ...expectation, reviewedEvidence: [evidence] }]);
     const result = new ExtractionScorer().assess(
       manifest('offline'),
       expected,
-      output(artifact([invalid])),
+      ScoringFixture.output(artifact([invalid])),
     );
     expect(result.assertions).toEqual(
       expect.arrayContaining([
@@ -271,17 +288,21 @@ describe('extraction scoring', () => {
   });
 
   it('identifies run binding and malformed JSON as contract violations', () => {
-    const good = output(artifact([account]));
-    const invalid = new ExtractionScorer().assess(manifest('offline'), truth([expectation]), {
-      ...good,
-      discovery: {
-        kind: 'retrieved',
-        identity: { ...envelope, runId: 'other' },
-        text: '{',
-        sha256: 'a'.repeat(64),
-        redacted: false,
+    const good = ScoringFixture.output(artifact([account]));
+    const invalid = new ExtractionScorer().assess(
+      manifest('offline'),
+      ScoringFixture.truth([expectation]),
+      {
+        ...good,
+        discovery: {
+          kind: 'retrieved',
+          identity: { ...envelope, runId: 'other' },
+          text: '{',
+          sha256: 'a'.repeat(64),
+          redacted: false,
+        },
       },
-    });
+    );
     expect(invalid.assertions[0]?.diagnostic?.category).toBe('contract-violation');
     expect(invalid.metrics['required-recall']?.kind).toBe('unavailable');
   });
@@ -289,8 +310,8 @@ describe('extraction scoring', () => {
   it('does not equate omission with a perfect or conclusive assessment', () => {
     const result = new ExtractionScorer().assess(
       manifest('offline'),
-      truth([]),
-      output(artifact([])),
+      ScoringFixture.truth([]),
+      ScoringFixture.output(artifact([])),
     );
     expect(result.metrics['assessed-precision']?.kind).toBe('unavailable');
     expect(result.metrics['required-recall']?.kind).toBe('unavailable');
@@ -328,7 +349,7 @@ describe('extraction scoring', () => {
         },
       ],
     });
-    const expected = truth([
+    const expected = ScoringFixture.truth([
       { id: 'owner', category: 'optional', finding: responsibility('expectedOwner') },
       { id: 'flow', category: 'required', finding: workflow('expected', false) },
     ]);
@@ -338,7 +359,9 @@ describe('extraction scoring', () => {
     );
     expect(expected.expectations.map((entry) => matches.matches(entry).length)).toEqual([1, 1]);
     expect(() =>
-      truth([{ id: 'flow', category: 'required', finding: workflow('expected', false) }]),
+      ScoringFixture.truth([
+        { id: 'flow', category: 'required', finding: workflow('expected', false) },
+      ]),
     ).toThrow('aliases');
   });
 });

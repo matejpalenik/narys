@@ -8,28 +8,43 @@ import {
   CanonicalIdentity,
   type SourceOrigin,
 } from '@narys/semantic-model/domain/canonical-identity';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 
 interface ModuleReference {
   readonly record: Record_WrittenModuleReference;
-  readonly locatedModuleId: RecordId<'SourceModule'> | undefined;
+  readonly locatedModuleId: RecordId<typeof RecordKinds.SourceModule> | undefined;
 }
 
 /** Records written import and re-export names with checked local module resolution. */
 export class TypeScriptModuleReferences {
-  constructor(
-    private readonly origin: SourceOrigin,
-    private readonly checker: ts.TypeChecker,
-    private readonly knowledge: StructuralKnowledge,
-    private readonly moduleId: (source: ts.SourceFile) => RecordId<'SourceModule'> | undefined,
-    private readonly span: (node: ts.Node) => RecordId<'SourceSpan'>,
-  ) {}
+  readonly #origin: SourceOrigin;
+  readonly #checker: ts.TypeChecker;
+  readonly #knowledge: StructuralKnowledge;
+  readonly #moduleId: (
+    source: ts.SourceFile,
+  ) => RecordId<typeof RecordKinds.SourceModule> | undefined;
+  readonly #span: (node: ts.Node) => RecordId<typeof RecordKinds.SourceSpan>;
 
-  establish(sources: readonly ts.SourceFile[]): void {
-    const references = sources.flatMap((source) => this.references(source));
+  public constructor(
+    origin: SourceOrigin,
+    checker: ts.TypeChecker,
+    knowledge: StructuralKnowledge,
+    moduleId: (source: ts.SourceFile) => RecordId<typeof RecordKinds.SourceModule> | undefined,
+    span: (node: ts.Node) => RecordId<typeof RecordKinds.SourceSpan>,
+  ) {
+    this.#origin = origin;
+    this.#checker = checker;
+    this.#knowledge = knowledge;
+    this.#moduleId = moduleId;
+    this.#span = span;
+  }
+
+  public establish(sources: readonly ts.SourceFile[]): void {
+    const references = sources.flatMap((source) => this.#references(source));
     const reexports = new Map<string, ModuleReference[]>();
     for (const reference of references) {
-      this.knowledge.establish(reference.record);
+      this.#knowledge.establish(reference.record);
       if (reference.record.moduleReferenceKind !== 're-export') continue;
       const key = CanonicalIdentity.tuple([
         reference.record.moduleId,
@@ -40,12 +55,12 @@ export class TypeScriptModuleReferences {
       reexports.set(key, alternatives);
     }
     const resolutions = new Map<string, Record_ModuleReferenceResolution>();
-    for (const reference of references) this.resolve(reference, reexports, resolutions);
-    for (const resolution of resolutions.values()) this.knowledge.establish(resolution);
+    for (const reference of references) this.#resolve(reference, reexports, resolutions);
+    for (const resolution of resolutions.values()) this.#knowledge.establish(resolution);
   }
 
-  private references(source: ts.SourceFile): readonly ModuleReference[] {
-    const moduleId = this.moduleId(source);
+  #references(source: ts.SourceFile): readonly ModuleReference[] {
+    const moduleId = this.#moduleId(source);
     if (moduleId === undefined) return [];
     return source.statements.flatMap((statement): readonly ModuleReference[] => {
       if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) return [];
@@ -53,14 +68,14 @@ export class TypeScriptModuleReferences {
       if (moduleSpecifier === undefined || !ts.isStringLiteralLike(moduleSpecifier)) return [];
       const symbol =
         moduleSpecifier.text.startsWith('./') || moduleSpecifier.text.startsWith('../')
-          ? this.checker.getSymbolAtLocation(moduleSpecifier)
+          ? this.#checker.getSymbolAtLocation(moduleSpecifier)
           : undefined;
       const declaration = symbol?.declarations?.find(ts.isSourceFile);
-      const locatedModuleId = declaration === undefined ? undefined : this.moduleId(declaration);
+      const locatedModuleId = declaration === undefined ? undefined : this.#moduleId(declaration);
       const names = new Set(
         symbol === undefined || declaration === undefined
           ? []
-          : this.checker.getExportsOfModule(symbol).flatMap(({ name, declarations }) =>
+          : this.#checker.getExportsOfModule(symbol).flatMap(({ name, declarations }) =>
               // The checker can enumerate names contributed by ambiguous wildcard exports.
               declarations?.some((entry) => entry.getSourceFile() === declaration) === true
                 ? [name]
@@ -68,8 +83,8 @@ export class TypeScriptModuleReferences {
             ),
       );
       const kind = ts.isImportDeclaration(statement) ? 'import' : 're-export';
-      return this.names(statement).map(({ node, local, exported, typeOnly }) => {
-        const evidenceIds = [this.span(node)];
+      return this.#names(statement).map(({ node, local, exported, typeOnly }) => {
+        const evidenceIds = [this.#span(node)];
         const identity = {
           policy: 'source-occurrence' as const,
           key: CanonicalIdentity.tuple([
@@ -83,8 +98,11 @@ export class TypeScriptModuleReferences {
         };
         return {
           record: {
-            id: CanonicalIdentity.recordId<'WrittenModuleReference'>(this.origin, identity),
-            kind: 'WrittenModuleReference',
+            id: CanonicalIdentity.recordId<typeof RecordKinds.WrittenModuleReference>(
+              this.#origin,
+              identity,
+            ),
+            kind: RecordKinds.WrittenModuleReference,
             identity,
             moduleId,
             evidenceIds,
@@ -100,7 +118,7 @@ export class TypeScriptModuleReferences {
     });
   }
 
-  private names(statement: ts.ImportDeclaration | ts.ExportDeclaration): readonly {
+  #names(statement: ts.ImportDeclaration | ts.ExportDeclaration): readonly {
     readonly node: ts.Node;
     readonly local: string;
     readonly exported: string;
@@ -152,7 +170,7 @@ export class TypeScriptModuleReferences {
     ];
   }
 
-  private resolve(
+  #resolve(
     initial: ModuleReference,
     reexports: ReadonlyMap<string, readonly ModuleReference[]>,
     resolutions: Map<string, Record_ModuleReferenceResolution>,
@@ -190,8 +208,11 @@ export class TypeScriptModuleReferences {
         key: CanonicalIdentity.tuple([record.id, 'module-resolution']),
       };
       const base = {
-        id: CanonicalIdentity.recordId<'ModuleReferenceResolution'>(this.origin, identity),
-        kind: 'ModuleReferenceResolution' as const,
+        id: CanonicalIdentity.recordId<typeof RecordKinds.ModuleReferenceResolution>(
+          this.#origin,
+          identity,
+        ),
+        kind: RecordKinds.ModuleReferenceResolution,
         identity,
         referenceId: record.id,
         evidenceIds: record.evidenceIds,

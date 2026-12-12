@@ -46,29 +46,32 @@ interface LeaseUpdate {
 
 /** Proves a single-table claim that rechecks eligibility and requires one successful update. */
 export class TypeScriptDrizzleCasClaims {
-  private readonly wiring: TypeScriptDrizzleWiring;
+  readonly #wiring: TypeScriptDrizzleWiring;
+  readonly #syntax: TypeScriptDrizzleSyntax;
 
-  constructor(private readonly syntax: TypeScriptDrizzleSyntax) {
-    this.wiring = new TypeScriptDrizzleWiring(syntax);
+  public constructor(syntax: TypeScriptDrizzleSyntax) {
+    this.#syntax = syntax;
+
+    this.#wiring = new TypeScriptDrizzleWiring(syntax);
   }
 
-  prove(input: DrizzleHandoffSites): VerifiedDrizzleClaim | undefined {
-    const tables = input.tables.flatMap((call) => this.syntax.present(this.syntax.table(call)));
-    const writes = input.writes.flatMap((call) => this.syntax.present(this.syntax.insert(call)));
+  public prove(input: DrizzleHandoffSites): VerifiedDrizzleClaim | undefined {
+    const tables = input.tables.flatMap((call) => this.#syntax.present(this.#syntax.table(call)));
+    const writes = input.writes.flatMap((call) => this.#syntax.present(this.#syntax.insert(call)));
     const verified: VerifiedDrizzleClaim[] = [];
     for (const table of tables) {
       for (const write of writes) {
-        const admission = this.syntax.transaction(write.call);
+        const admission = this.#syntax.transaction(write.call);
         if (
           admission === undefined ||
-          this.storeTransaction(admission) === undefined ||
-          !this.syntax.sameIdentifier(write.receiver, admission.parameter) ||
-          !this.syntax.names(write.table, table.variable) ||
+          this.#storeTransaction(admission) === undefined ||
+          !this.#syntax.sameIdentifier(write.receiver, admission.parameter) ||
+          !this.#syntax.names(write.table, table.variable) ||
           (!table.generated && !write.values.has(table.primary))
         )
           continue;
         for (const selection of input.claims) {
-          const proof = this.claim(selection, table, write, admission, input);
+          const proof = this.#claim(selection, table, write, admission, input);
           if (proof !== undefined) verified.push(proof);
         }
       }
@@ -76,16 +79,16 @@ export class TypeScriptDrizzleCasClaims {
     return verified.length === 1 ? verified[0] : undefined;
   }
 
-  private claim(
+  #claim(
     call: ts.CallExpression,
     table: DrizzleTable,
     write: DrizzleInsert,
     admission: DrizzleTransaction,
     input: DrizzleHandoffSites,
   ): VerifiedDrizzleClaim | undefined {
-    const selected = this.selection(call, table, write);
+    const selected = this.#selection(call, table, write);
     if (selected === undefined) return undefined;
-    const updated = this.update(selected, table, write);
+    const updated = this.#update(selected, table, write);
     if (updated === undefined) return undefined;
     const { availability, scope } = selected;
     const due = write.values.get(availability.due);
@@ -97,15 +100,15 @@ export class TypeScriptDrizzleCasClaims {
     for (const [field, value] of write.values) {
       if (
         field !== availability.state &&
-        this.syntax.path(value) &&
-        !this.syntax.sameValue(value, due)
+        this.#syntax.path(value) &&
+        !this.#syntax.sameValue(value, due)
       )
         pins.add(field);
     }
     const fields = [...pins].flatMap((column) => {
       const key = table.columns.get(column);
       const outputs = [...updated.outcome].filter(([, value]) =>
-        this.syntax.pathsMatch(value, [selected.row.text, column]),
+        this.#syntax.pathsMatch(value, [selected.row.text, column]),
       );
       const [output] = outputs;
       return key === undefined ||
@@ -118,12 +121,12 @@ export class TypeScriptDrizzleCasClaims {
     if (
       fields.length !== pins.size ||
       ![...updated.outcome.values()].some((value) =>
-        this.syntax.sameLocalValue(value, updated.token),
+        this.#syntax.sameLocalValue(value, updated.token),
       )
     )
       return undefined;
     const matches = input.entries
-      .flatMap((entry) => this.wiring.calls(entry, selected.method))
+      .flatMap((entry) => this.#wiring.calls(entry, selected.method))
       .filter(({ method }) => input.consumers.includes(method));
     const [bound] = matches;
     if (matches.length !== 1 || bound === undefined) return undefined;
@@ -144,19 +147,19 @@ export class TypeScriptDrizzleCasClaims {
     };
   }
 
-  private selection(
+  #selection(
     call: ts.CallExpression,
     table: DrizzleTable,
     write: DrizzleInsert,
   ): Selection | undefined {
-    const { receiver, calls } = this.syntax.chain(call);
+    const { receiver, calls } = this.#syntax.chain(call);
     const [select, from, where, orderBy, limit, get] = calls;
     const predicate = where?.node.arguments[0];
     const reference = from?.node.arguments[0];
-    const statement = this.statement(call.parent);
-    const row = this.local(statement)?.name;
-    const transaction = this.syntax.transaction(call, { allowDeferred: true });
-    const method = transaction === undefined ? undefined : this.storeTransaction(transaction);
+    const statement = this.#statement(call.parent);
+    const row = this.#local(statement)?.name;
+    const transaction = this.#syntax.transaction(call, { allowDeferred: true });
+    const method = transaction === undefined ? undefined : this.#storeTransaction(transaction);
     if (
       calls.map(({ name }) => name).join('.') !== 'select.from.where.orderBy.limit.get' ||
       select?.node.arguments.length !== 0 ||
@@ -164,27 +167,27 @@ export class TypeScriptDrizzleCasClaims {
       where?.node.arguments.length !== 1 ||
       limit?.node.arguments.length !== 1 ||
       get?.node.arguments.length !== 0 ||
-      this.syntax.literal(limit?.node.arguments[0]) !== 1 ||
+      this.#syntax.literal(limit?.node.arguments[0]) !== 1 ||
       statement === undefined ||
       transaction === undefined ||
       method === undefined ||
       row === undefined ||
       !ts.isIdentifier(row) ||
       statement.parent !== transaction.body ||
-      !this.syntax.sameIdentifier(receiver, transaction.parameter) ||
+      !this.#syntax.sameIdentifier(receiver, transaction.parameter) ||
       predicate === undefined ||
       reference === undefined ||
       !ts.isIdentifier(reference) ||
-      !this.syntax.names(reference, table.variable) ||
+      !this.#syntax.names(reference, table.variable) ||
       orderBy === undefined ||
-      !orderBy.node.arguments.every((argument) => this.ordersColumn(argument, reference, table))
+      !orderBy.node.arguments.every((argument) => this.#ordersColumn(argument, reference, table))
     )
       return undefined;
-    const scoped = this.selectionScope(predicate, reference);
+    const scoped = this.#selectionScope(predicate, reference);
     if (scoped === undefined || (scoped.scope && !write.values.has(scoped.scope.column)))
       return undefined;
     const readiness = ts.isIdentifier(scoped.readiness)
-      ? this.syntax.precedingConst(scoped.readiness, scoped.readiness.text)
+      ? this.#syntax.precedingConst(scoped.readiness, scoped.readiness.text)
       : scoped.readiness;
     // Checkpoint claim transactions may calculate the predicate before selecting the row.
     // The remaining statements must contain the guard and update, so the selected row stays intact.
@@ -192,14 +195,14 @@ export class TypeScriptDrizzleCasClaims {
       0,
       transaction.body.statements.indexOf(statement),
     );
-    if (statements.some((prefix) => this.local(prefix)?.initializer !== readiness))
+    if (statements.some((prefix) => this.#local(prefix)?.initializer !== readiness))
       return undefined;
-    const availability = this.availability(readiness, reference.text, write);
+    const availability = this.#availability(readiness, reference.text, write);
     if (availability === undefined) return undefined;
     const supplied = method.parameters.map(({ name }) => name).filter(ts.isIdentifier);
     if (
       ![availability.clock, ...(scoped.scope ? [scoped.scope.parameter] : [])].every((parameter) =>
-        supplied.some((name) => this.syntax.sameLocalValue(name, parameter)),
+        supplied.some((name) => this.#syntax.sameLocalValue(name, parameter)),
       )
     )
       return undefined;
@@ -215,22 +218,18 @@ export class TypeScriptDrizzleCasClaims {
     };
   }
 
-  private ordersColumn(
-    argument: ts.Expression,
-    reference: ts.Identifier,
-    table: DrizzleTable,
-  ): boolean {
+  #ordersColumn(argument: ts.Expression, reference: ts.Identifier, table: DrizzleTable): boolean {
     const modifiers = [
-      ...this.syntax.operands(argument, 'asc'),
-      ...this.syntax.operands(argument, 'desc'),
+      ...this.#syntax.operands(argument, 'asc'),
+      ...this.#syntax.operands(argument, 'desc'),
     ];
     const expression = modifiers.length === 0 ? argument : modifiers[0];
-    const column = this.syntax.field(expression, reference.text);
+    const column = this.#syntax.field(expression, reference.text);
     return modifiers.length <= 1 && column !== undefined && table.columns.has(column);
   }
 
-  private storeTransaction(transaction: DrizzleTransaction): ts.MethodDeclaration | undefined {
-    const method = this.syntax.returnedMethod(transaction.call);
+  #storeTransaction(transaction: DrizzleTransaction): ts.MethodDeclaration | undefined {
+    const method = this.#syntax.returnedMethod(transaction.call);
     if (method === undefined || !ts.isClassDeclaration(method.parent)) return undefined;
     const [constructor, duplicate] = method.parent.members.filter(ts.isConstructorDeclaration);
     const database = constructor?.parameters[0];
@@ -241,7 +240,7 @@ export class TypeScriptDrizzleCasClaims {
       ts.isIdentifier(database.name) &&
       ts.isParameterPropertyDeclaration(database, constructor) &&
       database.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.ReadonlyKeyword) &&
-      this.syntax.pathsMatch(transaction.call.expression, [
+      this.#syntax.pathsMatch(transaction.call.expression, [
         'this',
         database.name.text,
         'transaction',
@@ -250,56 +249,56 @@ export class TypeScriptDrizzleCasClaims {
       : undefined;
   }
 
-  private selectionScope(
+  #selectionScope(
     predicate: ts.Expression,
     table: ts.Identifier,
   ): { readiness: ts.Expression; scope?: OptionalScope } | undefined {
     if (!ts.isConditionalExpression(predicate)) return { readiness: predicate };
-    const terms = this.syntax.operands(predicate.whenFalse, 'and');
+    const terms = this.#syntax.operands(predicate.whenFalse, 'and');
     const [filter, eligible] = terms;
-    const scope = this.scopeFilter(predicate.condition, filter, table);
+    const scope = this.#scopeFilter(predicate.condition, filter, table);
     return terms.length === 2 &&
       eligible !== undefined &&
       scope !== undefined &&
-      this.syntax.sameLocalValue(predicate.whenTrue, eligible)
+      this.#syntax.sameLocalValue(predicate.whenTrue, eligible)
       ? { readiness: predicate.whenTrue, scope }
       : undefined;
   }
 
-  private scopeFilter(
+  #scopeFilter(
     test: ts.Expression,
     filter: ts.Expression | undefined,
     table: ts.Identifier,
   ): OptionalScope | undefined {
-    const [field, parameter] = this.syntax.operands(filter, 'eq', 2);
-    const column = this.syntax.field(field, table.text);
+    const [field, parameter] = this.#syntax.operands(filter, 'eq', 2);
+    const column = this.#syntax.field(field, table.text);
     if (
       !ts.isBinaryExpression(test) ||
       test.operatorToken.kind !== ts.SyntaxKind.EqualsEqualsEqualsToken ||
-      !this.syntax.sameIdentifier(test.right, 'undefined') ||
+      !this.#syntax.sameIdentifier(test.right, 'undefined') ||
       column === undefined ||
       parameter === undefined ||
       !ts.isIdentifier(parameter) ||
-      !this.syntax.sameLocalValue(test.left, parameter)
+      !this.#syntax.sameLocalValue(test.left, parameter)
     )
       return undefined;
     return { column, parameter };
   }
 
-  private availability(
+  #availability(
     condition: ts.Expression | undefined,
     table: string,
     write: DrizzleInsert,
   ): Availability | undefined {
-    const arms = this.syntax.operands(condition, 'or');
+    const arms = this.#syntax.operands(condition, 'or');
     if (arms.length !== 2) return undefined;
     const predicates = arms.flatMap((arm) => {
-      const terms = this.syntax.operands(arm, 'and');
+      const terms = this.#syntax.operands(arm, 'and');
       if (terms.length !== 2) return [];
-      const time = terms.find((term) => this.syntax.operands(term, 'lte').length === 2);
+      const time = terms.find((term) => this.#syntax.operands(term, 'lte').length === 2);
       const states = terms.find((term) => term !== time);
-      const [deadline, clock] = this.syntax.operands(time, 'lte');
-      const date = this.syntax.field(deadline, table);
+      const [deadline, clock] = this.#syntax.operands(time, 'lte');
+      const date = this.#syntax.field(deadline, table);
       if (
         states === undefined ||
         date === undefined ||
@@ -307,9 +306,9 @@ export class TypeScriptDrizzleCasClaims {
         !ts.isIdentifier(clock)
       )
         return [];
-      const options = this.syntax.split(states, 'or').map((option) => {
-        const [column, value] = this.syntax.operands(option, 'eq', 2);
-        return { column: this.syntax.field(column, table), value: this.syntax.literal(value) };
+      const options = this.#syntax.split(states, 'or').map((option) => {
+        const [column, value] = this.#syntax.operands(option, 'eq', 2);
+        return { column: this.#syntax.field(column, table), value: this.#syntax.literal(value) };
       });
       const state = options[0]?.column;
       if (
@@ -317,11 +316,11 @@ export class TypeScriptDrizzleCasClaims {
         options.some(({ column, value }) => column !== state || value === undefined)
       )
         return [];
-      const accepted = options.flatMap(({ value }) => this.syntax.present(value)).sort();
+      const accepted = options.flatMap(({ value }) => this.#syntax.present(value)).sort();
       return [{ state, accepted, date, clock }];
     });
     const ready = predicates.find(({ state, accepted, date }) => {
-      const stored = this.syntax.literal(write.values.get(state));
+      const stored = this.#syntax.literal(write.values.get(state));
       return stored !== undefined && accepted.includes(stored) && write.values.has(date);
     });
     const active = predicates.find((predicate) => predicate !== ready);
@@ -332,7 +331,7 @@ export class TypeScriptDrizzleCasClaims {
       claimed !== undefined &&
       !ready.accepted.includes(claimed) &&
       ready.date !== active.date &&
-      this.syntax.sameLocalValue(ready.clock, active.clock)
+      this.#syntax.sameLocalValue(ready.clock, active.clock)
       ? {
           state: ready.state,
           waiting: ready.accepted,
@@ -344,11 +343,7 @@ export class TypeScriptDrizzleCasClaims {
       : undefined;
   }
 
-  private update(
-    selected: Selection,
-    table: DrizzleTable,
-    write: DrizzleInsert,
-  ): LeaseUpdate | undefined {
+  #update(selected: Selection, table: DrizzleTable, write: DrizzleInsert): LeaseUpdate | undefined {
     const { transaction, statement, row } = selected;
     const body = transaction.body.statements.slice(
       transaction.body.statements.indexOf(statement) + 1,
@@ -356,12 +351,12 @@ export class TypeScriptDrizzleCasClaims {
     const [guard, fence, mutation, success, result] = body;
     if (
       body.length !== 5 ||
-      !this.syntax.guardsMissingRow(guard, row.text, { allowAlternatives: false })
+      !this.#syntax.guardsMissingRow(guard, row.text, { allowAlternatives: false })
     )
       return undefined;
-    const token = this.local(fence);
+    const token = this.#local(fence);
     const tokenName = token?.name;
-    const saved = this.local(mutation);
+    const saved = this.#local(mutation);
     const call = saved?.initializer;
     const fresh = token?.initializer;
     if (
@@ -370,7 +365,7 @@ export class TypeScriptDrizzleCasClaims {
       fresh === undefined ||
       !ts.isCallExpression(fresh) ||
       fresh.arguments.length !== 0 ||
-      !this.syntax.imported(fresh.expression, 'node:crypto', 'randomUUID') ||
+      !this.#syntax.imported(fresh.expression, 'node:crypto', 'randomUUID') ||
       saved === undefined ||
       !ts.isIdentifier(saved.name) ||
       call === undefined ||
@@ -379,67 +374,67 @@ export class TypeScriptDrizzleCasClaims {
       !ts.isReturnStatement(result)
     )
       return undefined;
-    const { receiver, calls } = this.syntax.chain(call);
-    const accepted = this.guardChanges(success, saved.name);
+    const { receiver, calls } = this.#syntax.chain(call);
+    const accepted = this.#guardChanges(success, saved.name);
     const check = calls[2]?.node.arguments[0];
-    const values = this.syntax.properties(calls[1]?.node.arguments[0]);
-    const outcome = this.syntax.properties(result.expression);
+    const values = this.#syntax.properties(calls[1]?.node.arguments[0]);
+    const outcome = this.#syntax.properties(result.expression);
     if (
-      !this.syntax.sameIdentifier(receiver, transaction.parameter) ||
+      !this.#syntax.sameIdentifier(receiver, transaction.parameter) ||
       calls.map(({ name }) => name).join('.') !== 'update.set.where.run' ||
       calls.some(({ node }, index) => node.arguments.length !== (index === 3 ? 0 : 1)) ||
-      !this.syntax.sameIdentifier(calls[0]?.node.arguments[0], selected.table) ||
+      !this.#syntax.sameIdentifier(calls[0]?.node.arguments[0], selected.table) ||
       accepted === undefined ||
       check === undefined ||
       values === undefined ||
       outcome === undefined ||
-      !this.rechecksEligibility(check, selected, table, write) ||
-      !this.writesLease(values, selected, table, tokenName) ||
+      !this.#rechecksEligibility(check, selected, table, write) ||
+      !this.#writesLease(values, selected, table, tokenName) ||
       ![...outcome.values()].every((value) =>
-        this.returnsLeaseValue(value, selected, table, tokenName, values),
+        this.#returnsLeaseValue(value, selected, table, tokenName, values),
       )
     )
       return undefined;
     return { call, check, accepted, token: tokenName, values, outcome };
   }
 
-  private returnsLeaseValue(
+  #returnsLeaseValue(
     value: ts.Expression,
     selected: Selection,
     table: DrizzleTable,
     token: ts.Identifier,
     updates: ReadonlyMap<string, ts.Expression>,
   ): boolean {
-    if (this.syntax.sameLocalValue(value, token)) return true;
-    const field = this.syntax.field(value, selected.row.text);
+    if (this.#syntax.sameLocalValue(value, token)) return true;
+    const field = this.#syntax.field(value, selected.row.text);
     if (field !== undefined) return table.columns.has(field);
     if (
       !ts.isBinaryExpression(value) ||
       value.operatorToken.kind !== ts.SyntaxKind.PlusToken ||
-      this.syntax.literal(value.right) !== 1
+      this.#syntax.literal(value.right) !== 1
     )
       return false;
-    const counter = this.syntax.field(value.left, selected.row.text);
+    const counter = this.#syntax.field(value.left, selected.row.text);
     const update = counter === undefined ? undefined : updates.get(counter);
     return (
       counter !== undefined &&
       update !== undefined &&
-      this.increments(update, selected.table, counter)
+      this.#increments(update, selected.table, counter)
     );
   }
 
-  private rechecksEligibility(
+  #rechecksEligibility(
     check: ts.Expression,
     selected: Selection,
     table: DrizzleTable,
     write: DrizzleInsert,
   ): boolean {
-    const clauses = this.syntax.operands(check, 'and');
+    const clauses = this.#syntax.operands(check, 'and');
     const [id, ...rest] = clauses;
-    const [primary, row] = this.syntax.operands(id, 'eq', 2);
+    const [primary, row] = this.#syntax.operands(id, 'eq', 2);
     if (
-      !this.syntax.pathsMatch(primary, [selected.table.text, table.primary]) ||
-      !this.syntax.pathsMatch(row, [selected.row.text, table.primary])
+      !this.#syntax.pathsMatch(primary, [selected.table.text, table.primary]) ||
+      !this.#syntax.pathsMatch(row, [selected.row.text, table.primary])
     )
       return false;
     const scope = selected.scope;
@@ -459,19 +454,19 @@ export class TypeScriptDrizzleCasClaims {
         condition.whenFalse.elements.length !== 1
       )
         return false;
-      const observed = this.scopeFilter(
+      const observed = this.#scopeFilter(
         condition.condition,
         condition.whenFalse.elements[0],
         selected.table,
       );
       if (
         observed?.column !== scope.column ||
-        !this.syntax.sameLocalValue(observed.parameter, scope.parameter)
+        !this.#syntax.sameLocalValue(observed.parameter, scope.parameter)
       )
         return false;
     }
     const old = selected.availability;
-    const current = this.availability(readiness, selected.table.text, write);
+    const current = this.#availability(readiness, selected.table.text, write);
     return (
       current !== undefined &&
       current.state === old.state &&
@@ -480,11 +475,11 @@ export class TypeScriptDrizzleCasClaims {
       current.expiry === old.expiry &&
       current.waiting.length === old.waiting.length &&
       current.waiting.every((state, index) => state === old.waiting[index]) &&
-      this.syntax.sameLocalValue(current.clock, old.clock)
+      this.#syntax.sameLocalValue(current.clock, old.clock)
     );
   }
 
-  private writesLease(
+  #writesLease(
     values: ReadonlyMap<string, ts.Expression>,
     selected: Selection,
     table: DrizzleTable,
@@ -493,17 +488,17 @@ export class TypeScriptDrizzleCasClaims {
     const { state, claimed, clock, expiry, due } = selected.availability;
     const until = values.get(expiry);
     if (
-      this.syntax.literal(values.get(state)) !== claimed ||
+      this.#syntax.literal(values.get(state)) !== claimed ||
       until === undefined ||
       !ts.isBinaryExpression(until) ||
       until.operatorToken.kind !== ts.SyntaxKind.PlusToken ||
-      !this.syntax.sameLocalValue(until.left, clock) ||
+      !this.#syntax.sameLocalValue(until.left, clock) ||
       values.has(due)
     )
       return false;
-    const duration = this.syntax.constantNumber(until.right);
+    const duration = this.#syntax.constantNumber(until.right);
     if (duration === undefined || !Number.isSafeInteger(duration) || duration <= 0) return false;
-    const fresh = [...values].filter(([, value]) => this.syntax.sameLocalValue(value, token));
+    const fresh = [...values].filter(([, value]) => this.#syntax.sameLocalValue(value, token));
     const [field] = fresh;
     return (
       fresh.length === 1 &&
@@ -514,15 +509,15 @@ export class TypeScriptDrizzleCasClaims {
           column === state ||
           column === expiry ||
           column === field[0] ||
-          this.increments(value, selected.table, column),
+          this.#increments(value, selected.table, column),
       )
     );
   }
 
-  private increments(value: ts.Expression, table: ts.Identifier, column: string): boolean {
+  #increments(value: ts.Expression, table: ts.Identifier, column: string): boolean {
     if (
       !ts.isTaggedTemplateExpression(value) ||
-      !this.syntax.imported(value.tag, 'drizzle-orm', 'sql') ||
+      !this.#syntax.imported(value.tag, 'drizzle-orm', 'sql') ||
       !ts.isTemplateExpression(value.template) ||
       value.template.head.text.trim() !== ''
     )
@@ -531,12 +526,12 @@ export class TypeScriptDrizzleCasClaims {
     return (
       value.template.templateSpans.length === 1 &&
       span !== undefined &&
-      this.syntax.pathsMatch(span.expression, [table.text, column]) &&
+      this.#syntax.pathsMatch(span.expression, [table.text, column]) &&
       span.literal.text.trim() === '+ 1'
     );
   }
 
-  private guardChanges(
+  #guardChanges(
     statement: ts.Statement | undefined,
     row: ts.Identifier,
   ): ts.Expression | undefined {
@@ -549,16 +544,16 @@ export class TypeScriptDrizzleCasClaims {
     const { expression, thenStatement } = statement;
     return ts.isBinaryExpression(expression) &&
       expression.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken &&
-      this.syntax.pathsMatch(expression.left, [row.text, 'changes']) &&
-      this.syntax.literal(expression.right) === 1 &&
+      this.#syntax.pathsMatch(expression.left, [row.text, 'changes']) &&
+      this.#syntax.literal(expression.right) === 1 &&
       ts.isReturnStatement(thenStatement) &&
       (thenStatement.expression === undefined ||
-        this.syntax.sameIdentifier(thenStatement.expression, 'undefined'))
+        this.#syntax.sameIdentifier(thenStatement.expression, 'undefined'))
       ? expression
       : undefined;
   }
 
-  private statement(node: ts.Node): ts.VariableStatement | undefined {
+  #statement(node: ts.Node): ts.VariableStatement | undefined {
     return ts.isVariableDeclaration(node) &&
       ts.isVariableDeclarationList(node.parent) &&
       ts.isVariableStatement(node.parent.parent)
@@ -566,12 +561,12 @@ export class TypeScriptDrizzleCasClaims {
       : undefined;
   }
 
-  private local(statement: ts.Statement | undefined): ts.VariableDeclaration | undefined {
+  #local(statement: ts.Statement | undefined): ts.VariableDeclaration | undefined {
     if (statement === undefined || !ts.isVariableStatement(statement)) return undefined;
     const [declaration] = statement.declarationList.declarations;
     return statement.declarationList.declarations.length === 1 &&
       declaration !== undefined &&
-      this.syntax.isConst(declaration)
+      this.#syntax.isConst(declaration)
       ? declaration
       : undefined;
   }

@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import {
-  createWorkspaceRequestServices,
-  type ScopedWorkspaceBackend,
-} from '../../architecture/infrastructure/runtime/workspace-runtime';
-import { PinnedFilesRequestSchema } from '../../architecture/repository-files-contract';
+import { PinnedFilesRequestSchema } from '../../architecture';
+import type {
+  ScopedWorkspaceBackend,
+  WorkspaceReadServices,
+  WorkspaceReadServicesSource,
+} from '../application/projection/sir-read-services';
 import { ProjectionScopeError } from '@narys/projection/engine';
 import { scopedProjectionVersion } from '@narys/projection/scoped-model';
 import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
@@ -27,7 +28,12 @@ import {
 } from '@narys/shared/architecture/infrastructure/adapters/http/bounded-body';
 import { EvidenceVerificationError } from '@narys/semantic-model/domain/source-evidence';
 import { ProjectionWireError } from '@narys/projection/wire';
-import { WorkspacePublication } from '@narys/shared/architecture/application/workspace-publication';
+import {
+  type AccessGrant,
+  type GuestWorkspaceGrant,
+  WorkspacePublication,
+} from '@narys/shared/architecture';
+
 import {
   sirComparisonSide,
   type SirComparisonSide,
@@ -42,6 +48,14 @@ const pilotLimits = {
   timeoutMs: 10_000,
 };
 
+type AuthorizedRead = {
+  readonly services: WorkspaceReadServices;
+  readonly authorizationMs: number;
+} & (
+  | { readonly guest: false; readonly grant: AccessGrant }
+  | { readonly guest: true; readonly grant: GuestWorkspaceGrant }
+);
+
 interface ScopedHttpRead extends ScopedStructureAccess {
   readonly backend: () => Promise<ScopedWorkspaceBackend>;
   readonly control: StructureReadBudget;
@@ -50,25 +64,31 @@ interface ScopedHttpRead extends ScopedStructureAccess {
 
 /** Serves the pinned projection and inspector contracts through current workspace authorization. */
 export class SirReadEndpoint {
-  private constructor() {}
-  private static scopedWire: ScopedProjectionWire | undefined;
+  static #scopedWire: ScopedProjectionWire | undefined;
+  readonly #sources: WorkspaceReadServicesSource;
+
+  public constructor(sources: WorkspaceReadServicesSource) {
+    this.#sources = sources;
+  }
 
   /** Materializes a projection from an immutable, authorized SIR snapshot. */
-  static async project(request: Request, workspaceId: string): Promise<NextResponse> {
-    const authorized = await this.authorized(request, workspaceId);
-    if (authorized === undefined) return this.json({ error: 'unavailable' }, 404);
+  public async project(request: Request, workspaceId: string): Promise<NextResponse> {
+    const authorized = await this.#authorized(request, workspaceId);
+    if (authorized === undefined) return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
     const { services, grant } = authorized;
-    const comparison = this.comparisonSelection(new URL(request.url).searchParams);
-    if (comparison === null) return this.json({ error: 'invalid-query' }, 400);
+    const comparison = SirReadEndpoint.#comparisonSelection(new URL(request.url).searchParams);
+    if (comparison === null) return SirReadEndpoint.#json({ error: 'invalid-query' }, 400);
     let scoped: ScopedHttpRead | undefined;
     try {
-      scoped = this.scoped(request, authorized);
-      const input = await this.input(request, scoped?.control);
-      if (authorized.guest && !this.usesScopedProjection(input))
-        return this.observe(scoped, 'projection', () => this.json({ error: 'unavailable' }, 404));
-      if (this.usesScopedProjection(input)) {
-        if (scoped === undefined) return this.json({ error: 'unavailable' }, 404);
-        const wire = (this.scopedWire ??= new ScopedProjectionWire());
+      scoped = SirReadEndpoint.#scoped(request, authorized);
+      const input = await SirReadEndpoint.#input(request, scoped?.control);
+      if (authorized.guest && !SirReadEndpoint.#usesScopedProjection(input))
+        return SirReadEndpoint.#observe(scoped, 'projection', () =>
+          SirReadEndpoint.#json({ error: 'unavailable' }, 404),
+        );
+      if (SirReadEndpoint.#usesScopedProjection(input)) {
+        if (scoped === undefined) return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
+        const wire = (SirReadEndpoint.#scopedWire ??= new ScopedProjectionWire());
         const projection = ScopedReadTrace.measure(scoped.control, phase.validation, () =>
           wire.request(input),
         );
@@ -84,52 +104,68 @@ export class SirReadEndpoint {
                 scoped,
               );
         if (result !== undefined) scoped.trace.projected(result);
-        return this.observe(scoped, 'projection', () =>
-          result === undefined ? this.json({ error: 'unavailable' }, 404) : this.json(result),
+        return SirReadEndpoint.#observe(scoped, 'projection', () =>
+          result === undefined
+            ? SirReadEndpoint.#json({ error: 'unavailable' }, 404)
+            : SirReadEndpoint.#json(result),
         );
       }
       if (comparison !== undefined)
-        return this.observe(scoped, 'projection', () => this.json({ error: 'invalid-query' }, 400));
+        return SirReadEndpoint.#observe(scoped, 'projection', () =>
+          SirReadEndpoint.#json({ error: 'invalid-query' }, 400),
+        );
       const projection = services.canonicalWire.projectionRequest(input);
       const scene = await services.canonicalReads.project(
         grant,
         projection,
-        this.dependencyRead(request, authorized),
+        SirReadEndpoint.#dependencyRead(request, authorized),
         scoped,
       );
       if (
         scene !== undefined &&
         scoped === undefined &&
-        !(await this.currentSignedIn(request, authorized))
+        !(await this.#currentSignedIn(request, authorized))
       )
-        return this.observe(scoped, 'projection', () => this.json({ error: 'unavailable' }, 404));
-      return this.observe(scoped, 'projection', () =>
-        scene === undefined ? this.json({ error: 'unavailable' }, 404) : this.json(scene),
+        return SirReadEndpoint.#observe(scoped, 'projection', () =>
+          SirReadEndpoint.#json({ error: 'unavailable' }, 404),
+        );
+      return SirReadEndpoint.#observe(scoped, 'projection', () =>
+        scene === undefined
+          ? SirReadEndpoint.#json({ error: 'unavailable' }, 404)
+          : SirReadEndpoint.#json(scene),
       );
     } catch (error) {
-      return this.observe(scoped, 'projection', () => this.failure(error), error);
+      return SirReadEndpoint.#observe(
+        scoped,
+        'projection',
+        () => SirReadEndpoint.#failure(error),
+        error,
+      );
     }
   }
 
   /** Gives the projection frontend an authorized scene on the active canonical model. */
-  static async initial(request: Request, workspaceId: string): Promise<NextResponse> {
-    const authorized = await this.authorized(request, workspaceId);
-    if (authorized === undefined) return this.json({ error: 'unavailable' }, 404);
+  public async initial(request: Request, workspaceId: string): Promise<NextResponse> {
+    const authorized = await this.#authorized(request, workspaceId);
+    if (authorized === undefined) return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
     const params = new URL(request.url).searchParams;
     const snapshotId = params.get('snapshotId');
     const version =
       params.get('projectionVersion') ?? (authorized.guest ? scopedProjectionVersion : null);
-    const comparison = this.comparisonSelection(params);
+    const comparison = SirReadEndpoint.#comparisonSelection(params);
     if (version !== null && version !== scopedProjectionVersion)
-      return this.json({ error: 'invalid-query' }, 400);
+      return SirReadEndpoint.#json({ error: 'invalid-query' }, 400);
     if (snapshotId !== null && !/^urn:narys:sir:snapshot:[a-f0-9]{64}$/.test(snapshotId))
-      return this.json({ error: 'invalid-query' }, 400);
+      return SirReadEndpoint.#json({ error: 'invalid-query' }, 400);
     if (comparison === null || (comparison !== undefined && snapshotId !== null))
-      return this.json({ error: 'invalid-query' }, 400);
+      return SirReadEndpoint.#json({ error: 'invalid-query' }, 400);
     let scoped: ScopedHttpRead | undefined;
     try {
       const { services, grant } = authorized;
-      scoped = version === scopedProjectionVersion ? this.scoped(request, authorized) : undefined;
+      scoped =
+        version === scopedProjectionVersion
+          ? SirReadEndpoint.#scoped(request, authorized)
+          : undefined;
       if (comparison !== undefined) {
         const scene =
           scoped === undefined
@@ -138,54 +174,65 @@ export class SirReadEndpoint {
                 grant,
                 comparison.pairId,
                 comparison.side,
-                (this.scopedWire ??= new ScopedProjectionWire()),
+                (SirReadEndpoint.#scopedWire ??= new ScopedProjectionWire()),
                 scoped,
               );
         if (scene !== undefined) scoped?.trace.projected(scene);
-        return this.observe(scoped, 'initial', () =>
-          scene === undefined ? this.json({ error: 'unavailable' }, 404) : this.json(scene),
+        return SirReadEndpoint.#observe(scoped, 'initial', () =>
+          scene === undefined
+            ? SirReadEndpoint.#json({ error: 'unavailable' }, 404)
+            : SirReadEndpoint.#json(scene),
         );
       }
       const scene = await services.canonicalReads.initial(
         grant,
         snapshotId ?? undefined,
-        this.dependencyRead(request, authorized),
+        SirReadEndpoint.#dependencyRead(request, authorized),
         scoped === undefined
           ? undefined
           : {
-              wire: (this.scopedWire ??= new ScopedProjectionWire()),
+              wire: (SirReadEndpoint.#scopedWire ??= new ScopedProjectionWire()),
               access: scoped,
             },
       );
       if (scene !== undefined) {
         if (scene.schemaVersion === scopedProjectionVersion) {
           scoped?.trace.projected(scene);
-          return this.observe(scoped, 'initial', () => this.json(scene));
+          return SirReadEndpoint.#observe(scoped, 'initial', () => SirReadEndpoint.#json(scene));
         }
-        const current = await this.currentSignedIn(request, authorized);
-        return this.observe(scoped, 'initial', () =>
-          current ? this.json(scene) : this.json({ error: 'unavailable' }, 404),
+        const current = await this.#currentSignedIn(request, authorized);
+        return SirReadEndpoint.#observe(scoped, 'initial', () =>
+          current
+            ? SirReadEndpoint.#json(scene)
+            : SirReadEndpoint.#json({ error: 'unavailable' }, 404),
         );
       }
       if (!authorized.guest && snapshotId === null && services.targetSaved) {
         const status = await services.canonicalReads.initialStatus(grant);
-        if (status !== undefined && (await this.currentSignedIn(request, authorized)))
-          return this.observe(scoped, 'initial', () =>
+        if (status !== undefined && (await this.#currentSignedIn(request, authorized)))
+          return SirReadEndpoint.#observe(scoped, 'initial', () =>
             status === 'queued'
-              ? this.json({ status: 'pending' }, 202)
-              : this.json({ error: 'analysis-unavailable' }, 409),
+              ? SirReadEndpoint.#json({ status: 'pending' }, 202)
+              : SirReadEndpoint.#json({ error: 'analysis-unavailable' }, 409),
           );
       }
-      return this.observe(scoped, 'initial', () => this.json({ error: 'unavailable' }, 404));
+      return SirReadEndpoint.#observe(scoped, 'initial', () =>
+        SirReadEndpoint.#json({ error: 'unavailable' }, 404),
+      );
     } catch (error) {
-      return this.observe(scoped, 'initial', () => this.failure(error), error);
+      return SirReadEndpoint.#observe(
+        scoped,
+        'initial',
+        () => SirReadEndpoint.#failure(error),
+        error,
+      );
     }
   }
 
   /** Returns canonical branch interval comparisons under the current workspace grant. */
-  static async comparisons(request: Request, workspaceId: string): Promise<NextResponse> {
-    const authorized = await this.authorized(request, workspaceId);
-    if (authorized === undefined) return this.json({ error: 'unavailable' }, 404);
+  public async comparisons(request: Request, workspaceId: string): Promise<NextResponse> {
+    const authorized = await this.#authorized(request, workspaceId);
+    if (authorized === undefined) return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
     const params = new URL(request.url).searchParams;
     const format = params.get('format') ?? (authorized.guest ? 'architecture' : null);
     const pairId = params.get('pairId');
@@ -199,10 +246,10 @@ export class SirReadEndpoint {
           pairId !== null ||
           params.getAll('purpose').length !== 1))
     )
-      return this.json({ error: 'invalid-query' }, 400);
+      return SirReadEndpoint.#json({ error: 'invalid-query' }, 400);
     if (format === 'architecture') {
-      const scoped = this.scoped(request, authorized);
-      if (scoped === undefined) return this.json({ error: 'unavailable' }, 404);
+      const scoped = SirReadEndpoint.#scoped(request, authorized);
+      if (scoped === undefined) return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
       try {
         const result = await authorized.services.canonicalReads.architectureComparison(
           authorized.grant,
@@ -210,30 +257,37 @@ export class SirReadEndpoint {
           scoped,
           purpose === null ? 'latest' : 'correction',
         );
-        return this.observe(scoped, 'comparison', () =>
-          result === undefined ? this.json({ error: 'unavailable' }, 404) : this.json(result),
+        return SirReadEndpoint.#observe(scoped, 'comparison', () =>
+          result === undefined
+            ? SirReadEndpoint.#json({ error: 'unavailable' }, 404)
+            : SirReadEndpoint.#json(result),
         );
       } catch (error) {
-        return this.observe(scoped, 'comparison', () => this.failure(error), error);
+        return SirReadEndpoint.#observe(
+          scoped,
+          'comparison',
+          () => SirReadEndpoint.#failure(error),
+          error,
+        );
       }
     }
     const comparisons = await authorized.services.canonicalReads.comparisons(authorized.grant);
-    return comparisons === undefined || !(await this.currentSignedIn(request, authorized))
-      ? this.json({ error: 'unavailable' }, 404)
-      : this.json(comparisons);
+    return comparisons === undefined || !(await this.#currentSignedIn(request, authorized))
+      ? SirReadEndpoint.#json({ error: 'unavailable' }, 404)
+      : SirReadEndpoint.#json(comparisons);
   }
 
   /** Browses the complete tracked tree for an already authorized workspace revision. */
-  static async files(request: Request, workspaceId: string): Promise<NextResponse> {
-    const authorized = await this.authorized(request, workspaceId);
-    if (authorized === undefined) return this.json({ error: 'unavailable' }, 404);
+  public async files(request: Request, workspaceId: string): Promise<NextResponse> {
+    const authorized = await this.#authorized(request, workspaceId);
+    if (authorized === undefined) return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
     const params = new URL(request.url).searchParams;
     const input = PinnedFilesRequestSchema.safeParse(Object.fromEntries(params));
     if (!input.success || params.size !== new Set(params.keys()).size)
-      return this.json({ error: 'invalid-query' }, 400);
+      return SirReadEndpoint.#json({ error: 'invalid-query' }, 400);
     if (authorized.guest) {
       const { snapshotId } = input.data;
-      const scoped = this.scoped(request, authorized);
+      const scoped = SirReadEndpoint.#scoped(request, authorized);
       if (
         scoped === undefined ||
         snapshotId === undefined ||
@@ -243,7 +297,7 @@ export class SirReadEndpoint {
           scoped,
         ))
       )
-        return this.json({ error: 'unavailable' }, 404);
+        return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
       const page = await authorized.services.files(authorized.grant, input.data);
       return page !== undefined &&
         (await authorized.services.canonicalReads.authorizeExactSnapshot(
@@ -251,29 +305,31 @@ export class SirReadEndpoint {
           snapshotId,
           scoped,
         ))
-        ? this.json(page)
-        : this.json({ error: 'unavailable' }, 404);
+        ? SirReadEndpoint.#json(page)
+        : SirReadEndpoint.#json({ error: 'unavailable' }, 404);
     }
     const page = await authorized.services.files(authorized.grant, input.data);
-    if (page === undefined) return this.json({ error: 'unavailable' }, 404);
-    return (await this.currentSignedIn(request, authorized))
-      ? this.json(page)
-      : this.json({ error: 'unavailable' }, 404);
+    if (page === undefined) return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
+    return (await this.#currentSignedIn(request, authorized))
+      ? SirReadEndpoint.#json(page)
+      : SirReadEndpoint.#json({ error: 'unavailable' }, 404);
   }
 
   /** Inspects a server-issued scene and reads exact source only for an authorized citation. */
-  static async inspect(request: Request, workspaceId: string): Promise<NextResponse> {
-    const authorized = await this.authorized(request, workspaceId);
-    if (authorized === undefined) return this.json({ error: 'unavailable' }, 404);
+  public async inspect(request: Request, workspaceId: string): Promise<NextResponse> {
+    const authorized = await this.#authorized(request, workspaceId);
+    if (authorized === undefined) return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
     const { services, grant } = authorized;
-    const comparison = this.comparisonSelection(new URL(request.url).searchParams);
-    if (comparison === null) return this.json({ error: 'invalid-query' }, 400);
+    const comparison = SirReadEndpoint.#comparisonSelection(new URL(request.url).searchParams);
+    if (comparison === null) return SirReadEndpoint.#json({ error: 'invalid-query' }, 400);
     let scoped: ScopedHttpRead | undefined;
     try {
-      scoped = this.scoped(request, authorized);
-      const input = await this.input(request, scoped?.control);
-      if (authorized.guest && !this.usesScopedProjection(input))
-        return this.observe(scoped, 'inspector', () => this.json({ error: 'unavailable' }, 404));
+      scoped = SirReadEndpoint.#scoped(request, authorized);
+      const input = await SirReadEndpoint.#input(request, scoped?.control);
+      if (authorized.guest && !SirReadEndpoint.#usesScopedProjection(input))
+        return SirReadEndpoint.#observe(scoped, 'inspector', () =>
+          SirReadEndpoint.#json({ error: 'unavailable' }, 404),
+        );
       const read: SirEvidenceRead = async (location, control) => {
         const work = control ?? scoped?.control;
         const input = {
@@ -297,9 +353,9 @@ export class SirReadEndpoint {
           return error instanceof BodyByteLimitError ? 'too-large' : undefined;
         }
       };
-      if (this.usesScopedProjection(input)) {
-        if (scoped === undefined) return this.json({ error: 'unavailable' }, 404);
-        const wire = (this.scopedWire ??= new ScopedProjectionWire());
+      if (SirReadEndpoint.#usesScopedProjection(input)) {
+        if (scoped === undefined) return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
+        const wire = (SirReadEndpoint.#scopedWire ??= new ScopedProjectionWire());
         const selection = ScopedReadTrace.measure(scoped.control, phase.validation, () =>
           wire.inspectorRequest(input),
         );
@@ -312,33 +368,46 @@ export class SirReadEndpoint {
           comparison,
         );
         if (result?.section === 'source') scoped.trace.inspected(result.data.status);
-        return this.observe(scoped, 'inspector', () =>
-          result === undefined ? this.json({ error: 'unavailable' }, 404) : this.json(result),
+        return SirReadEndpoint.#observe(scoped, 'inspector', () =>
+          result === undefined
+            ? SirReadEndpoint.#json({ error: 'unavailable' }, 404)
+            : SirReadEndpoint.#json(result),
         );
       }
       if (comparison !== undefined)
-        return this.observe(scoped, 'inspector', () => this.json({ error: 'invalid-query' }, 400));
+        return SirReadEndpoint.#observe(scoped, 'inspector', () =>
+          SirReadEndpoint.#json({ error: 'invalid-query' }, 400),
+        );
       const result = await services.canonicalReads.inspect(
         grant,
         services.canonicalWire.inspectorRequest(input),
         read,
-        this.dependencyRead(request, authorized),
+        SirReadEndpoint.#dependencyRead(request, authorized),
         scoped,
       );
       if (result === undefined)
-        return this.observe(scoped, 'inspector', () => this.json({ error: 'unavailable' }, 404));
+        return SirReadEndpoint.#observe(scoped, 'inspector', () =>
+          SirReadEndpoint.#json({ error: 'unavailable' }, 404),
+        );
       if (result.section === 'source') scoped?.trace.inspected(result.data.status);
       const stillAuthorized =
-        scoped !== undefined || (await this.currentSignedIn(request, authorized));
-      return this.observe(scoped, 'inspector', () =>
-        stillAuthorized ? this.json(result) : this.json({ error: 'unavailable' }, 404),
+        scoped !== undefined || (await this.#currentSignedIn(request, authorized));
+      return SirReadEndpoint.#observe(scoped, 'inspector', () =>
+        stillAuthorized
+          ? SirReadEndpoint.#json(result)
+          : SirReadEndpoint.#json({ error: 'unavailable' }, 404),
       );
     } catch (error) {
-      return this.observe(scoped, 'inspector', () => this.failure(error), error);
+      return SirReadEndpoint.#observe(
+        scoped,
+        'inspector',
+        () => SirReadEndpoint.#failure(error),
+        error,
+      );
     }
   }
 
-  private static usesScopedProjection(input: unknown): boolean {
+  static #usesScopedProjection(input: unknown): boolean {
     return (
       typeof input === 'object' &&
       input !== null &&
@@ -347,9 +416,7 @@ export class SirReadEndpoint {
     );
   }
 
-  private static comparisonSelection(
-    params: URLSearchParams,
-  ): SirComparisonSide | undefined | null {
+  static #comparisonSelection(params: URLSearchParams): SirComparisonSide | undefined | null {
     const pairIds = params.getAll('pairId');
     const sides = params.getAll('side');
     if (pairIds.length === 0 && sides.length === 0) return undefined;
@@ -358,10 +425,7 @@ export class SirReadEndpoint {
     return comparison.success ? comparison.data : null;
   }
 
-  private static scoped(
-    request: Request,
-    authorized: NonNullable<Awaited<ReturnType<typeof SirReadEndpoint.authorized>>>,
-  ): ScopedHttpRead | undefined {
+  static #scoped(request: Request, authorized: AuthorizedRead): ScopedHttpRead | undefined {
     if (!authorized.services.canonicalReads.scopedStructureEnabled) return undefined;
     const control = new StructureReadBudget(pilotLimits, request.signal);
     const trace = new ScopedReadTrace(control, authorized.authorizationMs);
@@ -387,7 +451,7 @@ export class SirReadEndpoint {
     };
   }
 
-  private static observe(
+  static #observe(
     scoped: ScopedHttpRead | undefined,
     route: 'initial' | 'projection' | 'inspector' | 'comparison',
     respond: () => NextResponse,
@@ -422,25 +486,23 @@ export class SirReadEndpoint {
     }
   }
 
-  private static async input(request: Request, control?: StructureReadControl): Promise<unknown> {
+  static async #input(request: Request, control?: StructureReadControl): Promise<unknown> {
     if (control === undefined) return await request.json();
     if (Number(request.headers.get('content-length')) > maxScopedRequestBytes)
       throw new BodyByteLimitError();
-    const bytes = await BoundedBody.read(request.body, maxScopedRequestBytes, control.signal).catch(
-      (error: unknown) => {
-        // A disconnected transport can reject its pending read before it reports cancellation.
-        control.charge('bytes', 0);
-        throw error;
-      },
-    );
+    let bytes: Uint8Array;
+    try {
+      bytes = await BoundedBody.read(request.body, maxScopedRequestBytes, control.signal);
+    } catch (error: unknown) {
+      // A disconnected transport can reject its pending read before it reports cancellation.
+      control.charge('bytes', 0);
+      throw error;
+    }
     control.charge('bytes', bytes.byteLength);
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  private static dependencyRead(
-    request: Request,
-    authorized: NonNullable<Awaited<ReturnType<typeof SirReadEndpoint.authorized>>>,
-  ): DependencyReadGrant {
+  static #dependencyRead(request: Request, authorized: AuthorizedRead): DependencyReadGrant {
     return async (origin) => {
       if (authorized.guest && 'publicationGeneration' in authorized.grant) {
         return (
@@ -466,12 +528,9 @@ export class SirReadEndpoint {
     };
   }
 
-  private static async currentSignedIn(
-    request: Request,
-    previous: NonNullable<Awaited<ReturnType<typeof SirReadEndpoint.authorized>>>,
-  ): Promise<boolean> {
+  async #currentSignedIn(request: Request, previous: AuthorizedRead): Promise<boolean> {
     if (previous.guest) return false;
-    const current = await this.authorized(request, previous.grant.workspaceId, false);
+    const current = await this.#authorized(request, previous.grant.workspaceId, false);
     return (
       current?.guest === false &&
       current.grant.repositoryId === previous.grant.repositoryId &&
@@ -480,9 +539,13 @@ export class SirReadEndpoint {
     );
   }
 
-  private static async authorized(request: Request, workspaceId: string, allowGuest = true) {
+  async #authorized(
+    request: Request,
+    workspaceId: string,
+    allowGuest: boolean = true,
+  ): Promise<AuthorizedRead | undefined> {
     const started = performance.now();
-    const services = await createWorkspaceRequestServices(request.headers);
+    const services = await this.#sources.forRequest(request.headers);
     if (services.workspaceId !== workspaceId || services.repositoryId === undefined)
       return undefined;
     if (services.session === undefined) {
@@ -519,47 +582,49 @@ export class SirReadEndpoint {
       : undefined;
   }
 
-  private static failure(error: unknown): NextResponse {
-    if (error instanceof BodyByteLimitError) return this.json({ error: 'request-too-large' }, 413);
+  static #failure(error: unknown): NextResponse {
+    if (error instanceof BodyByteLimitError)
+      return SirReadEndpoint.#json({ error: 'request-too-large' }, 413);
     if (error instanceof StructureReadError) {
       switch (error.reason) {
         case 'unknown-context':
         case 'unsupported-context':
         case 'incompatible-contexts':
-          return this.json({ error: error.reason }, 422);
+          return SirReadEndpoint.#json({ error: error.reason }, 422);
         case 'reader-limit':
-          return this.json({ error: 'reader-limit' }, 422);
+          return SirReadEndpoint.#json({ error: 'reader-limit' }, 422);
         case 'cancelled':
-          return this.json({ error: 'reader-cancelled' }, 503);
+          return SirReadEndpoint.#json({ error: 'reader-cancelled' }, 503);
         case 'deadline':
-          return this.json({ error: 'reader-deadline' }, 503);
+          return SirReadEndpoint.#json({ error: 'reader-deadline' }, 503);
         case 'storage-failure':
-          return this.json({ error: 'reader-unavailable' }, 503);
+          return SirReadEndpoint.#json({ error: 'reader-unavailable' }, 503);
         case 'invalid-selection':
-          return this.json({ error: 'unsupported-selection' }, 422);
+          return SirReadEndpoint.#json({ error: 'unsupported-selection' }, 422);
         case 'outside-pilot':
         case 'unavailable':
-          return this.json({ error: 'unavailable' }, 404);
+          return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
       }
     }
     if (
       error instanceof DOMException &&
       (error.name === 'AbortError' || error.name === 'TimeoutError')
     )
-      return this.json({ error: 'unavailable' }, 404);
+      return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
     if (
       error instanceof SyntaxError ||
       (error instanceof ProjectionWireError && error.boundary === 'request')
     ) {
-      return this.json({ error: 'invalid-query' }, 400);
+      return SirReadEndpoint.#json({ error: 'invalid-query' }, 400);
     }
-    if (error instanceof EvidenceVerificationError) return this.json({ error: 'unavailable' }, 404);
+    if (error instanceof EvidenceVerificationError)
+      return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
     if (error instanceof ProjectionScopeError)
-      return this.json({ error: 'unsupported-selection' }, 422);
+      return SirReadEndpoint.#json({ error: 'unsupported-selection' }, 422);
     throw error;
   }
 
-  private static json(body: unknown, status = 200): NextResponse {
+  static #json(body: unknown, status = 200): NextResponse {
     return NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
   }
 }

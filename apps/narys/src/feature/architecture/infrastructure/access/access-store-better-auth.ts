@@ -3,7 +3,7 @@ import type {
   ActiveWorkspaceSession,
   WorkspaceAccessStore,
   WorkspaceRole,
-} from '@narys/shared/architecture/application/workspace-access';
+} from '@narys/shared/architecture';
 import {
   account,
   session,
@@ -39,20 +39,30 @@ interface CredentialRead {
 
 /** Reads live Better Auth sessions, local workspace roles, and decrypted OAuth access tokens. */
 export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
-  constructor(
-    private readonly deps: {
-      readonly database: NarysDatabase;
-      readonly auth: GitHubAuthInstance;
-      readonly headers: Headers;
-      readonly scoped?: {
-        readonly deadline: WorkspaceReadBudget;
-        readonly credential: WorkspaceReaderCredential | undefined;
-      };
-    },
-  ) {}
+  readonly #deps: {
+    readonly database: NarysDatabase;
+    readonly auth: GitHubAuthInstance;
+    readonly headers: Headers;
+    readonly scoped?: {
+      readonly deadline: WorkspaceReadBudget;
+      readonly credential: WorkspaceReaderCredential | undefined;
+    };
+  };
 
-  async activeSession(sessionId: string): Promise<ActiveWorkspaceSession | undefined> {
-    const [row] = await this.query((db) =>
+  public constructor(deps: {
+    readonly database: NarysDatabase;
+    readonly auth: GitHubAuthInstance;
+    readonly headers: Headers;
+    readonly scoped?: {
+      readonly deadline: WorkspaceReadBudget;
+      readonly credential: WorkspaceReaderCredential | undefined;
+    };
+  }) {
+    this.#deps = deps;
+  }
+
+  public async activeSession(sessionId: string): Promise<ActiveWorkspaceSession | undefined> {
+    const [row] = await this.#query((db) =>
       db
         .select({ id: session.id, userId: session.userId, expiresAt: session.expiresAt })
         .from(session)
@@ -64,11 +74,11 @@ export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
       : { userId: row.userId, expiresAt: row.expiresAt.getTime() };
   }
 
-  async localRole(input: {
+  public async localRole(input: {
     readonly workspaceId: string;
     readonly userId: string;
   }): Promise<WorkspaceRole | undefined> {
-    const [row] = await this.query((db) =>
+    const [row] = await this.#query((db) =>
       db
         .select({ role: workspaceGrant.role })
         .from(workspaceGrant)
@@ -84,8 +94,8 @@ export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
   }
 
   /** Reports whether setup has already persisted the workspace. */
-  async workspaceExists(workspaceId: string): Promise<boolean> {
-    const [row] = await this.query((db) =>
+  public async workspaceExists(workspaceId: string): Promise<boolean> {
+    const [row] = await this.#query((db) =>
       db
         .select({ id: architectureWorkspace.id })
         .from(architectureWorkspace)
@@ -95,8 +105,8 @@ export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
     return row !== undefined;
   }
 
-  async githubAccountId(userId: string): Promise<string | undefined> {
-    const [row] = await this.query((db) =>
+  public async githubAccountId(userId: string): Promise<string | undefined> {
+    const [row] = await this.#query((db) =>
       db
         .select({ accountId: account.accountId })
         .from(account)
@@ -106,9 +116,9 @@ export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
     return row?.accountId;
   }
 
-  async accessToken(userId: string): Promise<string | undefined> {
-    if (this.deps.scoped !== undefined) {
-      const { credential } = this.deps.scoped;
+  public async accessToken(userId: string): Promise<string | undefined> {
+    if (this.#deps.scoped !== undefined) {
+      const { credential } = this.#deps.scoped;
       return credential?.userId === userId &&
         (credential.expiresAt === undefined || credential.expiresAt > Date.now())
         ? credential.token
@@ -118,11 +128,11 @@ export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
   }
 
   /** Obtains a credential and can require enough lifetime to avoid an in-scope refresh. */
-  async credential(
+  public async credential(
     userId: string,
     scopedRead?: CredentialRead,
   ): Promise<WorkspaceReaderCredential | undefined> {
-    const [linkedAccount] = await (scopedRead?.database ?? this.deps.database)
+    const [linkedAccount] = await (scopedRead?.database ?? this.#deps.database)
       .select({ id: account.id, expiresAt: account.accessTokenExpiresAt })
       .from(account)
       .where(and(eq(account.userId, userId), eq(account.providerId, 'github')))
@@ -135,8 +145,8 @@ export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
     )
       return undefined;
     try {
-      const result = await (scopedRead?.auth ?? this.deps.auth).api.getAccessToken({
-        headers: this.deps.headers,
+      const result = await (scopedRead?.auth ?? this.#deps.auth).api.getAccessToken({
+        headers: this.#deps.headers,
         body: { accountId: linkedAccount.id },
       });
       return result.accessToken
@@ -147,11 +157,11 @@ export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
     }
   }
 
-  async lastVerifiedAt(input: {
+  public async lastVerifiedAt(input: {
     readonly sessionId: string;
     readonly repositoryId: string;
   }): Promise<number | undefined> {
-    const [row] = await this.query((db) =>
+    const [row] = await this.#query((db) =>
       db
         .select({ verifiedAt: repositoryAccessVerification.verifiedAt })
         .from(repositoryAccessVerification)
@@ -166,12 +176,12 @@ export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
     return row?.verifiedAt;
   }
 
-  async rememberVerification(input: {
+  public async rememberVerification(input: {
     readonly sessionId: string;
     readonly repositoryId: string;
     readonly verifiedAt: number;
   }): Promise<void> {
-    await this.query((db) =>
+    await this.#query((db) =>
       db
         .insert(repositoryAccessVerification)
         .values({
@@ -191,10 +201,10 @@ export class BetterAuthWorkspaceAccessStore implements WorkspaceAccessStore {
     );
   }
 
-  private async query<Value>(
+  async #query<Value>(
     operation: (executor: Pick<NarysDatabase, 'select' | 'insert'>) => PromiseLike<Value>,
   ): Promise<Value> {
-    const { database, scoped } = this.deps;
+    const { database, scoped } = this.#deps;
     if (scoped === undefined) return await operation(database);
     scoped.deadline.charge('statements', 1);
     scoped.deadline.charge('rows', 1);

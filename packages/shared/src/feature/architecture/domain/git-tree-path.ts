@@ -1,14 +1,14 @@
 /** Preserves Git path bytes while keeping ordinary repository paths readable in the inventory. */
 export class GitTreePath {
-  private static readonly utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  static readonly #utf8: TextDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
   /** Encodes arbitrary Git path bytes. Literal percent signs are always escaped. */
-  static fromBytes(bytes: Uint8Array): string {
+  public static fromBytes(bytes: Uint8Array): string {
     const segments: string[] = [];
     let start = 0;
     for (let end = 0; end <= bytes.length; end++) {
       if (end === bytes.length || bytes[end] === 47) {
-        segments.push(this.encodeSegment(bytes.subarray(start, end)));
+        segments.push(GitTreePath.#encodeSegment(bytes.subarray(start, end)));
         start = end + 1;
       }
     }
@@ -16,13 +16,13 @@ export class GitTreePath {
   }
 
   /** Converts a Unicode source path, such as a SCIP document path, into an inventory key. */
-  static fromText(path: string): string {
+  public static fromText(path: string): string {
     return path.replaceAll('%', '%25');
   }
 
-  private static encodeSegment(bytes: Uint8Array): string {
+  static #encodeSegment(bytes: Uint8Array): string {
     try {
-      return this.fromText(this.utf8.decode(bytes));
+      return this.fromText(GitTreePath.#utf8.decode(bytes));
     } catch {
       return Array.from(bytes, (byte) =>
         byte >= 32 && byte < 127 && byte !== 37
@@ -33,7 +33,7 @@ export class GitTreePath {
   }
 
   /** Recovers a path suitable for a Unicode filesystem or returns absence for a byte-only path. */
-  static toText(path: string): string | undefined {
+  public static toText(path: string): string | undefined {
     try {
       return decodeURIComponent(path);
     } catch {
@@ -42,7 +42,7 @@ export class GitTreePath {
   }
 
   /** Escapes byte-only paths and whitespace that would be ambiguous in a rendered label. */
-  static display(path: string): string {
+  public static display(path: string): string {
     return path
       .split('/')
       .map((segment) => {
@@ -66,7 +66,7 @@ export class GitTreePath {
   }
 
   /** Accepts a literal fragment or a fragment copied from the displayed Git byte path. */
-  static searchText(query: string): string {
+  public static searchText(query: string): string {
     return query.replace(
       /\\\\|\\x([0-9A-F]{2})|\\u([0-9A-F]{4})|%/gi,
       (escaped: string, byte?: string, codeUnit?: string) => {
@@ -80,7 +80,7 @@ export class GitTreePath {
   }
 
   /** Encodes an inventory path as GitHub URL path segments, retaining exact byte escapes. */
-  static forSourceUrl(path: string): string {
+  public static forSourceUrl(path: string): string {
     return path
       .split('/')
       .map((segment) => encodeURIComponent(segment).replace(/%25([\dA-F]{2})/g, '%$1'))

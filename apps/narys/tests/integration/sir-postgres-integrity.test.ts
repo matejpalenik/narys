@@ -6,6 +6,7 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { PostgresSirRows } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-rows';
 import { PostgresQuery } from '@narys/shared/architecture/infrastructure/adapters/postgres/postgres-query';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { PostgresTestDatabase } from '../support/postgres-test-database';
 
 const schema = new SirSnapshotSchema();
@@ -16,13 +17,17 @@ const golden = schema.decode(
   ),
 );
 const root = golden.records.find(({ id }) => id === golden.sourceRevisionId);
-if (root?.kind !== 'SourceRevision') throw new Error('Missing fixture revision.');
+if (root?.kind !== RecordKinds.SourceRevision) throw new Error('Missing fixture revision.');
 const { repositoryIdentifier: repository, revisionIdentifier: revision } = root;
 const rows = new PostgresSirRows(schema);
 
-function databaseMessage(pattern: RegExp): { cause: { message: unknown } } {
-  const message: unknown = expect.stringMatching(pattern);
-  return { cause: { message } };
+class PostgresFailure {
+  private constructor() {}
+
+  public static databaseMessage(this: void, pattern: RegExp): { cause: { message: unknown } } {
+    const message: unknown = expect.stringMatching(pattern);
+    return { cause: { message } };
+  }
 }
 
 class SnapshotFixture {
@@ -180,7 +185,7 @@ describe('PostgreSQL SIR storage constraints', () => {
       sql`UPDATE sir_revision SET repository_identifier = 'other' WHERE workspace_id = 'a'`,
     ])
       await expect(fixture.db.execute(statement)).rejects.toMatchObject(
-        databaseMessage(/immutable/i),
+        PostgresFailure.databaseMessage(/immutable/i),
       );
     await expect(
       fixture.db.execute(sql`INSERT INTO sir_snapshot
@@ -189,7 +194,7 @@ describe('PostgreSQL SIR storage constraints', () => {
       SELECT snapshot_pk, workspace_id, snapshot_id, revision_identifier, source_revision_id, schema_version, analysis_mode,
         ontology_json, admission_mode, 1, 0 FROM sir_snapshot WHERE snapshot_pk = ${key}
       ON CONFLICT (snapshot_pk) DO UPDATE SET state = 'building'`),
-    ).rejects.toMatchObject(databaseMessage(/sealed snapshot/i));
+    ).rejects.toMatchObject(PostgresFailure.databaseMessage(/sealed snapshot/i));
     await fixture.db.transaction(async (tx) => {
       await tx.execute(
         sql`CREATE TEMP TABLE saved_refs ON COMMIT DROP AS SELECT * FROM sir_reference_index WHERE snapshot_pk = ${key}`,
@@ -214,14 +219,18 @@ describe('PostgreSQL SIR storage constraints', () => {
       sql`INSERT INTO sir_workspace_head (workspace_id, desired_revision_identifier, target_generation) VALUES ('a', ${revision}, 1)`,
     );
     const activation = sql`UPDATE sir_workspace_head SET active_snapshot_pk = ${key}, activated_generation = 1 WHERE workspace_id = 'a'`;
-    await expect(db.execute(activation)).rejects.toMatchObject(databaseMessage(/eligible/));
+    await expect(db.execute(activation)).rejects.toMatchObject(
+      PostgresFailure.databaseMessage(/eligible/),
+    );
     await db.execute(
       sql`UPDATE sir_snapshot SET state = 'sealed', sealed_at = 1 WHERE snapshot_pk = ${key}`,
     );
-    await expect(db.execute(activation)).rejects.toMatchObject(databaseMessage(/eligible/));
+    await expect(db.execute(activation)).rejects.toMatchObject(
+      PostgresFailure.databaseMessage(/eligible/),
+    );
     await expect(
       SnapshotFixture.write(fixture, 'b', golden, { production: true }),
-    ).rejects.toMatchObject(databaseMessage(/fixture content/));
+    ).rejects.toMatchObject(PostgresFailure.databaseMessage(/fixture content/));
     expect(
       (await db.execute(sql`SELECT snapshot_pk FROM sir_snapshot WHERE workspace_id = 'b'`)).rows,
     ).toEqual([]);
@@ -249,7 +258,9 @@ describe('PostgreSQL SIR storage constraints', () => {
     await db.execute(
       sql`DELETE FROM sir_coverage_gap WHERE snapshot_pk = ${key} AND subject_id = ${partial.subjectId} AND analysis = ${partial.analysis}`,
     );
-    await expect(db.execute(seal)).rejects.toMatchObject(databaseMessage(/coverage/));
+    await expect(db.execute(seal)).rejects.toMatchObject(
+      PostgresFailure.databaseMessage(/coverage/),
+    );
     await PostgresQuery.insertRows(
       db,
       sql`INSERT INTO sir_coverage_gap (snapshot_pk, subject_id, analysis, gap_id)`,
@@ -261,15 +272,17 @@ describe('PostgreSQL SIR storage constraints', () => {
     await db.execute(
       sql`DELETE FROM sir_assertion_support WHERE snapshot_pk = ${key} AND assertion_key = ${association.id}`,
     );
-    await expect(db.execute(seal)).rejects.toMatchObject(databaseMessage(/without support/));
+    await expect(db.execute(seal)).rejects.toMatchObject(
+      PostgresFailure.databaseMessage(/without support/),
+    );
     await db.execute(
       sql`DELETE FROM sir_assertion WHERE snapshot_pk = ${key} AND association_id = ${association.id}`,
     );
     await expect(db.execute(seal)).rejects.toMatchObject(
-      databaseMessage(/association without provenance/),
+      PostgresFailure.databaseMessage(/association without provenance/),
     );
     const rootRecord = golden.records.find(({ id }) => id === golden.sourceRevisionId);
-    const other = golden.records.find(({ kind }) => kind === 'Callable');
+    const other = golden.records.find(({ kind }) => kind === RecordKinds.Callable);
     if (rootRecord === undefined || other === undefined)
       throw new Error('Missing cross-snapshot fixture.');
     const minimal = SnapshotFixture.identified({
@@ -303,20 +316,20 @@ describe('PostgreSQL SIR storage constraints', () => {
     expect(await SnapshotFixture.read(fixture, 'a', golden)).toBeUndefined();
     await expect(
       db.execute(sql`UPDATE sir_snapshot SET write_epoch = 0 WHERE snapshot_pk = ${key}`),
-    ).rejects.toMatchObject(databaseMessage(/monotonic/));
+    ).rejects.toMatchObject(PostgresFailure.databaseMessage(/monotonic/));
     expect((await db.execute(update(2, 1))).rowCount).toBe(1);
     expect((await SnapshotFixture.read(fixture, 'a', golden))?.snapshotId).toBe(golden.snapshotId);
   });
 
   it('can use the intended access paths for containment, flow, evidence and reference lookups', async () => {
     const key = await SnapshotFixture.write(fixture, 'a', golden);
-    const loop = golden.records.find(({ kind }) => kind === 'Loop');
-    const flow = golden.records.find(({ kind }) => kind === 'ControlFlowTransition');
-    const span = golden.records.find(({ kind }) => kind === 'SourceSpan');
+    const loop = golden.records.find(({ kind }) => kind === RecordKinds.Loop);
+    const flow = golden.records.find(({ kind }) => kind === RecordKinds.ControlFlowTransition);
+    const span = golden.records.find(({ kind }) => kind === RecordKinds.SourceSpan);
     if (
-      loop?.kind !== 'Loop' ||
-      flow?.kind !== 'ControlFlowTransition' ||
-      span?.kind !== 'SourceSpan'
+      loop?.kind !== RecordKinds.Loop ||
+      flow?.kind !== RecordKinds.ControlFlowTransition ||
+      span?.kind !== RecordKinds.SourceSpan
     )
       throw new Error('Missing index fixture.');
     const queries: readonly [SQL, string][] = [

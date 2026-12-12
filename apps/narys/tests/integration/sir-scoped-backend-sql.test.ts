@@ -1,3 +1,4 @@
+import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import { describe, expect, it } from 'vitest';
 import type { Association, RecordId, RecordKind, SirRecord } from '@narys/semantic-model';
 import { SirProjection } from '@narys/projection/engine';
@@ -9,6 +10,12 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
+import {
+  AssociationKinds,
+  ExtensionFields,
+  FacetKinds,
+  RecordKinds,
+} from '@narys/semantic-model/vocabulary';
 import { SourceCoordinates } from '../../../../packages/semantic-model/executable/src/identity';
 import { SemanticContributions } from '../../../worker/src/feature/semantic-model/domain/semantic-contributions';
 import { PostgresStructureReads } from '../../src/feature/semantic-model/infrastructure/persistence/postgres-structure-reads';
@@ -34,155 +41,182 @@ const files = new Map([
 ]);
 type AssociationEndpoints<A = Association> = A extends Association ? Omit<A, 'id'> : never;
 
-/** Supplies checked assertions for the independent source used by the PostgreSQL test. */
-async function admitWrite() {
-  const { origin } = ScopedStructureFixture;
-  return ScopedStructureFixture.admitted(files, origin, (draft) => {
-    const snapshot = draft.candidate();
-    const records = new Map(snapshot.records.map((record) => [record.id, record]));
-    const writer = new SemanticContributions(snapshot, origin, {
-      id: 'checked-write-case',
-      producer: 'checked-write-case',
-      producerVersion: '1',
-      inputSha256: CanonicalIdentity.sha256(bytes),
-      startedAt: '2026-12-05T00:00:00.000Z',
-    });
-    const span = (line: number) =>
-      writer.evidence({
-        path,
-        startLine: line,
-        endLine: line,
-        ...SourceCoordinates.range(bytes, line, line),
+class BackendSqlFixture {
+  private constructor() {}
+
+  /** Supplies checked assertions for the independent source used by the PostgreSQL test. */
+  public static async admitWrite(this: void): Promise<SirSnapshot> {
+    const { origin } = ScopedStructureFixture;
+    return ScopedStructureFixture.admitted(files, origin, (draft) => {
+      const snapshot = draft.candidate();
+      const records = new Map(snapshot.records.map((record) => [record.id, record]));
+      const writer = new SemanticContributions(snapshot, origin, {
+        id: 'checked-write-case',
+        producer: 'checked-write-case',
+        producerVersion: '1',
+        inputSha256: CanonicalIdentity.sha256(bytes),
+        startedAt: '2026-12-05T00:00:00.000Z',
       });
-    const allocation = span(2);
-    const definition = span(3);
-    const statement = span(5);
-    const dispatch = span(7);
-    const allEvidence = [allocation, definition, statement, dispatch];
-    const operation = snapshot.records.find(({ kind }) => kind === 'Operation');
-    const target = snapshot.records.find(
-      (row) => row.kind === 'Callable' && row.callableName === 'insertFile',
-    );
-    const handler = snapshot.records.find(
-      (row) => row.kind === 'Callable' && row.callableName === 'POST',
-    );
-    if (
-      operation?.kind !== 'Operation' ||
-      target?.kind !== 'Callable' ||
-      handler?.kind !== 'Callable'
-    )
-      throw new Error('Missing compiled operation or callables.');
-    const call = snapshot.records.find(
-      (row) =>
-        row.kind === 'CallSite' &&
-        row.callerId === handler.id &&
-        row.applicableBindingIds.some((id) => {
-          const binding = records.get(id);
-          return binding?.kind === 'TargetBinding' && binding.callableId === target.id;
-        }),
-    );
-    if (call?.kind !== 'CallSite') throw new Error('Missing the source call to insertFile.');
-    const based = <K extends RecordKind>(
-      kind: K,
-      descriptiveName: string,
-      evidenceIds = allEvidence,
-    ) => {
-      const identity = {
-        policy: 'contextual-finding',
-        key: CanonicalIdentity.tuple([kind, descriptiveName, ...evidenceIds]),
-      } as const;
-      return {
-        id: CanonicalIdentity.recordId<K>(origin, identity),
-        kind,
-        identity,
-        descriptiveName,
-        evidenceIds,
-      };
-    };
-    const add = <K extends RecordKind>(
-      record: SirRecord & { readonly kind: K; readonly id: RecordId<K> },
-    ): RecordId<K> => {
-      writer.record(record, { basis: 'source-supported', evidenceIds: record.evidenceIds });
-      return record.id;
-    };
-    const relate = (link: AssociationEndpoints) =>
-      writer.associate(
-        { ...link, id: CanonicalIdentity.associationId(link.kind, link.sourceId, link.targetId) },
-        { basis: 'source-supported', evidenceIds: allEvidence },
+      const span = (line: number) =>
+        writer.evidence({
+          path,
+          startLine: line,
+          endLine: line,
+          ...SourceCoordinates.range(bytes, line, line),
+        });
+      const allocation = span(2);
+      const definition = span(3);
+      const statement = span(5);
+      const dispatch = span(7);
+      const allEvidence = [allocation, definition, statement, dispatch];
+      const operation = snapshot.records.find(({ kind }) => kind === RecordKinds.Operation);
+      const target = snapshot.records.find(
+        (row) => row.kind === RecordKinds.Callable && row.callableName === 'insertFile',
       );
-    const binding = add({
-      ...based('TargetBinding', 'Local insertFile implementation'),
-      referenceId: call.targetReferenceId,
-      callableId: target.id,
-      bindingLevel: 'implementation',
+      const handler = snapshot.records.find(
+        (row) => row.kind === RecordKinds.Callable && row.callableName === 'POST',
+      );
+      if (
+        operation?.kind !== RecordKinds.Operation ||
+        target?.kind !== RecordKinds.Callable ||
+        handler?.kind !== RecordKinds.Callable
+      )
+        throw new Error('Missing compiled operation or callables.');
+      const call = snapshot.records.find(
+        (row) =>
+          row.kind === RecordKinds.CallSite &&
+          row.callerId === handler.id &&
+          row.applicableBindingIds.some((id) => {
+            const binding = records.get(id);
+            return binding?.kind === RecordKinds.TargetBinding && binding.callableId === target.id;
+          }),
+      );
+      if (call?.kind !== RecordKinds.CallSite)
+        throw new Error('Missing the source call to insertFile.');
+      const based = <K extends RecordKind>(
+        kind: K,
+        descriptiveName: string,
+        evidenceIds = allEvidence,
+      ) => {
+        const identity = {
+          policy: 'contextual-finding',
+          key: CanonicalIdentity.tuple([kind, descriptiveName, ...evidenceIds]),
+        } as const;
+        return {
+          id: CanonicalIdentity.recordId<K>(origin, identity),
+          kind,
+          identity,
+          descriptiveName,
+          evidenceIds,
+        };
+      };
+      const add = <K extends RecordKind>(
+        record: SirRecord & { readonly kind: K; readonly id: RecordId<K> },
+      ): RecordId<K> => {
+        writer.record(record, { basis: 'source-supported', evidenceIds: record.evidenceIds });
+        return record.id;
+      };
+      const relate = (link: AssociationEndpoints) =>
+        writer.associate(
+          { ...link, id: CanonicalIdentity.associationId(link.kind, link.sourceId, link.targetId) },
+          { basis: 'source-supported', evidenceIds: allEvidence },
+        );
+      const binding = add({
+        ...based(RecordKinds.TargetBinding, 'Local insertFile implementation'),
+        referenceId: call.targetReferenceId,
+        callableId: target.id,
+        bindingLevel: 'implementation',
+      });
+      const selected = add({
+        ...based(RecordKinds.BehaviorPath, 'Insert the requested file'),
+        callableId: handler.id,
+        requiredTrueGuardIds: [],
+        requiredFalseGuardIds: [],
+        leadingCallSiteId: call.id,
+        selectedBindingIds: [binding],
+      });
+      const handoff = add({
+        ...based(RecordKinds.Backend.DataAccessHandoff, 'Insert the file in SQLite'),
+        extensions: { [ExtensionFields.Backend.HandoffUsesBinding]: [binding] },
+      });
+      relate({
+        kind: AssociationKinds.Backend.HasBehaviorPath,
+        sourceId: operation.id,
+        targetId: selected,
+      });
+      relate({
+        kind: AssociationKinds.Backend.HasDataAccessHandoff,
+        sourceId: selected,
+        targetId: handoff,
+      });
+      const table = add({
+        ...based(RecordKinds.SqlDatabase.Table, 'files', [definition]),
+        extensions: { [ExtensionFields.SqlDatabase.DeclaredName]: ['files'] },
+      });
+      const database = add({
+        ...based(RecordKinds.DataResource, 'SQLite file records', [allocation]),
+        facets: [{ kind: FacetKinds.SqlDatabase.SqlDatabase, evidenceIds: [allocation] }],
+      });
+      const namespace = add({
+        ...based(RecordKinds.SqlDatabase.SchemaNamespace, 'main', [definition]),
+        extensions: { [ExtensionFields.SqlDatabase.DeclaredName]: ['main'] },
+      });
+      const schema = add(
+        based(RecordKinds.SqlDatabase.SchemaDefinition, 'Create files', [definition]),
+      );
+      relate({
+        kind: AssociationKinds.SqlDatabase.ContainsSchemaNamespace,
+        sourceId: database,
+        targetId: namespace,
+      });
+      relate({
+        kind: AssociationKinds.SqlDatabase.ContainsSchemaObject,
+        sourceId: namespace,
+        targetId: table,
+      });
+      relate({
+        kind: AssociationKinds.SqlDatabase.DefinesSchemaObject,
+        sourceId: schema,
+        targetId: table,
+      });
+      const reference = add({
+        ...based(RecordKinds.SqlDatabase.TargetReference, 'files target', [statement, definition]),
+        extensions: {
+          [ExtensionFields.SqlDatabase.WrittenTargetExpression]: ['files'],
+          [ExtensionFields.SqlDatabase.ResolvesTo]: [table],
+        },
+      });
+      const sql = add(based(RecordKinds.SqlDatabase.SqlStatementDefinition, sqlText, [statement]));
+      const effect = add({
+        ...based(RecordKinds.SqlDatabase.StatementEffect, 'Insert a file', [statement]),
+        extensions: {
+          [ExtensionFields.SqlDatabase.ActionKind]: ['insert'],
+          [ExtensionFields.SqlDatabase.ActionTargetReference]: [reference],
+        },
+      });
+      relate({
+        kind: AssociationKinds.SqlDatabase.SpecifiesStatementEffect,
+        sourceId: sql,
+        targetId: effect,
+      });
+      add({
+        ...based(RecordKinds.BackendSqlBridge.WriteClaim, 'POST can insert a file'),
+        extensions: {
+          [ExtensionFields.BackendSqlBridge.BackendHandoff]: [handoff],
+          [ExtensionFields.BackendSqlBridge.SqlWriteEffect]: [effect],
+          [ExtensionFields.BackendSqlBridge.WritePathEvidence]: [dispatch],
+          [ExtensionFields.BackendSqlBridge.SqlEffectEvidence]: [statement],
+          [ExtensionFields.BackendSqlBridge.TableBindingEvidence]: [allocation, definition],
+        },
+      });
+      return writer.finish({
+        ...snapshot.ontology,
+        modules: [
+          ...new Set([...snapshot.ontology.modules, 'sql_database', 'backend_sql_bridge'] as const),
+        ].sort(),
+      });
     });
-    const selected = add({
-      ...based('BehaviorPath', 'Insert the requested file'),
-      callableId: handler.id,
-      requiredTrueGuardIds: [],
-      requiredFalseGuardIds: [],
-      leadingCallSiteId: call.id,
-      selectedBindingIds: [binding],
-    });
-    const handoff = add({
-      ...based('backend.DataAccessHandoff', 'Insert the file in SQLite'),
-      extensions: { 'backend.handoffUsesBinding': [binding] },
-    });
-    relate({ kind: 'backend.HasBehaviorPath', sourceId: operation.id, targetId: selected });
-    relate({ kind: 'backend.HasDataAccessHandoff', sourceId: selected, targetId: handoff });
-    const table = add({
-      ...based('sql_database.Table', 'files', [definition]),
-      extensions: { 'sql_database.declaredName': ['files'] },
-    });
-    const database = add({
-      ...based('DataResource', 'SQLite file records', [allocation]),
-      facets: [{ kind: 'sql_database.SqlDatabase', evidenceIds: [allocation] }],
-    });
-    const namespace = add({
-      ...based('sql_database.SchemaNamespace', 'main', [definition]),
-      extensions: { 'sql_database.declaredName': ['main'] },
-    });
-    const schema = add(based('sql_database.SchemaDefinition', 'Create files', [definition]));
-    relate({
-      kind: 'sql_database.ContainsSchemaNamespace',
-      sourceId: database,
-      targetId: namespace,
-    });
-    relate({ kind: 'sql_database.ContainsSchemaObject', sourceId: namespace, targetId: table });
-    relate({ kind: 'sql_database.DefinesSchemaObject', sourceId: schema, targetId: table });
-    const reference = add({
-      ...based('sql_database.TargetReference', 'files target', [statement, definition]),
-      extensions: {
-        'sql_database.writtenTargetExpression': ['files'],
-        'sql_database.resolvesTo': [table],
-      },
-    });
-    const sql = add(based('sql_database.SqlStatementDefinition', sqlText, [statement]));
-    const effect = add({
-      ...based('sql_database.StatementEffect', 'Insert a file', [statement]),
-      extensions: {
-        'sql_database.actionKind': ['insert'],
-        'sql_database.actionTargetReference': [reference],
-      },
-    });
-    relate({ kind: 'sql_database.SpecifiesStatementEffect', sourceId: sql, targetId: effect });
-    add({
-      ...based('backend_sql_bridge.WriteClaim', 'POST can insert a file'),
-      extensions: {
-        'backend_sql_bridge.backendHandoff': [handoff],
-        'backend_sql_bridge.sqlWriteEffect': [effect],
-        'backend_sql_bridge.writePathEvidence': [dispatch],
-        'backend_sql_bridge.sqlEffectEvidence': [statement],
-        'backend_sql_bridge.tableBindingEvidence': [allocation, definition],
-      },
-    });
-    return writer.finish({
-      ...snapshot.ontology,
-      modules: [
-        ...new Set([...snapshot.ontology.modules, 'sql_database', 'backend_sql_bridge'] as const),
-      ].sort(),
-    });
-  });
+  }
 }
 
 describe.skipIf(
@@ -192,14 +226,17 @@ describe.skipIf(
 )('restricted SQL write projection', () => {
   it('serves the same source-checked claim from its operation and table', async () => {
     const { workspaceId, origin } = ScopedStructureFixture;
-    const admitted = await admitWrite();
+    const admitted = await BackendSqlFixture.admitWrite();
     const canonical = admitted.serialize();
-    const operation = canonical.records.find(({ kind }) => kind === 'Operation');
-    const table = canonical.records.find(({ kind }) => kind === 'sql_database.Table');
-    const claim = canonical.records.find(({ kind }) => kind === 'backend_sql_bridge.WriteClaim');
-    if (!operation || !table || claim?.kind !== 'backend_sql_bridge.WriteClaim')
+    const operation = canonical.records.find(({ kind }) => kind === RecordKinds.Operation);
+    const table = canonical.records.find(({ kind }) => kind === RecordKinds.SqlDatabase.Table);
+    const claim = canonical.records.find(
+      ({ kind }) => kind === RecordKinds.BackendSqlBridge.WriteClaim,
+    );
+    if (!operation || !table || claim?.kind !== RecordKinds.BackendSqlBridge.WriteClaim)
       throw new Error('Missing admitted write premises.');
-    const [evidenceId] = claim.extensions?.['backend_sql_bridge.sqlEffectEvidence'] ?? [];
+    const [evidenceId] =
+      claim.extensions?.[ExtensionFields.BackendSqlBridge.SqlEffectEvidence] ?? [];
     if (evidenceId === undefined) throw new Error('Missing statement source.');
     const database = await PostgresTestDatabase.create();
     const connection = PostgresDatabase.open(await database.scopedReaderConnection());

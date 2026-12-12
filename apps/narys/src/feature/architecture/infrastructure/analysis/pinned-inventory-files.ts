@@ -1,5 +1,6 @@
+import type { ArtifactDigest } from '@narys/shared/architecture';
 import { createHash, createHmac } from 'node:crypto';
-import { GitTreePath } from '@narys/shared/architecture/domain/git-tree-path';
+import { GitTreePath } from '@narys/shared/architecture';
 import {
   StructureReadError,
   type StructureReadControl,
@@ -20,23 +21,25 @@ import {
 
 /** Provides one authorized page of exact tracked entries independent of semantic coverage. */
 export class PinnedInventoryFiles {
-  private static readonly pageSize = 64;
+  static readonly #pageSize = 64 as const;
+  readonly #artifacts: LocalExtractionArtifacts;
+  readonly #secret: string;
 
-  constructor(
-    private readonly artifacts: LocalExtractionArtifacts,
-    private readonly secret: string,
-  ) {}
+  public constructor(artifacts: LocalExtractionArtifacts, secret: string) {
+    this.#artifacts = artifacts;
+    this.#secret = secret;
+  }
 
   /** Returns absence until the pinned inventory exists or if the selection does not bind to it. */
-  async page(
+  public async page(
     origin: GitInventoryOrigin,
     input: Pick<PinnedFilesRequest, 'directory' | 'search' | 'cursor'>,
   ): Promise<PinnedFilesPage | undefined> {
-    const inventory = await this.read(origin);
+    const inventory = await this.#read(origin);
     if (inventory === undefined) return undefined;
     const { digest, entries } = inventory;
     const id = (path: string) =>
-      this.uuid(
+      this.#uuid(
         createHash('sha256')
           .update(JSON.stringify([digest, path]))
           .digest('hex'),
@@ -61,12 +64,12 @@ export class PinnedInventoryFiles {
       )
       .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     const cursor = (offset: number) =>
-      this.uuid(
-        createHmac('sha256', this.secret)
+      this.#uuid(
+        createHmac('sha256', this.#secret)
           .update(JSON.stringify(['narys-files-page-v1', digest, directory, query, offset]))
           .digest('hex'),
       );
-    const size = PinnedInventoryFiles.pageSize;
+    const size = PinnedInventoryFiles.#pageSize;
     let offset = 0;
     if (input.cursor !== undefined) {
       for (offset = size; offset < members.length; offset += size) {
@@ -88,12 +91,21 @@ export class PinnedInventoryFiles {
   }
 
   /** Reads the entire verified inventory once, before semantic membership or Files pagination. */
-  private async read(origin: GitInventoryOrigin, control?: StructureReadControl) {
+  async #read(
+    origin: GitInventoryOrigin,
+    control?: StructureReadControl,
+  ): Promise<
+    | {
+        readonly digest: ArtifactDigest;
+        readonly entries: ReturnType<typeof GitInventory.read>['entries'];
+      }
+    | undefined
+  > {
     control?.charge('items', 0);
     try {
-      const digest = await this.artifacts.inventoryDigest(origin);
+      const digest = await this.#artifacts.inventoryDigest(origin);
       if (digest === undefined) return undefined;
-      const bytes = await this.artifacts.read(
+      const bytes = await this.#artifacts.read(
         digest,
         control === undefined
           ? undefined
@@ -115,8 +127,17 @@ export class PinnedInventoryFiles {
   }
 
   /** Recovers representable paths for the workspace-index projection's canonical source modules. */
-  async projectionInventory(origin: GitInventoryOrigin, control?: StructureReadControl) {
-    const inventory = await this.read(origin, control);
+  public async projectionInventory(
+    origin: GitInventoryOrigin,
+    control?: StructureReadControl,
+  ): Promise<
+    | {
+        readonly id: ArtifactDigest;
+        readonly trackedPaths: ReadonlySet<string>;
+      }
+    | undefined
+  > {
+    const inventory = await this.#read(origin, control);
     if (inventory === undefined) return undefined;
     const trackedPaths = new Set<string>();
     for (const entry of inventory.entries) {
@@ -127,7 +148,7 @@ export class PinnedInventoryFiles {
     return { id: inventory.digest, trackedPaths };
   }
 
-  private uuid(hash: string): string {
+  #uuid(hash: string): string {
     return [
       hash.slice(0, 8),
       hash.slice(8, 12),

@@ -1,27 +1,27 @@
 import { setTimeout } from 'node:timers/promises';
 import type { Snapshot } from '@narys/semantic-model';
-import type { PinnedSourceCodeRepositorySource } from '@narys/shared/architecture/application/pinned-repository-source';
-import type {
-  AnalysisRunReference,
-  ArtifactDigest,
-} from '@narys/shared/architecture/application/repository-analysis-contract';
+import {
+  type AnalysisRunReference,
+  ArtifactIdentity,
+  type PinnedSourceCodeRepositorySource,
+} from '@narys/shared/architecture';
+
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { SirOntologyAdmission } from '@narys/semantic-model/domain/sir-snapshot';
-import type { CanonicalJobEvidence } from '../../../semantic-model/application/canonical-analysis-jobs';
 import {
-  ManagedSemanticFailure,
+  type CanonicalJobEvidence,
+  ExtractionRun,
+  type FindingDisposition,
   type IsolatedManagedSemanticDiscovery,
   type ManagedSemanticDiagnostic,
+  ManagedSemanticFailure,
   type ManagedSemanticInputs,
   type ManagedSemanticOutcome,
   type ManagedSemanticReceipt,
-} from '../../../semantic-model/application/managed-semantic-discovery';
-import type { FindingDisposition } from '../../../semantic-model/application/semantic-binding';
-import {
-  SemanticFindingsContract,
   type SemanticFindingsArtifact,
-} from '../../../semantic-model/contract/semantic-findings-contract';
-import { ExtractionRun } from '../../../semantic-model/domain/extraction-run';
+  SemanticFindingsContract,
+} from '../../../semantic-model/index';
+
 import { CanonicalSemanticAdmission } from '../../application/canonical-semantic-admission';
 import type {
   InvestigationScope,
@@ -71,14 +71,24 @@ interface IsolatedExtractionInput {
 
 /** Runs production extraction for one isolated revision without a job store or publication. */
 export class IsolatedExtraction {
-  constructor(
-    private readonly components: CanonicalExtractionComponents,
-    private readonly sessions: IsolatedManagedSemanticDiscovery,
-    private readonly pollMs = 2_000,
-    private readonly ontologyOverride?: SirOntologyAdmission,
-  ) {}
+  readonly #components: CanonicalExtractionComponents;
+  readonly #sessions: IsolatedManagedSemanticDiscovery;
+  readonly #pollMs: number;
+  readonly #ontologyOverride: SirOntologyAdmission | undefined;
 
-  async execute(input: IsolatedExtractionInput): Promise<IsolatedExtractionResult> {
+  public constructor(
+    components: CanonicalExtractionComponents,
+    sessions: IsolatedManagedSemanticDiscovery,
+    pollMs = 2_000,
+    ontologyOverride?: SirOntologyAdmission,
+  ) {
+    this.#components = components;
+    this.#sessions = sessions;
+    this.#pollMs = pollMs;
+    this.#ontologyOverride = ontologyOverride;
+  }
+
+  public async execute(input: IsolatedExtractionInput): Promise<IsolatedExtractionResult> {
     const { run, signal, source, mode } = input;
     await input.authorize(signal);
     const origin = { repository: run.source.sourceCodeRepository.id, revision: run.source.commit };
@@ -92,7 +102,7 @@ export class IsolatedExtraction {
     const inventory = await source.inventory(run, signal);
     const entries = await source.readInventory(run, inventory, signal);
     extraction.completeInventory(inventory);
-    const prepared = await this.components
+    const prepared = await this.#components
       .investigation(source, input.skill)
       .prepare({ run, inventory, entries, signal });
     if (prepared.kind === 'unavailable') {
@@ -108,15 +118,16 @@ export class IsolatedExtraction {
 
     const startedAt = new Date().toISOString();
     const jena = input.jena ?? '';
-    if (mode === ExtractionMode.Production && jena === '' && this.ontologyOverride === undefined)
+    if (mode === ExtractionMode.Production && jena === '' && this.#ontologyOverride === undefined)
       throw new Error('Production extraction requires the pinned Jena binaries.');
     const deps =
-      mode === ExtractionMode.Production ? this.components.admission({ jena, signal }) : undefined;
+      mode === ExtractionMode.Production ? this.#components.admission({ jena, signal }) : undefined;
     const structure = deps?.structure(
       origin,
       prepared.source,
       startedAt,
       entries.map(({ path }) => path),
+      prepared.scope.planned,
     );
     if (structure !== undefined) {
       extraction.beginStructuralAnalysis();
@@ -126,7 +137,7 @@ export class IsolatedExtraction {
       extraction.beginSemanticEnrichment();
     }
 
-    const hosted = await this.discover(prepared, input.authorize, signal);
+    const hosted = await this.#discover(prepared, input.authorize, signal);
     const { identity, source: files, scope } = prepared;
     const common = { ...hosted, prepared: { identity, source: files, scope }, scope };
     const discovery = hosted.discovery;
@@ -143,12 +154,11 @@ export class IsolatedExtraction {
 
     const admission = new CanonicalSemanticAdmission({
       ...deps,
-      ontology: this.ontologyOverride ?? deps.ontology,
+      ontology: this.#ontologyOverride ?? deps.ontology,
       model: input.model,
       artifacts: {
         // This dry admission needs the same content address without a production artifact sink.
-        write: (bytes) =>
-          Promise.resolve(CanonicalIdentity.sha256(bytes) as unknown as ArtifactDigest),
+        write: (bytes) => Promise.resolve(ArtifactIdentity.digest(bytes)),
       },
     });
     let dispositions: readonly FindingDisposition[] = [];
@@ -184,11 +194,16 @@ export class IsolatedExtraction {
     return { ...result, structure: structure.candidate(), admission: outcome };
   }
 
-  private async discover(
+  async #discover(
     prepared: PreparedSemanticInvestigation,
     authorize: ManagedSemanticInputs['authorize'],
     signal: AbortSignal,
-  ) {
+  ): Promise<{
+    submission?: string;
+    receipt?: ManagedSemanticReceipt;
+    discovery: DiscoveryOutcome;
+    cleanup: 'not-needed' | 'deleted' | 'unconfirmed';
+  }> {
     let submission: string | undefined;
     let receipt: ManagedSemanticReceipt | undefined;
     let discovery: DiscoveryOutcome;
@@ -203,20 +218,20 @@ export class IsolatedExtraction {
     };
     let retrieved = false;
     try {
-      receipt = await this.sessions.start(input, signal);
+      receipt = await this.#sessions.start(input, signal);
       submission = receipt.fingerprint;
       if (receipt.stageBeforeTurn) {
-        while ((await this.sessions.stage(receipt, input, signal)) === 'waiting')
-          await setTimeout(this.pollMs, undefined, { signal });
+        while ((await this.#sessions.stage(receipt, input, signal)) === 'waiting')
+          await setTimeout(this.#pollMs, undefined, { signal });
       }
-      let observed = await this.sessions.observe(receipt, authorize, signal);
+      let observed = await this.#sessions.observe(receipt, authorize, signal);
       while (observed.kind === 'waiting') {
-        await setTimeout(this.pollMs, undefined, { signal });
-        observed = await this.sessions.observe(receipt, authorize, signal);
+        await setTimeout(this.#pollMs, undefined, { signal });
+        observed = await this.#sessions.observe(receipt, authorize, signal);
       }
       if (observed.kind === 'completed') {
         retrieved = true;
-        await this.sessions.verifyInputs(receipt, input, signal);
+        await this.#sessions.verifyInputs(receipt, input, signal);
       }
       discovery = observed;
     } catch (error) {
@@ -232,7 +247,7 @@ export class IsolatedExtraction {
     } finally {
       if (submission !== undefined) {
         try {
-          cleanup = await this.sessions.cleanup({
+          cleanup = await this.#sessions.cleanup({
             fingerprint: submission,
             ...(receipt === undefined ? {} : { receipt }),
             cancel: !retrieved,

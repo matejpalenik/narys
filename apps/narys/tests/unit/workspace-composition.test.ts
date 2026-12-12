@@ -10,6 +10,7 @@ import {
   type ArchitectureRevision,
 } from '@narys/semantic-model/domain/architecture-comparison';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import {
   WorkspaceComposition,
   type WorkspaceOverlay,
@@ -22,7 +23,7 @@ it('preserves the observed graph and places only eligible independent overlays',
       'utf8',
     ),
   );
-  const callable = fixture.records.find((row) => row.kind === 'Callable');
+  const callable = fixture.records.find((row) => row.kind === RecordKinds.Callable);
   if (callable === undefined) throw new Error('Missing fixture callable.');
   const wire = new ScopedProjectionWire();
   const request = wire.request({
@@ -57,7 +58,7 @@ it('preserves the observed graph and places only eligible independent overlays',
     rule: 'declaration' as const,
   };
   const observation = {
-    kind: 'Callable' as const,
+    kind: RecordKinds.Callable,
     label: 'Reviewed callable',
     anchor,
     shape: CanonicalIdentity.sha256('same checked observed operation shape'),

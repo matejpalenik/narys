@@ -51,8 +51,10 @@ import {
   type SirSupportEvidenceRow,
   type SirSupportRow,
 } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-rows';
+import type { VerifiedSirSeal } from '@narys/shared/workspace-publication';
 import { PostgresSirSealVerification } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-seal-verification';
 import { PostgresComparisonIntervals } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-comparison-intervals';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type {
   ScopedInitialProjection,
   ScopedStructureStore,
@@ -82,15 +84,18 @@ const architectureKinds = Object.entries(registry.recordKinds).flatMap(([kind, m
 
 /** Resolves and rechecks the exact production seal around external authorization. */
 export class PostgresStructureReads implements ScopedStructureStore {
-  constructor(
-    private readonly database: NarysDatabase,
-    private readonly schema: SirSnapshotSchema,
-  ) {}
+  readonly #database: NarysDatabase;
+  readonly #schema: SirSnapshotSchema;
+
+  public constructor(database: NarysDatabase, schema: SirSnapshotSchema) {
+    this.#database = database;
+    this.#schema = schema;
+  }
 
   /** Proves the web principal lacks ownership and mutation rights over sealed canonical facts. */
-  async requireReadPrivileges(): Promise<void> {
+  public async requireReadPrivileges(): Promise<void> {
     const result = await PostgresQuery.first<{ allowed: boolean }>(
-      this.database,
+      this.#database,
       sql`
       WITH available_roles AS (
         SELECT oid, rolname, rolsuper, rolcreaterole, rolreplication FROM pg_roles
@@ -145,12 +150,12 @@ export class PostgresStructureReads implements ScopedStructureStore {
   }
 
   /** Selects the entry using only relevant keys under the exact production seal. */
-  async initialAnchor(
+  public async initialAnchor(
     workspaceId: string,
     requested: SnapshotId | undefined,
     control: StructureReadControl,
   ): Promise<StructureReadResult<ScopedInitialProjection>> {
-    return this.run<ScopedInitialProjection>(control, async (tx) => {
+    return this.#run<ScopedInitialProjection>(control, async (tx) => {
       const query = new ScopedPostgresQuery(tx, control);
       const [input] = await query.rows<{ snapshotId: string; version: string }>(
         sql`
@@ -168,7 +173,7 @@ export class PostgresStructureReads implements ScopedStructureStore {
       if (input.version === '0.1.0-draft.3') return { kind: 'failed', reason: 'outside-pilot' };
       if (input.version !== '0.1.0-draft.4') return { kind: 'failed', reason: 'unavailable' };
       const snapshotId = CanonicalIdentity.decodeSnapshotId(input.snapshotId);
-      const proof = await this.proof(tx, workspaceId, snapshotId, control);
+      const proof = await this.#proof(tx, workspaceId, snapshotId, control);
       if (proof === undefined) return { kind: 'failed', reason: 'unavailable' };
 
       const key = proof.snapshotKey;
@@ -210,7 +215,7 @@ export class PostgresStructureReads implements ScopedStructureStore {
             ORDER BY a.source_id`,
           2,
         );
-      const applications = await exposed(['Application']);
+      const applications = await exposed([RecordKinds.Application]);
       const boundaries =
         applications.length === 1
           ? applications
@@ -252,13 +257,13 @@ export class PostgresStructureReads implements ScopedStructureStore {
   }
 
   /** Resolves the exact seal and complete source origins without reading semantic neighbors. */
-  async resolve(
+  public async resolve(
     workspaceId: string,
     snapshotId: SnapshotId,
     control: StructureReadControl,
   ): Promise<StructureReadResult<ScopedStructureTarget>> {
-    return this.run(control, async (tx) => {
-      const target = await this.target(tx, workspaceId, snapshotId, control);
+    return this.#run(control, async (tx) => {
+      const target = await this.#target(tx, workspaceId, snapshotId, control);
       if (target === undefined) {
         control.charge('statements', 1);
         control.charge('rows', 1);
@@ -278,13 +283,13 @@ export class PostgresStructureReads implements ScopedStructureStore {
   }
 
   /** Runs the engine's read operations in the verified, repeatable database view. */
-  async read<Value>(
+  public async read<Value>(
     target: ScopedStructureTarget,
     control: StructureReadControl,
     read: (reader: StructureFactsReader) => Promise<StructureReadResult<Value>>,
   ): Promise<StructureReadResult<Value>> {
-    return this.run(control, async (tx) => {
-      const current = await this.target(
+    return this.#run(control, async (tx) => {
+      const current = await this.#target(
         tx,
         target.seal.workspaceId,
         target.seal.snapshotId,
@@ -302,19 +307,19 @@ export class PostgresStructureReads implements ScopedStructureStore {
         1,
       );
       return read(
-        new PostgresStructureFacts(current, contexts[0]?.exists === false, query, this.schema),
+        new PostgresStructureFacts(current, contexts[0]?.exists === false, query, this.#schema),
       );
     });
   }
 
   /** Loads one previously registered exact projection request. */
-  async issuedRequest(
+  public async issuedRequest(
     workspaceId: string,
     snapshotId: SnapshotId,
     sceneId: string,
     control: StructureReadControl,
   ): Promise<StructureReadResult<unknown>> {
-    return this.run(control, async (tx) => {
+    return this.#run(control, async (tx) => {
       const query = new ScopedPostgresQuery(tx, control);
       const [row] = await query.rows<{ request: unknown }>(
         sql`
@@ -331,14 +336,14 @@ export class PostgresStructureReads implements ScopedStructureStore {
   }
 
   /** Reads only the committed byte interval identified by the inspected citation. */
-  async retainedExcerpt(
+  public async retainedExcerpt(
     target: ScopedStructureTarget,
     location: EvidenceLocation,
     control: StructureReadControl,
   ): Promise<StructureReadResult<RetainedSourceExcerpt | undefined>> {
-    return this.run(control, async (tx) => {
+    return this.#run(control, async (tx) => {
       const { seal } = target;
-      const current = await this.proof(tx, seal.workspaceId, seal.snapshotId, control);
+      const current = await this.#proof(tx, seal.workspaceId, seal.snapshotId, control);
       if (
         current === undefined ||
         CanonicalIdentity.serialize(current) !== CanonicalIdentity.serialize(seal)
@@ -373,13 +378,13 @@ export class PostgresStructureReads implements ScopedStructureStore {
   }
 
   /** Loads identifiers for an exact retained pair or the latest visible comparison interval. */
-  async architecturePair(
+  public async architecturePair(
     workspaceId: string,
     pairId: string | undefined,
     control: StructureReadControl,
     selection: 'latest' | 'correction' = 'latest',
   ): Promise<StructureReadResult<ArchitecturePairReference>> {
-    return this.run(control, async (tx) => {
+    return this.#run(control, async (tx) => {
       const query = new ScopedPostgresQuery(tx, control);
       const columns = sql`p.pair_id AS "pairId", p.baseline_snapshot_id AS baseline,
         p.target_snapshot_id AS target`;
@@ -434,12 +439,12 @@ export class PostgresStructureReads implements ScopedStructureStore {
   }
 
   /** Returns a bounded preview and exact counts from the already identified immutable pair. */
-  async architecturePreview(
+  public async architecturePreview(
     workspaceId: string,
     pair: ArchitecturePairReference,
     control: StructureReadControl,
   ): Promise<StructureReadResult<ArchitecturePairPreview>> {
-    return this.run(control, async (tx) => {
+    return this.#run(control, async (tx) => {
       const query = new ScopedPostgresQuery(tx, control);
       const [row] = await query.rows<{
         preview: Omit<ArchitecturePairPreview, 'relationshipLabels'>;
@@ -455,8 +460,8 @@ export class PostgresStructureReads implements ScopedStructureStore {
             'changedRelationshipCount', jsonb_array_length(jsonb_path_query_array(
               p.result_json, '$.relationshipChanges[*] ? (@.kind != "unchanged")'
             )),
-            'subjectChanges', (${this.changedComparisonRows('subjectChanges')}),
-            'relationshipChanges', (${this.changedComparisonRows('relationshipChanges')})
+            'subjectChanges', (${this.#changedComparisonRows('subjectChanges')}),
+            'relationshipChanges', (${this.#changedComparisonRows('relationshipChanges')})
           ) AS preview
         FROM sir_architecture_pair p
         WHERE p.workspace_id = ${workspaceId} AND p.pair_id = ${pair.pairId}
@@ -478,8 +483,8 @@ export class PostgresStructureReads implements ScopedStructureStore {
           after.add(change.after.targetId);
         }
       }
-      const baseline = await this.comparisonLabels(query, workspaceId, pair.baseline, [...before]);
-      const target = await this.comparisonLabels(query, workspaceId, pair.target, [...after]);
+      const baseline = await this.#comparisonLabels(query, workspaceId, pair.baseline, [...before]);
+      const target = await this.#comparisonLabels(query, workspaceId, pair.target, [...after]);
       return {
         kind: 'ready',
         value: { ...row.preview, relationshipLabels: { baseline, target } },
@@ -487,12 +492,12 @@ export class PostgresStructureReads implements ScopedStructureStore {
     });
   }
 
-  private async comparisonLabels(
+  async #comparisonLabels(
     query: ScopedPostgresQuery,
     workspaceId: string,
     snapshotId: SnapshotId,
     ids: readonly RecordId[],
-  ) {
+  ): Promise<{ id: RecordId; label: string }[]> {
     const records = await query.batches<{ id: string; name: string | null; kind: string }>(
       ids,
       (list) => sql`
@@ -509,7 +514,7 @@ export class PostgresStructureReads implements ScopedStructureStore {
     }));
   }
 
-  private changedComparisonRows(key: 'subjectChanges' | 'relationshipChanges'): SQL {
+  #changedComparisonRows(key: 'subjectChanges' | 'relationshipChanges'): SQL {
     return sql`
       SELECT COALESCE(jsonb_agg(change.value ORDER BY change.position), '[]'::jsonb)
       FROM (
@@ -521,12 +526,12 @@ export class PostgresStructureReads implements ScopedStructureStore {
   }
 
   /** Registers a complete result only with the verified seal still at its exact version. */
-  async rememberIssued(
+  public async rememberIssued(
     target: ScopedStructureTarget,
     scene: { readonly sceneId: string; readonly request: unknown },
     control: StructureReadControl,
   ): Promise<StructureReadResult<void>> {
-    return this.run(
+    return this.#run(
       control,
       async (tx) => {
         control.charge('statements', 1);
@@ -534,7 +539,7 @@ export class PostgresStructureReads implements ScopedStructureStore {
           sql`SELECT pg_advisory_xact_lock_shared(${target.seal.snapshotKey}::bigint)`,
         );
         // READ COMMITTED observes any repair that finished while this transaction waited.
-        const proof = await this.proof(
+        const proof = await this.#proof(
           tx,
           target.seal.workspaceId,
           target.seal.snapshotId,
@@ -558,13 +563,13 @@ export class PostgresStructureReads implements ScopedStructureStore {
     );
   }
 
-  private async target(
+  async #target(
     tx: NarysTransaction,
     workspaceId: string,
     snapshotId: SnapshotId,
     control: StructureReadControl,
   ): Promise<ScopedStructureTarget | undefined> {
-    const seal = await this.proof(tx, workspaceId, snapshotId, control);
+    const seal = await this.#proof(tx, workspaceId, snapshotId, control);
     if (seal === undefined) return undefined;
     if (seal.schemaVersion !== '0.1.0-draft.4') throw new StructureReadError('outside-pilot');
     const query = new ScopedPostgresQuery(tx, control);
@@ -572,8 +577,8 @@ export class PostgresStructureReads implements ScopedStructureStore {
     for (const { payload } of await query.rows<PayloadRow>(sql`
       SELECT payload::text AS payload FROM sir_record
       WHERE snapshot_pk = ${seal.snapshotKey} AND kind = 'SourceRevision'`)) {
-      const record = this.schema.record(payload, seal.schemaVersion);
-      if (record.kind !== 'SourceRevision') throw new StructureReadError('unavailable');
+      const record = this.#schema.record(payload, seal.schemaVersion);
+      if (record.kind !== RecordKinds.SourceRevision) throw new StructureReadError('unavailable');
       origins.push(record);
     }
     const primary = origins.find(({ id }) => id === seal.sourceRevisionId);
@@ -585,12 +590,12 @@ export class PostgresStructureReads implements ScopedStructureStore {
     };
   }
 
-  private async proof(
+  async #proof(
     tx: NarysTransaction,
     workspaceId: string,
     snapshotId: SnapshotId,
     control: StructureReadControl,
-  ) {
+  ): Promise<VerifiedSirSeal | undefined> {
     control.charge('statements', 1);
     control.charge('rows', 1);
     const proof = await ScopedReadTrace.measureAsync(control, phase.integrity, () =>
@@ -600,7 +605,7 @@ export class PostgresStructureReads implements ScopedStructureStore {
     return proof;
   }
 
-  private async run<Value>(
+  async #run<Value>(
     control: StructureReadControl,
     operation: (transaction: NarysTransaction) => Promise<StructureReadResult<Value>>,
     readOnlyOperation = true,
@@ -610,7 +615,7 @@ export class PostgresStructureReads implements ScopedStructureStore {
     try {
       control.charge('statements', 1);
       return await PostgresDatabase.boundedTransaction(
-        this.database,
+        this.#database,
         control,
         operation,
         readOnlyOperation ? readOnly : { isolationLevel: 'read committed' },
@@ -641,27 +646,30 @@ export class PostgresStructureReads implements ScopedStructureStore {
 
 /** Executes complete indexed lookups within the request's remaining row and byte caps. */
 class ScopedPostgresQuery {
-  constructor(
-    private readonly tx: NarysTransaction,
-    private readonly control: StructureReadControl,
-  ) {}
+  readonly #tx: NarysTransaction;
+  readonly #control: StructureReadControl;
 
-  async rows<Row extends Record<string, unknown>>(
+  public constructor(tx: NarysTransaction, control: StructureReadControl) {
+    this.#tx = tx;
+    this.#control = control;
+  }
+
+  public async rows<Row extends Record<string, unknown>>(
     query: SQL,
     uniqueMaximum?: number,
   ): Promise<Row[]> {
     const limit = Math.min(
-      this.control.remaining('rows'),
+      this.#control.remaining('rows'),
       uniqueMaximum ?? Number.MAX_SAFE_INTEGER,
     );
     if (limit < 1) throw new StructureReadError('reader-limit');
-    this.control.charge('statements', 1);
+    this.#control.charge('statements', 1);
     const result = await PostgresQuery.rows<{
       readonly row: Row | null;
       readonly narysCount: number;
       readonly narysBytes: string;
     }>(
-      this.tx,
+      this.#tx,
       sql`
         WITH candidates AS MATERIALIZED (${query} LIMIT ${limit}),
         size AS (
@@ -672,13 +680,13 @@ class ScopedPostgresQuery {
         SELECT row_to_json(candidate) AS row, size."narysCount", size.bytes::text AS "narysBytes"
         FROM size LEFT JOIN LATERAL (
           SELECT * FROM candidates
-          WHERE size.bytes <= ${this.control.remaining('bytes')}
+          WHERE size.bytes <= ${this.#control.remaining('bytes')}
         ) candidate ON true`,
     );
     const totals = result[0];
     if (totals === undefined) throw new StructureReadError('storage-failure');
-    this.control.charge('rows', totals.narysCount);
-    this.control.charge('bytes', Number(totals.narysBytes));
+    this.#control.charge('rows', totals.narysCount);
+    this.#control.charge('bytes', Number(totals.narysBytes));
     if (totals.narysCount === limit && (uniqueMaximum === undefined || uniqueMaximum > limit))
       throw new StructureReadError('reader-limit');
     const rows = result.flatMap(({ row }) => (row === null ? [] : [row]));
@@ -686,7 +694,7 @@ class ScopedPostgresQuery {
     return rows;
   }
 
-  async batches<Row extends Record<string, unknown>>(
+  public async batches<Row extends Record<string, unknown>>(
     values: readonly string[],
     select: (list: SQL) => SQL,
     uniqueKeys = false,
@@ -704,7 +712,7 @@ class ScopedPostgresQuery {
     return found;
   }
 
-  list(values: readonly string[]): SQL {
+  public list(values: readonly string[]): SQL {
     return sql.join(
       values.map((value) => sql`${value}`),
       sql`, `,
@@ -714,60 +722,65 @@ class ScopedPostgresQuery {
 
 /** Selects canonical rows in one already-verified snapshot transaction. */
 class PostgresStructureFacts implements StructureFactsReader {
-  async sourceModules(): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.rows<PayloadRow>(sql`
+  public async sourceModules(): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.rows<PayloadRow>(sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND kind = 'SourceModule'
+      WHERE snapshot_pk = ${this.#key} AND kind = 'SourceModule'
     `),
     );
   }
 
-  readonly snapshot: StructureReadSnapshot;
-  private readonly key: string;
+  public readonly snapshot: StructureReadSnapshot;
+  readonly #key: string;
+  readonly #query: ScopedPostgresQuery;
+  readonly #schema: SirSnapshotSchema;
 
-  constructor(
+  public constructor(
     target: ScopedStructureTarget,
     readonly contextless: boolean,
-    private readonly query: ScopedPostgresQuery,
-    private readonly schema: SirSnapshotSchema,
+    query: ScopedPostgresQuery,
+    schema: SirSnapshotSchema,
   ) {
+    this.#query = query;
+    this.#schema = schema;
+
     this.snapshot = target.snapshot;
-    this.key = target.seal.snapshotKey;
+    this.#key = target.seal.snapshotKey;
   }
 
-  async contexts(ids: readonly string[]): Promise<readonly Context[]> {
-    const rows = await this.query.batches<PayloadRow>(
+  public async contexts(ids: readonly string[]): Promise<readonly Context[]> {
+    const rows = await this.#query.batches<PayloadRow>(
       ids,
       (list) => sql`
       SELECT payload::text AS payload FROM sir_context
-      WHERE snapshot_pk = ${this.key} AND context_id IN (${list})`,
+      WHERE snapshot_pk = ${this.#key} AND context_id IN (${list})`,
       true,
     );
-    return rows.map(({ payload }) => this.schema.context(payload));
+    return rows.map(({ payload }) => this.#schema.context(payload));
   }
 
-  async records(ids: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    const rows = await this.query.batches<PayloadRow>(
+  public async records(ids: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    const rows = await this.#query.batches<PayloadRow>(
       ids,
       (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND record_id IN (${list})`,
+      WHERE snapshot_pk = ${this.#key} AND record_id IN (${list})`,
       true,
     );
-    return this.decodeRecords(rows);
+    return this.#decodeRecords(rows);
   }
 
-  async associations(lookup: StructureAssociationLookup): Promise<readonly Association[]> {
+  public async associations(lookup: StructureAssociationLookup): Promise<readonly Association[]> {
     if (lookup.kinds.length === 0 || lookup.oppositeIds?.length === 0) return [];
     const endpoint = sql.identifier(lookup.direction === 'out' ? 'source_id' : 'target_id');
     const opposite = sql.identifier(lookup.direction === 'out' ? 'target_id' : 'source_id');
     const filter =
       lookup.oppositeIds === undefined
         ? sql.empty()
-        : sql` AND ${opposite} IN (${this.query.list([...new Set(lookup.oppositeIds)].sort())})`;
+        : sql` AND ${opposite} IN (${this.#query.list([...new Set(lookup.oppositeIds)].sort())})`;
     const kinds = [...new Set(lookup.kinds)].sort();
-    const rows = await this.query.batches<{
+    const rows = await this.#query.batches<{
       sourceId: string;
       targetId: string;
       kind: string;
@@ -776,7 +789,7 @@ class PostgresStructureFacts implements StructureFactsReader {
         kinds.map(
           (kind) => sql`
           SELECT kind, source_id AS "sourceId", target_id AS "targetId" FROM sir_association
-          WHERE snapshot_pk = ${this.key} AND ${endpoint} IN (${list}) AND kind = ${kind}${filter}`,
+          WHERE snapshot_pk = ${this.#key} AND ${endpoint} IN (${list}) AND kind = ${kind}${filter}`,
         ),
         sql` UNION ALL `,
       ),
@@ -789,11 +802,11 @@ class PostgresStructureFacts implements StructureFactsReader {
         CanonicalIdentity.decodeRecordId(sourceId),
         CanonicalIdentity.decodeRecordId(targetId),
       );
-      return this.schema.association({ id, sourceId, targetId, kind });
+      return this.#schema.association({ id, sourceId, targetId, kind });
     });
   }
 
-  async orderedTargets({
+  public async orderedTargets({
     sourceId,
     kinds,
     after,
@@ -805,12 +818,12 @@ class PostgresStructureFacts implements StructureFactsReader {
       [...new Set(kinds)].sort().map(
         (kind) => sql`
       (SELECT target_id FROM sir_association
-      WHERE snapshot_pk = ${this.key} AND source_id = ${sourceId} AND kind = ${kind}${position}
+      WHERE snapshot_pk = ${this.#key} AND source_id = ${sourceId} AND kind = ${kind}${position}
       ORDER BY target_id LIMIT ${limit})`,
       ),
       sql` UNION ALL `,
     );
-    const targets = await this.query.rows<{ readonly id: string }>(
+    const targets = await this.#query.rows<{ readonly id: string }>(
       sql`
       SELECT target_id AS id FROM (
         SELECT DISTINCT target_id FROM (${buckets}) targets ORDER BY target_id LIMIT ${limit}
@@ -820,118 +833,118 @@ class PostgresStructureFacts implements StructureFactsReader {
     return targets.map(({ id }) => CanonicalIdentity.decodeRecordId(id));
   }
 
-  async roles(subjects: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async roles(subjects: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         subjects,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND kind = 'SemanticRoleClaim'
+      WHERE snapshot_pk = ${this.#key} AND kind = 'SemanticRoleClaim'
         AND narys_sir_index_json(payload)->>'subjectId' IN (${list})`,
       ),
     );
   }
 
-  async callableRoots(owners: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async callableRoots(owners: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         owners,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND owner_id IN (${list}) AND placement_kind = 'root'`,
+      WHERE snapshot_pk = ${this.#key} AND owner_id IN (${list}) AND placement_kind = 'root'`,
       ),
     );
   }
 
-  async callSites(callers: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async callSites(callers: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         callers,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND kind = 'CallSite'
+      WHERE snapshot_pk = ${this.#key} AND kind = 'CallSite'
         AND narys_sir_index_json(payload)->>'callerId' IN (${list})`,
       ),
     );
   }
 
-  async moduleReferences(modules: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async moduleReferences(modules: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         modules,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND kind = 'WrittenModuleReference'
+      WHERE snapshot_pk = ${this.#key} AND kind = 'WrittenModuleReference'
         AND narys_sir_index_json(payload)->>'moduleId' IN (${list})`,
       ),
     );
   }
 
-  async moduleResolutions(references: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async moduleResolutions(references: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         references,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND kind = 'ModuleReferenceResolution'
+      WHERE snapshot_pk = ${this.#key} AND kind = 'ModuleReferenceResolution'
         AND narys_sir_index_json(payload)->>'referenceId' IN (${list})`,
       ),
     );
   }
 
-  async componentUses(references: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async componentUses(references: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         references,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND kind = 'nextjs_app_router.ComponentUse'
+      WHERE snapshot_pk = ${this.#key} AND kind = 'nextjs_app_router.ComponentUse'
         AND narys_sir_index_json(payload)->'extensions'->'nextjs_app_router.componentReference'->>0 IN (${list})`,
       ),
     );
   }
 
-  async authHandoffs(operations: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async authHandoffs(operations: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         operations,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND kind = 'auth_backend_bridge.AuthHandoffAssessment'
+      WHERE snapshot_pk = ${this.#key} AND kind = 'auth_backend_bridge.AuthHandoffAssessment'
         AND narys_sir_index_json(payload)->'extensions'->'auth_backend_bridge.assessedHttpOperation'->>0 IN (${list})`,
       ),
     );
   }
 
-  async sqlWriteRecords(
+  public async sqlWriteRecords(
     lookup: SqlWriteLookup,
     ids: readonly RecordId[],
   ): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         ids,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND ${sqlWriteReference[lookup]} IN (${list})`,
+      WHERE snapshot_pk = ${this.#key} AND ${sqlWriteReference[lookup]} IN (${list})`,
       ),
     );
   }
 
-  async workflowDefinitions(): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.rows<PayloadRow>(sql`
+  public async workflowDefinitions(): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.rows<PayloadRow>(sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND kind = 'WorkflowDefinition'
+      WHERE snapshot_pk = ${this.#key} AND kind = 'WorkflowDefinition'
     `),
     );
   }
 
-  async workflowEntries(workflowIds: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async workflowEntries(workflowIds: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         workflowIds,
         (list) => sql`
-      SELECT payload::text AS payload FROM sir_record WHERE snapshot_pk = ${this.key}
+      SELECT payload::text AS payload FROM sir_record WHERE snapshot_pk = ${this.#key}
         AND kind IN ('WorkflowStep', 'WorkflowTransition')
         AND narys_sir_index_json(payload)->>'workflowId' IN (${list})
     `,
@@ -939,97 +952,99 @@ class PostgresStructureFacts implements StructureFactsReader {
     );
   }
 
-  async outboundRequests(calls: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async outboundRequests(calls: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         calls,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND kind = 'frontend.OutboundHttpRequest'
+      WHERE snapshot_pk = ${this.#key} AND kind = 'frontend.OutboundHttpRequest'
         AND narys_sir_index_json(payload)->'extensions'->'frontend.requestCallSite'->>0 IN (${list})`,
       ),
     );
   }
 
-  async receiverAssessments(requests: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async receiverAssessments(requests: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         requests,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND kind = 'frontend_backend_bridge.ReceiverAssessment'
+      WHERE snapshot_pk = ${this.#key} AND kind = 'frontend_backend_bridge.ReceiverAssessment'
         AND narys_sir_index_json(payload)->'extensions'->'frontend_backend_bridge.assessedRequest'->>0 IN (${list})`,
       ),
     );
   }
 
-  async guardOwners(guards: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async guardOwners(guards: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         guards,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND owner_id IS NOT NULL
+      WHERE snapshot_pk = ${this.#key} AND owner_id IS NOT NULL
         AND narys_sir_index_json(payload)->>'guardId' IN (${list})`,
       ),
     );
   }
 
-  async executableChildren(parents: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    return this.decodeRecords(
-      await this.query.batches<PayloadRow>(
+  public async executableChildren(parents: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.batches<PayloadRow>(
         parents,
         (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND parent_id IN (${list})
+      WHERE snapshot_pk = ${this.#key} AND parent_id IN (${list})
       UNION ALL
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND kind IN ('ControlPoint', 'BehaviorGroup')
+      WHERE snapshot_pk = ${this.#key} AND kind IN ('ControlPoint', 'BehaviorGroup')
         AND narys_sir_index_json(payload)->>'regionId' IN (${list})`,
       ),
     );
   }
 
-  async transitions(endpoints: readonly RecordId[]): Promise<readonly SirRecord[]> {
-    const rows = await this.query.batches<PayloadRow>(
+  public async transitions(endpoints: readonly RecordId[]): Promise<readonly SirRecord[]> {
+    const rows = await this.#query.batches<PayloadRow>(
       endpoints,
       (list) => sql`
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND flow_source_id IN (${list})
+      WHERE snapshot_pk = ${this.#key} AND flow_source_id IN (${list})
       UNION ALL
       SELECT payload::text AS payload FROM sir_record
-      WHERE snapshot_pk = ${this.key} AND flow_target_id IN (${list})`,
+      WHERE snapshot_pk = ${this.#key} AND flow_target_id IN (${list})`,
     );
-    const records = this.decodeRecords(rows);
+    const records = this.#decodeRecords(rows);
     return [...new Map(records.map((record) => [record.id, record])).values()];
   }
 
-  async coverage(subjects: readonly RecordId[]): Promise<ReadableSirSnapshot['coverage']> {
-    const entries = await this.query.batches<SirCoverageRow>(
+  public async coverage(subjects: readonly RecordId[]): Promise<ReadableSirSnapshot['coverage']> {
+    const entries = await this.#query.batches<SirCoverageRow>(
       subjects,
       (list) => sql`
       SELECT subject_id AS "subjectId", analysis, status FROM sir_coverage
-      WHERE snapshot_pk = ${this.key} AND subject_id IN (${list})`,
+      WHERE snapshot_pk = ${this.#key} AND subject_id IN (${list})`,
     );
-    const gaps = await this.query.batches<SirCoverageGapRow>(
+    const gaps = await this.#query.batches<SirCoverageGapRow>(
       subjects,
       (list) => sql`
       SELECT subject_id AS "subjectId", analysis, gap_id AS "gapId" FROM sir_coverage_gap
-      WHERE snapshot_pk = ${this.key} AND subject_id IN (${list})`,
+      WHERE snapshot_pk = ${this.#key} AND subject_id IN (${list})`,
     );
-    return PostgresSirRows.coverage(entries, gaps).map((entry) => this.schema.coverage(entry));
+    return PostgresSirRows.coverage(entries, gaps).map((entry) => this.#schema.coverage(entry));
   }
 
-  async provenance(lookup: StructureProvenanceLookup): Promise<ReadableSirSnapshot['provenance']> {
+  public async provenance(
+    lookup: StructureProvenanceLookup,
+  ): Promise<ReadableSirSnapshot['provenance']> {
     const columns = sql`SELECT assertion_key AS key, kind, subject_id AS "subjectId",
       predicate_iri AS "predicateIri", object_json::text AS "objectJson", association_id AS "associationId"
-      FROM sir_assertion WHERE snapshot_pk = ${this.key}`;
-    const facts = await this.query.batches<SirAssertionRow>(
+      FROM sir_assertion WHERE snapshot_pk = ${this.#key}`;
+    const facts = await this.#query.batches<SirAssertionRow>(
       lookup.subjectIds,
       (list) => sql`
       ${columns} AND subject_id IN (${list})`,
     );
-    const associations = await this.query.batches<SirAssertionRow>(
+    const associations = await this.#query.batches<SirAssertionRow>(
       lookup.associationIds,
       (list) => sql`
       ${columns} AND assertion_key IN (${list}) AND kind = 'association'`,
@@ -1040,24 +1055,24 @@ class PostgresStructureFacts implements StructureFactsReader {
     const assertions = [...facts, ...associations];
     if (assertions.length === 0) return { facts: [], associations: [], runs: [] };
     const keys = assertions.map(({ key }) => key);
-    const supports = await this.query.batches<SirSupportRow>(
+    const supports = await this.#query.batches<SirSupportRow>(
       keys,
       (list) => sql`
       SELECT assertion_key AS assertion, support_key AS support, run_id AS "runId", context_id AS "contextId", basis
-      FROM sir_assertion_support WHERE snapshot_pk = ${this.key} AND assertion_key IN (${list})`,
+      FROM sir_assertion_support WHERE snapshot_pk = ${this.#key} AND assertion_key IN (${list})`,
     );
-    const evidence = await this.query.batches<SirSupportEvidenceRow>(
+    const evidence = await this.#query.batches<SirSupportEvidenceRow>(
       keys,
       (list) => sql`
       SELECT assertion_key AS assertion, support_key AS support, evidence_id AS "evidenceId"
-      FROM sir_support_evidence WHERE snapshot_pk = ${this.key} AND assertion_key IN (${list})`,
+      FROM sir_support_evidence WHERE snapshot_pk = ${this.#key} AND assertion_key IN (${list})`,
     );
     const runIds = [...new Set(supports.map(({ runId }) => runId))];
-    const runs = await this.query.batches<PayloadRow>(
+    const runs = await this.#query.batches<PayloadRow>(
       runIds,
       (list) => sql`
       SELECT payload::text AS payload FROM sir_producer_run
-      WHERE snapshot_pk = ${this.key} AND run_id IN (${list})`,
+      WHERE snapshot_pk = ${this.#key} AND run_id IN (${list})`,
       true,
     );
     if (runs.length !== runIds.length) throw new StructureReadError('unavailable');
@@ -1065,12 +1080,12 @@ class PostgresStructureFacts implements StructureFactsReader {
       const run: unknown = JSON.parse(payload);
       return run;
     });
-    return this.schema.provenance(
+    return this.#schema.provenance(
       PostgresSirRows.provenance(payloads, assertions, supports, evidence),
     );
   }
 
-  private decodeRecords(rows: readonly PayloadRow[]): readonly SirRecord[] {
-    return rows.map(({ payload }) => this.schema.record(payload, this.snapshot.schemaVersion));
+  #decodeRecords(rows: readonly PayloadRow[]): readonly SirRecord[] {
+    return rows.map(({ payload }) => this.#schema.record(payload, this.snapshot.schemaVersion));
   }
 }

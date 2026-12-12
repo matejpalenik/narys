@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import type { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { RevisionComparison } from '../../src/feature/semantic-model/domain/revision-comparison';
 
 const repository = 'sample/repo';
 const previous = { repository, revision: 'git:aaaa' };
 const current = { repository, revision: 'git:bbbb' };
-const first = CanonicalIdentity.recordId<'Callable'>(previous, {
+const first = CanonicalIdentity.recordId<typeof RecordKinds.Callable>(previous, {
   policy: 'source-declaration',
   key: 'first',
 });
-const second = CanonicalIdentity.recordId<'Callable'>(current, {
+const second = CanonicalIdentity.recordId<typeof RecordKinds.Callable>(current, {
   policy: 'source-declaration',
   key: 'second',
 });
@@ -68,7 +69,7 @@ describe('conservative revision comparison', () => {
   });
 
   it('makes an ambiguous declaration correspondence explicit', () => {
-    const additionallyObserved = CanonicalIdentity.recordId<'Callable'>(current, {
+    const additionallyObserved = CanonicalIdentity.recordId<typeof RecordKinds.Callable>(current, {
       policy: 'source-declaration',
       key: 'different',
     });

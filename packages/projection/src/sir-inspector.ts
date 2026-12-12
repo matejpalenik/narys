@@ -49,6 +49,7 @@ import {
   EvidenceVerificationError,
   type PinnedEvidence,
 } from '@narys/semantic-model/domain/source-evidence';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { ProjectionKeys } from './projection-keys';
 import { ProjectionPaging } from './projection-paging';
 import { ProjectionScopeError } from './sir-projection';
@@ -95,12 +96,12 @@ type InspectableScene = ProjectionScene | ScopedExactScene;
 
 /** Derives the published assertion and support identifiers from canonical premises. */
 class InspectorAssertionKeys {
-  static fact({
+  public static fact({
     subjectId,
     predicateIri,
     object,
   }: ReadableSirSnapshot['provenance']['facts'][number]): string {
-    return this.key('assertion', [
+    return InspectorAssertionKeys.#key('assertion', [
       'fact',
       subjectId,
       predicateIri,
@@ -108,22 +109,28 @@ class InspectorAssertionKeys {
     ]);
   }
 
-  static association(associationId: string): string {
-    return this.key('assertion', ['association', associationId]);
+  public static association(associationId: string): string {
+    return InspectorAssertionKeys.#key('assertion', ['association', associationId]);
   }
 
-  static support(assertionId: string, support: AssertionSupport): string {
-    return this.key('support', [assertionId, CanonicalIdentity.serialize(support)]);
+  public static support(assertionId: string, support: AssertionSupport): string {
+    return InspectorAssertionKeys.#key('support', [
+      assertionId,
+      CanonicalIdentity.serialize(support),
+    ]);
   }
 
-  private static key(kind: 'assertion' | 'support', basis: readonly string[]): string {
+  static #key(kind: 'assertion' | 'support', basis: readonly string[]): string {
     return `${kind}:${CanonicalIdentity.sha256(CanonicalIdentity.tuple(basis))}`;
   }
 }
 
 /** Returns the requested page of an exact ordered inspector selection. */
 class InspectorPaging {
-  static page<Value>(entries: readonly Value[], { offset, limit }: PageRequest): Page<Value> {
+  public static page<Value>(
+    entries: readonly Value[],
+    { offset, limit }: PageRequest,
+  ): Page<Value> {
     if (
       !Number.isSafeInteger(offset) ||
       !Number.isSafeInteger(limit) ||
@@ -147,10 +154,13 @@ class InspectorPaging {
 
 // The overview wire contract bounds the coverage and gap lists. The subject list is paged.
 const overviewListSize = 64;
-const contractInputs = new Set<Association['kind']>(['OperationHasInput', 'CallableHasInput']);
+const contractInputs = new Set<Association['kind']>([
+  AssociationKinds.OperationHasInput,
+  AssociationKinds.CallableHasInput,
+]);
 const contractOutcomes = new Set<Association['kind']>([
-  'OperationHasOutcome',
-  'CallableHasOutcome',
+  AssociationKinds.OperationHasOutcome,
+  AssociationKinds.CallableHasOutcome,
 ]);
 
 interface InspectorRecordSelection {
@@ -162,7 +172,7 @@ interface InspectorRecordSelection {
 
 /** Identifies the selected record from the issued graph or member page. */
 class InspectorSceneSelection {
-  static invocationPlacement(
+  public static invocationPlacement(
     scene: InspectableScene,
     records: ReadonlyMap<string, SirRecord>,
     associations: Iterable<Association>,
@@ -175,7 +185,10 @@ class InspectorSceneSelection {
     return new InvocationPlacement(visible, records, associations);
   }
 
-  static relationship(scene: InspectableScene, selection: Selection): { edge: Edge; port?: Port } {
+  public static relationship(
+    scene: InspectableScene,
+    selection: Selection,
+  ): { edge: Edge; port?: Port } {
     if (scene.kind !== 'graph') throw new ProjectionScopeError('Selection requires a graph');
     const port =
       selection.kind === 'port' ? scene.ports.find(({ id }) => id === selection.id) : undefined;
@@ -192,7 +205,7 @@ class InspectorSceneSelection {
     return port === undefined ? { edge } : { edge, port };
   }
 
-  static record(scene: InspectableScene, selection: Selection): InspectorRecordSelection {
+  public static record(scene: InspectableScene, selection: Selection): InspectorRecordSelection {
     if (selection.kind === 'node') {
       const node =
         scene.kind === 'graph' ? scene.nodes.find(({ id }) => id === selection.id) : undefined;
@@ -216,16 +229,16 @@ class InspectorSceneSelection {
 
 /** Resolves the canonical record citations shared by the reader and the inspector. */
 class InspectorRecordEvidence {
-  static ids(
+  public static ids(
     record: SirRecord,
     read: (id: string) => SirRecord,
     options?: {
       readonly includeTable: boolean;
-      readonly allows?: (id: RecordId<'SourceSpan'>) => boolean;
+      readonly allows?: (id: RecordId<typeof RecordKinds.SourceSpan>) => boolean;
       readonly filterByContext?: boolean;
     },
-  ): readonly RecordId<'SourceSpan'>[] {
-    if (record.kind === 'backend_sql_bridge.WriteClaim') {
+  ): readonly RecordId<typeof RecordKinds.SourceSpan>[] {
+    if (record.kind === RecordKinds.BackendSqlBridge.WriteClaim) {
       const includeTable = options?.includeTable ?? true;
       return [
         ...new Set([
@@ -236,39 +249,40 @@ class InspectorRecordEvidence {
         .filter((id) => options?.allows?.(id) ?? true)
         .sort();
     }
-    if (record.kind === 'auth_backend_bridge.AuthHandoffAssessment')
+    if (record.kind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment)
       return ProjectionAuthorization.evidenceIds(record).filter(
         (id) => options?.allows?.(id) ?? true,
       );
     if (
-      record.kind === 'nextjs_app_router.ComponentUse' ||
-      record.kind === 'frontend.EventHandlerBinding' ||
+      record.kind === RecordKinds.NextjsAppRouter.ComponentUse ||
+      record.kind === RecordKinds.Frontend.EventHandlerBinding ||
       options?.filterByContext
     )
       return record.evidenceIds.filter((id) => options?.allows?.(id) ?? true).sort();
-    if (record.kind !== 'frontend_backend_bridge.ReceiverAssessment')
+    if (record.kind !== RecordKinds.FrontendBackendBridge.ReceiverAssessment)
       return record.evidenceIds.toSorted();
     const request = record.extensions;
     return [
       ...new Set([
         ...record.evidenceIds,
-        ...(request?.['frontend_backend_bridge.requestEvidence'] ?? []),
-        ...(request?.['frontend_backend_bridge.applicationContextEvidence'] ?? []),
-        ...(request?.['frontend_backend_bridge.receivingOperationEvidence'] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.RequestEvidence] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.ApplicationContextEvidence] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.ReceivingOperationEvidence] ?? []),
         ...[...this.browserPaths(record, read)].flatMap((path) => path.evidenceIds),
       ]),
     ].sort();
   }
 
-  static *browserPaths(
+  public static *browserPaths(
     receiver: Record_frontend_backend_bridge_ReceiverAssessment,
     read: (id: string) => SirRecord,
   ): Iterable<Record_BehaviorPath> {
-    let [id] = receiver.extensions?.['frontend_backend_bridge.selectedBrowserPath'] ?? [];
+    let id: RecordId<typeof RecordKinds.BehaviorPath> | undefined =
+      receiver.extensions?.[ExtensionFields.FrontendBackendBridge.SelectedBrowserPath]?.[0];
     const visited = new Set<string>();
     while (id !== undefined) {
       const path = read(id);
-      if (path.kind !== 'BehaviorPath' || visited.has(id))
+      if (path.kind !== RecordKinds.BehaviorPath || visited.has(id))
         throw new ProjectionScopeError('Invalid selected browser path');
       visited.add(id);
       yield path;
@@ -288,7 +302,7 @@ export class VerifiedStructureSelection {
   ) {}
 
   /** Checks the issued selection before acquiring its bounded support and citations. */
-  static async collect(
+  public static async collect(
     reader: StructureFactsReader,
     projection: VerifiedStructureFacts,
     scene: InspectableScene,
@@ -329,7 +343,10 @@ export class VerifiedStructureSelection {
           let placements: InvocationPlacement | undefined;
           for (const { witness, qualifierIds, targetId } of edge.contributions) {
             if (witness.kind === 'association') {
-              const id = this.associationId(projection, witness.associationId);
+              const id = VerifiedStructureSelection.#associationId(
+                projection,
+                witness.associationId,
+              );
               associations.add(id);
               if (
                 scene.schemaVersion === scopedProjectionVersion &&
@@ -358,7 +375,7 @@ export class VerifiedStructureSelection {
             ) {
               known ??= new Map(projection.facts.records.map((record) => [record.id, record]));
               const call = known.get(witness.callSiteId);
-              if (call?.kind !== 'CallSite' || call.callerId === undefined)
+              if (call?.kind !== RecordKinds.CallSite || call.callerId === undefined)
                 return { kind: 'failed', reason: 'invalid-selection' };
               const path = ProjectionRelations.callPath(call, known);
               if (path === undefined) return { kind: 'failed', reason: 'invalid-selection' };
@@ -388,12 +405,12 @@ export class VerifiedStructureSelection {
                 ]) {
                   const record = known.get(id);
                   if (record !== undefined) records.add(record.id);
-                  else associations.add(this.associationId(projection, id));
+                  else associations.add(VerifiedStructureSelection.#associationId(projection, id));
                 }
               }
             } else if (
               witness.kind === 'qualified' &&
-              witness.recordKind === 'WorkflowTransition'
+              witness.recordKind === RecordKinds.WorkflowTransition
             ) {
               const details = await closure.workflowDetails([
                 CanonicalIdentity.decodeRecordId(witness.recordId),
@@ -402,13 +419,13 @@ export class VerifiedStructureSelection {
               for (const { id } of closure.associations.values()) associations.add(id);
             } else if (
               witness.kind === 'qualified' &&
-              (witness.recordKind === 'ModuleReferenceResolution' ||
-                witness.recordKind === 'sql_database.StatementEffect' ||
-                witness.recordKind === 'backend_sql_bridge.WriteClaim' ||
-                witness.recordKind === 'auth_backend_bridge.AuthHandoffAssessment' ||
-                witness.recordKind === 'nextjs_app_router.ComponentUse' ||
-                witness.recordKind === 'frontend.EventHandlerBinding' ||
-                witness.recordKind === 'frontend_backend_bridge.ReceiverAssessment') &&
+              (witness.recordKind === RecordKinds.ModuleReferenceResolution ||
+                witness.recordKind === RecordKinds.SqlDatabase.StatementEffect ||
+                witness.recordKind === RecordKinds.BackendSqlBridge.WriteClaim ||
+                witness.recordKind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment ||
+                witness.recordKind === RecordKinds.NextjsAppRouter.ComponentUse ||
+                witness.recordKind === RecordKinds.Frontend.EventHandlerBinding ||
+                witness.recordKind === RecordKinds.FrontendBackendBridge.ReceiverAssessment) &&
               scene.schemaVersion === scopedProjectionVersion
             ) {
               records.add(CanonicalIdentity.decodeRecordId(witness.recordId));
@@ -417,9 +434,9 @@ export class VerifiedStructureSelection {
                 const record = known.get(id);
                 if (record !== undefined) records.add(record.id);
                 else {
-                  const association = this.associationId(projection, id);
+                  const association = VerifiedStructureSelection.#associationId(projection, id);
                   associations.add(association);
-                  if (witness.recordKind === 'frontend.EventHandlerBinding')
+                  if (witness.recordKind === RecordKinds.Frontend.EventHandlerBinding)
                     sourceProofAssociations.add(association);
                 }
               }
@@ -446,7 +463,7 @@ export class VerifiedStructureSelection {
             if (projection.facts.records.some((record) => record.id === witness)) {
               records.add(CanonicalIdentity.decodeRecordId(witness));
             } else {
-              associations.add(this.associationId(projection, witness));
+              associations.add(VerifiedStructureSelection.#associationId(projection, witness));
             }
           }
         } else {
@@ -458,7 +475,13 @@ export class VerifiedStructureSelection {
           if (action.kind === 'open-focus' && action.lens === 'summary')
             records.add(CanonicalIdentity.decodeRecordId(action.anchorId));
         }
-        await this.addDetailPremises(reader, closure, subject, records, associations);
+        await VerifiedStructureSelection.#addDetailPremises(
+          reader,
+          closure,
+          subject,
+          records,
+          associations,
+        );
       }
 
       const coverage = await reader.coverage([...records].sort());
@@ -475,10 +498,10 @@ export class VerifiedStructureSelection {
         const claim = closure.record(id);
         if (
           filterByContext ||
-          claim.kind === 'backend_sql_bridge.WriteClaim' ||
-          claim.kind === 'auth_backend_bridge.AuthHandoffAssessment' ||
-          claim.kind === 'frontend.EventHandlerBinding' ||
-          claim.kind === 'nextjs_app_router.ComponentUse'
+          claim.kind === RecordKinds.BackendSqlBridge.WriteClaim ||
+          claim.kind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment ||
+          claim.kind === RecordKinds.Frontend.EventHandlerBinding ||
+          claim.kind === RecordKinds.NextjsAppRouter.ComponentUse
         ) {
           const spans = InspectorRecordEvidence.ids(claim, (key) => closure.record(key), {
             includeTable,
@@ -497,7 +520,7 @@ export class VerifiedStructureSelection {
           scene.schemaVersion === scopedProjectionVersion
             ? ProjectionContextPolicy.resolve(scene.request.scope.context, projection.contexts)
             : undefined;
-        const spans = this.citationSpans(
+        const spans = VerifiedStructureSelection.#citationSpans(
           request.citation,
           records,
           closure,
@@ -515,7 +538,7 @@ export class VerifiedStructureSelection {
         const locations = await closure.load(ids);
         await closure.load(
           locations.flatMap((location) =>
-            location.kind === 'SourceSpan' ? [location.revisionId] : [],
+            location.kind === RecordKinds.SourceSpan ? [location.revisionId] : [],
           ),
         );
       }
@@ -544,7 +567,7 @@ export class VerifiedStructureSelection {
     }
   }
 
-  private static citationSpans(
+  static #citationSpans(
     citation: Citation,
     records: ReadonlySet<RecordId>,
     closure: StructureClosure,
@@ -566,7 +589,9 @@ export class VerifiedStructureSelection {
             coverage: [],
             provenance,
           })
-          .facts.records.flatMap((record) => (record.kind === 'SourceSpan' ? [record.id] : [])),
+          .facts.records.flatMap((record) =>
+            record.kind === RecordKinds.SourceSpan ? [record.id] : [],
+          ),
       );
     if (citation.kind === 'record') {
       const id = CanonicalIdentity.decodeRecordId(citation.recordId);
@@ -574,10 +599,10 @@ export class VerifiedStructureSelection {
       const record = closure.record(id);
       if (
         (!filterByContext &&
-          record.kind !== 'backend_sql_bridge.WriteClaim' &&
-          record.kind !== 'auth_backend_bridge.AuthHandoffAssessment' &&
-          record.kind !== 'frontend.EventHandlerBinding' &&
-          record.kind !== 'nextjs_app_router.ComponentUse') ||
+          record.kind !== RecordKinds.BackendSqlBridge.WriteClaim &&
+          record.kind !== RecordKinds.AuthBackendBridge.AuthHandoffAssessment &&
+          record.kind !== RecordKinds.Frontend.EventHandlerBinding &&
+          record.kind !== RecordKinds.NextjsAppRouter.ComponentUse) ||
         policy === undefined
       )
         return InspectorRecordEvidence.ids(record, (key) => closure.record(key));
@@ -613,41 +638,44 @@ export class VerifiedStructureSelection {
     return support.evidenceIds.toSorted();
   }
 
-  private static associationId(projection: VerifiedStructureFacts, id: string): Association['id'] {
+  static #associationId(projection: VerifiedStructureFacts, id: string): Association['id'] {
     const relation = projection.facts.associations.find((candidate) => candidate.id === id);
     if (relation === undefined) throw new StructureReadError('unavailable');
     return relation.id;
   }
 
-  private static async addDetailPremises(
+  static async #addDetailPremises(
     reader: StructureFactsReader,
     closure: StructureClosure,
     subject: SirRecord,
     records: Set<RecordId>,
     associations: Set<Association['id']>,
   ): Promise<void> {
-    if (subject.kind === 'WorkflowDefinition' || subject.kind === 'WorkflowStep') {
+    if (
+      subject.kind === RecordKinds.WorkflowDefinition ||
+      subject.kind === RecordKinds.WorkflowStep
+    ) {
       for (const { id } of await closure.workflowDetails([subject.id])) records.add(id);
     }
-    if (subject.kind === 'CallSite') {
+    if (subject.kind === RecordKinds.CallSite) {
       records.add(subject.targetReferenceId);
       for (const id of subject.applicableBindingIds) records.add(id);
       if (subject.placement?.kind === 'child') {
         const [parent] = await closure.load([subject.placement.parentId]);
-        if (parent?.kind === 'Await') records.add(parent.id);
+        if (parent?.kind === RecordKinds.Await) records.add(parent.id);
       }
     }
-    if (subject.kind !== 'Callable' && subject.kind !== 'Operation') return;
+    if (subject.kind !== RecordKinds.Callable && subject.kind !== RecordKinds.Operation) return;
     const contract = await closure.relations(
       'out',
       [subject.id],
-      [...contractInputs, ...contractOutcomes, 'ImplementedBy'],
+      [...contractInputs, ...contractOutcomes, AssociationKinds.ImplementedBy],
     );
     for (const relation of contract) {
       records.add(relation.targetId);
       associations.add(relation.id);
     }
-    if (subject.kind !== 'Callable') return;
+    if (subject.kind !== RecordKinds.Callable) return;
     const roots = await reader.callableRoots([subject.id]);
     closure.add(roots);
     for (const root of roots) records.add(root.id);
@@ -657,7 +685,7 @@ export class VerifiedStructureSelection {
 /** Resolves inspector content solely from a trusted projection selection and its pinned snapshot. */
 export class SirInspector {
   /** Pages the complete interactions of a directed relationship from the exact issued graph. */
-  static contributionPage(
+  public static contributionPage(
     scene: ScopedExactScene,
     request: ScopedContributionPageRequest,
     entries: readonly ScopedContributionEntry[],
@@ -683,29 +711,33 @@ export class SirInspector {
     };
   }
 
-  private readonly snapshot: StructureFactSet &
+  readonly #snapshot: StructureFactSet &
     Pick<ReadableSirSnapshot, 'snapshotId' | 'sourceRevisionId'>;
-  private readonly scene: InspectableScene;
-  private readonly records: ReadonlyMap<string, SirRecord>;
-  private readonly associations: ReadonlyMap<string, Association>;
-  private readonly excludedDeclarations: ReadonlySet<string> | undefined;
-  private readonly scopedRequest: ProjectionInspectionRequest | undefined;
+  readonly #scene: InspectableScene;
+  readonly #records: ReadonlyMap<string, SirRecord>;
+  readonly #associations: ReadonlyMap<string, Association>;
+  readonly #excludedDeclarations: ReadonlySet<string> | undefined;
+  readonly #scopedRequest: ProjectionInspectionRequest | undefined;
+  readonly #evidence: PinnedEvidence;
+  readonly #manifest:
+    ((set: Extract<RecordSet, { kind: 'manifest' }>) => readonly string[]) | undefined;
 
-  constructor(
+  public constructor(
     input: ReadableSirSnapshot | VerifiedStructureSelection,
     scene: InspectableScene,
-    private readonly evidence: PinnedEvidence,
-    private readonly manifest?: (
-      set: Extract<RecordSet, { kind: 'manifest' }>,
-    ) => readonly string[],
+    evidence: PinnedEvidence,
+    manifest?: (set: Extract<RecordSet, { kind: 'manifest' }>) => readonly string[],
   ) {
+    this.#evidence = evidence;
+    this.#manifest = manifest;
+
     const snapshot =
       input instanceof VerifiedStructureSelection
         ? {
             ...input.projection.snapshot,
             ...input.support,
-            records: this.combine(input.projection.facts.records, input.support.records),
-            associations: this.combine(
+            records: this.#combine(input.projection.facts.records, input.support.records),
+            associations: this.#combine(
               input.projection.facts.associations,
               input.support.associations,
             ),
@@ -732,21 +764,21 @@ export class SirInspector {
               : input.contexts,
           ).knowledge(snapshot)
         : undefined;
-    this.excludedDeclarations = ProjectionBackendPaths.excludedDeclarations(
+    this.#excludedDeclarations = ProjectionBackendPaths.excludedDeclarations(
       snapshot.records,
       applicable?.excludedRecords,
     );
-    this.snapshot = structuredClone({ ...snapshot, ...applicable?.facts });
-    this.scene = structuredClone(scene);
-    this.scopedRequest = input instanceof VerifiedStructureSelection ? input.request : undefined;
-    this.records = new Map(this.snapshot.records.map((record) => [record.id, record]));
-    this.associations = new Map(
-      this.snapshot.associations.map((association) => [association.id, association]),
+    this.#snapshot = structuredClone({ ...snapshot, ...applicable?.facts });
+    this.#scene = structuredClone(scene);
+    this.#scopedRequest = input instanceof VerifiedStructureSelection ? input.request : undefined;
+    this.#records = new Map(this.#snapshot.records.map((record) => [record.id, record]));
+    this.#associations = new Map(
+      this.#snapshot.associations.map((association) => [association.id, association]),
     );
   }
 
   /** Uses the existing inspector and evidence checks for a verified selection. */
-  static forStructure(
+  public static forStructure(
     selection: VerifiedStructureSelection,
     evidence: PinnedEvidence,
     manifest?: (set: Extract<RecordSet, { kind: 'manifest' }>) => readonly string[],
@@ -755,54 +787,58 @@ export class SirInspector {
   }
 
   /** Returns selection-bound canonical evidence without granting access to arbitrary record IDs. */
-  inspect<Version extends ProjectionTransportVersion>(
+  public inspect<Version extends ProjectionTransportVersion>(
     request: ProjectionInspectionRequest<Version>,
   ): ProjectionInspectionResponse<Version> {
-    return structuredClone(this.answer(request));
+    return structuredClone(this.#answer(request));
   }
 
   /** Resolves the exact authorized location without issuing a source-provider read. */
-  locate(request: Extract<ProjectionInspectionRequest, { section: 'source' }>): EvidenceLocation {
-    this.verifyBinding(request);
-    const selection = this.select(request.selection);
+  public locate(
+    request: Extract<ProjectionInspectionRequest, { section: 'source' }>,
+  ): EvidenceLocation {
+    this.#verifyBinding(request);
+    const selection = this.#select(request.selection);
     if (
-      !this.citations(selection, this.assertions(selection), request.citation).includes(
+      !this.#citations(selection, this.#assertions(selection), request.citation).includes(
         request.evidenceId,
       )
     ) {
       throw new ProjectionScopeError('Source is absent from the selected citation');
     }
-    return this.location(request.evidenceId);
+    return this.#location(request.evidenceId);
   }
 
-  private answer<Version extends ProjectionTransportVersion>(
+  #answer<Version extends ProjectionTransportVersion>(
     request: ProjectionInspectionRequest<Version>,
   ): ProjectionInspectionResponse<Version> {
-    this.verifyBinding(request);
+    this.#verifyBinding(request);
     const binding: Omit<ResponseBinding, 'schemaVersion'> & { readonly schemaVersion: Version } = {
       schemaVersion: request.schemaVersion,
       snapshotId: request.snapshotId,
       sceneId: request.sceneId,
       selection: request.selection,
-      scopeId: this.scene.scopeId,
-      context: this.scene.request.scope.context,
-      sourceStatus: this.scene.sourceStatus,
+      scopeId: this.#scene.scopeId,
+      context: this.#scene.request.scope.context,
+      sourceStatus: this.#scene.sourceStatus,
     };
-    const selection = this.select(request.selection);
-    const assertions = this.assertions(selection);
+    const selection = this.#select(request.selection);
+    const assertions = this.#assertions(selection);
     switch (request.section) {
       case 'overview': {
         const unresolvedWrites =
-          request.schemaVersion === scopedProjectionVersion ? this.unresolvedWrites(selection) : [];
+          request.schemaVersion === scopedProjectionVersion
+            ? this.#unresolvedWrites(selection)
+            : [];
         const authorization =
           request.schemaVersion === scopedProjectionVersion
-            ? this.authorizationCases(selection)
+            ? this.#authorizationCases(selection)
             : [];
         return {
           ...binding,
           section: 'overview',
           data: {
-            ...this.overview(selection, assertions.length),
+            ...this.#overview(selection, assertions.length),
             ...(unresolvedWrites.length > 0 ? { unresolvedWrites } : {}),
             ...(authorization.length > 0 ? { authorization } : {}),
           },
@@ -813,7 +849,7 @@ export class SirInspector {
           ...binding,
           section: 'members',
           page: InspectorPaging.page(
-            selection.members.map((id) => this.brief(id)),
+            selection.members.map((id) => this.#brief(id)),
             request.page,
           ),
         };
@@ -821,10 +857,10 @@ export class SirInspector {
         const subjects: Subject[] = [
           ...[...selection.records]
             .sort()
-            .map((id) => ({ kind: 'record' as const, record: this.brief(id) })),
+            .map((id) => ({ kind: 'record' as const, record: this.#brief(id) })),
           ...[...selection.associations]
             .sort()
-            .map((id) => ({ kind: 'association' as const, association: this.association(id) })),
+            .map((id) => ({ kind: 'association' as const, association: this.#association(id) })),
         ];
         return {
           ...binding,
@@ -842,77 +878,80 @@ export class SirInspector {
           ),
         };
       case 'supports': {
-        const selected = this.assertion(assertions, request.assertionId);
+        const selected = this.#assertion(assertions, request.assertionId);
         return {
           ...binding,
           section: 'supports',
           assertionId: request.assertionId,
           page: InspectorPaging.page(
-            this.supports(selected).map((support) => support.entry),
+            this.#supports(selected).map((support) => support.entry),
             request.page,
           ),
         };
       }
       case 'evidence': {
         const page = InspectorPaging.page(
-          this.citations(selection, assertions, request.citation),
+          this.#citations(selection, assertions, request.citation),
           request.page,
         );
         return {
           ...binding,
           section: 'evidence',
           citation: request.citation,
-          page: { ...page, entries: page.entries.map((id) => this.location(id)) },
+          page: { ...page, entries: page.entries.map((id) => this.#location(id)) },
         };
       }
       case 'source': {
-        const citations = this.citations(selection, assertions, request.citation);
+        const citations = this.#citations(selection, assertions, request.citation);
         if (!citations.includes(request.evidenceId))
           throw new ProjectionScopeError('Source is absent from the selected citation');
         return {
           ...binding,
           section: 'source',
           citation: request.citation,
-          data: this.source(request.evidenceId),
+          data: this.#source(request.evidenceId),
         };
       }
     }
   }
 
-  private verifyBinding(request: ProjectionInspectionRequest): void {
+  #verifyBinding(request: ProjectionInspectionRequest): void {
     if (
-      request.snapshotId !== this.snapshot.snapshotId ||
-      request.sceneId !== this.scene.sceneId ||
-      request.schemaVersion !== this.scene.schemaVersion ||
-      (this.scopedRequest !== undefined &&
+      request.snapshotId !== this.#snapshot.snapshotId ||
+      request.sceneId !== this.#scene.sceneId ||
+      request.schemaVersion !== this.#scene.schemaVersion ||
+      (this.#scopedRequest !== undefined &&
         CanonicalIdentity.serialize(request, 'preserve') !==
-          CanonicalIdentity.serialize(this.scopedRequest, 'preserve'))
+          CanonicalIdentity.serialize(this.#scopedRequest, 'preserve'))
     )
       throw new ProjectionScopeError('Inspector selection does not match the scene');
   }
 
-  private select(selection: Selection): SelectionKnowledge {
+  #select(selection: Selection): SelectionKnowledge {
     let selected: SelectionKnowledge;
     if (selection.kind === 'node' || selection.kind === 'member') {
-      const { id, label, navigation, node } = InspectorSceneSelection.record(this.scene, selection);
-      selected = this.selectRecord(id, label, navigation, node);
+      const { id, label, navigation, node } = InspectorSceneSelection.record(
+        this.#scene,
+        selection,
+      );
+      selected = this.#selectRecord(id, label, navigation, node);
     } else if (selection.kind === 'edge' || selection.kind === 'port') {
-      selected = this.selectRelationship(selection);
+      selected = this.#selectRelationship(selection);
     } else throw new ProjectionScopeError('Selection is unavailable in this scene');
-    for (const record of this.records.values()) {
-      if (record.kind === 'AnalysisGap' && selected.records.has(record.subjectId))
+    for (const record of this.#records.values()) {
+      if (record.kind === RecordKinds.AnalysisGap && selected.records.has(record.subjectId))
         selected.records.add(record.id);
     }
     return selected;
   }
 
-  private selectRecord(
+  #selectRecord(
     id: string,
     label: string,
     navigation: Overview['navigation'],
     node?: Node,
   ): SelectionKnowledge {
-    const subject = this.record(id);
+    const subject = this.#record(id);
     const records = new Set([id]);
     const associations = new Set<string>();
     let members: readonly string[] = [];
@@ -921,30 +960,30 @@ export class SirInspector {
       const represented =
         node.represented.kind === 'inline'
           ? node.represented.ids
-          : this.manifest?.(node.represented);
+          : this.#manifest?.(node.represented);
       if (represented === undefined)
         throw new ProjectionScopeError('Selection requires a member manifest');
       members = represented.filter((member) => member !== id).toSorted();
       roles = node.roles;
       for (const contributor of node.contributingRecordIds)
-        records.add(this.record(contributor).id);
+        records.add(this.#record(contributor).id);
       for (const witness of node.membershipSupportIds) {
-        if (this.records.has(witness)) records.add(witness);
-        else associations.add(this.association(witness).id);
+        if (this.#records.has(witness)) records.add(witness);
+        else associations.add(this.#association(witness).id);
       }
     } else {
-      roles = this.snapshot.records
+      roles = this.#snapshot.records
         .flatMap((record) =>
-          record.kind === 'SemanticRoleClaim' && record.subjectId === id
+          record.kind === RecordKinds.SemanticRoleClaim && record.subjectId === id
             ? [{ claimId: record.id, roleIri: record.roleIri, basis: record.basis }]
             : [],
         )
-        .sort((a, b) => this.compare(a.roleIri, b.roleIri) || this.compare(a.claimId, b.claimId));
+        .sort((a, b) => this.#compare(a.roleIri, b.roleIri) || this.#compare(a.claimId, b.claimId));
     }
     for (const role of roles) {
-      const claim = this.record(role.claimId);
+      const claim = this.#record(role.claimId);
       if (
-        claim.kind !== 'SemanticRoleClaim' ||
+        claim.kind !== RecordKinds.SemanticRoleClaim ||
         claim.subjectId !== id ||
         claim.roleIri !== role.roleIri ||
         claim.basis !== role.basis
@@ -955,13 +994,13 @@ export class SirInspector {
     }
     for (const action of navigation) {
       if (action.kind !== 'open-focus' || action.lens !== 'summary') continue;
-      const group = this.record(action.anchorId);
-      if (group.kind !== 'BehaviorGroup' || group.regionId !== id)
+      const group = this.#record(action.anchorId);
+      if (group.kind !== RecordKinds.BehaviorGroup || group.regionId !== id)
         throw new ProjectionScopeError('Summary navigation does not match the selected region');
       records.add(group.id);
     }
-    if (subject.kind === 'BehaviorGroup') members = [...subject.memberIds].sort();
-    const detail = this.detail(subject, records, associations);
+    if (subject.kind === RecordKinds.BehaviorGroup) members = [...subject.memberIds].sort();
+    const detail = this.#detail(subject, records, associations);
     return {
       label,
       subject,
@@ -976,26 +1015,29 @@ export class SirInspector {
     };
   }
 
-  private detail(record: SirRecord, records: Set<string>, associations: Set<string>): Detail {
-    if (record.kind === 'CallSite') {
-      const written = this.record(record.targetReferenceId);
-      if (written.kind !== 'WrittenCallTargetReference')
+  #detail(record: SirRecord, records: Set<string>, associations: Set<string>): Detail {
+    if (record.kind === RecordKinds.CallSite) {
+      const written = this.#record(record.targetReferenceId);
+      if (written.kind !== RecordKinds.WrittenCallTargetReference)
         throw new ProjectionScopeError('Invocation lacks a written callable reference');
       records.add(written.id);
       const bindings = record.applicableBindingIds.flatMap((id) => {
-        const binding = this.records.get(id);
-        if (binding === undefined && this.scene.schemaVersion === scopedProjectionVersion)
+        const binding = this.#records.get(id);
+        if (binding === undefined && this.#scene.schemaVersion === scopedProjectionVersion)
           return [];
-        if (binding?.kind !== 'TargetBinding' || binding.referenceId !== written.id)
+        if (binding?.kind !== RecordKinds.TargetBinding || binding.referenceId !== written.id)
           throw new ProjectionScopeError('Invocation binding belongs to a different reference');
-        if (binding.contextId !== undefined && this.scene.schemaVersion !== scopedProjectionVersion)
+        if (
+          binding.contextId !== undefined &&
+          this.#scene.schemaVersion !== scopedProjectionVersion
+        )
           return [];
         records.add(id);
         return [{ bindingId: id, callableId: binding.callableId, level: binding.bindingLevel }];
       });
       if (
         record.placement?.kind === 'child' &&
-        this.record(record.placement.parentId).kind === 'Await'
+        this.#record(record.placement.parentId).kind === RecordKinds.Await
       ) {
         records.add(record.placement.parentId);
       }
@@ -1013,28 +1055,28 @@ export class SirInspector {
         effectAssessment: 'not-assessed-in-this-view',
       };
     }
-    if (record.kind === 'Operation' || record.kind === 'Callable') {
+    if (record.kind === RecordKinds.Operation || record.kind === RecordKinds.Callable) {
       const inputs: RecordBrief[] = [],
         outcomes: RecordBrief[] = [],
         implementations: RecordBrief[] = [];
-      for (const association of this.associations.values()) {
+      for (const association of this.#associations.values()) {
         if (association.sourceId !== record.id) continue;
         const kind = association.kind;
         const destination = contractInputs.has(kind)
           ? inputs
           : contractOutcomes.has(kind)
             ? outcomes
-            : kind === 'ImplementedBy'
+            : kind === AssociationKinds.ImplementedBy
               ? implementations
               : undefined;
         if (destination === undefined) continue;
-        destination.push(this.brief(association.targetId));
+        destination.push(this.#brief(association.targetId));
         records.add(association.targetId);
         associations.add(association.id);
       }
       const body =
-        record.kind === 'Callable'
-          ? this.snapshot.records.find(
+        record.kind === RecordKinds.Callable
+          ? this.#snapshot.records.find(
               (candidate) =>
                 'placement' in candidate &&
                 candidate.placement?.kind === 'root' &&
@@ -1044,34 +1086,34 @@ export class SirInspector {
       if (body !== undefined) records.add(body.id);
       return {
         kind: 'contract',
-        inputs: this.sort(inputs),
-        outcomes: this.sort(outcomes),
-        implementations: this.sort(implementations),
+        inputs: this.#sort(inputs),
+        outcomes: this.#sort(outcomes),
+        implementations: this.#sort(implementations),
         ...(body === undefined ? {} : { bodyId: body.id }),
       };
     }
-    if (record.kind === 'BehaviorGroup')
+    if (record.kind === RecordKinds.BehaviorGroup)
       return {
         kind: 'summary',
         basis: record.basis,
         memberCount: record.memberIds.length,
         internalReachability: 'not-projected',
       };
-    if (record.kind === 'WorkflowDefinition') {
-      for (const id of record.entryStepIds) records.add(this.record(id).id);
+    if (record.kind === RecordKinds.WorkflowDefinition) {
+      for (const id of record.entryStepIds) records.add(this.#record(id).id);
       return {
         kind: 'workflow',
         objective: record.semanticDescription,
         entryStepIds: record.entryStepIds,
       };
     }
-    if (record.kind === 'WorkflowStep') {
-      records.add(this.record(record.workflowId).id);
-      records.add(this.record(record.participantId).id);
+    if (record.kind === RecordKinds.WorkflowStep) {
+      records.add(this.#record(record.workflowId).id);
+      records.add(this.#record(record.participantId).id);
       return {
         kind: 'workflow-participation',
         workflowId: record.workflowId,
-        participant: this.brief(record.participantId),
+        participant: this.#brief(record.participantId),
         occurrenceEvidenceId: record.occurrenceSpanId,
         ...(record.outcomeSpanId === undefined ? {} : { outcomeEvidenceId: record.outcomeSpanId }),
       };
@@ -1079,17 +1121,17 @@ export class SirInspector {
     return { kind: 'record' };
   }
 
-  private selectRelationship(selection: Selection): SelectionKnowledge {
-    const { edge, port } = InspectorSceneSelection.relationship(this.scene, selection);
+  #selectRelationship(selection: Selection): SelectionKnowledge {
+    const { edge, port } = InspectorSceneSelection.relationship(this.#scene, selection);
     const records = new Set<string>();
     const associations = new Set<string>();
     const detail =
       edge.kind === 'control-flow'
-        ? this.flowDetail(edge, records, port)
-        : this.relationDetail(edge, records, associations);
+        ? this.#flowDetail(edge, records, port)
+        : this.#relationDetail(edge, records, associations);
     const label =
       edge.kind === 'control-flow'
-        ? (this.record(edge.transitionId).descriptiveName ?? edge.qualifier.transitionKind)
+        ? (this.#record(edge.transitionId).descriptiveName ?? edge.qualifier.transitionKind)
         : edge.family;
     return {
       label,
@@ -1103,37 +1145,41 @@ export class SirInspector {
     };
   }
 
-  private flowDetail(
+  #flowDetail(
     edge: Extract<Edge, { kind: 'control-flow' }>,
     records: Set<string>,
     port?: Port,
   ): Detail {
-    const transition = this.record(edge.transitionId);
-    if (transition.kind !== 'ControlFlowTransition' || transition.ownerId !== edge.ownerId) {
+    const transition = this.#record(edge.transitionId);
+    if (
+      transition.kind !== RecordKinds.ControlFlowTransition ||
+      transition.ownerId !== edge.ownerId
+    ) {
       throw new ProjectionScopeError('Selected edge has no matching canonical flow');
     }
     const { sourceId, targetId, guardId, cleanup } = transition;
     if (
-      this.graph().ports.find((entry) => entry.id === edge.sourcePortId)?.endpointId !== sourceId ||
-      this.graph().ports.find((entry) => entry.id === edge.targetPortId)?.endpointId !== targetId
+      this.#graph().ports.find((entry) => entry.id === edge.sourcePortId)?.endpointId !==
+        sourceId ||
+      this.#graph().ports.find((entry) => entry.id === edge.targetPortId)?.endpointId !== targetId
     ) {
       throw new ProjectionScopeError('Selected edge endpoints do not match canonical flow');
     }
     records.add(transition.id);
     let guardExpression: string | undefined;
     if (guardId !== undefined) {
-      const guard = this.record(guardId);
-      if (guard.kind !== 'GuardCondition')
+      const guard = this.#record(guardId);
+      if (guard.kind !== RecordKinds.GuardCondition)
         throw new ProjectionScopeError('Selected edge requires a canonical guard');
       records.add(guard.id);
       guardExpression = guard.guardExpression;
     }
-    if (cleanup !== undefined) records.add(this.record(cleanup.boundaryId).id);
+    if (cleanup !== undefined) records.add(this.#record(cleanup.boundaryId).id);
     return {
       kind: 'control-flow',
       transitionId: transition.id,
-      source: this.brief(sourceId),
-      target: this.brief(targetId),
+      source: this.#brief(sourceId),
+      target: this.#brief(targetId),
       ownerId: edge.ownerId,
       qualifier: edge.qualifier,
       scopeRelation: edge.scopeRelation,
@@ -1142,7 +1188,7 @@ export class SirInspector {
     };
   }
 
-  private relationDetail(
+  #relationDetail(
     edge: Extract<Edge, { kind: 'relation' }>,
     records: Set<string>,
     associations: Set<string>,
@@ -1156,22 +1202,22 @@ export class SirInspector {
     let placements: InvocationPlacement | undefined;
     for (const contribution of edge.contributions) {
       const witness = contribution.witness;
-      if (witness.kind === 'qualified' && witness.recordKind === 'WorkflowTransition') {
-        progression.push(this.progression(contribution, witness, records, associations));
+      if (witness.kind === 'qualified' && witness.recordKind === RecordKinds.WorkflowTransition) {
+        progression.push(this.#progression(contribution, witness, records, associations));
         continue;
       }
-      if (witness.kind === 'binding' && this.scene.schemaVersion === scopedProjectionVersion) {
+      if (witness.kind === 'binding' && this.#scene.schemaVersion === scopedProjectionVersion) {
         knowledge ??= ProjectionRelations.knowledge(
-          this.records,
-          this.snapshot.provenance.facts,
-          this.snapshot.provenance.associations,
+          this.#records,
+          this.#snapshot.provenance.facts,
+          this.#snapshot.provenance.associations,
         );
         placements ??= InspectorSceneSelection.invocationPlacement(
-          this.scene,
-          this.records,
-          this.snapshot.associations,
+          this.#scene,
+          this.#records,
+          this.#snapshot.associations,
         );
-        this.invocationContribution(
+        this.#invocationContribution(
           edge,
           contribution,
           knowledge,
@@ -1183,25 +1229,25 @@ export class SirInspector {
       }
       if (
         witness.kind === 'qualified' &&
-        witness.recordKind === 'frontend.EventHandlerBinding' &&
+        witness.recordKind === RecordKinds.Frontend.EventHandlerBinding &&
         edge.family === 'event-binding' &&
-        this.scene.schemaVersion === scopedProjectionVersion
+        this.#scene.schemaVersion === scopedProjectionVersion
       ) {
         knowledge ??= ProjectionRelations.knowledge(
-          this.records,
-          this.snapshot.provenance.facts,
-          this.snapshot.provenance.associations,
+          this.#records,
+          this.#snapshot.provenance.facts,
+          this.#snapshot.provenance.associations,
         );
-        eventBindings ??= new ProjectionEventBindings(knowledge, this.snapshot.associations);
-        const record = this.record(witness.recordId);
+        eventBindings ??= new ProjectionEventBindings(knowledge, this.#snapshot.associations);
+        const record = this.#record(witness.recordId);
         const members = new Set(
-          this.graph().nodes.flatMap((node) =>
+          this.#graph().nodes.flatMap((node) =>
             node.identity === 'primary' ? [node.primaryId] : [],
           ),
         );
         const encoded = CanonicalIdentity.serialize(contribution, 'preserve');
         const matches =
-          record.kind === 'frontend.EventHandlerBinding' &&
+          record.kind === RecordKinds.Frontend.EventHandlerBinding &&
           [
             ...eventBindings.forBinding(record, members, (source, target) =>
               !members.has(source) ? 'incoming' : members.has(target) ? 'internal' : 'outgoing',
@@ -1210,46 +1256,46 @@ export class SirInspector {
             (candidate) =>
               candidate.contribution !== undefined &&
               CanonicalIdentity.serialize(candidate.contribution, 'preserve') === encoded &&
-              this.relationshipPlacement(edge, candidate.owner, contribution.targetId) ===
+              this.#relationshipPlacement(edge, candidate.owner, contribution.targetId) ===
                 contribution.scopeRelation,
           );
         if (!matches)
           throw new ProjectionScopeError('Event premises do not match the issued relationship');
         records.add(record.id);
         for (const id of witness.orderedWitness) {
-          if (this.records.has(id)) records.add(id);
+          if (this.#records.has(id)) records.add(id);
           else associations.add(id);
         }
         continue;
       }
       if (
         witness.kind === 'qualified' &&
-        witness.recordKind === 'auth_backend_bridge.AuthHandoffAssessment' &&
+        witness.recordKind === RecordKinds.AuthBackendBridge.AuthHandoffAssessment &&
         edge.family === 'authorization' &&
-        this.scene.schemaVersion === scopedProjectionVersion
+        this.#scene.schemaVersion === scopedProjectionVersion
       ) {
         knowledge ??= ProjectionRelations.knowledge(
-          this.records,
-          this.snapshot.provenance.facts,
-          this.snapshot.provenance.associations,
+          this.#records,
+          this.#snapshot.provenance.facts,
+          this.#snapshot.provenance.associations,
         );
         authorization ??= new ProjectionAuthorization(
           knowledge,
-          this.snapshot.associations,
-          this.excludedDeclarations,
+          this.#snapshot.associations,
+          this.#excludedDeclarations,
         );
-        const record = this.record(witness.recordId);
-        if (record.kind !== 'auth_backend_bridge.AuthHandoffAssessment')
+        const record = this.#record(witness.recordId);
+        if (record.kind !== RecordKinds.AuthBackendBridge.AuthHandoffAssessment)
           throw new ProjectionScopeError('Authorization does not identify an assessed handoff');
         const members = new Set(
-          this.graph().nodes.flatMap((node) =>
+          this.#graph().nodes.flatMap((node) =>
             node.identity === 'primary' ? [node.primaryId] : [],
           ),
         );
         const owner = authorization.owner(record, members);
         if (owner === undefined)
           throw new ProjectionScopeError('Missing the authorization source owner');
-        const direction = this.relationshipPlacement(edge, owner, contribution.targetId);
+        const direction = this.#relationshipPlacement(edge, owner, contribution.targetId);
         const checked = authorization.contributions(record, () => direction);
         if (
           !checked.some(
@@ -1263,36 +1309,36 @@ export class SirInspector {
           );
         records.add(record.id);
         for (const id of witness.orderedWitness) {
-          if (this.records.has(id)) records.add(id);
+          if (this.#records.has(id)) records.add(id);
           else associations.add(id);
         }
         continue;
       }
       if (
         witness.kind === 'qualified' &&
-        (witness.recordKind === 'sql_database.StatementEffect' ||
-          witness.recordKind === 'backend_sql_bridge.WriteClaim') &&
+        (witness.recordKind === RecordKinds.SqlDatabase.StatementEffect ||
+          witness.recordKind === RecordKinds.BackendSqlBridge.WriteClaim) &&
         edge.family === 'effect' &&
-        this.scene.schemaVersion === scopedProjectionVersion
+        this.#scene.schemaVersion === scopedProjectionVersion
       ) {
         knowledge ??= ProjectionRelations.knowledge(
-          this.records,
-          this.snapshot.provenance.facts,
-          this.snapshot.provenance.associations,
+          this.#records,
+          this.#snapshot.provenance.facts,
+          this.#snapshot.provenance.associations,
         );
         const same = (checked: RelationContribution | undefined) =>
           checked !== undefined &&
           CanonicalIdentity.serialize(checked, 'preserve') ===
             CanonicalIdentity.serialize(contribution, 'preserve');
         let matches = false;
-        if (witness.recordKind === 'backend_sql_bridge.WriteClaim') {
+        if (witness.recordKind === RecordKinds.BackendSqlBridge.WriteClaim) {
           writes ??= new ProjectionBackendWrites(
             knowledge,
-            this.snapshot.associations,
-            this.excludedDeclarations,
+            this.#snapshot.associations,
+            this.#excludedDeclarations,
           );
           const members = new Set(
-            this.graph().nodes.flatMap((node) =>
+            this.#graph().nodes.flatMap((node) =>
               node.identity === 'primary' ? [node.primaryId] : [],
             ),
           );
@@ -1301,12 +1347,12 @@ export class SirInspector {
           )) {
             if (write.targetOwner === undefined || !same(write.contribution)) continue;
             matches =
-              this.relationshipPlacement(edge, write.sourceOwner, write.targetOwner) ===
+              this.#relationshipPlacement(edge, write.sourceOwner, write.targetOwner) ===
               contribution.scopeRelation;
             break;
           }
         } else {
-          const direction = this.relationshipPlacement(
+          const direction = this.#relationshipPlacement(
             edge,
             contribution.sourceId,
             contribution.targetId,
@@ -1315,7 +1361,7 @@ export class SirInspector {
           if (definitionId !== undefined)
             matches = same(
               ProjectionSqlEffects.derive(
-                this.association(definitionId),
+                this.#association(definitionId),
                 knowledge,
                 () => direction,
               )?.contribution,
@@ -1325,30 +1371,30 @@ export class SirInspector {
           throw new ProjectionScopeError('SQL premises do not match the issued relationship');
         records.add(witness.recordId);
         for (const id of witness.orderedWitness) {
-          if (this.records.has(id)) records.add(id);
+          if (this.#records.has(id)) records.add(id);
           else associations.add(id);
         }
         continue;
       }
       if (
         witness.kind === 'qualified' &&
-        ((witness.recordKind === 'ModuleReferenceResolution' &&
+        ((witness.recordKind === RecordKinds.ModuleReferenceResolution &&
           edge.family === 'module-reference') ||
-          (witness.recordKind === 'nextjs_app_router.ComponentUse' &&
+          (witness.recordKind === RecordKinds.NextjsAppRouter.ComponentUse &&
             edge.family === 'framework-reference')) &&
-        this.scene.schemaVersion === scopedProjectionVersion
+        this.#scene.schemaVersion === scopedProjectionVersion
       ) {
-        knowledge ??= ProjectionRelations.knowledge(this.records, this.snapshot.provenance.facts);
-        const record = this.record(witness.recordId);
-        const direction = this.relationshipPlacement(
+        knowledge ??= ProjectionRelations.knowledge(this.#records, this.#snapshot.provenance.facts);
+        const record = this.#record(witness.recordId);
+        const direction = this.#relationshipPlacement(
           edge,
           contribution.sourceId,
           contribution.targetId,
         );
         const checked =
-          record.kind === 'ModuleReferenceResolution'
+          record.kind === RecordKinds.ModuleReferenceResolution
             ? ProjectionRelations.resolvedModule(record, knowledge, () => direction)
-            : record.kind === 'nextjs_app_router.ComponentUse'
+            : record.kind === RecordKinds.NextjsAppRouter.ComponentUse
               ? ProjectionComponentUses.derive(record, knowledge, () => direction)
               : undefined;
         if (
@@ -1357,7 +1403,7 @@ export class SirInspector {
             CanonicalIdentity.serialize(contribution, 'preserve')
         )
           throw new ProjectionScopeError(
-            witness.recordKind === 'ModuleReferenceResolution'
+            witness.recordKind === RecordKinds.ModuleReferenceResolution
               ? 'Module premises do not match the issued relationship'
               : 'Component use premises do not match the issued relationship',
           );
@@ -1367,13 +1413,13 @@ export class SirInspector {
       }
       if (
         witness.kind === 'qualified' &&
-        witness.recordKind === 'frontend_backend_bridge.ReceiverAssessment' &&
+        witness.recordKind === RecordKinds.FrontendBackendBridge.ReceiverAssessment &&
         edge.family === 'request' &&
-        this.scene.schemaVersion === scopedProjectionVersion
+        this.#scene.schemaVersion === scopedProjectionVersion
       ) {
-        requests ??= new ProjectionHttpRelations(this.records, this.snapshot);
-        const receiver = this.record(witness.recordId);
-        const graph = this.graph();
+        requests ??= new ProjectionHttpRelations(this.#records, this.#snapshot);
+        const receiver = this.#record(witness.recordId);
+        const graph = this.#graph();
         const visible = new Set(
           graph.nodes.flatMap((node) => (node.identity === 'primary' ? [node.primaryId] : [])),
         );
@@ -1382,7 +1428,7 @@ export class SirInspector {
           return node?.identity === 'primary' ? node.primaryId : node?.canonicalId;
         };
         const checked =
-          receiver.kind === 'frontend_backend_bridge.ReceiverAssessment' &&
+          receiver.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment &&
           requests
             .forScope(visible)
             .some(
@@ -1396,14 +1442,14 @@ export class SirInspector {
           throw new ProjectionScopeError('HTTP premises do not match the issued relationship');
         records.add(receiver.id);
         for (const id of witness.orderedWitness) {
-          if (this.records.has(id)) records.add(id);
-          else associations.add(this.association(id).id);
+          if (this.#records.has(id)) records.add(id);
+          else associations.add(this.#association(id).id);
         }
         continue;
       }
       if (witness.kind !== 'association')
         throw new ProjectionScopeError('Relationship witness is unavailable');
-      const canonical = this.association(witness.associationId);
+      const canonical = this.#association(witness.associationId);
       if (
         canonical.kind !== witness.associationKind ||
         canonical.sourceId !== contribution.sourceId ||
@@ -1414,15 +1460,15 @@ export class SirInspector {
         );
       }
       if (
-        this.scene.schemaVersion === scopedProjectionVersion &&
+        this.#scene.schemaVersion === scopedProjectionVersion &&
         ProjectionRelations.isWorkImplementation(canonical.kind)
       ) {
         knowledge ??= ProjectionRelations.knowledge(
-          this.records,
-          this.snapshot.provenance.facts,
-          this.snapshot.provenance.associations,
+          this.#records,
+          this.#snapshot.provenance.facts,
+          this.#snapshot.provenance.associations,
         );
-        const direction = this.relationshipPlacement(
+        const direction = this.#relationshipPlacement(
           edge,
           contribution.sourceId,
           contribution.targetId,
@@ -1443,7 +1489,7 @@ export class SirInspector {
           );
       }
       associations.add(canonical.id);
-      for (const qualifier of contribution.qualifierIds) records.add(this.record(qualifier).id);
+      for (const qualifier of contribution.qualifierIds) records.add(this.#record(qualifier).id);
     }
     return {
       kind: 'relation',
@@ -1454,7 +1500,7 @@ export class SirInspector {
     };
   }
 
-  private invocationContribution(
+  #invocationContribution(
     edge: Extract<Edge, { kind: 'relation' }>,
     contribution: RelationContribution,
     knowledge: RelationshipKnowledge,
@@ -1465,12 +1511,12 @@ export class SirInspector {
     const { witness } = contribution;
     if (witness.kind !== 'binding' || edge.family !== 'invocation')
       throw new ProjectionScopeError('Relationship witness is unavailable');
-    const call = this.record(witness.callSiteId);
-    if (call.kind !== 'CallSite' || call.callerId === undefined)
+    const call = this.#record(witness.callSiteId);
+    if (call.kind !== RecordKinds.CallSite || call.callerId === undefined)
       throw new ProjectionScopeError('Relationship has no callable owner');
     const source = placements?.owner(call.callerId);
     const target = placements?.owner(contribution.targetId);
-    const direction = this.relationshipPlacement(
+    const direction = this.#relationshipPlacement(
       edge,
       source?.ownerId ?? call.callerId,
       target?.ownerId ?? contribution.targetId,
@@ -1493,21 +1539,21 @@ export class SirInspector {
       witness.writtenReferenceId,
       ...witness.bindingIds,
       ...contribution.qualifierIds,
-      ...(ProjectionRelations.callPath(call, this.records)?.map(({ id }) => id) ?? []),
+      ...(ProjectionRelations.callPath(call, this.#records)?.map(({ id }) => id) ?? []),
     ])
       selectedRecords.add(id);
     for (const id of placementSupport) {
-      if (this.records.has(id)) selectedRecords.add(id);
-      else selectedAssociations.add(this.association(id).id);
+      if (this.#records.has(id)) selectedRecords.add(id);
+      else selectedAssociations.add(this.#association(id).id);
     }
   }
 
-  private relationshipPlacement(
+  #relationshipPlacement(
     edge: Extract<Edge, { kind: 'relation' }>,
     sourceId: string,
     targetId: string,
   ): RelationContribution['scopeRelation'] {
-    const graph = this.graph();
+    const graph = this.#graph();
     const source = graph.nodes.find(({ id }) => id === edge.sourceNodeId);
     const target = graph.nodes.find(({ id }) => id === edge.targetNodeId);
     const canonical = (node: Node | undefined) =>
@@ -1520,22 +1566,22 @@ export class SirInspector {
       : 'internal';
   }
 
-  private progression(
+  #progression(
     contribution: RelationContribution,
     witness: Extract<RelationContribution['witness'], { kind: 'qualified' }>,
     records: Set<string>,
     associations: Set<string>,
   ): WorkflowProgressionDetail {
-    const transition = this.record(witness.recordId);
-    const scope = this.scene.request.scope;
+    const transition = this.#record(witness.recordId);
+    const scope = this.#scene.request.scope;
     const [support, invocation] = witness.orderedWitness;
-    const scoped = this.scene.schemaVersion === scopedProjectionVersion;
+    const scoped = this.#scene.schemaVersion === scopedProjectionVersion;
     const route =
-      scoped && transition.kind === 'WorkflowTransition'
-        ? new WorkflowProjectionPremises(this.snapshot).transition(transition, () => true)
+      scoped && transition.kind === RecordKinds.WorkflowTransition
+        ? new WorkflowProjectionPremises(this.#snapshot).transition(transition, () => true)
         : [];
     if (
-      transition.kind !== 'WorkflowTransition' ||
+      transition.kind !== RecordKinds.WorkflowTransition ||
       route === undefined ||
       scope.lens !== 'workflow' ||
       scope.anchor.kind !== 'record' ||
@@ -1545,16 +1591,16 @@ export class SirInspector {
       transition.witnessId !== support ||
       transition.invocationId !== invocation ||
       witness.orderedWitness.length !== (invocation === undefined ? 1 : 2) ||
-      !this.same(contribution.qualifierIds, transition.conditionEvidenceIds) ||
-      !this.same(
+      !this.#same(contribution.qualifierIds, transition.conditionEvidenceIds) ||
+      !this.#same(
         contribution.contextIds,
         WorkflowProjectionPremises.contextIds(
           transition,
           scoped
             ? ProjectionRelations.knowledge(
-                this.records,
-                this.snapshot.provenance.facts,
-                this.snapshot.provenance.associations,
+                this.#records,
+                this.#snapshot.provenance.facts,
+                this.#snapshot.provenance.associations,
               )
             : undefined,
           route,
@@ -1564,13 +1610,13 @@ export class SirInspector {
       throw new ProjectionScopeError('Selected progression has no matching workflow witness');
     records.add(transition.id);
     for (const id of route) {
-      if (this.records.has(id)) records.add(id);
-      else associations.add(this.association(id).id);
+      if (this.#records.has(id)) records.add(id);
+      else associations.add(this.#association(id).id);
     }
-    const canonical = this.record(transition.witnessId);
+    const canonical = this.#record(transition.witnessId);
     records.add(canonical.id);
-    if (invocation !== undefined) records.add(this.record(invocation).id);
-    for (const id of transition.conditionEvidenceIds) records.add(this.record(id).id);
+    if (invocation !== undefined) records.add(this.#record(invocation).id);
+    for (const id of transition.conditionEvidenceIds) records.add(this.#record(id).id);
     const detail = {
       transitionId: transition.id,
       mechanism: transition.progressionKind,
@@ -1578,30 +1624,33 @@ export class SirInspector {
       witnessId: transition.witnessId,
       conditionEvidenceIds: transition.conditionEvidenceIds,
     };
-    if (canonical.kind === 'frontend_backend_bridge.ReceiverAssessment') {
+    if (canonical.kind === RecordKinds.FrontendBackendBridge.ReceiverAssessment) {
       const request = canonical.extensions;
       for (const id of [
-        ...(request?.['frontend_backend_bridge.assessedRequest'] ?? []),
-        ...(request?.['frontend_backend_bridge.receivingApplication'] ?? []),
-        ...(request?.['frontend_backend_bridge.receivingOperation'] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.AssessedRequest] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.ReceivingApplication] ?? []),
+        ...(request?.[ExtensionFields.FrontendBackendBridge.ReceivingOperation] ?? []),
       ])
-        records.add(this.record(id).id);
-      for (const path of InspectorRecordEvidence.browserPaths(canonical, (id) => this.record(id)))
+        records.add(this.#record(id).id);
+      for (const path of InspectorRecordEvidence.browserPaths(canonical, (id) => this.#record(id)))
         records.add(path.id);
       return detail;
     }
-    if (canonical.kind !== 'background_work_and_events.StaticWorkHandoff') return detail;
+    if (canonical.kind !== RecordKinds.BackgroundWorkAndEvents.StaticWorkHandoff) return detail;
     const extension = canonical.extensions;
-    const [mediator] = extension?.['background_work_and_events.handoffMediator'] ?? [];
-    const [claimSiteId] = extension?.['background_work_and_events.handoffClaimSite'] ?? [];
-    const [dispatchSiteId] = extension?.['background_work_and_events.handoffDispatchSite'] ?? [];
+    const [mediator] = extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffMediator] ?? [];
+    const [claimSiteId] =
+      extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffClaimSite] ?? [];
+    const [dispatchSiteId] =
+      extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffDispatchSite] ?? [];
     if (mediator === undefined || claimSiteId === undefined || dispatchSiteId === undefined)
       throw new ProjectionScopeError('Incomplete canonical work handoff');
-    const correlationKeys = extension?.['background_work_and_events.handoffCorrelationKey'] ?? [];
+    const correlationKeys =
+      extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffCorrelationKey] ?? [];
     const correlationEvidenceIds =
-      extension?.['background_work_and_events.handoffCorrelationEvidence'] ?? [];
+      extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffCorrelationEvidence] ?? [];
     const eligibilityEvidenceIds =
-      extension?.['background_work_and_events.handoffEligibilityEvidence'] ?? [];
+      extension?.[ExtensionFields.BackgroundWorkAndEvents.HandoffEligibilityEvidence] ?? [];
     for (const id of [
       mediator,
       claimSiteId,
@@ -1609,11 +1658,11 @@ export class SirInspector {
       ...correlationEvidenceIds,
       ...eligibilityEvidenceIds,
     ])
-      records.add(this.record(id).id);
+      records.add(this.#record(id).id);
     return {
       ...detail,
       handoff: {
-        mediator: this.brief(mediator),
+        mediator: this.#brief(mediator),
         claimSiteId,
         dispatchSiteId,
         correlationKeys,
@@ -1623,34 +1672,34 @@ export class SirInspector {
     };
   }
 
-  private same(observed: readonly string[], expected: readonly string[]): boolean {
+  #same(observed: readonly string[], expected: readonly string[]): boolean {
     return observed.length === expected.length && expected.every((id) => observed.includes(id));
   }
 
-  private overview(selection: SelectionKnowledge, assertionCount: number): Overview {
+  #overview(selection: SelectionKnowledge, assertionCount: number): Overview {
     const { label, subject, node, roles, navigation, disclosures, detail } = selection;
     const gapRecords = [...selection.records]
-      .map((id) => this.record(id))
+      .map((id) => this.#record(id))
       .flatMap((record) =>
-        record.kind === 'AnalysisGap'
+        record.kind === RecordKinds.AnalysisGap
           ? [{ gapId: record.id, subjectId: record.subjectId, reason: record.reason }]
           : [],
       );
-    const coverage = this.snapshot.coverage
+    const coverage = this.#snapshot.coverage
       .filter(({ subjectId }) => selection.records.has(subjectId))
       .toSorted(ProjectionPaging.compareCoverage);
-    gapRecords.sort((a, b) => this.compare(a.gapId, b.gapId));
+    gapRecords.sort((a, b) => this.#compare(a.gapId, b.gapId));
     const limited = gapRecords.length > overviewListSize || coverage.length > overviewListSize;
     return {
       label,
-      ...(subject === undefined ? {} : { primary: this.brief(subject.id) }),
+      ...(subject === undefined ? {} : { primary: this.#brief(subject.id) }),
       ...(node === undefined
         ? {}
         : { placement: { nodeId: node.id, identity: node.identity, projectionKind: node.kind } }),
       roles,
       navigation,
       disclosures: limited ? [...disclosures, { reason: 'view-filtered' }] : disclosures,
-      sceneDisclosures: this.scene.disclosures,
+      sceneDisclosures: this.#scene.disclosures,
       coverage: coverage
         .slice(0, overviewListSize)
         .map((entry) => ProjectionPaging.coverageEntry(entry).entry),
@@ -1662,10 +1711,10 @@ export class SirInspector {
     };
   }
 
-  private assertions(selection: SelectionKnowledge): readonly SupportedAssertion[] {
+  #assertions(selection: SelectionKnowledge): readonly SupportedAssertion[] {
     const facts: SupportedAssertion[] = [];
     let supportedSources: ReadonlySet<string> | undefined;
-    for (const fact of this.snapshot.provenance.facts) {
+    for (const fact of this.#snapshot.provenance.facts) {
       const { subjectId, predicateIri, object, supports } = fact;
       if (!selection.records.has(subjectId)) continue;
       const id = InspectorAssertionKeys.fact(fact);
@@ -1674,18 +1723,18 @@ export class SirInspector {
         supports,
       });
     }
-    for (const { associationId, supports } of this.snapshot.provenance.associations) {
+    for (const { associationId, supports } of this.#snapshot.provenance.associations) {
       if (!selection.associations.has(associationId)) continue;
       const id = InspectorAssertionKeys.association(associationId);
-      const association = this.association(associationId);
+      const association = this.#association(associationId);
       const checkedSource =
-        this.scene.schemaVersion === scopedProjectionVersion &&
+        this.#scene.schemaVersion === scopedProjectionVersion &&
         (ProjectionRelations.isWorkImplementation(association.kind) ||
           (selection.detail.kind === 'relation' && selection.detail.family === 'event-binding'));
       if (checkedSource) {
         supportedSources ??= new Set(
-          this.snapshot.provenance.facts.flatMap(({ subjectId, supports }) =>
-            supports.length > 0 && this.records.get(subjectId)?.kind === 'SourceSpan'
+          this.#snapshot.provenance.facts.flatMap(({ subjectId, supports }) =>
+            supports.length > 0 && this.#records.get(subjectId)?.kind === RecordKinds.SourceSpan
               ? [subjectId]
               : [],
           ),
@@ -1707,22 +1756,22 @@ export class SirInspector {
         supports: applicable,
       });
     }
-    return facts.sort((a, b) => this.compare(a.entry.id, b.entry.id));
+    return facts.sort((a, b) => this.#compare(a.entry.id, b.entry.id));
   }
 
-  private assertion(assertions: readonly SupportedAssertion[], id: string): SupportedAssertion {
+  #assertion(assertions: readonly SupportedAssertion[], id: string): SupportedAssertion {
     const assertion = assertions.find((candidate) => candidate.entry.id === id);
     if (assertion === undefined)
       throw new ProjectionScopeError('Assertion is absent from the selection');
     return assertion;
   }
 
-  private supports(
+  #supports(
     assertion: SupportedAssertion,
   ): readonly { readonly entry: SupportEntry; readonly support: AssertionSupport }[] {
     return assertion.supports
       .map((support) => {
-        const run = this.snapshot.provenance.runs.find(
+        const run = this.#snapshot.provenance.runs.find(
           (candidate) => candidate.id === support.runId,
         );
         if (run === undefined)
@@ -1740,27 +1789,28 @@ export class SirInspector {
           support,
         };
       })
-      .sort((a, b) => this.compare(a.entry.id, b.entry.id));
+      .sort((a, b) => this.#compare(a.entry.id, b.entry.id));
   }
 
-  private authorizationCases(selection: SelectionKnowledge): readonly ScopedAuthorizationCase[] {
+  #authorizationCases(selection: SelectionKnowledge): readonly ScopedAuthorizationCase[] {
     const { detail, associations } = selection;
     if (detail.kind !== 'relation' || detail.family !== 'authorization') return [];
     const qualifiers = new Set(detail.contributions.flatMap(({ qualifierIds }) => qualifierIds));
     const conditions = new Map<string, Set<string>>();
     for (const id of associations) {
-      const link = this.association(id);
-      if (link.kind !== 'auth.EvaluatesCondition' || !qualifiers.has(link.sourceId)) continue;
-      const predicate = this.record(link.targetId);
-      if (predicate.kind !== 'auth.AuthorizationCondition') continue;
+      const link = this.#association(id);
+      if (link.kind !== AssociationKinds.Auth.EvaluatesCondition || !qualifiers.has(link.sourceId))
+        continue;
+      const predicate = this.#record(link.targetId);
+      if (predicate.kind !== RecordKinds.Auth.AuthorizationCondition) continue;
       const descriptions = conditions.get(link.sourceId) ?? new Set<string>();
-      for (const label of predicate.extensions?.['auth.conditionDescription'] ?? []) {
+      for (const label of predicate.extensions?.[ExtensionFields.Auth.ConditionDescription] ?? []) {
         if (label.trim()) descriptions.add(label);
       }
       conditions.set(link.sourceId, descriptions);
     }
     return [...qualifiers].sort().flatMap((id) => {
-      const record = this.records.get(id);
+      const record = this.#records.get(id);
       const decision = record === undefined ? undefined : ProjectionAuthorization.decision(record);
       return decision === undefined
         ? []
@@ -1768,26 +1818,28 @@ export class SirInspector {
     });
   }
 
-  private unresolvedWrites(selection: SelectionKnowledge): readonly ScopedUnresolvedWrite[] {
+  #unresolvedWrites(selection: SelectionKnowledge): readonly ScopedUnresolvedWrite[] {
     const node = selection.node;
     if (node?.identity !== 'primary') return [];
     return node.contributingRecordIds.flatMap((id) => {
-      const claim = this.records.get(id);
-      if (claim?.kind !== 'backend_sql_bridge.WriteClaim') return [];
+      const claim = this.#records.get(id);
+      if (claim?.kind !== RecordKinds.BackendSqlBridge.WriteClaim) return [];
       const [effectId] = ProjectionBackendWrites.effectIds(claim);
       if (effectId === undefined || !selection.records.has(effectId)) return [];
-      const effect = this.records.get(effectId);
-      if (effect?.kind !== 'sql_database.StatementEffect') return [];
-      const [targetId] = effect.extensions?.['sql_database.actionTargetReference'] ?? [];
+      const effect = this.#records.get(effectId);
+      if (effect?.kind !== RecordKinds.SqlDatabase.StatementEffect) return [];
+      const [targetId] =
+        effect.extensions?.[ExtensionFields.SqlDatabase.ActionTargetReference] ?? [];
       if (targetId === undefined || !selection.records.has(targetId)) return [];
-      const target = this.records.get(targetId);
-      if (target?.kind !== 'sql_database.TargetReference') return [];
-      const [writtenTarget] = target.extensions?.['sql_database.writtenTargetExpression'] ?? [];
+      const target = this.#records.get(targetId);
+      if (target?.kind !== RecordKinds.SqlDatabase.TargetReference) return [];
+      const [writtenTarget] =
+        target.extensions?.[ExtensionFields.SqlDatabase.WrittenTargetExpression] ?? [];
       return writtenTarget === undefined ? [] : [{ claimId: claim.id, writtenTarget }];
     });
   }
 
-  private citations(
+  #citations(
     selection: SelectionKnowledge,
     assertions: readonly SupportedAssertion[],
     citation: Citation,
@@ -1795,18 +1847,22 @@ export class SirInspector {
     if (citation.kind === 'record') {
       if (!selection.records.has(citation.recordId))
         throw new ProjectionScopeError('Record is absent from the selection');
-      return InspectorRecordEvidence.ids(this.record(citation.recordId), (id) => this.record(id), {
-        includeTable: selection.node === undefined,
-        filterByContext:
-          this.scene.schemaVersion === scopedProjectionVersion &&
-          selection.detail.kind === 'relation' &&
-          (selection.detail.family === 'framework-reference' ||
-            selection.detail.family === 'authorization' ||
-            selection.detail.family === 'event-binding'),
-        allows: (id) => this.records.has(id),
-      });
+      return InspectorRecordEvidence.ids(
+        this.#record(citation.recordId),
+        (id) => this.#record(id),
+        {
+          includeTable: selection.node === undefined,
+          filterByContext:
+            this.#scene.schemaVersion === scopedProjectionVersion &&
+            selection.detail.kind === 'relation' &&
+            (selection.detail.family === 'framework-reference' ||
+              selection.detail.family === 'authorization' ||
+              selection.detail.family === 'event-binding'),
+          allows: (id) => this.#records.has(id),
+        },
+      );
     }
-    const support = this.supports(this.assertion(assertions, citation.assertionId)).find(
+    const support = this.#supports(this.#assertion(assertions, citation.assertionId)).find(
       (candidate) => candidate.entry.id === citation.supportId,
     );
     if (support === undefined)
@@ -1814,15 +1870,15 @@ export class SirInspector {
     return support.support.evidenceIds.toSorted();
   }
 
-  private location(id: string): EvidenceLocation {
-    const record = this.record(id);
-    if (record.kind !== 'SourceSpan')
+  #location(id: string): EvidenceLocation {
+    const record = this.#record(id);
+    if (record.kind !== RecordKinds.SourceSpan)
       throw new ProjectionScopeError('Citation does not identify a source span');
-    const revision = this.record(record.revisionId);
-    if (revision.kind !== 'SourceRevision')
+    const revision = this.#record(record.revisionId);
+    if (revision.kind !== RecordKinds.SourceRevision)
       throw new ProjectionScopeError('Source span has no pinned origin');
     const { repositoryIdentifier, revisionIdentifier } = revision;
-    this.evidence.authorizeOrigin({
+    this.#evidence.authorizeOrigin({
       repository: repositoryIdentifier,
       revision: revisionIdentifier,
     });
@@ -1852,18 +1908,18 @@ export class SirInspector {
       ...(startColumn === undefined ? {} : { startColumn }),
       ...(endColumn === undefined ? {} : { endColumn }),
       granularity,
-      origin: revisionId === this.snapshot.sourceRevisionId ? 'primary' : 'external',
+      origin: revisionId === this.#snapshot.sourceRevisionId ? 'primary' : 'external',
     };
   }
 
-  private source(id: string): SourceResult {
-    const location = this.location(id);
+  #source(id: string): SourceResult {
+    const location = this.#location(id);
     const origin = {
       repository: location.repositoryIdentifier,
       revision: location.revisionIdentifier,
     };
     try {
-      return { status: 'verified', location, excerpt: this.evidence.verify(origin, location) };
+      return { status: 'verified', location, excerpt: this.#evidence.verify(origin, location) };
     } catch (error) {
       if (!(error instanceof EvidenceVerificationError)) throw error;
       if (error.issue === EvidenceIssue.Unavailable) return { status: 'unavailable', location };
@@ -1871,46 +1927,48 @@ export class SirInspector {
     }
   }
 
-  private combine<Value extends { readonly id: string }>(
+  #combine<Value extends { readonly id: string }>(
     projected: readonly Value[],
     selected: readonly Value[],
   ): readonly Value[] {
     return [...new Map([...projected, ...selected].map((value) => [value.id, value])).values()];
   }
 
-  private graph(): Extract<InspectableScene, { kind: 'graph' }> {
-    if (this.scene.kind !== 'graph')
+  #graph(): Extract<InspectableScene, { kind: 'graph' }> {
+    if (this.#scene.kind !== 'graph')
       throw new ProjectionScopeError('Selection requires a graph scene');
-    return this.scene;
+    return this.#scene;
   }
 
-  private record(id: string): SirRecord {
-    const record = this.records.get(id);
+  #record(id: string): SirRecord {
+    const record = this.#records.get(id);
     if (record === undefined) throw new ProjectionScopeError('Inspector record is unavailable');
     return record;
   }
 
-  private association(id: string): Association {
-    const association = this.associations.get(id);
+  #association(id: string): Association {
+    const association = this.#associations.get(id);
     if (association === undefined)
       throw new ProjectionScopeError('Inspector association is unavailable');
     return association;
   }
 
-  private brief(id: string): RecordBrief {
-    const record = this.record(id);
+  #brief(id: string): RecordBrief {
+    const record = this.#record(id);
     return {
       id,
       recordKind: record.kind,
       label:
-        record.kind === 'AnalysisGap' ? record.reason : (record.descriptiveName ?? record.kind),
+        record.kind === RecordKinds.AnalysisGap
+          ? record.reason
+          : (record.descriptiveName ?? record.kind),
     };
   }
 
-  private compare(left: string, right: string): number {
+  #compare(left: string, right: string): number {
     return left < right ? -1 : left > right ? 1 : 0;
   }
-  private sort<Item extends { readonly id: string }>(items: Item[]): Item[] {
-    return items.sort((a, b) => this.compare(a.id, b.id));
+  #sort<Item extends { readonly id: string }>(items: Item[]): Item[] {
+    return items.sort((a, b) => this.#compare(a.id, b.id));
   }
 }

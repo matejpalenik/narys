@@ -1,34 +1,34 @@
 import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Fingerprint } from '../domain/fingerprint';
-import type { EvaluationCase, EvaluationFeature } from '../application/contracts';
+import type { DatasetFeature, EvaluationCase } from '../application/contracts';
 import { caseManifest, runMetrics, type CaseManifest, type QualityPolicy } from '../domain/model';
-import { SafeFiles } from './safe-files';
+import { SafeFiles } from '../../../infrastructure/safe-files';
 
 /** Discovers explicit manifests in path order without walking registered fixture trees. */
 export class DatasetRegistry<Input, GroundTruth> {
-  constructor(
-    private readonly root: string,
-    private readonly feature: Pick<
-      EvaluationFeature<Input, GroundTruth, never, never>,
-      'id' | 'capabilities' | 'assertions' | 'metrics' | 'modes' | 'loadCase'
-    >,
-  ) {}
+  readonly #root: string;
+  readonly #feature: DatasetFeature<Input, GroundTruth>;
 
-  async discover(): Promise<readonly EvaluationCase<Input, GroundTruth>[]> {
-    if (!(await lstat(this.root)).isDirectory())
+  public constructor(root: string, feature: DatasetFeature<Input, GroundTruth>) {
+    this.#root = root;
+    this.#feature = feature;
+  }
+
+  public async discover(): Promise<readonly EvaluationCase<Input, GroundTruth>[]> {
+    if (!(await lstat(this.#root)).isDirectory())
       throw new Error('Dataset root must be a real directory.');
-    const paths = await this.manifests(this.root, '');
+    const paths = await this.#manifests(this.#root, '');
     const found = new Map<string, EvaluationCase<Input, GroundTruth>>();
     for (const path of paths) {
       const label = path === '' ? 'manifest.json' : `${path}/manifest.json`;
-      const directory = path === '' ? this.root : await SafeFiles.directory(this.root, path);
+      const directory = path === '' ? this.#root : await SafeFiles.directory(this.#root, path);
       try {
         const manifest = caseManifest.parse(await SafeFiles.json(directory, 'manifest.json'));
-        this.validate(manifest);
+        this.#validate(manifest);
         if (found.has(manifest.id)) throw new Error(`Duplicate case ${manifest.id}.`);
         const truth = await SafeFiles.json(directory, manifest.groundTruth);
-        const { scoringInputsDigest, ...loaded } = await this.feature.loadCase(
+        const { scoringInputsDigest, ...loaded } = await this.#feature.loadCase(
           manifest,
           directory,
           truth,
@@ -51,7 +51,7 @@ export class DatasetRegistry<Input, GroundTruth> {
     return [...found.values()];
   }
 
-  private async manifests(root: string, prefix: string): Promise<string[]> {
+  async #manifests(root: string, prefix: string): Promise<string[]> {
     const files = await SafeFiles.entries(root);
     for (const entry of files) {
       if (entry.isSymbolicLink())
@@ -63,33 +63,33 @@ export class DatasetRegistry<Input, GroundTruth> {
       if (!entry.isDirectory()) continue;
       const path = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
       SafeFiles.segments(path);
-      found.push(...(await this.manifests(join(root, entry.name), path)));
+      found.push(...(await this.#manifests(join(root, entry.name), path)));
     }
     return found;
   }
 
-  private validate(manifest: CaseManifest): void {
-    if (manifest.feature !== this.feature.id)
-      throw new Error(`Expected feature ${this.feature.id}.`);
-    this.members(manifest.capabilities, this.feature.capabilities, 'capability');
-    this.members(manifest.assertions, this.feature.assertions, 'assertion');
-    this.members(manifest.requirements.modes, this.feature.modes, 'mode');
-    this.members(manifest.critical, new Set(manifest.assertions), 'critical assertion');
+  #validate(manifest: CaseManifest): void {
+    if (manifest.feature !== this.#feature.id)
+      throw new Error(`Expected feature ${this.#feature.id}.`);
+    this.#members(manifest.capabilities, this.#feature.capabilities, 'capability');
+    this.#members(manifest.assertions, this.#feature.assertions, 'assertion');
+    this.#members(manifest.requirements.modes, this.#feature.modes, 'mode');
+    this.#members(manifest.critical, new Set(manifest.assertions), 'critical assertion');
     if (new Set(manifest.profiles).size !== manifest.profiles.length)
       throw new Error('Duplicate case profile.');
     if (manifest.policy !== undefined) this.validatePolicy(manifest.policy, manifest.assertions);
   }
 
-  validatePolicy(policy: QualityPolicy, assertions: readonly string[]): void {
-    this.members(policy.requireConclusive, new Set(assertions), 'required conclusive assertion');
-    this.members(
+  public validatePolicy(policy: QualityPolicy, assertions: readonly string[]): void {
+    this.#members(policy.requireConclusive, new Set(assertions), 'required conclusive assertion');
+    this.#members(
       Object.keys(policy.minimumMetrics),
-      new Set([...this.feature.metrics, ...runMetrics]),
+      new Set([...this.#feature.metrics, ...runMetrics]),
       'quality metric',
     );
   }
 
-  private members(values: readonly string[], allowed: ReadonlySet<string>, label: string): void {
+  #members(values: readonly string[], allowed: ReadonlySet<string>, label: string): void {
     if (new Set(values).size !== values.length) throw new Error(`Duplicate ${label}.`);
     for (const value of values) {
       if (!allowed.has(value)) throw new Error(`Unknown or inapplicable ${label} ${value}.`);

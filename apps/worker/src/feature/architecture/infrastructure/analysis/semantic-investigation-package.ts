@@ -1,20 +1,24 @@
 import { createHash } from 'node:crypto';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
-import type { OntologyModule } from '../../../semantic-model/domain/ontology-selection';
-import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import {
+  type OntologyModule,
   SEMANTIC_FINDINGS_ARTIFACT,
   SEMANTIC_FINDINGS_VERSION,
   SEMANTIC_INVESTIGATION_ROOT,
   SemanticFindingsContract,
-} from '../../../semantic-model/contract/semantic-findings-contract';
-import type { AnalysisRunReference } from '@narys/shared/architecture/application/repository-analysis-contract';
+} from '../../../semantic-model/index';
+import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
+
+import {
+  type AnalysisRunReference,
+  GitTreePath,
+  type TrackedRepositoryEntry,
+} from '@narys/shared/architecture';
 import type {
   InvestigationPreparation,
   InvestigationScope,
 } from '../../application/repository-investigation';
-import { GitTreePath } from '@narys/shared/architecture/domain/git-tree-path';
-import type { TrackedRepositoryEntry } from '@narys/shared/architecture/domain/repository-analysis';
+
 import {
   RepositoryAnalysisPolicyKind,
   type RepositoryAnalysisPolicyResult,
@@ -42,7 +46,7 @@ interface InvestigationInputs {
 export class SemanticInvestigationPackage {
   private constructor() {}
 
-  static async prepare(input: InvestigationInputs): Promise<InvestigationPreparation> {
+  public static async prepare(input: InvestigationInputs): Promise<InvestigationPreparation> {
     const { policy, run, trusted, read } = input;
     if (policy.kind === RepositoryAnalysisPolicyKind.Failed)
       return { kind: 'unavailable', reason: 'repository-policy-invalid' };
@@ -61,14 +65,14 @@ export class SemanticInvestigationPackage {
       const entry = entries.get(inventoryPath);
       if (entry === undefined) throw new Error('Missing pinned inventory entry');
       const path = GitTreePath.toText(inventoryPath);
-      const reason = this.exclusion(entry, path, policy, projects);
+      const reason = SemanticInvestigationPackage.#exclusion(entry, path, policy, projects);
       if (reason !== undefined || path === undefined) {
         excluded.push({ inventoryPath, reason: reason ?? 'unsupported-path' });
         continue;
       }
       if (source.has(path)) throw new TypeError('Duplicate authorized source path');
       const bytes = await read(entry);
-      if (bytes === undefined || this.gitBlobId(bytes) !== entry.objectId)
+      if (bytes === undefined || SemanticInvestigationPackage.#gitBlobId(bytes) !== entry.objectId)
         throw new Error('Authorized source does not match the pinned blob');
       const content = Buffer.from(bytes);
       source.set(path, content);
@@ -95,15 +99,15 @@ export class SemanticInvestigationPackage {
     const identity = { runId: run.runId, federationSha256: trusted.federationSha256 };
     const files = new Map<string, Uint8Array>();
     for (const [path, content] of source) files.set(`source/${path}`, content);
-    this.addGuidance(files, trusted);
+    SemanticInvestigationPackage.#addGuidance(files, trusted);
     files.set(
       'inputs/semantic-findings.schema.json',
-      this.json(SemanticFindingsContract.jsonSchema()),
+      SemanticInvestigationPackage.#json(SemanticFindingsContract.jsonSchema()),
     );
-    files.set('inputs/repository-inventory.json', this.json(included));
+    files.set('inputs/repository-inventory.json', SemanticInvestigationPackage.#json(included));
     files.set(
       'inputs/run.json',
-      this.json({
+      SemanticInvestigationPackage.#json({
         ...identity,
         version: SEMANTIC_FINDINGS_VERSION,
         repository: run.source.sourceCodeRepository.id,
@@ -123,7 +127,7 @@ export class SemanticInvestigationPackage {
     return { kind: 'ready', identity, files, source, scope };
   }
 
-  private static exclusion(
+  static #exclusion(
     entry: TrackedRepositoryEntry,
     path: string | undefined,
     policy: { ignores(path: string): boolean },
@@ -146,17 +150,14 @@ export class SemanticInvestigationPackage {
     return undefined;
   }
 
-  private static addGuidance(
-    files: Map<string, Uint8Array>,
-    guidance: InvestigationGuidance,
-  ): void {
+  static #addGuidance(files: Map<string, Uint8Array>, guidance: InvestigationGuidance): void {
     if (!guidance.skill.has('SKILL.md') || !guidance.investigableModules.includes('software'))
       throw new TypeError('Missing source investigation guidance');
     const modules: ReadonlySet<string> = new Set(guidance.investigableModules);
     const references = [...guidance.ontologyNotes.keys()].sort();
     files.set(
       'inputs/ontology-guidance/index.json',
-      this.json({
+      SemanticInvestigationPackage.#json({
         modules: [...modules].sort(),
         references,
       }),
@@ -184,11 +185,11 @@ export class SemanticInvestigationPackage {
     }
   }
 
-  private static gitBlobId(bytes: Uint8Array): string {
+  static #gitBlobId(bytes: Uint8Array): string {
     return createHash('sha1').update(`blob ${bytes.byteLength}\0`).update(bytes).digest('hex');
   }
 
-  private static json(value: unknown): Uint8Array {
+  static #json(value: unknown): Uint8Array {
     return Buffer.from(JSON.stringify(value));
   }
 }

@@ -1,6 +1,6 @@
 /** Reports that a stream reached its allowed byte count before it ended. */
 export class BodyByteLimitError extends Error {
-  constructor() {
+  public constructor() {
     super('The body exceeds the allowed byte limit.');
     this.name = 'BodyByteLimitError';
   }
@@ -10,7 +10,7 @@ export class BodyByteLimitError extends Error {
 export class BoundedBody {
   private constructor() {}
 
-  static async read(
+  public static async read(
     body: ReadableStream<Uint8Array> | null,
     maxBytes: number,
     signal: AbortSignal,

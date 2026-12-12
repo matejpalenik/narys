@@ -3,6 +3,7 @@ import type { ExtractionRun, ExtractionStatus } from '../domain/extraction-run';
 import type { RevisionComparisonInput } from '../domain/revision-comparison';
 import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import type { RetainedSourceEvidence } from '@narys/semantic-model/domain/retained-source-evidence';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type {
   ManagedSemanticDiagnostic,
   ManagedSemanticOutcome,
@@ -42,6 +43,8 @@ export interface CanonicalJobEvidence {
   };
   readonly plannedScopes: readonly string[];
   readonly scopes: readonly InitialScopeOutcome[];
+  /** Private content digest of the paths and proposals checked during reconciliation. */
+  readonly coverageDigest?: string;
   readonly architecture: readonly RecordId[];
   readonly findings?: {
     readonly digest: string;
@@ -65,7 +68,10 @@ export interface CanonicalJobOutcome {
 
 /** Evaluates first-map eligibility from the admitted graph and checked source outcomes. */
 export class FirstMapEligibility {
-  static eligible(snapshot: Snapshot, { extraction, evidence }: CanonicalJobOutcome): boolean {
+  public static eligible(
+    snapshot: Snapshot,
+    { extraction, evidence }: CanonicalJobOutcome,
+  ): boolean {
     if (
       extraction.candidateId !== snapshot.snapshotId ||
       extraction.artifacts.inventory === undefined ||
@@ -87,10 +93,10 @@ export class FirstMapEligibility {
       (record) =>
         architecture.has(record.id) &&
         record.evidenceIds.length > 0 &&
-        (record.kind === 'System' ||
-          record.kind === 'Application' ||
-          record.kind === 'Component' ||
-          record.kind === 'Operation'),
+        (record.kind === RecordKinds.System ||
+          record.kind === RecordKinds.Application ||
+          record.kind === RecordKinds.Component ||
+          record.kind === RecordKinds.Operation),
     );
   }
 }

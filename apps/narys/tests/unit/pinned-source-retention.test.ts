@@ -1,4 +1,8 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
+import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import {
   EvidenceIssue,
@@ -54,4 +58,20 @@ it('reports corruption or a different pinned location before using retained byte
     );
   }
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it('retains the bytes originally submitted to the content-addressed store', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'narys-retained-artifact-'));
+  try {
+    const artifacts = new LocalExtractionArtifacts(directory);
+    const bytes = Buffer.from('original evidence');
+    const digest = await artifacts.write(bytes);
+    const pending = artifacts.write(bytes);
+    bytes.fill(0);
+
+    await expect(pending).resolves.toBe(digest);
+    await expect(artifacts.read(digest)).resolves.toEqual(Buffer.from('original evidence'));
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });

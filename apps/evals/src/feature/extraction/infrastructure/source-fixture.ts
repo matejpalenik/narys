@@ -4,18 +4,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { PinnedGitSource } from '@narys/worker/extraction';
-import type {
-  AnalysisRunReference,
-  ArtifactDigest,
-} from '@narys/shared/architecture/application/repository-analysis-contract';
-import type { PinnedSourceCodeRepositorySource } from '@narys/shared/architecture/application/pinned-repository-source';
-import type { TrackedRepositoryEntry } from '@narys/shared/architecture/domain/repository-analysis';
-import { GitTreePath } from '@narys/shared/architecture/domain/git-tree-path';
+import {
+  type AnalysisRunReference,
+  type ArtifactDigest,
+  ArtifactIdentity,
+  GitTreePath,
+  type PinnedSourceCodeRepositorySource,
+  type TrackedRepositoryEntry,
+} from '@narys/shared/architecture';
+
 import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastructure/analysis/local-extraction-artifacts';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
-import { SafeFiles } from '../../evaluation/infrastructure/safe-files';
-import type { Secrets } from '../../evaluation/infrastructure/secrets';
+import { SafeFiles } from '../../../infrastructure/safe-files';
+import type { Secrets } from '../../../infrastructure/secrets';
 import { REVIEWED_EQUIVALENTS_FILE } from '../domain/reviewed-equivalents';
 
 const gitRepository = z.string().regex(/^[A-Za-z0-9-]+\/[A-Za-z0-9_][A-Za-z0-9_.-]*$/u);
@@ -38,77 +40,87 @@ const policyFiles = new Set(['.narysignore', 'narys.toml']);
 
 /** Gives production preparation a scoped snapshot rather than a checkout or a Git history. */
 class IsolatedSource implements PinnedSourceCodeRepositorySource {
-  private readonly entries: readonly TrackedRepositoryEntry[];
-  private readonly byPath: ReadonlyMap<string, SourceEntry>;
-  private readonly digest: ArtifactDigest;
+  readonly #entries: readonly TrackedRepositoryEntry[];
+  readonly #byPath: ReadonlyMap<string, SourceEntry>;
+  readonly #digest: ArtifactDigest;
+  readonly #run: AnalysisRunReference;
 
-  constructor(
-    private readonly run: AnalysisRunReference,
-    entries: readonly SourceEntry[],
-  ) {
-    this.byPath = new Map(entries.map((entry) => [GitTreePath.fromText(entry.path), entry]));
-    this.entries = [...this.byPath].map(([path, { mode, bytes }]) => ({
+  public constructor(run: AnalysisRunReference, entries: readonly SourceEntry[]) {
+    this.#run = run;
+
+    this.#byPath = new Map(entries.map((entry) => [GitTreePath.fromText(entry.path), entry]));
+    this.#entries = [...this.#byPath].map(([path, { mode, bytes }]) => ({
       path,
       mode,
       objectId: createHash('sha1').update(`blob ${bytes.byteLength}\0`).update(bytes).digest('hex'),
     }));
     // This local inventory is addressed by its canonical SHA-256, like the Git source.
-    this.digest = createHash('sha256')
-      .update(CanonicalIdentity.serialize(this.entries))
-      .digest('hex') as ArtifactDigest;
+    this.#digest = ArtifactIdentity.digest(CanonicalIdentity.serialize(this.#entries));
   }
 
-  inventory(run: AnalysisRunReference, signal: AbortSignal): Promise<ArtifactDigest> {
-    this.verify(run, signal);
-    return Promise.resolve(this.digest);
+  public inventory(run: AnalysisRunReference, signal: AbortSignal): Promise<ArtifactDigest> {
+    this.#verify(run, signal);
+    return Promise.resolve(this.#digest);
   }
 
-  readInventory(
+  public readInventory(
     run: AnalysisRunReference,
     digest: ArtifactDigest,
     signal: AbortSignal,
   ): Promise<readonly TrackedRepositoryEntry[]> {
-    this.verify(run, signal, digest);
-    return Promise.resolve(this.entries);
+    this.#verify(run, signal, digest);
+    return Promise.resolve(this.#entries);
   }
 
-  readFile(
+  public readFile(
     input: Parameters<PinnedSourceCodeRepositorySource['readFile']>[0],
   ): Promise<Uint8Array | undefined> {
-    this.verify(input.run, input.signal, input.inventory);
+    this.#verify(input.run, input.signal, input.inventory);
     const key =
       input.path.kind === 'text' ? GitTreePath.fromText(input.path.value) : input.path.value;
-    return Promise.resolve(this.byPath.get(key)?.bytes);
+    return Promise.resolve(this.#byPath.get(key)?.bytes);
   }
 
-  private verify(run: AnalysisRunReference, signal: AbortSignal, digest = this.digest): void {
+  #verify(run: AnalysisRunReference, signal: AbortSignal, digest = this.#digest): void {
     signal.throwIfAborted();
-    if (run !== this.run || digest !== this.digest)
+    if (run !== this.#run || digest !== this.#digest)
       throw new Error('Isolated inventory identity mismatch.');
   }
 }
 
 /** Resolves fixture identity without retrieving external repositories during offline validation. */
 export class SourceFixture {
-  private constructor(
-    private readonly directory: string,
-    private readonly reference: Reference,
-    readonly digest: string,
-    private readonly secrets: Secrets,
-  ) {}
+  readonly #directory: string;
+  readonly #reference: Reference;
+  readonly #secrets: Secrets;
 
-  static async load(directory: string, value: unknown, secrets: Secrets): Promise<SourceFixture> {
+  private constructor(
+    directory: string,
+    reference: Reference,
+    readonly digest: string,
+    secrets: Secrets,
+  ) {
+    this.#directory = directory;
+    this.#reference = reference;
+    this.#secrets = secrets;
+  }
+
+  public static async load(
+    directory: string,
+    value: unknown,
+    secrets: Secrets,
+  ): Promise<SourceFixture> {
     const reference = sourceInput.parse(value);
     if (reference.kind === 'local') {
       const fixture = await SafeFiles.directory(directory, reference.path);
-      const entries = await this.local(fixture, '', secrets);
+      const entries = await SourceFixture.#local(fixture, '', secrets);
       if (entries.length === 0) throw new Error('Fixture repository has no source files.');
-      return new SourceFixture(directory, reference, this.fingerprint(entries), secrets);
+      return new SourceFixture(directory, reference, SourceFixture.#fingerprint(entries), secrets);
     }
     const include = [...new Set(reference.include)].sort();
     if (include.length !== reference.include.length)
       throw new Error('Duplicate GitHub fixture include path.');
-    for (const path of include) this.allowPath(path);
+    for (const path of include) SourceFixture.#allowPath(path);
     const pinned = { ...reference, include };
     return new SourceFixture(
       directory,
@@ -118,13 +130,13 @@ export class SourceFixture {
     );
   }
 
-  async materialize(
+  public async materialize(
     workspaceId: string,
     runId: string,
     token: string | undefined,
     signal: AbortSignal,
-  ) {
-    const reference = this.reference;
+  ): Promise<{ run: AnalysisRunReference; source: IsolatedSource; sourceDigest: string }> {
+    const reference = this.#reference;
     const repository = reference.kind === 'local' ? 'fixture/source' : reference.repository;
     const [owner = '', name = ''] = repository.split('/');
     const revision = reference.kind === 'local' ? this.digest.slice(0, 40) : reference.revision;
@@ -144,20 +156,20 @@ export class SourceFixture {
     };
     const entries =
       reference.kind === 'local'
-        ? await SourceFixture.local(
-            await SafeFiles.directory(this.directory, reference.path),
+        ? await SourceFixture.#local(
+            await SafeFiles.directory(this.#directory, reference.path),
             '',
-            this.secrets,
+            this.#secrets,
             signal,
           )
-        : await this.github(run, reference.include, token, signal);
-    const sourceDigest = SourceFixture.fingerprint(entries);
+        : await this.#github(run, reference.include, token, signal);
+    const sourceDigest = SourceFixture.#fingerprint(entries);
     if (reference.kind === 'local' && sourceDigest !== this.digest)
       throw new Error('Local source fixture changed after planning.');
     return { run, source: new IsolatedSource(run, entries), sourceDigest };
   }
 
-  private async github(
+  async #github(
     run: AnalysisRunReference,
     include: readonly string[],
     token: string | undefined,
@@ -178,8 +190,8 @@ export class SourceFixture {
         if (path === undefined || (entry.mode !== '100644' && entry.mode !== '100755')) continue;
         const matching = include.filter((scope) => path === scope || path.startsWith(`${scope}/`));
         if (matching.length === 0 && !policyFiles.has(path)) continue;
-        if (SourceFixture.protectedPath(path)) continue;
-        SourceFixture.allowPath(path);
+        if (SourceFixture.#protectedPath(path)) continue;
+        SourceFixture.#allowPath(path);
         const bytes = await git.readFile({
           run,
           inventory: digest,
@@ -187,7 +199,7 @@ export class SourceFixture {
           path: { kind: 'inventory', value: entry.path },
         });
         if (bytes === undefined) throw new Error('Selected GitHub blob is unavailable.');
-        SourceFixture.checkBytes(bytes, this.secrets);
+        SourceFixture.#checkBytes(bytes, this.#secrets);
         snapshot.push({ path, bytes, mode: entry.mode });
         for (const scope of matching) matched.add(scope);
       }
@@ -203,7 +215,7 @@ export class SourceFixture {
     }
   }
 
-  private static async local(
+  static async #local(
     root: string,
     prefix: string,
     secrets: Secrets,
@@ -214,13 +226,13 @@ export class SourceFixture {
     for (const entry of await SafeFiles.entries(directory)) {
       signal?.throwIfAborted();
       const path = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
-      this.allowPath(path);
+      SourceFixture.#allowPath(path);
       if (entry.isDirectory()) {
-        output.push(...(await this.local(root, path, secrets, signal)));
+        output.push(...(await SourceFixture.#local(root, path, secrets, signal)));
       } else {
         if (!entry.isFile()) throw new Error('Fixture contains a link or non-regular file.');
         const bytes = await SafeFiles.read(root, path);
-        this.checkBytes(bytes, secrets);
+        SourceFixture.#checkBytes(bytes, secrets);
         const { mode } = await lstat(join(root, path));
         output.push({ path, bytes, mode: (mode & 0o111) !== 0 ? '100755' : '100644' });
       }
@@ -228,14 +240,14 @@ export class SourceFixture {
     return output;
   }
 
-  private static allowPath(path: string): void {
+  static #allowPath(path: string): void {
     SafeFiles.segments(path);
     PinnedEvidence.assertPath(path);
-    if (this.protectedPath(path))
+    if (SourceFixture.#protectedPath(path))
       throw new Error('Fixture path contains evaluation-only or credential material.');
   }
 
-  private static protectedPath(path: string): boolean {
+  static #protectedPath(path: string): boolean {
     const parts = path.toLowerCase().split('/');
     return (
       parts.some(
@@ -260,13 +272,13 @@ export class SourceFixture {
     );
   }
 
-  private static checkBytes(bytes: Uint8Array, secrets: Secrets): void {
+  static #checkBytes(bytes: Uint8Array, secrets: Secrets): void {
     const text = Buffer.from(bytes).toString('utf8');
     if (secrets.text(text) !== text)
       throw new Error('Fixture source contains recognizable credential material.');
   }
 
-  private static fingerprint(entries: readonly SourceEntry[]): string {
+  static #fingerprint(entries: readonly SourceEntry[]): string {
     return CanonicalIdentity.sha256(
       CanonicalIdentity.serialize(
         entries.map(({ path, mode, bytes }) => ({

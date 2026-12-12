@@ -49,7 +49,7 @@ An exact fallback can list members when the output would exceed the graph budget
 2. Define when the rule can emit the original endpoints, direction, modality, binding level, and applicable qualifiers. Follow the established rule's pattern in `projection-relations.ts` or `projection-http-relations.ts`. If required proof is missing, preserve the applicable uncertainty.
 3. Collect the specific witness buckets in both readers. Keep inspected support behind the same proof checks as the projected edge. Compare complete and bounded outcomes for the same fixture.
 4. Add cases that remove or change one premise, repeat an evidence citation, and supply conflicting context. Check aggregation, ordering, and the effect of output and read limits. Check rendering in Storybook and the packaged application when the change affects the canvas.
-5. Regenerate and review the policy pins when behavior changes.
+5. Regenerate the scoped implementation provenance after implementation changes. Verify that pinned requests still produce the same result under the published policy. If the meaning changes, review a new policy identity and compatibility for saved requests. [Policy and implementation identity](../../docs/adr/adr-0032-separate-projection-policy-and-implementation-identity.md)
 
 ```sh
 pnpm --filter @narys/projection generate

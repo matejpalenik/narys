@@ -1,18 +1,19 @@
 import { readFileSync } from 'node:fs';
 import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
-import type { RecordKind, SirRecord, Snapshot } from '@narys/semantic-model';
+import type { RecordId, RecordKind, SirRecord, Snapshot } from '@narys/semantic-model';
 import {
   CanonicalIdentity,
   type SourceOrigin,
 } from '@narys/semantic-model/domain/canonical-identity';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { SemanticBindingService } from '../../../worker/src/feature/semantic-model/application/semantic-binding';
 import { SEMANTIC_FINDINGS_VERSION } from '../../../worker/src/feature/semantic-model/contract/semantic-findings-contract';
 
 /** Supplies checked findings over the independent TaskBoard source for protected browser publication. */
 export class TaskBoardPublicationFixture {
-  private static readonly sourceRoot = new URL('../../../storybook/taskboard/', import.meta.url);
-  static readonly handler = 'src/app/api/projects/[projectId]/tasks/route.ts';
-  private static readonly paths = [
+  static readonly #sourceRoot: URL = new URL('../../../storybook/taskboard/', import.meta.url);
+  public static readonly handler: string = 'src/app/api/projects/[projectId]/tasks/route.ts';
+  static readonly #paths: readonly string[] = [
     this.handler,
     'src/app/projects/[projectId]/page.tsx',
     'src/auth.ts',
@@ -21,18 +22,31 @@ export class TaskBoardPublicationFixture {
     'src/tasks.ts',
   ];
 
-  static read(path: string): Uint8Array | undefined {
-    return this.paths.includes(path) ? readFileSync(new URL(path, this.sourceRoot)) : undefined;
+  public static read(path: string): Uint8Array | undefined {
+    return this.#paths.includes(path) ? readFileSync(new URL(path, this.#sourceRoot)) : undefined;
   }
 
-  static files(): readonly { readonly path: string; readonly bytes: Uint8Array }[] {
-    return this.paths.map((path) => ({
+  public static files(): readonly { readonly path: string; readonly bytes: Uint8Array }[] {
+    return this.#paths.map((path) => ({
       path,
-      bytes: readFileSync(new URL(path, this.sourceRoot)),
+      bytes: readFileSync(new URL(path, this.#sourceRoot)),
     }));
   }
 
-  static journeyRecords(snapshot: Snapshot) {
+  public static journeyRecords(snapshot: Snapshot): {
+    readonly handlerAssignment: RecordId;
+    readonly handlerAwait: RecordId;
+    readonly handlerCall: RecordId;
+    readonly loop: RecordId;
+    readonly loopBody: RecordId;
+    readonly continued: RecordId;
+    readonly switchId: RecordId;
+    readonly join: RecordId;
+    readonly persist: RecordId;
+    readonly guarded: RecordId;
+    readonly saveAwait: RecordId;
+    readonly saveCall: RecordId;
+  } {
     const records = new Map<string, SirRecord>(
       snapshot.records.map((record) => [record.id, record]),
     );
@@ -44,7 +58,7 @@ export class TaskBoardPublicationFixture {
           record.evidenceIds.some((id) => {
             const span = records.get(id);
             return (
-              span?.kind === 'SourceSpan' &&
+              span?.kind === RecordKinds.SourceSpan &&
               span.path === path &&
               source !== undefined &&
               new TextDecoder()
@@ -58,13 +72,13 @@ export class TaskBoardPublicationFixture {
       return matches[0].id;
     };
     const service = 'src/tasks.ts';
-    const switchId = occurrence('MultiWaySelection', service, 'switch (operation.type)');
-    const persist = occurrence('Decision', service, 'if (processed > 0');
+    const switchId = occurrence(RecordKinds.MultiWaySelection, service, 'switch (operation.type)');
+    const persist = occurrence(RecordKinds.Decision, service, 'if (processed > 0');
     const owner = snapshot.records.find(
-      (row) => row.kind === 'Callable' && row.callableName === 'execute',
+      (row) => row.kind === RecordKinds.Callable && row.callableName === 'execute',
     );
     const caseTargets = snapshot.records.flatMap((row) =>
-      row.kind === 'ControlFlowTransition' &&
+      row.kind === RecordKinds.ControlFlowTransition &&
       row.ownerId === owner?.id &&
       row.transitionKind === 'break'
         ? [row.targetId]
@@ -73,7 +87,7 @@ export class TaskBoardPublicationFixture {
     const join = caseTargets[0];
     const guarded = snapshot.records.find(
       (row) =>
-        row.kind === 'BranchRegion' &&
+        row.kind === RecordKinds.BranchRegion &&
         row.placement.kind === 'child' &&
         row.placement.parentId === persist,
     );
@@ -85,30 +99,36 @@ export class TaskBoardPublicationFixture {
     )
       throw new Error('Missing TaskBoard switch join or persistence branch.');
     return {
-      handlerAssignment: occurrence('Assignment', this.handler, 'result = await apply.execute'),
-      handlerAwait: occurrence('Await', this.handler, 'await apply.execute'),
-      handlerCall: occurrence('CallSite', this.handler, 'apply.execute'),
-      loop: occurrence('CollectionIteration', service, 'for (const operation'),
-      loopBody: occurrence('Sequence', service, '{\n      const task:'),
-      continued: occurrence('Continue', service, 'continue'),
+      handlerAssignment: occurrence(
+        RecordKinds.Assignment,
+        this.handler,
+        'result = await apply.execute',
+      ),
+      handlerAwait: occurrence(RecordKinds.Await, this.handler, 'await apply.execute'),
+      handlerCall: occurrence(RecordKinds.CallSite, this.handler, 'apply.execute'),
+      loop: occurrence(RecordKinds.CollectionIteration, service, 'for (const operation'),
+      loopBody: occurrence(RecordKinds.Sequence, service, '{\n      const task:'),
+      continued: occurrence(RecordKinds.Continue, service, 'continue'),
       switchId,
       join,
       persist,
       guarded: guarded.id,
-      saveAwait: occurrence('Await', service, 'await this.repository.saveAll'),
-      saveCall: occurrence('CallSite', service, 'this.repository.saveAll'),
+      saveAwait: occurrence(RecordKinds.Await, service, 'await this.repository.saveAll'),
+      saveCall: occurrence(RecordKinds.CallSite, service, 'this.repository.saveAll'),
     };
   }
 
-  static bind(draft: SirDraft, origin: SourceOrigin): SirDraft {
+  public static bind(draft: SirDraft, origin: SourceOrigin): SirDraft {
     const structure = draft.candidate();
     const byId = new Map(structure.records.map((record) => [record.id, record]));
     const span = (path: string, callableName: string) => {
       const spans = structure.records.flatMap((record) =>
-        record.kind === 'Callable' && record.callableName === callableName
+        record.kind === RecordKinds.Callable && record.callableName === callableName
           ? record.evidenceIds.flatMap((id) => {
               const evidence = byId.get(id);
-              return evidence?.kind === 'SourceSpan' && evidence.path === path ? [evidence] : [];
+              return evidence?.kind === RecordKinds.SourceSpan && evidence.path === path
+                ? [evidence]
+                : [];
             })
           : [],
       );

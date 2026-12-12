@@ -9,25 +9,29 @@ import '../../repository-file-index.css';
 
 export type { RepositoryIndex } from './repository-file-types';
 
-function folderContents(): FolderContents {
-  return { folders: new Map(), files: [] };
-}
+class RepositoryIndexTree {
+  private constructor() {}
 
-function buildTree(paths: readonly string[]) {
-  const root = folderContents();
-  for (const path of paths) {
-    let folder = root;
-    for (const segment of path.split('/').slice(0, -1)) {
-      let child = folder.folders.get(segment);
-      if (!child) {
-        child = folderContents();
-        folder.folders.set(segment, child);
+  public static build(paths: readonly string[]): FolderContents {
+    const root = RepositoryIndexTree.#folder();
+    for (const path of paths) {
+      let folder = root;
+      for (const segment of path.split('/').slice(0, -1)) {
+        let child = folder.folders.get(segment);
+        if (!child) {
+          child = RepositoryIndexTree.#folder();
+          folder.folders.set(segment, child);
+        }
+        folder = child;
       }
-      folder = child;
+      folder.files.push(path);
     }
-    folder.files.push(path);
+    return root;
   }
-  return root;
+
+  static #folder(): FolderContents {
+    return { folders: new Map(), files: [] };
+  }
 }
 
 const searchPageSize = 50;
@@ -55,7 +59,7 @@ export function RepositoryFileIndex({
     () => (normalized ? paths.filter((path) => path.toLowerCase().includes(normalized)) : paths),
     [normalized, paths],
   );
-  const tree = useMemo(() => buildTree(paths), [paths]);
+  const tree = useMemo(() => RepositoryIndexTree.build(paths), [paths]);
   const count = normalized
     ? t('filesMatchingCount', { count: matches.length, total: paths.length })
     : t('filesCount', { count: paths.length });

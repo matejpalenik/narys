@@ -20,6 +20,8 @@ test('recovers when a protected scoped read reaches its work limit', async ({ pa
   await page.goto('/');
   await page.getByRole('button', { name: 'Analyze repository' }).click();
   await expect(page.getByText('Waiting for the first admitted snapshot.')).toBeVisible();
+  // Stop polling in the first document before intercepting the next page's index load.
+  await page.goto('about:blank');
   const publication = await fixture('/publish-structure');
   expect(publication.status()).toBe(200);
   const identity: unknown = await publication.json();
@@ -63,7 +65,7 @@ test('recovers when a protected scoped read reaches its work limit', async ({ pa
     { times: 1 },
   );
   const loadingIndex = page.waitForResponse(indexUrl);
-  await page.reload();
+  await page.goto('/');
   const response = await loadingIndex;
   expect(response.status()).toBe(200);
   const index = (await response.json()) as ScopedProjectionResult;

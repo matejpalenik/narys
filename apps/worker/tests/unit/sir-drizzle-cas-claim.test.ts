@@ -1,3 +1,4 @@
+import type { WorkHandoffProof } from '../../src/feature/semantic-model/domain/workflow-evidence-policy';
 import { describe, expect, it } from 'vitest';
 import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { TypeScriptSqlHandoffs } from '../../src/feature/semantic-model/infrastructure/analysis/typescript-sql-handoffs';
@@ -65,36 +66,43 @@ export function tick(db, handler, now, account) {
   return worker.run(now, account);
 }`;
 
-function proof(overrides: Readonly<Record<string, string>> = {}) {
-  const source = new Map(
-    Object.entries({
-      'schema.ts': schema,
-      'writer.ts': writer,
-      'store.ts': store,
-      'worker.ts': worker,
-      'runtime.ts': runtime,
-      ...overrides,
-    }).map(([path, text]) => [path, Buffer.from(text)]),
-  );
-  const reader = { read: (_origin: typeof origin, path: string) => source.get(path) };
-  const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), reader);
-  const file = (path: string) =>
-    pinned.locate(origin, path, {
-      startLine: 1,
-      endLine: (source.get(path)?.toString() ?? '').split('\n').length,
+class CasClaimFixture {
+  private constructor() {}
+
+  public static proof(
+    this: void,
+    overrides: Readonly<Record<string, string>> = {},
+  ): WorkHandoffProof | undefined {
+    const source = new Map(
+      Object.entries({
+        'schema.ts': schema,
+        'writer.ts': writer,
+        'store.ts': store,
+        'worker.ts': worker,
+        'runtime.ts': runtime,
+        ...overrides,
+      }).map(([path, text]) => [path, Buffer.from(text)]),
+    );
+    const reader = { read: (_origin: typeof origin, path: string) => source.get(path) };
+    const pinned = new PinnedEvidence(EvidenceRevisions.create(origin, []), reader);
+    const file = (path: string) =>
+      pinned.locate(origin, path, {
+        startLine: 1,
+        endLine: (source.get(path)?.toString() ?? '').split('\n').length,
+      });
+    return new TypeScriptSqlHandoffs(origin, reader).handoff({
+      write: file('writer.ts'),
+      claim: file('store.ts'),
+      dispatch: file('runtime.ts'),
+      mediator: file('schema.ts'),
+      consumer: file('worker.ts'),
     });
-  return new TypeScriptSqlHandoffs(origin, reader).handoff({
-    write: file('writer.ts'),
-    claim: file('store.ts'),
-    dispatch: file('runtime.ts'),
-    mediator: file('schema.ts'),
-    consumer: file('worker.ts'),
-  });
+  }
 }
 
 describe('SQLite compare-and-swap work claims', () => {
   it('proves a guarded dispatch of the same eligible row with a new lease', () => {
-    expect(proof()).toMatchObject({
+    expect(CasClaimFixture.proof()).toMatchObject({
       resource: 'request_queue',
       keys: ['account_id', 'request_id', 'revision'],
     });
@@ -206,6 +214,6 @@ describe('SQLite compare-and-swap work claims', () => {
       { 'worker.ts': worker.replace('perform(lease)', 'perform(now)') },
     ],
   ] as const)('withholds %s', (_description, overrides) => {
-    expect(proof(overrides)).toBeUndefined();
+    expect(CasClaimFixture.proof(overrides)).toBeUndefined();
   });
 });

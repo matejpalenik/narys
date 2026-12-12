@@ -24,15 +24,21 @@ interface RestoreArchive {
 
 /** A gzip stream of one JSON file manifest followed by its regular file bytes in manifest order. */
 export class SemanticInvestigationArchive {
+  readonly #directory: string;
+  readonly #path: string;
+
   private constructor(
-    private readonly directory: string,
-    private readonly path: string,
+    directory: string,
+    path: string,
     readonly digest: string,
     readonly parts: readonly SemanticArchivePart[],
-  ) {}
+  ) {
+    this.#directory = directory;
+    this.#path = path;
+  }
 
   /** Spools deterministic compressed input without materializing another complete source buffer. */
-  static async create(
+  public static async create(
     files: ReadonlyMap<string, Uint8Array>,
     attachmentBytes: number,
     signal: AbortSignal,
@@ -42,7 +48,8 @@ export class SemanticInvestigationArchive {
     if (!files.has('inputs/run.json')) throw new TypeError('Missing source investigation manifest');
     const ordered = [...files.keys()].sort().map((path) => {
       PinnedEvidence.assertPath(path);
-      if (!this.allowedPath(path)) throw new TypeError('Invalid investigation archive path');
+      if (!SemanticInvestigationArchive.#allowedPath(path))
+        throw new TypeError('Invalid investigation archive path');
       const contents = files.get(path);
       if (contents === undefined) throw new TypeError('Missing investigation file');
       return {
@@ -83,9 +90,9 @@ export class SemanticInvestigationArchive {
   }
 
   /** Opens just one attachment's exact compressed bytes. */
-  open(part: SemanticArchivePart, signal?: AbortSignal): ReadStream {
+  public open(part: SemanticArchivePart, signal?: AbortSignal): ReadStream {
     if (!this.parts.includes(part)) throw new TypeError('Unknown archive part');
-    return createReadStream(this.path, {
+    return createReadStream(this.#path, {
       start: part.offset,
       end: part.offset + part.bytes - 1,
       signal,
@@ -93,7 +100,7 @@ export class SemanticInvestigationArchive {
   }
 
   /** Runs the bundled restorer in a hosted workspace with the expected compressed digest. */
-  restoreCommand(root: string): Promise<string> {
+  public restoreCommand(root: string): Promise<string> {
     return SemanticInvestigationArchive.restoreCommand({
       root,
       digest: this.digest,
@@ -101,7 +108,7 @@ export class SemanticInvestigationArchive {
     });
   }
 
-  static async restoreCommand(input: RestoreArchive): Promise<string> {
+  public static async restoreCommand(input: RestoreArchive): Promise<string> {
     if (
       !/^[a-f0-9]{64}$/u.test(input.digest) ||
       !Number.isSafeInteger(input.parts) ||
@@ -114,11 +121,11 @@ export class SemanticInvestigationArchive {
   }
 
   /** Releases the temporary archive after upload or recovery. */
-  async dispose(): Promise<void> {
-    await rm(this.directory, { recursive: true, force: true });
+  public async dispose(): Promise<void> {
+    await rm(this.#directory, { recursive: true, force: true });
   }
 
-  private static allowedPath(path: string): boolean {
+  static #allowedPath(path: string): boolean {
     return (
       path.startsWith('source/') ||
       path.startsWith('inputs/ontology-guidance/') ||

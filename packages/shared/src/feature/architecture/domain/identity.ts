@@ -5,7 +5,7 @@ export class CommitSha {
   private constructor(readonly value: string) {}
 
   /** Decodes untrusted text into a normalized full SHA. */
-  static decode(input: unknown): CommitSha | undefined {
+  public static decode(input: unknown): CommitSha | undefined {
     return typeof input === 'string' && commitPattern.test(input)
       ? new CommitSha(input.toLowerCase())
       : undefined;
@@ -25,19 +25,19 @@ export class RepositoryPath {
   private constructor(readonly value: string) {}
 
   /** Tests whether a source file is the selected file or belongs to the selected directory. */
-  contains(sourcePath: string): boolean {
+  public contains(sourcePath: string): boolean {
     if (this.value.endsWith('/')) return sourcePath.startsWith(this.value);
     return sourcePath === this.value || sourcePath.startsWith(this.value + '/');
   }
 
   /** Encodes each file path segment without losing the revision or line anchors. */
-  linkToGitHub(input: GitHubSourceLocation): string {
+  public linkToGitHub(input: GitHubSourceLocation): string {
     const encodedPath = this.value.split('/').map(encodeURIComponent).join('/');
     return `${input.repositoryUrl}/blob/${input.revision}/${encodedPath}#L${input.startLine}-L${input.endLine}`;
   }
 
   /** Decodes an external repository path and rejects traversal or control characters. */
-  static decode(input: unknown): RepositoryPath | undefined {
+  public static decode(input: unknown): RepositoryPath | undefined {
     if (
       typeof input !== 'string' ||
       input.length < 1 ||

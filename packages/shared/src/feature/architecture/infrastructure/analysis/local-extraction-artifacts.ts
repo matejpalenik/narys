@@ -1,7 +1,9 @@
-import { createHash } from 'node:crypto';
 import { link, mkdir, mkdtemp, open, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { ArtifactDigest } from '../../application/repository-analysis-contract';
+import {
+  ArtifactIdentity,
+  type ArtifactDigest,
+} from '../../application/repository-analysis-contract';
 import type { GitInventoryOrigin } from './git-inventory';
 
 /** A committed artifact exceeded the caller's remaining read allowance. */
@@ -9,18 +11,22 @@ export class ArtifactReadLimit extends Error {}
 
 /** Retains worker-owned artifacts under their verified content digest. */
 export class LocalExtractionArtifacts {
-  constructor(private readonly directory: string) {}
+  readonly #directory: string;
+
+  public constructor(directory: string) {
+    this.#directory = directory;
+  }
 
   /** Saves exact bytes behind an atomic content-addressed path. */
-  async write(bytes: Uint8Array): Promise<ArtifactDigest> {
-    // All values returned by digest are lowercase hexadecimal SHA-256 values.
-    const digest = this.digest(bytes) as ArtifactDigest;
-    await mkdir(this.directory, { recursive: true, mode: 0o700 });
-    const scratch = await mkdtemp(join(this.directory, '.staging-'));
+  public async write(bytes: Uint8Array): Promise<ArtifactDigest> {
+    const contents = Uint8Array.from(bytes);
+    const digest = ArtifactIdentity.digest(contents);
+    await mkdir(this.#directory, { recursive: true, mode: 0o700 });
+    const scratch = await mkdtemp(join(this.#directory, '.staging-'));
     try {
       const artifact = join(scratch, 'artifact');
-      await writeFile(artifact, bytes, { mode: 0o600 });
-      await rename(artifact, join(this.directory, digest));
+      await writeFile(artifact, contents, { mode: 0o600 });
+      await rename(artifact, join(this.#directory, digest));
       return digest;
     } finally {
       await rm(scratch, { recursive: true, force: true });
@@ -28,19 +34,19 @@ export class LocalExtractionArtifacts {
   }
 
   /** Validates persisted identity and exact bytes before returning an artifact. */
-  async read(
+  public async read(
     digest: ArtifactDigest,
     budget?: { readonly maxBytes: number; readonly signal: AbortSignal },
   ): Promise<Buffer> {
-    if (!/^[a-f0-9]{64}$/.test(digest)) throw new Error('Invalid artifact identity.');
-    const path = join(this.directory, digest);
+    if (!ArtifactIdentity.isDigest(digest)) throw new Error('Invalid artifact identity.');
+    const path = join(this.#directory, digest);
     const bytes =
-      budget === undefined ? await readFile(path) : await this.readBounded(path, budget);
-    if (this.digest(bytes) !== digest) throw new Error('Artifact content changed.');
+      budget === undefined ? await readFile(path) : await this.#readBounded(path, budget);
+    if (ArtifactIdentity.digest(bytes) !== digest) throw new Error('Artifact content changed.');
     return bytes;
   }
 
-  private async readBounded(
+  async #readBounded(
     path: string,
     { maxBytes, signal }: { readonly maxBytes: number; readonly signal: AbortSignal },
   ): Promise<Buffer> {
@@ -66,15 +72,15 @@ export class LocalExtractionArtifacts {
   }
 
   /** Publishes one immutable inventory digest after the complete tracked tree is stored. */
-  async pinInventory(origin: GitInventoryOrigin, digest: ArtifactDigest): Promise<void> {
-    const scratch = await mkdtemp(join(this.directory, '.inventory-'));
+  public async pinInventory(origin: GitInventoryOrigin, digest: ArtifactDigest): Promise<void> {
+    const scratch = await mkdtemp(join(this.#directory, '.inventory-'));
     try {
       const pointer = join(scratch, 'digest');
       await writeFile(pointer, digest, { mode: 0o600 });
       try {
-        await link(pointer, this.inventoryPath(origin));
+        await link(pointer, this.#inventoryPath(origin));
       } catch (error) {
-        if (!this.hasCode(error, 'EEXIST') || (await this.inventoryDigest(origin)) !== digest)
+        if (!this.#hasCode(error, 'EEXIST') || (await this.inventoryDigest(origin)) !== digest)
           throw error;
       }
     } finally {
@@ -83,29 +89,26 @@ export class LocalExtractionArtifacts {
   }
 
   /** Returns the digest only once the entire inventory was published for this commit. */
-  async inventoryDigest(origin: GitInventoryOrigin): Promise<ArtifactDigest | undefined> {
+  public async inventoryDigest(origin: GitInventoryOrigin): Promise<ArtifactDigest | undefined> {
     try {
-      const data = await readFile(this.inventoryPath(origin), 'utf8');
-      if (!/^[a-f0-9]{64}$/.test(data)) throw new Error('Invalid pinned inventory digest.');
-      return data as ArtifactDigest;
+      const data = await readFile(this.#inventoryPath(origin), 'utf8');
+      if (!ArtifactIdentity.isDigest(data)) throw new Error('Invalid pinned inventory digest.');
+      return data;
     } catch (error) {
-      if (this.hasCode(error, 'ENOENT')) return undefined;
+      if (this.#hasCode(error, 'ENOENT')) return undefined;
       throw error;
     }
   }
 
-  private inventoryPath({ workspaceId, repositoryId, commit }: GitInventoryOrigin): string {
+  #inventoryPath({ workspaceId, repositoryId, commit }: GitInventoryOrigin): string {
     return join(
-      this.directory,
-      'inventory-' + this.digest(Buffer.from(JSON.stringify([workspaceId, repositoryId, commit]))),
+      this.#directory,
+      'inventory-' +
+        ArtifactIdentity.digest(Buffer.from(JSON.stringify([workspaceId, repositoryId, commit]))),
     );
   }
 
-  private hasCode(error: unknown, code: string): boolean {
+  #hasCode(error: unknown, code: string): boolean {
     return typeof error === 'object' && error !== null && 'code' in error && error.code === code;
-  }
-
-  private digest(bytes: Uint8Array): string {
-    return createHash('sha256').update(bytes).digest('hex');
   }
 }

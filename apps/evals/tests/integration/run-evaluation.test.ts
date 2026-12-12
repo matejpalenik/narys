@@ -26,7 +26,7 @@ import {
   PromptfooEngine,
   PromptfooLocal,
 } from '../../src/feature/evaluation/infrastructure/promptfoo-engine';
-import { Secrets } from '../../src/feature/evaluation/infrastructure/secrets';
+import { Secrets } from '../../src/infrastructure/secrets';
 
 const outputSchema = z.strictObject({ result: z.int(), returnedText: z.string() });
 type Output = z.output<typeof outputSchema>;

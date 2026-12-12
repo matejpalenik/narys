@@ -2,7 +2,11 @@ import ts from 'typescript';
 
 /** Locates references to one parameter, including uses captured by a nested callable. */
 export class TypeScriptParameterReferences {
-  static find(checker: ts.TypeChecker, body: ts.Block, parameter: ts.ParameterDeclaration) {
+  public static find(
+    checker: ts.TypeChecker,
+    body: ts.Block,
+    parameter: ts.ParameterDeclaration,
+  ): { node: ts.Identifier; captured: boolean }[] {
     const references: { node: ts.Identifier; captured: boolean }[] = [];
     if (!ts.isIdentifier(parameter.name)) return references;
     const name = parameter.name.text;

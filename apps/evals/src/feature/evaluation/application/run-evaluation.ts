@@ -6,10 +6,12 @@ import {
   Metrics,
   RunStatus,
   Verdict,
+  type Assessment,
   type CaseManifest,
   type Diagnostic,
   type ExecutionIdentity,
   type ExecutionResult,
+  type Metric,
   type Resources,
   type QualityPolicy,
   type ReplayOrigin,
@@ -24,7 +26,6 @@ import {
 } from '../domain/run-manifest';
 import { RunSummary } from '../domain/run-summary';
 import type {
-  Assessment,
   EngineRow,
   EvaluationCase,
   EvaluationEngine,
@@ -50,6 +51,8 @@ interface RunInputs<Input, Truth, Output> {
   >;
 }
 
+type CompletedRun = RecordedRun & { readonly summary: ReturnType<typeof RunSummary.summarize> };
+
 const missingResources = {
   sessionCreationAttempts: null,
   providerRequests: null,
@@ -59,20 +62,28 @@ const missingResources = {
 
 /** Coordinates bounded executions through the engine and retains results as each row finishes. */
 export class RunEvaluation<Input, Truth, Settings, Output> {
-  constructor(
-    private readonly engine: EvaluationEngine,
-    private readonly store: RunStore,
-    private readonly feature: EvaluationFeature<Input, Truth, Settings, Output>,
-  ) {}
+  readonly #engine: EvaluationEngine;
+  readonly #store: RunStore;
+  readonly #feature: EvaluationFeature<Input, Truth, Settings, Output>;
 
-  async execute(input: RunInputs<Input, Truth, Output>) {
+  public constructor(
+    engine: EvaluationEngine,
+    store: RunStore,
+    feature: EvaluationFeature<Input, Truth, Settings, Output>,
+  ) {
+    this.#engine = engine;
+    this.#store = store;
+    this.#feature = feature;
+  }
+
+  public async execute(input: RunInputs<Input, Truth, Output>): Promise<CompletedRun> {
     const byCase = new Map(input.cases.map((entry) => [entry.manifest.id, entry]));
     const work = input.descriptor.executions.map((identity) => {
       const entry = byCase.get(identity.caseId);
       if (entry === undefined) throw new Error('Planned execution has no case definition.');
       return { identity, entry };
     });
-    const writer = await this.store.start(input.descriptor);
+    const writer = await this.#store.start(input.descriptor);
     const start = performance.now();
     const deadline = AbortSignal.timeout(input.descriptor.limits.runMs);
     const engineStop = new AbortController();
@@ -91,8 +102,8 @@ export class RunEvaluation<Input, Truth, Settings, Output> {
           dispatch: (trialSignal) =>
             input.dispatch(entry, identity, writer.manifest.id, trialSignal),
           assess: (output) =>
-            this.feature.assess(entry, identity.mode, this.feature.readOutput(output)),
-          redact: (value) => this.store.redact(value),
+            this.#feature.assess(entry, identity.mode, this.#feature.readOutput(output)),
+          redact: (value) => this.#store.redact(value),
           completed: (result) => {
             results.set(identity.id, result);
           },
@@ -102,7 +113,7 @@ export class RunEvaluation<Input, Truth, Settings, Output> {
     let engineResult: string | undefined;
     let reported: number | undefined;
     try {
-      const receipt = await this.engine.evaluate({
+      const receipt = await this.#engine.evaluate({
         label: `Narys ${input.descriptor.feature} ${input.descriptor.profile} ${writer.manifest.id}`,
         rows,
         concurrency: input.descriptor.limits.concurrency,
@@ -114,18 +125,22 @@ export class RunEvaluation<Input, Truth, Settings, Output> {
     } catch (error) {
       failure = signal.aborted
         ? 'Engine stopped at the run deadline or cancellation.'
-        : this.store.redact(error instanceof Error ? error.message : 'Evaluation engine failed.');
+        : this.#store.redact(error instanceof Error ? error.message : 'Evaluation engine failed.');
       engineStop.abort(new Error('Evaluation engine stopped.'));
     }
     // Promptfoo can return its interrupted result while a provider is still
     // retrieving cancellation metadata or releasing the managed session.
     const drain = new AbortController();
-    const settled = await Promise.race([
-      Promise.all(rows.map((row) => row.settle())).then(() => true),
-      setTimeout(10_000, false, { signal: drain.signal }),
-    ]).finally(() => {
+    let settled: boolean;
+    try {
+      const outcome = await Promise.race([
+        Promise.all(rows.map((row) => row.settle())),
+        setTimeout(10_000, 'drain-timeout', { signal: drain.signal }),
+      ]);
+      settled = outcome !== 'drain-timeout';
+    } finally {
       drain.abort();
-    });
+    }
     if (!settled) failure = 'Some executions could not finish cleanup before the run closed.';
     if (!signal.aborted && reported !== undefined && reported !== results.size)
       failure = 'The evaluation engine and run store returned different execution counts.';
@@ -143,18 +158,18 @@ export class RunEvaluation<Input, Truth, Settings, Output> {
     return { manifest, results: ordered, summary };
   }
 
-  async replay(
+  public async replay(
     original: RecordedRun,
     cases: readonly EvaluationCase<Input, Truth>[],
     descriptor: Pick<RunDescriptor, 'implementation' | 'scorer' | 'repositoryRevision' | 'node'>,
     policy: QualityPolicy,
     signal: AbortSignal,
-  ) {
+  ): Promise<CompletedRun> {
     const manifest = original.manifest;
     if (
       manifest.status === RunStatus.Running ||
-      manifest.feature !== this.feature.id ||
-      manifest.contract !== this.feature.contract
+      manifest.feature !== this.#feature.id ||
+      manifest.contract !== this.#feature.contract
     )
       throw new Error('The saved run does not have a compatible output contract or is still open.');
     const current = new Map(
@@ -177,7 +192,7 @@ export class RunEvaluation<Input, Truth, Settings, Output> {
     // Validate before writing a new run. Load each artifact again on demand to bound memory.
     for (const item of available) {
       signal.throwIfAborted();
-      await this.recordedOutput(manifest.id, item);
+      await this.#recordedOutput(manifest.id, item);
     }
     return this.execute({
       descriptor: {
@@ -185,14 +200,14 @@ export class RunEvaluation<Input, Truth, Settings, Output> {
         feature: manifest.feature,
         profile: manifest.profile,
         kind: 'replay',
-        scoringVersion: this.feature.scoringVersion,
+        scoringVersion: this.#feature.scoringVersion,
         contract: manifest.contract,
         datasetDigest: manifest.datasetDigest,
         cases: manifest.cases,
         variants: manifest.variants,
         limits: manifest.limits,
         policy,
-        engine: this.engine.version,
+        engine: this.#engine.version,
         executions: available.map(({ identity }) => identity),
         replayOf: manifest.id,
       },
@@ -217,7 +232,7 @@ export class RunEvaluation<Input, Truth, Settings, Output> {
         const started = performance.now();
         const saved = results.get(identity.id);
         if (saved === undefined) throw new Error('Missing recorded execution.');
-        const output = await this.recordedOutput(manifest.id, saved);
+        const output = await this.#recordedOutput(manifest.id, saved);
         return {
           kind: 'output',
           output,
@@ -233,7 +248,7 @@ export class RunEvaluation<Input, Truth, Settings, Output> {
     });
   }
 
-  static caseProvenance(entry: EvaluationCase<unknown, unknown>): CaseProvenance {
+  public static caseProvenance(entry: EvaluationCase<unknown, unknown>): CaseProvenance {
     return {
       id: entry.manifest.id,
       fixture: entry.fixture,
@@ -243,17 +258,17 @@ export class RunEvaluation<Input, Truth, Settings, Output> {
     };
   }
 
-  static exitCode(manifest: RunManifest, results: readonly ExecutionResult[]): number {
+  public static exitCode(manifest: RunManifest, results: readonly ExecutionResult[]): number {
     if (manifest.status === RunStatus.Cancelled) return 130;
     if (manifest.status !== RunStatus.Complete) return 2;
     return results.some(({ status }) => status === ExecutionStatus.Failed) ? 1 : 0;
   }
 
-  private async recordedOutput(runId: string, saved: ExecutionResult): Promise<Output> {
+  async #recordedOutput(runId: string, saved: ExecutionResult): Promise<Output> {
     if (saved.artifactDigest === undefined)
       throw new Error('Saved execution has no provider artifact.');
-    return this.feature.readOutput(
-      await this.store.output(runId, saved.identity.id, saved.artifactDigest),
+    return this.#feature.readOutput(
+      await this.#store.output(runId, saved.identity.id, saved.artifactDigest),
     );
   }
 }
@@ -274,47 +289,50 @@ interface Trial<Input> {
 }
 
 class EvaluationTrial<Output> implements EngineRow {
-  readonly identity: ExecutionIdentity;
-  private running: ReturnType<EngineRow['provide']> | undefined;
-  private assessment: ReturnType<EngineRow['assert']> | undefined;
-  private provider:
+  public readonly identity: ExecutionIdentity;
+  #running: ReturnType<EngineRow['provide']> | undefined;
+  #assessment: ReturnType<EngineRow['assert']> | undefined;
+  #provider:
     { output: unknown; digest: string; resources: Resources; scopeDigest?: string } | undefined;
+  readonly #trial: Trial<Output>;
 
-  constructor(private readonly trial: Trial<Output>) {
+  public constructor(trial: Trial<Output>) {
+    this.#trial = trial;
+
     this.identity = trial.identity;
   }
 
-  provide(): ReturnType<EngineRow['provide']> {
-    this.running ??= this.invoke();
-    return this.running;
+  public provide(): ReturnType<EngineRow['provide']> {
+    this.#running ??= this.#invoke();
+    return this.#running;
   }
 
-  assert(): ReturnType<EngineRow['assert']> {
-    this.assessment ??= this.grade();
-    return this.assessment;
+  public assert(): ReturnType<EngineRow['assert']> {
+    this.#assessment ??= this.#grade();
+    return this.#assessment;
   }
 
-  async settle(): Promise<void> {
-    await Promise.allSettled([this.running, this.assessment]);
+  public async settle(): Promise<void> {
+    await Promise.allSettled([this.#running, this.#assessment]);
   }
 
-  private async invoke() {
+  async #invoke(): Promise<{ error: string } | { output: string }> {
     const started = performance.now();
-    const timeout = AbortSignal.timeout(this.trial.executionMs);
-    const signal = AbortSignal.any([this.trial.signal, timeout]);
+    const timeout = AbortSignal.timeout(this.#trial.executionMs);
+    const signal = AbortSignal.any([this.#trial.signal, timeout]);
     let saved: Awaited<ReturnType<RunWriter['artifact']>> | undefined;
     let resources: Resources = { ...missingResources, durationMs: 0 };
     try {
       signal.throwIfAborted();
-      const received = await this.trial.dispatch(signal);
+      const received = await this.#trial.dispatch(signal);
       resources = received.resources;
       if (received.output !== undefined)
-        saved = await this.trial.writer.artifact(this.identity.id, received.output);
+        saved = await this.#trial.writer.artifact(this.identity.id, received.output);
       signal.throwIfAborted();
-      if (performance.now() - started >= this.trial.executionMs)
+      if (performance.now() - started >= this.#trial.executionMs)
         throw new DOMException('Execution deadline reached.', 'TimeoutError');
       if (received.kind === 'error') {
-        return await this.error(
+        return await this.#error(
           ExecutionStatus.Error,
           received.diagnostic,
           resources,
@@ -322,7 +340,7 @@ class EvaluationTrial<Output> implements EngineRow {
         );
       }
       if (saved === undefined) throw new Error('Provider returned no output.');
-      this.provider = {
+      this.#provider = {
         ...saved,
         resources,
         ...(received.scopeDigest === undefined ? {} : { scopeDigest: received.scopeDigest }),
@@ -346,11 +364,11 @@ class EvaluationTrial<Output> implements EngineRow {
           ? 'Execution deadline reached.'
           : signal.aborted
             ? 'Execution cancelled.'
-            : this.trial.redact(
+            : this.#trial.redact(
                 error instanceof Error ? error.message : 'Provider execution failed.',
               ),
       };
-      return this.error(
+      return this.#error(
         status,
         diagnostic,
         { ...resources, durationMs: performance.now() - started },
@@ -359,18 +377,18 @@ class EvaluationTrial<Output> implements EngineRow {
     }
   }
 
-  private async grade() {
-    const provided = this.provider;
+  async #grade(): Promise<{ pass: boolean; reason: string; namedScores: { [k: string]: number } }> {
+    const provided = this.#provider;
     if (provided === undefined)
       return { pass: false, reason: 'Provider output is unavailable.', namedScores: {} };
     try {
-      const assessed = this.assess(provided.output);
+      const assessed = this.#assess(provided.output);
       const conclusive = assessed.assertions.filter(
         ({ status }) => status === Verdict.Passed || status === Verdict.Failed,
       );
       const metrics = {
         ...assessed.metrics,
-        ...this.resourceMetrics(provided.resources),
+        ...this.#resourceMetrics(provided.resources),
         'critical-violations': {
           kind: 'value' as const,
           value: assessed.assertions.filter(
@@ -379,7 +397,7 @@ class EvaluationTrial<Output> implements EngineRow {
         },
         'assertion-coverage': Metrics.ratio(conclusive.length, assessed.assertions.length),
       };
-      const gates = QualityGate.failures(assessed.assertions, metrics, [this.trial.policy]);
+      const gates = QualityGate.failures(assessed.assertions, metrics, [this.#trial.policy]);
       const evaluatorError = assessed.assertions.some(({ status }) => status === Verdict.Error);
       const diagnostics = [
         ...assessed.diagnostics,
@@ -389,8 +407,8 @@ class EvaluationTrial<Output> implements EngineRow {
             : [{ ...diagnostic, reference: diagnostic.reference ?? id }],
         ),
       ];
-      const result = await this.save({
-        ...this.base(provided.resources, provided.digest),
+      const result = await this.#save({
+        ...this.#base(provided.resources, provided.digest),
         ...(provided.scopeDigest === undefined ? {} : { scopeDigest: provided.scopeDigest }),
         status: evaluatorError
           ? ExecutionStatus.Error
@@ -416,14 +434,14 @@ class EvaluationTrial<Output> implements EngineRow {
       ].join(' ');
       return {
         pass: result.status === ExecutionStatus.Passed,
-        reason: this.trial.redact(reason),
+        reason: this.#trial.redact(reason),
         namedScores,
       };
     } catch (error) {
-      const reason = this.trial.redact(
+      const reason = this.#trial.redact(
         error instanceof Error ? error.message : 'Assertion evaluation failed.',
       );
-      await this.error(
+      await this.#error(
         ExecutionStatus.Error,
         { category: Failure.Evaluator, reason },
         provided.resources,
@@ -433,9 +451,9 @@ class EvaluationTrial<Output> implements EngineRow {
     }
   }
 
-  private assess(output: unknown): Assessment {
-    const assessed = this.trial.assess(output);
-    const manifest = this.trial.caseManifest;
+  #assess(output: unknown): Assessment {
+    const assessed = this.#trial.assess(output);
+    const manifest = this.#trial.caseManifest;
     const checks = new Map(assessed.assertions.map((check) => [check.id, check]));
     if (
       checks.size !== assessed.assertions.length ||
@@ -461,24 +479,24 @@ class EvaluationTrial<Output> implements EngineRow {
     };
   }
 
-  private async error(
+  async #error(
     status: ExecutionResult['status'],
     diagnostic: Diagnostic,
     resources: Resources,
     digest?: string,
-  ) {
-    await this.save({
-      ...this.base(resources, digest),
+  ): Promise<{ error: string }> {
+    await this.#save({
+      ...this.#base(resources, digest),
       status,
       assertions: [],
-      metrics: this.resourceMetrics(resources),
+      metrics: this.#resourceMetrics(resources),
       diagnostics: [diagnostic],
     });
-    return { error: this.trial.redact(diagnostic.reason) };
+    return { error: this.#trial.redact(diagnostic.reason) };
   }
 
-  private resourceMetrics(resources: Resources) {
-    const replay = this.trial.replay !== undefined;
+  #resourceMetrics(resources: Resources): Record<string, Metric> {
+    const replay = this.#trial.replay !== undefined;
     return {
       'provider-latency-ms': replay
         ? { kind: 'unavailable' as const, reason: 'Replay uses a recorded provider output.' }
@@ -497,19 +515,25 @@ class EvaluationTrial<Output> implements EngineRow {
     };
   }
 
-  private base(resources: Resources, digest?: string) {
+  #base(
+    resources: Resources,
+    digest?: string,
+  ): Pick<
+    ExecutionResult,
+    'version' | 'identity' | 'resources' | 'artifactDigest' | 'origin' | 'originalResources'
+  > {
     return {
       version: 1 as const,
       identity: this.identity,
       resources,
       ...(digest === undefined ? {} : { artifactDigest: digest }),
-      ...(this.trial.replay === undefined ? {} : this.trial.replay),
+      ...(this.#trial.replay === undefined ? {} : this.#trial.replay),
     };
   }
 
-  private async save(result: ExecutionResult): Promise<ExecutionResult> {
-    await this.trial.writer.result(result);
-    this.trial.completed(result);
+  async #save(result: ExecutionResult): Promise<ExecutionResult> {
+    await this.#trial.writer.result(result);
+    this.#trial.completed(result);
     return result;
   }
 }

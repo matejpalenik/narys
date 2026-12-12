@@ -31,18 +31,19 @@ export interface RetainedSourceExcerpt {
 }
 
 /** Differentiates missing, unauthorized and invalid evidence when admission fails. */
-export enum EvidenceIssue {
-  UnauthorizedOrigin = 'unauthorized-origin',
-  InvalidPath = 'invalid-path',
-  Unavailable = 'source-unavailable',
-  InvalidEncoding = 'invalid-utf8',
-  DigestMismatch = 'digest-mismatch',
-  InvalidRange = 'invalid-range',
-}
+export const EvidenceIssue = Object.freeze({
+  UnauthorizedOrigin: 'unauthorized-origin',
+  InvalidPath: 'invalid-path',
+  Unavailable: 'source-unavailable',
+  InvalidEncoding: 'invalid-utf8',
+  DigestMismatch: 'digest-mismatch',
+  InvalidRange: 'invalid-range',
+} as const);
+export type EvidenceIssue = (typeof EvidenceIssue)[keyof typeof EvidenceIssue];
 
 /** A source trust or integrity check failed. */
 export class EvidenceVerificationError extends Error {
-  constructor(
+  public constructor(
     readonly issue: EvidenceIssue,
     options?: ErrorOptions,
   ) {
@@ -53,10 +54,17 @@ export class EvidenceVerificationError extends Error {
 
 /** The source origins already authorized by the trusted acquisition manifest. */
 export class EvidenceRevisions {
-  private constructor(private readonly origins: ReadonlyMap<string, SourceOrigin>) {}
+  readonly #origins: ReadonlyMap<string, SourceOrigin>;
+
+  private constructor(origins: ReadonlyMap<string, SourceOrigin>) {
+    this.#origins = origins;
+  }
 
   /** Binds the primary revision and any independently acquired dependencies. */
-  static create(primary: SourceOrigin, dependencies: readonly SourceOrigin[]): EvidenceRevisions {
+  public static create(
+    primary: SourceOrigin,
+    dependencies: readonly SourceOrigin[],
+  ): EvidenceRevisions {
     const origins = new Map<string, SourceOrigin>();
     for (const origin of [primary, ...dependencies]) {
       if (origin.repository.length === 0 || origin.revision.length === 0) {
@@ -68,8 +76,8 @@ export class EvidenceRevisions {
   }
 
   /** Resolves a requested origin using the trusted, immutable values from acquisition. */
-  authorize(requested: SourceOrigin): SourceOrigin {
-    const origin = this.origins.get(CanonicalIdentity.revisionKey(requested).key);
+  public authorize(requested: SourceOrigin): SourceOrigin {
+    const origin = this.#origins.get(CanonicalIdentity.revisionKey(requested).key);
     if (origin === undefined) throw new EvidenceVerificationError(EvidenceIssue.UnauthorizedOrigin);
     return origin;
   }
@@ -81,11 +89,14 @@ interface SourceLine {
 }
 
 class PinnedFile {
-  private readonly digest: string;
-  private readonly lines: readonly SourceLine[];
+  readonly #digest: string;
+  readonly #lines: readonly SourceLine[];
+  readonly #bytes: Uint8Array;
 
-  constructor(private readonly bytes: Uint8Array) {
-    this.digest = CanonicalIdentity.sha256(bytes);
+  public constructor(bytes: Uint8Array) {
+    this.#bytes = bytes;
+
+    this.#digest = CanonicalIdentity.sha256(bytes);
     let text: string;
     try {
       text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
@@ -95,15 +106,15 @@ class PinnedFile {
     const lines: string[] = text.match(/[^\n]*\n|[^\n]+$/g) ?? [];
     if (text.endsWith('\n') || text.length === 0) lines.push('');
     let offset = 0;
-    this.lines = lines.map((line) => {
+    this.#lines = lines.map((line) => {
       const start = offset;
       offset += Buffer.byteLength(line, 'utf8');
       return { text: line, offset: start };
     });
   }
 
-  excerpt(span: EvidenceSpan): string {
-    if (span.fileSha256 !== this.digest) {
+  public excerpt(span: EvidenceSpan): string {
+    if (span.fileSha256 !== this.#digest) {
       throw new EvidenceVerificationError(EvidenceIssue.DigestMismatch);
     }
     const { startByte, endByteExclusive } = this.locate(span.path, span);
@@ -111,22 +122,22 @@ class PinnedFile {
       throw new EvidenceVerificationError(EvidenceIssue.InvalidRange);
     }
     return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-      this.bytes.subarray(startByte, endByteExclusive),
+      this.#bytes.subarray(startByte, endByteExclusive),
     );
   }
 
-  locate(path: string, coordinates: EvidenceCoordinates): EvidenceSpan {
+  public locate(path: string, coordinates: EvidenceCoordinates): EvidenceSpan {
     const { startLine: startNumber, endLine: endNumber, startColumn, endColumn } = coordinates;
-    const startLine = this.lines[startNumber - 1];
-    const endLine = this.lines[endNumber - 1];
+    const startLine = this.#lines[startNumber - 1];
+    const endLine = this.#lines[endNumber - 1];
     if (startLine === undefined || endLine === undefined || endNumber < startNumber) {
       throw new EvidenceVerificationError(EvidenceIssue.InvalidRange);
     }
     let start = startLine.offset;
     let end = endLine.offset + Buffer.byteLength(endLine.text, 'utf8');
     if (startColumn !== undefined && endColumn !== undefined) {
-      start += this.columnOffset(startLine.text, startColumn, false);
-      end = endLine.offset + this.columnOffset(endLine.text, endColumn, true);
+      start += this.#columnOffset(startLine.text, startColumn, false);
+      end = endLine.offset + this.#columnOffset(endLine.text, endColumn, true);
     } else if (startColumn !== undefined || endColumn !== undefined) {
       throw new EvidenceVerificationError(EvidenceIssue.InvalidRange);
     }
@@ -137,13 +148,13 @@ class PinnedFile {
       ...(startColumn === undefined ? {} : { startColumn }),
       ...(endColumn === undefined ? {} : { endColumn }),
       path,
-      fileSha256: this.digest,
+      fileSha256: this.#digest,
       startByte: start,
       endByteExclusive: end,
     };
   }
 
-  private columnOffset(text: string, column: number, inclusive: boolean): number {
+  #columnOffset(text: string, column: number, inclusive: boolean): number {
     if (!Number.isSafeInteger(column) || column < 1) {
       throw new EvidenceVerificationError(EvidenceIssue.InvalidRange);
     }
@@ -162,32 +173,37 @@ class PinnedFile {
 
 /** Verifies and reads exact source from the authorized origin of a canonical evidence span. */
 export class PinnedEvidence {
-  private readonly files = new Map<string, PinnedFile>();
+  readonly #files: Map<string, PinnedFile> = new Map<string, PinnedFile>();
+  readonly #revisions: EvidenceRevisions;
+  readonly #source: PinnedSourceReader;
+  readonly #retained:
+    ((origin: SourceOrigin, span: EvidenceSpan) => RetainedSourceExcerpt | undefined) | undefined;
 
-  constructor(
-    private readonly revisions: EvidenceRevisions,
-    private readonly source: PinnedSourceReader,
-    private readonly retained?: (
-      origin: SourceOrigin,
-      span: EvidenceSpan,
-    ) => RetainedSourceExcerpt | undefined,
-  ) {}
+  public constructor(
+    revisions: EvidenceRevisions,
+    source: PinnedSourceReader,
+    retained?: (origin: SourceOrigin, span: EvidenceSpan) => RetainedSourceExcerpt | undefined,
+  ) {
+    this.#revisions = revisions;
+    this.#source = source;
+    this.#retained = retained;
+  }
 
   /** Verifies the pinned origin before a caller can disclose its identity or locations. */
-  authorizeOrigin(origin: SourceOrigin): void {
-    this.revisions.authorize(origin);
+  public authorizeOrigin(origin: SourceOrigin): void {
+    this.#revisions.authorize(origin);
   }
 
   /** Checks the full file digest and exact UTF-8 byte interval before returning source. */
-  verify(requestedOrigin: SourceOrigin, span: EvidenceSpan): string {
-    const origin = this.revisions.authorize(requestedOrigin);
+  public verify(requestedOrigin: SourceOrigin, span: EvidenceSpan): string {
+    const origin = this.#revisions.authorize(requestedOrigin);
     PinnedEvidence.assertPath(span.path);
-    const excerpt = this.retained?.(origin, span);
-    if (excerpt !== undefined) return this.verifyRetained(origin, span, excerpt);
-    return this.pinnedFile(requestedOrigin, span.path).excerpt(span);
+    const excerpt = this.#retained?.(origin, span);
+    if (excerpt !== undefined) return this.#verifyRetained(origin, span, excerpt);
+    return this.#pinnedFile(requestedOrigin, span.path).excerpt(span);
   }
 
-  private verifyRetained(
+  #verifyRetained(
     origin: SourceOrigin,
     span: EvidenceSpan,
     excerpt: RetainedSourceExcerpt,
@@ -216,30 +232,30 @@ export class PinnedEvidence {
   }
 
   /** Computes exact coordinates from the already authorized source rather than a producer digest. */
-  locate(
+  public locate(
     requestedOrigin: SourceOrigin,
     path: string,
     coordinates: EvidenceCoordinates,
   ): EvidenceSpan {
-    return this.pinnedFile(requestedOrigin, path).locate(path, coordinates);
+    return this.#pinnedFile(requestedOrigin, path).locate(path, coordinates);
   }
 
-  private pinnedFile(requestedOrigin: SourceOrigin, path: string): PinnedFile {
-    const origin = this.revisions.authorize(requestedOrigin);
+  #pinnedFile(requestedOrigin: SourceOrigin, path: string): PinnedFile {
+    const origin = this.#revisions.authorize(requestedOrigin);
     PinnedEvidence.assertPath(path);
     const key = CanonicalIdentity.tuple([origin.repository, origin.revision, path]);
-    let file = this.files.get(key);
+    let file = this.#files.get(key);
     if (file === undefined) {
-      const bytes = this.source.read(origin, path);
+      const bytes = this.#source.read(origin, path);
       if (bytes === undefined) throw new EvidenceVerificationError(EvidenceIssue.Unavailable);
       file = new PinnedFile(Uint8Array.from(bytes));
-      this.files.set(key, file);
+      this.#files.set(key, file);
     }
     return file;
   }
 
   /** Rejects paths that would escape a pinned source origin or lose their canonical spelling. */
-  static assertPath(path: string): void {
+  public static assertPath(path: string): void {
     if (
       /^[a-z]:/iu.test(path) ||
       path.includes('\\') ||

@@ -17,7 +17,7 @@ export interface CreateGitHubAuth {
 /** Creates the Better Auth starter with GitHub OAuth and PostgreSQL-backed sessions. */
 export class GitHubAuth {
   /** The starter establishes identity. Workspace access is checked separately by Narys. */
-  static create({ environment, database }: CreateGitHubAuth) {
+  public static create({ environment, database }: CreateGitHubAuth) {
     return betterAuth({
       appName: 'Narys',
       baseURL: environment.BETTER_AUTH_URL,

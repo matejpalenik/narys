@@ -1,10 +1,10 @@
 /** A rendered guarded submit with two HTTP methods registered at the same address. */
 export class HttpBrowserSourceFixture {
-  static readonly workspaceRoot = 'request-journey/';
-  static readonly panel = 'src/panel.tsx';
-  static readonly page = 'src/app/page.tsx';
-  static readonly route = 'src/app/api/items/[itemId]/route.ts';
-  static readonly sources = {
+  public static readonly workspaceRoot = 'request-journey/' as const;
+  public static readonly panel = 'src/panel.tsx' as const;
+  public static readonly page = 'src/app/page.tsx' as const;
+  public static readonly route = 'src/app/api/items/[itemId]/route.ts' as const;
+  public static readonly sources = {
     'package.json': '{"dependencies":{"next":"16.0.0"}}',
     'src/app/page.tsx':
       'import { Panel } from "../panel.js";\nexport default function Page() { return <Panel item="item-1" />; }\n',

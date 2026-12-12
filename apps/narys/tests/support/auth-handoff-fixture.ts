@@ -1,7 +1,13 @@
+import type { PinnedSourceFixture } from './pinned-source-fixture';
+import type { PinnedSourceReader } from '@narys/semantic-model/domain/source-evidence';
 import { strict as assert } from 'node:assert';
 import type { Association, RecordId, RecordKind, SirRecord } from '@narys/semantic-model';
-import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import {
+  CanonicalIdentity,
+  type SourceOrigin,
+} from '@narys/semantic-model/domain/canonical-identity';
 import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { SourceCoordinates } from '../../../../packages/semantic-model/executable/src/identity';
 import { SemanticContributions } from '../../../worker/src/feature/semantic-model/domain/semantic-contributions';
 import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-model/infrastructure/analysis/typescript-sir-analysis';
@@ -22,24 +28,35 @@ const bytes = Buffer.from(
   ].join('\n'),
 );
 
+interface AuthorizationWitnesses {
+  readonly draft: SirDraft;
+  readonly operation: RecordId<typeof RecordKinds.Operation>;
+  readonly call: RecordId<typeof RecordKinds.CallSite>;
+  readonly sourceSpan: RecordId<typeof RecordKinds.SourceSpan>;
+  readonly claim: RecordId<typeof RecordKinds.AuthBackendBridge.AuthHandoffAssessment>;
+  readonly binding: RecordId<typeof RecordKinds.TargetBinding> | undefined;
+  readonly target: RecordId<typeof RecordKinds.Callable>;
+  readonly gates: readonly RecordId<typeof RecordKinds.Auth.AuthorizationGate>[];
+}
+
 /** Checks authored authorization assertions against the small compiled route and its source. */
 export class AuthHandoffFixture {
-  static readonly origin = {
+  public static readonly origin: SourceOrigin = {
     repository: 'fixture/authorization-handoff',
     revision: '4'.repeat(40),
   };
-  static readonly files = new Map([
+  public static readonly files: Map<string, Buffer<ArrayBuffer>> = new Map([
     ['package.json', Buffer.from('{"dependencies":{"next":"16.0.0"}}')],
     [path, bytes],
   ]);
-  static readonly source = {
+  public static readonly source: PinnedSourceReader = {
     read: (origin: typeof this.origin, path: string) =>
       origin.repository === this.origin.repository && origin.revision === this.origin.revision
         ? this.files.get(path)
         : undefined,
   };
 
-  static open(resolved: boolean) {
+  public static open(resolved: boolean): PinnedSourceFixture & AuthorizationWitnesses {
     const structure = new TypeScriptSirAnalysis().extract({
       origin: this.origin,
       files: [...this.files].map(([path, bytes]) => ({ path, bytes })),
@@ -50,7 +67,11 @@ export class AuthHandoffFixture {
     return { ...result, primary: this.origin, source: this.source };
   }
 
-  static attach(structure: SirDraft, origin: typeof this.origin, resolved: boolean) {
+  public static attach(
+    structure: SirDraft,
+    origin: SourceOrigin,
+    resolved: boolean,
+  ): AuthorizationWitnesses {
     const snapshot = structure.candidate();
     const writer = new SemanticContributions(snapshot, origin, {
       id: 'checked-authorization-case',
@@ -68,17 +89,17 @@ export class AuthHandoffFixture {
       });
     const decision = span(2);
     const dispatch = span(7);
-    const operation = snapshot.records.find(({ kind }) => kind === 'Operation');
+    const operation = snapshot.records.find(({ kind }) => kind === RecordKinds.Operation);
     const handler = snapshot.records.find(
-      (row) => row.kind === 'Callable' && row.callableName === 'POST',
+      (row) => row.kind === RecordKinds.Callable && row.callableName === 'POST',
     );
     const target = snapshot.records.find(
-      (row) => row.kind === 'Callable' && row.callableName === 'authorize',
+      (row) => row.kind === RecordKinds.Callable && row.callableName === 'authorize',
     );
     assert(
-      operation?.kind === 'Operation' &&
-        handler?.kind === 'Callable' &&
-        target?.kind === 'Callable',
+      operation?.kind === RecordKinds.Operation &&
+        handler?.kind === RecordKinds.Callable &&
+        target?.kind === RecordKinds.Callable,
     );
     const anchor = target.evidenceIds[0];
     assert(anchor !== undefined);
@@ -86,26 +107,28 @@ export class AuthHandoffFixture {
       snapshot.records.map((record) => [record.id, record]),
     );
     const exposure = snapshot.associations.find(
-      (link) => link.kind === 'backend.ExposesHttpOperation' && link.targetId === operation.id,
+      (link) =>
+        link.kind === AssociationKinds.Backend.ExposesHttpOperation &&
+        link.targetId === operation.id,
     );
     const registration =
       exposure === undefined ? undefined : records.get(exposure.sourceId)?.evidenceIds[0];
     assert(registration !== undefined);
     const call = snapshot.records.find((row) => {
-      if (row.kind !== 'CallSite' || row.callerId !== handler.id) return false;
+      if (row.kind !== RecordKinds.CallSite || row.callerId !== handler.id) return false;
       const written = records.get(row.targetReferenceId);
       return (
-        written?.kind === 'WrittenCallTargetReference' &&
+        written?.kind === RecordKinds.WrittenCallTargetReference &&
         written.writtenReferenceText === 'authorize'
       );
     });
-    assert(call?.kind === 'CallSite');
+    assert(call?.kind === RecordKinds.CallSite);
     const [callSpan] = call.evidenceIds;
     assert(callSpan !== undefined);
     const basis = <K extends RecordKind>(
       kind: K,
       name: string,
-      evidenceIds: readonly RecordId<'SourceSpan'>[],
+      evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[],
     ) => {
       const identity = {
         policy: 'contextual-finding',
@@ -125,84 +148,105 @@ export class AuthHandoffFixture {
       writer.record(record, { basis: 'source-supported', evidenceIds: record.evidenceIds });
       return record.id;
     };
-    const relate = (link: AssociationEndpoints, evidenceIds: readonly RecordId<'SourceSpan'>[]) =>
+    const relate = (
+      link: AssociationEndpoints,
+      evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[],
+    ) =>
       writer.associate(
         { ...link, id: CanonicalIdentity.associationId(link.kind, link.sourceId, link.targetId) },
         { basis: 'source-supported', evidenceIds },
       );
     const binding = resolved
       ? add({
-          ...basis('TargetBinding', 'Concrete authorization check', [callSpan, anchor]),
+          ...basis(RecordKinds.TargetBinding, 'Concrete authorization check', [callSpan, anchor]),
           referenceId: call.targetReferenceId,
           callableId: target.id,
           bindingLevel: 'implementation',
         })
       : undefined;
     const root = add({
-      ...basis('BehaviorPath', 'Call the workspace check', [dispatch, callSpan]),
+      ...basis(RecordKinds.BehaviorPath, 'Call the workspace check', [dispatch, callSpan]),
       callableId: handler.id,
       requiredTrueGuardIds: [],
       requiredFalseGuardIds: [],
       leadingCallSiteId: call.id,
       selectedBindingIds: binding === undefined ? [] : [binding],
     });
-    relate({ kind: 'backend.HasBehaviorPath', sourceId: operation.id, targetId: root }, [
-      registration,
-      callSpan,
-    ]);
-    const gates: RecordId<'auth.AuthorizationGate'>[] = [];
+    relate(
+      { kind: AssociationKinds.Backend.HasBehaviorPath, sourceId: operation.id, targetId: root },
+      [registration, callSpan],
+    );
+    const gates: RecordId<typeof RecordKinds.Auth.AuthorizationGate>[] = [];
     if (resolved) {
       const protectedOperation = add(
-        basis('auth.ProtectedOperation', 'Configure workspace', [callSpan]),
+        basis(RecordKinds.Auth.ProtectedOperation, 'Configure workspace', [callSpan]),
       );
-      const protectedResource = add(basis('auth.ProtectedResource', 'Workspace', [callSpan]));
+      const protectedResource = add(
+        basis(RecordKinds.Auth.ProtectedResource, 'Workspace', [callSpan]),
+      );
       for (const [outcome, condition] of [
         ['allow', 'The role is administrator'],
         ['deny', 'The role is not administrator'],
       ] as const) {
         const conditionEvidence = outcome === 'allow' ? [decision] : [decision, span(3)];
         const conditionId = add({
-          ...basis('auth.AuthorizationCondition', condition, conditionEvidence),
-          extensions: { 'auth.conditionDescription': [condition] },
+          ...basis(RecordKinds.Auth.AuthorizationCondition, condition, conditionEvidence),
+          extensions: { [ExtensionFields.Auth.ConditionDescription]: [condition] },
         });
         const gate = add({
-          ...basis('auth.AuthorizationGate', outcome, [anchor, ...conditionEvidence]),
+          ...basis(RecordKinds.Auth.AuthorizationGate, outcome, [anchor, ...conditionEvidence]),
           extensions: {
-            'auth.requestedPermission': ['configure'],
-            'auth.authorizationOutcome': [outcome],
+            [ExtensionFields.Auth.RequestedPermission]: ['configure'],
+            [ExtensionFields.Auth.AuthorizationOutcome]: [outcome],
           },
         });
-        relate({ kind: 'auth.GuardsOperation', sourceId: gate, targetId: protectedOperation }, [
-          anchor,
-          callSpan,
-        ]);
-        relate({ kind: 'auth.GuardsResource', sourceId: gate, targetId: protectedResource }, [
-          anchor,
-          callSpan,
-        ]);
         relate(
-          { kind: 'auth.EvaluatesCondition', sourceId: gate, targetId: conditionId },
+          {
+            kind: AssociationKinds.Auth.GuardsOperation,
+            sourceId: gate,
+            targetId: protectedOperation,
+          },
+          [anchor, callSpan],
+        );
+        relate(
+          {
+            kind: AssociationKinds.Auth.GuardsResource,
+            sourceId: gate,
+            targetId: protectedResource,
+          },
+          [anchor, callSpan],
+        );
+        relate(
+          { kind: AssociationKinds.Auth.EvaluatesCondition, sourceId: gate, targetId: conditionId },
           conditionEvidence,
         );
         gates.push(gate);
       }
     }
     const claim = add({
-      ...basis('auth_backend_bridge.AuthHandoffAssessment', 'Authorization for setup', [callSpan]),
+      ...basis(RecordKinds.AuthBackendBridge.AuthHandoffAssessment, 'Authorization for setup', [
+        callSpan,
+      ]),
       extensions: {
-        'auth_backend_bridge.assessedHttpOperation': [operation.id],
-        'auth_backend_bridge.selectedBackendPath': [root],
-        'auth_backend_bridge.assessedAuthCallSite': [call.id],
-        'auth_backend_bridge.assessedAuthUse': ['permission-check'],
-        'auth_backend_bridge.authHandoffResolution': [resolved ? 'resolved' : 'unresolved'],
-        'auth_backend_bridge.httpRegistrationEvidence': [registration],
-        'auth_backend_bridge.authPathEvidence': [callSpan],
+        [ExtensionFields.AuthBackendBridge.AssessedHttpOperation]: [operation.id],
+        [ExtensionFields.AuthBackendBridge.SelectedBackendPath]: [root],
+        [ExtensionFields.AuthBackendBridge.AssessedAuthCallSite]: [call.id],
+        [ExtensionFields.AuthBackendBridge.AssessedAuthUse]: ['permission-check'],
+        [ExtensionFields.AuthBackendBridge.AuthHandoffResolution]: [
+          resolved ? 'resolved' : 'unresolved',
+        ],
+        [ExtensionFields.AuthBackendBridge.HttpRegistrationEvidence]: [registration],
+        [ExtensionFields.AuthBackendBridge.AuthPathEvidence]: [callSpan],
         ...(resolved
           ? {
-              'auth_backend_bridge.selectedAuthorizationGate': gates,
-              'auth_backend_bridge.authTargetEvidence': [anchor],
+              [ExtensionFields.AuthBackendBridge.SelectedAuthorizationGate]: gates,
+              [ExtensionFields.AuthBackendBridge.AuthTargetEvidence]: [anchor],
             }
-          : { 'auth_backend_bridge.authHandoffGap': ['The assessed implementation is withheld.'] }),
+          : {
+              [ExtensionFields.AuthBackendBridge.AuthHandoffGap]: [
+                'The assessed implementation is withheld.',
+              ],
+            }),
       },
     });
     return {

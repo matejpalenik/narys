@@ -40,13 +40,16 @@ type Resolution =
 
 /** Attaches independent, authorized overlays without changing observed semantic output. */
 export class WorkspaceComposition {
-  static async compose(
+  public static async compose(
     observed: ScopedExactScene,
     overlays: readonly WorkspaceOverlay[],
     comparisons: readonly ArchitectureComparisonResult[],
     authorize: (overlay: WorkspaceOverlay) => Promise<boolean>,
     control: StructureReadControl,
-  ) {
+  ): Promise<{
+    observed: ScopedExactScene;
+    overlays: { overlay: WorkspaceOverlay; resolution: Resolution }[];
+  }> {
     control.charge('items', overlays.length + comparisons.length);
     const snapshotId = observed.request.scope.snapshotId;
     const placements = new Map<string, string[]>();
@@ -96,13 +99,13 @@ export class WorkspaceComposition {
       control.charge('items', 1);
       resolved.push({
         overlay,
-        resolution: this.resolve(overlay, snapshotId, placements, correspondence),
+        resolution: WorkspaceComposition.#resolve(overlay, snapshotId, placements, correspondence),
       });
     }
     return { observed, overlays: resolved };
   }
 
-  private static resolve(
+  static #resolve(
     overlay: WorkspaceOverlay,
     snapshotId: string,
     placements: ReadonlyMap<string, readonly string[]>,

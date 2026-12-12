@@ -33,8 +33,8 @@ import {
   type StructureReadResult,
   type StructureReadSnapshot,
 } from '@narys/projection/structural-projection-read';
-import type { VerifiedSirSeal } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-seal-verification';
-import type { AccessGrant } from '@narys/shared/architecture/application/workspace-access';
+import type { VerifiedSirSeal } from '@narys/shared/workspace-publication';
+import type { AccessGrant } from '@narys/shared/architecture';
 import {
   CanonicalIdentity,
   type SourceOrigin,
@@ -53,6 +53,7 @@ import type {
   ArchitecturePairReference,
 } from '@narys/semantic-model/domain/architecture-comparison';
 import type { RetainedSourceExcerpt } from '@narys/semantic-model/domain/source-evidence';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import {
   sirComparisonSide,
   SirViewHandles,
@@ -242,65 +243,83 @@ export type SirEvidenceRead = (
 
 /** Resolves projection and inspector reads using a current workspace authorization grant. */
 export class SirWorkspaceReads {
-  constructor(
-    private readonly contract: SirSceneContract,
-    private readonly reader: SirSceneReader,
-    private readonly cursorSecret?: string,
-    private readonly inventory?: (
+  readonly #contract: SirSceneContract;
+  readonly #reader: SirSceneReader;
+  readonly #cursorSecret: string | undefined;
+  readonly #inventory:
+    | ((
+        access: AccessGrant,
+        revision: string,
+        control?: StructureReadControl,
+      ) => Promise<ProjectionInventory | undefined>)
+    | undefined;
+  readonly #structure: ScopedStructureStore | undefined;
+
+  public constructor(
+    contract: SirSceneContract,
+    reader: SirSceneReader,
+    cursorSecret?: string,
+    inventory?: (
       access: AccessGrant,
       revision: string,
       control?: StructureReadControl,
     ) => Promise<ProjectionInventory | undefined>,
-    private readonly structure?: ScopedStructureStore,
-  ) {}
+    structure?: ScopedStructureStore,
+  ) {
+    this.#contract = contract;
+    this.#reader = reader;
+    this.#cursorSecret = cursorSecret;
+    this.#inventory = inventory;
+    this.#structure = structure;
+  }
 
   /** Indicates whether the server selected the opt-in PostgreSQL reader. */
-  get scopedStructureEnabled(): boolean {
-    return this.structure !== undefined;
+  public get scopedStructureEnabled(): boolean {
+    return this.#structure !== undefined;
   }
 
   /** Returns a schema-checked scene and records its input for later inspection. */
-  async project(
+  public async project(
     access: AccessGrant,
     request: ProjectionRequest,
     dependencyRead?: DependencyReadGrant,
     scopedAccess?: ScopedStructureAccess,
   ): Promise<ProjectionScene | undefined> {
     if (
-      this.structure !== undefined &&
+      this.#structure !== undefined &&
       scopedAccess !== undefined &&
       VerifiedStructureFacts.supportsRequest(request)
     ) {
-      const result = await this.projectStructure(this.structure, access, request, scopedAccess);
+      const result = await this.#projectStructure(this.#structure, access, request, scopedAccess);
       if (result.kind === 'ready' || result.reason !== 'outside-pilot')
-        return this.scopedValue(result);
+        return this.#scopedValue(result);
     }
-    const snapshot = await this.snapshot(access, request.scope.snapshotId);
+    const snapshot = await this.#snapshot(access, request.scope.snapshotId);
     if (snapshot === undefined) return undefined;
-    if (!(await this.authorizedDependencies(snapshot, dependencyRead))) return undefined;
+    if (!(await this.#authorizedDependencies(snapshot, dependencyRead))) return undefined;
     const revision = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision') return undefined;
-    const origins = [this.origin(revision), ...this.dependencies(snapshot)];
-    return this.materialize(
+    if (revision?.kind !== RecordKinds.SourceRevision) return undefined;
+    const origins = [this.#origin(revision), ...this.#dependencies(snapshot)];
+    return this.#materialize(
       access,
       snapshot,
       request,
-      await this.loadInventory(access, snapshot, request),
-      scopedAccess === undefined ? undefined : () => this.authorizeOrigins(origins, scopedAccess),
+      await this.#loadInventory(access, snapshot, request),
+      scopedAccess === undefined ? undefined : () => this.#authorizeOrigins(origins, scopedAccess),
     );
   }
 
   /** Issues a bounded and currently authorized result with its observed completeness. */
-  async projectScoped(
+  public async projectScoped(
     access: AccessGrant,
     input: ScopedProjectionRequest,
     wire: ScopedProjectionWire,
     scopedAccess: ScopedStructureAccess,
   ): Promise<ScopedProjectionResult | undefined> {
-    return this.projectInScope(access, input, wire, scopedAccess);
+    return this.#projectInScope(access, input, wire, scopedAccess);
   }
 
-  private async projectInScope(
+  async #projectInScope(
     access: AccessGrant,
     input: ScopedProjectionRequest,
     wire: ScopedProjectionWire,
@@ -308,20 +327,21 @@ export class SirWorkspaceReads {
     comparison?: SirComparisonSide,
     inventory?: ProjectionInventory,
   ): Promise<ScopedProjectionResult | undefined> {
-    const { structure: store, cursorSecret } = this;
+    const store = this.#structure;
+    const cursorSecret = this.#cursorSecret;
     if (store === undefined || cursorSecret === undefined) return undefined;
     const { continuation, ...request } = input;
     const snapshotId = CanonicalIdentity.decodeSnapshotId(request.scope.snapshotId);
-    const resolved = await this.scopedTarget(store, access, snapshotId, scopedAccess);
-    if (resolved.kind !== 'ready') return this.scopedValue(resolved);
+    const resolved = await this.#scopedTarget(store, access, snapshotId, scopedAccess);
+    if (resolved.kind !== 'ready') return this.#scopedValue(resolved);
     const target = resolved.value;
-    const origins = target.origins.map((origin) => this.origin(origin));
-    const control = this.semanticWork(scopedAccess, origins.length, 2);
-    const handles = this.viewHandles(access, cursorSecret);
+    const origins = target.origins.map((origin) => this.#origin(origin));
+    const control = this.#semanticWork(scopedAccess, origins.length, 2);
+    const handles = this.#viewHandles(access, cursorSecret);
     const progress =
       continuation === undefined
         ? undefined
-        : await this.continuation(
+        : await this.#continuation(
             store,
             target,
             request,
@@ -332,7 +352,7 @@ export class SirWorkspaceReads {
             comparison,
           );
     if (continuation !== undefined && progress === undefined) return undefined;
-    const projected = await this.readScopedView(
+    const projected = await this.#readScopedView(
       store,
       target,
       access,
@@ -343,12 +363,12 @@ export class SirWorkspaceReads {
       inventory,
     );
     if (
-      !(await this.authorizeOrigins(origins, scopedAccess)) ||
+      !(await this.#authorizeOrigins(origins, scopedAccess)) ||
       (progress !== undefined && scopedAccess.now() >= progress.expiresAt)
     )
       return undefined;
     if (projected.kind !== 'ready')
-      return this.scopedValue(
+      return this.#scopedValue(
         projected.reason === 'outside-pilot'
           ? { kind: 'failed', reason: 'invalid-selection' }
           : projected,
@@ -359,23 +379,23 @@ export class SirWorkspaceReads {
     const record = {
       kind: body.kind === 'exact' ? 'exact-scope' : 'limited-scope',
       request,
-      viewDigest: this.viewDigest(body.kind === 'exact' ? body.view : body),
+      viewDigest: this.#viewDigest(body.kind === 'exact' ? body.view : body),
       ...(next === undefined ? {} : { next }),
       ...(cursor === undefined ? {} : { cursor }),
       ...(comparison === undefined ? {} : { comparison }),
     } as const satisfies ScopedResultRecord;
-    const resultId = this.resultId(target.seal, record);
+    const resultId = this.#resultId(target.seal, record);
     const remembered = await store.rememberIssued(
       target,
       { sceneId: resultId, request: record },
-      this.semanticWork(scopedAccess, origins.length, 1),
+      this.#semanticWork(scopedAccess, origins.length, 1),
     );
     if (
-      !(await this.authorizeOrigins(origins, scopedAccess)) ||
+      !(await this.#authorizeOrigins(origins, scopedAccess)) ||
       (progress !== undefined && scopedAccess.now() >= progress.expiresAt)
     )
       return undefined;
-    if (remembered.kind !== 'ready') return this.scopedValue(remembered);
+    if (remembered.kind !== 'ready') return this.#scopedValue(remembered);
     const binding: SirViewIdentity = {
       workspaceId: access.workspaceId,
       snapshotId,
@@ -400,7 +420,7 @@ export class SirWorkspaceReads {
     });
   }
 
-  private async readScopedView(
+  async #readScopedView(
     store: ScopedStructureStore,
     target: ScopedStructureTarget,
     access: AccessGrant,
@@ -410,7 +430,7 @@ export class SirWorkspaceReads {
     progress: ScopedViewProgress | undefined,
     inventory?: ProjectionInventory,
   ): Promise<StructureReadResult<ScopedViewRead>> {
-    const pinned = await this.requestInventory(access, target, request, control, inventory);
+    const pinned = await this.#requestInventory(access, target, request, control, inventory);
     if (pinned.kind !== 'ready') return pinned;
     const canProducePrefix = VerifiedMemberPrefix.supportsRequest(request);
     if (progress?.completeness !== 'limited') {
@@ -422,7 +442,7 @@ export class SirWorkspaceReads {
         target,
         exact,
         async (reader) =>
-          await this.scopedScene(
+          await this.#scopedScene(
             reader,
             access,
             request,
@@ -433,7 +453,7 @@ export class SirWorkspaceReads {
           ),
       );
       if (projected.kind === 'ready') {
-        const { view, next } = this.scopedView(projected.value.scene);
+        const { view, next } = this.#scopedView(projected.value.scene);
         return {
           kind: 'ready',
           value: {
@@ -465,7 +485,7 @@ export class SirWorkspaceReads {
   }
 
   /** Reconstructs the exact issued result before disclosing a versioned selection or source. */
-  async inspectScoped(
+  public async inspectScoped(
     access: AccessGrant,
     input: ScopedInspectorRequest,
     wire: ScopedProjectionWire,
@@ -473,10 +493,11 @@ export class SirWorkspaceReads {
     scopedAccess: ScopedStructureAccess,
     comparison?: SirComparisonSide,
   ): Promise<ScopedInspectorResponse | undefined> {
-    const { structure: store, cursorSecret } = this;
+    const store = this.#structure;
+    const cursorSecret = this.#cursorSecret;
     if (store === undefined || cursorSecret === undefined) return undefined;
     const { resultHandle, ...selectionRequest } = input;
-    const binding = this.viewHandles(access, cursorSecret).verify(
+    const binding = this.#viewHandles(access, cursorSecret).verify(
       'inspect',
       access.workspaceId,
       resultHandle,
@@ -485,18 +506,18 @@ export class SirWorkspaceReads {
     if (
       binding?.snapshotId !== input.snapshotId ||
       binding.completeness !== 'exact' ||
-      !this.sameComparison(binding.comparison, comparison)
+      !this.#sameComparison(binding.comparison, comparison)
     )
       return undefined;
     const readSelection = () =>
-      this.inspectBound(store, access, selectionRequest, wire, read, scopedAccess, binding);
+      this.#inspectBound(store, access, selectionRequest, wire, read, scopedAccess, binding);
     if (comparison === undefined) return readSelection();
-    return this.withArchitecturePair(access, comparison.pairId, scopedAccess, (pair) =>
+    return this.#withArchitecturePair(access, comparison.pairId, scopedAccess, (pair) =>
       pair[comparison.side] === binding.snapshotId ? readSelection() : Promise.resolve(undefined),
     );
   }
 
-  private async inspectBound(
+  async #inspectBound(
     store: ScopedStructureStore,
     access: AccessGrant,
     selectionRequest: ScopedSelectionRequest,
@@ -505,24 +526,24 @@ export class SirWorkspaceReads {
     scopedAccess: ScopedStructureAccess,
     binding: SirViewIdentity & { readonly expiresAt: number },
   ): Promise<ScopedInspectorResponse | undefined> {
-    const resolved = await this.scopedTarget(store, access, binding.snapshotId, scopedAccess);
+    const resolved = await this.#scopedTarget(store, access, binding.snapshotId, scopedAccess);
     if (resolved.kind !== 'ready') return undefined;
     const target = resolved.value;
-    const origins = target.origins.map((origin) => this.origin(origin));
-    const control = this.semanticWork(
+    const origins = target.origins.map((origin) => this.#origin(origin));
+    const control = this.#semanticWork(
       scopedAccess,
       origins.length,
       selectionRequest.section === 'source' ? 2 : 1,
     );
-    const record = await this.scopedRecord(store, target, binding, control);
+    const record = await this.#scopedRecord(store, target, binding, control);
     if (record === undefined) return undefined;
     const projection = wire.request(record.request);
-    const pinned = await this.requestInventory(access, target, projection, control);
+    const pinned = await this.#requestInventory(access, target, projection, control);
     const selected =
       pinned.kind !== 'ready'
         ? pinned
         : await store.read<ScopedInspectionRead>(target, control, async (reader) => {
-            const projected = await this.scopedScene(
+            const projected = await this.#scopedScene(
               reader,
               access,
               projection,
@@ -533,8 +554,8 @@ export class SirWorkspaceReads {
             );
             if (projected.kind !== 'ready') return projected;
             const { projector, verified, scene } = projected.value;
-            const { view } = this.scopedView(scene);
-            if (binding.scopeId !== view.scopeId || this.viewDigest(view) !== record.viewDigest)
+            const { view } = this.#scopedView(scene);
+            if (binding.scopeId !== view.scopeId || this.#viewDigest(view) !== record.viewDigest)
               return { kind: 'failed', reason: 'unavailable' };
             if (selectionRequest.section === 'contributions') {
               const contributions = projector.contributions(selectionRequest.selection.id);
@@ -548,7 +569,7 @@ export class SirWorkspaceReads {
             const inspected =
               contributionId === undefined
                 ? view
-                : this.contributionSelection(view, projector, request.selection, contributionId);
+                : this.#contributionSelection(view, projector, request.selection, contributionId);
             if (inspected === undefined) return { kind: 'failed', reason: 'invalid-selection' };
             const selection = await ScopedReadTrace.measureAsync(control, phase.semanticRead, () =>
               VerifiedStructureSelection.collect(
@@ -574,13 +595,13 @@ export class SirWorkspaceReads {
               : selection;
           });
     if (selected.kind !== 'ready') {
-      return (await this.authorizeOrigins(origins, scopedAccess)) &&
+      return (await this.#authorizeOrigins(origins, scopedAccess)) &&
         scopedAccess.now() < binding.expiresAt
-        ? this.scopedValue(selected)
+        ? this.#scopedValue(selected)
         : undefined;
     }
     if (selected.value.kind === 'contributions') {
-      return (await this.authorizeOrigins(origins, scopedAccess)) &&
+      return (await this.#authorizeOrigins(origins, scopedAccess)) &&
         scopedAccess.now() < binding.expiresAt
         ? wire.inspection({ ...selected.value.response, resultId: binding.resultId })
         : undefined;
@@ -589,25 +610,25 @@ export class SirWorkspaceReads {
     if (primary === undefined) return undefined;
     const dependencies = target.origins
       .filter(({ id }) => id !== primary.id)
-      .map((origin) => this.origin(origin));
+      .map((origin) => this.#origin(origin));
     const { projector, selection, request, contributionId } = selected.value;
     try {
       const inspect = () =>
-        this.inspectEvidence(
+        this.#inspectEvidence(
           request,
-          this.origin(primary),
+          this.#origin(primary),
           dependencies,
           (evidence) =>
             SirInspector.forStructure(selection, evidence, (set) => projector.members(set)),
           async (location) => {
             if (
-              !(await this.authorizeOrigins(origins, scopedAccess)) ||
+              !(await this.#authorizeOrigins(origins, scopedAccess)) ||
               scopedAccess.now() >= binding.expiresAt
             )
               throw new StructureReadError('unavailable');
             return await read(location, control);
           },
-          (location) => this.retainedExcerpt(store, target, location, control),
+          (location) => this.#retainedExcerpt(store, target, location, control),
         );
       const answer =
         request.section === 'source' || request.section === 'evidence'
@@ -619,13 +640,13 @@ export class SirWorkspaceReads {
         ...(contributionId === undefined ? {} : { contributionId }),
       });
       control.charge('bytes', Buffer.byteLength(JSON.stringify(response)));
-      return (await this.authorizeOrigins(origins, scopedAccess)) &&
+      return (await this.#authorizeOrigins(origins, scopedAccess)) &&
         scopedAccess.now() < binding.expiresAt
         ? response
         : undefined;
     } catch (error) {
       if (
-        !(await this.authorizeOrigins(origins, scopedAccess)) ||
+        !(await this.#authorizeOrigins(origins, scopedAccess)) ||
         scopedAccess.now() >= binding.expiresAt
       )
         return undefined;
@@ -633,7 +654,7 @@ export class SirWorkspaceReads {
     }
   }
 
-  private contributionSelection(
+  #contributionSelection(
     view: ScopedExactScene,
     projector: SirProjection,
     selection: ProjectionInspectionRequest['selection'],
@@ -652,7 +673,7 @@ export class SirWorkspaceReads {
     };
   }
 
-  private async scopedScene(
+  async #scopedScene(
     reader: StructureFactsReader,
     access: AccessGrant,
     request: ScopedProjectionRequest,
@@ -675,7 +696,7 @@ export class SirWorkspaceReads {
       verified.value,
       request,
       'admitted',
-      this.paging(access),
+      this.#paging(access),
       inventory,
       cursor,
     );
@@ -695,7 +716,7 @@ export class SirWorkspaceReads {
     return { kind: 'ready', value: { projector, verified: verified.value, scene } };
   }
 
-  private async continuation(
+  async #continuation(
     store: ScopedStructureStore,
     target: ScopedStructureTarget,
     request: ScopedProjectionRequest,
@@ -706,9 +727,9 @@ export class SirWorkspaceReads {
     comparison?: SirComparisonSide,
   ): Promise<ScopedViewProgress | undefined> {
     const binding = handles.verify('continue', target.seal.workspaceId, handle, now);
-    if (binding === undefined || !this.sameComparison(binding.comparison, comparison))
+    if (binding === undefined || !this.#sameComparison(binding.comparison, comparison))
       return undefined;
-    const record = await this.scopedRecord(store, target, binding, control);
+    const record = await this.#scopedRecord(store, target, binding, control);
     if (
       record === undefined ||
       CanonicalIdentity.serialize(record.request, 'preserve') !==
@@ -720,7 +741,7 @@ export class SirWorkspaceReads {
       : { cursor: record.next, expiresAt: binding.expiresAt, completeness: binding.completeness };
   }
 
-  private async scopedRecord(
+  async #scopedRecord(
     store: ScopedStructureStore,
     target: ScopedStructureTarget,
     binding: SirViewIdentity,
@@ -740,22 +761,22 @@ export class SirWorkspaceReads {
     if (stored.kind !== 'ready') return undefined;
     const record = scopedResultRecord.safeParse(stored.value);
     return record.success &&
-      this.sameComparison(record.data.comparison, binding.comparison) &&
+      this.#sameComparison(record.data.comparison, binding.comparison) &&
       record.data.kind === (binding.completeness === 'exact' ? 'exact-scope' : 'limited-scope') &&
-      this.resultId(target.seal, record.data) === binding.resultId
+      this.#resultId(target.seal, record.data) === binding.resultId
       ? record.data
       : undefined;
   }
 
-  private sameComparison(left?: SirComparisonSide, right?: SirComparisonSide): boolean {
+  #sameComparison(left?: SirComparisonSide, right?: SirComparisonSide): boolean {
     return left?.pairId === right?.pairId && left?.side === right?.side;
   }
 
-  private viewDigest(view: ScopedExactScene | ScopedViewBody): string {
+  #viewDigest(view: ScopedExactScene | ScopedViewBody): string {
     return CanonicalIdentity.sha256(CanonicalIdentity.serialize(view, 'preserve'));
   }
 
-  private resultId(seal: VerifiedSirSeal, record: ScopedResultRecord): string {
+  #resultId(seal: VerifiedSirSeal, record: ScopedResultRecord): string {
     return (
       'result:' +
       CanonicalIdentity.sha256(
@@ -767,7 +788,7 @@ export class SirWorkspaceReads {
     );
   }
 
-  private scopedView(scene: ScopedExactScene): {
+  #scopedView(scene: ScopedExactScene): {
     readonly view: ScopedExactScene;
     readonly next?: string;
   } {
@@ -777,24 +798,24 @@ export class SirWorkspaceReads {
   }
 
   /** Opens a witnessed capability or an inventory-backed entry into a repository without one. */
-  async initial(
+  public async initial(
     access: AccessGrant,
     snapshotId?: string,
     dependencyRead?: DependencyReadGrant,
   ): Promise<ProjectionScene | undefined>;
-  async initial(
+  public async initial(
     access: AccessGrant,
     snapshotId: string | undefined,
     dependencyRead: DependencyReadGrant | undefined,
     scoped: ScopedEntryRead | undefined,
   ): Promise<ProjectionScene | ScopedProjectionResult | undefined>;
-  async initial(
+  public async initial(
     access: AccessGrant,
     snapshotId?: string,
     dependencyRead?: DependencyReadGrant,
     scoped?: ScopedEntryRead,
   ): Promise<ProjectionScene | ScopedProjectionResult | undefined> {
-    const store = this.structure;
+    const store = this.#structure;
     if (scoped !== undefined && store?.initialAnchor !== undefined) {
       const findAnchor = store.initialAnchor.bind(store);
       const requested =
@@ -808,51 +829,53 @@ export class SirWorkspaceReads {
         const { root, snapshotId: pinned } = candidate.value;
         if (root !== undefined) {
           const behaviour = root.lens === 'behaviour';
-          const request = this.initialRequest(pinned, {
+          const request = this.#initialRequest(pinned, {
             anchor: { kind: 'record', recordId: root.recordId },
             lens: root.lens,
             perspective: behaviour ? 'behaviour' : 'architecture',
             mode: behaviour ? 'control-flow' : 'architecture',
           });
-          return this.projectInScope(
+          return this.#projectInScope(
             access,
-            this.versionInitial(request, scoped.wire),
+            this.#versionInitial(request, scoped.wire),
             scoped.wire,
             scoped.access,
             scoped.comparison,
           );
         }
-        return this.initialInventory(store, access, pinned, scoped);
+        return this.#initialInventory(store, access, pinned, scoped);
       } else if (candidate.reason !== 'outside-pilot') {
-        return this.scopedValue<never>(candidate);
+        return this.#scopedValue<never>(candidate);
       }
       if ('publicationGeneration' in access) return undefined;
     }
 
     const snapshot =
       snapshotId === undefined
-        ? await this.reader.active?.(access.workspaceId)
-        : await this.snapshot(access, snapshotId);
+        ? await this.#reader.active?.(access.workspaceId)
+        : await this.#snapshot(access, snapshotId);
     if (
       snapshot === undefined ||
-      !this.canReadPrimary(snapshot, access) ||
-      !(await this.authorizedDependencies(snapshot, dependencyRead))
+      !this.#canReadPrimary(snapshot, access) ||
+      !(await this.#authorizedDependencies(snapshot, dependencyRead))
     )
       return undefined;
     const systems = snapshot.records.filter(
-      ({ kind, semanticDescription }) => kind === 'System' && Boolean(semanticDescription?.trim()),
+      ({ kind, semanticDescription }) =>
+        kind === RecordKinds.System && Boolean(semanticDescription?.trim()),
     );
     const architecture =
       systems.length === 1 &&
       snapshot.records.some(
         ({ kind, semanticDescription }) =>
-          (kind === 'Component' || kind === 'Application') && Boolean(semanticDescription?.trim()),
+          (kind === RecordKinds.Component || kind === RecordKinds.Application) &&
+          Boolean(semanticDescription?.trim()),
       )
         ? systems[0]
         : undefined;
     const exposed: ReadonlySet<string> = new Set(
       snapshot.associations.flatMap((relation) =>
-        relation.kind === 'ExposesOperation' ? [relation.sourceId] : [],
+        relation.kind === AssociationKinds.ExposesOperation ? [relation.sourceId] : [],
       ),
     );
     const boundaries = snapshot.records.filter(
@@ -860,7 +883,7 @@ export class SirWorkspaceReads {
         exposed.has(id) &&
         registry.recordKinds[kind].perspectives.some((p) => p === 'architecture'),
     );
-    const applications = boundaries.filter((record) => record.kind === 'Application');
+    const applications = boundaries.filter((record) => record.kind === RecordKinds.Application);
     const capability =
       applications.length === 1
         ? applications[0]
@@ -871,15 +894,15 @@ export class SirWorkspaceReads {
     const [body, anotherBody] =
       overview === undefined
         ? snapshot.records.filter(
-            (record) => record.kind === 'Sequence' && record.placement?.kind === 'root',
+            (record) => record.kind === RecordKinds.Sequence && record.placement?.kind === 'root',
           )
         : [];
     const source = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
     const inventory =
       overview === undefined &&
       (body === undefined || anotherBody !== undefined) &&
-      source?.kind === 'SourceRevision'
-        ? await this.inventory?.(access, source.revisionIdentifier)
+      source?.kind === RecordKinds.SourceRevision
+        ? await this.#inventory?.(access, source.revisionIdentifier)
         : undefined;
     const root = overview ?? body;
     const entry: InitialSceneEntry | undefined =
@@ -904,48 +927,48 @@ export class SirWorkspaceReads {
             mode: 'membership',
           };
     if (entry === undefined) return undefined;
-    const request = this.initialRequest(snapshot.snapshotId, entry);
+    const request = this.#initialRequest(snapshot.snapshotId, entry);
     if (
       scoped !== undefined &&
       snapshot.schemaVersion === '0.1.0-draft.4' &&
       request.scope.anchor.kind === 'record'
     ) {
-      return this.projectInScope(
+      return this.#projectInScope(
         access,
-        this.versionInitial(request, scoped.wire),
+        this.#versionInitial(request, scoped.wire),
         scoped.wire,
         scoped.access,
         scoped.comparison,
       );
     }
-    return this.materialize(access, snapshot, request, inventory);
+    return this.#materialize(access, snapshot, request, inventory);
   }
 
-  private async initialInventory(
+  async #initialInventory(
     store: ScopedStructureStore,
     access: AccessGrant,
     snapshotId: SnapshotId,
     scoped: ScopedEntryRead,
   ): Promise<ScopedProjectionResult | undefined> {
-    const target = await this.scopedTarget(store, access, snapshotId, scoped.access);
-    if (target.kind !== 'ready') return this.scopedValue<never>(target);
-    const origins = target.value.origins.map((origin) => this.origin(origin));
-    const control = this.semanticWork(scoped.access, origins.length, 1);
-    const inventory = await this.inventoryForTarget(access, target.value, control);
+    const target = await this.#scopedTarget(store, access, snapshotId, scoped.access);
+    if (target.kind !== 'ready') return this.#scopedValue<never>(target);
+    const origins = target.value.origins.map((origin) => this.#origin(origin));
+    const control = this.#semanticWork(scoped.access, origins.length, 1);
+    const inventory = await this.#inventoryForTarget(access, target.value, control);
     if (inventory.kind !== 'ready')
-      return (await this.authorizeOrigins(origins, scoped.access))
-        ? this.scopedValue<never>(inventory)
+      return (await this.#authorizeOrigins(origins, scoped.access))
+        ? this.#scopedValue<never>(inventory)
         : undefined;
     if (inventory.value === undefined) return undefined;
-    const request = this.initialRequest(snapshotId, {
+    const request = this.#initialRequest(snapshotId, {
       anchor: { kind: 'workspace-index', inventoryId: inventory.value.id },
       lens: 'workspace-index',
       perspective: 'implementation',
       mode: 'membership',
     });
-    return this.projectInScope(
+    return this.#projectInScope(
       access,
-      this.versionInitial(request, scoped.wire),
+      this.#versionInitial(request, scoped.wire),
       scoped.wire,
       scoped.access,
       scoped.comparison,
@@ -953,7 +976,7 @@ export class SirWorkspaceReads {
     );
   }
 
-  private async requestInventory(
+  async #requestInventory(
     access: AccessGrant,
     target: ScopedStructureTarget,
     request: ScopedProjectionRequest,
@@ -964,7 +987,7 @@ export class SirWorkspaceReads {
     if (anchor.kind !== 'workspace-index') return { kind: 'ready', value: undefined };
     const loaded =
       inventory === undefined
-        ? await this.inventoryForTarget(access, target, control)
+        ? await this.#inventoryForTarget(access, target, control)
         : { kind: 'ready' as const, value: inventory };
     if (loaded.kind !== 'ready') return loaded;
     return loaded.value?.id === anchor.inventoryId
@@ -972,7 +995,7 @@ export class SirWorkspaceReads {
       : { kind: 'failed', reason: 'unavailable' };
   }
 
-  private async inventoryForTarget(
+  async #inventoryForTarget(
     access: AccessGrant,
     target: ScopedStructureTarget,
     control: StructureReadControl,
@@ -980,7 +1003,7 @@ export class SirWorkspaceReads {
     const primary = target.origins.find(({ id }) => id === target.snapshot.sourceRevisionId);
     if (primary === undefined) return { kind: 'failed', reason: 'unavailable' };
     try {
-      const value = await this.inventory?.(access, primary.revisionIdentifier, control);
+      const value = await this.#inventory?.(access, primary.revisionIdentifier, control);
       return { kind: 'ready', value };
     } catch (error) {
       if (error instanceof StructureReadError) return { kind: 'failed', reason: error.reason };
@@ -988,8 +1011,8 @@ export class SirWorkspaceReads {
     }
   }
 
-  private initialRequest(snapshotId: SnapshotId, entry: InitialSceneEntry): ProjectionRequest {
-    return this.contract.projectionRequest({
+  #initialRequest(snapshotId: SnapshotId, entry: InitialSceneEntry): ProjectionRequest {
+    return this.#contract.projectionRequest({
       schemaVersion: pins.version,
       scope: {
         snapshotId,
@@ -1008,10 +1031,7 @@ export class SirWorkspaceReads {
     });
   }
 
-  private versionInitial(
-    request: ProjectionRequest,
-    wire: ScopedProjectionWire,
-  ): ScopedProjectionRequest {
+  #versionInitial(request: ProjectionRequest, wire: ScopedProjectionWire): ScopedProjectionRequest {
     const { cursor, ...original } = request;
     if (cursor !== undefined)
       throw new ProjectionScopeError('Initial scope cannot be a continuation');
@@ -1027,53 +1047,53 @@ export class SirWorkspaceReads {
   }
 
   /** Reports pending or failed initial work without disclosing worker diagnostics. */
-  async initialStatus(access: AccessGrant): Promise<'queued' | 'failed' | undefined> {
-    return this.reader.initialStatus?.(access.workspaceId, access.repositoryId);
+  public async initialStatus(access: AccessGrant): Promise<'queued' | 'failed' | undefined> {
+    return this.#reader.initialStatus?.(access.workspaceId, access.repositoryId);
   }
 
   /** Reads comparison results only for an authorized workspace with an active canonical model. */
-  async comparisons(access: AccessGrant): Promise<unknown> {
-    const active = await this.reader.active?.(access.workspaceId);
+  public async comparisons(access: AccessGrant): Promise<unknown> {
+    const active = await this.#reader.active?.(access.workspaceId);
     return active !== undefined &&
-      this.canReadPrimary(active, access) &&
-      this.dependencies(active).length === 0
-      ? this.reader.comparisons?.(access.workspaceId)
+      this.#canReadPrimary(active, access) &&
+      this.#dependencies(active).length === 0
+      ? this.#reader.comparisons?.(access.workspaceId)
       : undefined;
   }
 
   /** Reads the immutable comparison only while both exact sides remain authorized. */
-  async architectureComparison(
+  public async architectureComparison(
     access: AccessGrant,
     pairId: string | undefined,
     scoped: ScopedStructureAccess,
     selection: 'latest' | 'correction' = 'latest',
   ): Promise<ArchitecturePairPreview | undefined> {
-    return this.withArchitecturePair(
+    return this.#withArchitecturePair(
       access,
       pairId,
       scoped,
       async (pair) => {
-        const store = this.structure;
+        const store = this.#structure;
         const preview = store?.architecturePreview?.bind(store);
         if (preview === undefined) return undefined;
         const read = await ScopedReadTrace.measureAsync(scoped.control, phase.comparison, () =>
           preview(access.workspaceId, pair, scoped.control),
         );
-        return this.scopedValue(read);
+        return this.#scopedValue(read);
       },
       selection,
     );
   }
 
   /** Opens a particular side through the same current authorization as the comparison. */
-  async architectureComparisonSide(
+  public async architectureComparisonSide(
     access: AccessGrant,
     pairId: string,
     side: 'baseline' | 'target',
     wire: ScopedProjectionWire,
     scoped: ScopedStructureAccess,
   ): Promise<ScopedProjectionResult | undefined> {
-    return this.withArchitecturePair(access, pairId, scoped, async (pair) => {
+    return this.#withArchitecturePair(access, pairId, scoped, async (pair) => {
       const selected = await this.initial(access, pair[side], undefined, {
         wire,
         access: scoped,
@@ -1084,29 +1104,29 @@ export class SirWorkspaceReads {
   }
 
   /** Reopens a scope on an exact comparison side while both sides remain authorized. */
-  async projectComparisonSide(
+  public async projectComparisonSide(
     access: AccessGrant,
     comparison: SirComparisonSide,
     request: ScopedProjectionRequest,
     wire: ScopedProjectionWire,
     scoped: ScopedStructureAccess,
   ): Promise<ScopedProjectionResult | undefined> {
-    return this.withArchitecturePair(access, comparison.pairId, scoped, (pair) =>
+    return this.#withArchitecturePair(access, comparison.pairId, scoped, (pair) =>
       pair[comparison.side] === request.scope.snapshotId
-        ? this.projectInScope(access, request, wire, scoped, comparison)
+        ? this.#projectInScope(access, request, wire, scoped, comparison)
         : Promise.resolve(undefined),
     );
   }
 
   /** Checks the full origin set of an exact snapshot before a public inventory read. */
-  async authorizeExactSnapshot(
+  public async authorizeExactSnapshot(
     access: AccessGrant,
     snapshotId: string,
     scoped: ScopedStructureAccess,
   ): Promise<boolean> {
-    if (this.structure === undefined) return false;
-    const target = await this.scopedTarget(
-      this.structure,
+    if (this.#structure === undefined) return false;
+    const target = await this.#scopedTarget(
+      this.#structure,
       access,
       CanonicalIdentity.decodeSnapshotId(snapshotId),
       scoped,
@@ -1114,24 +1134,24 @@ export class SirWorkspaceReads {
     return target.kind === 'ready';
   }
 
-  private async withArchitecturePair<Value>(
+  async #withArchitecturePair<Value>(
     access: AccessGrant,
     pairId: string | undefined,
     scoped: ScopedStructureAccess,
     readPair: (pair: ArchitecturePairReference) => Promise<Value | undefined>,
     selection: 'latest' | 'correction' = 'latest',
   ): Promise<Value | undefined> {
-    const store = this.structure;
+    const store = this.#structure;
     const readReference = store?.architecturePair?.bind(store);
     if (store === undefined || readReference === undefined) return undefined;
     const candidate = await ScopedReadTrace.measureAsync(scoped.control, phase.comparison, () =>
       readReference(access.workspaceId, pairId, scoped.control, selection),
     );
-    const pair = this.scopedValue(candidate);
+    const pair = this.#scopedValue(candidate);
     if (pair === undefined || (pairId !== undefined && pair.pairId !== pairId)) return undefined;
     const targets: ScopedStructureTarget[] = [];
     for (const id of new Set([pair.baseline, pair.target])) {
-      const side = await this.scopedTarget(store, access, id, scoped);
+      const side = await this.#scopedTarget(store, access, id, scoped);
       if (side.kind !== 'ready') return undefined;
       targets.push(side.value);
     }
@@ -1154,15 +1174,15 @@ export class SirWorkspaceReads {
         .flatMap((target) => target.origins)
         .map((origin) => [
           CanonicalIdentity.tuple([origin.repositoryIdentifier, origin.revisionIdentifier]),
-          this.origin(origin),
+          this.#origin(origin),
         ]),
     );
-    if (!(await this.authorizeOrigins([...origins.values()], scoped))) return undefined;
+    if (!(await this.#authorizeOrigins([...origins.values()], scoped))) return undefined;
     if (failure !== undefined) throw failure.cause;
     return value;
   }
 
-  private async materialize(
+  async #materialize(
     access: AccessGrant,
     snapshot: ReadableSirSnapshot,
     request: ProjectionRequest,
@@ -1171,13 +1191,13 @@ export class SirWorkspaceReads {
   ): Promise<ProjectionScene | undefined> {
     let scene: ProjectionScene;
     try {
-      scene = this.contract.scene(this.projector(access, snapshot, inventory).scene(request));
+      scene = this.#contract.scene(this.#projector(access, snapshot, inventory).scene(request));
     } catch (error) {
       if (authorize !== undefined && !(await authorize())) return undefined;
       throw error;
     }
     if (authorize !== undefined && !(await authorize())) return undefined;
-    await this.reader.rememberScene(
+    await this.#reader.rememberScene(
       access.workspaceId,
       snapshot.snapshotId,
       scene.sceneId,
@@ -1187,25 +1207,25 @@ export class SirWorkspaceReads {
   }
 
   /** Reconstructs a server-issued scene before evaluating the selected inspector section. */
-  async inspect(
+  public async inspect(
     access: AccessGrant,
     request: InspectorRequest,
     read: SirEvidenceRead,
     dependencyRead?: DependencyReadGrant,
     scopedAccess?: ScopedStructureAccess,
   ): Promise<InspectorResponse | undefined> {
-    if (this.structure !== undefined && scopedAccess !== undefined) {
-      const issued = await this.structure.issuedRequest(
+    if (this.#structure !== undefined && scopedAccess !== undefined) {
+      const issued = await this.#structure.issuedRequest(
         access.workspaceId,
         CanonicalIdentity.decodeSnapshotId(request.snapshotId),
         request.sceneId,
         scopedAccess.control,
       );
       if (issued.kind !== 'ready') return undefined;
-      const projection = this.contract.projectionRequest(issued.value);
+      const projection = this.#contract.projectionRequest(issued.value);
       if (VerifiedStructureFacts.supportsRequest(projection)) {
-        const result = await this.inspectStructure(
-          this.structure,
+        const result = await this.#inspectStructure(
+          this.#structure,
           access,
           request,
           projection,
@@ -1213,36 +1233,36 @@ export class SirWorkspaceReads {
           scopedAccess,
         );
         if (result.kind === 'ready' || result.reason !== 'outside-pilot')
-          return this.scopedValue(result);
+          return this.#scopedValue(result);
       }
     }
-    const snapshot = await this.snapshot(access, request.snapshotId);
+    const snapshot = await this.#snapshot(access, request.snapshotId);
     if (snapshot === undefined) return undefined;
-    if (!(await this.authorizedDependencies(snapshot, dependencyRead))) return undefined;
+    if (!(await this.#authorizedDependencies(snapshot, dependencyRead))) return undefined;
     const revision = snapshot.records.find((record) => record.id === snapshot.sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision') return undefined;
-    const primary = this.origin(revision);
-    const dependencies = this.dependencies(snapshot);
+    if (revision?.kind !== RecordKinds.SourceRevision) return undefined;
+    const primary = this.#origin(revision);
+    const dependencies = this.#dependencies(snapshot);
     const authorize =
       scopedAccess === undefined
         ? undefined
-        : () => this.authorizeOrigins([primary, ...dependencies], scopedAccess);
+        : () => this.#authorizeOrigins([primary, ...dependencies], scopedAccess);
     try {
-      const associated = await this.reader.sceneRequest(
+      const associated = await this.#reader.sceneRequest(
         access.workspaceId,
         snapshot.snapshotId,
         request.sceneId,
       );
       if (associated === undefined) return undefined;
-      const projection = this.contract.projectionRequest(associated);
-      const projector = this.projector(
+      const projection = this.#contract.projectionRequest(associated);
+      const projector = this.#projector(
         access,
         snapshot,
-        await this.loadInventory(access, snapshot, projection),
+        await this.#loadInventory(access, snapshot, projection),
       );
-      const scene = this.contract.scene(projector.scene(projection));
-      const result = this.contract.inspection(
-        await this.inspectEvidence(
+      const scene = this.#contract.scene(projector.scene(projection));
+      const result = this.#contract.inspection(
+        await this.#inspectEvidence(
           request,
           primary,
           dependencies,
@@ -1259,7 +1279,7 @@ export class SirWorkspaceReads {
       if (authorize !== undefined) return (await authorize()) ? result : undefined;
       if (
         request.section === 'source' &&
-        !(await this.authorizedDependencies(snapshot, dependencyRead))
+        !(await this.#authorizedDependencies(snapshot, dependencyRead))
       )
         return undefined;
       return result;
@@ -1269,40 +1289,40 @@ export class SirWorkspaceReads {
     }
   }
 
-  private async projectStructure(
+  async #projectStructure(
     store: ScopedStructureStore,
     access: AccessGrant,
     request: ProjectionRequest,
     scopedAccess: ScopedStructureAccess,
   ): Promise<StructureReadResult<ProjectionScene>> {
     const snapshotId = CanonicalIdentity.decodeSnapshotId(request.scope.snapshotId);
-    const target = await this.scopedTarget(store, access, snapshotId, scopedAccess);
+    const target = await this.#scopedTarget(store, access, snapshotId, scopedAccess);
     if (target.kind !== 'ready') return target;
     const { value } = target;
-    const origins = value.origins.map((origin) => this.origin(origin));
-    const control = this.semanticWork(scopedAccess, origins.length, 2);
+    const origins = value.origins.map((origin) => this.#origin(origin));
+    const control = this.#semanticWork(scopedAccess, origins.length, 2);
     const result = await store.read(value, control, async (reader) => {
       const facts = await VerifiedStructureFacts.collect(reader, request, control);
       if (facts.kind !== 'ready') return facts;
-      const projection = SirProjection.forStructure(facts.value, 'admitted', this.paging(access));
-      const scene = this.contract.scene(projection.scene(request));
+      const projection = SirProjection.forStructure(facts.value, 'admitted', this.#paging(access));
+      const scene = this.#contract.scene(projection.scene(request));
       control.charge('bytes', Buffer.byteLength(JSON.stringify(scene)));
       return { kind: 'ready', value: scene };
     });
-    if (!(await this.authorizeOrigins(origins, scopedAccess)))
+    if (!(await this.#authorizeOrigins(origins, scopedAccess)))
       return { kind: 'failed', reason: 'unavailable' };
     if (result.kind !== 'ready') return result;
     const remembered = await store.rememberIssued(
       value,
       result.value,
-      this.semanticWork(scopedAccess, origins.length, 1),
+      this.#semanticWork(scopedAccess, origins.length, 1),
     );
-    if (!(await this.authorizeOrigins(origins, scopedAccess)))
+    if (!(await this.#authorizeOrigins(origins, scopedAccess)))
       return { kind: 'failed', reason: 'unavailable' };
     return remembered.kind === 'ready' ? result : remembered;
   }
 
-  private async inspectStructure(
+  async #inspectStructure(
     store: ScopedStructureStore,
     access: AccessGrant,
     request: InspectorRequest,
@@ -1311,11 +1331,11 @@ export class SirWorkspaceReads {
     scopedAccess: ScopedStructureAccess,
   ): Promise<StructureReadResult<InspectorResponse>> {
     const snapshotId = CanonicalIdentity.decodeSnapshotId(request.snapshotId);
-    const target = await this.scopedTarget(store, access, snapshotId, scopedAccess);
+    const target = await this.#scopedTarget(store, access, snapshotId, scopedAccess);
     if (target.kind !== 'ready') return target;
     const { value } = target;
-    const origins = value.origins.map((origin) => this.origin(origin));
-    const control = this.semanticWork(
+    const origins = value.origins.map((origin) => this.#origin(origin));
+    const control = this.#semanticWork(
       scopedAccess,
       origins.length,
       request.section === 'source' ? 2 : 1,
@@ -1323,8 +1343,8 @@ export class SirWorkspaceReads {
     const result = await store.read(value, control, async (reader) => {
       const facts = await VerifiedStructureFacts.collect(reader, projection, control);
       if (facts.kind !== 'ready') return facts;
-      const projector = SirProjection.forStructure(facts.value, 'admitted', this.paging(access));
-      const scene = this.contract.scene(projector.scene(projection));
+      const projector = SirProjection.forStructure(facts.value, 'admitted', this.#paging(access));
+      const scene = this.#contract.scene(projector.scene(projection));
       const selection = await VerifiedStructureSelection.collect(
         reader,
         facts.value,
@@ -1336,7 +1356,7 @@ export class SirWorkspaceReads {
       return { kind: 'ready', value: { selection: selection.value, projector } };
     });
     if (result.kind !== 'ready') {
-      return (await this.authorizeOrigins(origins, scopedAccess))
+      return (await this.#authorizeOrigins(origins, scopedAccess))
         ? result
         : { kind: 'failed', reason: 'unavailable' };
     }
@@ -1344,36 +1364,36 @@ export class SirWorkspaceReads {
     if (primary === undefined) return { kind: 'failed', reason: 'unavailable' };
     const dependencies = value.origins
       .filter(({ id }) => id !== primary.id)
-      .map((origin) => this.origin(origin));
+      .map((origin) => this.#origin(origin));
     const { projector, selection } = result.value;
     try {
-      const answer = this.contract.inspection(
-        await this.inspectEvidence(
+      const answer = this.#contract.inspection(
+        await this.#inspectEvidence(
           request,
-          this.origin(primary),
+          this.#origin(primary),
           dependencies,
           (evidence) =>
             SirInspector.forStructure(selection, evidence, (set) => projector.members(set)),
           async (location) => {
-            if (!(await this.authorizeOrigins(origins, scopedAccess)))
+            if (!(await this.#authorizeOrigins(origins, scopedAccess)))
               throw new StructureReadError('unavailable');
             return await read(location, control);
           },
-          (location) => this.retainedExcerpt(store, value, location, control),
+          (location) => this.#retainedExcerpt(store, value, location, control),
         ),
       );
       control.charge('bytes', Buffer.byteLength(JSON.stringify(answer)));
-      return (await this.authorizeOrigins(origins, scopedAccess))
+      return (await this.#authorizeOrigins(origins, scopedAccess))
         ? { kind: 'ready', value: answer }
         : { kind: 'failed', reason: 'unavailable' };
     } catch (error) {
-      if (!(await this.authorizeOrigins(origins, scopedAccess)))
+      if (!(await this.#authorizeOrigins(origins, scopedAccess)))
         return { kind: 'failed', reason: 'unavailable' };
       throw error;
     }
   }
 
-  private async inspectEvidence<Version extends ProjectionTransportVersion>(
+  async #inspectEvidence<Version extends ProjectionTransportVersion>(
     request: ProjectionInspectionRequest<Version>,
     primary: SourceOrigin,
     dependencies: readonly SourceOrigin[],
@@ -1414,17 +1434,17 @@ export class SirWorkspaceReads {
       : response;
   }
 
-  private async retainedExcerpt(
+  async #retainedExcerpt(
     store: ScopedStructureStore,
     target: ScopedStructureTarget,
     location: EvidenceLocation,
     control: StructureReadControl,
   ): Promise<RetainedSourceExcerpt | undefined> {
     const result = await store.retainedExcerpt?.(target, location, control);
-    return result === undefined ? undefined : this.scopedValue(result);
+    return result === undefined ? undefined : this.#scopedValue(result);
   }
 
-  private async scopedTarget(
+  async #scopedTarget(
     store: ScopedStructureStore,
     access: AccessGrant,
     snapshotId: SnapshotId,
@@ -1457,8 +1477,8 @@ export class SirWorkspaceReads {
       target.seal.workspaceId !== access.workspaceId ||
       target.snapshot.snapshotId !== snapshotId ||
       primary?.repositoryIdentifier !== access.repositoryId ||
-      !(await this.authorizeOrigins(
-        target.origins.map((origin) => this.origin(origin)),
+      !(await this.#authorizeOrigins(
+        target.origins.map((origin) => this.#origin(origin)),
         scopedAccess,
       ))
     )
@@ -1466,7 +1486,7 @@ export class SirWorkspaceReads {
     return result;
   }
 
-  private async authorizeOrigins(
+  async #authorizeOrigins(
     origins: readonly SourceOrigin[],
     scoped: ScopedStructureAccess,
   ): Promise<boolean> {
@@ -1481,7 +1501,7 @@ export class SirWorkspaceReads {
     return scoped.now() < validUntil;
   }
 
-  private semanticWork(
+  #semanticWork(
     scoped: ScopedStructureAccess,
     origins: number,
     checks: number,
@@ -1494,16 +1514,16 @@ export class SirWorkspaceReads {
     });
   }
 
-  private origin(record: Record_SourceRevision): SourceOrigin {
+  #origin(record: Record_SourceRevision): SourceOrigin {
     return { repository: record.repositoryIdentifier, revision: record.revisionIdentifier };
   }
 
-  private viewHandles(access: AccessGrant, secret: string): SirViewHandles {
+  #viewHandles(access: AccessGrant, secret: string): SirViewHandles {
     const generation = 'publicationGeneration' in access ? access.publicationGeneration : undefined;
     return new SirViewHandles(secret, typeof generation === 'number' ? generation : undefined);
   }
 
-  private scopedValue<Value>(result: StructureReadResult<Value>): Value | undefined {
+  #scopedValue<Value>(result: StructureReadResult<Value>): Value | undefined {
     if (result.kind === 'ready') return result.value;
     if (result.reason === 'unavailable') return undefined;
     if (result.reason === 'invalid-selection')
@@ -1511,62 +1531,60 @@ export class SirWorkspaceReads {
     throw new StructureReadError(result.reason);
   }
 
-  private async loadInventory(
+  async #loadInventory(
     access: AccessGrant,
     snapshot: ReadableSirSnapshot,
     request: ProjectionRequest,
-  ) {
+  ): Promise<ProjectionInventory | undefined> {
     if (request.scope.anchor.kind !== 'workspace-index') return undefined;
     const source = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
-    if (source?.kind !== 'SourceRevision') return undefined;
-    return this.inventory?.(access, source.revisionIdentifier);
+    if (source?.kind !== RecordKinds.SourceRevision) return undefined;
+    return this.#inventory?.(access, source.revisionIdentifier);
   }
 
-  private projector(
+  #projector(
     access: AccessGrant,
     snapshot: ReadableSirSnapshot,
     inventory?: ProjectionInventory,
   ): SirProjection {
-    return new SirProjection(snapshot, 'admitted', this.paging(access), inventory);
+    return new SirProjection(snapshot, 'admitted', this.#paging(access), inventory);
   }
 
-  private paging(access: AccessGrant) {
-    return this.cursorSecret === undefined
+  #paging(access: AccessGrant): { workspaceId: string; cursorSecret: string } | undefined {
+    return this.#cursorSecret === undefined
       ? undefined
-      : { workspaceId: access.workspaceId, cursorSecret: this.cursorSecret };
+      : { workspaceId: access.workspaceId, cursorSecret: this.#cursorSecret };
   }
 
-  private async snapshot(
-    access: AccessGrant,
-    id: string,
-  ): Promise<ReadableSirSnapshot | undefined> {
-    const snapshot = await this.reader.find(
+  async #snapshot(access: AccessGrant, id: string): Promise<ReadableSirSnapshot | undefined> {
+    const snapshot = await this.#reader.find(
       access.workspaceId,
       CanonicalIdentity.decodeSnapshotId(id),
     );
-    return snapshot !== undefined && this.canReadPrimary(snapshot, access) ? snapshot : undefined;
+    return snapshot !== undefined && this.#canReadPrimary(snapshot, access) ? snapshot : undefined;
   }
 
-  private canReadPrimary(snapshot: ReadableSirSnapshot, access: AccessGrant): boolean {
+  #canReadPrimary(snapshot: ReadableSirSnapshot, access: AccessGrant): boolean {
     const primary = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
     return (
-      primary?.kind === 'SourceRevision' && primary.repositoryIdentifier === access.repositoryId
+      primary?.kind === RecordKinds.SourceRevision &&
+      primary.repositoryIdentifier === access.repositoryId
     );
   }
 
-  private dependencies(snapshot: ReadableSirSnapshot): readonly SourceOrigin[] {
+  #dependencies(snapshot: ReadableSirSnapshot): readonly SourceOrigin[] {
     return snapshot.records.flatMap((record) =>
-      record.kind === 'SourceRevision' && record.id !== snapshot.sourceRevisionId
+      record.kind === RecordKinds.SourceRevision && record.id !== snapshot.sourceRevisionId
         ? [{ repository: record.repositoryIdentifier, revision: record.revisionIdentifier }]
         : [],
     );
   }
 
-  private async authorizedDependencies(
+  async #authorizedDependencies(
     snapshot: ReadableSirSnapshot,
     authorize?: DependencyReadGrant,
   ): Promise<boolean> {
-    for (const origin of this.dependencies(snapshot)) {
+    for (const origin of this.#dependencies(snapshot)) {
       if (authorize === undefined || !(await authorize(origin))) return false;
     }
     return true;

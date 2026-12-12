@@ -1,6 +1,6 @@
 /** A canonical identity, endpoint or consistency rule failed during admission. */
 export class SirIntegrityError extends Error {
-  constructor(
+  public constructor(
     readonly subjectId: string,
     detail: string,
   ) {

@@ -26,6 +26,7 @@ import { LocalExtractionArtifacts } from '@narys/shared/architecture/infrastruct
 import { PostgresIntegrationDiscoveryStore } from '@narys/shared/architecture/infrastructure/stores/integration-discovery-postgres';
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { sql } from 'drizzle-orm';
+import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { RevisionComparisonInput } from '../../../worker/src/feature/semantic-model/domain/revision-comparison';
 import { PostgresSirJobs } from '../../../worker/src/feature/semantic-model/infrastructure/persistence/postgres-sir-jobs';
 import { StarterSettings } from '../fixtures/starter-settings';
@@ -279,7 +280,10 @@ export class PublicRepositoryBrowserReplay {
 
   private static revision(side: ReplaySide, repository: string): string {
     const revision = side.snapshot.record(side.snapshot.serialize().sourceRevisionId);
-    if (revision?.kind !== 'SourceRevision' || revision.repositoryIdentifier !== repository)
+    if (
+      revision?.kind !== RecordKinds.SourceRevision ||
+      revision.repositoryIdentifier !== repository
+    )
       throw new Error('Public replay side does not match the workspace repository.');
     return revision.revisionIdentifier;
   }
@@ -589,9 +593,9 @@ export class PublicRepositoryBrowserReplay {
     }
     const body = await this.revealCall(page, position, destination, initial, ancestors);
     const matches = body.nodes.filter((node): node is PrimaryNode => {
-      if (node.identity !== 'primary' || node.recordKind !== 'CallSite') return false;
+      if (node.identity !== 'primary' || node.recordKind !== RecordKinds.CallSite) return false;
       const call = expected.snapshot.record(CanonicalIdentity.decodeRecordId(node.primaryId));
-      if (call?.kind !== 'CallSite') return false;
+      if (call?.kind !== RecordKinds.CallSite) return false;
       const target = expected.snapshot.record(call.targetReferenceId);
       return (
         target !== undefined &&
@@ -699,7 +703,7 @@ export class PublicRepositoryBrowserReplay {
       const owner = graph.nodes.find(
         (node): node is PrimaryNode =>
           node.identity === 'primary' &&
-          node.recordKind === 'ClassDeclaration' &&
+          node.recordKind === RecordKinds.ClassDeclaration &&
           node.label === method.ownerName,
       );
       assert.ok(owner, `Expected ${method.ownerName} in the pinned module graph.`);

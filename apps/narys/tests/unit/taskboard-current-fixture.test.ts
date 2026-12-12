@@ -15,7 +15,9 @@ import {
 } from '@narys/projection/structural-projection-read';
 import { ProjectionContextPolicy } from '../../../../packages/projection/src/projection-context';
 import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import pins from '../../../../packages/projection/contract/scoped/generated/policy-pins.json';
+import publishedTaskBoardJourney from '../../../storybook/src/taskboard/scoped-journey.json';
 
 const sourceRoot = new URL('../../../storybook/taskboard/', import.meta.url);
 const snapshot = new SirSnapshotSchema().decode(
@@ -26,7 +28,8 @@ const snapshot = new SirSnapshotSchema().decode(
 );
 const draft = SirDraft.reconstruct(snapshot);
 const revision = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
-if (revision?.kind !== 'SourceRevision') throw new Error('Missing fixture source revision.');
+if (revision?.kind !== RecordKinds.SourceRevision)
+  throw new Error('Missing fixture source revision.');
 const primary = {
   repository: revision.repositoryIdentifier,
   revision: revision.revisionIdentifier,
@@ -38,18 +41,31 @@ const source = {
 const scopedWire = new ScopedProjectionWire();
 
 describe('current TaskBoard canonical fixture', () => {
+  it('replays published draft.3 TaskBoard requests with the original scene identities', () => {
+    for (const saved of publishedTaskBoardJourney.projections) {
+      const expected = scopedWire.result(saved);
+      if (expected.kind !== 'exact') throw new Error('Missing published TaskBoard scene.');
+      const request = scopedWire.request(expected.view.request);
+      const projector = SirProjection.forScopedRequest(snapshot, request, 'fixture');
+
+      expect(scopedWire.scene(projector.scene(request))).toEqual(expected.view);
+    }
+  });
+
   it('projects a statement effect only through its exact SQL target and witness', async () => {
     const table = snapshot.records.find(
-      (record) => record.kind === 'sql_database.Table' && record.descriptiveName === 'tasks',
+      (record) =>
+        record.kind === RecordKinds.SqlDatabase.Table && record.descriptiveName === 'tasks',
     );
     const statement = snapshot.records.find(
       (record) =>
-        record.kind === 'sql_database.SqlStatementDefinition' &&
+        record.kind === RecordKinds.SqlDatabase.SqlStatementDefinition &&
         record.descriptiveName?.startsWith('UPDATE tasks SET completed'),
     );
     const definition = snapshot.associations.find(
       ({ kind, sourceId }) =>
-        kind === 'sql_database.SpecifiesStatementEffect' && sourceId === statement?.id,
+        kind === AssociationKinds.SqlDatabase.SpecifiesStatementEffect &&
+        sourceId === statement?.id,
     );
     if (!table || !statement || !definition) throw new Error('Missing established TaskBoard SQL.');
     const project = async (input: typeof snapshot) => {
@@ -161,7 +177,8 @@ describe('current TaskBoard canonical fixture', () => {
 
   it('uses the bounded structure reader for the pinned tasks relation', async () => {
     const table = snapshot.records.find(
-      (record) => record.kind === 'sql_database.Table' && record.descriptiveName === 'tasks',
+      (record) =>
+        record.kind === RecordKinds.SqlDatabase.Table && record.descriptiveName === 'tasks',
     );
     if (!table) throw new Error('Missing TaskBoard tasks table.');
     const request = scopedWire.request({
@@ -203,7 +220,8 @@ describe('current TaskBoard canonical fixture', () => {
     if (result.kind !== 'graph') throw new Error('Expected the tasks relation graph.');
     expect(
       result.nodes.some(
-        ({ recordKind, label }) => recordKind === 'sql_database.Table' && label === 'tasks',
+        ({ recordKind, label }) =>
+          recordKind === RecordKinds.SqlDatabase.Table && label === 'tasks',
       ),
     ).toBe(true);
   });
@@ -211,7 +229,7 @@ describe('current TaskBoard canonical fixture', () => {
   it('retains the independent association support for the witnessed browser path', () => {
     const associationIds = new Set(
       snapshot.associations.flatMap(({ id, kind }) =>
-        kind === 'frontend.HasBrowserBehaviorPath' ? [id] : [],
+        kind === AssociationKinds.Frontend.HasBrowserBehaviorPath ? [id] : [],
       ),
     );
     const spanIds = new Set(
@@ -220,9 +238,10 @@ describe('current TaskBoard canonical fixture', () => {
       ),
     );
     const span = snapshot.records.find(
-      (row) => row.kind === 'SourceSpan' && spanIds.has(row.id) && row.startLine === 87,
+      (row) => row.kind === RecordKinds.SourceSpan && spanIds.has(row.id) && row.startLine === 87,
     );
-    if (span?.kind !== 'SourceSpan') throw new Error('Missing the TaskBoard association citation.');
+    if (span?.kind !== RecordKinds.SourceSpan)
+      throw new Error('Missing the TaskBoard association citation.');
     const retained = RetainedSourceEvidence.capture(snapshot, source);
     const upstream = vi.fn(() => undefined);
     const evidence = new PinnedEvidence(
@@ -247,7 +266,8 @@ describe('current TaskBoard canonical fixture', () => {
   it('projects the admitted responsibility memberships through the shared engine', async () => {
     const application = snapshot.records.find(
       (row) =>
-        row.kind === 'Application' && row.descriptiveName === 'TaskBoard Next.js application',
+        row.kind === RecordKinds.Application &&
+        row.descriptiveName === 'TaskBoard Next.js application',
     );
     if (application === undefined) throw new Error('Missing TaskBoard application.');
     const request = scopedWire.request({
@@ -309,7 +329,7 @@ describe('current TaskBoard canonical fixture', () => {
       expect(records.get(targetId)?.descriptiveName).toMatch(/resolveSession|mayEdit/);
       return records.get(sourceId)?.evidenceIds.flatMap((id) => {
         const span = records.get(id);
-        return span?.kind === 'SourceSpan' && span.path.endsWith('/tasks/route.ts')
+        return span?.kind === RecordKinds.SourceSpan && span.path.endsWith('/tasks/route.ts')
           ? [span.startLine]
           : [];
       })[0];
@@ -363,7 +383,9 @@ describe('current TaskBoard canonical fixture', () => {
       throw new Error('Expected verified call evidence.');
     expect(pinned.data.excerpt).toMatch(/resolveSession|mayEdit/);
     const patch = snapshot.records.find(
-      (row) => row.kind === 'Operation' && row.extensions?.['backend.httpMethod']?.[0] === 'PATCH',
+      (row) =>
+        row.kind === RecordKinds.Operation &&
+        row.extensions?.[ExtensionFields.Backend.HttpMethod]?.[0] === 'PATCH',
     );
     const receiver = scene.edges.find(
       (edge) =>
@@ -386,18 +408,21 @@ describe('current TaskBoard canonical fixture', () => {
 
   it('reads the witnessed PATCH body and its exact incident flow without the rest of the snapshot', async () => {
     const backend = snapshot.records.find(
-      ({ kind, descriptiveName }) => kind === 'Component' && descriptiveName === 'Backend',
+      ({ kind, descriptiveName }) =>
+        kind === RecordKinds.Component && descriptiveName === 'Backend',
     );
     const operation = snapshot.records.find(
       ({ kind, descriptiveName }) =>
-        kind === 'Operation' && descriptiveName === 'Apply task operations',
+        kind === RecordKinds.Operation && descriptiveName === 'Apply task operations',
     );
     const exposure = snapshot.associations.find(
       ({ kind, sourceId, targetId }) =>
-        kind === 'ExposesOperation' && sourceId === backend?.id && targetId === operation?.id,
+        kind === AssociationKinds.ExposesOperation &&
+        sourceId === backend?.id &&
+        targetId === operation?.id,
     );
     const implementation = snapshot.associations.find(
-      ({ kind, sourceId }) => kind === 'ImplementedBy' && sourceId === operation?.id,
+      ({ kind, sourceId }) => kind === AssociationKinds.ImplementedBy && sourceId === operation?.id,
     );
     if (exposure === undefined || implementation === undefined)
       throw new Error('Missing witnessed PATCH implementation.');
@@ -478,9 +503,9 @@ describe('current TaskBoard canonical fixture', () => {
   it('uses the checked application context only where the actual target binding applies', () => {
     const context = snapshot.contexts.find(({ kind }) => kind === 'application-resolution');
     const save = snapshot.records.find(
-      (row) => row.kind === 'CallSite' && row.descriptiveName === 'Save changed tasks',
+      (row) => row.kind === RecordKinds.CallSite && row.descriptiveName === 'Save changed tasks',
     );
-    if (context === undefined || save?.kind !== 'CallSite')
+    if (context === undefined || save?.kind !== RecordKinds.CallSite)
       throw new Error('Missing the checked route and save call.');
     const global = ProjectionContextPolicy.resolve({ kind: 'contextless' }, snapshot.contexts);
     const selected = ProjectionContextPolicy.resolve(
@@ -489,7 +514,7 @@ describe('current TaskBoard canonical fixture', () => {
     );
     const implementation = snapshot.records.filter(
       (row) =>
-        row.kind === 'TargetBinding' &&
+        row.kind === RecordKinds.TargetBinding &&
         row.bindingLevel === 'implementation' &&
         row.contextId !== undefined,
     );
@@ -499,7 +524,8 @@ describe('current TaskBoard canonical fixture', () => {
     ).toBe(true);
     expect(
       snapshot.records.filter(
-        (row) => row.kind === 'TargetBinding' && save.applicableBindingIds.includes(row.id),
+        (row) =>
+          row.kind === RecordKinds.TargetBinding && save.applicableBindingIds.includes(row.id),
       ),
     ).toEqual([expect.objectContaining({ bindingLevel: 'declared' })]);
   });

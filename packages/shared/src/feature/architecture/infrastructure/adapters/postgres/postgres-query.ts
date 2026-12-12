@@ -11,14 +11,14 @@ type ResultRow<Row extends Record<string, unknown>> = PgQueryResultKind<
 
 /** Runs parameterized SQL for the persistence operations outside Drizzle's schema builder. */
 export class PostgresQuery {
-  static async rows<Row extends Record<string, unknown>>(
+  public static async rows<Row extends Record<string, unknown>>(
     executor: QueryExecutor,
     query: SQL,
   ): Promise<ResultRow<Row>[]> {
     return (await executor.execute<Row>(query)).rows;
   }
 
-  static async first<Row extends Record<string, unknown>>(
+  public static async first<Row extends Record<string, unknown>>(
     executor: QueryExecutor,
     query: SQL,
   ): Promise<ResultRow<Row> | undefined> {
@@ -26,7 +26,10 @@ export class PostgresQuery {
   }
 
   /** Serializes related writes at one workspace, including before its first configuration exists. */
-  static async lockWorkspace(transaction: NarysTransaction, workspaceId: string): Promise<void> {
+  public static async lockWorkspace(
+    transaction: NarysTransaction,
+    workspaceId: string,
+  ): Promise<void> {
     await transaction.execute(sql`SET LOCAL lock_timeout = '10s'`);
     await transaction.execute(
       sql`SELECT pg_advisory_xact_lock(1851878521, hashtext(${workspaceId}))`,
@@ -34,7 +37,7 @@ export class PostgresQuery {
   }
 
   /** Inserts groups of parameterized rows below PostgreSQL's bind-parameter limit. */
-  static async insertRows(
+  public static async insertRows(
     executor: QueryExecutor,
     insert: SQL,
     rows: readonly (readonly (number | string | null)[])[],

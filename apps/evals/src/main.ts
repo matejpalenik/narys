@@ -11,103 +11,133 @@ import {
   PromptfooLocal,
 } from './feature/evaluation/infrastructure/promptfoo-engine';
 import { Provenance } from './feature/evaluation/infrastructure/provenance';
-import { Secrets } from './feature/evaluation/infrastructure/secrets';
+import { Secrets } from './infrastructure/secrets';
 import {
   ExtractionFeature,
   ExtractionVariants,
 } from './feature/extraction/infrastructure/extraction-feature';
 import { ExtractionProvider } from './feature/extraction/infrastructure/extraction-provider';
 
-const appRoot = resolve(import.meta.dirname, '..');
-const root = resolve(appRoot, '../..');
-const artifacts = join(appRoot, '.artifacts');
-const secrets = new Secrets(process.env);
-const store = new FileRunStore(artifacts, secrets);
-const log = (message: string) => {
-  process.stdout.write(secrets.text(message) + '\n');
-};
+type EvaluationCommand = (args: EvaluationArguments, signal: AbortSignal) => Promise<number>;
 
-async function main(args: EvaluationArguments, signal: AbortSignal): Promise<number> {
-  if (args.help) {
-    log(help);
-    return 0;
+class EvaluationCli {
+  readonly #appRoot: string;
+  readonly #root: string;
+  readonly #artifacts: string;
+  readonly #environment: NodeJS.ProcessEnv;
+  readonly #secrets: Secrets;
+  readonly #store: FileRunStore;
+
+  public constructor(appRoot: string, environment: NodeJS.ProcessEnv, secrets: Secrets) {
+    this.#appRoot = appRoot;
+    this.#root = resolve(appRoot, '../..');
+    this.#artifacts = join(appRoot, '.artifacts');
+    this.#environment = environment;
+    this.#secrets = secrets;
+    this.#store = new FileRunStore(this.#artifacts, secrets);
   }
-  PromptfooLocal.configure(join(artifacts, 'promptfoo'));
-  switch (args.command) {
-    case 'view':
-      return PromptfooLocal.view(
-        [
-          ...(args.port === undefined ? [] : ['--port', String(args.port)]),
-          ...(args.noOpen ? ['--no'] : []),
-        ],
-        appRoot,
-      );
-    case 'self-test': {
-      const unit = await test('test', signal);
-      return unit === 0 ? test('test:integration', signal) : unit;
-    }
-    case 'compare': {
-      if (args.baseline === undefined || args.candidate === undefined)
-        throw new Error('Compare requires --baseline RUN_ID and --candidate RUN_ID.');
-      const [baseline, candidate] = await Promise.all([
-        store.load(args.baseline),
-        store.load(args.candidate),
-      ]);
-      log(
-        JSON.stringify(
-          RunComparison.compare(baseline, candidate, args.baselineVariant, args.candidateVariant),
-          null,
-          2,
-        ),
-      );
+
+  public async execute(args: EvaluationArguments, signal: AbortSignal): Promise<number> {
+    if (args.help) {
+      this.#log(help);
       return 0;
     }
-    case 'list':
-    case 'run':
-    case 'validate':
-    case 'replay':
-      return (
-        registeredFeatures().get(args.feature)?.(args, signal) ??
-        Promise.reject(new Error(`Unknown feature ${args.feature}.`))
-      );
+    PromptfooLocal.configure(join(this.#artifacts, 'promptfoo'));
+    switch (args.command) {
+      case 'view':
+        return PromptfooLocal.view(
+          [
+            ...(args.port === undefined ? [] : ['--port', String(args.port)]),
+            ...(args.noOpen ? ['--no'] : []),
+          ],
+          this.#appRoot,
+        );
+      case 'self-test': {
+        const unit = await this.#test('test', signal);
+        return unit === 0 ? this.#test('test:integration', signal) : unit;
+      }
+      case 'compare': {
+        if (args.baseline === undefined || args.candidate === undefined)
+          throw new Error('Compare requires --baseline RUN_ID and --candidate RUN_ID.');
+        const [baseline, candidate] = await Promise.all([
+          this.#store.load(args.baseline),
+          this.#store.load(args.candidate),
+        ]);
+        this.#log(
+          JSON.stringify(
+            RunComparison.compare(baseline, candidate, args.baselineVariant, args.candidateVariant),
+            null,
+            2,
+          ),
+        );
+        return 0;
+      }
+      case 'list':
+      case 'run':
+      case 'validate':
+      case 'replay': {
+        const execute = this.#registeredFeatures().get(args.feature);
+        if (execute === undefined) throw new Error(`Unknown feature ${args.feature}.`);
+        return execute(args, signal);
+      }
+    }
+  }
+
+  #registeredFeatures(): ReadonlyMap<string, EvaluationCommand> {
+    const environment = EvaluationEnvironment.read(this.#environment);
+    const extraction = new ExtractionFeature(
+      new ExtractionProvider(this.#root, environment.live, this.#secrets),
+      this.#secrets,
+    );
+    const commands = new EvaluationCommands({
+      appRoot: this.#appRoot,
+      artifacts: this.#artifacts,
+      store: this.#store,
+      log: (message) => this.#log(message),
+      engine: new PromptfooEngine(),
+      registry: new DatasetRegistry(join(this.#appRoot, 'datasets', extraction.id), extraction),
+      feature: extraction,
+      variants: new ExtractionVariants(
+        this.#appRoot,
+        this.#root,
+        environment.defaults,
+        this.#secrets,
+      ),
+      provenance: new Provenance(this.#root, ['apps/evals/src/feature/extraction/domain']),
+      allowLive: environment.allowLive,
+      beforeLive: (variants) => {
+        if (environment.live.apiKey === undefined)
+          throw new Error('Live extraction requires OPENAI_API_KEY.');
+        if (
+          variants.some(({ mode }) => mode === 'production') &&
+          environment.live.jena === undefined
+        )
+          throw new Error('Production mode requires NARYS_JENA_BIN.');
+      },
+    });
+    return new Map([[extraction.id, commands.execute.bind(commands)]]);
+  }
+
+  async #test(script: 'test' | 'test:integration', signal: AbortSignal): Promise<number> {
+    return new Promise((complete, fail) => {
+      const child = spawn('pnpm', ['run', script], {
+        cwd: this.#appRoot,
+        signal,
+        stdio: 'inherit',
+      });
+      child.once('error', fail);
+      child.once('exit', (code) => complete(code === 0 ? 0 : 2));
+    });
+  }
+
+  #log(message: string): void {
+    process.stdout.write(this.#secrets.text(message) + '\n');
   }
 }
 
-function registeredFeatures() {
-  const environment = EvaluationEnvironment.read(process.env);
-  const extraction = new ExtractionFeature(
-    new ExtractionProvider(root, environment.live, secrets),
-    secrets,
-  );
-  const commands = new EvaluationCommands({
-    appRoot,
-    artifacts,
-    store,
-    log,
-    engine: new PromptfooEngine(),
-    registry: new DatasetRegistry(join(appRoot, 'datasets', extraction.id), extraction),
-    feature: extraction,
-    variants: new ExtractionVariants(appRoot, root, environment.defaults, secrets),
-    provenance: new Provenance(root, ['apps/evals/src/feature/extraction/domain']),
-    allowLive: environment.allowLive,
-    beforeLive: (variants) => {
-      if (environment.live.apiKey === undefined)
-        throw new Error('Live extraction requires OPENAI_API_KEY.');
-      if (variants.some(({ mode }) => mode === 'production') && environment.live.jena === undefined)
-        throw new Error('Production mode requires NARYS_JENA_BIN.');
-    },
-  });
-  return new Map([[extraction.id, commands.execute.bind(commands)]]);
-}
-
-async function test(script: string, signal: AbortSignal): Promise<number> {
-  return new Promise((complete, fail) => {
-    const child = spawn('pnpm', ['run', script], { cwd: appRoot, signal, stdio: 'inherit' });
-    child.once('error', fail);
-    child.once('exit', (code) => complete(code === 0 ? 0 : 2));
-  });
-}
-
+const appRoot = resolve(import.meta.dirname, '..');
+const secrets = new Secrets(process.env);
+const cli = new EvaluationCli(appRoot, process.env, secrets);
 const controller = new AbortController();
 const interrupt = () => {
   controller.abort(new Error('Evaluation cancelled.'));
@@ -115,7 +145,7 @@ const interrupt = () => {
 process.once('SIGINT', interrupt);
 process.once('SIGTERM', interrupt);
 try {
-  process.exitCode = await main(Arguments.read(process.argv.slice(2)), controller.signal);
+  process.exitCode = await cli.execute(Arguments.read(process.argv.slice(2)), controller.signal);
 } catch (error) {
   process.stderr.write(
     secrets.text(error instanceof Error ? error.message : 'Evaluation failed.') + '\n',

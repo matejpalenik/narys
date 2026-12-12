@@ -52,7 +52,7 @@ export class SirSnapshot {
   }
 
   /** Completes mandatory gates over one frozen candidate and constructs a publishable snapshot. */
-  static async admit(
+  public static async admit(
     draft: SirDraft,
     source: AcquiredSirSource,
     ontology: SirOntologyAdmission,
@@ -79,7 +79,7 @@ export class SirSnapshot {
   }
 
   /** Verifies an authored fixture without granting a production admission receipt. */
-  static async verifyFixture(
+  public static async verifyFixture(
     draft: SirDraft,
     source: AcquiredSirSource,
     ontology: SirOntologyAdmission,
@@ -97,12 +97,12 @@ export class SirSnapshot {
   }
 
   /** Returns the admitted, frozen serialization for persistence and digest verification. */
-  serialize(): Snapshot {
+  public serialize(): Snapshot {
     return this.#value;
   }
 
   /** Retrieves canonical knowledge by its admitted identity. */
-  record(id: RecordId): SirRecord | undefined {
+  public record(id: RecordId): SirRecord | undefined {
     return this.#records.get(id);
   }
 }

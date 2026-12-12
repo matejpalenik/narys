@@ -27,11 +27,21 @@ export type FlowState = {
   readonly opens?: 'workflow' | 'activity' | 'teams' | 'purge' | undefined;
 };
 
-export const flowCardWidth = 300;
+class FlowCardGeometry {
+  public static readonly width: number = 300;
 
-export function compactControlPointWidth(state: Pick<FlowState, 'title' | 'kindLabel'>) {
-  return Math.max(130, 56 + Math.max(state.title.length, state.kindLabel?.length ?? 0) * 8);
+  private constructor() {}
+
+  public static compactControlPointWidth(
+    this: void,
+    state: Pick<FlowState, 'title' | 'kindLabel'>,
+  ): number {
+    return Math.max(130, 56 + Math.max(state.title.length, state.kindLabel?.length ?? 0) * 8);
+  }
 }
+
+export const flowCardWidth = FlowCardGeometry.width;
+export const compactControlPointWidth = FlowCardGeometry.compactControlPointWidth;
 
 export interface FlowTransition {
   readonly from: string;

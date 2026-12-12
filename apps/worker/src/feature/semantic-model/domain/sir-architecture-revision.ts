@@ -14,6 +14,7 @@ import {
   type ArchitectureRevision,
 } from '@narys/semantic-model/domain/architecture-comparison';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
+import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { RevisionDeclaration } from './revision-comparison';
 
 type ArchitectureRecord = Extract<SirRecord, { kind: ArchitectureKind }>;
@@ -31,7 +32,7 @@ const predicates: ReadonlySet<string> = new Set(architecturePredicates);
 /** Freezes comparison observations from the admitted snapshot and checked source in the worker. */
 export class SirArchitectureRevision {
   /** Selects globally applicable declaration, membership and relationship premises. */
-  static contextlessFacts(snapshot: Snapshot): ContextlessArchitectureFacts {
+  public static contextlessFacts(snapshot: Snapshot): ContextlessArchitectureFacts {
     const withheld = new Set(
       snapshot.provenance.facts.flatMap(({ subjectId, supports }) =>
         supports.some(({ contextId }) => contextId === undefined) ? [] : [subjectId],
@@ -55,7 +56,7 @@ export class SirArchitectureRevision {
     return { records, associations, supports };
   }
 
-  static collect(
+  public static collect(
     snapshot: Snapshot,
     source: ReadonlyMap<string, Uint8Array>,
     repository: string,
@@ -73,18 +74,20 @@ export class SirArchitectureRevision {
       const target = records.get(targetId);
       if (target === undefined || source === undefined) continue;
       if (
-        kind === 'Declares' &&
-        source.kind === 'SourceModule' &&
+        kind === AssociationKinds.Declares &&
+        source.kind === RecordKinds.SourceModule &&
         target.identity.policy === 'source-declaration' &&
         eligible.some(({ basis }) => basis === 'deterministic')
       )
         declaredTypes.add(targetId);
       if (
-        ((kind === 'CallableHasOutcome' || kind === 'OperationHasOutcome') &&
-          target.kind === 'DeclaredOutcome') ||
-        (kind === 'StructuralPart' &&
-          (source.kind === 'ClassDeclaration' || source.kind === 'InterfaceDeclaration') &&
-          target.kind === 'Callable')
+        ((kind === AssociationKinds.CallableHasOutcome ||
+          kind === AssociationKinds.OperationHasOutcome) &&
+          target.kind === RecordKinds.DeclaredOutcome) ||
+        (kind === AssociationKinds.StructuralPart &&
+          (source.kind === RecordKinds.ClassDeclaration ||
+            source.kind === RecordKinds.InterfaceDeclaration) &&
+          target.kind === RecordKinds.Callable)
       ) {
         const entries = contract.get(sourceId) ?? [];
         entries.push(
@@ -98,17 +101,18 @@ export class SirArchitectureRevision {
       }
     }
     const subjects = [...records.values()].flatMap((record) => {
-      if (!this.isArchitectureRecord(record)) return [];
+      if (!SirArchitectureRevision.#isArchitectureRecord(record)) return [];
       const evidence = record.evidenceIds
         .flatMap((id) => {
           const span = records.get(id);
-          return span?.kind === 'SourceSpan' && span.revisionId === snapshot.sourceRevisionId
+          return span?.kind === RecordKinds.SourceSpan &&
+            span.revisionId === snapshot.sourceRevisionId
             ? [span]
             : [];
         })
-        .sort(this.byLocation);
+        .sort(SirArchitectureRevision.#byLocation);
       return [
-        this.observe(
+        SirArchitectureRevision.#observe(
           record,
           evidence,
           source,
@@ -122,7 +126,7 @@ export class SirArchitectureRevision {
     const relationships = associations.flatMap(({ id, kind, sourceId, targetId }) => {
       const applicable = supports.get(id) ?? [];
       if (
-        !this.isPredicate(kind) ||
+        !SirArchitectureRevision.#isPredicate(kind) ||
         applicable.length === 0 ||
         !visible.has(sourceId) ||
         !visible.has(targetId)
@@ -172,12 +176,12 @@ export class SirArchitectureRevision {
       scopeId: snapshot.sourceRevisionId,
       subjects,
       relationships,
-      completeKinds: structureComplete ? ['SourceModule'] : [],
+      completeKinds: structureComplete ? [RecordKinds.SourceModule] : [],
       completePredicates: [],
     };
   }
 
-  private static observe(
+  static #observe(
     record: ArchitectureRecord,
     evidence: readonly Record_SourceSpan[],
     source: ReadonlyMap<string, Uint8Array>,
@@ -206,13 +210,13 @@ export class SirArchitectureRevision {
               symbol: CanonicalIdentity.tuple([declaration.symbol, declaration.signature]),
               rule: 'declaration' as const,
             }
-          : record.kind === 'SourceModule'
+          : record.kind === RecordKinds.SourceModule
             ? { path: first.path, symbol: 'source-module', rule: 'declaration' as const }
             : declaredType &&
                 record.descriptiveName !== undefined &&
-                (record.kind === 'ClassDeclaration' ||
-                  record.kind === 'InterfaceDeclaration' ||
-                  record.kind === 'TypeDeclaration')
+                (record.kind === RecordKinds.ClassDeclaration ||
+                  record.kind === RecordKinds.InterfaceDeclaration ||
+                  record.kind === RecordKinds.TypeDeclaration)
               ? { path: first.path, symbol: record.descriptiveName, rule: 'declaration' as const }
               : sourceDigest !== undefined
                 ? {
@@ -224,7 +228,7 @@ export class SirArchitectureRevision {
     const shape = CanonicalIdentity.sha256(
       CanonicalIdentity.serialize({
         kind: record.kind,
-        label: record.kind === 'SourceModule' ? null : label,
+        label: record.kind === RecordKinds.SourceModule ? null : label,
         facets: [
           ...new Set(('facets' in record ? (record.facets ?? []) : []).map(({ kind }) => kind)),
         ].sort(),
@@ -232,10 +236,10 @@ export class SirArchitectureRevision {
         callable: declaration?.signature ?? null,
         contract: [...new Set(contract)].sort(),
         http:
-          record.kind === 'Operation'
+          record.kind === RecordKinds.Operation
             ? {
-                method: record.extensions?.['backend.httpMethod'] ?? [],
-                path: record.extensions?.['backend.mountedPathTemplate'] ?? [],
+                method: record.extensions?.[ExtensionFields.Backend.HttpMethod] ?? [],
+                path: record.extensions?.[ExtensionFields.Backend.MountedPathTemplate] ?? [],
               }
             : null,
       }),
@@ -251,15 +255,15 @@ export class SirArchitectureRevision {
     };
   }
 
-  private static isArchitectureRecord(record: SirRecord): record is ArchitectureRecord {
+  static #isArchitectureRecord(record: SirRecord): record is ArchitectureRecord {
     return kinds.has(record.kind);
   }
 
-  private static isPredicate(kind: string): kind is ArchitecturePredicate {
+  static #isPredicate(kind: string): kind is ArchitecturePredicate {
     return predicates.has(kind);
   }
 
-  private static byLocation(this: void, left: Record_SourceSpan, right: Record_SourceSpan) {
+  static #byLocation(this: void, left: Record_SourceSpan, right: Record_SourceSpan): number {
     return (
       (left.path < right.path ? -1 : Number(left.path > right.path)) ||
       left.startByte - right.startByte ||

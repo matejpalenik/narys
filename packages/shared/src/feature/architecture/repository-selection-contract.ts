@@ -7,11 +7,13 @@ export const repositorySelectionId = z
   .refine((value) => value.split('/').every((part) => part !== '.' && part !== '..'))
   .transform((value) => value.toLowerCase());
 
-export const RepositoryChoiceSchema = z.object({
-  repositoryId: repositorySelectionId,
-  fullName: z.string().min(1),
-  defaultBranch: z.string().min(1).max(255),
-});
+export const RepositoryChoiceSchema = z
+  .object({
+    repositoryId: repositorySelectionId,
+    fullName: z.string().min(1),
+    defaultBranch: z.string().min(1).max(255),
+  })
+  .readonly();
 
 /** A repository accessible to the signed-in user through the configured installation. */
 export type RepositoryChoice = z.infer<typeof RepositoryChoiceSchema>;

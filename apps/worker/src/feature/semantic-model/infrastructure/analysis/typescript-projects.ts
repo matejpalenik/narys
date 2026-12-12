@@ -16,7 +16,7 @@ interface ProjectSelection {
 
 /** Selects compiler programs from pinned configuration using TypeScript's own file selection. */
 export class TypeScriptProjects {
-  static select(
+  public static select(
     files: ReadonlyMap<string, string>,
     roots: readonly string[],
     virtualRoot: string,
@@ -34,13 +34,13 @@ export class TypeScriptProjects {
         mkdirSync(dirname(name), { recursive: true });
         writeFileSync(name, '', { flag: 'wx' });
       }
-      return this.parse(initial, files, virtualRoot, tree);
+      return TypeScriptProjects.#parse(initial, files, virtualRoot, tree);
     } finally {
       rmSync(tree, { recursive: true, force: true });
     }
   }
 
-  private static parse(
+  static #parse(
     initial: readonly string[],
     files: ReadonlyMap<string, string>,
     virtualRoot: string,

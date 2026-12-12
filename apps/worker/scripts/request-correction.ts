@@ -5,7 +5,7 @@ import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adap
 import { DatabaseSettings } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-settings';
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { PostgresSirJobs } from '../src/feature/semantic-model/infrastructure/persistence/postgres-sir-jobs';
-import { useLocalNarysEnvironment } from '../src/local-environment';
+import { LocalWorkerEnvironment } from '../src/local-environment';
 
 const { values } = parseArgs({
   options: {
@@ -16,7 +16,7 @@ const { values } = parseArgs({
     local: { type: 'boolean' },
   },
 });
-if (values.local) useLocalNarysEnvironment();
+if (values.local) LocalWorkerEnvironment.load();
 const { repository, revision, generation, snapshot } = values;
 const expectedGeneration = Number(generation);
 if (

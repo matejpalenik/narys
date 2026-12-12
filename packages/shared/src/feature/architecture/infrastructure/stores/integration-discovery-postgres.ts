@@ -23,11 +23,15 @@ const batchSize = 100;
 
 /** Durable GitHub receipts and leased branch discovery for the configured Architecture Workspace. */
 export class PostgresIntegrationDiscoveryStore {
-  constructor(private readonly db: NarysDatabase) {}
+  readonly #db: NarysDatabase;
+
+  public constructor(db: NarysDatabase) {
+    this.#db = db;
+  }
 
   /** A receipt above the scan watermark is a durable wake-up, including before first setup. */
-  async recordDelivery(signal: GitHubSignal, now: number): Promise<void> {
-    await PostgresDatabase.transaction(this.db, async (tx) => {
+  public async recordDelivery(signal: GitHubSignal, now: number): Promise<void> {
+    await PostgresDatabase.transaction(this.#db, async (tx) => {
       // A scan watermark must never skip a delivery whose lower sequence commits later.
       await PostgresQuery.lockWorkspace(tx, signal.workspaceId);
       await tx
@@ -43,8 +47,11 @@ export class PostgresIntegrationDiscoveryStore {
   }
 
   /** Pins one scan to its branch frontier and the exact batch it is allowed to acknowledge. */
-  async claimScan(workspaceId: string, now: number): Promise<IntegrationScanLease | undefined> {
-    return PostgresDatabase.transaction(this.db, async (tx) => {
+  public async claimScan(
+    workspaceId: string,
+    now: number,
+  ): Promise<IntegrationScanLease | undefined> {
+    return PostgresDatabase.transaction(this.#db, async (tx) => {
       await PostgresQuery.lockWorkspace(tx, workspaceId);
       const [workspace] = await tx
         .select()
@@ -125,12 +132,12 @@ export class PostgresIntegrationDiscoveryStore {
   }
 
   /** Records new intervals and advances the scan frontier in the same transaction. */
-  async finishScan(
+  public async finishScan(
     lease: IntegrationScanLease,
     discovery: IntegrationDiscovery,
     now: number,
   ): Promise<boolean> {
-    return PostgresDatabase.transaction(this.db, async (tx) => {
+    return PostgresDatabase.transaction(this.#db, async (tx) => {
       await PostgresQuery.lockWorkspace(tx, lease.workspaceId);
       const updated = await tx
         .update(mergeScan)
@@ -143,7 +150,7 @@ export class PostgresIntegrationDiscoveryStore {
           leaseExpiresAt: null,
           failure: discovery.gap ?? null,
         })
-        .where(this.activeScan(lease, now));
+        .where(this.#activeScan(lease, now));
       if (updated.rowCount !== 1) return false;
       const replacementParents = await CanonicalIntegrationPartitions.replacementParents(
         tx,
@@ -152,7 +159,7 @@ export class PostgresIntegrationDiscoveryStore {
       );
       for (const integration of discovery.integrations) {
         const parent = replacementParents.get(integration.revisions.before);
-        await this.recordIntegration(
+        await this.#recordIntegration(
           tx,
           lease.workspaceId,
           parent === undefined ? integration : { ...integration, replaces: parent },
@@ -167,8 +174,8 @@ export class PostgresIntegrationDiscoveryStore {
   }
 
   /** Keeps the branch scan retryable without hiding existing maps or comparisons. */
-  async failScan(lease: IntegrationScanLease, now: number): Promise<void> {
-    await this.db
+  public async failScan(lease: IntegrationScanLease, now: number): Promise<void> {
+    await this.#db
       .update(mergeScan)
       .set({
         nextScanAt: now + scanRetryMs,
@@ -176,10 +183,10 @@ export class PostgresIntegrationDiscoveryStore {
         leaseExpiresAt: null,
         failure: 'Could not verify the tracked branch history. Narys will retry.',
       })
-      .where(this.activeScan(lease, now));
+      .where(this.#activeScan(lease, now));
   }
 
-  private async recordIntegration(
+  async #recordIntegration(
     tx: NarysTransaction,
     workspaceId: string,
     integration: typeof mergeIntegration.$inferSelect.integration,
@@ -230,7 +237,7 @@ export class PostgresIntegrationDiscoveryStore {
     await tx.update(mergeIntegration).set({ integration }).where(eq(mergeIntegration.id, id));
   }
 
-  private activeScan(lease: IntegrationScanLease, now: number) {
+  #activeScan(lease: IntegrationScanLease, now: number) {
     return and(
       eq(mergeScan.workspaceId, lease.workspaceId),
       eq(mergeScan.frontier, lease.frontier),

@@ -1,26 +1,27 @@
 import type { AssociationId, RecordId, Sha256, SnapshotId } from '@narys/semantic-model';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { CanonicalIdentity } from './canonical-identity';
 
 const maximumComparisonEntries = 20_000;
 
 export const architectureKinds = [
-  'System',
-  'Application',
-  'Component',
-  'DataResource',
-  'SourceModule',
-  'TypeDeclaration',
-  'InterfaceDeclaration',
-  'ClassDeclaration',
-  'Callable',
-  'Operation',
+  RecordKinds.System,
+  RecordKinds.Application,
+  RecordKinds.Component,
+  RecordKinds.DataResource,
+  RecordKinds.SourceModule,
+  RecordKinds.TypeDeclaration,
+  RecordKinds.InterfaceDeclaration,
+  RecordKinds.ClassDeclaration,
+  RecordKinds.Callable,
+  RecordKinds.Operation,
 ] as const;
 export const architecturePredicates = [
-  'StructuralPart',
-  'Declares',
-  'DependsOn',
-  'ExposesOperation',
-  'ImplementedBy',
+  AssociationKinds.StructuralPart,
+  AssociationKinds.Declares,
+  AssociationKinds.DependsOn,
+  AssociationKinds.ExposesOperation,
+  AssociationKinds.ImplementedBy,
 ] as const;
 export const architectureComparisonVersion = 'narys-architecture-comparison/v1';
 export const architectureComparisonPolicy = 'narys-source-correspondence/v2';
@@ -165,7 +166,7 @@ export interface ArchitecturePairPreview extends ArchitectureComparisonResult {
 
 /** Compares admissible semantic observations without consulting presentation or mutable repository state. */
 export class ArchitectureComparison {
-  static compare(
+  public static compare(
     baseline: ArchitectureRevision,
     target: ArchitectureRevision,
     purpose: ArchitectureComparisonPurpose,
@@ -189,12 +190,12 @@ export class ArchitectureComparison {
         : baseline.compatibility === target.compatibility
           ? 'compared'
           : 'incompatible';
-    const moves = this.pathMoves(
+    const moves = ArchitectureComparison.#pathMoves(
       outcome !== 'compared'
         ? []
         : witnessedMoves.length > 0
           ? witnessedMoves
-          : this.unchangedBlobMoves(baseline, target),
+          : ArchitectureComparison.#unchangedBlobMoves(baseline, target),
     );
     const pair = {
       schemaVersion,
@@ -223,8 +224,8 @@ export class ArchitectureComparison {
       baseline: baseline.snapshotId,
       target: target.snapshotId,
       nature: baseline.revision === target.revision ? 'same-revision-knowledge' : 'source-revision',
-      baselineCoverage: this.coverage(baseline),
-      targetCoverage: this.coverage(target),
+      baselineCoverage: ArchitectureComparison.#coverage(baseline),
+      targetCoverage: ArchitectureComparison.#coverage(target),
     } as const;
     if (outcome !== 'compared')
       return {
@@ -233,16 +234,21 @@ export class ArchitectureComparison {
         subjectChanges: [],
         relationshipChanges: [],
       };
-    const { changes, matches } = this.subjects(baseline, target, moves);
+    const { changes, matches } = ArchitectureComparison.#subjects(baseline, target, moves);
     return {
       ...pair,
       outcome: 'compared',
       subjectChanges: changes,
-      relationshipChanges: this.relationships(baseline, target, matches, changes),
+      relationshipChanges: ArchitectureComparison.#relationships(
+        baseline,
+        target,
+        matches,
+        changes,
+      ),
     };
   }
 
-  private static coverage(revision: ArchitectureRevision): Coverage {
+  static #coverage(revision: ArchitectureRevision): Coverage {
     return {
       scopeId: revision.scopeId,
       completeKinds: [...new Set(revision.completeKinds)].sort(),
@@ -250,7 +256,7 @@ export class ArchitectureComparison {
     };
   }
 
-  private static unchangedBlobMoves(
+  static #unchangedBlobMoves(
     baseline: ArchitectureRevision,
     target: ArchitectureRevision,
   ): readonly ArchitecturePathMove[] {
@@ -263,7 +269,7 @@ export class ArchitectureComparison {
     const supported = (revision: ArchitectureRevision) =>
       new Set(
         revision.subjects.flatMap(({ anchor, kind }) =>
-          kind === 'SourceModule' && anchor !== undefined ? [anchor.path] : [],
+          kind === RecordKinds.SourceModule && anchor !== undefined ? [anchor.path] : [],
         ),
       );
     const sourceModules = supported(baseline);
@@ -299,7 +305,7 @@ export class ArchitectureComparison {
     });
   }
 
-  private static pathMoves(paths: readonly ArchitecturePathMove[]) {
+  static #pathMoves(paths: readonly ArchitecturePathMove[]): Map<string, ArchitecturePathMove> {
     const byBefore = new Map<string, ArchitecturePathMove>();
     const byAfter = new Map<string, string>();
     for (const move of paths) {
@@ -317,20 +323,20 @@ export class ArchitectureComparison {
     return byBefore;
   }
 
-  private static subjects(
+  static #subjects(
     baseline: ArchitectureRevision,
     target: ArchitectureRevision,
     moves: ReadonlyMap<string, ArchitecturePathMove>,
-  ) {
+  ): { changes: ArchitectureSubjectChange[]; matches: Map<RecordId, RecordId> } {
     const changes: ArchitectureSubjectChange[] = [];
     const matches = new Map<RecordId, RecordId>();
     const unanchoredBefore = new Set<ArchitectureKind>();
     const unanchoredAfter = new Set<ArchitectureKind>();
-    const before = this.byAnchor(baseline.subjects, moves, (before) => {
+    const before = ArchitectureComparison.#byAnchor(baseline.subjects, moves, (before) => {
       unanchoredBefore.add(before.kind);
       changes.push({ kind: 'undetermined', reason: 'insufficient-evidence', before });
     });
-    const after = this.byAnchor(target.subjects, new Map(), (after) => {
+    const after = ArchitectureComparison.#byAnchor(target.subjects, new Map(), (after) => {
       unanchoredAfter.add(after.kind);
       changes.push({ kind: 'undetermined', reason: 'insufficient-evidence', after });
     });
@@ -385,13 +391,13 @@ export class ArchitectureComparison {
     return { changes, matches };
   }
 
-  private static byAnchor(
+  static #byAnchor(
     records: readonly ArchitectureObservation[],
     moves: ReadonlyMap<string, ArchitecturePathMove>,
     unavailable: (record: ArchitectureObservation) => void,
-  ) {
+  ): Map<string, ArchitectureObservation[]> {
     const index = new Map<string, ArchitectureObservation[]>();
-    for (const record of records.toSorted(this.byId)) {
+    for (const record of records.toSorted(ArchitectureComparison.#byId)) {
       const { anchor } = record;
       if (anchor === undefined || record.evidenceIds.length === 0) {
         unavailable(record);
@@ -406,7 +412,7 @@ export class ArchitectureComparison {
     return index;
   }
 
-  private static relationships(
+  static #relationships(
     baseline: ArchitectureRevision,
     target: ArchitectureRevision,
     matches: ReadonlyMap<RecordId, RecordId>,
@@ -422,7 +428,7 @@ export class ArchitectureComparison {
       if (change.kind === 'added') absentBefore.set(change.after.id, change.assessedAt);
       if (change.kind === 'removed') absentAfter.set(change.before.id, change.assessedAt);
     }
-    for (const before of baseline.relationships.toSorted(this.byId)) {
+    for (const before of baseline.relationships.toSorted(ArchitectureComparison.#byId)) {
       const source = matches.get(before.sourceId);
       const end = matches.get(before.targetId);
       if (source === undefined || end === undefined) {
@@ -446,7 +452,7 @@ export class ArchitectureComparison {
             : { kind: 'undetermined', before, reason: 'insufficient-coverage' },
         );
     }
-    for (const after of target.relationships.toSorted(this.byId)) {
+    for (const after of target.relationships.toSorted(ArchitectureComparison.#byId)) {
       if (visited.has(after.id)) continue;
       if (!matchedAfter.has(after.sourceId) || !matchedAfter.has(after.targetId)) {
         const assessedAt = absentBefore.get(after.sourceId) ?? absentBefore.get(after.targetId);
@@ -465,7 +471,7 @@ export class ArchitectureComparison {
     return changes;
   }
 
-  private static byId(this: void, left: { readonly id: string }, right: { readonly id: string }) {
+  static #byId(this: void, left: { readonly id: string }, right: { readonly id: string }): number {
     return left.id < right.id ? -1 : Number(left.id > right.id);
   }
 }

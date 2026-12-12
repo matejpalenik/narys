@@ -286,7 +286,7 @@ The first release does not aim to provide exhaustive repository-wide analysis, l
 
 Standalone behaviour changes that do not affect the architecture are outside the initial change-tracking scope.
 
-The authoritative release requirements are defined in [SPEC.md](SPEC.md) and its referenced requirements.
+Approved engineering issues define requirements for new changes. The [archived V1 specification](https://github.com/matejpalenik/narys/blob/f3d9f34d5fd19379c7978f4c8a8857849a4cc5e9/SPEC.md) records the earlier release baseline and its conformance cases.
 
 ## Architecture
 
@@ -535,7 +535,7 @@ These outcomes are product hypotheses to validate through real use.
 | Document | Purpose |
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | System architecture and technical decisions |
-| [SPEC.md](SPEC.md) | Normative V1 behaviour and conformance cases |
+| [Archived V1 specification](https://github.com/matejpalenik/narys/blob/f3d9f34d5fd19379c7978f4c8a8857849a4cc5e9/SPEC.md) | Historical release requirements and conformance cases |
 | [Architecture decisions](docs/adr/) | Architectural decisions and their rationale |
 | [Ontology federation](packages/ontology/README.md) | Authored modules and release validation |
 | [SIR contract](packages/semantic-model/executable/README.md) | Canonical schemas, types, and reference tests |
@@ -543,7 +543,7 @@ These outcomes are product hypotheses to validate through real use.
 | [AGENTS.md](AGENTS.md) | Engineering and agent contribution conventions |
 | [REVIEW.md](REVIEW.md) | Verification and review requirements |
 
-Where later approved decisions supersede earlier requirements, the applicable amendments and specification take precedence.
+Use approved issues and applicable architecture decisions for new work. Follow later approved amendments where they supersede the archived baseline.
 
 ## Contributing
 

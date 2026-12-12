@@ -16,7 +16,7 @@ superseded_by: ""
 
 The public view uses the revisions published automatically by [ADR-0018](adr-0018-automated-map-publication.md). Workspace configuration uses authenticated access.
 
-On November 28, 2026, the product owner approved pausing anonymous access when Narys cannot reverify that the repository is public. The specification records the approved verification and withdrawal bounds. [Access timing](../../SPEC.md#5-access-timing)
+On November 28, 2026, the product owner approved pausing anonymous access when Narys cannot reverify that the repository is public. The specification records the approved verification and withdrawal bounds. [Access timing](https://github.com/matejpalenik/narys/blob/f3d9f34d5fd19379c7978f4c8a8857849a4cc5e9/SPEC.md#5-access-timing)
 
 ## Context
 

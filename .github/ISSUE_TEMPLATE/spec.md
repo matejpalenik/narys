@@ -1,68 +1,74 @@
 ---
-name: Spec
-about: Deliver one observable approved increment
+name: Engineering issue
+about: Describe an engineering outcome and how to verify it
 ---
 
-<!-- Target 250–500 words of prose, excluding necessary code, diagrams and evidence tables. Use immutable references rather than copying source documents. Preserve required criteria. -->
-<!-- Use an action title. Set the native parent and blocked-by relationships. Keep the issue concise but executable in a fresh context. -->
+<!-- See .github/ISSUE_AUTHORING.md. Replace the sample rows and remove these comments before publishing. -->
 
-## What to build
+## 1. Context
 
-<!-- State actor, action, observable result, slice boundary and existing behaviour to preserve. -->
+<!-- Describe the current behaviour, the problem and its consequence. -->
 
-**Baseline:**
+## 2. Objective
 
-<!-- Link the approved git revision, applicable REQ/SPEC/CONF/PROP IDs, allocated scope, interfaces, architecture, ADRs and approved program design. Do not repeat or redefine normative behavior. -->
+<!-- State what must become possible, correct, reliable or safe. -->
 
-**Non-goals:**
+## 3. Example
 
-<!-- State material exclusions. Remove if none. -->
+<!-- Show a small input and result, user scenario or defect reproduction. Label a required acceptance scenario explicitly. -->
 
-<!-- Reference the adopted standards snapshot and applicable approved exceptions through the baseline. Do not duplicate general rules. -->
+## 4. Functional requirements
 
-## Acceptance criteria
+| ID     | Requirement |
+| ------ | ----------- |
+| REQ-01 |             |
 
-- [ ] AC-01: Given ..., when ..., then ...
-- [ ] AC-02: Given ..., when ..., then ...
+<!-- State one independently verifiable outcome per ID. Include its conditions and applicable guarantees. -->
 
-<!-- Include approved program design, exact requirement IDs, relevant architecture/ADR references, immutable design revision and trusted approval record. Consolidate slices before publication. -->
+## 5. Expected behaviour
 
-## Program design
+| Scenario | Expected result |
+| -------- | --------------- |
+|          |                 |
 
-### Files
+<!-- Include relevant success, failure, boundary and regression cases. -->
 
-| Path | Change and reason |
-|---|---|
-| | |
+## 6. Implementation constraints
 
-### Types and signatures
+<!-- State mandatory architectural, security, compatibility or protected-file constraints. Link applicable repository standards. -->
 
-<!-- Use project-language signatures without implementation bodies. Link long shared contracts at immutable revisions. -->
+## 7. Acceptance criteria
 
-### Call stack
+- [ ] **AC-01** Outcome to verify (REQ-01)
 
-<!-- Use a short call tree. Add a Mermaid sequence or state diagram when order matters. -->
+<!-- Link each observable criterion to its REQ IDs. Cover every requirement and leave all items unchecked. -->
 
-### Test plan
+## 8. Verification
 
-| Test or check | Assertion / expected evidence | Criterion / conformance |
-|---|---|---|
-| | | AC-01 / CONF-ID |
+| Method | Scope |
+| ------ | ----- |
+|        |       |
 
-### Least confident decisions
+<!-- Identify the AC IDs each method covers. For a reproduced defect, check failure before, success after and relevant regressions. -->
 
-<!-- Record resolved decisions and links. Unresolved material choices block readiness. If none, state none. -->
+## 9. Out of scope
 
-## Verify
+<!-- State material exclusions, or write None. -->
 
-<!-- State required verification profiles, fixtures, test environment, formal property IDs and evidence not already specified above. -->
+## 10. Execution policy
 
-## Dependencies
+| Property                    | Value |
+| --------------------------- | ----- |
+| Priority                    |       |
+| Engineering profile         |       |
+| Independent review          |       |
+| Independent acceptance      |       |
+| Native issue dependencies   |       |
+| Recommended execution order |       |
+| Merge authority             |       |
 
-<!-- Use native blocked-by relationships. Record external prerequisites here. Remove when not needed. -->
+<!-- Summarize the approved policy or identify pending decisions. Obtain execution authorization separately from publication. -->
 
-<!-- UI only: Link relevant approved UX/DS IDs, immutable EXPERIENCE.md/DESIGN.md revision and applicable component/token/story references. Include required rendered, accessibility and integrated user-task evidence. Include foundation work only where justified by the approved journey. -->
+## 11. References
 
-## Approval
-
-<!-- Reference the trusted human approval of the exact issue payload and design baseline. Do not self-approve. -->
+<!-- Link current implementation, accessible evidence and approved decisions as applicable. Pin revision-specific evidence. -->

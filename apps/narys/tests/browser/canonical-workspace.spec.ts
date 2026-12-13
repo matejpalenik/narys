@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { WorkspaceBrowser } from './workspace-browser';
+import { ProjectionWire } from '@narys/projection/wire';
 import { expect, test, type Page } from '@playwright/test';
 import { PinnedFilesPageSchema } from '../../src/feature/architecture/repository-files-contract';
 import { browserWorkspace } from './workspace-data';
@@ -27,13 +30,10 @@ test('queues repository setup, opens sealed source and comparisons, and enforces
   browser,
 }) => {
   await ComparisonBrowserFixture.changeFixture(page, '/sign-in/maintainer', 303);
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Analyze repository' }).click();
-  await expect(page.getByText('Waiting for the first admitted snapshot.')).toBeVisible();
+  await WorkspaceBrowser.setup(page);
   expect((await page.request.get(api + '/projection')).status()).toBe(202);
   expect((await page.request.get(api + '/files')).status()).toBe(404);
   await ComparisonBrowserFixture.changeFixture(page, '/publish');
-  await expect(page.getByRole('heading', { name: browserWorkspace.repository })).toBeVisible();
   const firstScene = await page.request.get(api + '/projection');
   expect(firstScene.ok()).toBe(true);
   expect(firstScene.headers()['cache-control']).toBe('private, no-store');
@@ -42,39 +42,50 @@ test('queues repository setup, opens sealed source and comparisons, and enforces
   try {
     await ComparisonBrowserFixture.changeFixture(viewer, '/sign-in/viewer', 303);
     await viewer.goto(page.url());
-    await expect(viewer.getByRole('heading', { name: browserWorkspace.repository })).toBeVisible();
-    await viewer.getByRole('button', { name: 'Inspect Sequence', exact: true }).click();
-    const inspector = viewer.getByRole('complementary', { name: 'Inspector' });
-    await inspector.getByRole('tab', { name: 'Source' }).click();
-    const sourceRequest = viewer.waitForRequest((request) => {
-      if (request.method() !== 'POST' || !request.url().endsWith(api + '/inspector')) return false;
-      const body: unknown = request.postDataJSON();
-      return (
-        typeof body === 'object' && body !== null && 'section' in body && body.section === 'source'
-      );
+    await expect(viewer.getByRole('button', { name: 'Sign out' })).toBeEnabled();
+    const wire = new ProjectionWire();
+    const scene = wire.scene(await firstScene.json());
+    if (scene.kind !== 'graph') throw new Error('Expected the published graph.');
+    const node = scene.nodes.find((n) => n.identity === 'primary' && n.label === 'Sequence');
+    if (node?.identity !== 'primary') throw new Error('Missing Sequence.');
+    const binding = {
+      schemaVersion: scene.schemaVersion,
+      snapshotId: scene.request.scope.snapshotId,
+      sceneId: scene.sceneId,
+      selection: { kind: 'node', id: node.id },
+      citation: { kind: 'record', recordId: node.primaryId },
+    };
+    const evidence = await viewer.request.post(api + '/inspector', {
+      data: { ...binding, section: 'evidence', page: { offset: 0, limit: 64 } },
     });
-    await inspector
-      .getByRole('button', { name: /example\.ts/ })
-      .first()
-      .click();
-    const sourceBody = (await sourceRequest).postData();
-    if (sourceBody === null) throw new Error('Expected the exact pinned source citation.');
-    await expect(inspector).toContainText('return 100');
-
+    expect(evidence.status()).toBe(200);
+    const locations = wire.inspectionResponse(await evidence.json());
+    if (locations.section !== 'evidence' || !locations.page.entries[0])
+      throw new Error('Missing pinned citation.');
+    const sourceBody = { ...binding, section: 'source', evidenceId: locations.page.entries[0].id };
+    const source = await viewer.request.post(api + '/inspector', { data: sourceBody });
+    expect(source.status()).toBe(200);
+    expect(await source.json()).toMatchObject({
+      data: { status: 'verified', excerpt: expect.stringContaining('return 100') },
+    });
     await ComparisonBrowserFixture.changeFixture(page, '/merge');
-    await viewer.reload();
-    await viewer.getByText('Latest comparison', { exact: true }).click();
-    const historicalScene = () =>
-      viewer.waitForResponse(
-        (response) => response.ok() && response.url().includes(api + '/projection?snapshotId='),
+    const comparison = await viewer.request.get(api + '/comparison');
+    expect(comparison.status()).toBe(200);
+    const [pair] = z
+      .array(z.object({ comparison: z.object({ baseline: z.string(), target: z.string() }) }))
+      .parse(await comparison.json());
+    if (!pair) throw new Error('Missing published comparison.');
+    expect(pair.comparison.baseline).toBe(binding.snapshotId);
+    const historical = async (id: string) => {
+      const response = await viewer.request.get(
+        api + '/projection?snapshotId=' + encodeURIComponent(id),
       );
-    const before = historicalScene();
-    await viewer.getByRole('button', { name: 'Before', exact: true }).click();
-    const beforeResponse = await before;
-    await expect(viewer.getByRole('button', { name: 'Active map' })).toBeVisible();
-    const after = historicalScene();
-    await viewer.getByRole('button', { name: 'After', exact: true }).click();
-    const afterResponse = await after;
+      expect(response.status()).toBe(200);
+      expect(wire.scene(await response.json()).request.scope.snapshotId).toBe(id);
+      return response;
+    };
+    const beforeResponse = await historical(binding.snapshotId);
+    const afterResponse = await historical(pair.comparison.target);
     expect(afterResponse.url()).not.toBe(beforeResponse.url());
     for (const [scene, revision, tracked] of [
       [beforeResponse, browserWorkspace.initialRevision, 'removed.md'],
@@ -87,7 +98,6 @@ test('queues repository setup, opens sealed source and comparisons, and enforces
       expect(result.revision).toBe(revision);
       expect(result.entries.map(({ path }) => path)).toEqual([browserWorkspace.path, tracked]);
     }
-    await expect(viewer.getByRole('heading', { name: browserWorkspace.repository })).toBeVisible();
 
     await ComparisonBrowserFixture.changeFixture(page, '/revoke-viewer');
     const denied = await viewer.request.get(api + '/projection');
@@ -101,6 +111,9 @@ test('queues repository setup, opens sealed source and comparisons, and enforces
     });
     expect(deniedSource.status()).toBe(404);
     expect(await deniedSource.json()).toEqual({ error: 'unavailable' });
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('button', { name: 'Sign in with GitHub' })).toBeEnabled();
+    expect((await page.request.get(api + '/projection')).status()).toBe(404);
   } finally {
     await viewer.close();
   }

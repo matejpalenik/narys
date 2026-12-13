@@ -16,7 +16,7 @@ import { useIsMutating } from "@tanstack/react-query"
 import { Wallet } from "lucide-react"
 import { useState } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Dialog,
   DialogContent,
@@ -24,10 +24,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
-import { Field, FieldDescription, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/dialog"
+import { Field, FieldDescription, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
+import { Spinner } from "@narys/ui/components/spinner"
 import { cn } from "cn"
 import {
   isAuthFormFieldInvalid,
@@ -136,8 +136,8 @@ export function SignInEthereumButton({ view }: SignInEthereumButtonProps) {
                       disabled={signIn.isPending}
                       value={field.state.value}
                       onBlur={field.handleBlur}
-                      onChange={(event) => {
-                        field.handleChange(event.target.value)
+                      onValueChange={(nextValue) => {
+                        field.handleChange(nextValue)
                       }}
                       aria-invalid={isInvalid}
                     />

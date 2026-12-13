@@ -19,7 +19,7 @@ import {
 } from "@better-auth-ui/react/plugins/organization"
 import { Filter, Pencil, Plus, Search, Trash2, X } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
 import {
   AlertDialog,
@@ -31,11 +31,11 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger
-} from "../../ui/alert-dialog"
-import { Badge } from "../../ui/badge"
-import { Button, buttonVariants } from "../../ui/button"
-import { Card, CardContent } from "../../ui/card"
-import { Checkbox } from "../../ui/checkbox"
+} from "@narys/ui/components/alert-dialog"
+import { Badge } from "@narys/ui/components/badge"
+import { Button, buttonVariants } from "@narys/ui/components/button"
+import { Card, CardContent } from "@narys/ui/components/card"
+import { Checkbox } from "@narys/ui/components/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -43,22 +43,22 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
+} from "@narys/ui/components/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger
-} from "../../ui/dropdown-menu"
-import { Field, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/dropdown-menu"
+import { Field, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput
-} from "../../ui/input-group"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/input-group"
+import { Spinner } from "@narys/ui/components/spinner"
 import {
   Table,
   TableBody,
@@ -66,7 +66,7 @@ import {
   TableHead,
   TableHeader,
   TableRow
-} from "../../ui/table"
+} from "@narys/ui/components/table"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { cn } from "cn"
 import {
@@ -250,8 +250,8 @@ export function OrganizationRoles({
           <InputGroupInput
             aria-label={localization.search}
             disabled={roles.isLoading}
-            onChange={(event) => {
-              table.setGlobalFilter(event.target.value)
+            onValueChange={(nextValue) => {
+              table.setGlobalFilter(nextValue)
             }}
             placeholder={localization.search}
             type="search"
@@ -563,7 +563,7 @@ function OrganizationRoleRow({
                 className={buttonVariants({
                   size: "icon",
                   variant: "ghost",
-                  className: "text-destructive"
+                  className: "text-danger"
                 })}
                 disabled={deleteDisabled}
                 title={
@@ -612,7 +612,7 @@ function OrganizationRoleRow({
           {canDeletePending && (
             <Button
               aria-label={localization.deleteRole}
-              className="text-destructive"
+              className="text-danger"
               disabled
               size="icon"
               variant="ghost"
@@ -762,8 +762,8 @@ function RoleDialog({
                       id="organization-role-name"
                       name={field.name}
                       onBlur={field.handleBlur}
-                      onChange={(event) => {
-                        field.handleChange(event.target.value)
+                      onValueChange={(nextValue) => {
+                        field.handleChange(nextValue)
                       }}
                       placeholder={localization.roleNamePlaceholder}
                       value={field.state.value}

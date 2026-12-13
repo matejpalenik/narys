@@ -6,7 +6,7 @@ import { ArrowLeftRight } from "lucide-react"
 import {
   DropdownMenuSub,
   DropdownMenuSubTrigger
-} from "../../ui/dropdown-menu"
+} from "@narys/ui/components/dropdown-menu"
 import { multiSessionPlugin } from "@better-auth-ui/core/plugins/multi-session"
 import { SwitchAccountSubmenuContent } from "./switch-account-submenu-content"
 

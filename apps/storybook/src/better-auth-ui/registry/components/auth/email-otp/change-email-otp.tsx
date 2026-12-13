@@ -9,13 +9,13 @@ import {
 } from "@better-auth-ui/react/plugins/email-otp"
 import { useSelector } from "@tanstack/react-form"
 import { useEffect, useReducer } from "react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Button } from "../../ui/button"
-import { Card, CardContent, CardFooter } from "../../ui/card"
-import { Field, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
-import { Skeleton } from "../../ui/skeleton"
+import { Button } from "@narys/ui/components/button"
+import { Card, CardContent, CardFooter } from "@narys/ui/components/card"
+import { Field, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
+import { Skeleton } from "@narys/ui/components/skeleton"
 import { emailOtpPlugin } from "@better-auth-ui/core/plugins/email-otp"
 import { cn } from "cn"
 import { submitAuthForm, useAuthForm } from "../auth-form"
@@ -207,8 +207,8 @@ export function ChangeEmailOtp({ className }: ChangeEmailOtpProps) {
                           disabled={isPending}
                           required
                           onBlur={field.handleBlur}
-                          onChange={(event) => {
-                            field.handleChange(event.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                           }}
                         />
                       ) : (

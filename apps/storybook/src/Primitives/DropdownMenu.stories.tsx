@@ -51,3 +51,28 @@ export const SelectAction: Story = {
     await expect(trigger).toHaveFocus();
   },
 };
+
+export const Items: Story = {
+  args: {
+    defaultOpen: true,
+    children: (
+      <>
+        <DropdownMenuTrigger className={buttonVariants({ variant: 'outline' })}>
+          Actions
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Workspace</DropdownMenuLabel>
+            <DropdownMenuItem value="rename">Rename</DropdownMenuItem>
+            <DropdownMenuItem value="archive" disabled>
+              Archive
+            </DropdownMenuItem>
+            <DropdownMenuItem value="delete" variant="destructive">
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </>
+    ),
+  },
+};

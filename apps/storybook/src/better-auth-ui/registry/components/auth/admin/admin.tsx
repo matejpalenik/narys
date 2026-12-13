@@ -4,7 +4,7 @@ import type { AdminView } from "@better-auth-ui/core"
 import { useAuth, useAuthenticate, useAuthPlugin } from "@better-auth-ui/react"
 import { ShieldAlertIcon, UsersIcon } from "lucide-react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import { adminPlugin } from "@better-auth-ui/core/plugins/admin"
 import { cn } from "cn"
 

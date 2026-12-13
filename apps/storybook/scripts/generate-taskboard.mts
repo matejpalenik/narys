@@ -23,21 +23,9 @@ import type {
   IdentityKey,
   FactProvenance,
 } from '@narys/semantic-model';
+import { origin, revision, source } from './taskboard-source.mts';
 
-const sourceRoot = fileURLToPath(new URL('../taskboard/', import.meta.url));
 const ontologyRoot = fileURLToPath(new URL('../../../packages/ontology/', import.meta.url));
-const source = new Map(
-  readdirSync(join(sourceRoot, 'src'), { recursive: true, encoding: 'utf8' })
-    .filter((path) => /\.tsx?$/u.test(path))
-    .sort()
-    .map((path) => [`src/${path}`, readFileSync(join(sourceRoot, 'src', path))]),
-);
-const revision = CanonicalIdentity.sha256(
-  CanonicalIdentity.serialize(
-    [...source].map(([path, bytes]) => [path, CanonicalIdentity.sha256(bytes)]),
-  ),
-);
-const origin = { repository: 'fixture/taskboard', revision: `sha256:${revision}` };
 const seed = new TypeScriptSirAnalysis()
   .extract({
     origin,
@@ -281,7 +269,6 @@ const fixture = new TaskBoardFixtureBuilder({
 });
 
 const route = 'src/app/api/projects/[projectId]/tasks/route.ts';
-const taskFile = 'src/tasks.ts';
 const page = 'src/app/projects/[projectId]/page.tsx';
 const client = 'src/TaskBoard.tsx';
 const databaseFile = 'src/database.ts';
@@ -921,7 +908,7 @@ class TaskBoardOntologyVerification {
 
 await new TaskBoardOntologyVerification(jena, ontologyRoot).verify(snapshot);
 const artifact = JSON.stringify(snapshot);
-const destination = new URL('../src/taskboard/taskboard.draft4.sir.json', import.meta.url);
+const destination = new URL('../fixtures/taskboard/taskboard.draft4.sir.json', import.meta.url);
 const artifactDigest = CanonicalIdentity.sha256(artifact);
 if (process.argv.includes('--check')) {
   assert.equal(CanonicalIdentity.sha256(readFileSync(destination)), artifactDigest);

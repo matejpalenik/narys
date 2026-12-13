@@ -6,12 +6,12 @@ import type { VariantProps } from "class-variance-authority"
 import { QrCode } from "lucide-react"
 import { useMemo } from "react"
 
-import { buttonVariants } from "../ui/button"
+import { buttonVariants } from "@narys/ui/components/button"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
-} from "../ui/tooltip"
+} from "@narys/ui/components/tooltip"
 import { cn } from "cn"
 
 export type OpenEmailButtonProps = {

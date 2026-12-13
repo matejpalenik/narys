@@ -5,7 +5,7 @@ import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useDeleteOrganization } from "@better-auth-ui/react/plugins/organization"
 import type { Organization } from "better-auth/client"
 import { TriangleAlert } from "lucide-react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
 import {
   AlertDialog,
@@ -16,8 +16,8 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle
-} from "../../ui/alert-dialog"
-import { Card, CardContent } from "../../ui/card"
+} from "@narys/ui/components/alert-dialog"
+import { Card, CardContent } from "@narys/ui/components/card"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { useAuthForm } from "../auth-form"
 import { OrganizationView } from "./organization-view"
@@ -68,7 +68,7 @@ export function DeleteOrganizationDialog({
         <form.AppForm>
           <form.AuthFormRoot className="flex flex-col gap-6">
             <AlertDialogHeader>
-              <AlertDialogMedia className="bg-destructive/10 text-destructive">
+              <AlertDialogMedia className="bg-destructive/10 text-danger">
                 <TriangleAlert />
               </AlertDialogMedia>
 

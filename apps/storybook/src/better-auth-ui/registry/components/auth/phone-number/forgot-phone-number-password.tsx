@@ -9,8 +9,8 @@ import {
 import { useAuth, useAuthPlugin, useFetchOptions } from "@better-auth-ui/react"
 import { useRequestPhoneNumberPasswordReset } from "@better-auth-ui/react/plugins/phone-number"
 
-import { Card, CardContent, CardHeader, CardTitle } from "../../ui/card"
-import { FieldDescription, FieldGroup } from "../../ui/field"
+import { Card, CardContent, CardHeader, CardTitle } from "@narys/ui/components/card"
+import { FieldDescription, FieldGroup } from "@narys/ui/components/field"
 import { cn } from "cn"
 import { useAuthForm } from "../auth-form"
 import { InternationalPhoneField } from "./international-phone-field"

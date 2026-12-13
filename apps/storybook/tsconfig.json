@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": [".storybook", "src", "scripts", "vitest.config.ts"]
+  "include": [".storybook", "src", "fixtures", "scripts", "vitest.config.ts"]
 }

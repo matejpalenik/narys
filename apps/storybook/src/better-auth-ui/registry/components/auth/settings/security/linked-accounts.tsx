@@ -3,15 +3,15 @@
 import { getProviderId } from "@better-auth-ui/core"
 import { useAuth, useListAccounts } from "@better-auth-ui/react"
 import { Fragment } from "react"
-import { Card, CardContent } from "../../../ui/card"
+import { Card, CardContent } from "@narys/ui/components/card"
 import {
   Item,
   ItemContent,
   ItemGroup,
   ItemMedia,
   ItemSeparator
-} from "../../../ui/item"
-import { Skeleton } from "../../../ui/skeleton"
+} from "@narys/ui/components/item"
+import { Skeleton } from "@narys/ui/components/skeleton"
 import { cn } from "cn"
 import { LinkedAccount } from "./linked-account"
 

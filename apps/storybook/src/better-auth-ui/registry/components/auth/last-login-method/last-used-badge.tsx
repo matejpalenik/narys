@@ -2,7 +2,7 @@
 
 import { useLastLoginMethod } from "@better-auth-ui/react"
 
-import { Badge } from "../../ui/badge"
+import { Badge } from "@narys/ui/components/badge"
 
 export type LastUsedBadgeProps = {
   /** Login method IDs that should display the indicator. */

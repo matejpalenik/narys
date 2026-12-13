@@ -11,7 +11,7 @@ import { useResetPhoneNumberPassword } from "@better-auth-ui/react/plugins/phone
 import { useSelector } from "@tanstack/react-form"
 import { Eye, EyeOff } from "lucide-react"
 import { useEffect, useState } from "react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
 import {
   Card,
@@ -19,15 +19,15 @@ import {
   CardDescription,
   CardHeader,
   CardTitle
-} from "../../ui/card"
-import { Field, FieldGroup, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/card"
+import { Field, FieldGroup, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../../ui/input-group"
+} from "@narys/ui/components/input-group"
 import { phoneNumberPlugin } from "@better-auth-ui/core/plugins/phone-number"
 import { cn } from "cn"
 import {
@@ -175,8 +175,8 @@ export function ResetPhoneNumberPassword({
                         required
                         disabled={isPending}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         aria-invalid={isAuthFormFieldInvalid(field.state.meta)}
                       />
@@ -236,8 +236,8 @@ export function ResetPhoneNumberPassword({
                         maxLength={emailAndPassword.maxPasswordLength}
                         disabled={isPending}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         aria-invalid={isAuthFormFieldInvalid(field.state.meta)}
                       />
@@ -299,8 +299,8 @@ export function ResetPhoneNumberPassword({
                         disabled={isPending}
                         value={field.state.value}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         aria-invalid={isAuthFormFieldInvalid(field.state.meta)}
                       />

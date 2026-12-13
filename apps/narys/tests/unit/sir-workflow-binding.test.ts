@@ -20,7 +20,7 @@ import { TypeScriptSirAnalysis } from '../../../worker/src/feature/semantic-mode
 import { ProjectionWire } from '@narys/projection/wire';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
-import { WorkspaceProjectionProvider } from '@narys/ui/legacy/workspace/projection-canvas/workspace-provider';
+import { WorkspaceProjectionProvider } from '../../../storybook/fixtures/projection/workspace-provider';
 import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
 import { WorkHandoffFixture } from '../support/work-handoff-fixture';
 import { ContextualWorkflowFixture } from '../support/contextual-workflow-fixture';

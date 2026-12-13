@@ -10,7 +10,8 @@ Narys is designed for individual developers and engineering teams working with c
 
 [Product vision](#why-narys) · [How it works](#how-narys-works) · [Getting started](#getting-started) · [Architecture](ARCHITECTURE.md) · [Contributing](#contributing)
 
-> **Development status:** Narys is in active product design and early development. The architectural workspace is available as an interactive Storybook prototype. The first operational release is under development.
+> **Development status**
+> The app currently provides GitHub sign-in and sign-out. The architecture canvas and repository picker are being redesigned. Use Storybook to review shared components and the session shell.
 
 ## Why Narys?
 
@@ -111,7 +112,7 @@ flowchart TD
 
 Not every system requires every level of abstraction. The goal is to reveal complexity progressively rather than expose the entire codebase as a single dependency graph.
 
-Detailed architectural drill-down is a proposed V1 experience currently being explored through Storybook.
+Detailed architectural drill-down is a proposed V1 experience. The [Projection Engine](packages/projection/README.md) provides the views for the next implementation.
 
 ### Execution flows
 
@@ -319,8 +320,8 @@ flowchart LR
 | Layer | Technology |
 | --- | --- |
 | Application | TypeScript, Next.js |
-| Frontend | React, React Flow, shadcn/ui, TanStack Query for server data, nuqs for URL state |
-| Design system | Storybook, Carbon-inspired visual language |
+| Frontend | Next.js, React, shadcn/ui and UI SDK Lyra |
+| Design system | Narys Design System, shadcn/ui with UI SDK Lyra, Storybook |
 | Background analysis | Node.js |
 | Persistence | PostgreSQL 19, pgvector 0.8.7, Drizzle ORM, `pg`, Drizzle Kit migrations |
 | Inference | Managed Codex sessions via the OpenAI SDK |
@@ -371,7 +372,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and checks PostgreSQL before serving requests. Use an empty PostgreSQL database for a fresh onboarding exercise. Before switching an existing installation, use the [database operations and cutover guide](docs/how-to/postgresql.md).
+Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and checks PostgreSQL before serving requests. The session shell has no repository selector. Before switching an existing installation, use the [database operations and cutover guide](docs/how-to/postgresql.md).
 
 Create the test database once on your local Compose cluster.
 
@@ -398,15 +399,15 @@ The authentication starter exercises GitHub sign-in initiation and session stora
 
 The [verify workflow](.github/workflows/verify.yml) runs on pull requests targeting `main` and pushes to `main`. It uses read-only permissions and test fixtures. The future public workspace processes verified merges to `main` through the GitHub App and worker, with inference credentials available only to that worker.
 
-### Try pinned repository onboarding
+### Run the worker for configured repositories
 
 Grant the GitHub App installation read access to Contents for the repositories you want to analyze. Set the worker values in the environment template, then start the app and run `pnpm worker` in a separate terminal. The worker loads `apps/narys/.env.local` when present. [Environment template](apps/narys/.env.example) · [Worker setup](apps/worker/README.md)
 
-Sign in as the bootstrap maintainer, choose a repository and branch, and start analysis. Narys pins the exact Git revision and runs one managed Codex session for that revision in the default hosted environment. The canvas opens when a canonical snapshot passes schema, source, and ontology admission. The inspector resolves citations at their exact commit. Later verified branch intervals have before and after snapshots. The last admitted map stays available while a new revision is analyzed.
+The worker processes configured repositories through the existing workspace APIs. The web shell does not expose repository setup, analysis or inspection. Use the [browser suite](apps/narys/tests/browser) to verify setup, source inspection and comparisons against isolated fixtures.
 
 #### Export an ingested revision
 
-The worker publishes to PostgreSQL before the canvas reads the model. Check the jobs for the commit you selected. With the local Compose database, run this from the repository root.
+The worker publishes the model to PostgreSQL. Check the jobs for the commit you selected. With the local Compose database, run this from the repository root.
 
 ```sh
 docker compose exec -T db psql -U narys -d narys \
@@ -435,7 +436,6 @@ Commit a `.narysignore` file at the repository root to exclude paths from analys
 
 ```gitignore
 /apps/storybook/
-/packages/ui/src/legacy/catalog/
 ```
 
 The worker reads both policy files from the exact revision it analyzes. It verifies source against that revision before publishing a canonical snapshot.
@@ -449,9 +449,13 @@ pnpm --filter @narys/storybook dev
 
 Open [http://localhost:6006](http://localhost:6006) in your browser.
 
-Storybook runs from `apps/storybook`. It renders components from `@narys/ui`, including the projection canvas and inspector used by `apps/narys`. Stories and pinned fixture data live in the catalog app.
+The [catalog](apps/storybook/.storybook/main.ts) includes the design foundations, shared controls, Better Auth UI, sidebar-07 and the app shell. Better Auth examples use local fixtures. Their presence does not enable these features in the app. The [design index](http://127.0.0.1:6006/?path=/story/narys-foundations--design-index) lists the canvas designs that await implementation.
 
-New shadcn components live in `packages/ui/src/components` and use the UI SDK Lyra preset `b3lCH1tM8`. Both apps import them through `@narys/ui/components/...` and load `@narys/ui/globals.css`. Existing components live in `packages/ui/src/legacy`. [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo)
+Use **Figma ↗** in the Storybook toolbar to open a matching design. The [Figma overview](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=110-27) and review boards link back to local stories. Update the [node inventory](apps/storybook/.storybook/figma.json) whenever a visible story changes. The static build checks the story IDs against that file. Check the target nodes in Figma after design edits.
+
+Run `pnpm --filter @narys/storybook verify:taskboard` to replay the [pinned SIR and expected results](apps/storybook/fixtures/taskboard) through the Projection Engine. The contract tests run separately from the rendered UI. Storybook needs no database.
+
+New shadcn components live in `packages/ui/src/components` and use the UI SDK Lyra preset `b3lCH1tM8`. Both apps import them through `@narys/ui/components/...` and load `@narys/ui/globals.css`. [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo)
 
 Run the shadcn CLI from the repository root to preview a new component in the shared package.
 

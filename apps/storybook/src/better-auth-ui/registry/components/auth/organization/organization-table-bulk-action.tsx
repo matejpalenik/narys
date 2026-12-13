@@ -13,9 +13,9 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger
-} from "../../ui/alert-dialog"
-import { Button, buttonVariants } from "../../ui/button"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/alert-dialog"
+import { Button, buttonVariants } from "@narys/ui/components/button"
+import { Spinner } from "@narys/ui/components/spinner"
 
 export function OrganizationTableBulkAction({
   actionLabel,

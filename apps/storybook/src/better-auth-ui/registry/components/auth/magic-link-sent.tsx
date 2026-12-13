@@ -3,8 +3,8 @@
 import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useEffect, useState } from "react"
 
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
-import { FieldDescription } from "../ui/field"
+import { Card, CardContent, CardHeader, CardTitle } from "@narys/ui/components/card"
+import { FieldDescription } from "@narys/ui/components/field"
 import { magicLinkPlugin } from "@better-auth-ui/core/plugins/magic-link"
 import { cn } from "cn"
 import { OpenEmailButton } from "./open-email-button"

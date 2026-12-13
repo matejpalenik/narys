@@ -11,14 +11,14 @@ import {
 } from "@better-auth-ui/react/plugins/organization"
 import { Check, ChevronsUpDown, Users } from "lucide-react"
 import { type ReactElement, useState } from "react"
-import { buttonVariants } from "../../ui/button"
+import { buttonVariants } from "@narys/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger
-} from "../../ui/dropdown-menu"
-import { Skeleton } from "../../ui/skeleton"
+} from "@narys/ui/components/dropdown-menu"
+import { Skeleton } from "@narys/ui/components/skeleton"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { cn } from "cn"
 

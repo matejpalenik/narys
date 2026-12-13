@@ -20,7 +20,7 @@ import {
 import { useIsMutating } from "@tanstack/react-query"
 import { Eye, EyeOff } from "lucide-react"
 import { useMemo, useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@narys/ui/components/card"
 import {
   Field,
   FieldDescription,
@@ -28,14 +28,14 @@ import {
   FieldGroup,
   FieldLabel,
   FieldSeparator
-} from "../ui/field"
-import { Input } from "../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../ui/input-group"
+} from "@narys/ui/components/input-group"
 import { cn } from "cn"
 import {
   getAuthAdditionalFieldValidators,
@@ -232,8 +232,8 @@ export function SignUp({
                               disabled={isPending}
                               value={field.state.value}
                               onBlur={field.handleBlur}
-                              onChange={(event) => {
-                                field.handleChange(event.target.value)
+                              onValueChange={(nextValue) => {
+                                field.handleChange(nextValue)
                               }}
                               aria-invalid={isInvalid}
                             />
@@ -274,8 +274,8 @@ export function SignUp({
                             disabled={isPending}
                             value={field.state.value}
                             onBlur={field.handleBlur}
-                            onChange={(event) => {
-                              field.handleChange(event.target.value)
+                            onValueChange={(nextValue) => {
+                              field.handleChange(nextValue)
                             }}
                             aria-invalid={isInvalid}
                           />
@@ -346,8 +346,8 @@ export function SignUp({
                               autoComplete="new-password"
                               value={field.state.value}
                               onBlur={field.handleBlur}
-                              onChange={(e) => {
-                                field.handleChange(e.target.value)
+                              onValueChange={(nextValue) => {
+                                field.handleChange(nextValue)
                                 setIsCompromised(false)
                               }}
                               placeholder={
@@ -444,8 +444,8 @@ export function SignUp({
                                 autoComplete="new-password"
                                 value={field.state.value}
                                 onBlur={field.handleBlur}
-                                onChange={(e) => {
-                                  field.handleChange(e.target.value)
+                                onValueChange={(nextValue) => {
+                                  field.handleChange(nextValue)
                                 }}
                                 placeholder={
                                   localization.auth.confirmPasswordPlaceholder

@@ -26,28 +26,28 @@ import { useIsMutating } from "@tanstack/react-query"
 import { Eye, EyeOff } from "lucide-react"
 import { useState } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle
-} from "../../ui/card"
-import { Checkbox } from "../../ui/checkbox"
+} from "@narys/ui/components/card"
+import { Checkbox } from "@narys/ui/components/checkbox"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldSeparator
-} from "../../ui/field"
+} from "@narys/ui/components/field"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../../ui/input-group"
+} from "@narys/ui/components/input-group"
 import { useResendCooldown } from "../../../lib/auth/use-resend-cooldown"
 import { useSignInContinuation } from "../../../lib/auth/use-sign-in-continuation"
 import { cn } from "cn"
@@ -325,8 +325,8 @@ export function PhoneNumber({
                                 maxLength={emailAndPassword.maxPasswordLength}
                                 disabled={isPending}
                                 onBlur={field.handleBlur}
-                                onChange={(event) => {
-                                  field.handleChange(event.target.value)
+                                onValueChange={(nextValue) => {
+                                  field.handleChange(nextValue)
                                 }}
                               />
                               <InputGroupAddon align="inline-end">

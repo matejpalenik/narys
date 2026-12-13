@@ -14,7 +14,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query"
 import { Eye, EyeOff, TriangleAlert } from "lucide-react"
 import { useState } from "react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -25,16 +25,16 @@ import {
   AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger
-} from "../../ui/alert-dialog"
-import { buttonVariants } from "../../ui/button"
-import { Card, CardContent } from "../../ui/card"
-import { Field, FieldLabel } from "../../ui/field"
+} from "@narys/ui/components/alert-dialog"
+import { buttonVariants } from "@narys/ui/components/button"
+import { Card, CardContent } from "@narys/ui/components/card"
+import { Field, FieldLabel } from "@narys/ui/components/field"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../../ui/input-group"
+} from "@narys/ui/components/input-group"
 import { deleteUserPlugin } from "@better-auth-ui/core/plugins/delete-user"
 import { cn } from "cn"
 import { isAuthFormFieldInvalid, useAuthForm } from "../auth-form"
@@ -148,7 +148,7 @@ export function DeleteAccount({ className }: DeleteAccountProps) {
                   serverErrorMessage={localization.errors.generic}
                 >
                   <AlertDialogHeader>
-                    <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+                    <AlertDialogMedia className="bg-destructive/10 text-danger dark:bg-destructive/20 dark:text-danger">
                       <TriangleAlert />
                     </AlertDialogMedia>
 
@@ -192,8 +192,8 @@ export function DeleteAccount({ className }: DeleteAccountProps) {
                                 }
                                 value={field.state.value}
                                 onBlur={field.handleBlur}
-                                onChange={(event) => {
-                                  field.handleChange(event.target.value)
+                                onValueChange={(nextValue) => {
+                                  field.handleChange(nextValue)
                                 }}
                                 disabled={deleteUser.isPending}
                                 required

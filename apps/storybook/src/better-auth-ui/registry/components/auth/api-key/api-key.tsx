@@ -5,7 +5,7 @@ import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { Key, Pencil, X } from "lucide-react"
 import { useState } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Item,
   ItemActions,
@@ -13,7 +13,7 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle
-} from "../../ui/item"
+} from "@narys/ui/components/item"
 import { apiKeyPlugin } from "@better-auth-ui/core/plugins/api-key"
 import { DeleteApiKeyDialog } from "./delete-api-key-dialog"
 import { EditApiKeyDialog } from "./edit-api-key-dialog"

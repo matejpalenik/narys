@@ -2,12 +2,12 @@
 
 import { useId } from "react"
 
-import { Field, FieldError, FieldLabel } from "../ui/field"
+import { Field, FieldError, FieldLabel } from "@narys/ui/components/field"
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot
-} from "../ui/input-otp"
+} from "@narys/ui/components/input-otp"
 import { cn } from "cn"
 
 export type OtpFieldProps = {

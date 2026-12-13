@@ -11,7 +11,7 @@ import {
 import type { Invitation } from "better-auth/client"
 import { BriefcaseBusiness } from "lucide-react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardContent,
@@ -19,10 +19,10 @@ import {
   CardFooter,
   CardHeader,
   CardTitle
-} from "../../ui/card"
-import { FieldDescription } from "../../ui/field"
-import { Skeleton } from "../../ui/skeleton"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/card"
+import { FieldDescription } from "@narys/ui/components/field"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { Spinner } from "@narys/ui/components/spinner"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { UserAvatar } from "../user/user-avatar"
 import { cn } from "cn"

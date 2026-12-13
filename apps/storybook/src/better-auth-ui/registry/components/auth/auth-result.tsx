@@ -9,14 +9,14 @@ import { useAuth } from "@better-auth-ui/react"
 import { CircleCheckIcon, CircleXIcon, TriangleAlertIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import { Button } from "../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle
-} from "../ui/card"
+} from "@narys/ui/components/card"
 import { cn } from "cn"
 
 type AuthResultProps = {
@@ -92,10 +92,10 @@ function AuthResultView({ className, fallbackIntent }: AuthResultProps) {
           className={cn(
             "mb-1 size-10",
             result.intent === "success"
-              ? "text-primary"
+              ? "text-action"
               : result.intent === "warning"
                 ? "text-amber-600 dark:text-amber-400"
-                : "text-destructive"
+                : "text-danger"
           )}
         />
         <CardTitle className="text-xl">{message.title}</CardTitle>

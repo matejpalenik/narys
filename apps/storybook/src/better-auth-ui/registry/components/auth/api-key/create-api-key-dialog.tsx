@@ -9,7 +9,7 @@ import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useCreateApiKey } from "@better-auth-ui/react/plugins/api-key"
 import { Key } from "lucide-react"
 import { useState } from "react"
-import { buttonVariants } from "../../ui/button"
+import { buttonVariants } from "@narys/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -18,14 +18,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
+} from "@narys/ui/components/dialog"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel
-} from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   Select,
   SelectContent,
@@ -33,7 +33,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue
-} from "../../ui/select"
+} from "@narys/ui/components/select"
 import { useAuthForm } from "../auth-form"
 import { NewApiKeyDialog } from "./new-api-key-dialog"
 
@@ -156,8 +156,8 @@ export function CreateApiKeyDialog({
                         disabled={isCreating}
                         value={field.state.value}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                       />
 

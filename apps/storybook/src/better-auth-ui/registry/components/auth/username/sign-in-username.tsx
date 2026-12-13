@@ -28,22 +28,22 @@ import {
   ProviderButtons,
   type SocialLayout
 } from "../provider-buttons"
-import { Card, CardContent, CardHeader, CardTitle } from "../../ui/card"
-import { Checkbox } from "../../ui/checkbox"
+import { Card, CardContent, CardHeader, CardTitle } from "@narys/ui/components/card"
+import { Checkbox } from "@narys/ui/components/checkbox"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldSeparator
-} from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../../ui/input-group"
+} from "@narys/ui/components/input-group"
 import { useSignInContinuation } from "../../../lib/auth/use-sign-in-continuation"
 import { usernamePlugin } from "@better-auth-ui/core/plugins/username"
 import { cn } from "cn"
@@ -234,8 +234,8 @@ export function SignInUsername({
                             disabled={isPending}
                             value={field.state.value}
                             onBlur={field.handleBlur}
-                            onChange={(event) => {
-                              field.handleChange(event.target.value)
+                            onValueChange={(nextValue) => {
+                              field.handleChange(nextValue)
                             }}
                             aria-invalid={isInvalid}
                           />
@@ -283,8 +283,8 @@ export function SignInUsername({
                               )}
                               value={field.state.value}
                               onBlur={field.handleBlur}
-                              onChange={(event) => {
-                                field.handleChange(event.target.value)
+                              onValueChange={(nextValue) => {
+                                field.handleChange(nextValue)
                               }}
                               placeholder={
                                 localization.auth.passwordPlaceholder

@@ -9,8 +9,8 @@ import { useAuth, useAuthPlugin, useSession } from "@better-auth-ui/react"
 import { useStopImpersonating } from "@better-auth-ui/react/plugins/admin"
 import { UserRoundCheck } from "lucide-react"
 
-import { DropdownMenuItem } from "../../ui/dropdown-menu"
-import { Spinner } from "../../ui/spinner"
+import { DropdownMenuItem } from "@narys/ui/components/dropdown-menu"
+import { Spinner } from "@narys/ui/components/spinner"
 
 export type StopImpersonatingProps = {
   className?: string

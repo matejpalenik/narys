@@ -72,7 +72,7 @@ Terminology used in Narys and its codebase. The product owner chose **Architectu
 | Workspace configuration | [`WorkspaceConfiguration`](apps/narys/src/feature/architecture/domain/workspace-configuration.ts) validates the configured repository and revision. |
 | SIR snapshot | [`SirSnapshot`](packages/semantic-model/src/domain/sir-snapshot.ts) owns the admitted, immutable snapshot. |
 | Projection | [`SirProjection`](packages/projection/src/sir-projection.ts) produces the view from semantic facts. |
-| Canvas | [`WorkspaceCanvas`](packages/ui/src/legacy/workspace/projection-canvas/WorkspaceCanvas.tsx) renders the workspace and supports inspection. |
+| Workspace shell | [WorkspaceShell](packages/ui/src/components/workspace-shell.tsx) shows the session action and the current state of the workspace while the canvas is under development. |
 | Architecture comparison | [`ArchitectureComparison`](packages/semantic-model/src/domain/architecture-comparison.ts) compares supported observations from two revisions. |
 
 Use **publish a map** for making revisioned results available to authorized readers. Use **publish a workspace** for the opt-in setting that enables eligible public reads. [Automatic map publication](docs/adr/adr-0018-automated-map-publication.md) · [Workspace publication](docs/adr/adr-0017-workspace-publication.md)

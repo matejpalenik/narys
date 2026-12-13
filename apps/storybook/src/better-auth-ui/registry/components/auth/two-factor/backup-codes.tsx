@@ -11,9 +11,9 @@ import {
   useCopyToClipboard
 } from "@better-auth-ui/react"
 import { Check, Copy, Download, Printer } from "lucide-react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import { twoFactorPlugin } from "@better-auth-ui/core/plugins/two-factor"
 
 export type BackupCodesProps = {

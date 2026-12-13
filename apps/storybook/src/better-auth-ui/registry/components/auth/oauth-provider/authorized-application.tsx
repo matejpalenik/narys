@@ -12,8 +12,8 @@ import { usePublicOAuthClient } from "@better-auth-ui/react/plugins/oauth-provid
 import { ShieldCheck, ChevronRight, Check } from "lucide-react"
 import { useState } from "react"
 
-import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar"
-import { Button } from "../../ui/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@narys/ui/components/avatar"
+import { Button } from "@narys/ui/components/button"
 import {
   Item,
   ItemActions,
@@ -21,8 +21,8 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle
-} from "../../ui/item"
-import { Skeleton } from "../../ui/skeleton"
+} from "@narys/ui/components/item"
+import { Skeleton } from "@narys/ui/components/skeleton"
 import { RemoveAuthorizationDialog } from "./remove-authorization-dialog"
 
 export type AuthorizedApplicationProps = {

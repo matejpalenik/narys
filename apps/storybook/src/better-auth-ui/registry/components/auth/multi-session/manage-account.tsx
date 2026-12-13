@@ -10,17 +10,17 @@ import {
   useSetActiveSession
 } from "@better-auth-ui/react/plugins/multi-session"
 import { ArrowLeftRight, LogOut, MoreHorizontal } from "lucide-react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 import { UserView } from "../user/user-view"
-import { Button, buttonVariants } from "../../ui/button"
+import { Button, buttonVariants } from "@narys/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger
-} from "../../ui/dropdown-menu"
-import { Item, ItemActions } from "../../ui/item"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/dropdown-menu"
+import { Item, ItemActions } from "@narys/ui/components/item"
+import { Spinner } from "@narys/ui/components/spinner"
 import { multiSessionPlugin } from "@better-auth-ui/core/plugins/multi-session"
 import { cn } from "cn"
 

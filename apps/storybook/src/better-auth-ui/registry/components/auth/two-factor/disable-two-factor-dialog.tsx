@@ -4,7 +4,7 @@ import type { TwoFactorAuthClient } from "@better-auth-ui/core/plugins/two-facto
 import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useDisableTwoFactor } from "@better-auth-ui/react/plugins/two-factor"
 import { ShieldAlert } from "lucide-react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
 import {
   AlertDialog,
@@ -15,9 +15,9 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle
-} from "../../ui/alert-dialog"
-import { Field, FieldError, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/alert-dialog"
+import { Field, FieldError, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import { twoFactorPlugin } from "@better-auth-ui/core/plugins/two-factor"
 import { useTwoFactorPasswordRequirement } from "../../../lib/auth/use-two-factor-password"
 import { useAuthForm } from "../auth-form"
@@ -64,7 +64,7 @@ export function DisableTwoFactorDialog({
         <form.AppForm>
           <form.AuthFormRoot className="flex flex-col gap-6">
             <AlertDialogHeader>
-              <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+              <AlertDialogMedia className="bg-destructive/10 text-danger dark:bg-destructive/20 dark:text-danger">
                 <ShieldAlert />
               </AlertDialogMedia>
 
@@ -97,8 +97,8 @@ export function DisableTwoFactorDialog({
                       disabled={isPending}
                       value={field.state.value}
                       onBlur={field.handleBlur}
-                      onChange={(event) => {
-                        field.handleChange(event.target.value)
+                      onValueChange={(nextValue) => {
+                        field.handleChange(nextValue)
                       }}
                     />
 

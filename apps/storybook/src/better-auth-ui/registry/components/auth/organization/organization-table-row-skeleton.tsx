@@ -1,7 +1,7 @@
 "use client"
 
-import { Skeleton } from "../../ui/skeleton"
-import { TableCell, TableRow } from "../../ui/table"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { TableCell, TableRow } from "@narys/ui/components/table"
 import { UserView } from "../user/user-view"
 import type { ReactNode } from "react"
 

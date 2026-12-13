@@ -1,50 +1,65 @@
-import type { Preview } from "@storybook/react-vite";
-import "@fontsource-variable/geist";
-import "@xyflow/react/dist/style.css";
-import "@narys/ui/globals.css";
-import "@narys/ui/legacy/styles/catalog-workspace.css";
-import "@narys/ui/legacy/styles/catalog-schematic.css";
-import "@narys/ui/legacy/workspace/repository-canvas/narys-repository/Primitives/primitives.css";
-import "@narys/ui/legacy/workspace/repository-canvas/narys-repository/Primitives/carbon.css";
-import "../src/better-auth-ui/preview.css";
-import "./preview-theme.css";
-import { localeNames, locales } from "@narys/ui/legacy/workspace/repository-canvas/narys-repository/messages";
-import { withRepositoryLocale } from "./repository-locale";
-import { withCatalogTheme } from "./preview-theme";
-import { verifyCatalogLayout } from "./verify-catalog-layout";
+import type { Preview } from '@storybook/react-vite';
+import '@narys/ui/globals.css';
+import './preview-theme.css';
+import { withCatalogTheme } from './preview-theme';
+import { verifyCatalogLayout } from './verify-catalog-layout';
+
+// The addon defaults to 1200 × 900. Standalone browser tests control their own viewport.
+const testViewport =
+  import.meta.env.NARYS_CATALOG_TEST && typeof window !== 'undefined'
+    ? { width: window.innerWidth, height: window.innerHeight }
+    : undefined;
 
 const preview: Preview = {
-  decorators: [withCatalogTheme, withRepositoryLocale],
-  beforeEach: ({ title }) => {
-    if (!title.includes("/Better Auth/")) return;
+  decorators: [withCatalogTheme],
+  beforeEach: ({ globals, parameters }) => {
+    if (
+      testViewport &&
+      globals.viewport?.value === 'catalog' &&
+      (window.innerWidth !== testViewport.width || window.innerHeight !== testViewport.height)
+    ) {
+      throw new Error(
+        `Expected a ${testViewport.width} × ${testViewport.height} preview. Got ${window.innerWidth} × ${window.innerHeight}.`,
+      );
+    }
     const root = document.documentElement;
-    root.setAttribute("data-better-auth-preview", "");
-    return () => root.removeAttribute("data-better-auth-preview");
+    const direction = root.dir;
+    if (parameters.verifyRtl) root.dir = 'rtl';
+    return () => {
+      root.dir = direction;
+    };
   },
   afterEach: verifyCatalogLayout,
-  initialGlobals: { locale: "en", theme: "light" },
+  initialGlobals: {
+    theme:
+      testViewport && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+    ...(testViewport && { viewport: { value: 'catalog', isRotated: false } }),
+  },
   globalTypes: {
     theme: {
-      name: "Theme",
+      name: 'Theme',
       toolbar: {
-        title: "Theme",
-        icon: "contrast",
+        title: 'Theme',
+        icon: 'contrast',
         items: [
-          { value: "light", title: "Light" },
-          { value: "dark", title: "Dark" },
-          { value: "system", title: "System" },
+          { value: 'light', title: 'Light' },
+          { value: 'dark', title: 'Dark' },
+          { value: 'system', title: 'System' },
         ],
       },
     },
-    locale: {
-      name: "Language",
-      toolbar: { icon: "globe", dynamicTitle: true, items: locales.map(value => ({ value, title: localeNames[value] })) },
-    },
   },
   parameters: {
-    a11y: { test: "error" },
-    layout: "fullscreen",
-    options: { storySort: { order: ["Narys", ["Architecture Canvas", "Primitives", "Components", "Screens", "Illustrations"]] } },
+    ...(testViewport && {
+      viewport: { options: { catalog: { name: 'Catalog', styles: testViewport } } },
+    }),
+    a11y: { test: 'error' },
+    layout: 'fullscreen',
+    options: {
+      storySort: {
+        order: ['Narys', ['Foundations', 'Primitives', 'Screens']],
+      },
+    },
   },
 };
 

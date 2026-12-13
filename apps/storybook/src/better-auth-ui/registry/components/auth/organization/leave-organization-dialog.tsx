@@ -5,7 +5,7 @@ import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useLeaveOrganization } from "@better-auth-ui/react/plugins/organization"
 import type { Organization } from "better-auth/client"
 import { LogOut } from "lucide-react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
 import {
   AlertDialog,
@@ -16,10 +16,10 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle
-} from "../../ui/alert-dialog"
-import { Button } from "../../ui/button"
-import { Card, CardContent } from "../../ui/card"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/alert-dialog"
+import { Button } from "@narys/ui/components/button"
+import { Card, CardContent } from "@narys/ui/components/card"
+import { Spinner } from "@narys/ui/components/spinner"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { OrganizationView } from "./organization-view"
 
@@ -60,7 +60,7 @@ export function LeaveOrganizationDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogMedia className="bg-destructive/10 text-destructive">
+          <AlertDialogMedia className="bg-destructive/10 text-danger">
             <LogOut />
           </AlertDialogMedia>
 

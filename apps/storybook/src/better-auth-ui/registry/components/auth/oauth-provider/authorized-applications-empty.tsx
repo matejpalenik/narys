@@ -9,7 +9,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
-} from "../../ui/empty"
+} from "@narys/ui/components/empty"
 import { oauthProviderPlugin } from "@better-auth-ui/core/plugins/oauth-provider"
 
 export function AuthorizedApplicationsEmpty() {

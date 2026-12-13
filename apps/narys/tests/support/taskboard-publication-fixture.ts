@@ -11,7 +11,10 @@ import { SEMANTIC_FINDINGS_VERSION } from '../../../worker/src/feature/semantic-
 
 /** Supplies checked findings over the independent TaskBoard source for protected browser publication. */
 export class TaskBoardPublicationFixture {
-  static readonly #sourceRoot: URL = new URL('../../../storybook/taskboard/', import.meta.url);
+  static readonly #sourceRoot: URL = new URL(
+    '../../../storybook/fixtures/taskboard/',
+    import.meta.url,
+  );
   public static readonly handler: string = 'src/app/api/projects/[projectId]/tasks/route.ts';
   static readonly #paths: readonly string[] = [
     this.handler,

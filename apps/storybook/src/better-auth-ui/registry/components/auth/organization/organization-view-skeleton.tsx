@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from "react"
 
-import { Skeleton } from "../../ui/skeleton"
+import { Skeleton } from "@narys/ui/components/skeleton"
 import { cn } from "cn"
 import {
   OrganizationLogo,

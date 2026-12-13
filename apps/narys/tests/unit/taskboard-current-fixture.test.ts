@@ -17,12 +17,12 @@ import { ProjectionContextPolicy } from '../../../../packages/projection/src/pro
 import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
 import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import pins from '../../../../packages/projection/contract/scoped/generated/policy-pins.json';
-import publishedTaskBoardJourney from '../../../storybook/src/taskboard/scoped-journey.json';
+import publishedTaskBoardJourney from '../../../storybook/fixtures/taskboard/scoped-journey.json';
 
-const sourceRoot = new URL('../../../storybook/taskboard/', import.meta.url);
+const sourceRoot = new URL('../../../storybook/fixtures/taskboard/', import.meta.url);
 const snapshot = new SirSnapshotSchema().decode(
   readFileSync(
-    new URL('../../../storybook/src/taskboard/taskboard.draft4.sir.json', import.meta.url),
+    new URL('../../../storybook/fixtures/taskboard/taskboard.draft4.sir.json', import.meta.url),
     'utf8',
   ),
 );

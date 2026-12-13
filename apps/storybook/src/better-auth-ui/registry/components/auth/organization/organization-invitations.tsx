@@ -16,23 +16,23 @@ import {
 } from "@better-auth-ui/react/plugins/organization"
 import type { Invitation } from "better-auth/client"
 import { Filter, Search, X } from "lucide-react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Badge } from "../../ui/badge"
-import { Button, buttonVariants } from "../../ui/button"
-import { Card } from "../../ui/card"
+import { Badge } from "@narys/ui/components/badge"
+import { Button, buttonVariants } from "@narys/ui/components/button"
+import { Card } from "@narys/ui/components/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger
-} from "../../ui/dropdown-menu"
+} from "@narys/ui/components/dropdown-menu"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput
-} from "../../ui/input-group"
+} from "@narys/ui/components/input-group"
 import {
   Table,
   TableBody,
@@ -40,7 +40,7 @@ import {
   TableHead,
   TableHeader,
   TableRow
-} from "../../ui/table"
+} from "@narys/ui/components/table"
 import { cn } from "cn"
 import { InviteMemberDialog } from "./invite-member-dialog"
 import { OrganizationInvitationRow } from "./organization-invitation-row"
@@ -246,8 +246,8 @@ export function OrganizationInvitations({
             <InputGroupInput
               type="search"
               value={globalFilter}
-              onChange={(event) => {
-                table.setGlobalFilter(event.target.value)
+              onValueChange={(nextValue) => {
+                table.setGlobalFilter(nextValue)
               }}
               aria-label={organizationLocalization.search}
               placeholder={organizationLocalization.search}

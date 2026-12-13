@@ -6,9 +6,9 @@ import { useSetActiveOrganization } from "@better-auth-ui/react/plugins/organiza
 import type { Organization } from "better-auth/client"
 import { Settings as SettingsIcon } from "lucide-react"
 
-import { Button } from "../../ui/button"
-import { Item, ItemActions } from "../../ui/item"
-import { Spinner } from "../../ui/spinner"
+import { Button } from "@narys/ui/components/button"
+import { Item, ItemActions } from "@narys/ui/components/item"
+import { Spinner } from "@narys/ui/components/spinner"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { OrganizationView } from "./organization-view"
 

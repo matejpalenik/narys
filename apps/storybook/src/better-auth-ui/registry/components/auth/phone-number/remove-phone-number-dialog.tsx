@@ -10,9 +10,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger
-} from "../../ui/alert-dialog"
-import { Button } from "../../ui/button"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/alert-dialog"
+import { Button } from "@narys/ui/components/button"
+import { Spinner } from "@narys/ui/components/spinner"
 
 export type RemovePhoneNumberDialogProps = {
   description: string

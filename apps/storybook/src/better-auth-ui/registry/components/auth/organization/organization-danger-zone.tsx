@@ -5,8 +5,8 @@ import { useAuth } from "@better-auth-ui/react"
 import { useHasPermission } from "@better-auth-ui/react/plugins/organization"
 import type { ComponentProps } from "react"
 
-import { Card, CardContent } from "../../ui/card"
-import { Separator } from "../../ui/separator"
+import { Card, CardContent } from "@narys/ui/components/card"
+import { Separator } from "@narys/ui/components/separator"
 import { cn } from "cn"
 import { DeleteOrganization } from "./delete-organization"
 import { DeleteOrganizationSkeleton } from "./delete-organization-skeleton"
@@ -39,7 +39,7 @@ export function OrganizationDangerZone({
 
   return (
     <div className={cn("flex w-full flex-col", className)} {...props}>
-      <h2 className="mb-3 text-sm font-semibold text-destructive">
+      <h2 className="mb-3 text-sm font-semibold text-danger">
         {localization.settings.dangerZone}
       </h2>
 

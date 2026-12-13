@@ -3,12 +3,12 @@
 import { getViewURL, validateEmailAddress } from "@better-auth-ui/core"
 import { useAuth, useChangeEmail, useSession } from "@better-auth-ui/react"
 import { useEffect } from "react"
-import { toast } from "../../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Card, CardContent, CardFooter } from "../../../ui/card"
-import { Field, FieldLabel } from "../../../ui/field"
-import { Input } from "../../../ui/input"
-import { Skeleton } from "../../../ui/skeleton"
+import { Card, CardContent, CardFooter } from "@narys/ui/components/card"
+import { Field, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
+import { Skeleton } from "@narys/ui/components/skeleton"
 import { cn } from "cn"
 import { isAuthFormFieldInvalid, useAuthForm } from "../../auth-form"
 
@@ -85,8 +85,8 @@ export function ChangeEmail({ className }: ChangeEmailProps) {
                           autoComplete="email"
                           value={field.state.value}
                           onBlur={field.handleBlur}
-                          onChange={(event) => {
-                            field.handleChange(event.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                           }}
                           placeholder={localization.auth.emailPlaceholder}
                           disabled={isPending}

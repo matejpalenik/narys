@@ -7,7 +7,7 @@ import {
   type AdditionalFieldProps,
 } from '../../registry/components/auth/additional-field';
 import { AuthProvider } from '../../registry/components/auth/auth-provider';
-import { FieldGroup } from '../../registry/components/ui/field';
+import { FieldGroup } from '@narys/ui/components/field';
 import { createStoryQueryClient, storyActions, storyAuthClient } from '../support/story-fixtures';
 
 type FieldPreviewProps = Pick<AdditionalFieldProps, 'field' | 'value'>;

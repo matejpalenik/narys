@@ -5,7 +5,7 @@ import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useActiveOrganization } from "@better-auth-ui/react/plugins/organization"
 import { useState } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { LeaveOrganizationDialog } from "./leave-organization-dialog"
 
@@ -37,7 +37,7 @@ export function LeaveOrganization() {
         disabled={!activeOrganization}
         size="sm"
         variant="outline"
-        className="text-destructive"
+        className="text-danger"
         onClick={() => {
           setConfirmOpen(true)
         }}

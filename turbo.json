@@ -46,6 +46,8 @@
       "dependsOn": ["transit"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/storybook/fixtures/projection/**",
+        "$TURBO_ROOT$/apps/storybook/fixtures/taskboard/**",
         "$TURBO_ROOT$/apps/worker/src/**",
         "$TURBO_ROOT$/apps/evals/legacy/extraction/*.ts"
       ]
@@ -61,7 +63,12 @@
     },
     "@narys/app#test": {
       "dependsOn": ["transit"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/worker/src/**"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/storybook/fixtures/projection/**",
+        "$TURBO_ROOT$/apps/storybook/fixtures/taskboard/**",
+        "$TURBO_ROOT$/apps/worker/src/**"
+      ]
     },
     "test:integration": {
       "passThroughEnv": [

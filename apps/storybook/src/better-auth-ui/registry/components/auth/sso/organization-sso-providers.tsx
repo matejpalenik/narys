@@ -20,7 +20,7 @@ import {
 } from "@better-auth-ui/react/plugins/sso"
 import { PencilIcon, Trash2Icon } from "lucide-react"
 import { useMemo, useState } from "react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,9 +30,9 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle
-} from "../../ui/alert-dialog"
-import { Badge } from "../../ui/badge"
-import { Button } from "../../ui/button"
+} from "@narys/ui/components/alert-dialog"
+import { Badge } from "@narys/ui/components/badge"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardAction,
@@ -40,7 +40,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle
-} from "../../ui/card"
+} from "@narys/ui/components/card"
 import {
   Dialog,
   DialogContent,
@@ -48,22 +48,22 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
+} from "@narys/ui/components/dialog"
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle
-} from "../../ui/empty"
+} from "@narys/ui/components/empty"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel
-} from "../../ui/field"
-import { Input } from "../../ui/input"
-import { Skeleton } from "../../ui/skeleton"
-import { Textarea } from "../../ui/textarea"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { Textarea } from "@narys/ui/components/textarea"
 import { ssoPlugin } from "@better-auth-ui/core/plugins/sso"
 import { cn } from "cn"
 import { isAuthFormFieldInvalid, useAuthForm } from "../auth-form"
@@ -396,8 +396,8 @@ function EditSsoProviderDialog({
                       id="sso-edit-domain"
                       name={field.name}
                       onBlur={field.handleBlur}
-                      onChange={(event) => {
-                        field.handleChange(event.target.value)
+                      onValueChange={(nextValue) => {
+                        field.handleChange(nextValue)
                       }}
                       required
                       value={field.state.value}
@@ -428,8 +428,8 @@ function EditSsoProviderDialog({
                       id="sso-edit-issuer"
                       name={field.name}
                       onBlur={field.handleBlur}
-                      onChange={(event) => {
-                        field.handleChange(event.target.value)
+                      onValueChange={(nextValue) => {
+                        field.handleChange(nextValue)
                       }}
                       required
                       type="url"
@@ -462,8 +462,8 @@ function EditSsoProviderDialog({
                           id="sso-edit-discovery"
                           name={field.name}
                           onBlur={field.handleBlur}
-                          onChange={(event) => {
-                            field.handleChange(event.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                           }}
                           type="url"
                           value={field.state.value}
@@ -503,8 +503,8 @@ function EditSsoProviderDialog({
                               id={id}
                               name={field.name}
                               onBlur={field.handleBlur}
-                              onChange={(event) => {
-                                field.handleChange(event.target.value)
+                              onValueChange={(nextValue) => {
+                                field.handleChange(nextValue)
                               }}
                               placeholder={
                                 name === "clientId"
@@ -546,8 +546,8 @@ function EditSsoProviderDialog({
                           id="sso-edit-entry-point"
                           name={field.name}
                           onBlur={field.handleBlur}
-                          onChange={(event) => {
-                            field.handleChange(event.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                           }}
                           required
                           type="url"
@@ -571,8 +571,8 @@ function EditSsoProviderDialog({
                           id="sso-edit-metadata"
                           name={field.name}
                           onBlur={field.handleBlur}
-                          onChange={(event) => {
-                            field.handleChange(event.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                           }}
                           rows={6}
                           value={field.state.value}

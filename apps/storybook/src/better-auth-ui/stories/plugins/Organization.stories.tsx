@@ -18,7 +18,7 @@ import { OrganizationTeams } from "../../registry/components/auth/organization/o
 import { OrganizationsSettings } from "../../registry/components/auth/organization/organizations-settings"
 import { TeamSwitcher } from "../../registry/components/auth/organization/team-switcher"
 import { UserInvitations } from "../../registry/components/auth/organization/user-invitations"
-import { Toaster } from "../../registry/components/ui/toast"
+import { Toaster } from "@narys/ui/components/toast"
 import { organizationPlugin } from "../../registry/lib/auth/organization-plugin"
 
 import {

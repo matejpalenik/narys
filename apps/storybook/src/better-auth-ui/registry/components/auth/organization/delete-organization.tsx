@@ -8,7 +8,7 @@ import {
 } from "@better-auth-ui/react/plugins/organization"
 import { useState } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { DeleteOrganizationDialog } from "./delete-organization-dialog"
 import { DeleteOrganizationSkeleton } from "./delete-organization-skeleton"
@@ -57,7 +57,7 @@ export function DeleteOrganization() {
         disabled={!activeOrganization}
         size="sm"
         variant="outline"
-        className="text-destructive"
+        className="text-danger"
         onClick={() => {
           setConfirmOpen(true)
         }}

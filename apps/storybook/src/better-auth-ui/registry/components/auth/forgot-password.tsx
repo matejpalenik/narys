@@ -8,14 +8,14 @@ import {
 } from "@better-auth-ui/react"
 import { useId } from "react"
 
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@narys/ui/components/card"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel
-} from "../ui/field"
-import { Input } from "../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import { cn } from "cn"
 import { isAuthFormFieldInvalid, useAuthForm } from "./auth-form"
 import { RESET_LINK_SENT_STORAGE_KEY } from "./reset-link-sent"
@@ -123,8 +123,8 @@ export function ForgotPassword({ className }: ForgotPasswordProps) {
                         disabled={isPending}
                         value={field.state.value}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         aria-invalid={isInvalid}
                       />

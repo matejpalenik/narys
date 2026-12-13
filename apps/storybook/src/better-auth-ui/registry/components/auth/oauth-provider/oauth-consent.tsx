@@ -22,8 +22,8 @@ import {
 } from "lucide-react"
 import { useSyncExternalStore } from "react"
 
-import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar"
-import { Button } from "../../ui/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@narys/ui/components/avatar"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardContent,
@@ -31,10 +31,10 @@ import {
   CardFooter,
   CardHeader,
   CardTitle
-} from "../../ui/card"
-import { Separator } from "../../ui/separator"
-import { Skeleton } from "../../ui/skeleton"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/card"
+import { Separator } from "@narys/ui/components/separator"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { Spinner } from "@narys/ui/components/spinner"
 import { cn } from "cn"
 import { UserAvatar } from "../user/user-avatar"
 
@@ -250,7 +250,7 @@ export function OAuthConsent({ className, oauthQuery }: OAuthConsentProps) {
               <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
                 {policyUrl ? (
                   <a
-                    className="text-primary underline underline-offset-4"
+                    className="text-action underline underline-offset-4"
                     href={policyUrl}
                     rel="noreferrer"
                     target="_blank"
@@ -260,7 +260,7 @@ export function OAuthConsent({ className, oauthQuery }: OAuthConsentProps) {
                 ) : null}
                 {termsUrl ? (
                   <a
-                    className="text-primary underline underline-offset-4"
+                    className="text-action underline underline-offset-4"
                     href={termsUrl}
                     rel="noreferrer"
                     target="_blank"

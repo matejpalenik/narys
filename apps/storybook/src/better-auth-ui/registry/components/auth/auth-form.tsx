@@ -21,15 +21,15 @@ import {
   useRef
 } from "react"
 
-import { Button } from "../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldLabel
-} from "../ui/field"
-import { Input } from "../ui/input"
-import { Spinner } from "../ui/spinner"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
+import { Spinner } from "@narys/ui/components/spinner"
 import { AdditionalField, type AdditionalFieldProps } from "./additional-field"
 
 const { fieldContext, formContext, useFieldContext, useFormContext } =
@@ -228,9 +228,9 @@ function AuthFormTextField({
         id={inputId}
         name={field.name}
         onBlur={field.handleBlur}
-        onChange={(event) => {
+        onValueChange={(nextValue) => {
           clearAuthFormFieldServerError(form, field.name)
-          field.handleChange(event.target.value)
+          field.handleChange(nextValue)
         }}
         value={field.state.value}
       />

@@ -3,19 +3,10 @@ import tailwindcss from '@tailwindcss/vite';
 
 const config: StorybookConfig = {
   stories: [
+    '../src/Foundations/*.stories.tsx',
     '../src/Primitives/*.stories.tsx',
     '../src/better-auth-ui/**/*.stories.tsx',
     '../src/shadcn/sidebar-07/*.stories.tsx',
-    '../src/{NarysRepositoryExtraction,ManagedRepositoryWorkspace,RepositorySelection}.stories.tsx',
-    '../src/narys-repository/{Components,Primitives}/**/*.stories.tsx',
-    '../src/*Glyph.stories.tsx',
-    '../src/ProjectionComponents.stories.tsx',
-    '../src/ScopedProjection.stories.tsx',
-    '../src/ScopedTaskBoard.stories.tsx',
-    '../src/ScopedWorkflow.stories.tsx',
-    '../src/ScopedWitnessSources.stories.tsx',
-    '../src/CapabilityInspection.stories.tsx',
-    '../src/RelationshipContributions.stories.tsx',
   ],
   addons: ['@storybook/addon-a11y', '@storybook/addon-vitest'],
   framework: '@storybook/react-vite',
@@ -31,7 +22,6 @@ const config: StorybookConfig = {
         ...(vite.resolve?.dedupe ?? []),
         'react',
         'react-dom',
-        'react-intl',
         '@ui-sdk/react',
         '@tanstack/react-query',
       ],

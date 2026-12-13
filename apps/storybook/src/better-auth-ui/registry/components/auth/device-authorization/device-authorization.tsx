@@ -23,7 +23,7 @@ import {
   useState
 } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardContent,
@@ -31,20 +31,20 @@ import {
   CardFooter,
   CardHeader,
   CardTitle
-} from "../../ui/card"
+} from "@narys/ui/components/card"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel
-} from "../../ui/field"
+} from "@narys/ui/components/field"
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSeparator,
   InputOTPSlot
-} from "../../ui/input-otp"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/input-otp"
+import { Spinner } from "@narys/ui/components/spinner"
 import { deviceAuthorizationPlugin } from "@better-auth-ui/core/plugins/device-authorization"
 import { UserAvatar } from "../user/user-avatar"
 import { cn } from "cn"
@@ -533,7 +533,7 @@ function DeviceAuthorizationResult({
           aria-hidden="true"
           className={cn(
             "mb-1 size-10",
-            approved ? "text-primary" : "text-destructive"
+            approved ? "text-action" : "text-danger"
           )}
         />
         <CardTitle className="text-xl">

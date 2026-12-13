@@ -4,10 +4,10 @@ import { useAuth, useRevokeSession, useSession } from "@better-auth-ui/react"
 import type { Session } from "better-auth"
 import Bowser from "bowser"
 import { LogOut, Monitor, Smartphone, X } from "lucide-react"
-import { toast } from "../../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Badge } from "../../../ui/badge"
-import { Button } from "../../../ui/button"
+import { Badge } from "@narys/ui/components/badge"
+import { Button } from "@narys/ui/components/button"
 import {
   Item,
   ItemActions,
@@ -15,8 +15,8 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle
-} from "../../../ui/item"
-import { Spinner } from "../../../ui/spinner"
+} from "@narys/ui/components/item"
+import { Spinner } from "@narys/ui/components/spinner"
 
 function timeAgo(date: Date) {
   const seconds = Math.floor((Date.now() - date.getTime()) / 1000)

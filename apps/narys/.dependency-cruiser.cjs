@@ -50,7 +50,7 @@ module.exports = {
       name: 'browser-to-server',
       severity: 'error',
       from: {
-        path: `(?:^src/app/(?:providers\\.tsx|workspace-screens\\.ts)$|${architecture}browser/|${sharedUi})`,
+        path: `(?:^src/app/session-shell\\.tsx$|${architecture}browser/|${sharedUi})`,
       },
       to: { path: server, reachable: true },
     },

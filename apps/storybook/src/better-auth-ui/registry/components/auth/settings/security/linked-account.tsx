@@ -18,15 +18,15 @@ import {
 } from "@better-auth-ui/react"
 import type { Account } from "better-auth"
 import { Link2, Link2Off, Plug } from "lucide-react"
-import { toast } from "../../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Button } from "../../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle
-} from "../../../ui/dialog"
+} from "@narys/ui/components/dialog"
 import {
   Item,
   ItemActions,
@@ -34,9 +34,9 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle
-} from "../../../ui/item"
-import { Skeleton } from "../../../ui/skeleton"
-import { Spinner } from "../../../ui/spinner"
+} from "@narys/ui/components/item"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { Spinner } from "@narys/ui/components/spinner"
 import { cn } from "cn"
 import { ReauthenticationAction } from "../../reauthentication"
 
@@ -110,75 +110,73 @@ export function LinkedAccount({
   )
 
   return (
-    <>
-      <Item role="listitem">
-        <ItemMedia variant="icon" className={cn(!account && "opacity-50")}>
-          {providerIcon || <Plug />}
-        </ItemMedia>
-        <ItemContent>
-          <ItemTitle>{providerName}</ItemTitle>
-          {account && isLoadingInfo ? (
-            <Skeleton className="my-0.5 h-3 w-24" />
-          ) : (
-            <ItemDescription>
-              {account
-                ? displayName
-                : localization.settings.linkProvider.replace(
-                    "{{provider}}",
-                    providerName
-                  )}
-            </ItemDescription>
-          )}
-        </ItemContent>
-        <ItemActions>
-          {account ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                unlinkAccount.mutate({ accountId: account.id })
-              }}
-              disabled={unlinkAccount.isPending || !canUnlink}
-              title={
-                canUnlink
-                  ? undefined
-                  : localization.settings.lastAccountUnlinkingDisabled
-              }
-              aria-label={localization.settings.unlinkProvider.replace(
-                "{{provider}}",
-                providerName
-              )}
-            >
-              {unlinkAccount.isPending ? <Spinner /> : <Link2Off />}
-              {localization.settings.unlinkProvider
-                .replace("{{provider}}", "")
-                .trim()}
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                linkSocial({
-                  provider: providerId,
-                  callbackURL: getAuthCallbackURL(
-                    baseURL,
-                    window.location.pathname
-                  )
-                })
-              }}
-              disabled={isLinking}
-              aria-label={localization.settings.linkProvider.replace(
-                "{{provider}}",
-                providerName
-              )}
-            >
-              {isLinking ? <Spinner /> : <Link2 />}
-              {localization.settings.link}
-            </Button>
-          )}
-        </ItemActions>
-      </Item>
+    <Item role="listitem">
+      <ItemMedia variant="icon" className={cn(!account && "opacity-50")}>
+        {providerIcon || <Plug />}
+      </ItemMedia>
+      <ItemContent>
+        <ItemTitle>{providerName}</ItemTitle>
+        {account && isLoadingInfo ? (
+          <Skeleton className="my-0.5 h-3 w-24" />
+        ) : (
+          <ItemDescription>
+            {account
+              ? displayName
+              : localization.settings.linkProvider.replace(
+                  "{{provider}}",
+                  providerName
+                )}
+          </ItemDescription>
+        )}
+      </ItemContent>
+      <ItemActions>
+        {account ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              unlinkAccount.mutate({ accountId: account.id })
+            }}
+            disabled={unlinkAccount.isPending || !canUnlink}
+            title={
+              canUnlink
+                ? undefined
+                : localization.settings.lastAccountUnlinkingDisabled
+            }
+            aria-label={localization.settings.unlinkProvider.replace(
+              "{{provider}}",
+              providerName
+            )}
+          >
+            {unlinkAccount.isPending ? <Spinner /> : <Link2Off />}
+            {localization.settings.unlinkProvider
+              .replace("{{provider}}", "")
+              .trim()}
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              linkSocial({
+                provider: providerId,
+                callbackURL: getAuthCallbackURL(
+                  baseURL,
+                  window.location.pathname
+                )
+              })
+            }}
+            disabled={isLinking}
+            aria-label={localization.settings.linkProvider.replace(
+              "{{provider}}",
+              providerName
+            )}
+          >
+            {isLinking ? <Spinner /> : <Link2 />}
+            {localization.settings.link}
+          </Button>
+        )}
+      </ItemActions>
       {account && (
         <Dialog
           open={needsReauthentication}
@@ -196,6 +194,6 @@ export function LinkedAccount({
           </DialogContent>
         </Dialog>
       )}
-    </>
+    </Item>
   )
 }

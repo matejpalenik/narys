@@ -16,27 +16,26 @@ import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
-import type { ProjectionScene } from '@narys/ui/legacy/workspace/projection-canvas/contracts';
-import { WorkspaceProjectionProvider } from '@narys/ui/legacy/workspace/projection-canvas/workspace-provider';
+import type { ProjectionScene } from '../fixtures/projection/contracts';
+import { WorkspaceProjectionProvider } from '../fixtures/projection/workspace-provider';
+import { origin, source } from './taskboard-source.mts';
 
-const root = new URL('../taskboard/', import.meta.url);
-const fixture = new URL('../src/taskboard/taskboard.draft4.sir.json', import.meta.url);
+const fixture = new URL('../fixtures/taskboard/taskboard.draft4.sir.json', import.meta.url);
 const snapshot = new SirSnapshotSchema().decode(readFileSync(fixture, 'utf8'));
 const application = snapshot.records.find(
   (row) => row.kind === 'Application' && row.descriptiveName === 'TaskBoard Next.js application',
 );
 const revision = snapshot.records.find(({ id }) => id === snapshot.sourceRevisionId);
 assert(application && revision?.kind === 'SourceRevision');
-const evidence = new PinnedEvidence(
-  EvidenceRevisions.create(
-    {
-      repository: revision.repositoryIdentifier,
-      revision: revision.revisionIdentifier,
-    },
-    [],
-  ),
-  { read: (_origin, path) => readFileSync(new URL(path, root)) },
+assert.equal(revision.repositoryIdentifier, origin.repository);
+assert.equal(
+  revision.revisionIdentifier,
+  origin.revision,
+  'TaskBoard source differs from the pinned SIR',
 );
+const evidence = new PinnedEvidence(EvidenceRevisions.create(origin, []), {
+  read: (_origin, path) => source.get(path),
+});
 const wire = new ScopedProjectionWire();
 assert.equal(pins.version, scopedProjectionVersion);
 const initial = wire.request({
@@ -297,6 +296,10 @@ const output =
     projections: [...results.values()],
     inspections: reads,
   }) + '\n';
-const destination = new URL('../src/taskboard/scoped-journey.json', import.meta.url);
-if (process.argv.includes('--check')) assert.equal(readFileSync(destination, 'utf8'), output);
-else writeFileSync(destination, output);
+const destination = new URL('../fixtures/taskboard/scoped-journey.json', import.meta.url);
+if (process.argv.includes('--check')) {
+  assert.equal(readFileSync(destination, 'utf8'), output);
+  console.log(
+    `Verified ${results.size} TaskBoard projections and ${reads.length} inspections against ${snapshot.snapshotId}.`,
+  );
+} else writeFileSync(destination, output);

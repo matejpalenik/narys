@@ -19,7 +19,7 @@ import {
 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardContent,
@@ -27,10 +27,10 @@ import {
   CardFooter,
   CardHeader,
   CardTitle
-} from "../../ui/card"
-import { Checkbox } from "../../ui/checkbox"
-import { Skeleton } from "../../ui/skeleton"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/card"
+import { Checkbox } from "@narys/ui/components/checkbox"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { Spinner } from "@narys/ui/components/spinner"
 import { agentAuthPlugin } from "@better-auth-ui/core/plugins/agent-auth"
 import { UserAvatar } from "../user/user-avatar"
 import { cn } from "cn"
@@ -100,7 +100,7 @@ export function AgentApproval({ className }: AgentApprovalProps) {
   if (!request) {
     return (
       <Card className={cn("w-full max-w-md", className)}>
-        <CardContent className="text-sm text-destructive">
+        <CardContent className="text-sm text-danger">
           {plugin.localization.invalidRequest}
         </CardContent>
       </Card>
@@ -203,7 +203,7 @@ export function AgentApproval({ className }: AgentApprovalProps) {
               {plugin.localization.requestedCapabilities}
             </h2>
             {approval.isError ? (
-              <p className="text-sm text-destructive">
+              <p className="text-sm text-danger">
                 {plugin.localization.approvalError}
               </p>
             ) : approval.isPending || session.isPending ? (

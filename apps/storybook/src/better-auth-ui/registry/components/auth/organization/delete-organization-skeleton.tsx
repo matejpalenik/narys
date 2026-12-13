@@ -1,6 +1,6 @@
 "use client"
 
-import { Skeleton } from "../../ui/skeleton"
+import { Skeleton } from "@narys/ui/components/skeleton"
 
 /**
  * Placeholder matching `DeleteOrganization` while the delete permission resolves.

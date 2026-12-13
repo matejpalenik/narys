@@ -4,8 +4,8 @@ import { type Column, type RowData, Subscribe } from "@tanstack/react-table"
 import { ChevronUp } from "lucide-react"
 import type { ReactNode } from "react"
 
-import { Button } from "../../ui/button"
-import { TableHead } from "../../ui/table"
+import { Button } from "@narys/ui/components/button"
+import { TableHead } from "@narys/ui/components/table"
 import { cn } from "cn"
 import type { organizationTableFeatures } from "./organization-table"
 

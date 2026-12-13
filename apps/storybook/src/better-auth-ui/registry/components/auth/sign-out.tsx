@@ -2,7 +2,7 @@
 
 import { useAuth, useSignOut } from "@better-auth-ui/react"
 import { useEffect, useRef } from "react"
-import { Spinner } from "../ui/spinner"
+import { Spinner } from "@narys/ui/components/spinner"
 import { cn } from "cn"
 
 export type SignOutProps = {

@@ -20,18 +20,18 @@ import {
 import { ShieldCheck, ChevronRight } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar"
-import { Badge } from "../../ui/badge"
-import { Button } from "../../ui/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@narys/ui/components/avatar"
+import { Badge } from "@narys/ui/components/badge"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle
-} from "../../ui/card"
-import { Skeleton } from "../../ui/skeleton"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/card"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { Spinner } from "@narys/ui/components/spinner"
 import { cn } from "cn"
 import { UserAvatar } from "../user/user-avatar"
 

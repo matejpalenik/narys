@@ -1,6 +1,10 @@
 import { strict as assert } from 'node:assert';
-import { database } from '../taskboard/src/database';
-import { GET, POST, PATCH } from '../taskboard/src/app/api/projects/[projectId]/tasks/route';
+import { database } from '../fixtures/taskboard/src/database';
+import {
+  GET,
+  POST,
+  PATCH,
+} from '../fixtures/taskboard/src/app/api/projects/[projectId]/tasks/route';
 
 database.exec(`
   INSERT INTO users VALUES ('u');

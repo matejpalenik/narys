@@ -94,7 +94,7 @@ const fixtures = new GoldenFocusFixtures(
 );
 const output = fixtures.scenes();
 
-const destination = new URL('../src/golden/additional-focus.json', import.meta.url);
+const destination = new URL('../fixtures/golden/additional-focus.json', import.meta.url);
 const serialized = JSON.stringify(output, null, 2) + '\n';
 if (checkOnly) {
   assert.equal(readFileSync(destination, 'utf8'), serialized);

@@ -4,8 +4,8 @@ import { useAuthPlugin } from "@better-auth-ui/react"
 import { Monitor, Moon, PaletteIcon, Sun } from "lucide-react"
 import { useRef } from "react"
 
-import { DropdownMenuItem } from "../../ui/dropdown-menu"
-import { Tabs, TabsList, TabsTrigger } from "../../ui/tabs"
+import { DropdownMenuItem } from "@narys/ui/components/dropdown-menu"
+import { Tabs, TabsList, TabsTrigger } from "@narys/ui/components/tabs"
 import { themePluginBase } from "../../../lib/auth/theme-plugin-base"
 
 /**

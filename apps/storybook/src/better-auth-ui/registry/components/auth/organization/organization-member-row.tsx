@@ -22,9 +22,9 @@ import type { Member, Organization, User } from "better-auth/client"
 import { LogOut, Pencil, Trash2 } from "lucide-react"
 import { useState } from "react"
 
-import { Button } from "../../ui/button"
-import { Skeleton } from "../../ui/skeleton"
-import { TableCell, TableRow } from "../../ui/table"
+import { Button } from "@narys/ui/components/button"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { TableCell, TableRow } from "@narys/ui/components/table"
 import { UserView } from "../user/user-view"
 import { EditMemberRolesDialog } from "./edit-member-roles-dialog"
 import { LeaveOrganizationDialog } from "./leave-organization-dialog"
@@ -199,7 +199,7 @@ export function OrganizationMemberRow({
             <Button
               size="icon"
               variant="outline"
-              className="size-8 text-destructive"
+              className="size-8 text-danger"
               aria-label={organizationLocalization.leaveOrganization}
               disabled={onlyOwnerActionDisabled}
               title={
@@ -216,7 +216,7 @@ export function OrganizationMemberRow({
           ) : canManageTarget && deletePermissionPending ? (
             <Button
               aria-label={organizationLocalization.removeMember}
-              className="size-8 text-destructive"
+              className="size-8 text-danger"
               disabled
               size="icon"
               variant="outline"
@@ -227,7 +227,7 @@ export function OrganizationMemberRow({
             <Button
               size="icon"
               variant="outline"
-              className="size-8 text-destructive"
+              className="size-8 text-danger"
               aria-label={organizationLocalization.removeMember}
               disabled={onlyOwnerActionDisabled}
               title={

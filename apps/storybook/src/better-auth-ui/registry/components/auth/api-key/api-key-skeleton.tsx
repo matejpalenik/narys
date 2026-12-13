@@ -1,7 +1,7 @@
 "use client"
 
-import { Item, ItemContent, ItemMedia } from "../../ui/item"
-import { Skeleton } from "../../ui/skeleton"
+import { Item, ItemContent, ItemMedia } from "@narys/ui/components/item"
+import { Skeleton } from "@narys/ui/components/skeleton"
 
 export function ApiKeySkeleton() {
   return (

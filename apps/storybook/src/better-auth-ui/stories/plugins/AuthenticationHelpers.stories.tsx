@@ -11,7 +11,7 @@ import { expect, fn } from "storybook/test"
 import { Admin } from "../../registry/components/auth/admin/admin"
 import { AuthProvider } from "../../registry/components/auth/auth-provider"
 import { SignIn } from "../../registry/components/auth/sign-in"
-import { Button } from "../../registry/components/ui/button"
+import { Button } from "@narys/ui/components/button"
 import { adminPlugin } from "../../registry/lib/auth/admin-plugin"
 import { lastLoginMethodPlugin } from "../../registry/lib/auth/last-login-method-plugin"
 

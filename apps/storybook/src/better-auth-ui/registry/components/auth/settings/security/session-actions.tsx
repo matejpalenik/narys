@@ -7,7 +7,7 @@ import {
 } from "@better-auth-ui/react"
 import { LogOut } from "lucide-react"
 import { useState } from "react"
-import { toast } from "../../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
 import {
   AlertDialog,
@@ -18,9 +18,9 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle
-} from "../../../ui/alert-dialog"
-import { Button } from "../../../ui/button"
-import { Spinner } from "../../../ui/spinner"
+} from "@narys/ui/components/alert-dialog"
+import { Button } from "@narys/ui/components/button"
+import { Spinner } from "@narys/ui/components/spinner"
 
 type PendingAction = "other" | "all"
 
@@ -83,7 +83,7 @@ export function SessionActions(props: { hasOtherSessions: boolean }) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+            <AlertDialogMedia className="bg-destructive/10 text-danger dark:bg-destructive/20 dark:text-danger">
               <LogOut />
             </AlertDialogMedia>
             <AlertDialogTitle>

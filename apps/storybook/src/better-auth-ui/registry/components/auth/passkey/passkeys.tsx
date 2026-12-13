@@ -5,9 +5,9 @@ import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useListPasskeys } from "@better-auth-ui/react/plugins/passkey"
 import { Fragment, useState } from "react"
 
-import { Button } from "../../ui/button"
-import { Card, CardContent } from "../../ui/card"
-import { ItemGroup, ItemSeparator } from "../../ui/item"
+import { Button } from "@narys/ui/components/button"
+import { Card, CardContent } from "@narys/ui/components/card"
+import { ItemGroup, ItemSeparator } from "@narys/ui/components/item"
 import { passkeyPlugin } from "@better-auth-ui/core/plugins/passkey"
 import { cn } from "cn"
 

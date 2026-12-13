@@ -467,8 +467,11 @@
 
 .projection-inspector {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 40px minmax(0, 1fr);
   min-height: 0;
+  min-width: 0;
+  max-width: 100%;
   width: clamp(300px, 31vw, 374px);
   border-inline-start: 1px solid var(--projection-line);
   background: var(--projection-panel);
@@ -524,6 +527,20 @@
 }
 .projection-inspector-section dd {
   margin: 0 0 5px;
+  overflow-wrap: anywhere;
+}
+.projection-inspector-section .projection-evidence-button {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 24px;
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.projection-inspector-section .projection-evidence-button > span {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 .projection-inspector-section code {
@@ -674,6 +691,8 @@
 .projection-source-occurrence {
   margin: 8px 0 0;
   border: 1px solid var(--projection-line);
+  min-width: 0;
+  max-width: 100%;
 }
 .projection-source-occurrence figcaption {
   display: flex;
@@ -684,6 +703,11 @@
   border-bottom: 1px solid var(--projection-line);
   color: var(--projection-secondary);
   font-size: 11px;
+}
+.projection-source-occurrence figcaption code {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .projection-source-occurrence pre {
   padding: 10px 8px;

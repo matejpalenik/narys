@@ -11,6 +11,10 @@ import type {
 } from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import {
+  SourceBindingPolicy,
+  type SourceBindingPolicyId,
+} from '@narys/semantic-model/domain/source-binding-policy';
 import { ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import {
   StructureReadError,
@@ -340,6 +344,17 @@ export class InMemoryStructureFacts implements StructureFactsReader {
   /** Reads all coverage and gaps keyed by an exact subject. */
   public coverage(subjects: readonly RecordId[]): ReadableSirSnapshot['coverage'] {
     return this.#lookup(this.#coverageBySubject, subjects);
+  }
+
+  public sourceBindingPolicy(): SourceBindingPolicyId {
+    this.#control.charge('statements', 1);
+    const versions = new Set<string>();
+    for (const run of this.#runs.values()) {
+      if (run.producer !== SourceBindingPolicy.producer) continue;
+      versions.add(this.#consume(run).producerVersion);
+      if (versions.size === 2) break;
+    }
+    return SourceBindingPolicy.fromVersions([...versions]);
   }
 
   /** Returns canonical assertion support and its exact producing runs. */

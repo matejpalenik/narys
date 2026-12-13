@@ -2,6 +2,7 @@ import type {
   AnalysisRun,
   AssertionSupport,
   Association,
+  Association_ImplementedBy,
   AssociationProvenance,
   Coverage,
   FactProvenance,
@@ -21,6 +22,7 @@ import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
 import { SirFactReconciliation } from './sir-fact-reconciliation';
 import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
 import { SirRdfStatements } from '@narys/semantic-model/domain/sir-rdf-statements';
+import { SourceBindingPolicy } from '@narys/semantic-model/domain/source-binding-policy';
 import type { EvidenceSpan } from '@narys/semantic-model/domain/source-evidence';
 import { AdmissionFields, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 
@@ -84,8 +86,8 @@ export class SemanticContributions {
     this.#sourceVerification = {
       ...producer,
       id: `source-binding-${producer.id}`,
-      producer: 'narys-source-binding',
-      producerVersion: '1',
+      producer: SourceBindingPolicy.producer,
+      producerVersion: SourceBindingPolicy.current,
     };
   }
 
@@ -159,18 +161,34 @@ export class SemanticContributions {
       subjectId: subject,
       predicateIri: rule.predicate,
       object: { kind: 'literal', datatype: rule.datatype, value: description },
-      supports: [{ ...support, runId: this.#producer.id }],
+      supports: [{ ...support, basis: 'inferred', runId: this.#producer.id }],
     });
   }
 
   /** Preserves distinct support even when multiple findings establish one association. */
   public associate(relationship: Association, support: SemanticSupport): void {
+    this.#associate(relationship, { ...support, runId: this.#producer.id });
+  }
+
+  /** Retains the exact pinned evidence for one implementation established by source analysis. */
+  public associateImplementation(
+    relationship: Association_ImplementedBy,
+    evidenceIds: SemanticSupport['evidenceIds'],
+  ): void {
+    this.#associate(relationship, {
+      basis: 'source-supported',
+      evidenceIds,
+      runId: this.#sourceVerification.id,
+    });
+  }
+
+  #associate(relationship: Association, support: AssertionSupport): void {
     this.#links.set(relationship.id, relationship);
     this.#relationSupport.set(
       relationship.id,
       SirFactReconciliation.combineSupports([
         ...(this.#relationSupport.get(relationship.id) ?? []),
-        { ...support, runId: this.#producer.id },
+        support,
       ]),
     );
   }

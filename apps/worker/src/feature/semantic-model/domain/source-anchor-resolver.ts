@@ -150,6 +150,17 @@ export class SourceAnchorResolver {
     }
   }
 
+  /** Rechecks an established witness against the same authorized source used for citations. */
+  public excerpt(span: Record_SourceSpan): string | undefined {
+    if (this.#excluded.has(span.path)) return undefined;
+    try {
+      return this.#evidence.verify(this.#origin, span);
+    } catch (error) {
+      this.#evidenceIssue(error);
+      return undefined;
+    }
+  }
+
   #index(snapshot: Snapshot): void {
     for (const relationship of snapshot.associations) {
       if (

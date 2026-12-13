@@ -7,6 +7,7 @@ import type {
   Record_BehaviorGroup,
   Record_CallSite,
   Record_Callable,
+  Record_SourceSpan,
   Record_SemanticRoleClaim,
   Record_TargetBinding,
   Record_background_work_and_events_StaticWorkHandoff,
@@ -22,6 +23,7 @@ import {
   type SourceOrigin,
 } from '@narys/semantic-model/domain/canonical-identity';
 import { HttpRequestWitnesses } from '@narys/semantic-model/domain/http-request-witnesses';
+import { CapabilitySourceWitnesses } from '../domain/capability-source-witnesses';
 import { OntologySelection, type OntologyModule } from '../domain/ontology-selection';
 import { SemanticContributions, type SemanticSupport } from '../domain/semantic-contributions';
 import { SirControlFlow } from '@narys/semantic-model/domain/sir-control-flow';
@@ -49,6 +51,7 @@ import type {
   SemanticFindingsArtifact,
 } from '../contract/semantic-findings-contract';
 import { SemanticFindingBatch } from './semantic-finding-batch';
+import { TypeScriptSourceReachability } from './typescript-source-reachability';
 
 /** Pinned structure and the trusted identity of the completed semantic producer run. */
 interface BindingContext {
@@ -97,6 +100,8 @@ interface Binding {
   readonly steps?: ReadonlyMap<string, Record_WorkflowStep>;
   readonly relatedRecords?: readonly SirRecord[];
   readonly limitations?: readonly BindingLimitation[];
+  readonly capabilityEntries?: ReadonlySet<RecordId>;
+  readonly implementationEvidence?: ReadonlyMap<RecordId, SemanticSupport['evidenceIds']>;
 }
 
 interface BindingLimitation {
@@ -156,7 +161,14 @@ type BehaviorMember = Extract<
   { kind: Record_BehaviorGroup['memberIds'][number] extends RecordId<infer Kind> ? Kind : never }
 >;
 
-class RejectedFinding extends Error {}
+class RejectedFinding extends Error {
+  public readonly limitations: readonly BindingLimitation[];
+
+  public constructor(reason: string, limitations: readonly BindingLimitation[] = []) {
+    super(reason);
+    this.limitations = limitations;
+  }
+}
 
 /** Resolves and authorizes findings before they can contribute facts to the canonical draft. */
 export class SemanticBindingService {
@@ -181,8 +193,13 @@ class BindingAttempt {
   readonly #writer: SemanticContributions;
   readonly #records: ReadonlyMap<string, SirRecord>;
   readonly #existingOwners: Map<string, string> = new Map<string, string>();
+  readonly #sourceParents: Map<string, string> = new Map<string, string>();
   readonly #bindings: Map<string, Binding> = new Map<string, Binding>();
   readonly #withheld: Map<string, string> = new Map<string, string>();
+  readonly #withheldLimitations: Map<string, readonly BindingLimitation[]> = new Map<
+    string,
+    readonly BindingLimitation[]
+  >();
   readonly #cited: Map<string, readonly RecordId<typeof RecordKinds.SourceSpan>[]> = new Map<
     string,
     readonly RecordId<typeof RecordKinds.SourceSpan>[]
@@ -194,6 +211,8 @@ class BindingAttempt {
   readonly #checkedEvidence: Map<string, SourceChecks> = new Map<string, SourceChecks>();
   #activeEvidence: SourceChecks | undefined;
   #callsByCaller: ReadonlyMap<string, readonly Record_CallSite[]> | undefined;
+  #capabilityWitnesses: CapabilitySourceWitnesses | undefined;
+  readonly #sourceReachability: TypeScriptSourceReachability;
   #httpRequests: HttpRequestWitnesses | undefined;
   #modules: ReadonlySet<OntologyModule> = new Set(['software']);
   readonly #context: BindingContext;
@@ -202,6 +221,11 @@ class BindingAttempt {
   public constructor(context: BindingContext, batch: SemanticFindingBatch) {
     this.#context = context;
     this.#batch = batch;
+    this.#sourceReachability = new TypeScriptSourceReachability(
+      context.origin,
+      context.source,
+      context.excludedPaths,
+    );
 
     this.#anchors = new SourceAnchorResolver({
       origin: context.origin,
@@ -214,6 +238,11 @@ class BindingAttempt {
     for (const association of context.structure.associations) {
       if (association.kind === AssociationKinds.StructuralPart)
         this.#existingOwners.set(association.targetId, association.sourceId);
+      if (
+        association.kind === AssociationKinds.StructuralPart ||
+        association.kind === AssociationKinds.Declares
+      )
+        this.#sourceParents.set(association.targetId, association.sourceId);
     }
   }
 
@@ -255,6 +284,7 @@ class BindingAttempt {
       if (reason !== undefined || binding === undefined) {
         const withheld = reason ?? 'finding-unresolved';
         const evidence = this.#cited.get(finding.id) ?? [];
+        const limitations = this.#withheldLimitations.get(finding.id) ?? [];
         if (
           finding.kind === 'qualified-relationship' &&
           finding.relationship.kind === 'static-work-handoff' &&
@@ -262,12 +292,17 @@ class BindingAttempt {
         )
           this.#writer.workHandoffGap(withheld, evidence);
         else this.#writer.gap(withheld, evidence);
+        for (const limitation of limitations)
+          this.#writer.gap(limitation.reason, limitation.evidenceIds);
         dispositions.push({ id: finding.id, status: 'withheld', reason: withheld });
         findingEvidence.set(finding.id, {
           evidenceIds: [
             ...new Set([...(sourceChecks?.verified ?? []), ...(sourceChecks?.rejected ?? [])]),
           ].sort(),
-          limitations: [],
+          limitations: limitations.map(({ reason, evidenceIds, reviewedEvidenceIds }) => ({
+            reason,
+            evidenceIds: reviewedEvidenceIds ?? evidenceIds,
+          })),
         });
         if (finding.kind === 'workflow') {
           for (const index of finding.transitions.keys()) {
@@ -293,15 +328,21 @@ class BindingAttempt {
       else if (binding.describe !== undefined)
         this.#writer.describe(binding.record.id, binding.describe, binding.support);
       else this.#writer.record(binding.record, binding.support);
-      for (const association of binding.associations ?? [])
-        this.#writer.associate(association, binding.support);
+      for (const association of binding.associations ?? []) {
+        const evidence = binding.implementationEvidence?.get(association.targetId);
+        if (association.kind === AssociationKinds.ImplementedBy && evidence !== undefined)
+          this.#writer.associateImplementation(association, evidence);
+        else this.#writer.associate(association, binding.support);
+      }
       for (const related of binding.relatedRecords ?? [])
         this.#writer.record(related, binding.support);
       const workflow =
         binding.record.kind === RecordKinds.WorkflowDefinition ? binding.record : undefined;
       const limitations = [...(binding.limitations ?? [])];
+      const gapSubject =
+        workflow?.id ?? (finding.kind === 'capability' ? binding.record.id : undefined);
       for (const limitation of limitations)
-        this.#writer.gap(limitation.reason, limitation.evidenceIds, workflow?.id);
+        this.#writer.gap(limitation.reason, limitation.evidenceIds, gapSubject);
       if ('classifications' in finding) {
         for (const classification of new Set(finding.classifications ?? [])) {
           if (classification !== binding.record.kind) {
@@ -416,6 +457,8 @@ class BindingAttempt {
     } catch (error) {
       if (!(error instanceof RejectedFinding)) throw error;
       this.#withheld.set(finding.id, error.message);
+      if (error.limitations.length > 0)
+        this.#withheldLimitations.set(finding.id, error.limitations);
     } finally {
       this.#checkedEvidence.set(finding.id, evidence);
     }
@@ -432,10 +475,11 @@ class BindingAttempt {
   }
 
   #prepare(finding: SemanticFinding): Binding {
+    if (finding.kind === 'capability') return this.#capability(finding);
     const evidenceIds = this.#verifiedEvidence(finding.evidence ?? []);
     this.#cited.set(finding.id, evidenceIds);
     if (finding.kind === 'limitation') throw new RejectedFinding(finding.reason);
-    const support = { basis: finding.basis, evidenceIds };
+    const support = { basis: 'inferred' as const, evidenceIds };
     switch (finding.kind) {
       case 'system-purpose':
         return {
@@ -449,8 +493,6 @@ class BindingAttempt {
         };
       case 'responsibility':
         return this.#responsibility(finding, support);
-      case 'capability':
-        return this.#capability(finding, support);
       case 'behavior-group':
         return this.#behaviorGroup(finding, support);
       case 'interpretation': {
@@ -463,11 +505,11 @@ class BindingAttempt {
               ...this.#identity(RecordKinds.SemanticRoleClaim, [
                 subject.id,
                 finding.role,
-                finding.basis,
+                support.basis,
               ]),
               subjectId: subject.id,
               roleIri: finding.role,
-              basis: finding.basis,
+              basis: support.basis,
               semanticDescription: finding.description,
               evidenceIds: support.evidenceIds,
             },
@@ -529,89 +571,233 @@ class BindingAttempt {
     return { record, support, associations, ownership };
   }
 
-  #capability(
-    finding: Extract<SemanticFinding, { kind: 'capability' }>,
-    support: SemanticSupport,
-  ): Binding {
+  #capability(finding: Extract<SemanticFinding, { kind: 'capability' }>): Binding {
+    const limitations: BindingLimitation[] = [];
+    const citations = this.#capabilityCitations(finding.evidence, limitations);
+    this.#cited.set(finding.id, [...citations.keys()].sort());
     const scope = this.#reference(finding.exposedBy);
     if (!this.#isExposingElement(scope)) throw new RejectedFinding('invalid-capability-owner');
-    const limitations: BindingLimitation[] = [];
+    const witnesses = (this.#capabilityWitnesses ??= new CapabilitySourceWitnesses(
+      this.#records,
+      this.#existingOwners,
+      this.#anchors,
+      this.#context.structure.coverage,
+      this.#sourceReachability,
+    ));
     const entryRecords = this.#supportedClaims(
       finding.entries,
-      (anchor) => this.#resolve(anchor),
+      (anchor) => {
+        const entry = this.#resolve(anchor);
+        if (!witnesses.executable(entry))
+          throw new RejectedFinding('capability-entry-body-unconfirmed');
+        if (!this.#capabilityEntryInScope(entry, scope, finding.exposedBy))
+          throw new RejectedFinding('capability-entry-outside-exposing-scope');
+        return entry;
+      },
       (anchor) => anchor,
       limitations,
     );
-    const entries = this.#normalizedIds(entryRecords);
-    const implementations = this.#supportedClaims(
+    const confirmed = this.#supportedClaims(
       finding.implementations,
-      (anchor) => this.#implementation(this.#resolve(anchor), entryRecords, support.evidenceIds),
+      (anchor) => {
+        const implementation = this.#resolve(anchor);
+        if (
+          implementation.kind !== RecordKinds.ClassDeclaration &&
+          (implementation.kind !== RecordKinds.Callable || !witnesses.executable(implementation))
+        )
+          throw new RejectedFinding('invalid-capability-implementation');
+        const examined = entryRecords.map((entry) =>
+          witnesses.find(entry, implementation, citations),
+        );
+        const supported = examined.flatMap((result) =>
+          result.kind === 'witnessed' ? [result.witness] : [],
+        );
+        const reached = new Set(
+          examined
+            .map((result) =>
+              result.kind === 'witnessed' ? result.witness.target.id : result.reachedId,
+            )
+            .filter((id) => id !== undefined),
+        );
+        if (
+          implementation.kind === RecordKinds.ClassDeclaration &&
+          (reached.size > 1 ||
+            examined.some(
+              (result) =>
+                result.kind === 'unconfirmed' &&
+                (result.reason === 'capability-class-ambiguous' ||
+                  result.reason === 'capability-traversal-limit'),
+            ))
+        )
+          throw new RejectedFinding('capability-class-ambiguous');
+        if (supported.length === 0) throw new RejectedFinding(this.#capabilityFailure(examined));
+        const pinned = supported.flatMap((witness) => {
+          if (witness.evidence.some((span) => this.#anchors.excerpt(span) === undefined)) return [];
+          const headers = witness.headers.map(({ declaration, body }) =>
+            this.#capabilityHeader(declaration, body),
+          );
+          if (headers.some((span) => span === undefined)) return [];
+          return [
+            {
+              ...witness,
+              evidenceIds: [
+                ...witness.evidence.map(({ id }) => id),
+                ...headers.flatMap((span) => (span === undefined ? [] : [this.#addEvidence(span)])),
+              ],
+            },
+          ];
+        });
+        if (pinned.length === 0) throw new RejectedFinding('capability-witness-source-unconfirmed');
+        return pinned;
+      },
       (anchor) => anchor,
       limitations,
-    );
-    if (entries.length === 0 || implementations.length === 0)
-      throw new RejectedFinding('capability-entry-or-implementation-unestablished');
+    ).flat();
+    const entries = this.#normalizedIds(confirmed.map(({ entry }) => entry));
+    const usedCitations = new Set(confirmed.flatMap(({ citations }) => [...citations]));
+    for (const id of citations.keys()) {
+      if (!usedCitations.has(id))
+        limitations.push({ reason: 'capability-citation-unrelated', evidenceIds: [id] });
+    }
+    if (entries.length === 0)
+      throw new RejectedFinding('capability-entry-or-implementation-unestablished', limitations);
+    const entryIds = new Set(entries);
+    for (const entry of entryRecords) {
+      if (!entryIds.has(entry.id))
+        limitations.push({
+          reason: 'capability-entry-connection-unconfirmed',
+          evidenceIds: entry.evidenceIds,
+        });
+    }
+    const implementationEvidence = new Map<Record_Callable['id'], SemanticSupport['evidenceIds']>();
+    for (const { target, evidenceIds } of confirmed) {
+      implementationEvidence.set(
+        target.id,
+        [...new Set([...(implementationEvidence.get(target.id) ?? []), ...evidenceIds])].sort(),
+      );
+    }
+    const implementations = [...implementationEvidence.keys()].sort();
+    const evidenceIds = [...new Set([...implementationEvidence.values()].flat())].sort();
+    this.#activeEvidence?.verified.clear();
+    for (const id of evidenceIds) this.#activeEvidence?.verified.add(id);
+    if (finding.uncertainty !== undefined)
+      limitations.push({
+        reason: `Extraction reported uncertainty. ${finding.uncertainty}`,
+        evidenceIds,
+      });
     const record = {
       ...this.#identity(RecordKinds.Operation, [
         scope.id,
         entries.length,
         ...entries,
-        ...this.#normalizedIds(implementations),
+        ...implementations,
       ]),
       descriptiveName: finding.name,
       semanticDescription: finding.purpose,
-      evidenceIds: support.evidenceIds,
+      evidenceIds,
     };
     return {
       record,
-      support,
+      support: { basis: 'inferred', evidenceIds },
       limitations,
+      capabilityEntries: entryIds,
+      implementationEvidence,
       associations: [
         this.#association(AssociationKinds.ExposesOperation, scope.id, record.id),
-        ...implementations.map(({ id }) =>
+        ...implementations.map((id) =>
           this.#association(AssociationKinds.ImplementedBy, record.id, id),
         ),
       ],
     };
   }
 
-  #implementation(
-    candidate: SirRecord,
-    entries: readonly SirRecord[],
-    citations: SemanticSupport['evidenceIds'],
-  ): Record_Callable {
-    if (candidate.kind === RecordKinds.Callable) return candidate;
-    const methods = new Map<string, Record_Callable>();
-    if (candidate.kind === RecordKinds.ClassDeclaration) {
-      for (const entry of entries) {
-        const calls = entry.kind === RecordKinds.CallSite ? [entry] : this.#callsOf(entry.id);
-        for (const call of calls) {
-          const method = this.#uniqueCallableTarget(call);
-          if (
-            method?.callableKind !== 'method' ||
-            this.#existingOwners.get(method.id) !== candidate.id
-          )
-            continue;
-          if (
-            method.evidenceIds.some((id) => {
-              const declaration = this.#records.get(id);
-              return (
-                declaration?.kind === RecordKinds.SourceSpan &&
-                citations.some((citation) => {
-                  const verified = this.#citedSpans.get(citation);
-                  return verified !== undefined && this.#citesOccurrence(verified, declaration);
-                })
-              );
-            })
-          )
-            methods.set(method.id, method);
-        }
+  #capabilityCitations(
+    evidence: readonly FindingEvidenceAnchor[],
+    limitations: BindingLimitation[],
+  ): ReadonlyMap<Record_SourceSpan['id'], EvidenceSpan> {
+    const citations = new Map<Record_SourceSpan['id'], EvidenceSpan>();
+    for (const anchor of evidence) {
+      const verified = this.#anchors.verifyEvidence(anchor);
+      if (verified.kind === 'verified') {
+        citations.set(
+          this.#addEvidence(verified.span, this.#activeEvidence?.rejected),
+          verified.span,
+        );
+      } else {
+        limitations.push({ reason: `evidence-anchor-${verified.kind}`, evidenceIds: [] });
       }
     }
-    const [method] = methods.values();
-    if (methods.size !== 1 || method === undefined)
-      throw new RejectedFinding('invalid-capability-implementation');
-    return method;
+    return citations;
+  }
+
+  #capabilityHeader(
+    declaration: Record_SourceSpan,
+    body: Record_SourceSpan,
+  ): EvidenceSpan | undefined {
+    if (
+      declaration.path !== body.path ||
+      declaration.startByte > body.startByte ||
+      declaration.endByteExclusive < body.endByteExclusive ||
+      declaration.startColumn === undefined ||
+      body.startColumn === undefined
+    )
+      return undefined;
+    const located = this.#anchors.verifyEvidence({
+      path: declaration.path,
+      range: {
+        kind: 'columns',
+        startLine: declaration.startLine,
+        startColumn: declaration.startColumn,
+        endLine: body.startLine,
+        endColumn: body.startColumn,
+      },
+    });
+    return located.kind === 'verified' &&
+      located.span.fileSha256 === declaration.fileSha256 &&
+      located.span.fileSha256 === body.fileSha256
+      ? located.span
+      : undefined;
+  }
+
+  #capabilityFailure(examined: readonly ReturnType<CapabilitySourceWitnesses['find']>[]): string {
+    const failures = new Set(
+      examined.flatMap((result) => (result.kind === 'unconfirmed' ? [result.reason] : [])),
+    );
+    return (
+      [
+        'capability-traversal-limit',
+        'capability-citation-unrelated',
+        'capability-dispatch-unconfirmed',
+      ].find((reason) => failures.has(reason)) ?? 'capability-connection-unconfirmed'
+    );
+  }
+
+  #capabilityEntryInScope(
+    entry: Record_Callable | Record_CallSite,
+    scope: SirRecord,
+    reference: FindingReference,
+  ): boolean {
+    if (scope.kind === RecordKinds.System) return true;
+    const members = new Set<string>([scope.id]);
+    if (reference.kind === 'finding') {
+      for (const association of this.#bindings.get(reference.id)?.associations ?? []) {
+        if (
+          association.sourceId === scope.id &&
+          (association.kind === AssociationKinds.StructuralPart ||
+            association.kind === AssociationKinds.ComponentParticipation)
+        )
+          members.add(association.targetId);
+      }
+    }
+    let enclosing: string | undefined =
+      entry.kind === RecordKinds.CallSite ? entry.callerId : entry.id;
+    const visited = new Set<string>();
+    while (enclosing !== undefined && !visited.has(enclosing)) {
+      if (members.has(enclosing)) return true;
+      visited.add(enclosing);
+      enclosing = this.#sourceParents.get(enclosing);
+    }
+    return false;
   }
 
   #callsOf(caller: RecordId): readonly Record_CallSite[] {
@@ -1053,7 +1239,7 @@ class BindingAttempt {
     const caller = this.#reference(source);
     if (
       call.kind !== RecordKinds.CallSite ||
-      (caller.id !== call.id && !this.#matchesInvocationEndpoint(source, caller, call.callerId))
+      !this.#matchesInvocationCaller(source, caller, call)
     ) {
       throw new RejectedFinding('invocation-caller-not-established');
     }
@@ -1061,6 +1247,8 @@ class BindingAttempt {
     if (
       binding === undefined ||
       other.length > 0 ||
+      (caller.kind === RecordKinds.Operation &&
+        this.#capabilityWitnesses?.confirmsDispatch(call, binding.callableId) !== true) ||
       !this.#matchesInvocationEndpoint(target, this.#reference(target), binding.callableId)
     ) {
       throw new RejectedFinding('invocation-target-not-established');
@@ -1085,10 +1273,7 @@ class BindingAttempt {
     const call = this.#resolve({ ...occurrence, kind: 'invocation' });
     const caller = this.#reference(source);
     const receiving = this.#reference(target);
-    if (
-      call.kind !== RecordKinds.CallSite ||
-      (caller.id !== call.id && !this.#matchesInvocationEndpoint(source, caller, call.callerId))
-    )
+    if (call.kind !== RecordKinds.CallSite || !this.#matchesInvocationCaller(source, caller, call))
       throw new RejectedFinding('request-caller-not-established');
     this.#httpRequests ??= new HttpRequestWitnesses(
       this.#records,
@@ -1148,6 +1333,23 @@ class BindingAttempt {
             targetId === callableId,
         ) ??
         false)
+    );
+  }
+
+  #matchesInvocationCaller(
+    reference: FindingReference,
+    participant: SirRecord,
+    call: Record_CallSite,
+  ): boolean {
+    if (participant.id === call.id || participant.id === call.callerId) return true;
+    if (participant.kind !== RecordKinds.Operation || reference.kind !== 'finding') return false;
+    if (this.#capabilityWitnesses?.executable(call) !== true) return false;
+    const binding = this.#bindings.get(reference.id);
+    return (
+      binding?.capabilityEntries?.has(call.id) === true ||
+      (call.callerId !== undefined &&
+        (binding?.capabilityEntries?.has(call.callerId) === true ||
+          binding?.implementationEvidence?.has(call.callerId) === true))
     );
   }
 

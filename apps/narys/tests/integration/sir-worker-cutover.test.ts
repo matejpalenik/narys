@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import type { Snapshot } from '@narys/semantic-model';
 import { RecordedSnapshotEvidence } from '../../../evals/legacy/extraction/recorded-snapshot-evidence';
 import {
@@ -46,7 +47,8 @@ import { PostgresSirJobs } from '../../../worker/src/feature/semantic-model/infr
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { ProjectionWire } from '@narys/projection/wire';
-import { RecordKinds } from '@narys/semantic-model/vocabulary';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
+import { SourceBindingPolicy } from '@narys/semantic-model/domain/source-binding-policy';
 
 const root = fileURLToPath(new URL('../../../..', import.meta.url));
 const old = 'a'.repeat(40);
@@ -56,30 +58,64 @@ const jena = process.env.NARYS_JENA_BIN;
 const path = 'example.ts';
 const empty = 'f'.repeat(40);
 const invalidFindings = Buffer.from('{ invalid findings');
+const deadCall = 'new Account().balance()';
+const unreachableBranch = `  switch (1 as number) { case 1: return 2; default: return ${deadCall}; }`;
 
 class WorkerCutoverFixture {
   private constructor() {}
 
-  public static anchor(this: void, kind: 'module' | 'callable'): FindingSourceAnchor {
+  public static anchor(this: void, kind: 'module' | 'callable', endLine = 1): FindingSourceAnchor {
     return {
       path,
       kind,
-      range: { kind: 'lines', startLine: 1, endLine: 1 },
+      range: { kind: 'lines', startLine: 1, endLine },
       ...(kind === 'callable' ? { qualifiedSymbol: 'Account.balance' } : {}),
     };
   }
 
   public static bytesFor(this: void, revision: string): Buffer {
-    return Buffer.from(`export class Account { balance() { return ${revision === old ? 1 : 2} } }`);
+    return Buffer.from(
+      [
+        `export class Account { balance() { return ${revision === old ? 1 : 2} } }`,
+        '',
+        'export function read(): number {',
+        '  const account = new Account();',
+        '  return account.balance(); }',
+        '',
+        'export function unrelated(): number {',
+        unreachableBranch,
+        '}',
+        '',
+        'const flag = false;',
+      ].join('\n'),
+    );
   }
 
-  public static findingsFor(this: void, identity: ManagedSemanticInputs['identity']): Buffer {
+  public static findingsFor(
+    this: void,
+    identity: ManagedSemanticInputs['identity'],
+    includeUnsupported = false,
+  ): Buffer {
+    const moduleAnchor = WorkerCutoverFixture.anchor('module', includeUnsupported ? 11 : 1);
+    const moduleCitation = { path, range: moduleAnchor.range };
+    const read = {
+      kind: 'callable',
+      path,
+      qualifiedSymbol: 'read',
+      range: { kind: 'lines', startLine: 3, endLine: 5 },
+    };
+    const unrelated = {
+      kind: 'callable',
+      path,
+      qualifiedSymbol: 'unrelated',
+      range: { kind: 'lines', startLine: 7, endLine: 9 },
+    };
     return Buffer.from(
       JSON.stringify({
         ...identity,
         version: SEMANTIC_FINDINGS_VERSION,
         ontologySelection: [
-          { module: 'software', applicability: 'applicable', evidence: [citation] },
+          { module: 'software', applicability: 'applicable', evidence: [moduleCitation] },
         ],
         findings: identity.runId.endsWith(empty)
           ? []
@@ -90,8 +126,8 @@ class WorkerCutoverFixture {
                 name: 'Accounts',
                 purpose: 'Own account balances.',
                 basis: 'inferred',
-                evidence: [citation],
-                members: [{ role: 'owner', anchor: WorkerCutoverFixture.anchor('module') }],
+                evidence: [moduleCitation],
+                members: [{ role: 'owner', anchor: moduleAnchor }],
               },
               {
                 kind: 'capability',
@@ -99,11 +135,42 @@ class WorkerCutoverFixture {
                 name: 'Read balance',
                 purpose: 'Report the account balance.',
                 basis: 'source-supported',
-                evidence: [citation],
+                evidence: includeUnsupported
+                  ? [citation, readCallCitation, flagCitation]
+                  : [citation],
                 exposedBy: { kind: 'finding', id: 'accounts' },
-                entries: [WorkerCutoverFixture.anchor('callable')],
-                implementations: [WorkerCutoverFixture.anchor('callable')],
+                entries: [includeUnsupported ? read : WorkerCutoverFixture.anchor('callable')],
+                implementations: [
+                  WorkerCutoverFixture.anchor('callable'),
+                  ...(includeUnsupported ? [unrelated] : []),
+                ],
               },
+              ...(includeUnsupported
+                ? [
+                    {
+                      kind: 'capability',
+                      id: 'encrypt-credit-cards',
+                      name: 'Encrypt credit card numbers',
+                      purpose: 'The software encrypts credit card numbers.',
+                      basis: 'source-supported',
+                      exposedBy: { kind: 'source', anchor: read },
+                      entries: [read],
+                      implementations: [unrelated],
+                      evidence: [flagCitation],
+                    },
+                    {
+                      kind: 'capability',
+                      id: 'unreachable-balance',
+                      name: 'Report the balance from the fallback',
+                      purpose: 'Read the balance in the fallback case.',
+                      basis: 'source-supported',
+                      exposedBy: { kind: 'source', anchor: unrelated },
+                      entries: [unrelated],
+                      implementations: [WorkerCutoverFixture.anchor('callable')],
+                      evidence: [unreachableCitation],
+                    },
+                  ]
+                : []),
               {
                 kind: 'interpretation',
                 id: 'unverified',
@@ -116,7 +183,7 @@ class WorkerCutoverFixture {
                   },
                 },
                 basis: 'inferred',
-                evidence: [citation],
+                evidence: [moduleCitation],
               },
             ],
       }),
@@ -193,6 +260,19 @@ class WorkerCutoverFixture {
 }
 
 const citation = { path, range: WorkerCutoverFixture.anchor('module').range };
+const readCallCitation = { path, range: { kind: 'lines', startLine: 5, endLine: 5 } };
+const flagCitation = { path, range: { kind: 'lines', startLine: 11, endLine: 11 } };
+const unreachableColumn = unreachableBranch.indexOf(deadCall) + 1;
+const unreachableCitation = {
+  path,
+  range: {
+    kind: 'columns',
+    startLine: 8,
+    startColumn: unreachableColumn,
+    endLine: 8,
+    endColumn: unreachableColumn + deadCall.length - 1,
+  },
+};
 
 describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => {
   it('resumes one hosted session per revision, seals real source, and compares verified merge endpoints', async () => {
@@ -312,7 +392,7 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
               consumedCents: null,
               findings: session.identity.runId.endsWith(next)
                 ? invalidFindings
-                : WorkerCutoverFixture.findingsFor(session.identity),
+                : WorkerCutoverFixture.findingsFor(session.identity, true),
             });
           },
           verifyInputs: (receipt, input) => {
@@ -398,6 +478,27 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       expect(initial?.associations).toContainEqual(
         expect.objectContaining({ kind: 'ExposesOperation' }),
       );
+      if (initial === undefined) throw new Error('Expected the admitted initial snapshot');
+      expect(SourceBindingPolicy.fromRuns(initial.provenance.runs)).toBe('2');
+      const operations = initial.records.filter(({ kind }) => kind === RecordKinds.Operation);
+      expect(operations.map(({ descriptiveName }) => descriptiveName)).toEqual(['Read balance']);
+      const implementationLinks = initial.associations.filter(
+        ({ kind }) => kind === AssociationKinds.ImplementedBy,
+      );
+      expect(implementationLinks).toHaveLength(1);
+      expect(
+        initial.records.find(({ id }) => id === implementationLinks[0]?.targetId),
+      ).toMatchObject({
+        kind: RecordKinds.Callable,
+        callableName: 'balance',
+      });
+      expect(initial.records).toContainEqual(
+        expect.objectContaining({
+          kind: RecordKinds.AnalysisGap,
+          subjectId: operations[0]?.id,
+          reason: 'capability-citation-unrelated',
+        }),
+      );
       const sourceScope = await PostgresQuery.first<{
         digest: ArtifactDigest | null;
         included: number;
@@ -471,9 +572,37 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
         status: 'withheld',
         evidenceIds: rejectedFinding.evidenceIds,
       });
-      const reviewedFindings: unknown = expect.arrayContaining([accepted, withheld]);
+      const falseCapability: unknown = expect.objectContaining({
+        id: 'encrypt-credit-cards',
+        status: 'withheld',
+        reason: 'capability-entry-or-implementation-unestablished',
+      });
+      const unreachableCapability: unknown = expect.objectContaining({
+        id: 'unreachable-balance',
+        status: 'withheld',
+        reason: 'capability-entry-or-implementation-unestablished',
+      });
+      const reviewedFindings: unknown = expect.arrayContaining([
+        accepted,
+        withheld,
+        falseCapability,
+        unreachableCapability,
+      ]);
       const boundEvidenceIds: unknown = expect.arrayContaining([...verifiedModule.evidenceIds]);
-      expect(await coverageFor(old)).toMatchObject({
+      const flagSpan = initial.records.find(
+        (record) =>
+          record.kind === RecordKinds.SourceSpan &&
+          record.path === path &&
+          record.startLine === 11 &&
+          record.endLine === 11,
+      );
+      expect(flagSpan).toBeDefined();
+      const withheldEvidenceIds: unknown = expect.arrayContaining([
+        ...rejectedFinding.evidenceIds,
+        flagSpan?.id,
+      ]);
+      const coverage = await coverageFor(old);
+      expect(coverage).toMatchObject({
         version: 'narys-investigation-review/v1',
         origin: { repository: workspace.repository, revision: old },
         sourceScopeDigest: sourceScope.digest,
@@ -491,10 +620,14 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
             semantic: {
               status: 'checked-citations',
               boundEvidenceIds,
-              withheldEvidenceIds: rejectedFinding.evidenceIds,
+              withheldEvidenceIds,
             },
           },
         ],
+      });
+      const assertedFlag: unknown = expect.arrayContaining([flagSpan?.id]);
+      expect(coverage).not.toMatchObject({
+        paths: [expect.anything(), { semantic: { boundEvidenceIds: assertedFlag } }],
       });
       const scan = await discovery.claimScan(workspace.id, Date.now());
       if (scan === undefined) throw new Error('Canonical snapshot must permit GitHub discovery');
@@ -564,11 +697,37 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
         db,
         sql`SELECT result_json::text AS result FROM sir_comparison`,
       );
-      expect(JSON.parse(comparison?.result ?? 'null')).toMatchObject({
-        baseline: initial?.snapshotId,
-        target: retainedId,
-        changes: [{ kind: 'modified' }],
+      const compared = await snapshots.find(workspace.id, retainedId);
+      if (compared === undefined) throw new Error('Expected the published comparison target');
+      const changes = ['balance', 'read', 'unrelated'].map((name) => {
+        const source = initial.records.find(
+          (record) => record.kind === RecordKinds.Callable && record.callableName === name,
+        );
+        const target = compared.records.find(
+          (record) => record.kind === RecordKinds.Callable && record.callableName === name,
+        );
+        if (source === undefined || target === undefined)
+          throw new Error(`Missing callable ${name}`);
+        return {
+          kind: name === 'balance' ? 'modified' : 'unchanged',
+          baseline: source.id,
+          target: target.id,
+        };
       });
+      const comparisonResult = z
+        .object({
+          baseline: z.string(),
+          target: z.string(),
+          changes: z.array(
+            z.object({ kind: z.string(), baseline: z.string(), target: z.string() }),
+          ),
+        })
+        .parse(JSON.parse(comparison?.result ?? 'null'));
+      expect(comparisonResult.baseline).toBe(initial.snapshotId);
+      expect(comparisonResult.target).toBe(retainedId);
+      expect(
+        comparisonResult.changes.toSorted((a, b) => a.baseline.localeCompare(b.baseline)),
+      ).toEqual(changes.toSorted((a, b) => a.baseline.localeCompare(b.baseline)));
       const completion = await PostgresQuery.first<{
         phase: string;
         recordedSnapshot: string;
@@ -616,7 +775,165 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
         repositoryVerifiedAt: 0,
         sessionExpiresAt: Number.MAX_SAFE_INTEGER,
       };
-      expect((await read.initial(access))?.request.scope.snapshotId).toBe(initial?.snapshotId);
+      const initialScene = await read.initial(access);
+      expect(initialScene?.request.scope.snapshotId).toBe(initial.snapshotId);
+      const component = initial.records.find(({ kind }) => kind === RecordKinds.Component);
+      if (initialScene === undefined || component === undefined)
+        throw new Error('Expected the published component for capability inspection');
+      const capabilityScene = await read.project(access, {
+        ...initialScene.request,
+        scope: {
+          ...initialScene.request.scope,
+          anchor: { kind: 'record', recordId: component.id },
+          lens: 'capabilities',
+          perspective: 'architecture',
+        },
+        detail: 'overview',
+        mode: 'architecture',
+      });
+      if (capabilityScene?.kind !== 'graph')
+        throw new Error('Expected the published capability graph');
+      expect(capabilityScene.nodes.map(({ label }) => label)).toContain('Read balance');
+      expect(capabilityScene.nodes.map(({ label }) => label)).not.toContain(
+        'Encrypt credit card numbers',
+      );
+      expect(capabilityScene.nodes.map(({ label }) => label)).not.toContain(
+        'Report the balance from the fallback',
+      );
+      const balance = capabilityScene.nodes.find(({ label }) => label === 'Read balance');
+      if (balance === undefined) throw new Error('Expected the admitted capability');
+      const provenance = vi.fn();
+      const inspection = await read.inspect(
+        access,
+        {
+          schemaVersion: capabilityScene.schemaVersion,
+          snapshotId: initial.snapshotId,
+          sceneId: capabilityScene.sceneId,
+          selection: { kind: 'node', id: balance.id },
+          section: 'overview',
+        },
+        () => Promise.resolve(WorkerCutoverFixture.bytesFor(old)),
+        undefined,
+        undefined,
+        provenance,
+      );
+      const descriptionAssertionId: unknown = expect.stringMatching(/^assertion:[a-f0-9]{64}$/u);
+      expect(provenance).toHaveBeenCalledWith({
+        policy: '2',
+        interpretedLabel: true,
+        descriptionAssertionId,
+      });
+      const capabilityGaps: unknown = expect.arrayContaining([
+        expect.objectContaining({ reason: 'capability-citation-unrelated' }),
+      ]);
+      expect(inspection).toMatchObject({
+        section: 'overview',
+        data: {
+          detail: { kind: 'contract', implementations: [{ label: 'balance' }] },
+          gapRecords: capabilityGaps,
+        },
+      });
+      const link = capabilityScene.edges.find(
+        (edge) =>
+          edge.kind === 'relation' &&
+          edge.contributions.some(
+            ({ witness }) =>
+              witness.kind === 'association' &&
+              witness.associationKind === AssociationKinds.ImplementedBy,
+          ),
+      );
+      if (link === undefined) throw new Error('Expected the projected implementation relationship');
+      const relationship = {
+        schemaVersion: capabilityScene.schemaVersion,
+        snapshotId: initial.snapshotId,
+        sceneId: capabilityScene.sceneId,
+        selection: { kind: 'edge', id: link.id },
+      } as const;
+      const pinned = () => Promise.resolve(WorkerCutoverFixture.bytesFor(old));
+      const relationshipInspection = await read.inspect(
+        access,
+        { ...relationship, section: 'overview' },
+        pinned,
+      );
+      expect(relationshipInspection).toMatchObject({
+        section: 'overview',
+        data: {
+          gapRecords: capabilityGaps,
+          detail: { kind: 'relation', family: 'implementation' },
+        },
+      });
+      const page = { offset: 0, limit: 64 };
+      const assertions = await read.inspect(
+        access,
+        { ...relationship, section: 'assertions', page },
+        pinned,
+      );
+      const assertion =
+        assertions?.section === 'assertions'
+          ? assertions.page.entries.find(
+              (item) =>
+                item.kind === 'association' && item.association.id === implementationLinks[0]?.id,
+            )
+          : undefined;
+      if (assertion === undefined)
+        throw new Error('Expected the selected implementation assertion');
+      const assertionId = assertion.id;
+      const supports = await read.inspect(
+        access,
+        { ...relationship, section: 'supports', page, assertionId },
+        pinned,
+      );
+      const support =
+        supports?.section === 'supports'
+          ? supports.page.entries.find(({ run }) => run.producer === SourceBindingPolicy.producer)
+          : undefined;
+      if (support === undefined) throw new Error('Expected the source-analysis support');
+      const selectedSupport = { kind: 'support', assertionId, supportId: support.id } as const;
+      const evidence = await read.inspect(
+        access,
+        { ...relationship, section: 'evidence', page, citation: selectedSupport },
+        pinned,
+      );
+      const allocation =
+        evidence?.section === 'evidence'
+          ? evidence.page.entries.find(({ startLine, endLine }) => startLine === 4 && endLine === 4)
+          : undefined;
+      if (allocation === undefined) throw new Error('Expected the decisive account allocation');
+      const excerpt = await read.inspect(
+        access,
+        {
+          ...relationship,
+          section: 'source',
+          citation: selectedSupport,
+          evidenceId: allocation.id,
+        },
+        pinned,
+      );
+      expect(excerpt).toMatchObject({
+        section: 'source',
+        data: { status: 'verified', excerpt: 'new Account()' },
+      });
+      const unrelatedCallable = initial.records.find(
+        (record) => record.kind === RecordKinds.Callable && record.callableName === 'unrelated',
+      );
+      const [unrelatedEvidence] = unrelatedCallable?.evidenceIds ?? [];
+      if (unrelatedCallable === undefined || unrelatedEvidence === undefined)
+        throw new Error('Expected the unrelated source callable');
+      await expect(
+        read.inspect(
+          access,
+          {
+            schemaVersion: capabilityScene.schemaVersion,
+            snapshotId: initial.snapshotId,
+            sceneId: capabilityScene.sceneId,
+            selection: { kind: 'edge', id: link.id },
+            section: 'source',
+            citation: { kind: 'record', recordId: unrelatedCallable.id },
+            evidenceId: unrelatedEvidence,
+          },
+          () => Promise.resolve(WorkerCutoverFixture.bytesFor(old)),
+        ),
+      ).rejects.toThrow('Record is absent from the selection');
       await expect(
         read.initial({ ...access, repositoryId: 'unrelated/private' }),
       ).resolves.toBeUndefined();

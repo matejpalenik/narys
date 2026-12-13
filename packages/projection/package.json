@@ -14,6 +14,7 @@
     "./in-memory-structure-facts": "./src/in-memory-structure-facts.ts",
     "./model": "./contract/generated/model.ts",
     "./inspector-model": "./inspector/src/model.ts",
+    "./workspace-inspection-provenance": "./contract/workspace-inspection-provenance.ts",
     "./mapping-registry.json": "./mapping-registry.json",
     "./policy-pins.json": "./contract/generated/policy-pins.json",
     "./edge-policy.json": "./relationships/edge-policy.json",

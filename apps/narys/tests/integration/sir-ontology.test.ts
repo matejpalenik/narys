@@ -258,7 +258,7 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
             name: 'Enqueue',
             purpose: 'Submit a job',
             basis: 'source-supported',
-            evidence,
+            evidence: [...evidence, { path: entry.path, range: entry.range }],
             exposedBy: { kind: 'finding', id: 'component' },
             entries: [entry],
             implementations: [ref, entry],

@@ -54,10 +54,19 @@ export class TypeScriptClassUses {
   public preservesMethods(
     owner: ts.ClassDeclaration,
     captured?: ts.PropertyAccessExpression,
+    canExtend = false,
   ): boolean {
     return this.#uses(owner).every((node) => {
       const value = this.#valueAt(node);
       if (ts.isNewExpression(value.parent) && value.parent.expression === value) return true;
+      if (
+        canExtend &&
+        ts.isExpressionWithTypeArguments(value.parent) &&
+        value.parent.expression === value &&
+        ts.isHeritageClause(value.parent.parent) &&
+        value.parent.parent.token === ts.SyntaxKind.ExtendsKeyword
+      )
+        return true;
       if (!ts.isPropertyAccessExpression(value.parent) || value.parent.expression !== value)
         return false;
       if (value.parent === captured) return true;
@@ -96,18 +105,26 @@ export class TypeScriptClassUses {
   ): boolean {
     const checked = checkedAllocation === undefined ? this.#closedInstances.get(owner) : undefined;
     if (checked !== undefined) return checked;
-    const stable = this.#uses(owner).every((node) => {
+    const stable = this.everyAllocation(
+      owner,
+      (allocation) => allocation === checkedAllocation || this.#closedValue(allocation, owner),
+    );
+    if (checkedAllocation === undefined) this.#closedInstances.set(owner, stable);
+    return stable;
+  }
+
+  /** Applies a use check to the allocations of this known class. */
+  public everyAllocation(
+    owner: ts.ClassDeclaration,
+    check: (allocation: ts.NewExpression) => boolean,
+  ): boolean {
+    return this.#uses(owner).every((node) => {
       const value = this.#valueAt(node);
       const allocation = value.parent;
       return (
-        !ts.isNewExpression(allocation) ||
-        allocation.expression !== value ||
-        allocation === checkedAllocation ||
-        this.#closedValue(allocation, owner)
+        !ts.isNewExpression(allocation) || allocation.expression !== value || check(allocation)
       );
     });
-    if (checkedAllocation === undefined) this.#closedInstances.set(owner, stable);
-    return stable;
   }
 
   /** Checks that other known calls to a factory keep its returned instances within direct uses. */

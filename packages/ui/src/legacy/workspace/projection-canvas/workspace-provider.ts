@@ -2,6 +2,13 @@ import Ajv2020 from 'ajv/dist/2020';
 import type { ValidateFunction } from 'ajv';
 import type { InspectorResponse, PageRequest } from '@narys/projection/inspector-model';
 import {
+  interpretedDescriptionHeader,
+  interpretedLabelHeader,
+  sourceBindingPolicyHeader,
+  witnessedSourceBindingVersion,
+  type SourceBindingPolicyId,
+} from '@narys/projection/workspace-inspection-provenance';
+import {
   scopedProjectionVersion,
   type ProjectionInspectionRequest,
   type ProjectionInspectionResponse,
@@ -43,6 +50,13 @@ const changes = z.array(
 );
 const snapshotIdSchema = z.string().regex(/^urn:narys:sir:snapshot:[a-f0-9]{64}$/);
 const recordIdSchema = z.string().regex(/^urn:narys:sir:record:[a-f0-9]{64}$/);
+const assertionIdSchema = z.string().regex(/^assertion:[a-f0-9]{64}$/u);
+const sourceBindingPolicySchema = z.enum([
+  '1',
+  witnessedSourceBindingVersion,
+  'unrecorded',
+  'unknown',
+]);
 const comparedSubject = z.object({
   id: recordIdSchema,
   label: z.string().min(1),
@@ -463,23 +477,30 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
     request: ProjectionInspectionRequest,
     signal: AbortSignal,
     contributionId?: string,
-  ): Promise<ProjectionInspectionResponse> {
+  ): Promise<
+    ProjectionInspectionResponse & {
+      readonly admissionPolicy?: SourceBindingPolicyId;
+      readonly interpretedLabel?: boolean;
+      readonly descriptionAssertionId?: string;
+    }
+  > {
     let response: ProjectionInspectionResponse;
+    let transport: Response;
     if (scene.schemaVersion === scopedProjectionVersion) {
       const issued = this.#issued.get(scene);
       if (issued === undefined) throw new Error('The issued projection is unavailable.');
-      const protectedResponse = scopedWire().inspectionResponse(
-        await this.#post(
-          'inspector',
-          {
-            ...request,
-            resultHandle: issued.result.resultHandle,
-            ...(contributionId === undefined ? {} : { contributionId }),
-          },
-          signal,
-          issued.comparison,
-        ),
+      transport = await this.#request(
+        'inspector',
+        {
+          ...request,
+          resultHandle: issued.result.resultHandle,
+          ...(contributionId === undefined ? {} : { contributionId }),
+        },
+        signal,
+        issued.comparison,
       );
+      if (!transport.ok) throw new Error('The selected workspace information is unavailable.');
+      const protectedResponse = scopedWire().inspectionResponse(await transport.json());
       if (
         protectedResponse.resultId !== issued.result.resultId ||
         protectedResponse.section === 'contributions' ||
@@ -488,7 +509,9 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
         throw new Error('The inspector response belongs to a different result.');
       response = protectedResponse;
     } else {
-      const raw = await this.#post('inspector', request, signal);
+      transport = await this.#request('inspector', request, signal);
+      if (!transport.ok) throw new Error('The selected workspace information is unavailable.');
+      const raw: unknown = await transport.json();
       this.#inspectionSchema ??= new Ajv2020({ strict: true }).compile<InspectorResponse>(
         inspectorSchema,
       );
@@ -506,12 +529,30 @@ export class WorkspaceProjectionProvider implements ProjectionProvider {
       !sameBinding(response.selection, request.selection) ||
       ('citation' in request &&
         (!('citation' in response) || !sameBinding(response.citation, request.citation))) ||
+      ('page' in request &&
+        (!('page' in response) ||
+          response.page.offset !== request.page.offset ||
+          response.page.limit !== request.page.limit)) ||
+      (request.section === 'supports' &&
+        (!('assertionId' in response) || response.assertionId !== request.assertionId)) ||
       (request.section === 'source' &&
         response.section === 'source' &&
         response.data.location.id !== request.evidenceId)
     )
       throw new Error('The inspector response belongs to a different selection.');
-    return response;
+    if (response.section !== 'overview') return response;
+    const description = assertionIdSchema.safeParse(
+      transport.headers.get(interpretedDescriptionHeader),
+    );
+    const policy = sourceBindingPolicySchema.safeParse(
+      transport.headers.get(sourceBindingPolicyHeader),
+    );
+    return {
+      ...response,
+      admissionPolicy: policy.success ? policy.data : 'unknown',
+      interpretedLabel: transport.headers.get(interpretedLabelHeader) === 'ai',
+      ...(description.success ? { descriptionAssertionId: description.data } : {}),
+    };
   }
 
   /** Loads an authorized contribution page from the selected exact graph. */

@@ -12,6 +12,7 @@ import type {
   DependencyReadGrant,
   ScopedStructureAccess,
   SirEvidenceRead,
+  WorkspaceInspectionProvenance,
 } from '../application/projection/sir-workspace-reads';
 import {
   ScopedReadTrace,
@@ -27,6 +28,11 @@ import {
   BoundedBody,
 } from '@narys/shared/architecture/infrastructure/adapters/http/bounded-body';
 import { EvidenceVerificationError } from '@narys/semantic-model/domain/source-evidence';
+import {
+  interpretedDescriptionHeader,
+  interpretedLabelHeader,
+  sourceBindingPolicyHeader,
+} from '@narys/projection/workspace-inspection-provenance';
 import { ProjectionWireError } from '@narys/projection/wire';
 import {
   type AccessGrant,
@@ -323,6 +329,10 @@ export class SirReadEndpoint {
     const comparison = SirReadEndpoint.#comparisonSelection(new URL(request.url).searchParams);
     if (comparison === null) return SirReadEndpoint.#json({ error: 'invalid-query' }, 400);
     let scoped: ScopedHttpRead | undefined;
+    let provenance: WorkspaceInspectionProvenance | undefined;
+    const recordProvenance = (metadata: WorkspaceInspectionProvenance) => {
+      provenance = metadata;
+    };
     try {
       scoped = SirReadEndpoint.#scoped(request, authorized);
       const input = await SirReadEndpoint.#input(request, scoped?.control);
@@ -366,12 +376,13 @@ export class SirReadEndpoint {
           read,
           scoped,
           comparison,
+          recordProvenance,
         );
         if (result?.section === 'source') scoped.trace.inspected(result.data.status);
         return SirReadEndpoint.#observe(scoped, 'inspector', () =>
           result === undefined
             ? SirReadEndpoint.#json({ error: 'unavailable' }, 404)
-            : SirReadEndpoint.#json(result),
+            : SirReadEndpoint.#json(result, 200, provenance),
         );
       }
       if (comparison !== undefined)
@@ -384,6 +395,7 @@ export class SirReadEndpoint {
         read,
         SirReadEndpoint.#dependencyRead(request, authorized),
         scoped,
+        recordProvenance,
       );
       if (result === undefined)
         return SirReadEndpoint.#observe(scoped, 'inspector', () =>
@@ -394,7 +406,7 @@ export class SirReadEndpoint {
         scoped !== undefined || (await this.#currentSignedIn(request, authorized));
       return SirReadEndpoint.#observe(scoped, 'inspector', () =>
         stillAuthorized
-          ? SirReadEndpoint.#json(result)
+          ? SirReadEndpoint.#json(result, 200, provenance)
           : SirReadEndpoint.#json({ error: 'unavailable' }, 404),
       );
     } catch (error) {
@@ -624,7 +636,21 @@ export class SirReadEndpoint {
     throw error;
   }
 
-  static #json(body: unknown, status = 200): NextResponse {
-    return NextResponse.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
+  static #json(
+    body: unknown,
+    status = 200,
+    provenance?: WorkspaceInspectionProvenance,
+  ): NextResponse {
+    return NextResponse.json(body, {
+      status,
+      headers: {
+        'Cache-Control': 'private, no-store',
+        ...(provenance === undefined ? {} : { [sourceBindingPolicyHeader]: provenance.policy }),
+        ...(provenance?.interpretedLabel === true ? { [interpretedLabelHeader]: 'ai' } : {}),
+        ...(provenance?.descriptionAssertionId === undefined
+          ? {}
+          : { [interpretedDescriptionHeader]: provenance.descriptionAssertionId }),
+      },
+    });
   }
 }

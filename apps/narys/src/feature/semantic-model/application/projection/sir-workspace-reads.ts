@@ -41,6 +41,11 @@ import {
 } from '@narys/semantic-model/domain/canonical-identity';
 import { EvidenceRevisions, PinnedEvidence } from '@narys/semantic-model/domain/source-evidence';
 import { SirInspector, VerifiedStructureSelection } from '@narys/projection/inspector';
+import type { SelectedInterpretation } from '@narys/projection/workspace-inspection-provenance';
+import {
+  SourceBindingPolicy,
+  type SourceBindingPolicyId,
+} from '@narys/semantic-model/domain/source-binding-policy';
 import {
   type ProjectionInventory,
   ProjectionContextError,
@@ -169,6 +174,11 @@ export interface SirSceneContract {
 /** Performs a current independent dependency access check before disclosing a snapshot. */
 export type DependencyReadGrant = (origin: SourceOrigin) => Promise<boolean>;
 
+/** Metadata for the selected overview, outside the immutable projection wire body. */
+export interface WorkspaceInspectionProvenance extends SelectedInterpretation {
+  readonly policy: SourceBindingPolicyId;
+}
+
 /** Supplies the shared request deadline and current grant check for each exact origin. */
 export interface ScopedStructureAccess {
   readonly control: StructureReadControl;
@@ -227,6 +237,7 @@ type ScopedInspectionRead =
       readonly selection: VerifiedStructureSelection;
       readonly request: ProjectionInspectionRequest<typeof scopedProjectionVersion>;
       readonly contributionId?: string;
+      readonly admissionPolicy?: SourceBindingPolicyId;
     };
 
 type ScopedSelectionRequest =
@@ -492,6 +503,7 @@ export class SirWorkspaceReads {
     read: SirEvidenceRead,
     scopedAccess: ScopedStructureAccess,
     comparison?: SirComparisonSide,
+    onProvenance?: (provenance: WorkspaceInspectionProvenance) => void,
   ): Promise<ScopedInspectorResponse | undefined> {
     const store = this.#structure;
     const cursorSecret = this.#cursorSecret;
@@ -510,7 +522,16 @@ export class SirWorkspaceReads {
     )
       return undefined;
     const readSelection = () =>
-      this.#inspectBound(store, access, selectionRequest, wire, read, scopedAccess, binding);
+      this.#inspectBound(
+        store,
+        access,
+        selectionRequest,
+        wire,
+        read,
+        scopedAccess,
+        binding,
+        onProvenance,
+      );
     if (comparison === undefined) return readSelection();
     return this.#withArchitecturePair(access, comparison.pairId, scopedAccess, (pair) =>
       pair[comparison.side] === binding.snapshotId ? readSelection() : Promise.resolve(undefined),
@@ -525,6 +546,7 @@ export class SirWorkspaceReads {
     read: SirEvidenceRead,
     scopedAccess: ScopedStructureAccess,
     binding: SirViewIdentity & { readonly expiresAt: number },
+    onProvenance?: (provenance: WorkspaceInspectionProvenance) => void,
   ): Promise<ScopedInspectorResponse | undefined> {
     const resolved = await this.#scopedTarget(store, access, binding.snapshotId, scopedAccess);
     if (resolved.kind !== 'ready') return undefined;
@@ -581,18 +603,22 @@ export class SirWorkspaceReads {
                 record.cursor,
               ),
             );
-            return selection.kind === 'ready'
-              ? {
-                  kind: 'ready',
-                  value: {
-                    kind: 'selection',
-                    projector,
-                    selection: selection.value,
-                    request,
-                    ...(contributionId === undefined ? {} : { contributionId }),
-                  },
-                }
-              : selection;
+            if (selection.kind !== 'ready') return selection;
+            const admissionPolicy =
+              request.section === 'overview' && onProvenance !== undefined
+                ? ((await reader.sourceBindingPolicy?.()) ?? 'unknown')
+                : undefined;
+            return {
+              kind: 'ready',
+              value: {
+                kind: 'selection',
+                projector,
+                selection: selection.value,
+                request,
+                ...(contributionId === undefined ? {} : { contributionId }),
+                ...(admissionPolicy === undefined ? {} : { admissionPolicy }),
+              },
+            };
           });
     if (selected.kind !== 'ready') {
       return (await this.#authorizeOrigins(origins, scopedAccess)) &&
@@ -611,8 +637,9 @@ export class SirWorkspaceReads {
     const dependencies = target.origins
       .filter(({ id }) => id !== primary.id)
       .map((origin) => this.#origin(origin));
-    const { projector, selection, request, contributionId } = selected.value;
+    const { projector, selection, request, contributionId, admissionPolicy } = selected.value;
     try {
+      let interpretation: SelectedInterpretation = { interpretedLabel: false };
       const inspect = () =>
         this.#inspectEvidence(
           request,
@@ -629,6 +656,9 @@ export class SirWorkspaceReads {
             return await read(location, control);
           },
           (location) => this.#retainedExcerpt(store, target, location, control),
+          (selected) => {
+            interpretation = selected;
+          },
         );
       const answer =
         request.section === 'source' || request.section === 'evidence'
@@ -640,10 +670,14 @@ export class SirWorkspaceReads {
         ...(contributionId === undefined ? {} : { contributionId }),
       });
       control.charge('bytes', Buffer.byteLength(JSON.stringify(response)));
-      return (await this.#authorizeOrigins(origins, scopedAccess)) &&
-        scopedAccess.now() < binding.expiresAt
-        ? response
-        : undefined;
+      if (
+        !(await this.#authorizeOrigins(origins, scopedAccess)) ||
+        scopedAccess.now() >= binding.expiresAt
+      )
+        return undefined;
+      if (admissionPolicy !== undefined)
+        onProvenance?.({ policy: admissionPolicy, ...interpretation });
+      return response;
     } catch (error) {
       if (
         !(await this.#authorizeOrigins(origins, scopedAccess)) ||
@@ -1213,6 +1247,7 @@ export class SirWorkspaceReads {
     read: SirEvidenceRead,
     dependencyRead?: DependencyReadGrant,
     scopedAccess?: ScopedStructureAccess,
+    onProvenance?: (provenance: WorkspaceInspectionProvenance) => void,
   ): Promise<InspectorResponse | undefined> {
     if (this.#structure !== undefined && scopedAccess !== undefined) {
       const issued = await this.#structure.issuedRequest(
@@ -1231,6 +1266,7 @@ export class SirWorkspaceReads {
           projection,
           read,
           scopedAccess,
+          onProvenance,
         );
         if (result.kind === 'ready' || result.reason !== 'outside-pilot')
           return this.#scopedValue(result);
@@ -1261,6 +1297,7 @@ export class SirWorkspaceReads {
         await this.#loadInventory(access, snapshot, projection),
       );
       const scene = this.#contract.scene(projector.scene(projection));
+      let interpretation: SelectedInterpretation = { interpretedLabel: false };
       const result = this.#contract.inspection(
         await this.#inspectEvidence(
           request,
@@ -1274,14 +1311,24 @@ export class SirWorkspaceReads {
                 if (!(await authorize())) throw new StructureReadError('unavailable');
                 return await read(location);
               },
+          undefined,
+          (selected) => {
+            interpretation = selected;
+          },
         ),
       );
-      if (authorize !== undefined) return (await authorize()) ? result : undefined;
+      if (authorize !== undefined && !(await authorize())) return undefined;
       if (
+        authorize === undefined &&
         request.section === 'source' &&
         !(await this.#authorizedDependencies(snapshot, dependencyRead))
       )
         return undefined;
+      if (request.section === 'overview')
+        onProvenance?.({
+          policy: SourceBindingPolicy.fromRuns(snapshot.provenance.runs),
+          ...interpretation,
+        });
       return result;
     } catch (error) {
       if (authorize !== undefined && !(await authorize())) return undefined;
@@ -1329,6 +1376,7 @@ export class SirWorkspaceReads {
     projection: ProjectionRequest,
     read: SirEvidenceRead,
     scopedAccess: ScopedStructureAccess,
+    onProvenance?: (provenance: WorkspaceInspectionProvenance) => void,
   ): Promise<StructureReadResult<InspectorResponse>> {
     const snapshotId = CanonicalIdentity.decodeSnapshotId(request.snapshotId);
     const target = await this.#scopedTarget(store, access, snapshotId, scopedAccess);
@@ -1353,7 +1401,11 @@ export class SirWorkspaceReads {
         control,
       );
       if (selection.kind !== 'ready') return selection;
-      return { kind: 'ready', value: { selection: selection.value, projector } };
+      const admissionPolicy =
+        request.section === 'overview' && onProvenance !== undefined
+          ? ((await reader.sourceBindingPolicy?.()) ?? 'unknown')
+          : undefined;
+      return { kind: 'ready', value: { selection: selection.value, projector, admissionPolicy } };
     });
     if (result.kind !== 'ready') {
       return (await this.#authorizeOrigins(origins, scopedAccess))
@@ -1365,8 +1417,9 @@ export class SirWorkspaceReads {
     const dependencies = value.origins
       .filter(({ id }) => id !== primary.id)
       .map((origin) => this.#origin(origin));
-    const { projector, selection } = result.value;
+    const { projector, selection, admissionPolicy } = result.value;
     try {
+      let interpretation: SelectedInterpretation = { interpretedLabel: false };
       const answer = this.#contract.inspection(
         await this.#inspectEvidence(
           request,
@@ -1380,12 +1433,17 @@ export class SirWorkspaceReads {
             return await read(location, control);
           },
           (location) => this.#retainedExcerpt(store, value, location, control),
+          (selected) => {
+            interpretation = selected;
+          },
         ),
       );
       control.charge('bytes', Buffer.byteLength(JSON.stringify(answer)));
-      return (await this.#authorizeOrigins(origins, scopedAccess))
-        ? { kind: 'ready', value: answer }
-        : { kind: 'failed', reason: 'unavailable' };
+      if (!(await this.#authorizeOrigins(origins, scopedAccess)))
+        return { kind: 'failed', reason: 'unavailable' };
+      if (admissionPolicy !== undefined)
+        onProvenance?.({ policy: admissionPolicy, ...interpretation });
+      return { kind: 'ready', value: answer };
     } catch (error) {
       if (!(await this.#authorizeOrigins(origins, scopedAccess)))
         return { kind: 'failed', reason: 'unavailable' };
@@ -1400,6 +1458,7 @@ export class SirWorkspaceReads {
     createInspector: (evidence: PinnedEvidence) => SirInspector,
     read: SirEvidenceRead,
     retain?: (location: EvidenceLocation) => Promise<RetainedSourceExcerpt | undefined>,
+    onInterpretation?: (interpretation: SelectedInterpretation) => void,
   ): Promise<ProjectionInspectionResponse<Version>> {
     let acquired:
       { readonly location: EvidenceLocation; readonly bytes: Uint8Array | undefined } | undefined;
@@ -1428,7 +1487,7 @@ export class SirWorkspaceReads {
         acquired = { location, bytes: content === 'too-large' ? undefined : content };
       }
     }
-    const response = inspector.inspect(request);
+    const response = inspector.inspect(request, onInterpretation);
     return oversized && response.section === 'source'
       ? { ...response, data: { location: response.data.location, status: 'too-large' } }
       : response;

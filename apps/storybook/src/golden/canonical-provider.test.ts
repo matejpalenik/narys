@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { edgeEndpoints } from '@narys/ui/legacy/workspace/projection-canvas/contracts';
 import type { InspectorRequest } from '@narys/projection/inspector-model';
+import inspections from '@narys/projection/fixtures/inspector-cases.json';
+import { WorkspaceProjectionProvider } from '@narys/ui/legacy/workspace/projection-canvas/workspace-provider';
 import { canonicalFixture, canonicalLocation } from './canonical-provider';
 
 describe('Canonical workspace provider with pinned Storybook fixtures', () => {
@@ -139,5 +141,51 @@ describe('Canonical workspace provider with pinned Storybook fixtures', () => {
     await expect(
       provider.inspect(scene, { ...source, evidenceId: primary.id }, signal),
     ).rejects.toThrow('The selected workspace information is unavailable.');
+  });
+
+  it('rejects same-scene support responses for a different assertion or page', async () => {
+    const scene = await canonicalFixture().load(
+      canonicalLocation('save-await', 'Await save'),
+      signal,
+    );
+    if (scene.schemaVersion !== '0.1.0-draft.2')
+      throw new Error('Expected the pinned fixture scene.');
+    const fixture = inspections['claim-support'];
+    const selected: InspectorRequest = {
+      schemaVersion: scene.schemaVersion,
+      snapshotId: scene.request.scope.snapshotId,
+      sceneId: scene.sceneId,
+      selection: { kind: 'node', id: fixture.request.selection.id },
+      section: 'supports',
+      assertionId: fixture.request.assertionId,
+      page: fixture.request.page,
+    };
+    const provider = new WorkspaceProjectionProvider('storybook-fixture', () =>
+      Promise.resolve(Response.json(fixture.response)),
+    );
+    await expect(provider.inspect(scene, selected, signal)).resolves.toMatchObject({
+      section: 'supports',
+      assertionId: selected.assertionId,
+    });
+    await expect(
+      provider.inspect(
+        scene,
+        {
+          ...selected,
+          assertionId: `assertion:${'f'.repeat(64)}`,
+        },
+        signal,
+      ),
+    ).rejects.toThrow('The inspector response belongs to a different selection.');
+    await expect(
+      provider.inspect(
+        scene,
+        {
+          ...selected,
+          page: { ...selected.page, limit: 20 },
+        },
+        signal,
+      ),
+    ).rejects.toThrow('The inspector response belongs to a different selection.');
   });
 });

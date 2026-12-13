@@ -8,6 +8,7 @@ import type {
 } from '@narys/semantic-model';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import type { SourceBindingPolicyId } from '@narys/semantic-model/domain/source-binding-policy';
 import type { MemberEntry, ProjectionRequest, RouteStep } from '../contract/generated/model';
 import {
   AssociationKinds,
@@ -213,6 +214,8 @@ export type SqlWriteLookup =
 export interface StructureFactsReader extends HttpPremiseReader {
   readonly snapshot: StructureReadSnapshot;
   readonly contextless: boolean;
+  /** Reads the bounded snapshot-level source binding marker for workspace inspection. */
+  sourceBindingPolicy?(): CanonicalLookup<SourceBindingPolicyId>;
   /** Loads only the explicitly selected context definitions. */
   contexts(ids: readonly string[]): CanonicalLookup<readonly Context[]>;
   /** Loads the canonical records present for the exact requested keys. */

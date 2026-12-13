@@ -139,3 +139,57 @@ The analysis service lives in `apps/worker` with its own image. It shares worksp
 The projection engine, wire schemas, and reference verification live in `packages/projection`. Run `pnpm --filter @narys/projection test` to verify its pinned contracts and fixtures. [Projection package](packages/projection/README.md)
 
 Run `pnpm install --frozen-lockfile` at the root. Use `pnpm test`, `pnpm test:integration`, `pnpm test:browser`, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm check:boundaries`, and `pnpm format:check` for application verification. `pnpm test:browser:install` installs the local Chromium dependency. See the [starter instructions](README.md#run-the-application-starter) for local settings, migrations, and `pnpm dev`.
+
+## Code Review Rules
+
+Review changes against the approved requirements, applicable architectural
+decisions, public contracts, and acceptance criteria. Consult REVIEW.md
+for the relevant verification expectations.
+
+Prioritize correctness, security, data integrity, and architectural
+guarantees. Report concrete, consequential defects introduced or exposed
+by the change.
+
+### Evidence and semantic correctness
+
+- Flag claims that can be admitted or presented without evidence that
+  supports their actual meaning. A valid source reference alone does
+  not establish semantic correctness.
+- Preserve the distinction between observed facts, inferred behaviour,
+  human rationale, and deployment evidence.
+- Preserve uncertainty and incomplete coverage. Missing evidence must
+  not silently become evidence of absence.
+
+### Authorization and isolation
+
+- Check authorization across the complete data path, including
+  extraction, external model requests, persistence, cached results,
+  historical revisions, evidence retrieval, and projections.
+- Flag disclosure or processing outside the authorized repository,
+  workspace, revision, or investigation scope.
+
+### Publication and consistency
+
+- Preserve immutable snapshot identity, revision provenance, atomic
+  publication, and contiguous map advancement.
+- Check retries, duplicate delivery, concurrent operations, partial
+  failure, and recovery for incorrect or irreversible state changes.
+- Ensure optimized and bounded reads preserve the observable semantics
+  of the canonical implementation.
+
+### Verification integrity
+
+- Flag changes that weaken existing guarantees, bypass validation,
+  invalidate protected evaluation cases, or make tests pass by
+  changing expected behaviour without an approved requirement.
+- Identify missing regression coverage when a concrete failure scenario
+  demonstrates a material correctness risk.
+
+### Review quality
+
+- Explain the triggering conditions, affected behaviour, and consequence
+  of each finding. Cite the applicable requirement or architectural
+  decision when available.
+- Prefer a concrete counterexample over speculative concerns.
+- Avoid stylistic preferences, unrelated refactoring suggestions,
+  speculative extensibility, and checks already enforced by CI.

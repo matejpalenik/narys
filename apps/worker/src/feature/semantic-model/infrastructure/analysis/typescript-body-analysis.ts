@@ -33,6 +33,12 @@ export type ImplementationTargets = ReadonlyMap<
   ReadonlyMap<string, ImplementationTarget>
 >;
 
+/** A declared target may still leave the purpose of that dispatch unresolved. */
+export interface DeclaredCallTarget {
+  readonly callableId: RecordId<typeof RecordKinds.Callable>;
+  readonly receiverEvidence?: readonly RecordId<typeof RecordKinds.SourceSpan>[];
+}
+
 /** Extracts lexical executable knowledge and establishes flow only for checked statement forms. */
 export class TypeScriptBodyAnalysis {
   readonly #order: Map<string, number> = new Map<string, number>();
@@ -101,7 +107,7 @@ export class TypeScriptBodyAnalysis {
   readonly #source: (node: ts.Node) => RecordId<typeof RecordKinds.SourceSpan>;
   readonly #declaredTarget: (
     expression: ts.CallExpression | ts.NewExpression,
-  ) => RecordId<typeof RecordKinds.Callable> | undefined;
+  ) => DeclaredCallTarget | undefined;
   readonly #implementations: ImplementationTargets;
   readonly #checker: ts.TypeChecker;
 
@@ -112,7 +118,7 @@ export class TypeScriptBodyAnalysis {
     source: (node: ts.Node) => RecordId<typeof RecordKinds.SourceSpan>,
     declaredTarget: (
       expression: ts.CallExpression | ts.NewExpression,
-    ) => RecordId<typeof RecordKinds.Callable> | undefined,
+    ) => DeclaredCallTarget | undefined,
     implementations: ImplementationTargets,
     checker: ts.TypeChecker,
   ) {
@@ -384,17 +390,24 @@ export class TypeScriptBodyAnalysis {
       const targetReferenceId = CanonicalIdentity.recordId<
         typeof RecordKinds.WrittenCallTargetReference
       >(this.#origin, identity);
+      const written = this.#source(anchor);
       this.#knowledge.establish({
         kind: RecordKinds.WrittenCallTargetReference,
         id: targetReferenceId,
         identity,
         writtenReferenceText: anchor.getText(),
-        evidenceIds: [this.#source(anchor)],
+        evidenceIds: [written],
       });
       const action = this.#occurrence(node, RecordKinds.CallSite, this.#child(parent));
       const target = this.#declaredTarget(node);
       const bindings =
-        target === undefined ? [] : [this.#bind(targetReferenceId, target, [this.#source(anchor)])];
+        target === undefined
+          ? []
+          : [
+              this.#bind(targetReferenceId, target.callableId, [
+                ...new Set([written, ...(target.receiverEvidence ?? [])]),
+              ]),
+            ];
       const [callSpan] = action.evidenceIds;
       if (ts.isCallExpression(node) && callSpan !== undefined) {
         for (const resolved of this.#implementations.get(callSpan)?.values() ?? [])
@@ -413,6 +426,13 @@ export class TypeScriptBodyAnalysis {
         callerId: this.#ownerId,
         applicableBindingIds: bindings,
       });
+      if (target !== undefined && target.receiverEvidence === undefined)
+        this.#knowledge.discloseCoverageGap(
+          action.id,
+          'behavior',
+          'Source analysis could not establish a unique implementation for this call.',
+          action.evidenceIds,
+        );
       this.#occurrences.set(node, action.id);
       enclosing = action.id;
     } else if (

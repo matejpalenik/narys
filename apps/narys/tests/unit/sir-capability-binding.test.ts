@@ -167,6 +167,8 @@ describe('capability admission through the real compiler and pinned binder', () 
     'const input: number | null = null; return input ?? work();',
     'const undefined = (x: number) => x; return undefined?.(work());',
     'return undefined ?? work();',
+    'const attempts = 1; if (attempts > 0) return work();',
+    'const attempts = Math.random(); if (attempts > 0) return work();',
   ])('retains the reachable operand under %s', (body) => {
     const declaration = `export function read() { ${body} }`;
     const lines = [declaration, 'function work() { return 1; }'];
@@ -178,6 +180,41 @@ describe('capability admission through the real compiler and pinned binder', () 
     expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual([
       'work',
     ]);
+  });
+
+  it.each(['work', 'work?.'])('requires arguments to finish before invoking %s', (callee) => {
+    const entry = `export function read() { const item = null as { x: number } | null; return ${callee}(item!.x); }`;
+    const lines = [entry, 'function work(value: number) { return value; }'];
+    const read = Fixture.callable('read', 1);
+    const work = Fixture.callable('work', 2);
+
+    for (const citation of [Fixture.columns(1, entry, 'work'), Fixture.lines(2)]) {
+      const finding = Fixture.capability(read, [work], [citation]);
+      expect
+        .soft(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate()))
+        .toEqual([]);
+    }
+  });
+
+  it.each([
+    ['null', ['prepare']],
+    ['{ x: 2 }', ['prepare', 'work']],
+  ] as const)('keeps earlier argument calls when the later receiver is %s', (value, expected) => {
+    const entry = `export function read() { const résumé = ${value} as { x: number } | null; return work(prepare(), résumé!.x); }`;
+    const lines = [
+      entry,
+      'function prepare() { return 1; }',
+      'function work(a: number, b: number) { return a + b; }',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 1),
+      [Fixture.callable('prepare', 2), Fixture.callable('work', 3)],
+      [Fixture.columns(1, entry, 'prepare()'), Fixture.columns(1, entry, 'work')],
+    );
+
+    expect(
+      Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate()).toSorted(),
+    ).toEqual(expected);
   });
 
   it.each([
@@ -553,6 +590,10 @@ describe('capability admission through the real compiler and pinned binder', () 
     'outer: while (true) { while (true) { break outer; } } return work();',
     'do { continue; } while (work());',
     'while (work()) { return 1; }',
+    'for (const item of [1]) { work(); }',
+    'for (const key in { first: 1 }) { work(); }',
+    'const items: number[] = []; items.push(1); for (const item of items) { work(); }',
+    'for (const item of []) {} return work();',
   ])('retains the reachable loop call in %s', (body) => {
     const declaration = `export function read(flag: boolean) { ${body} }`;
     const source = [declaration, 'function work() { return false; }'];
@@ -1548,6 +1589,16 @@ describe('capability admission through the real compiler and pinned binder', () 
     'if (0) { unrelated(); } return legit();',
     'if (-0) { unrelated(); } return legit();',
     'if (0x0n) { unrelated(); } return legit();',
+    'const attempts = 0; if (attempts > 0) return unrelated(); return legit();',
+    'const attempts = 0; if (attempts < -1) return unrelated(); return legit();',
+    'const attempts = 0; if (attempts >= 1) return unrelated(); return legit();',
+    'const attempts = 0; if (attempts <= 0) return legit(); return unrelated();',
+    'const attempts = 0n; if (attempts > 0n) return unrelated(); return legit();',
+    'try { const condition = 0 > 1; } catch { unrelated(); } return legit();',
+    'for (const item of []) { unrelated(); } return legit();',
+    'for (const [value = unrelated()] of [] as number[][]) {} return legit();',
+    'for (const char of "") { unrelated(); } return legit();',
+    'for (const key in {}) { unrelated(); } return legit();',
     'if (false as const) { unrelated(); } return legit();',
     'if ((false && available) satisfies boolean) { unrelated(); } return legit();',
     'if (<boolean>false) { unrelated(); } return legit();',

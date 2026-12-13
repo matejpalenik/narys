@@ -7,11 +7,16 @@ import type {
   EvidenceSpan,
   PinnedSourceReader,
 } from '@narys/semantic-model/domain/source-evidence';
-import { TypeScriptRuntimePaths, type RuntimeToken } from './typescript-runtime-paths';
+import { TypeScriptRuntimePaths, type RuntimeSpan } from './typescript-runtime-paths';
 
-/** Indexes reachable runtime tokens in the checked source, in UTF-8 byte order. */
+interface ReachableSource {
+  readonly tokens: readonly RuntimeSpan[];
+  readonly invocations: ReadonlySet<string>;
+}
+
+/** Indexes evaluated tokens and reachable invocations in the checked source by UTF-8 byte offset. */
 export class TypeScriptSourceReachability {
-  readonly #files = new Map<string, readonly RuntimeToken[] | undefined>();
+  readonly #files = new Map<string, ReachableSource | undefined>();
   readonly #decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
   readonly #origin: SourceOrigin;
   readonly #source: PinnedSourceReader;
@@ -27,11 +32,13 @@ export class TypeScriptSourceReachability {
     this.#excludedPaths = excludedPaths;
   }
 
+  public invocationPossible(span: EvidenceSpan, ownerStart: number): boolean {
+    const key = CanonicalIdentity.tuple([span.startByte, span.endByteExclusive, ownerStart]);
+    return this.#file(span)?.invocations.has(key) === true;
+  }
+
   public possible(span: EvidenceSpan, start: number, end: number, ownerStart: number): boolean {
-    if (this.#excludedPaths?.has(span.path) === true) return false;
-    const key = CanonicalIdentity.tuple([span.path, span.fileSha256]);
-    if (!this.#files.has(key)) this.#files.set(key, this.#read(span));
-    const tokens = this.#files.get(key);
+    const tokens = this.#file(span)?.tokens;
     if (tokens === undefined || start >= end) return false;
     // Find the first token that can intersect the half-open citation range.
     let low = 0;
@@ -51,7 +58,14 @@ export class TypeScriptSourceReachability {
     return false;
   }
 
-  #read(span: EvidenceSpan): readonly RuntimeToken[] | undefined {
+  #file(span: EvidenceSpan): ReachableSource | undefined {
+    if (this.#excludedPaths?.has(span.path) === true) return undefined;
+    const key = CanonicalIdentity.tuple([span.path, span.fileSha256]);
+    if (!this.#files.has(key)) this.#files.set(key, this.#read(span));
+    return this.#files.get(key);
+  }
+
+  #read(span: EvidenceSpan): ReachableSource | undefined {
     const bytes = this.#source.read(this.#origin, span.path);
     if (bytes === undefined || CanonicalIdentity.sha256(bytes) !== span.fileSha256)
       return undefined;
@@ -63,10 +77,25 @@ export class TypeScriptSourceReachability {
       throw error;
     }
     const source = ts.createSourceFile(span.path, text, ts.ScriptTarget.Latest, true);
-    const ordered = new TypeScriptRuntimePaths(source).tokens();
-    if (bytes.length === text.length) return ordered;
+    const { tokens, invocations } = new TypeScriptRuntimePaths(source).collect();
+    const toBytes =
+      bytes.length === text.length
+        ? undefined
+        : TypeScriptSourceReachability.#byteOffsets(text, [...tokens, ...invocations]);
+    const calls = new Set<string>();
+    for (const invocation of invocations) {
+      const { start, end, ownerStart } = toBytes?.(invocation) ?? invocation;
+      if (ownerStart !== undefined) calls.add(CanonicalIdentity.tuple([start, end, ownerStart]));
+    }
+    return { tokens: toBytes === undefined ? tokens : tokens.map(toBytes), invocations: calls };
+  }
+
+  static #byteOffsets(
+    text: string,
+    ranges: readonly RuntimeSpan[],
+  ): (range: RuntimeSpan) => RuntimeSpan {
     const positions = new Set<number>();
-    for (const { start, end, ownerStart } of ordered) {
+    for (const { start, end, ownerStart } of ranges) {
       positions.add(start).add(end);
       if (ownerStart !== undefined) positions.add(ownerStart);
     }
@@ -83,10 +112,10 @@ export class TypeScriptSourceReachability {
       if (offset === undefined) throw new Error('Missing token offset in pinned source');
       return offset;
     };
-    return ordered.map(({ start, end, ownerStart }) => ({
+    return ({ start, end, ownerStart }) => ({
       start: at(start),
       end: at(end),
       ownerStart: ownerStart === undefined ? undefined : at(ownerStart),
-    }));
+    });
   }
 }

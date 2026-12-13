@@ -1,8 +1,9 @@
 import ts from 'typescript';
 import { TypeScriptExpressionValue } from './typescript-expression-value';
+import { TypeScriptRuntimeExpression } from './typescript-runtime-expression';
 import { TypeScriptSourceConstants } from './typescript-source-constants';
 
-export interface RuntimeToken {
+export interface RuntimeSpan {
   readonly start: number;
   readonly end: number;
   readonly ownerStart: number | undefined;
@@ -32,7 +33,8 @@ export class TypeScriptRuntimePaths {
   ]);
   readonly #source: ts.SourceFile;
   readonly #constants: TypeScriptSourceConstants;
-  readonly #tokens = new Map<number, RuntimeToken>();
+  readonly #tokens = new Map<number, RuntimeSpan>();
+  readonly #invocations: RuntimeSpan[] = [];
   #depth = 0;
   #ownerStart: number | undefined;
 
@@ -41,10 +43,16 @@ export class TypeScriptRuntimePaths {
     this.#constants = new TypeScriptSourceConstants(source);
   }
 
-  public tokens(): readonly RuntimeToken[] {
+  public collect(): {
+    readonly tokens: readonly RuntimeSpan[];
+    readonly invocations: readonly RuntimeSpan[];
+  } {
     this.#visit(this.#source);
     // Evaluation order can differ from source order, for example in a switch.
-    return [...this.#tokens.values()].sort((a, b) => a.start - b.start);
+    return {
+      tokens: [...this.#tokens.values()].sort((a, b) => a.start - b.start),
+      invocations: this.#invocations,
+    };
   }
 
   #visit(node: ts.Node, labels: readonly string[] = []): Outcomes {
@@ -85,6 +93,16 @@ export class TypeScriptRuntimePaths {
       return this.#loop(node, labels);
     if (ts.isForOfStatement(node) || ts.isForInStatement(node)) {
       const outcomes = this.#visit(node.expression);
+      const source = TypeScriptRuntimeExpression.unwrap(node.expression);
+      // Only a fresh literal guarantees an empty collection. A const array can be mutated.
+      if (
+        (ts.isArrayLiteralExpression(source) && source.elements.length === 0) ||
+        (ts.isForInStatement(node) &&
+          ts.isObjectLiteralExpression(source) &&
+          source.properties.length === 0) ||
+        this.#value(source).primitive?.value === ''
+      )
+        return outcomes;
       this.#advance(outcomes, () => {
         const body = this.#visit(node.initializer);
         this.#advance(body, () => this.#visit(node.statement));
@@ -275,6 +293,7 @@ export class TypeScriptRuntimePaths {
         const evaluated = new Set<Completion>(['normal']);
         if (ts.isCallExpression(step)) {
           for (const arg of step.arguments) this.#advance(evaluated, () => this.#visit(arg));
+          if (evaluated.has('normal')) this.#invocations.push(this.#span(step));
         } else {
           const property = ts.isElementAccessExpression(step) ? step.argumentExpression : step.name;
           this.#advance(evaluated, () => this.#visit(property));
@@ -372,6 +391,9 @@ export class TypeScriptRuntimePaths {
     ) {
       if (outcomes.delete('normal')) outcomes.add('throw');
     } else if (outcomes.has('normal') && this.#mayThrow(node)) outcomes.add('throw');
+    // The callee and earlier arguments can be evaluated even when a later argument throws.
+    if (outcomes.has('normal') && (ts.isCallExpression(node) || ts.isNewExpression(node)))
+      this.#invocations.push(this.#span(node));
     return outcomes;
   }
 
@@ -386,9 +408,12 @@ export class TypeScriptRuntimePaths {
   }
 
   #record(token: ts.Node): void {
-    const start = token.getStart(this.#source);
-    if (start < token.end)
-      this.#tokens.set(start, { start, end: token.end, ownerStart: this.#ownerStart });
+    const span = this.#span(token);
+    if (span.start < span.end) this.#tokens.set(span.start, span);
+  }
+
+  #span(node: ts.Node): RuntimeSpan {
+    return { start: node.getStart(this.#source), end: node.end, ownerStart: this.#ownerStart };
   }
 
   #value(expression: ts.Expression): ReturnType<typeof TypeScriptExpressionValue.of> {
@@ -406,6 +431,8 @@ export class TypeScriptRuntimePaths {
     }
     if (ts.isBinaryExpression(node)) {
       const operator = node.operatorToken.kind;
+      if (TypeScriptExpressionValue.isNumericComparison(operator))
+        return this.#value(node).primitive === undefined;
       if (
         operator === ts.SyntaxKind.CommaToken ||
         operator === ts.SyntaxKind.EqualsEqualsEqualsToken ||

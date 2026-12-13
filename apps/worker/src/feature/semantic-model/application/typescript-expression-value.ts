@@ -3,6 +3,7 @@ import { TypeScriptRuntimeExpression } from './typescript-runtime-expression';
 import type { SourceConstant } from './typescript-source-constants';
 
 type Primitive = string | number | bigint | boolean | null | undefined;
+type Numeric = number | bigint;
 type ShortCircuit = 'falsy' | 'truthy' | 'non-nullish';
 interface ValueFacts {
   readonly primitive?: { readonly value: Primitive };
@@ -15,6 +16,15 @@ export class TypeScriptExpressionValue {
   static readonly #unknown: ValueFacts = {};
   static readonly #object: ValueFacts = { truth: true, nullish: false };
   static readonly #maxNodes = 64;
+  static readonly #numericComparisons: ReadonlyMap<
+    ts.SyntaxKind,
+    (a: Numeric, b: Numeric) => boolean
+  > = new Map([
+    [ts.SyntaxKind.LessThanToken, (a, b) => a < b],
+    [ts.SyntaxKind.LessThanEqualsToken, (a, b) => a <= b],
+    [ts.SyntaxKind.GreaterThanToken, (a, b) => a > b],
+    [ts.SyntaxKind.GreaterThanEqualsToken, (a, b) => a >= b],
+  ]);
   static readonly #shortCircuits: ReadonlyMap<ts.SyntaxKind, ShortCircuit> = new Map([
     [ts.SyntaxKind.AmpersandAmpersandToken, 'falsy'],
     [ts.SyntaxKind.AmpersandAmpersandEqualsToken, 'falsy'],
@@ -62,6 +72,15 @@ export class TypeScriptExpressionValue {
           );
         }
         if (operator === ts.SyntaxKind.CommaToken) return inspect(node.right);
+        const compare = TypeScriptExpressionValue.#numericComparisons.get(operator);
+        if (compare !== undefined) {
+          const left = inspect(node.left).primitive?.value;
+          const right = inspect(node.right).primitive?.value;
+          return (typeof left === 'number' || typeof left === 'bigint') &&
+            (typeof right === 'number' || typeof right === 'bigint')
+            ? TypeScriptExpressionValue.#primitive(compare(left, right))
+            : { nullish: false };
+        }
         if (
           operator === ts.SyntaxKind.EqualsEqualsEqualsToken ||
           operator === ts.SyntaxKind.ExclamationEqualsEqualsToken
@@ -113,6 +132,10 @@ export class TypeScriptExpressionValue {
 
   public static shortCircuit(operator: ts.SyntaxKind): ShortCircuit | undefined {
     return TypeScriptExpressionValue.#shortCircuits.get(operator);
+  }
+
+  public static isNumericComparison(operator: ts.SyntaxKind): boolean {
+    return TypeScriptExpressionValue.#numericComparisons.has(operator);
   }
 
   public static skipsRight(left: ValueFacts, gate: ShortCircuit): boolean | undefined {

@@ -14,6 +14,11 @@ import type { SourceAnchorResolver } from './source-anchor-resolver';
 type Entry = Record_CallSite | Record_Callable;
 type Implementation = Record_ClassDeclaration | Record_Callable;
 
+interface SourceReachability {
+  possible(span: EvidenceSpan, start: number, end: number, ownerStart: number): boolean;
+  invocationPossible(span: EvidenceSpan, ownerStart: number): boolean;
+}
+
 interface CallPath {
   readonly target: Record_Callable;
   readonly calls: readonly CheckedCall[];
@@ -69,12 +74,7 @@ export class CapabilitySourceWitnesses {
     readonly reachable: ReadonlySet<string>;
   };
   readonly #source: SourceAnchorResolver;
-  readonly #sourceAllows: (
-    span: EvidenceSpan,
-    start: number,
-    end: number,
-    ownerStart: number,
-  ) => boolean;
+  readonly #reachability: SourceReachability;
   readonly #unconfirmedDispatches: ReadonlySet<string>;
 
   public constructor(
@@ -82,12 +82,12 @@ export class CapabilitySourceWitnesses {
     owners: ReadonlyMap<string, string>,
     source: SourceAnchorResolver,
     coverage: readonly Coverage[],
-    sourceAllows: (span: EvidenceSpan, start: number, end: number, ownerStart: number) => boolean,
+    reachability: SourceReachability,
   ) {
     this.#records = records;
     this.#owners = owners;
     this.#source = source;
-    this.#sourceAllows = sourceAllows;
+    this.#reachability = reachability;
     this.#flow = CapabilitySourceWitnesses.#completeFlow(records, coverage);
     this.#unconfirmedDispatches = new Set(
       coverage.flatMap(({ subjectId, analysis, status }) =>
@@ -365,17 +365,14 @@ export class CapabilitySourceWitnesses {
     return (
       start < end &&
       ownerStart !== undefined &&
-      this.#sourceAllows(occurrence, start, end, ownerStart)
+      this.#reachability.possible(occurrence, start, end, ownerStart)
     );
   }
 
   #reachableCall(call: Record_CallSite): boolean {
     return this.#spans(call).some((span) => {
       const ownerStart = this.#ownerStart(span, call.callerId);
-      return (
-        ownerStart !== undefined &&
-        this.#sourceAllows(span, span.startByte, span.endByteExclusive, ownerStart)
-      );
+      return ownerStart !== undefined && this.#reachability.invocationPossible(span, ownerStart);
     });
   }
 

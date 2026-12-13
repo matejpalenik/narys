@@ -1342,10 +1342,13 @@ class BindingAttempt {
   ): boolean {
     if (participant.id === call.id || participant.id === call.callerId) return true;
     if (participant.kind !== RecordKinds.Operation || reference.kind !== 'finding') return false;
-    const entries = this.#bindings.get(reference.id)?.capabilityEntries;
+    if (this.#capabilityWitnesses?.executable(call) !== true) return false;
+    const binding = this.#bindings.get(reference.id);
     return (
-      entries?.has(call.id) === true ||
-      (call.callerId !== undefined && entries?.has(call.callerId) === true)
+      binding?.capabilityEntries?.has(call.id) === true ||
+      (call.callerId !== undefined &&
+        (binding?.capabilityEntries?.has(call.callerId) === true ||
+          binding?.implementationEvidence?.has(call.callerId) === true))
     );
   }
 

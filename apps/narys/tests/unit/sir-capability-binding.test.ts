@@ -133,6 +133,317 @@ class Fixture {
 
 describe('capability admission through the real compiler and pinned binder', () => {
   it.each([
+    'switch (1 as number) { case 1: return 1; default: return work(); }',
+    'switch (1 as number) { case 1: return 1; case work(): return 2; }',
+    'switch (1 as number) { case 1: return 1; case 1: break; } return work();',
+    'const input: number = 1; switch (input) { case 1: return 1; default: return work(); }',
+    'return (true ? 0 : undefined) ?? work();',
+    'const input: number | undefined = 0; return input ?? work();',
+    'const undefined = 0; return undefined ?? work();',
+    'return (null as ((x: number) => number) | null)?.(work());',
+    'return (undefined as ((x: number) => number) | undefined)?.(work());',
+    'return (null as Record<number, { run(x: number): number }> | null)?.[1].run(work());',
+    'return ((null as { nested: { run(x: number): number } } | null)?.nested)!.run(work());',
+    'return class { result = work(); };',
+    'return carry(class { result = work(); });',
+  ])('does not use a token that the containing callable cannot reach in %s', (body) => {
+    const declaration = `export function read() { ${body} }`;
+    const source = [
+      declaration,
+      'function work() { return 1; }',
+      'function carry<T>(x: T) { return x; }',
+    ];
+    const entry = Fixture.callable('read', 1);
+    const evidence = [Fixture.columns(1, declaration, 'work()')];
+    for (const target of [entry, Fixture.callable('work', 2)]) {
+      const finding = Fixture.capability(entry, [target], evidence);
+      expect
+        .soft(Fixture.implementations(Fixture.bind(source, [finding]).draft.candidate()))
+        .toEqual([]);
+    }
+  });
+
+  it.each([
+    'const input: number | null = null; return input ?? work();',
+    'const undefined = (x: number) => x; return undefined?.(work());',
+    'return undefined ?? work();',
+  ])('retains the reachable operand under %s', (body) => {
+    const declaration = `export function read() { ${body} }`;
+    const lines = [declaration, 'function work() { return 1; }'];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 1),
+      [Fixture.callable('work', 2)],
+      [Fixture.columns(1, declaration, 'work()')],
+    );
+    expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual([
+      'work',
+    ]);
+  });
+
+  it.each([
+    'First.prototype.run = () => 3;',
+    '(First.prototype as { run(): number }).run = () => 3;',
+    'const key = "run"; First.prototype[key] = () => 3;',
+    'class Second extends First { run() { return 2; } } new Second().start();',
+    'const key = "run"; class Second extends First { [key]() { return 2; } } new Second().start();',
+  ])('withholds the original method after %s', (use) => {
+    const declaration = 'class First { run() { return 1; } start() { return this.run(); } }';
+    const lines = [declaration, use];
+    const finding = Fixture.capability(
+      Fixture.callable('First.start', 1),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.columns(1, declaration, 'this.run()')],
+    );
+    expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual([]);
+  });
+
+  it.each([
+    'const handlers: [(x: First) => number] = [read]; handlers[0](new Second());',
+    'function factory(): (x: First) => number { return read; } factory()(new Second());',
+  ])('withholds an assumed parameter origin when its callable can escape in %s', (use) => {
+    const lines = [
+      'class First { run() { return 1; } }',
+      'class Second { run() { return 2; } }',
+      'export function read(x: First) { return x.run(); }',
+      use,
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 3),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(3)],
+    );
+    expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual([]);
+  });
+
+  it.each([
+    '(worker as First).run = () => 3;',
+    '(worker satisfies First).run = () => 3;',
+    'worker!.run = () => 3;',
+    'const aliases: [{ run(): number }] = [worker]; aliases[0].run = () => 3;',
+    'const aliases: [{ run(): number }] = [worker]; aliases[0]!.run = () => 3;',
+    'const key = "v"; const holder: {v: {run(): number}} = {v: worker}; holder[key].run = () => 3;',
+    'const key = "v"; const holder: {v: {run(): number}} = {v: worker}; (holder[key] as First).run = () => 3;',
+    'const aliases: {run(): number}[] = [new First()]; aliases.push(worker); aliases[1].run = () => 3;',
+    'const aliases: {run(): number}[] = [new First(), worker]; aliases.reverse(); aliases[0].run = () => 3;',
+    'const slots: {run(): number}[] = [new First()]; const out = Object.assign(slots, {}); out[0] = worker; slots[0]!.run = () => 3;',
+    'const slots: {run(): number}[] = [new First()]; const out = Object.defineProperty(slots, "tag", {value: 1}); out[0] = worker; slots[0]!.run = () => 3;',
+    'const slots: {run(): number}[] = [new First()]; const out = Object.defineProperties(slots, {tag: {value: 1}}); out[0] = worker; slots[0]!.run = () => 3;',
+  ])('attributes a typed storage write to the allocation in %s', (use) => {
+    const lines = [
+      'class First { run() { return 1; } }',
+      'const worker = new First();',
+      use,
+      'export function read() { return worker.run(); }',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 4),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(4)],
+    );
+    expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual([]);
+  });
+
+  it('accepts a qualified invocation owned by a verified implementation of its source capability', () => {
+    const lines = [
+      'export function start() { return perform(); }',
+      'function perform() { return save(); }',
+      'function save() { return 1; }',
+      'function unrelated() { return save(); }',
+    ];
+    const capability = Fixture.capability(
+      Fixture.callable('start', 1),
+      [Fixture.callable('perform', 2), Fixture.callable('unrelated', 4)],
+      [Fixture.lines(1)],
+    );
+    const invocation = (id: string, line: number) => ({
+      id,
+      kind: 'qualified-relationship',
+      basis: 'source-supported',
+      evidence: [Fixture.lines(line)],
+      relationship: {
+        kind: 'invokes',
+        source: { kind: 'finding', id: capability.id },
+        target: { kind: 'source', anchor: Fixture.callable('save', 3) },
+        callOrRegistration: Fixture.lines(line),
+      },
+    });
+    const checked = Fixture.bind(lines, [
+      capability,
+      invocation('perform-save', 2),
+      invocation('unrelated-save', 4),
+    ]);
+    expect(checked.dispositions).toEqual([
+      expect.objectContaining({ id: 'checked', status: 'bound' }),
+      expect.objectContaining({ id: 'perform-save', status: 'bound' }),
+      expect.objectContaining({
+        id: 'unrelated-save',
+        status: 'withheld',
+        reason: 'invocation-caller-not-established',
+      }),
+    ]);
+  });
+
+  it('does not make the enclosing callable an entry when only a call site is verified', () => {
+    const entryLine = 'export function start() { perform(); return save(); }';
+    const lines = [entryLine, 'function perform() { return 1; }', 'function save() { return 2; }'];
+    const entrySite = Fixture.columns(1, entryLine, 'perform()');
+    const siblingSite = Fixture.columns(1, entryLine, 'save()');
+    const capability = Fixture.capability(
+      { ...entrySite, kind: 'invocation' },
+      [Fixture.callable('perform', 2)],
+      [entrySite],
+      Fixture.callable('start', 1),
+    );
+    const checked = Fixture.bind(lines, [
+      capability,
+      {
+        id: 'unrelated-entry-site',
+        kind: 'qualified-relationship',
+        basis: 'source-supported',
+        evidence: [siblingSite],
+        relationship: {
+          kind: 'invokes',
+          source: { kind: 'finding', id: capability.id },
+          target: { kind: 'source', anchor: Fixture.callable('save', 3) },
+          callOrRegistration: siblingSite,
+        },
+      },
+    ]);
+    expect(checked.dispositions).toEqual([
+      expect.objectContaining({ id: 'checked', status: 'bound' }),
+      expect.objectContaining({
+        id: 'unrelated-entry-site',
+        status: 'withheld',
+        reason: 'invocation-caller-not-established',
+      }),
+    ]);
+  });
+
+  it('checks reachability of a capability-owned call before binding a qualified invocation', () => {
+    const caller = 'function perform() { if (false) return save(); return 2; }';
+    const lines = [
+      'export function start() { return perform(); }',
+      caller,
+      'function save() { return 1; }',
+    ];
+    const capability = Fixture.capability(
+      Fixture.callable('start', 1),
+      [Fixture.callable('perform', 2)],
+      [Fixture.lines(1)],
+    );
+    const call = Fixture.columns(2, caller, 'save()');
+    const relationship = {
+      id: 'perform-save',
+      kind: 'qualified-relationship',
+      basis: 'source-supported',
+      evidence: [call],
+      relationship: {
+        kind: 'invokes',
+        source: { kind: 'finding', id: capability.id },
+        target: { kind: 'source', anchor: Fixture.callable('save', 3) },
+        callOrRegistration: call,
+      },
+    };
+    const result = Fixture.bind(lines, [capability, relationship]);
+    expect(result.dispositions).toEqual([
+      expect.objectContaining({ id: 'checked', status: 'bound' }),
+      expect.objectContaining({
+        id: 'perform-save',
+        status: 'withheld',
+        reason: 'invocation-caller-not-established',
+      }),
+    ]);
+  });
+
+  it('does not treat a write to an opaque structural receiver as a write to a local allocation', () => {
+    const lines = [
+      'class First { run() { return 1; } }',
+      'declare const external: { run(): number }; external.run = () => 3;',
+      'export function read() { const local = new First(); return local.run(); }',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 3),
+      [Fixture.callable('First.run', 1)],
+      [Fixture.lines(3)],
+    );
+    expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual([
+      'run',
+    ]);
+  });
+
+  it.each(['return 1 + 1;', 'const step = 1; return step;'])(
+    'retains a direct allocation in the presence of an unrelated override when its method uses %s',
+    (body) => {
+      const lines = [
+        `class First { run() { ${body} } }`,
+        'class Second extends First { run() { return 2; } }',
+        'export function read() { return new First().run(); }',
+      ];
+      const finding = Fixture.capability(
+        Fixture.callable('read', 3),
+        [Fixture.callable('First.run', 1)],
+        [Fixture.lines(3)],
+      );
+      expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual([
+        'run',
+      ]);
+    },
+  );
+
+  it.each(['worker.self().run = () => 3;', 'const alias = worker.self(); alias.run = () => 3;'])(
+    'withholds an allocation a method may return in %s',
+    (mutation) => {
+      const lines = [
+        'class First { run() { return 1; } self() { return this; } }',
+        `const worker = new First(); ${mutation}`,
+        'export function read() { return worker.run(); }',
+      ];
+      const finding = Fixture.capability(
+        Fixture.callable('read', 3),
+        [Fixture.callable('First.run', 1)],
+        [Fixture.lines(3)],
+      );
+      expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual([]);
+    },
+  );
+
+  it.each(['alias = this;', 'alias = this; return 2;'])(
+    'withholds a receiver exposed by a method with body %s',
+    (body) => {
+      const lines = [
+        'let alias: {run():number} | undefined;',
+        `class First { run() { return 1; } expose() { ${body} } }`,
+        'const worker = new First(); worker.expose(); alias!.run = () => 3;',
+        'export function read() { return worker.run(); }',
+      ];
+      const finding = Fixture.capability(
+        Fixture.callable('read', 4),
+        [Fixture.callable('First.run', 2)],
+        [Fixture.lines(4)],
+      );
+      expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['constructor() { alias = this; }', ''],
+    ['get value() { alias = this; return 2; }', 'worker.value;'],
+  ] as const)('withholds a receiver exposed through %s', (member, use) => {
+    const lines = [
+      'let alias: {run():number} | undefined;',
+      `class First { run() { return 1; } ${member} }`,
+      `const worker = new First(); ${use} alias!.run = () => 3;`,
+      'export function read() { return worker.run(); }',
+    ];
+    const finding = Fixture.capability(
+      Fixture.callable('read', 4),
+      [Fixture.callable('First.run', 2)],
+      [Fixture.lines(4)],
+    );
+    expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual([]);
+  });
+
+  it.each([
     'while (true) { return 1; } work();',
     'do { return 1; } while (work());',
     'do { break; } while (work());',
@@ -1471,6 +1782,235 @@ describe('capability admission through the real compiler and pinned binder', () 
         },
       ),
       { seed: 190104, numRuns: 32 },
+    );
+  }, 30_000);
+
+  it('attributes stored writes to the selected allocations across equivalent storage forms', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom('run', 'save', 'flush'),
+        fc.integer({ min: 0, max: 999 }),
+        fc.constantFrom(
+          'tuple',
+          'computed object',
+          'nested storage',
+          'updated tuple',
+          'dynamic key',
+          'escaped array',
+        ),
+        fc.constantFrom('plain', 'asserted', 'non-null', 'satisfies'),
+        fc.boolean(),
+        (method, slot, form, wrapper, replacedWorker) => {
+          const key = `slot${slot}`;
+          const replaced = replacedWorker ? 'worker' : 'other';
+          const unaffected = replacedWorker ? 'other' : 'worker';
+          const [setup, stored] = (
+            {
+              tuple: [`const aliases: [Slot, Slot] = [${unaffected}, ${replaced}];`, 'aliases[1]'],
+              'computed object': [
+                `const key = '${key}'; const aliases: Record<string, Slot> = { [key]: ${replaced}, other: ${unaffected} };`,
+                'aliases[key]',
+              ],
+              'nested storage': [
+                `const key = '${key}'; const aliases: Record<string, [Slot]> = { [key]: [${replaced}] };`,
+                'aliases[key][0]',
+              ],
+              'updated tuple': [
+                `const aliases: [Slot] = [spare]; const alias = aliases; alias[0] = ${replaced};`,
+                'aliases[0]',
+              ],
+              'dynamic key': [
+                `declare const index: number; const aliases: Slot[] = [${replaced}];`,
+                'aliases[index]',
+              ],
+              'escaped array': [
+                `const aliases: Slot[] = [spare]; aliases.unshift(${replaced});`,
+                'aliases[0]',
+              ],
+            } as const
+          )[form];
+          const receiver = {
+            plain: stored,
+            asserted: `(${stored} as Slot)`,
+            'non-null': `${stored}!`,
+            satisfies: `(${stored} satisfies Slot)`,
+          }[wrapper];
+          const lines = [
+            `class Worker { ${method}() { return ${slot}; } }`,
+            `type Slot = { ${method}(): number };`,
+            'const worker = new Worker(); const other = new Worker(); const spare = new Worker();',
+            `${setup} ${receiver}.${method} = () => ${slot + 1};`,
+            `export function read() { return worker.${method}(); }`,
+          ];
+          const finding = Fixture.capability(
+            Fixture.callable('read', 5),
+            [Fixture.callable(`Worker.${method}`, 1)],
+            [Fixture.lines(5)],
+          );
+          const result = Fixture.bind(lines, [finding]);
+          expect(Fixture.implementations(result.draft.candidate())).toEqual(
+            replacedWorker ? [] : [method],
+          );
+          expect(result.dispositions[0]?.status).toBe(replacedWorker ? 'withheld' : 'bound');
+        },
+      ),
+      { seed: 190402, numRuns: 32 },
+    );
+  }, 30_000);
+
+  it('associates writes and overrides with the selected declaration across generic instantiations', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom('run', 'save', 'flush'),
+        fc.integer({ min: 0, max: 100 }),
+        fc.constantFrom('prototype write', 'computed override', 'unrelated allocation'),
+        (method, value, form) => {
+          const lines = [
+            `class First<T> { ${method}(x: T) { return x; } start(x: T) { return this.${method}(x); } }`,
+            `const key = '${method}';`,
+            form === 'prototype write'
+              ? `First.prototype[key] = () => ${value};`
+              : `class Second extends First<number> { [key](_x: number) { return ${value}; } }`,
+            form === 'unrelated allocation'
+              ? `const isolated = new First<number>(); export function read() { return isolated.${method}(${value}); }`
+              : form === 'computed override'
+                ? `new Second().start(${value});`
+                : '',
+          ];
+          const entry =
+            form === 'unrelated allocation'
+              ? Fixture.callable('read', 4)
+              : Fixture.callable('First.start', 1);
+          const finding = Fixture.capability(
+            entry,
+            [Fixture.callable(`First.${method}`, 1)],
+            [{ path, range: entry.range }],
+          );
+          const result = Fixture.bind(lines, [finding]);
+          expect(Fixture.implementations(result.draft.candidate())).toEqual(
+            form === 'unrelated allocation' ? [method] : [],
+          );
+        },
+      ),
+      { seed: 190404, numRuns: 20 },
+    );
+  }, 30_000);
+
+  it('distinguishes known call arguments from callable values hidden behind storage or returns', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom('dispatch', 'execute', 'route'),
+        fc.integer({ min: -50, max: 50 }),
+        fc.constantFrom('array', 'factory', 'property'),
+        fc.constantFrom('direct', 'call', 'apply', 'bind'),
+        (name, value, escaped, tracked) => {
+          const lines = [
+            `class First { run() { return ${value}; } }`,
+            `class Alternate { run() { return ${value + 1}; } }`,
+            `export function ${name}(value: First) { return value.run(); }`,
+            `const invoke = ${name};`,
+            {
+              direct: 'invoke(new First());',
+              call: 'invoke.call(undefined, new First());',
+              apply: 'invoke.apply(undefined, [new First()]);',
+              bind: 'invoke.bind(undefined, new First())();',
+            }[tracked],
+          ];
+          const hidden = {
+            array: `const handlers: ((x: First) => number)[] = [${name}]; handlers[0](new Alternate());`,
+            factory: `function factory(): (x: First) => number { return ${name}; } factory()(new Alternate());`,
+            property: `const handlers: { choose: (x: First) => number } = { choose: ${name} }; handlers.choose(new Alternate());`,
+          }[escaped];
+          const finding = Fixture.capability(
+            Fixture.callable(name, 3),
+            [Fixture.callable('First.run', 1)],
+            [Fixture.lines(3)],
+          );
+          expect(Fixture.implementations(Fixture.bind(lines, [finding]).draft.candidate())).toEqual(
+            ['run'],
+          );
+          const result = Fixture.bind([...lines, hidden], [finding]);
+          expect(result.dispositions[0]?.status).toBe('withheld');
+          expect(Fixture.implementations(result.draft.candidate())).toEqual([]);
+        },
+      ),
+      { seed: 190403, numRuns: 20 },
+    );
+  }, 30_000);
+
+  it('distinguishes executable citations from skipped ones across control and storage syntax', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 500 }),
+        fc.constantFrom('0', 'false', '""', '0n'),
+        fc.constantFrom(
+          'duplicate case',
+          'later selector',
+          'switch break',
+          'nullish',
+          'optional key',
+          'field',
+        ),
+        (value, falsy, form) => {
+          const [skipped, executed] = {
+            'duplicate case': [
+              `switch (input) { case ${value}: return 1; case ${value}: return work(); default: return 2; }`,
+              `switch (input) { case ${value}: ; case ${value}: return work(); default: return 2; }`,
+            ],
+            'later selector': [
+              `switch (${value} as number) { case ${value}: return 1; case work(): return 2; }`,
+              `switch (${value} as number) { case ${value + 1}: return 1; case work(): return 2; }`,
+            ],
+            'switch break': [
+              `switch (${value} as number) { case ${value}: return 1; default: break; } return work();`,
+              `switch (${value} as number) { case ${value}: break; default: return 1; } return work();`,
+            ],
+            nullish: [
+              `return (true ? ${falsy} : undefined) ?? work();`,
+              `return (true ? null : ${falsy}) ?? work();`,
+            ],
+            'optional key': [
+              `return (null as Record<number, number> | null)?.[work()];`,
+              `return ({${value}: 1} as Record<number, number> | null)?.[work()];`,
+            ],
+            field: [
+              'return class { result = work(); };',
+              'return class { static result = work(); };',
+            ],
+          }[form];
+          if (skipped === undefined || executed === undefined)
+            throw new Error('Missing fixture control');
+          const first = `export function skipped(input: number) { ${skipped} }`;
+          const second = `export function executed(input: number) { ${executed} }`;
+          const lines = [first, second, `function work() { return ${value}; }`];
+          const skippedEntry = Fixture.callable('skipped', 1);
+          const executedEntry = Fixture.callable('executed', 2);
+          const result = Fixture.bind(lines, [
+            {
+              ...Fixture.capability(
+                skippedEntry,
+                [skippedEntry],
+                [Fixture.columns(1, first, 'work()')],
+              ),
+              id: 'skipped',
+            },
+            {
+              ...Fixture.capability(
+                executedEntry,
+                [executedEntry],
+                [Fixture.columns(2, second, 'work()')],
+              ),
+              id: 'executed',
+            },
+          ]);
+          expect(result.dispositions).toEqual([
+            expect.objectContaining({ id: 'executed', status: 'bound' }),
+            expect.objectContaining({ id: 'skipped', status: 'withheld' }),
+          ]);
+          expect(Fixture.implementations(result.draft.candidate())).toEqual(['executed']);
+        },
+      ),
+      { seed: 190203, numRuns: 32 },
     );
   }, 30_000);
 });

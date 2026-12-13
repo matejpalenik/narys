@@ -1,14 +1,18 @@
 import ts from 'typescript';
+import { TypeScriptExpressionValue } from '../../application/typescript-expression-value';
 import { TypeScriptRuntimeExpression } from '../../application/typescript-runtime-expression';
+import { TypeScriptAllocationUses } from './typescript-allocation-uses';
 import { TypeScriptClassUses } from './typescript-class-uses';
-import { TypeScriptFlowExpressions } from './typescript-flow-expressions';
+import { TypeScriptStoredValues } from './typescript-stored-values';
+import { TypeScriptValueReferences, type DeclarationIdentity } from './typescript-value-references';
 
 interface DispatchAlternatives {
-  readonly writes: ReadonlySet<ts.Symbol>;
+  readonly writes: ReadonlySet<DeclarationIdentity>;
   readonly allocationWrites: ReadonlyMap<ts.NewExpression, ReadonlySet<string | undefined>>;
   readonly allocationMembers: ReadonlySet<ts.Declaration>;
-  readonly overrides: ReadonlySet<ts.Symbol>;
-  readonly fieldInputs: ReadonlyMap<ts.Symbol, FieldInput>;
+  readonly openWrites: ReadonlyMap<string | undefined, ReadonlySet<ts.Type>>;
+  readonly overrides: ReadonlySet<DeclarationIdentity>;
+  readonly fieldInputs: ReadonlyMap<DeclarationIdentity, FieldInput>;
   readonly arguments: ReadonlyMap<ts.ParameterDeclaration, readonly (ts.Expression | undefined)[]>;
   readonly receiverInputs: ReadonlyMap<
     ts.MethodDeclaration,
@@ -25,6 +29,7 @@ interface MemberWrite {
   readonly receiver: ts.Expression;
   readonly name: string | undefined;
   readonly member: ts.Symbol | undefined;
+  readonly value: ts.Expression | DescriptorValue | undefined;
 }
 
 interface DescriptorValue {
@@ -32,8 +37,8 @@ interface DescriptorValue {
 }
 
 interface WriteIndex {
-  readonly bindings: Set<ts.Symbol>;
-  readonly stored: Map<ts.Symbol, (ts.Expression | undefined)[]>;
+  readonly bindings: Set<DeclarationIdentity>;
+  readonly stored: Map<DeclarationIdentity, (ts.Expression | undefined)[]>;
   readonly members: MemberWrite[];
   readonly descriptors: (DescriptorValue & { readonly member: ts.Symbol })[];
 }
@@ -47,7 +52,7 @@ interface ReceiverCheck {
   readonly name: string;
   readonly target: ts.Symbol;
   readonly alternatives: DispatchAlternatives;
-  readonly checking: Set<ts.Symbol>;
+  readonly checking: Set<DeclarationIdentity>;
   readonly evidence: Set<ts.Node>;
   remaining: number;
 }
@@ -56,14 +61,19 @@ interface ReceiverCheck {
 export class TypeScriptStaticDispatch {
   static readonly #maxInputs = 16;
   static readonly #maxReceiverChecks = 64;
+  static readonly #maxStoragePasses = 4;
   readonly #program: ts.Program;
   readonly #checker: ts.TypeChecker;
+  readonly #references: TypeScriptValueReferences;
+  readonly #allocationUses: TypeScriptAllocationUses;
   #classes: TypeScriptClassUses | undefined;
   #alternatives: DispatchAlternatives | undefined;
 
   public constructor(program: ts.Program) {
     this.#program = program;
     this.#checker = program.getTypeChecker();
+    this.#references = new TypeScriptValueReferences(this.#checker);
+    this.#allocationUses = new TypeScriptAllocationUses(this.#references);
   }
 
   /** Returns the source evidence for entering this implementation, or withholds confirmation. */
@@ -73,7 +83,7 @@ export class TypeScriptStaticDispatch {
     declaration: ts.SignatureDeclaration,
   ): readonly ts.Node[] | undefined {
     const alternatives = (this.#alternatives ??= this.#indexAlternatives());
-    if (alternatives.writes.has(target)) return undefined;
+    if (alternatives.writes.has(this.#references.identity(target))) return undefined;
     const evidence = new Set<ts.Node>();
     if ('asteriskToken' in declaration && declaration.asteriskToken !== undefined) {
       const advance = this.#generatorAdvance(call, declaration);
@@ -84,10 +94,10 @@ export class TypeScriptStaticDispatch {
     if (ts.isIdentifier(expression)) return [...evidence];
     if (!ts.isPropertyAccessExpression(expression) || ts.isPropertyAccessChain(expression))
       return undefined;
-    const receiver = TypeScriptFlowExpressions.unwrap(expression.expression);
+    const receiver = TypeScriptRuntimeExpression.unwrap(expression.expression);
     if (
-      alternatives.overrides.has(target) &&
-      !this.#exactAllocation(receiver, target, alternatives.writes)
+      alternatives.overrides.has(this.#references.identity(target)) &&
+      !this.#exactAllocation(receiver, target, alternatives)
     )
       return undefined;
     const checked: ReceiverCheck = {
@@ -144,25 +154,33 @@ export class TypeScriptStaticDispatch {
     if (check.remaining <= 0) return false;
     check.remaining -= 1;
     const node = TypeScriptRuntimeExpression.unwrap(value);
-    if (ts.isConditionalExpression(node))
+    if (ts.isConditionalExpression(node)) {
+      const truth = TypeScriptExpressionValue.of(node.condition).truth;
       return (
-        this.#matchesReceiver(node.whenTrue, check) && this.#matchesReceiver(node.whenFalse, check)
+        (truth === false || this.#matchesReceiver(node.whenTrue, check)) &&
+        (truth === true || this.#matchesReceiver(node.whenFalse, check))
       );
+    }
     const type = this.#checker.getTypeAtLocation(node);
     if (
       type.isUnionOrIntersection() ||
       (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) !== 0 ||
-      !this.#sameDeclaration(this.#checker.getPropertyOfType(type, check.name), check.target)
+      !this.#references.sameDeclaration(
+        this.#checker.getPropertyOfType(type, check.name),
+        check.target,
+      )
     )
       return false;
     if (node.kind === ts.SyntaxKind.ThisKeyword)
-      return this.#thisOwner(node, check) !== undefined && this.#permitsOpenReceiver(check);
+      return this.#thisOwner(node, check) !== undefined && this.#permitsOpenReceiver(type, check);
     if ((type.flags & ts.TypeFlags.TypeParameter) !== 0) return false;
     if (ts.isNewExpression(node)) {
       const written = check.alternatives.allocationWrites.get(node);
       if (
         written?.has(check.name) === true ||
         written?.has(undefined) === true ||
+        (this.#mayReachOpenWrite(type, check.alternatives.openWrites, check.name) &&
+          !this.#localAllocation(node, check.alternatives)) ||
         this.#constructionOwner(node, check.alternatives.writes) === undefined
       )
         return false;
@@ -170,21 +188,21 @@ export class TypeScriptStaticDispatch {
       return true;
     }
     if (ts.isCallExpression(node)) return this.#matchesFactory(node, check);
-    const symbol = this.#receiverSymbol(node);
+    const symbol = this.#references.symbol(node);
     const declaration = symbol?.valueDeclaration;
     if (
       symbol === undefined ||
       declaration === undefined ||
       declaration.getSourceFile().isDeclarationFile ||
-      check.alternatives.writes.has(symbol) ||
-      check.checking.has(symbol)
+      check.alternatives.writes.has(this.#references.identity(symbol)) ||
+      check.checking.has(this.#references.identity(symbol))
     )
       return false;
-    check.checking.add(symbol);
+    check.checking.add(this.#references.identity(symbol));
     try {
       return this.#matchesDeclaration(node, symbol, declaration, check);
     } finally {
-      check.checking.delete(symbol);
+      check.checking.delete(this.#references.identity(symbol));
     }
   }
 
@@ -195,7 +213,7 @@ export class TypeScriptStaticDispatch {
     check: ReceiverCheck,
   ): boolean {
     const qualifier = ts.isPropertyAccessExpression(node)
-      ? TypeScriptFlowExpressions.unwrap(node.expression)
+      ? TypeScriptRuntimeExpression.unwrap(node.expression)
       : undefined;
     const namespace = qualifier === undefined || this.#namespace(qualifier);
     if (ts.isSourceFile(declaration) || ts.isModuleDeclaration(declaration)) return namespace;
@@ -223,7 +241,7 @@ export class TypeScriptStaticDispatch {
       this.#thisOwner(qualifier, check) !== declaration.parent
     )
       return false;
-    const field = check.alternatives.fieldInputs.get(symbol);
+    const field = check.alternatives.fieldInputs.get(this.#references.identity(symbol));
     if (field === undefined) return this.#matchesInitializer(declaration.initializer, check);
     check.evidence.add(field.assignment);
     return this.#matchesParameter(field.parameter, check);
@@ -236,7 +254,8 @@ export class TypeScriptStaticDispatch {
   }
 
   #matchesParameter(parameter: ts.ParameterDeclaration, check: ReceiverCheck): boolean {
-    const owner = this.#checker.getTypeAtLocation(parameter.name).getSymbol()?.valueDeclaration;
+    const type = this.#checker.getTypeAtLocation(parameter.name);
+    const owner = type.getSymbol()?.valueDeclaration;
     if (
       parameter.dotDotDotToken !== undefined ||
       parameter.questionToken !== undefined ||
@@ -252,7 +271,7 @@ export class TypeScriptStaticDispatch {
     )
       return false;
     const inputs = check.alternatives.arguments.get(parameter) ?? [];
-    if (inputs.length === 0 && !this.#permitsOpenReceiver(check)) return false;
+    if (inputs.length === 0 && !this.#permitsOpenReceiver(type, check)) return false;
     if (
       inputs.length > TypeScriptStaticDispatch.#maxInputs ||
       !inputs.every(
@@ -267,38 +286,38 @@ export class TypeScriptStaticDispatch {
     return true;
   }
 
-  #permitsOpenReceiver(check: ReceiverCheck): boolean {
+  #permitsOpenReceiver(type: ts.Type, check: ReceiverCheck): boolean {
     return (
       check.target.declarations?.some((declaration) =>
         check.alternatives.allocationMembers.has(declaration),
-      ) !== true
+      ) !== true && !this.#mayReachOpenWrite(type, check.alternatives.openWrites, check.name)
     );
   }
 
   #matchesFactory(call: ts.CallExpression, check: ReceiverCheck): boolean {
     const origin = this.#factoryReturn(call, check.alternatives.writes);
-    if (origin === undefined || check.checking.has(origin.symbol)) return false;
-    check.checking.add(origin.symbol);
+    if (origin === undefined || check.checking.has(origin.identity)) return false;
+    check.checking.add(origin.identity);
     try {
       return this.#matchesInitializer(origin.value, check);
     } finally {
-      check.checking.delete(origin.symbol);
+      check.checking.delete(origin.identity);
     }
   }
 
   #factoryReturn(
     call: ts.CallExpression,
-    writes: ReadonlySet<ts.Symbol>,
-  ): { readonly symbol: ts.Symbol; readonly value: ts.Expression } | undefined {
-    const callee = TypeScriptFlowExpressions.unwrap(call.expression);
+    writes: ReadonlySet<DeclarationIdentity>,
+  ): { readonly identity: DeclarationIdentity; readonly value: ts.Expression } | undefined {
+    const callee = TypeScriptRuntimeExpression.unwrap(call.expression);
     if (!ts.isIdentifier(callee) || ts.isCallChain(call)) return undefined;
-    const symbol = this.#receiverSymbol(callee);
+    const symbol = this.#references.symbol(callee);
     const declaration = symbol?.valueDeclaration;
     if (
       symbol === undefined ||
       declaration === undefined ||
       declaration.getSourceFile().isDeclarationFile ||
-      writes.has(symbol)
+      writes.has(this.#references.identity(symbol))
     )
       return undefined;
     const factory = ts.isFunctionDeclaration(declaration)
@@ -329,29 +348,9 @@ export class TypeScriptStaticDispatch {
         return undefined;
       returned = statement.expression;
     } else returned = body;
-    return returned === undefined ? undefined : { symbol, value: returned };
-  }
-
-  #receiverSymbol(value: ts.Expression): ts.Symbol | undefined {
-    if (!ts.isIdentifier(value) && !ts.isPropertyAccessExpression(value)) return undefined;
-    const symbol =
-      ts.isIdentifier(value) &&
-      ts.isShorthandPropertyAssignment(value.parent) &&
-      value.parent.name === value
-        ? this.#checker.getShorthandAssignmentValueSymbol(value.parent)
-        : this.#checker.getSymbolAtLocation(
-            ts.isPropertyAccessExpression(value) ? value.name : value,
-          );
-    return symbol === undefined ? undefined : this.#unaliased(symbol);
-  }
-
-  #sameDeclaration(member: ts.Symbol | undefined, target: ts.Symbol): boolean {
-    return (
-      member === target ||
-      member?.declarations?.some(
-        (declaration) => target.declarations?.includes(declaration) === true,
-      ) === true
-    );
+    return returned === undefined
+      ? undefined
+      : { identity: this.#references.identity(symbol), value: returned };
   }
 
   #thisOwner(value: ts.Expression, check: ReceiverCheck): ts.ClassDeclaration | undefined {
@@ -372,7 +371,7 @@ export class TypeScriptStaticDispatch {
       if (inputs.length > TypeScriptStaticDispatch.#maxInputs) return undefined;
       for (const input of inputs) {
         if (input === undefined) return undefined;
-        const origin = this.#constantOrigin(input);
+        const origin = this.#references.constantOrigin(input);
         if (
           !ts.isNewExpression(origin) ||
           this.#constructionOwner(origin, check.alternatives.writes) !== owner
@@ -386,12 +385,12 @@ export class TypeScriptStaticDispatch {
   }
 
   #namespace(value: ts.Expression): boolean {
-    const symbol = this.#receiverSymbol(value);
+    const symbol = this.#references.symbol(value);
     const declaration = symbol?.valueDeclaration;
     if (
       symbol === undefined ||
       declaration === undefined ||
-      this.#alternatives?.writes.has(symbol) === true ||
+      this.#alternatives?.writes.has(this.#references.identity(symbol)) === true ||
       !(ts.isSourceFile(declaration) || ts.isModuleDeclaration(declaration))
     )
       return false;
@@ -404,18 +403,21 @@ export class TypeScriptStaticDispatch {
 
   #constructionOwner(
     value: ts.NewExpression,
-    writes: ReadonlySet<ts.Symbol>,
+    writes: ReadonlySet<DeclarationIdentity>,
   ): ts.ClassDeclaration | undefined {
-    const callee = TypeScriptFlowExpressions.unwrap(value.expression);
-    const symbol = this.#receiverSymbol(callee);
+    const callee = TypeScriptRuntimeExpression.unwrap(value.expression);
+    const symbol = this.#references.symbol(callee);
     const owner = symbol?.valueDeclaration;
     if (
       symbol === undefined ||
       owner === undefined ||
       !ts.isClassDeclaration(owner) ||
       owner.getSourceFile().isDeclarationFile ||
-      writes.has(symbol) ||
-      this.#checker.getTypeAtLocation(value).getSymbol() !== symbol ||
+      writes.has(this.#references.identity(symbol)) ||
+      !this.#references.sameDeclaration(
+        this.#checker.getTypeAtLocation(value).getSymbol(),
+        symbol,
+      ) ||
       (ts.isPropertyAccessExpression(callee) && !this.#namespace(callee.expression)) ||
       !this.#classUses().hasPlainConstruction(owner)
     )
@@ -426,18 +428,11 @@ export class TypeScriptStaticDispatch {
   #exactAllocation(
     receiver: ts.Expression,
     target: ts.Symbol,
-    writes: ReadonlySet<ts.Symbol>,
+    alternatives: DispatchAlternatives,
   ): boolean {
-    const variable = this.#receiverSymbol(receiver)?.valueDeclaration;
-    const value =
-      variable !== undefined &&
-      ts.isVariableDeclaration(variable) &&
-      ts.isVariableDeclarationList(variable.parent) &&
-      (variable.parent.flags & ts.NodeFlags.Const) !== 0
-        ? variable.initializer
-        : receiver;
-    if (value === undefined || !ts.isNewExpression(value)) return false;
-    const owner = this.#constructionOwner(value, writes);
+    const value = this.#references.constantOrigin(receiver);
+    if (!ts.isNewExpression(value)) return false;
+    const owner = this.#constructionOwner(value, alternatives.writes);
     if (
       owner === undefined ||
       owner.members.some(ts.isConstructorDeclaration) ||
@@ -445,7 +440,24 @@ export class TypeScriptStaticDispatch {
     )
       return false;
     const classes = this.#classUses();
-    return classes.preservesMethods(owner, undefined, true) && classes.preservesInstances(owner);
+    return (
+      classes.preservesMethods(owner, undefined, true) &&
+      (classes.preservesInstances(owner) ||
+        classes.everyAllocation(owner, (allocation) =>
+          this.#localAllocation(allocation, alternatives),
+        ))
+    );
+  }
+
+  #localAllocation(allocation: ts.NewExpression, alternatives: DispatchAlternatives): boolean {
+    const names = alternatives.allocationWrites.get(allocation);
+    return this.#allocationUses.isLocal(
+      allocation,
+      (member, key) =>
+        !alternatives.writes.has(this.#references.identity(member)) &&
+        names?.has(key) !== true &&
+        names?.has(undefined) !== true,
+    );
   }
 
   #indexAlternatives(): DispatchAlternatives {
@@ -455,9 +467,9 @@ export class TypeScriptStaticDispatch {
       members: [],
       descriptors: [],
     };
-    const overrides = new Set<ts.Symbol>();
-    const initialized = new Map<ts.Symbol, FieldInput[]>();
-    const fieldInputs = new Map<ts.Symbol, FieldInput>();
+    const overrides = new Set<DeclarationIdentity>();
+    const initialized = new Map<DeclarationIdentity, FieldInput[]>();
+    const fieldInputs = new Map<DeclarationIdentity, FieldInput>();
     const inputs: CallInputs = { arguments: new Map(), receivers: new Map() };
     const recordWrite = (expression: ts.Expression, value?: ts.Expression) =>
       this.#recordWrite(expression, writeIndex, value);
@@ -466,21 +478,11 @@ export class TypeScriptStaticDispatch {
       if (ts.isClassLike(node)) this.#recordOverrides(node, overrides);
       else if (ts.isCallExpression(node) || ts.isNewExpression(node))
         this.#recordCall(node, inputs, writeIndex);
-      else if (ts.isPropertyAssignment(node)) this.#recordEscape(node.initializer, inputs);
-      else if (ts.isShorthandPropertyAssignment(node)) this.#recordEscape(node.name, inputs);
-      else if (ts.isPropertyDeclaration(node) && node.initializer !== undefined)
-        this.#recordEscape(node.initializer, inputs);
       else if (
         ts.isBinaryExpression(node) &&
         node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
         node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
       ) {
-        const target = TypeScriptRuntimeExpression.unwrap(node.left);
-        if (
-          node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
-          (ts.isPropertyAccessExpression(target) || ts.isElementAccessExpression(target))
-        )
-          this.#recordEscape(node.right, inputs);
         const initialization = this.#readonlyInitialization(node);
         if (initialization === undefined)
           recordWrite(
@@ -494,9 +496,10 @@ export class TypeScriptStaticDispatch {
             initialization.assignment.right,
             false,
           );
-          const parameters = initialized.get(initialization.field) ?? [];
+          const field = this.#references.identity(initialization.field);
+          const parameters = initialized.get(field) ?? [];
           parameters.push(initialization);
-          initialized.set(initialization.field, parameters);
+          initialized.set(field, parameters);
         }
       } else if (ts.isDeleteExpression(node)) recordWrite(node.expression);
       else if (ts.isForOfStatement(node) || ts.isForInStatement(node)) {
@@ -508,10 +511,22 @@ export class TypeScriptStaticDispatch {
         )
           recordWrite(node.operand);
       }
-      ts.forEachChild(node, visit);
+      this.#recordCallableUse(node, inputs);
     };
-    for (const source of this.#program.getSourceFiles())
-      if (!source.isDeclarationFile) visit(source);
+    for (const source of this.#program.getSourceFiles()) {
+      if (source.isDeclarationFile) continue;
+      const pending: ts.Node[] = [source];
+      while (pending.length > 0) {
+        const node = pending.pop();
+        if (node === undefined || ts.isTypeNode(node)) continue;
+        visit(node);
+        const children: ts.Node[] = [];
+        node.forEachChild((child) => {
+          children.push(child);
+        });
+        for (const child of children.reverse()) pending.push(child);
+      }
+    }
     const writes = writeIndex.bindings;
     for (const [field, parameters] of initialized) {
       const [input] = parameters;
@@ -521,29 +536,21 @@ export class TypeScriptStaticDispatch {
         parameters.length !== 1 ||
         input === undefined ||
         parameter === undefined ||
-        writes.has(parameter)
+        writes.has(this.#references.identity(parameter))
       )
         writes.add(field);
       else fieldInputs.set(field, input);
     }
-    for (const { member, descriptor } of writeIndex.descriptors) {
-      const origins =
-        descriptor === undefined
-          ? []
-          : this.#literalMemberOrigins(descriptor, 'value', writeIndex, inputs.arguments);
-      for (const origin of origins.length === 0 ? [undefined] : origins)
-        this.#storeWrite(member, writeIndex, origin, false);
-    }
-    const allocationMembers = new Set<ts.Declaration>();
-    const allocationWrites = this.#attributeMemberWrites(
-      writeIndex,
-      inputs.arguments,
-      allocationMembers,
+    const storage = new TypeScriptStoredValues(
+      this.#references,
+      (node) => this.#valueOrigins(node, writeIndex, inputs.arguments),
+      (literal) => this.#allocationUses.isTrackedStorage(literal),
     );
+    this.#recordStorageWrites(storage, writeIndex);
+    const effects = this.#attributeMemberWrites(writeIndex, storage);
     return {
       writes,
-      allocationWrites,
-      allocationMembers,
+      ...effects,
       overrides,
       fieldInputs,
       arguments: inputs.arguments,
@@ -557,7 +564,6 @@ export class TypeScriptStaticDispatch {
     writes: WriteIndex,
   ): void {
     const argumentsAtCall = call.arguments ?? [];
-    for (const argument of argumentsAtCall) this.#recordEscape(argument, inputs);
     const declaration = this.#implementationSignature(call);
     if (declaration === undefined) return;
     if (declaration.getSourceFile().isDeclarationFile) {
@@ -576,11 +582,74 @@ export class TypeScriptStaticDispatch {
     this.#recordInputs(declaration, argumentsAtCall, inputs.arguments);
   }
 
-  #recordEscape(value: ts.Expression, inputs: CallInputs): void {
-    const callable = this.#functionValue(value);
+  #recordCallableUse(node: ts.Node, inputs: CallInputs): void {
+    if (
+      !ts.isIdentifier(node) &&
+      !ts.isPropertyAccessExpression(node) &&
+      !ts.isElementAccessExpression(node) &&
+      !ts.isArrowFunction(node) &&
+      !ts.isFunctionExpression(node)
+    )
+      return;
+    if (!TypeScriptValueReferences.isValueUse(node)) return;
+    const value = TypeScriptValueReferences.wrappedUse(node);
+    const use = value.parent;
+    if (
+      ts.isVariableDeclaration(use) &&
+      use.initializer === value &&
+      ts.isIdentifier(use.name) &&
+      ts.isVariableDeclarationList(use.parent) &&
+      (use.parent.flags & ts.NodeFlags.Const) !== 0
+    )
+      return;
+    if (
+      ts.isBinaryExpression(use) &&
+      use.left === value &&
+      use.operatorToken.kind === ts.SyntaxKind.EqualsToken
+    )
+      return;
+    const callable = this.#functionValue(node);
     if (callable === undefined) return;
+    if (
+      (ts.isCallExpression(use) || ts.isNewExpression(use)) &&
+      use.expression === value &&
+      this.#implementationSignature(use) === callable
+    )
+      return;
+    if (
+      (ts.isPropertyAccessExpression(use) || ts.isElementAccessExpression(use)) &&
+      use.expression === value &&
+      ts.isCallExpression(use.parent) &&
+      this.#nativeFunctionAccess(use.parent) === use
+    )
+      return;
+    // Any other value use can hide a later call. Its inputs are unconfirmed.
     this.#recordInputs(callable, [], inputs.arguments, true);
     if (ts.isMethodDeclaration(callable)) this.#recordReceiver(callable, undefined, inputs);
+  }
+
+  #nativeFunctionAccess(
+    call: ts.CallExpression,
+  ): ts.PropertyAccessExpression | ts.ElementAccessExpression | undefined {
+    const signature = this.#checker.getResolvedSignature(call)?.getDeclaration();
+    if (
+      signature === undefined ||
+      !ts.isInterfaceDeclaration(signature.parent) ||
+      !this.#program.isSourceFileDefaultLibrary(signature.getSourceFile()) ||
+      !['Function', 'CallableFunction'].includes(signature.parent.name.text)
+    )
+      return undefined;
+    const name = signature.name;
+    const access = this.#references.constantOrigin(call.expression);
+    if (
+      name !== undefined &&
+      ts.isIdentifier(name) &&
+      ['call', 'apply', 'bind'].includes(name.text) &&
+      (ts.isPropertyAccessExpression(access) || ts.isElementAccessExpression(access)) &&
+      this.#references.accessKey(access) === name.text
+    )
+      return access;
+    return undefined;
   }
 
   #recordReceiver(
@@ -637,12 +706,8 @@ export class TypeScriptStaticDispatch {
         (group.name.text === 'Function' || group.name.text === 'CallableFunction') &&
         (method.text === 'call' || method.text === 'apply' || method.text === 'bind')
       ) {
-        const access = this.#constantOrigin(call.expression);
-        if (
-          !(ts.isPropertyAccessExpression(access) || ts.isElementAccessExpression(access)) ||
-          this.#accessKey(access) !== method.text
-        )
-          return;
+        const access = this.#nativeFunctionAccess(call);
+        if (access === undefined) return;
         const target = this.#functionValue(access.expression);
         if (target === undefined) return;
         const [thisArgument, ...argumentsAtCall] = call.arguments;
@@ -676,7 +741,10 @@ export class TypeScriptStaticDispatch {
         method.text === 'defineProperty' ||
         method.text === 'deleteProperty'
       ) {
-        const name = this.#literalKey(key);
+        this.#allocationUses.trackStorageUse(receiver);
+        if (method.text === 'defineProperty' && value !== undefined)
+          this.#allocationUses.trackStorageUse(value);
+        const name = this.#references.key(key);
         const stored =
           method.text === 'set'
             ? value
@@ -684,8 +752,10 @@ export class TypeScriptStaticDispatch {
               ? { descriptor: value }
               : undefined;
         this.#recordMemberWrite(writes, receiver, name, stored);
-        if (method.text === 'set' && explicitReceiver !== undefined)
+        if (method.text === 'set' && explicitReceiver !== undefined) {
+          this.#allocationUses.trackStorageUse(explicitReceiver);
           this.#recordMemberWrite(writes, explicitReceiver, name, value);
+        }
       }
     }
   }
@@ -696,7 +766,7 @@ export class TypeScriptStaticDispatch {
       this.#aliasedFunction(expression) ??
       (ts.isArrowFunction(expression) || ts.isFunctionExpression(expression)
         ? expression
-        : this.#receiverSymbol(expression)?.valueDeclaration);
+        : this.#references.symbol(expression)?.valueDeclaration);
     if (
       source === undefined ||
       !(
@@ -713,26 +783,6 @@ export class TypeScriptStaticDispatch {
       : undefined;
   }
 
-  #constantOrigin(expression: ts.Expression): ts.Expression {
-    let node = TypeScriptRuntimeExpression.unwrap(expression);
-    const seen = new Set<ts.Node>();
-    while (ts.isIdentifier(node) && seen.size < TypeScriptStaticDispatch.#maxReceiverChecks) {
-      const declaration = this.#receiverSymbol(node)?.valueDeclaration;
-      if (
-        declaration === undefined ||
-        seen.has(declaration) ||
-        !ts.isVariableDeclaration(declaration) ||
-        !ts.isVariableDeclarationList(declaration.parent) ||
-        (declaration.parent.flags & ts.NodeFlags.Const) === 0 ||
-        declaration.initializer === undefined
-      )
-        break;
-      seen.add(declaration);
-      node = TypeScriptRuntimeExpression.unwrap(declaration.initializer);
-    }
-    return node;
-  }
-
   #recordObjectWrites(call: ts.CallExpression, method: string, index: WriteIndex): void {
     const [receiver, ...sources] = call.arguments;
     if (receiver === undefined) return;
@@ -741,13 +791,18 @@ export class TypeScriptStaticDispatch {
       return;
     }
     if (method === 'defineProperty') {
-      this.#recordMemberWrite(index, receiver, this.#literalKey(sources[0]), {
-        descriptor: sources[1],
+      this.#allocationUses.trackStorageUse(receiver, call);
+      const descriptor = sources[1];
+      if (descriptor !== undefined) this.#allocationUses.trackStorageUse(descriptor);
+      this.#recordMemberWrite(index, receiver, this.#references.key(sources[0]), {
+        descriptor,
       });
       return;
     }
     if (method !== 'assign' && method !== 'defineProperties') return;
+    this.#allocationUses.trackStorageUse(receiver, call);
     for (const source of sources) {
+      this.#allocationUses.trackStorageUse(source);
       const object = TypeScriptRuntimeExpression.unwrap(source);
       if (!ts.isObjectLiteralExpression(object)) {
         this.#recordMemberWrite(index, receiver, undefined);
@@ -758,31 +813,16 @@ export class TypeScriptStaticDispatch {
         this.#recordMemberWrite(
           index,
           receiver,
-          this.#propertyKey(property),
+          this.#references.propertyKey(property.name),
           method === 'assign' ? value : { descriptor: value },
         );
       }
     }
   }
 
-  #propertyKey(property: ts.ObjectLiteralElementLike): string | undefined {
-    const key = property.name;
-    return key !== undefined && ts.isIdentifier(key)
-      ? key.text
-      : this.#literalKey(
-          key !== undefined && ts.isComputedPropertyName(key) ? key.expression : key,
-        );
-  }
-
   #propertyValue(property: ts.ObjectLiteralElementLike): ts.Expression | undefined {
     if (ts.isPropertyAssignment(property)) return property.initializer;
     return ts.isShorthandPropertyAssignment(property) ? property.name : undefined;
-  }
-
-  #literalKey(key: ts.Expression | undefined): string | undefined {
-    if (key === undefined) return undefined;
-    const node = TypeScriptRuntimeExpression.unwrap(key);
-    return ts.isStringLiteralLike(node) || ts.isNumericLiteral(node) ? node.text : undefined;
   }
 
   #implementationSignature(
@@ -822,7 +862,7 @@ export class TypeScriptStaticDispatch {
   }
 
   #aliasedFunction(expression: ts.Expression): ts.FunctionLikeDeclaration | undefined {
-    let declaration = this.#receiverSymbol(
+    let declaration = this.#references.symbol(
       TypeScriptRuntimeExpression.unwrap(expression),
     )?.valueDeclaration;
     if (declaration === undefined || !ts.isVariableDeclaration(declaration)) return undefined;
@@ -832,7 +872,7 @@ export class TypeScriptStaticDispatch {
       seen.add(declaration);
       const value = TypeScriptRuntimeExpression.unwrap(declaration.initializer);
       if (ts.isArrowFunction(value) || ts.isFunctionExpression(value)) return value;
-      declaration = this.#receiverSymbol(value)?.valueDeclaration;
+      declaration = this.#references.symbol(value)?.valueDeclaration;
       if (declaration === undefined) return undefined;
       if (ts.isFunctionDeclaration(declaration) || ts.isMethodDeclaration(declaration))
         return declaration;
@@ -883,7 +923,7 @@ export class TypeScriptStaticDispatch {
       : undefined;
   }
 
-  #recordOverrides(owner: ts.ClassLikeDeclaration, overrides: Set<ts.Symbol>): void {
+  #recordOverrides(owner: ts.ClassLikeDeclaration, overrides: Set<DeclarationIdentity>): void {
     const [base] =
       owner.heritageClauses?.find(({ token }) => token === ts.SyntaxKind.ExtendsKeyword)?.types ??
       [];
@@ -894,7 +934,8 @@ export class TypeScriptStaticDispatch {
     const instance = this.#checker.getDeclaredTypeOfSymbol(symbol);
     for (const member of owner.members) {
       const { name } = member;
-      if (name === undefined || (!ts.isIdentifier(name) && !ts.isStringLiteralLike(name))) continue;
+      if (name === undefined || ts.isPrivateIdentifier(name)) continue;
+      const key = this.#references.propertyKey(name);
       const types = new Set<ts.Type>([
         ts.canHaveModifiers(member) &&
         ts.getModifiers(member)?.some(({ kind }) => kind === ts.SyntaxKind.StaticKeyword)
@@ -902,8 +943,10 @@ export class TypeScriptStaticDispatch {
           : instance,
       ]);
       for (const type of types) {
-        const inherited = this.#checker.getPropertyOfType(type, name.text);
-        if (inherited !== undefined) overrides.add(this.#unaliased(inherited));
+        const inherited =
+          key === undefined ? type.getProperties() : [this.#checker.getPropertyOfType(type, key)];
+        for (const property of inherited)
+          if (property !== undefined) overrides.add(this.#references.identity(property));
         if (type.isClassOrInterface())
           for (const ancestor of this.#checker.getBaseTypes(type)) types.add(ancestor);
       }
@@ -919,8 +962,7 @@ export class TypeScriptStaticDispatch {
         if (ts.isPropertyAssignment(member)) this.#recordWrite(member.initializer, index);
         else if (ts.isShorthandPropertyAssignment(member)) {
           const binding = this.#checker.getShorthandAssignmentValueSymbol(member);
-          if (binding !== undefined)
-            this.#storeWrite(this.#unaliased(binding), index, undefined, true);
+          if (binding !== undefined) this.#storeWrite(binding, index, undefined, true);
         } else if (ts.isSpreadAssignment(member)) this.#recordWrite(member.expression, index);
       }
     } else if (ts.isSpreadElement(target)) {
@@ -931,12 +973,12 @@ export class TypeScriptStaticDispatch {
         target.expression,
         ts.isPropertyAccessExpression(target)
           ? target.name.text
-          : this.#literalKey(target.argumentExpression),
+          : this.#references.key(target.argumentExpression),
         value,
-        this.#receiverSymbol(target),
+        this.#references.symbol(target),
       );
     } else {
-      const binding = this.#receiverSymbol(target);
+      const binding = this.#references.symbol(target);
       if (binding !== undefined) this.#storeWrite(binding, index, value, true);
     }
   }
@@ -948,18 +990,19 @@ export class TypeScriptStaticDispatch {
     value?: ts.Expression | DescriptorValue,
     symbol?: ts.Symbol,
   ): void {
+    if (name === '__proto__') name = undefined;
     const member =
       symbol ??
       (name === undefined
         ? undefined
         : this.#checker.getPropertyOfType(this.#checker.getTypeAtLocation(receiver), name));
     if (member !== undefined) {
-      const selected = this.#unaliased(member);
+      const selected = member;
       if (value !== undefined && 'descriptor' in value)
         index.descriptors.push({ member: selected, descriptor: value.descriptor });
       else this.#storeWrite(selected, index, value, false);
     }
-    index.members.push({ receiver, name, member });
+    index.members.push({ receiver, name, member, value });
   }
 
   #storeWrite(
@@ -968,192 +1011,138 @@ export class TypeScriptStaticDispatch {
     value: ts.Expression | undefined,
     changesBinding: boolean,
   ): void {
-    if (changesBinding) index.bindings.add(symbol);
-    const values = index.stored.get(symbol) ?? [];
+    const identity = this.#references.identity(symbol);
+    if (changesBinding) index.bindings.add(identity);
+    const values = index.stored.get(identity) ?? [];
     values.push(value);
-    index.stored.set(symbol, values);
+    index.stored.set(identity, values);
+  }
+
+  #recordStorageWrites(storage: TypeScriptStoredValues, index: WriteIndex): void {
+    // Repeat across ordering differences between assignments and their enclosing calls.
+    let changed = false;
+    for (let pass = 0; pass < TypeScriptStaticDispatch.#maxStoragePasses; pass += 1) {
+      changed = false;
+      for (const { receiver, name, value } of index.members) {
+        for (const origin of storage.read(receiver).values) {
+          if (!ts.isArrayLiteralExpression(origin) && !ts.isObjectLiteralExpression(origin))
+            continue;
+          for (const source of this.#writtenValues(storage, value))
+            if (storage.write(origin, name, source)) changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+    if (changed) storage.markIncomplete();
+    for (const { member, descriptor } of index.descriptors)
+      for (const source of this.#writtenValues(storage, { descriptor }))
+        this.#storeWrite(member, index, source, false);
+  }
+
+  #writtenValues(
+    storage: TypeScriptStoredValues,
+    value: MemberWrite['value'],
+  ): readonly (ts.Expression | undefined)[] {
+    if (value === undefined || !('descriptor' in value)) return [value];
+    if (value.descriptor === undefined) return [undefined];
+    const { values, incomplete } = storage.read(value.descriptor, ['value']);
+    return incomplete || values.size === 0 ? [...values, undefined] : [...values];
   }
 
   #attributeMemberWrites(
     index: WriteIndex,
-    inputs: DispatchAlternatives['arguments'],
-    allocationMembers: Set<ts.Declaration>,
-  ): ReadonlyMap<ts.NewExpression, ReadonlySet<string | undefined>> {
-    const affected = new Map<ts.NewExpression, Set<string | undefined>>();
+    storage: TypeScriptStoredValues,
+  ): Pick<DispatchAlternatives, 'allocationWrites' | 'allocationMembers' | 'openWrites'> {
+    const allocationWrites = new Map<ts.NewExpression, Set<string | undefined>>();
+    const allocationMembers = new Set<ts.Declaration>();
+    const openWrites = new Map<string | undefined, Set<ts.Type>>();
     for (const { receiver, name, member } of index.members) {
-      const candidates = new Set<ts.Symbol>();
-      if (member !== undefined) candidates.add(this.#unaliased(member));
-      const visited = new Set<ts.Expression>();
-      const pending: (ts.Expression | undefined)[] = [receiver];
-      let open = false;
-      let found = false;
-      for (const value of pending) {
-        if (value === undefined) {
+      const { values, incomplete, traversed } = storage.read(receiver);
+      let open = incomplete;
+      for (const origin of values) {
+        if (!ts.isNewExpression(origin)) continue;
+        if (this.#constructionOwner(origin, index.bindings) === undefined) {
           open = true;
           continue;
         }
-        const node = TypeScriptFlowExpressions.unwrap(value);
-        if (visited.has(node)) continue;
-        visited.add(node);
-        const type = this.#checker.getTypeAtLocation(node);
-        for (const owner of type.isUnionOrIntersection() ? type.types : [type]) {
-          const properties =
-            name === undefined
-              ? owner.getProperties()
-              : [this.#checker.getPropertyOfType(owner, name)];
-          for (const property of properties)
-            if (property !== undefined) candidates.add(this.#unaliased(property));
-        }
-        if (
-          ts.isNewExpression(node) &&
-          this.#constructionOwner(node, index.bindings) !== undefined
-        ) {
-          const names = affected.get(node) ?? new Set<string | undefined>();
-          names.add(name);
-          affected.set(node, names);
-          const members =
-            name === undefined
-              ? type.getProperties()
-              : [this.#checker.getPropertyOfType(type, name)];
-          for (const property of members)
-            for (const declaration of property?.declarations ?? [])
-              allocationMembers.add(declaration);
-          found = true;
-        } else if (ts.isConditionalExpression(node)) pending.push(node.whenTrue, node.whenFalse);
-        else if (
-          ts.isAsExpression(node) ||
-          ts.isTypeAssertionExpression(node) ||
-          ts.isSatisfiesExpression(node) ||
-          ts.isNonNullExpression(node)
-        )
-          pending.push(node.expression);
-        else {
-          const values = this.#storedOrigins(node, index, inputs);
-          if (values.length === 0) open = true;
-          else pending.push(...values);
-        }
+        const names = allocationWrites.get(origin) ?? new Set<string | undefined>();
+        names.add(name);
+        allocationWrites.set(origin, names);
+        for (const property of this.#properties(this.#checker.getTypeAtLocation(origin), name))
+          for (const declaration of property.declarations ?? []) allocationMembers.add(declaration);
       }
-      // Open receiver origins (including prototypes) can affect every compatible use of the member.
-      if (open || !found) for (const candidate of candidates) index.bindings.add(candidate);
+      const shared = this.#sharedReceiverTypes(traversed);
+      if (shared.length > 0) {
+        if (member !== undefined) index.bindings.add(this.#references.identity(member));
+        for (const type of shared)
+          for (const property of this.#properties(type, name))
+            index.bindings.add(this.#references.identity(property));
+      }
+      if (!open) continue;
+      const type = this.#checker.getTypeAtLocation(receiver);
+      if (member !== undefined) index.bindings.add(this.#references.identity(member));
+      for (const declaration of member?.declarations ?? []) allocationMembers.add(declaration);
+      const types = openWrites.get(name) ?? new Set<ts.Type>();
+      types.add(type);
+      openWrites.set(name, types);
+      for (const property of this.#properties(type, name)) {
+        index.bindings.add(this.#references.identity(property));
+        for (const declaration of property.declarations ?? []) allocationMembers.add(declaration);
+      }
     }
-    return affected;
+    return { allocationWrites, allocationMembers, openWrites };
   }
 
-  #storedOrigins(
-    node: ts.Expression,
-    index: WriteIndex,
-    inputs: DispatchAlternatives['arguments'],
-  ): readonly (ts.Expression | undefined)[] {
-    const direct = this.#valueOrigins(node, index, inputs);
-    const key = this.#accessKey(node);
-    if (
-      key !== undefined &&
-      (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
-    )
-      return [...direct, ...this.#literalMemberOrigins(node.expression, key, index, inputs)];
-    const binding = this.#receiverSymbol(node)?.valueDeclaration;
-    if (
-      binding === undefined ||
-      !ts.isBindingElement(binding) ||
-      binding.dotDotDotToken !== undefined ||
-      !ts.isObjectBindingPattern(binding.parent) ||
-      !ts.isVariableDeclaration(binding.parent.parent) ||
-      binding.parent.parent.initializer === undefined
-    )
-      return direct;
-    const name = binding.propertyName ?? binding.name;
-    const named = ts.isIdentifier(name)
-      ? name.text
-      : this.#literalKey(
-          ts.isComputedPropertyName(name)
-            ? name.expression
-            : ts.isStringLiteralLike(name) || ts.isNumericLiteral(name)
-              ? name
-              : undefined,
-        );
-    return named === undefined
-      ? direct
-      : [
-          ...direct,
-          ...this.#literalMemberOrigins(binding.parent.parent.initializer, named, index, inputs),
-          ...(binding.initializer === undefined ? [] : [binding.initializer]),
-        ];
-  }
-
-  #accessKey(node: ts.Expression): string | undefined {
-    if (ts.isPropertyAccessExpression(node)) return node.name.text;
-    return ts.isElementAccessExpression(node)
-      ? this.#literalKey(node.argumentExpression)
-      : undefined;
-  }
-
-  #literalMemberOrigins(
-    receiver: ts.Expression,
-    key: string,
-    index: WriteIndex,
-    inputs: DispatchAlternatives['arguments'],
-  ): readonly (ts.Expression | undefined)[] {
-    type Access = { readonly value: ts.Expression | undefined; readonly path: readonly string[] };
-    const pending: Access[] = [{ value: receiver, path: [key] }];
-    const visited = new Map<ts.Expression, Set<string>>();
-    const origins = new Set<ts.Expression | undefined>();
-    let remaining = TypeScriptStaticDispatch.#maxReceiverChecks;
-    let found = false;
-    for (const { value, path } of pending) {
-      if (remaining <= 0) {
-        origins.add(undefined);
-        break;
-      }
-      remaining -= 1;
-      if (value === undefined || path.length === 0) {
-        origins.add(value);
-        continue;
-      }
-      const node = TypeScriptRuntimeExpression.unwrap(value);
-      const identifier = JSON.stringify(path);
-      const paths = visited.get(node) ?? new Set<string>();
-      if (paths.has(identifier)) continue;
-      paths.add(identifier);
-      visited.set(node, paths);
-      if (ts.isObjectLiteralExpression(node)) {
-        found = true;
-        const [name, ...tail] = path;
-        let matched = false;
-        for (const member of [...node.properties].reverse()) {
-          if (ts.isSpreadAssignment(member)) {
-            pending.push({ value: member.expression, path });
-            matched = true;
-            continue;
-          }
-          const memberKey = this.#propertyKey(member);
-          if (memberKey === undefined) {
-            origins.add(undefined);
-            continue;
-          }
-          if (memberKey !== name) continue;
-          pending.push({ value: this.#propertyValue(member), path: tail });
-          matched = true;
-          break;
-        }
-        if (!matched) origins.add(undefined);
-        continue;
-      }
-      if (ts.isConditionalExpression(node)) {
-        pending.push({ value: node.whenTrue, path }, { value: node.whenFalse, path });
-        continue;
-      }
-      const memberKey = this.#accessKey(node);
+  #sharedReceiverTypes(traversed: ReadonlySet<ts.Expression>): readonly ts.Type[] {
+    const shared = new Set<ts.Type>();
+    for (const node of traversed) {
+      const declaration = this.#references.symbol(node)?.valueDeclaration;
       if (
-        memberKey !== undefined &&
-        (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
-      ) {
-        pending.push({ value: node.expression, path: [memberKey, ...path] });
-      }
-      const written = this.#valueOrigins(node, index, inputs);
-      if (written.length === 0 && memberKey === undefined) origins.add(undefined);
-      for (const origin of written) pending.push({ value: origin, path });
+        declaration !== undefined &&
+        (ts.isModuleDeclaration(declaration) ||
+          ts.isSourceFile(declaration) ||
+          ts.isClassDeclaration(declaration))
+      )
+        shared.add(this.#checker.getTypeAtLocation(node));
+      if (
+        (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
+        this.#references.accessKey(node) === 'prototype' &&
+        this.#checker.getTypeAtLocation(node.expression).getConstructSignatures().length > 0
+      )
+        shared.add(this.#checker.getTypeAtLocation(node));
+      if (!ts.isCallExpression(node)) continue;
+      const target = this.#checker.getResolvedSignature(node)?.getDeclaration();
+      const value = node.arguments[0];
+      if (
+        target?.name !== undefined &&
+        ts.isIdentifier(target.name) &&
+        target.name.text === 'getPrototypeOf' &&
+        value !== undefined &&
+        this.#program.isSourceFileDefaultLibrary(target.getSourceFile())
+      )
+        shared.add(this.#checker.getTypeAtLocation(value));
     }
-    return found ? [...origins] : [];
+    return [...shared];
+  }
+
+  #properties(type: ts.Type, name: string | undefined): readonly ts.Symbol[] {
+    return (type.isUnionOrIntersection() ? type.types : [type]).flatMap((part) => {
+      if (name === undefined) return part.getProperties();
+      const property = this.#checker.getPropertyOfType(part, name);
+      return property === undefined ? [] : [property];
+    });
+  }
+
+  #mayReachOpenWrite(
+    type: ts.Type,
+    writes: DispatchAlternatives['openWrites'],
+    name: string,
+  ): boolean {
+    for (const candidate of [writes.get(name), writes.get(undefined)])
+      if (candidate !== undefined)
+        for (const written of candidate)
+          if (this.#checker.isTypeAssignableTo(type, written)) return true;
+    return false;
   }
 
   #valueOrigins(
@@ -1163,11 +1152,12 @@ export class TypeScriptStaticDispatch {
   ): readonly (ts.Expression | undefined)[] {
     if (ts.isCallExpression(node)) {
       const returned = this.#factoryReturn(node, index.bindings);
-      return returned === undefined ? [] : [returned.value];
+      const target = this.#returnedWriteTarget(node);
+      return returned !== undefined ? [returned.value] : target === undefined ? [] : [target];
     }
-    const symbol = this.#receiverSymbol(node);
+    const symbol = this.#references.symbol(node);
     if (symbol === undefined) return [];
-    const values = [...(index.stored.get(symbol) ?? [])];
+    const values = [...(index.stored.get(this.#references.identity(symbol)) ?? [])];
     const declaration = symbol.valueDeclaration;
     if (
       declaration !== undefined &&
@@ -1190,9 +1180,20 @@ export class TypeScriptStaticDispatch {
     return values;
   }
 
-  #unaliased(symbol: ts.Symbol): ts.Symbol {
-    return (symbol.flags & ts.SymbolFlags.Alias) === 0
-      ? symbol
-      : this.#checker.getAliasedSymbol(symbol);
+  #returnedWriteTarget(call: ts.CallExpression): ts.Expression | undefined {
+    const signature = this.#checker.getResolvedSignature(call)?.getDeclaration();
+    const name = signature?.name;
+    const receiver = call.arguments[0];
+    return signature !== undefined &&
+      this.#program.isSourceFileDefaultLibrary(signature.getSourceFile()) &&
+      ts.isInterfaceDeclaration(signature.parent) &&
+      signature.parent.name.text === 'ObjectConstructor' &&
+      name !== undefined &&
+      ts.isIdentifier(name) &&
+      ['assign', 'defineProperty', 'defineProperties'].includes(name.text) &&
+      receiver !== undefined &&
+      !ts.isSpreadElement(receiver)
+      ? receiver
+      : undefined;
   }
 }

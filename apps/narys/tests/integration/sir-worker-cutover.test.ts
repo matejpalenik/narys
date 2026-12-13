@@ -58,6 +58,8 @@ const jena = process.env.NARYS_JENA_BIN;
 const path = 'example.ts';
 const empty = 'f'.repeat(40);
 const invalidFindings = Buffer.from('{ invalid findings');
+const deadCall = 'new Account().balance()';
+const unreachableBranch = `  switch (1 as number) { case 1: return 2; default: return ${deadCall}; }`;
 
 class WorkerCutoverFixture {
   private constructor() {}
@@ -81,7 +83,7 @@ class WorkerCutoverFixture {
         '  return account.balance(); }',
         '',
         'export function unrelated(): number {',
-        '  return 2;',
+        unreachableBranch,
         '}',
         '',
         'const flag = false;',
@@ -155,6 +157,17 @@ class WorkerCutoverFixture {
                       entries: [read],
                       implementations: [unrelated],
                       evidence: [flagCitation],
+                    },
+                    {
+                      kind: 'capability',
+                      id: 'unreachable-balance',
+                      name: 'Report the balance from the fallback',
+                      purpose: 'Read the balance in the fallback case.',
+                      basis: 'source-supported',
+                      exposedBy: { kind: 'source', anchor: unrelated },
+                      entries: [unrelated],
+                      implementations: [WorkerCutoverFixture.anchor('callable')],
+                      evidence: [unreachableCitation],
                     },
                   ]
                 : []),
@@ -249,6 +262,17 @@ class WorkerCutoverFixture {
 const citation = { path, range: WorkerCutoverFixture.anchor('module').range };
 const readCallCitation = { path, range: { kind: 'lines', startLine: 5, endLine: 5 } };
 const flagCitation = { path, range: { kind: 'lines', startLine: 11, endLine: 11 } };
+const unreachableColumn = unreachableBranch.indexOf(deadCall) + 1;
+const unreachableCitation = {
+  path,
+  range: {
+    kind: 'columns',
+    startLine: 8,
+    startColumn: unreachableColumn,
+    endLine: 8,
+    endColumn: unreachableColumn + deadCall.length - 1,
+  },
+};
 
 describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => {
   it('resumes one hosted session per revision, seals real source, and compares verified merge endpoints', async () => {
@@ -553,10 +577,16 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
         status: 'withheld',
         reason: 'capability-entry-or-implementation-unestablished',
       });
+      const unreachableCapability: unknown = expect.objectContaining({
+        id: 'unreachable-balance',
+        status: 'withheld',
+        reason: 'capability-entry-or-implementation-unestablished',
+      });
       const reviewedFindings: unknown = expect.arrayContaining([
         accepted,
         withheld,
         falseCapability,
+        unreachableCapability,
       ]);
       const boundEvidenceIds: unknown = expect.arrayContaining([...verifiedModule.evidenceIds]);
       const flagSpan = initial.records.find(
@@ -766,6 +796,9 @@ describe.skipIf(jena === undefined)('canonical workspace worker cutover', () => 
       expect(capabilityScene.nodes.map(({ label }) => label)).toContain('Read balance');
       expect(capabilityScene.nodes.map(({ label }) => label)).not.toContain(
         'Encrypt credit card numbers',
+      );
+      expect(capabilityScene.nodes.map(({ label }) => label)).not.toContain(
+        'Report the balance from the fallback',
       );
       const balance = capabilityScene.nodes.find(({ label }) => label === 'Read balance');
       if (balance === undefined) throw new Error('Expected the admitted capability');

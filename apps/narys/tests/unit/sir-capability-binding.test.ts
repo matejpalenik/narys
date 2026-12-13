@@ -355,6 +355,48 @@ describe('capability admission through the real compiler and pinned binder', () 
     ]);
   });
 
+  it('withholds a capability invocation when the declared method was replaced', () => {
+    const entry = 'export function start() { perform(); return worker.run(); }';
+    const lines = [
+      'class First { run() { return 1; } }',
+      'const worker = new First(); worker.run = () => 3;',
+      'function perform() { return 2; }',
+      entry,
+    ];
+    const method = Fixture.callable('First.run', 1);
+    const call = Fixture.columns(4, entry, 'worker.run()');
+    const capability = Fixture.capability(
+      Fixture.callable('start', 4),
+      [Fixture.callable('perform', 3), method],
+      [Fixture.columns(4, entry, 'perform()'), call],
+    );
+    const result = Fixture.bind(lines, [
+      capability,
+      {
+        id: 'start-run',
+        kind: 'qualified-relationship',
+        basis: 'source-supported',
+        evidence: [call],
+        relationship: {
+          kind: 'invokes',
+          source: { kind: 'finding', id: capability.id },
+          target: { kind: 'source', anchor: method },
+          callOrRegistration: call,
+        },
+      },
+    ]);
+
+    expect(Fixture.implementations(result.draft.candidate())).toEqual(['perform']);
+    expect(result.dispositions).toEqual([
+      expect.objectContaining({ id: 'checked', status: 'bound' }),
+      expect.objectContaining({
+        id: 'start-run',
+        status: 'withheld',
+        reason: 'invocation-target-not-established',
+      }),
+    ]);
+  });
+
   it('does not treat a write to an opaque structural receiver as a write to a local allocation', () => {
     const lines = [
       'class First { run() { return 1; } }',
@@ -1267,6 +1309,27 @@ describe('capability admission through the real compiler and pinned binder', () 
     ['function replace(alias: Second) { alias.run = () => 3; } replace(other);', ['run']],
     ['First.prototype.run = () => 3;', []],
     ['Object.assign(worker, { run: () => 2 });', []],
+    ['Object.assign.call(Object, worker, { run: () => 2 });', []],
+    ['Object.assign.apply(Object, [worker, { run: () => 2 }]);', []],
+    ['const patch = { run: () => 2 }; Reflect.apply(Object.assign, Object, [worker, patch]);', []],
+    ['const assign = Object.assign; assign.call(Object, worker, { run: () => 2 });', []],
+    ['const args = [worker, { run: () => 2 }]; Reflect.apply(Object.assign, Object, args);', []],
+    [
+      'const args = [other, { run: () => 2 }]; args[0] = worker; Reflect.apply(Object.assign, Object, args);',
+      [],
+    ],
+    [
+      'const args = [other, { run: () => 2 }]; Reflect.apply(Object.assign, Object, args);',
+      ['run'],
+    ],
+    ['const out = Object.assign.call(Object, worker, {}); out.run = () => 2;', []],
+    ['const out = Object.assign.call(Object, other, {}); out.run = () => 2;', ['run']],
+    ['Object.assign.call(Object, other, { run: () => 2 });', ['run']],
+    ['Reflect.apply(Object.assign, Object, [worker, { flag: true }]);', ['run']],
+    [
+      'const Object = { assign(...args: unknown[]) {} }; Object.assign.call(Object, worker, { run: () => 2 });',
+      ['run'],
+    ],
     ['Object.assign(worker, { flag: true }, { run() { return 2; } });', []],
     ['Object.defineProperty(worker, "run", { value: () => 2 });', []],
     ['Object.defineProperties(worker, { run: { value: () => 2 } });', []],

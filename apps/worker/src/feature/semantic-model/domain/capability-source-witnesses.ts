@@ -135,6 +135,11 @@ export class CapabilitySourceWitnesses {
     );
   }
 
+  /** An invocation claim must resolve to the same unique implementation as a path step. */
+  public confirmsDispatch(site: Record_CallSite, targetId: Record_Callable['id']): boolean {
+    return this.#uniqueTarget(site)?.target.id === targetId;
+  }
+
   public find(
     entry: Entry,
     proposed: Implementation,

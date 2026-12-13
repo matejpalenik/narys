@@ -27,6 +27,7 @@ interface CallInputs {
 
 interface MemberWrite {
   readonly receiver: ts.Expression;
+  readonly receiverPath?: readonly string[];
   readonly name: string | undefined;
   readonly member: ts.Symbol | undefined;
   readonly value: ts.Expression | DescriptorValue | undefined;
@@ -38,6 +39,7 @@ interface DescriptorValue {
 
 interface WriteIndex {
   readonly bindings: Set<DeclarationIdentity>;
+  readonly returnedReceivers: Map<ts.CallExpression, ts.Expression>;
   readonly stored: Map<DeclarationIdentity, (ts.Expression | undefined)[]>;
   readonly members: MemberWrite[];
   readonly descriptors: (DescriptorValue & { readonly member: ts.Symbol })[];
@@ -59,6 +61,12 @@ interface ReceiverCheck {
 
 /** Rejects known alternatives before the compiler's selected signature can stand for a call target. */
 export class TypeScriptStaticDispatch {
+  static readonly #objectMutators = new Set([
+    'assign',
+    'defineProperty',
+    'defineProperties',
+    'setPrototypeOf',
+  ]);
   static readonly #maxInputs = 16;
   static readonly #maxReceiverChecks = 64;
   static readonly #maxStoragePasses = 4;
@@ -463,6 +471,7 @@ export class TypeScriptStaticDispatch {
   #indexAlternatives(): DispatchAlternatives {
     const writeIndex: WriteIndex = {
       bindings: new Set(),
+      returnedReceivers: new Map(),
       stored: new Map(),
       members: [],
       descriptors: [],
@@ -701,16 +710,26 @@ export class TypeScriptStaticDispatch {
     const group = declaration.parent;
     if (ts.isInterfaceDeclaration(group)) {
       if (group.name.text === 'ObjectConstructor')
-        this.#recordObjectWrites(call, method.text, writes);
+        this.#recordObjectWrites(call, method.text, call.arguments, writes);
       else if (
         (group.name.text === 'Function' || group.name.text === 'CallableFunction') &&
         (method.text === 'call' || method.text === 'apply' || method.text === 'bind')
       ) {
         const access = this.#nativeFunctionAccess(call);
         if (access === undefined) return;
-        const target = this.#functionValue(access.expression);
-        if (target === undefined) return;
         const [thisArgument, ...argumentsAtCall] = call.arguments;
+        const target = this.#functionValue(access.expression);
+        if (target === undefined) {
+          if (method.text !== 'bind')
+            this.#recordIndirectObjectWrites(
+              call,
+              access.expression,
+              method.text,
+              argumentsAtCall,
+              writes,
+            );
+          return;
+        }
         const spread = thisArgument !== undefined && ts.isSpreadElement(thisArgument);
         if (ts.isMethodDeclaration(target))
           this.#recordReceiver(target, spread ? undefined : thisArgument, inputs);
@@ -735,6 +754,8 @@ export class TypeScriptStaticDispatch {
     ) {
       const [receiver, key, value, explicitReceiver] = call.arguments;
       if (receiver === undefined) return;
+      if (method.text === 'apply')
+        this.#recordIndirectObjectWrites(call, receiver, 'apply', call.arguments.slice(2), writes);
       if (method.text === 'setPrototypeOf') this.#recordMemberWrite(writes, receiver, undefined);
       if (
         method.text === 'set' ||
@@ -783,9 +804,64 @@ export class TypeScriptStaticDispatch {
       : undefined;
   }
 
-  #recordObjectWrites(call: ts.CallExpression, method: string, index: WriteIndex): void {
-    const [receiver, ...sources] = call.arguments;
+  #recordIndirectObjectWrites(
+    call: ts.CallExpression,
+    target: ts.Expression,
+    mode: 'call' | 'apply',
+    args: readonly ts.Expression[],
+    index: WriteIndex,
+  ): void {
+    const type = this.#checker.getTypeAtLocation(this.#references.constantOrigin(target));
+    const declaration = type.getCallSignatures()[0]?.getDeclaration();
+    if (
+      declaration === undefined ||
+      !this.#program.isSourceFileDefaultLibrary(declaration.getSourceFile()) ||
+      !ts.isInterfaceDeclaration(declaration.parent) ||
+      declaration.parent.name.text !== 'ObjectConstructor' ||
+      declaration.name === undefined ||
+      !ts.isIdentifier(declaration.name)
+    )
+      return;
+    const method = declaration.name.text;
+    if (mode === 'call') {
+      this.#recordObjectWrites(call, method, args, index);
+      return;
+    }
+    const [list] = args;
+    if (list === undefined) return;
+    const array = TypeScriptRuntimeExpression.unwrap(list);
+    if (ts.isArrayLiteralExpression(array))
+      this.#recordObjectWrites(call, method, array.elements, index);
+    else if (TypeScriptStaticDispatch.#objectMutators.has(method))
+      this.#recordArgumentListWrite(list, index);
+  }
+
+  #recordArgumentListWrite(list: ts.Expression, index: WriteIndex): void {
+    // A stored argument list can change before apply. Follow all values of slot zero.
+    this.#allocationUses.trackStorageUse(list);
+    index.members.push({
+      receiver: list,
+      receiverPath: ['0'],
+      name: undefined,
+      member: undefined,
+      value: undefined,
+    });
+  }
+
+  #recordObjectWrites(
+    call: ts.CallExpression,
+    method: string,
+    args: readonly ts.Expression[],
+    index: WriteIndex,
+  ): void {
+    const [receiver, ...sources] = args;
     if (receiver === undefined) return;
+    if (!TypeScriptStaticDispatch.#objectMutators.has(method)) return;
+    if (ts.isSpreadElement(receiver)) {
+      this.#recordArgumentListWrite(receiver.expression, index);
+      return;
+    }
+    index.returnedReceivers.set(call, receiver);
     if (method === 'setPrototypeOf') {
       this.#recordMemberWrite(index, receiver, undefined);
       return;
@@ -799,7 +875,6 @@ export class TypeScriptStaticDispatch {
       });
       return;
     }
-    if (method !== 'assign' && method !== 'defineProperties') return;
     this.#allocationUses.trackStorageUse(receiver, call);
     for (const source of sources) {
       this.#allocationUses.trackStorageUse(source);
@@ -1023,8 +1098,8 @@ export class TypeScriptStaticDispatch {
     let changed = false;
     for (let pass = 0; pass < TypeScriptStaticDispatch.#maxStoragePasses; pass += 1) {
       changed = false;
-      for (const { receiver, name, value } of index.members) {
-        for (const origin of storage.read(receiver).values) {
+      for (const { receiver, receiverPath, name, value } of index.members) {
+        for (const origin of storage.read(receiver, receiverPath).values) {
           if (!ts.isArrayLiteralExpression(origin) && !ts.isObjectLiteralExpression(origin))
             continue;
           for (const source of this.#writtenValues(storage, value))
@@ -1056,8 +1131,8 @@ export class TypeScriptStaticDispatch {
     const allocationWrites = new Map<ts.NewExpression, Set<string | undefined>>();
     const allocationMembers = new Set<ts.Declaration>();
     const openWrites = new Map<string | undefined, Set<ts.Type>>();
-    for (const { receiver, name, member } of index.members) {
-      const { values, incomplete, traversed } = storage.read(receiver);
+    for (const { receiver, receiverPath, name, member } of index.members) {
+      const { values, incomplete, traversed } = storage.read(receiver, receiverPath);
       let open = incomplete;
       for (const origin of values) {
         if (!ts.isNewExpression(origin)) continue;
@@ -1079,7 +1154,12 @@ export class TypeScriptStaticDispatch {
             index.bindings.add(this.#references.identity(property));
       }
       if (!open) continue;
-      const type = this.#checker.getTypeAtLocation(receiver);
+      const receiverType = this.#checker.getTypeAtLocation(receiver);
+      const type =
+        receiverPath === undefined
+          ? receiverType
+          : (this.#checker.getIndexTypeOfType(receiverType, ts.IndexKind.Number) ??
+            this.#checker.getUnknownType());
       if (member !== undefined) index.bindings.add(this.#references.identity(member));
       for (const declaration of member?.declarations ?? []) allocationMembers.add(declaration);
       const types = openWrites.get(name) ?? new Set<ts.Type>();
@@ -1152,7 +1232,7 @@ export class TypeScriptStaticDispatch {
   ): readonly (ts.Expression | undefined)[] {
     if (ts.isCallExpression(node)) {
       const returned = this.#factoryReturn(node, index.bindings);
-      const target = this.#returnedWriteTarget(node);
+      const target = index.returnedReceivers.get(node);
       return returned !== undefined ? [returned.value] : target === undefined ? [] : [target];
     }
     const symbol = this.#references.symbol(node);
@@ -1178,22 +1258,5 @@ export class TypeScriptStaticDispatch {
       if (parameter.initializer !== undefined) values.push(parameter.initializer);
     }
     return values;
-  }
-
-  #returnedWriteTarget(call: ts.CallExpression): ts.Expression | undefined {
-    const signature = this.#checker.getResolvedSignature(call)?.getDeclaration();
-    const name = signature?.name;
-    const receiver = call.arguments[0];
-    return signature !== undefined &&
-      this.#program.isSourceFileDefaultLibrary(signature.getSourceFile()) &&
-      ts.isInterfaceDeclaration(signature.parent) &&
-      signature.parent.name.text === 'ObjectConstructor' &&
-      name !== undefined &&
-      ts.isIdentifier(name) &&
-      ['assign', 'defineProperty', 'defineProperties'].includes(name.text) &&
-      receiver !== undefined &&
-      !ts.isSpreadElement(receiver)
-      ? receiver
-      : undefined;
   }
 }

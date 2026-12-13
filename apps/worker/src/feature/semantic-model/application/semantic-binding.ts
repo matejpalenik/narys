@@ -1248,6 +1248,8 @@ class BindingAttempt {
     if (
       binding === undefined ||
       other.length > 0 ||
+      (caller.kind === RecordKinds.Operation &&
+        this.#capabilityWitnesses?.confirmsDispatch(call, binding.callableId) !== true) ||
       !this.#matchesInvocationEndpoint(target, this.#reference(target), binding.callableId)
     ) {
       throw new RejectedFinding('invocation-target-not-established');

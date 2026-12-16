@@ -24,6 +24,9 @@ import {
   type StructureProvenanceLookup,
   type StructureReadControl,
   type StructureReadSnapshot,
+  type StructureRecordPage,
+  type StructureReferencePage,
+  boundaryKinds,
   type StructureTargetPage,
 } from './structural-projection-read';
 
@@ -45,6 +48,7 @@ export class InMemoryStructureFacts implements StructureFactsReader {
   readonly #rolesBySubject: Map<RecordId, SirRecord[]> = new Map<RecordId, SirRecord[]>();
   readonly #rootsByOwner: Map<RecordId, SirRecord[]> = new Map<RecordId, SirRecord[]>();
   readonly #callsByCaller: Map<RecordId, SirRecord[]> = new Map<RecordId, SirRecord[]>();
+  readonly #callsByTarget: Map<RecordId, SirRecord[]> = new Map<RecordId, SirRecord[]>();
   readonly #referencesByModule: Map<RecordId, SirRecord[]> = new Map<RecordId, SirRecord[]>();
   readonly #resolutionsByReference: Map<RecordId, SirRecord[]> = new Map<RecordId, SirRecord[]>();
   readonly #componentUsesByReference: Map<RecordId, SirRecord[]> = new Map<RecordId, SirRecord[]>();
@@ -58,6 +62,8 @@ export class InMemoryStructureFacts implements StructureFactsReader {
   };
   readonly #definitions: SirRecord[] = [];
   readonly #modules: SirRecord[] = [];
+  readonly #byKind: Map<SirRecord['kind'], RecordId[]> = new Map();
+  readonly #referenceIds: Map<RecordId, RecordId[]> = new Map();
   readonly #byWorkflow: Map<RecordId, SirRecord[]> = new Map<RecordId, SirRecord[]>();
   readonly #outboundByCall: Map<RecordId, SirRecord[]> = new Map<RecordId, SirRecord[]>();
   readonly #assessmentsByRequest: Map<RecordId, SirRecord[]> = new Map<RecordId, SirRecord[]>();
@@ -88,6 +94,10 @@ export class InMemoryStructureFacts implements StructureFactsReader {
     for (const context of input.contexts) this.#contextsById.set(context.id, context);
     for (const record of input.records) {
       this.#byId.set(record.id, record);
+      if (boundaryKinds.includes(record.kind) || record.kind === RecordKinds.SourceModule)
+        this.#append(this.#byKind, record.kind, record.id);
+      if (record.kind === RecordKinds.WrittenModuleReference)
+        this.#append(this.#referenceIds, record.moduleId, record.id);
       if (record.kind === RecordKinds.SourceModule) this.#modules.push(record);
       if (record.kind === RecordKinds.SemanticRoleClaim)
         this.#append(this.#rolesBySubject, record.subjectId, record);
@@ -148,6 +158,21 @@ export class InMemoryStructureFacts implements StructureFactsReader {
       )
         this.#append(this.#rootsByOwner, record.ownerId, record);
     }
+    for (const call of input.records) {
+      if (call.kind !== RecordKinds.CallSite) continue;
+      const targets = new Set(
+        call.applicableBindingIds.flatMap((id) => {
+          const binding = this.#byId.get(id);
+          return binding?.kind === RecordKinds.TargetBinding &&
+            binding.referenceId === call.targetReferenceId
+            ? [binding.callableId]
+            : [];
+        }),
+      );
+      for (const id of targets) this.#append(this.#callsByTarget, id, call);
+    }
+    for (const bucket of this.#byKind.values()) bucket.sort();
+    for (const bucket of this.#referenceIds.values()) bucket.sort();
     for (const relation of input.associations) {
       this.#associationsById.set(relation.id, relation);
       this.#indexRelation(this.#outgoing, relation.sourceId, relation);
@@ -189,6 +214,32 @@ export class InMemoryStructureFacts implements StructureFactsReader {
   public sourceModules(): readonly SirRecord[] {
     this.#control.charge('statements', 1);
     return this.#modules.map((record) => this.#consume(record));
+  }
+
+  public orderedRecords(page: StructureRecordPage): readonly RecordId[] {
+    if (
+      page.kinds.some((kind) => kind !== RecordKinds.SourceModule && !boundaryKinds.includes(kind))
+    )
+      throw new StructureReadError('outside-pilot');
+    this.#control.charge('statements', 1);
+    const ids = [...new Set(page.kinds)].flatMap((kind) => {
+      const bucket = this.#byKind.get(kind) ?? [];
+      const start = this.#targetOffset(bucket, page.after);
+      const window = bucket.slice(start, start + page.limit);
+      this.#control.charge('items', window.length);
+      return window;
+    });
+    return ids
+      .sort()
+      .slice(0, page.limit)
+      .map((id) => this.#consume(id));
+  }
+
+  public orderedReferences(page: StructureReferencePage): readonly RecordId[] {
+    this.#control.charge('statements', 1);
+    const bucket = this.#referenceIds.get(page.moduleId) ?? [];
+    const start = this.#targetOffset(bucket, page.after);
+    return bucket.slice(start, start + page.limit).map((id) => this.#consume(id));
   }
 
   /** Reads the requested canonical association buckets without visiting other endpoints. */
@@ -241,7 +292,7 @@ export class InMemoryStructureFacts implements StructureFactsReader {
       .map((id) => this.#consume(id));
   }
 
-  #targetOffset(bucket: readonly Association[], after: RecordId | undefined): number {
+  #targetOffset(bucket: readonly (Association | RecordId)[], after: RecordId | undefined): number {
     if (after === undefined) return 0;
     let begin = 0;
     let end = bucket.length;
@@ -250,7 +301,7 @@ export class InMemoryStructureFacts implements StructureFactsReader {
       const middle = Math.floor((begin + end) / 2);
       const found = bucket[middle];
       if (found === undefined) throw new StructureReadError('unavailable');
-      if (found.targetId <= after) begin = middle + 1;
+      if ((typeof found === 'string' ? found : found.targetId) <= after) begin = middle + 1;
       else end = middle;
     }
     return begin;
@@ -269,6 +320,10 @@ export class InMemoryStructureFacts implements StructureFactsReader {
   /** Reads invocation occurrences for the selected callers. */
   public callSites(callers: readonly RecordId[]): readonly SirRecord[] {
     return this.#lookup(this.#callsByCaller, callers);
+  }
+
+  public incomingCalls(target: RecordId): readonly SirRecord[] {
+    return this.#lookup(this.#callsByTarget, [target]);
   }
 
   public moduleReferences(modules: readonly RecordId[]): readonly SirRecord[] {

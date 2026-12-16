@@ -504,7 +504,13 @@ export class TypeScriptConstructedReceivers {
     const statement = declaration.parent.parent;
     if (!ts.isVariableStatement(statement)) return false;
     const first = declaration.getEnd();
-    const last = reference.getStart();
+    // A shared dependency can be modified after construction but before an entry
+    // runs. Check all uses of a direct allocation in its lexical scope.
+    const allocation =
+      selectedProperty === undefined &&
+      declaration.initializer &&
+      ts.isNewExpression(declaration.initializer);
+    const last = allocation ? statement.parent.getEnd() : reference.getStart();
     let intact = true;
     const check = (node: ts.Node): void => {
       if (!intact || node.getEnd() <= first || node.getStart() >= last) return;
@@ -515,6 +521,8 @@ export class TypeScriptConstructedReceivers {
           : this.#checker.getSymbolAtLocation(node);
         if (
           found === symbol &&
+          node !== reference &&
+          !(selectedProperty === undefined && this.#stableUse(declaration, node)) &&
           (selectedProperty === undefined ||
             !ts.isPropertyAccessExpression(parent) ||
             parent.expression !== node ||
@@ -526,6 +534,60 @@ export class TypeScriptConstructedReceivers {
     };
     check(statement.parent);
     return intact;
+  }
+
+  // Reusing a local const at a different entry is safe only when each use
+  // preserves the receiver. Neither passing it to arbitrary code nor merely
+  // having a readonly type establishes that property.
+  #stableUse(declaration: ts.VariableDeclaration, reference: ts.Identifier): boolean {
+    const allocation = declaration.initializer;
+    if (!allocation || !ts.isNewExpression(allocation)) return false;
+    const owner = this.#classes.classOf(allocation);
+    if (!owner || !this.#plainReceiver(owner)) return false;
+    const use = reference.parent;
+    if (
+      ts.isPropertyAccessExpression(use) &&
+      use.expression === reference &&
+      ts.isCallExpression(use.parent) &&
+      use.parent.expression === use
+    ) {
+      return this.#checker.getResolvedSignature(use.parent)?.declaration?.parent === owner;
+    }
+    if (!ts.isNewExpression(use) || !use.arguments || use.arguments.some(ts.isSpreadElement))
+      return false;
+    const consumer = this.#classes.classOf(use);
+    if (!consumer || !this.#plainReceiver(consumer)) return false;
+    const constructor = consumer.members.find(ts.isConstructorDeclaration);
+    const field = constructor?.parameters[use.arguments.indexOf(reference)];
+    return (
+      !!constructor &&
+      !!field &&
+      ts.isParameterPropertyDeclaration(field, constructor) &&
+      !!(ts.getCombinedModifierFlags(field) & ts.ModifierFlags.Readonly)
+    );
+  }
+
+  #plainReceiver(owner: ts.ClassDeclaration): boolean {
+    if (!this.#classes.hasPlainConstruction(owner) || !this.#classes.preservesMethods(owner))
+      return false;
+    const constructor = owner.members.find(ts.isConstructorDeclaration);
+    if (
+      constructor &&
+      (constructor.body?.statements.length !== 0 ||
+        constructor.parameters.some((p) => p.initializer))
+    )
+      return false;
+    const escapes = (node: ts.Node): true | undefined => {
+      if (node.kind === ts.SyntaxKind.ThisKeyword) {
+        const field = node.parent;
+        if (!ts.isPropertyAccessExpression(field) || field.expression !== node) return true;
+        const use = field.parent;
+        const method = ts.isPropertyAccessExpression(use) && use.expression === field ? use : field;
+        if (!ts.isCallExpression(method.parent) || method.parent.expression !== method) return true;
+      }
+      return node.forEachChild(escapes);
+    };
+    return !escapes(owner);
   }
 
   #singleReturn(factory: ts.FunctionDeclaration): ts.Expression | undefined {

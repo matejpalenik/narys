@@ -350,23 +350,24 @@ export const Iconography: Story = {
 const designs = [
   ['Foundations', '2:2'],
   ['Primitives', '2:3'],
+  ['Node kind', '10:47'],
+  ['Architecture node', '10:111'],
+  ['Revision marker', '10:48'],
+  ['Connection handle', '29:148'],
+  ['Architecture edge', '29:273'],
+  ['Edge label', '29:151'],
+  ['Architecture group', '29:155'],
+  ['Viewport controls', '10:141'],
+  ['Source evidence', '10:223'],
+  ['Contextual inspection', '165:499'],
+  ['Revision comparison', '170:1533'],
+  ['Architecture exploration', '177:2188'],
+  ['TaskBoard · Expand in place', '188:931'],
+  ['TaskBoard questions · Study', '207:7876'],
   ['Sidebars', '75:681'],
   ['Better Auth UI', '75:682'],
   ['Better Auth screens', '75:683'],
   ['Workspace shell', '104:1912'],
-] as const;
-const planned = [
-  ['Node kind', '10:47'],
-  ['Revision marker', '10:48'],
-  ['Architecture node', '10:111'],
-  ['Connection handle', '29:148'],
-  ['Edge label', '29:151'],
-  ['Architecture group', '29:155'],
-  ['Architecture edge', '29:273'],
-  ['Viewport controls', '10:141'],
-  ['Source evidence', '10:223'],
-  ['Contextual inspection', '11:91'],
-  ['Revision comparison', '11:250'],
 ] as const;
 
 export const DesignIndex: Story = {
@@ -375,32 +376,23 @@ export const DesignIndex: Story = {
       'Open a section in Figma, or use the Figma link in the toolbar to see the design for the current story.',
   },
   render: () => (
-    <div className="grid gap-8 md:grid-cols-2">
-      {(
-        [
-          ['In Storybook', designs],
-          ['Designs awaiting implementation', planned],
-        ] as const
-      ).map(([title, items]) => (
-        <section key={title}>
-          <h2 className="mb-3 text-base font-semibold">{title}</h2>
-          <ul>
-            {items.map(([name, nodeId]) => (
-              <li key={nodeId} className="border-t">
-                <a
-                  className="flex items-center justify-between gap-2 py-3 text-sm underline-offset-4 hover:underline"
-                  href={designUrl(nodeId)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {name}
-                  <ExternalLink className="size-4" aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
+    <section>
+      <h2 className="mb-3 text-base font-semibold">In Storybook</h2>
+      <ul className="gap-x-8 md:columns-2">
+        {designs.map(([name, nodeId]) => (
+          <li key={nodeId} className="break-inside-avoid border-t">
+            <a
+              className="flex items-center justify-between gap-2 py-3 text-sm underline-offset-4 hover:underline"
+              href={designUrl(nodeId)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {name}
+              <ExternalLink className="size-4" aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   ),
 };

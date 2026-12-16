@@ -56,6 +56,33 @@ import { ProjectionComponentUses } from './projection-component-uses';
 
 export { ProjectionScopeError } from './projection-navigation';
 export { ProjectionContextError } from './projection-context';
+export {
+  ArchitectureOverview,
+  type OverviewQuery,
+  type OverviewPage,
+  type OverviewEntry,
+  type OverviewScope,
+} from './architecture-overview';
+export { DirectCallers, type DirectCallerQuery, type DirectCallerResult } from './direct-callers';
+export { SqlAccess, type SqlAccessQuery, type SqlAccessResult } from './sql-access';
+export {
+  ControlStructure,
+  type ControlStructureQuery,
+  type ControlStructureResult,
+  type ControlCounts,
+} from './control-structure';
+export { InlineBranches, type InlineBranchLink } from './inline-branches';
+export { SemanticNodeLabels } from './semantic-node-labels';
+export {
+  BranchNavigation,
+  type BranchNavigationQuery,
+  type BranchNavigationResult,
+} from './branch-navigation';
+export {
+  WorkflowAccess,
+  type WorkflowAccessQuery,
+  type WorkflowAccessResult,
+} from './workflow-access';
 
 interface ProjectionPlacement {
   readonly id: string;

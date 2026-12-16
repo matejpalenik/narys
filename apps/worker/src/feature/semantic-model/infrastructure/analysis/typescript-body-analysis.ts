@@ -10,10 +10,15 @@ import {
   CanonicalIdentity,
   type SourceOrigin,
 } from '@narys/semantic-model/domain/canonical-identity';
-import { RecordKinds } from '@narys/semantic-model/vocabulary';
+import { AssociationKinds, RecordKinds } from '@narys/semantic-model/vocabulary';
+import type { StatementInvocations } from './typescript-sqlite';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import { type ExceptionRegion, TypeScriptControlFlow } from './typescript-control-flow';
-import { TypeScriptFlowExpressions, type FlowExpression } from './typescript-flow-expressions';
+import {
+  TypeScriptFlowExpressions,
+  type ChainStep,
+  type FlowExpression,
+} from './typescript-flow-expressions';
 import { TypeScriptNumericLocals } from './typescript-numeric-locals';
 
 type ChildPlacement = Extract<Placement, { kind: 'child' }>;
@@ -37,6 +42,10 @@ export type ImplementationTargets = ReadonlyMap<
 export interface DeclaredCallTarget {
   readonly callableId: RecordId<typeof RecordKinds.Callable>;
   readonly receiverEvidence?: readonly RecordId<typeof RecordKinds.SourceSpan>[];
+}
+interface SqlDispatch {
+  readonly invocations: StatementInvocations;
+  readonly accessors: ReadonlySet<RecordId<'Callable'>>;
 }
 
 /** Extracts lexical executable knowledge and establishes flow only for checked statement forms. */
@@ -74,6 +83,13 @@ export class TypeScriptBodyAnalysis {
     new Map<ts.ForOfStatement, RecordId<typeof RecordKinds.CollectionIteration>>();
   readonly #alternatives: Map<ts.ConditionalExpression, RecordId<typeof RecordKinds.Decision>> =
     new Map<ts.ConditionalExpression, RecordId<typeof RecordKinds.Decision>>();
+  readonly #optional = new Map<
+    ChainStep,
+    {
+      id: RecordId<typeof RecordKinds.Decision>;
+      guard: RecordId<typeof RecordKinds.GuardCondition>;
+    }
+  >();
   readonly #tests = new Map<
     ts.Statement,
     {
@@ -109,6 +125,7 @@ export class TypeScriptBodyAnalysis {
     expression: ts.CallExpression | ts.NewExpression,
   ) => DeclaredCallTarget | undefined;
   readonly #implementations: ImplementationTargets;
+  readonly #sql: SqlDispatch | undefined;
   readonly #checker: ts.TypeChecker;
 
   public constructor(
@@ -121,6 +138,7 @@ export class TypeScriptBodyAnalysis {
     ) => DeclaredCallTarget | undefined,
     implementations: ImplementationTargets,
     checker: ts.TypeChecker,
+    sql?: SqlDispatch,
   ) {
     this.#origin = origin;
     this.#knowledge = knowledge;
@@ -128,6 +146,7 @@ export class TypeScriptBodyAnalysis {
     this.#source = source;
     this.#declaredTarget = declaredTarget;
     this.#implementations = implementations;
+    this.#sql = sql;
     this.#checker = checker;
   }
 
@@ -152,6 +171,8 @@ export class TypeScriptBodyAnalysis {
       occurrences: this.#occurrences,
       iterations: this.#iterations,
       alternatives: this.#alternatives,
+      optional: this.#optional,
+      checker: this.#checker,
       switches: this.#switches,
       exceptions: this.#exceptions,
       guard: (expression) => this.#guard(expression),
@@ -354,6 +375,20 @@ export class TypeScriptBodyAnalysis {
   #expression(input: FlowExpression, parent: Parent): void {
     const node = TypeScriptFlowExpressions.unwrap(input);
     if (ts.isFunctionLike(node)) return;
+    const optional = TypeScriptFlowExpressions.chain(node) && node.questionDotToken !== undefined;
+    if (optional) {
+      // The token distinguishes this implicit predicate from an enclosing truth test of the same expression.
+      const decision = this.#occurrence(node, RecordKinds.Decision, this.#child(parent));
+      const guard = this.#guard(
+        node,
+        node.questionDotToken,
+        `(${node.expression.getText()}) ∉ {null, undefined}`,
+      );
+      this.#knowledge.establish({ ...decision, guardId: guard });
+      this.#optional.set(node, { id: decision.id, guard });
+      parent = decision.id;
+      this.#expression(node.expression, parent);
+    }
     let enclosing = parent;
     if (ts.isConditionalExpression(node)) {
       const decision = this.#occurrence(node, RecordKinds.Decision, this.#child(parent));
@@ -410,6 +445,26 @@ export class TypeScriptBodyAnalysis {
             ];
       const [callSpan] = action.evidenceIds;
       if (ts.isCallExpression(node) && callSpan !== undefined) {
+        const statement = this.#sql?.invocations.get(node);
+        if (statement)
+          this.#knowledge.relate({
+            kind: AssociationKinds.SqlDatabase.HasStatementInvocation,
+            sourceId: statement,
+            targetId: action.id,
+          });
+        if (target?.receiverEvidence !== undefined && this.#sql?.accessors.has(target.callableId)) {
+          const body = this.#knowledge.find(target.callableId);
+          if (body?.kind === RecordKinds.Callable)
+            bindings.push(
+              this.#bind(
+                targetReferenceId,
+                target.callableId,
+                [...new Set([callSpan, ...target.receiverEvidence, ...body.evidenceIds])],
+                undefined,
+                'implementation',
+              ),
+            );
+        }
         for (const resolved of this.#implementations.get(callSpan)?.values() ?? [])
           bindings.push(
             this.#bind(
@@ -458,7 +513,8 @@ export class TypeScriptBodyAnalysis {
     if (operands === undefined) {
       ts.forEachChild(node, (child) => this.#expressionChild(child, enclosing));
     } else {
-      for (const operand of operands) this.#expression(operand, enclosing);
+      for (const operand of optional ? operands.slice(1) : operands)
+        this.#expression(operand, enclosing);
     }
   }
 
@@ -478,8 +534,10 @@ export class TypeScriptBodyAnalysis {
     callableId: RecordId<typeof RecordKinds.Callable>,
     evidenceIds: readonly RecordId<typeof RecordKinds.SourceSpan>[],
     contextId?: string,
+    bindingLevel: 'declared' | 'implementation' = contextId === undefined
+      ? 'declared'
+      : 'implementation',
   ): RecordId<typeof RecordKinds.TargetBinding> {
-    const bindingLevel = contextId === undefined ? 'declared' : 'implementation';
     const identity: IdentityKey = {
       policy: 'contextual-finding',
       key: CanonicalIdentity.tuple([
@@ -503,8 +561,12 @@ export class TypeScriptBodyAnalysis {
     return id;
   }
 
-  #guard(node: ts.Expression): RecordId<typeof RecordKinds.GuardCondition> {
-    const identity = this.#identity(node, RecordKinds.GuardCondition);
+  #guard(
+    node: ts.Expression,
+    anchor: ts.Node = node,
+    guardExpression = node.getText(),
+  ): RecordId<typeof RecordKinds.GuardCondition> {
+    const identity = this.#identity(anchor, RecordKinds.GuardCondition);
     const id = CanonicalIdentity.recordId<typeof RecordKinds.GuardCondition>(
       this.#origin,
       identity,
@@ -514,7 +576,7 @@ export class TypeScriptBodyAnalysis {
       id,
       identity,
       evidenceIds: [this.#source(node)],
-      guardExpression: node.getText(),
+      guardExpression,
       checkedInputIds: [],
     });
     return id;

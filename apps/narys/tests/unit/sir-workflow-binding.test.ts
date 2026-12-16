@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ProjectionRequest } from '@narys/projection/model';
 import pins from '@narys/projection/policy-pins.json';
 import type { AccessGrant } from '@narys/shared/architecture/application/workspace-access';
-import { ProjectionContextError, SirProjection } from '@narys/projection/engine';
+import { ProjectionContextError, SirProjection, WorkflowAccess } from '@narys/projection/engine';
 import { SirInspector, VerifiedStructureSelection } from '@narys/projection/inspector';
 import { InMemoryStructureFacts } from '@narys/projection/in-memory-structure-facts';
 import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
@@ -89,6 +89,76 @@ class WorkflowBindingFixture {
 }
 
 describe('canonical workflow binding', () => {
+  it('uses the single entry of a bound workflow without using its inferred grouping as SQL evidence', async () => {
+    const { anchor, source } = WorkflowBindingFixture;
+    const { snapshot } = WorkflowBindingFixture.bind(
+      [
+        "import { DatabaseSync } from 'node:sqlite';",
+        "const db=new DatabaseSync(':memory:');",
+        "db.exec('CREATE TABLE counters (v INTEGER)');",
+        'export function refresh(){return fetchTotals();}',
+        "function fetchTotals(){return db.prepare('SELECT v FROM counters').all();}",
+        "export function clear(){db.prepare('DELETE FROM counters').run();}",
+      ].join('\n'),
+      [
+        {
+          kind: 'workflow',
+          id: 'refresh',
+          name: 'Refresh totals',
+          objective: 'Display the counters.',
+          basis: 'inferred',
+          evidence: [anchor(4), anchor(5)],
+          entries: ['start'],
+          steps: [
+            {
+              id: 'start',
+              name: 'Start',
+              participant: source('callable', 4),
+              occurrence: anchor(4),
+            },
+            { id: 'read', name: 'Read', participant: source('callable', 5), occurrence: anchor(5) },
+          ],
+          transitions: [
+            {
+              from: 'start',
+              to: 'read',
+              basis: 'source-supported',
+              evidence: [anchor(4)],
+              progression: { kind: 'invocation', witness: { ...anchor(4), kind: 'invocation' } },
+            },
+          ],
+        },
+      ],
+    );
+    const definition = snapshot.records.find((r) => r.kind === 'WorkflowDefinition');
+    if (!definition) throw Error('Missing workflow.');
+    const query = {
+      targetId: definition.id,
+      snapshotId: snapshot.snapshotId,
+      context: { kind: 'contextless' },
+    } as const;
+    const result = WorkflowAccess.project(snapshot, query);
+    expect(result.workflowBasis).toBe('inferred');
+    expect(result.reads.map((s) => s.tableName)).toEqual(['counters']);
+    expect(result.writes).toEqual([]);
+    const budget = new StructureReadBudget({
+      statements: 250,
+      rows: 5000,
+      bytes: 6000000,
+      items: 20000,
+      timeoutMs: 5000,
+    });
+    expect(
+      await WorkflowAccess.read(new InMemoryStructureFacts(snapshot, budget), query, budget),
+    ).toEqual({ kind: 'ready', value: result });
+    const missing = {
+      ...snapshot,
+      associations: snapshot.associations.filter(
+        (a) => a.kind !== 'sql_database.HasStatementInvocation',
+      ),
+    };
+    expect(WorkflowAccess.project(missing, query).reads).toEqual([]);
+  });
   it.each([RecordKinds.WorkflowTransition, RecordKinds.WorkflowDefinition] as const)(
     'offers independently supported contexts for %s and refuses to combine their assertions',
     async (qualifiedKind) => {

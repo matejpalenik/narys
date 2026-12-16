@@ -38,6 +38,9 @@ import {
   type StructureReadControl,
   type StructureReadResult,
   type StructureTargetPage,
+  type StructureRecordPage,
+  type StructureReferencePage,
+  boundaryKinds,
   type StructureReadSnapshot,
 } from '@narys/projection/structural-projection-read';
 import {
@@ -726,6 +729,48 @@ class ScopedPostgresQuery {
 
 /** Selects canonical rows in one already-verified snapshot transaction. */
 class PostgresStructureFacts implements StructureFactsReader {
+  public async orderedRecords({
+    kinds,
+    after,
+    limit,
+  }: StructureRecordPage): Promise<readonly RecordId[]> {
+    if (kinds.some((kind) => kind !== RecordKinds.SourceModule && !boundaryKinds.includes(kind)))
+      throw new StructureReadError('outside-pilot');
+    if (kinds.length === 0) return [];
+    const position = after === undefined ? sql.empty() : sql` AND record_id > ${after}`;
+    const buckets = sql.join(
+      [...new Set(kinds)].sort().map(
+        (kind) => sql`
+      (SELECT record_id FROM sir_record
+       WHERE snapshot_pk = ${this.#key} AND kind = ${kind}${position}
+       ORDER BY record_id LIMIT ${limit})`,
+      ),
+      sql` UNION ALL `,
+    );
+    const rows = await this.#query.rows<{ readonly id: string }>(
+      sql`SELECT record_id AS id FROM (${buckets}) page ORDER BY record_id`,
+      limit,
+    );
+    return rows.map(({ id }) => CanonicalIdentity.decodeRecordId(id));
+  }
+
+  public async orderedReferences({
+    moduleId,
+    after,
+    limit,
+  }: StructureReferencePage): Promise<readonly RecordId[]> {
+    const position = after === undefined ? sql.empty() : sql` AND record_id > ${after}`;
+    const rows = await this.#query.rows<{ readonly id: string }>(
+      sql`
+      SELECT record_id AS id FROM sir_record
+      WHERE snapshot_pk = ${this.#key} AND kind = 'WrittenModuleReference'
+      AND narys_sir_index_json(payload)->>'moduleId' = ${moduleId}${position}
+      ORDER BY record_id`,
+      limit,
+    );
+    return rows.map(({ id }) => CanonicalIdentity.decodeRecordId(id));
+  }
+
   public async sourceBindingPolicy(): Promise<SourceBindingPolicyId> {
     const versions = await this.#query.rows<{ readonly version: unknown }>(
       sql`SELECT DISTINCT payload->>'producerVersion' AS version FROM sir_producer_run
@@ -878,6 +923,24 @@ class PostgresStructureFacts implements StructureFactsReader {
       WHERE snapshot_pk = ${this.#key} AND kind = 'CallSite'
         AND narys_sir_index_json(payload)->>'callerId' IN (${list})`,
       ),
+    );
+  }
+
+  /** Fetch only sites in this seal that apply a binding of the selected target. */
+  public async incomingCalls(target: RecordId): Promise<readonly SirRecord[]> {
+    return this.#decodeRecords(
+      await this.#query.rows<PayloadRow>(sql`
+      SELECT site.payload::text AS payload
+      FROM sir_record site
+      WHERE site.snapshot_pk = ${this.#key} AND site.kind = 'CallSite'
+        AND EXISTS (
+          SELECT 1 FROM sir_record binding
+          WHERE binding.snapshot_pk = ${this.#key} AND binding.kind = 'TargetBinding'
+            AND narys_sir_index_json(binding.payload)->>'callableId' = ${target}
+            AND narys_sir_index_json(binding.payload)->>'referenceId' =
+                narys_sir_index_json(site.payload)->>'targetReferenceId'
+            AND (narys_sir_index_json(site.payload)->'applicableBindingIds')::jsonb ? binding.record_id
+        )`),
     );
   }
 

@@ -9,7 +9,11 @@ import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identi
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
-import { TypeScriptFlowExpressions, type FlowExpression } from './typescript-flow-expressions';
+import {
+  TypeScriptFlowExpressions,
+  type ChainStep,
+  type FlowExpression,
+} from './typescript-flow-expressions';
 
 type Endpoint = Record_ControlFlowTransition['sourceId'];
 type Region = Record_ControlPoint['regionId'];
@@ -48,6 +52,8 @@ export interface ExceptionRegion {
 }
 
 interface FlowKnowledge {
+  readonly checker: ts.TypeChecker;
+  readonly optional: ReadonlyMap<ChainStep, TestRegion>;
   readonly origin: SourceOrigin;
   readonly knowledge: StructuralKnowledge;
   readonly owner: RecordId<typeof RecordKinds.Callable>;
@@ -225,8 +231,64 @@ export class TypeScriptControlFlow {
     );
   }
 
+  // An unresolvable reference, a temporal dead zone and a nullish value have
+  // different semantics. Only use a binding whose initialization we can locate.
+  #knownBase(expression: ts.Expression): boolean {
+    let node = TypeScriptFlowExpressions.unwrap(expression);
+    while (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
+      node = TypeScriptFlowExpressions.unwrap(node.expression);
+    if (
+      !ts.isIdentifier(node) ||
+      TypeScriptFlowExpressions.globalUndefined(node, this.#input.checker)
+    )
+      return true;
+    const declaration = this.#input.checker.getSymbolAtLocation(node)?.valueDeclaration;
+    return (
+      declaration !== undefined &&
+      (ts.isParameter(declaration) ||
+        (ts.isVariableDeclaration(declaration) &&
+          declaration.getSourceFile() === node.getSourceFile() &&
+          declaration.getStart() >= this.#body.getStart() &&
+          declaration.getEnd() < node.getStart()))
+    );
+  }
+
   #supportedValue(expression: FlowExpression): boolean {
     const node = TypeScriptFlowExpressions.unwrap(expression);
+    if (
+      (ts.isTypeOfExpression(node) || TypeScriptFlowExpressions.chain(node)) &&
+      !this.#knownBase(node.expression)
+    )
+      return false;
+    if (ts.isBinaryExpression(node) && TypeScriptFlowExpressions.compoundUpdate(node)) {
+      const declaration = this.#input.checker.getSymbolAtLocation(node.left)?.valueDeclaration;
+      return (
+        !!declaration &&
+        ts.findAncestor(declaration.parent, ts.isFunctionLike) === this.#body.parent &&
+        (ts.isParameter(declaration) ||
+          (ts.isVariableDeclaration(declaration) &&
+            ts.isVariableDeclarationList(declaration.parent) &&
+            !!(declaration.parent.flags & ts.NodeFlags.Let) &&
+            !!declaration.initializer)) &&
+        this.#knownBase(node.left) &&
+        this.#knownBase(node.right)
+      );
+    }
+    // At a grouped suffix or a membership test the skipped value would have
+    // to reach a shared operation with a distinct, obligatory exception.
+    if (
+      (ts.isPropertyAccessExpression(node) ||
+        ts.isElementAccessExpression(node) ||
+        ts.isCallExpression(node) ||
+        ts.isNewExpression(node)) &&
+      ts.isParenthesizedExpression(node.expression) &&
+      TypeScriptFlowExpressions.chain(TypeScriptFlowExpressions.unwrap(node.expression))
+    )
+      return false;
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword) {
+      const right = TypeScriptFlowExpressions.unwrap(node.right);
+      if (TypeScriptFlowExpressions.chain(right) || !this.#knownBase(right)) return false;
+    }
     if (ts.isConditionalExpression(node))
       return (
         this.#safeGuard(node.condition) &&
@@ -267,7 +329,8 @@ export class TypeScriptControlFlow {
       return this.#safeGuard(logical.left) && this.#safeGuard(logical.right);
     const node = TypeScriptFlowExpressions.unwrap(expression);
     return (
-      !(ts.isCallExpression(node) && ts.isIdentifier(node.expression)) && this.#supportedValue(node)
+      !(ts.isCallExpression(node) && !ts.isCallChain(node) && ts.isIdentifier(node.expression)) &&
+      this.#supportedValue(node)
     );
   }
 
@@ -296,10 +359,18 @@ export class TypeScriptControlFlow {
     const guard = this.#input.guard(expression);
     this.#link(test, whenTrue, 'true', expression, { guard });
     this.#link(test, whenFalse, 'false', expression, { guard });
+    const skipped = TypeScriptFlowExpressions.skippedTest(expression, this.#input.checker);
+    if (skipped)
+      return this.#expression(skipped.chain, test, targets, skipped.result ? whenTrue : whenFalse);
     return this.#expression(expression, test, targets);
   }
 
-  #expression(expression: FlowExpression, next: Endpoint, targets: CompletionTargets): Endpoint {
+  #expression(
+    expression: FlowExpression,
+    next: Endpoint,
+    targets: CompletionTargets,
+    skipped: Endpoint = next,
+  ): Endpoint {
     const node = TypeScriptFlowExpressions.unwrap(expression);
     if (ts.isConditionalExpression(node)) {
       const region = this.#input.alternatives.get(node);
@@ -315,12 +386,38 @@ export class TypeScriptControlFlow {
     let start = next;
     const occurrence = this.#input.occurrences.get(node);
     if (occurrence !== undefined) {
-      this.#link(occurrence, next, 'normal', node);
+      if (!TypeScriptFlowExpressions.failsMembership(node, this.#input.checker))
+        this.#link(occurrence, next, 'normal', node);
       if (this.#input.mayThrow(node)) this.#transfer(occurrence, targets.exception, node);
       start = occurrence;
     }
     const operands = TypeScriptFlowExpressions.operands(node);
     if (operands === undefined) throw new Error('Checked expression has no evaluation rule.');
+    if (TypeScriptFlowExpressions.chain(node)) {
+      // Keys and arguments run only on the taken path. A skip bypasses every
+      // suffix in this chain, but parentheses start a separate expression.
+      for (const operand of operands.slice(1).reverse())
+        start = this.#expression(operand, start, targets);
+      if (node.questionDotToken) {
+        const check = this.#input.optional.get(node);
+        if (!check) throw new Error('Checked optional access has no guard.');
+        const test = this.#point(check.id, 'test', node);
+        const base = TypeScriptFlowExpressions.unwrap(node.expression);
+        const nullish =
+          base.kind === ts.SyntaxKind.NullKeyword ||
+          TypeScriptFlowExpressions.globalUndefined(base, this.#input.checker);
+        if (!nullish) this.#link(test, start, 'true', node, { guard: check.guard });
+        if (nullish || TypeScriptFlowExpressions.literalTruth(base) === undefined)
+          this.#link(test, skipped, 'false', node, { guard: check.guard });
+        start = test;
+      }
+      return this.#expression(
+        node.expression,
+        start,
+        targets,
+        TypeScriptFlowExpressions.chain(node.expression) ? skipped : start,
+      );
+    }
     for (const operand of operands.toReversed()) start = this.#expression(operand, start, targets);
     return start;
   }

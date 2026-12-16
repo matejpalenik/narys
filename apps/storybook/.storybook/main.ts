@@ -1,10 +1,14 @@
 import type { StorybookConfig } from '@storybook/react-vite';
 import tailwindcss from '@tailwindcss/vite';
+import { overviewPlugin } from './overview-plugin.ts';
 
 const config: StorybookConfig = {
   stories: [
     '../src/Foundations/*.stories.tsx',
     '../src/Primitives/*.stories.tsx',
+    '../src/Components/*.stories.tsx',
+    '../src/Patterns/*.stories.tsx',
+    '../src/Journeys/*.stories.tsx',
     '../src/better-auth-ui/**/*.stories.tsx',
     '../src/shadcn/sidebar-07/*.stories.tsx',
   ],
@@ -15,7 +19,7 @@ const config: StorybookConfig = {
   },
   viteFinal: (vite) => ({
     ...vite,
-    plugins: [...(vite.plugins ?? []), tailwindcss()],
+    plugins: [...(vite.plugins ?? []), tailwindcss(), overviewPlugin],
     resolve: {
       ...vite.resolve,
       dedupe: [
@@ -23,6 +27,7 @@ const config: StorybookConfig = {
         'react',
         'react-dom',
         '@ui-sdk/react',
+        '@xyflow/react',
         '@tanstack/react-query',
       ],
     },

@@ -57,7 +57,10 @@ const preview: Preview = {
     layout: 'fullscreen',
     options: {
       storySort: {
-        order: ['Narys', ['Foundations', 'Primitives', 'Screens']],
+        order: [
+          'Narys',
+          ['Foundations', 'Primitives', 'Components', 'Patterns', 'Screens', 'Journeys'],
+        ],
       },
     },
   },

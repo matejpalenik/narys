@@ -310,15 +310,29 @@ describe('current TaskBoard canonical fixture', () => {
     expect(labels).toEqual(['Authentication', 'Backend', 'Database', 'Frontend']);
     const backend = scene.nodes.find(({ label }) => label === 'Backend');
     const authentication = scene.nodes.find(({ label }) => label === 'Authentication');
-    const aggregate = scene.edges.find(
+    const aggregates = scene.edges.filter(
       (edge) =>
         edge.kind === 'relation' &&
         edge.family === 'invocation' &&
         edge.sourceNodeId === backend?.id &&
         edge.targetNodeId === authentication?.id,
     );
-    if (aggregate?.kind !== 'relation')
+    const aggregate = aggregates.find(
+      (edge) =>
+        edge.kind === 'relation' &&
+        edge.contributions.every((c) => c.modality === 'declared-target'),
+    );
+    const concrete = aggregates.find(
+      (edge) =>
+        edge.kind === 'relation' &&
+        edge.contributions.every((c) => c.modality === 'possible-implementation'),
+    );
+    if (aggregate?.kind !== 'relation' || concrete?.kind !== 'relation')
       throw new Error('Missing Backend to Authentication invocations.');
+    expect(aggregates).toHaveLength(2);
+    expect(
+      concrete.contributions.map((c) => [c.sourceId, c.targetId, c.contextIds]).sort(),
+    ).toEqual(aggregate.contributions.map((c) => [c.sourceId, c.targetId, c.contextIds]).sort());
     expect(aggregate.derivation).toBe('aggregated');
     const records = new Map<string, (typeof snapshot.records)[number]>(
       snapshot.records.map((record) => [record.id, record]),
@@ -485,7 +499,7 @@ describe('current TaskBoard canonical fixture', () => {
   });
 
   it('verifies its exact source and cannot enter production admission', async () => {
-    expect(draft.verifyEvidence(source, primary, [])).toBe(621);
+    expect(draft.verifyEvidence(source, primary, [])).toBe(642);
     const ontology = vi.fn(() => Promise.resolve());
     const authority = vi.fn(() => Promise.resolve());
     await expect(
@@ -501,7 +515,17 @@ describe('current TaskBoard canonical fixture', () => {
   });
 
   it('uses the checked application context only where the actual target binding applies', () => {
-    const context = snapshot.contexts.find(({ kind }) => kind === 'application-resolution');
+    const contexts = snapshot.contexts.filter(({ kind }) => kind === 'application-resolution');
+    const ingress = contexts.map((context) => ({
+      context,
+      lines: context.evidenceIds
+        .map((id) => snapshot.records.find((row) => row.id === id))
+        .map((span) => (span?.kind === 'SourceSpan' ? span.startLine : 0))
+        .sort((a, b) => a - b),
+    }));
+    expect(ingress.map((group) => group.lines)).toEqual(expect.arrayContaining([[41, 58], [71]]));
+    expect(contexts).toHaveLength(2);
+    const context = ingress.find((group) => group.lines.includes(71))?.context;
     const save = snapshot.records.find(
       (row) => row.kind === RecordKinds.CallSite && row.descriptiveName === 'Save changed tasks',
     );
@@ -518,15 +542,14 @@ describe('current TaskBoard canonical fixture', () => {
         row.bindingLevel === 'implementation' &&
         row.contextId !== undefined,
     );
-    expect(implementation).toHaveLength(1);
+    expect(implementation).toHaveLength(4);
+    expect(implementation.every((binding) => !global.allows(binding))).toBe(true);
+    expect(implementation.filter((binding) => selected.allows(binding))).toHaveLength(2);
     expect(
-      implementation.every((binding) => !global.allows(binding) && selected.allows(binding)),
-    ).toBe(true);
-    expect(
-      snapshot.records.filter(
-        (row) =>
-          row.kind === RecordKinds.TargetBinding && save.applicableBindingIds.includes(row.id),
-      ),
-    ).toEqual([expect.objectContaining({ bindingLevel: 'declared' })]);
+      save.applicableBindingIds.map((id) => snapshot.records.find((row) => row.id === id)),
+    ).toEqual([
+      expect.objectContaining({ bindingLevel: 'declared' }),
+      expect.objectContaining({ bindingLevel: 'implementation', contextId: context.id }),
+    ]);
   });
 });

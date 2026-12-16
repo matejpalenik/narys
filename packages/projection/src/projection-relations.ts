@@ -212,17 +212,37 @@ export class ProjectionRelations {
     }
   }
 
+  public static supported(row: SirRecord, knowledge: RelationshipKnowledge) {
+    const { records, bases, supports } = knowledge;
+    return (
+      row.evidenceIds.length > 0 &&
+      row.evidenceIds.every(
+        (id) =>
+          records.get(id)?.kind === 'SourceSpan' &&
+          bases(id).length > 0 &&
+          supports(row.id).some((s) => s.evidenceIds.includes(id)),
+      )
+    );
+  }
+
   /** Traces physical ownership through the call's checked lexical parents. */
   public static callPath(
     call: Record_CallSite,
     records: ReadonlyMap<string, SirRecord>,
   ): readonly SirRecord[] | undefined {
-    const { ownerId } = call;
-    if (ownerId === undefined || call.callerId !== ownerId || call.placement?.kind !== 'child')
-      return undefined;
+    return call.callerId === call.ownerId ? this.placementPath(call, records) : undefined;
+  }
+
+  /** Lexical parents from the occurrence to its own root. Never follow a call as a child. */
+  public static placementPath(
+    row: SirRecord,
+    records: ReadonlyMap<string, SirRecord>,
+  ): readonly SirRecord[] | undefined {
+    if (!('placement' in row) || row.placement?.kind !== 'child' || !row.ownerId) return undefined;
+    const { ownerId } = row;
     const path: SirRecord[] = [];
-    const seen = new Set<string>([call.id]);
-    let parentId = call.placement.parentId;
+    const seen = new Set<string>([row.id]);
+    let parentId = row.placement.parentId;
     for (;;) {
       const parent = records.get(parentId);
       if (

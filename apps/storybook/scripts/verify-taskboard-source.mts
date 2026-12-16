@@ -9,8 +9,8 @@ import {
 database.exec(`
   INSERT INTO users VALUES ('u');
   INSERT INTO sessions VALUES ('valid','u',9999999999999),('expired','u',0);
-  INSERT INTO projects VALUES ('p','Project'),('other','Other project');
-  INSERT INTO project_members VALUES ('p','u',1);
+  INSERT INTO projects VALUES ('p','Project'),('other','Other project'),('read','Read only');
+  INSERT INTO project_members VALUES ('p','u',1),('read','u',0);
 `);
 const endpoint = 'http://taskboard.example/api/projects/p/tasks';
 const context = { params: Promise.resolve({ projectId: 'p' }) };
@@ -66,11 +66,46 @@ assert.equal(
   ).status,
   403,
 );
+const taskCount = database.prepare('SELECT count(*) AS total FROM tasks');
+for (const [cookie, projectId, status] of [
+  [undefined, 'p', 401],
+  ['', 'p', 401],
+  ['unrelated=yes', 'p', 401],
+  ['taskboard_session=expired', 'p', 401],
+  ['taskboard_session=valid', 'other', 403],
+  ['taskboard_session=valid', 'read', 403],
+] as const) {
+  const request = new Request(endpoint, {
+    method: 'POST',
+    headers: cookie === undefined ? {} : { cookie },
+    body: '{"title":"Blocked"}',
+  });
+  assert.equal((await POST(request, { params: Promise.resolve({ projectId }) })).status, status);
+  assert.equal(request.bodyUsed, false);
+  assert.equal(taskCount.get()?.total, 0);
+}
+for (const body of ['{', 'null', '1', '{}', '{"title":42}', '{"title":"  "}']) {
+  const request = new Request(endpoint, { method: 'POST', headers, body });
+  assert.equal((await POST(request, context)).status, 400, body);
+  assert.equal(taskCount.get()?.total, 0);
+}
+// A rejected creation must not turn into a successful HTTP response.
+database.exec(
+  "CREATE TRIGGER reject_insert BEFORE INSERT ON tasks BEGIN SELECT RAISE(ABORT, 'fixture rejected insert'); END",
+);
+await assert.rejects(
+  POST(TaskBoardRouteFixture.request('POST', { title: 'Blocked' }), context),
+  /fixture rejected insert/u,
+);
+assert.equal(taskCount.get()?.total, 0);
+database.exec('DROP TRIGGER reject_insert');
 const created = await POST(
-  TaskBoardRouteFixture.request('POST', { title: 'Test the canvas' }),
+  TaskBoardRouteFixture.request('POST', { title: '  Test the canvas  ' }),
   context,
 );
 assert.equal(created.status, 201);
+assert.equal(taskCount.get()?.total, 1);
+assert.equal(database.prepare('SELECT title FROM tasks').get()?.title, 'Test the canvas');
 const createdTask: unknown = await created.json();
 assert(
   typeof createdTask === 'object' &&
@@ -105,3 +140,4 @@ assert.equal(await TaskBoardRouteFixture.current(), false);
 console.log(
   'TaskBoard source passed authentication, authorization, request validation, creation, listing, duplicate, dry-run, complete and reopen checks.',
 );
+database.close();

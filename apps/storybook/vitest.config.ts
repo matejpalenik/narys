@@ -2,10 +2,13 @@ import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
+const connected = process.env.NARYS_TEST_LIVE_OVERVIEW === '1';
+
 export default defineConfig({
-  resolve: { dedupe: ['react', 'react-dom', '@ui-sdk/react'] },
+  resolve: { dedupe: ['react', 'react-dom', '@ui-sdk/react', '@xyflow/react'] },
   optimizeDeps: {
     include: [
+      '@xyflow/react',
       '@ui-sdk/react/agent',
       '@ui-sdk/react/alert-dialog',
       '@ui-sdk/react/avatar',
@@ -29,6 +32,8 @@ export default defineConfig({
       '@ui-sdk/react/switch',
       '@ui-sdk/react/tabs',
       '@ui-sdk/react/toast',
+      '@ui-sdk/react/toggle',
+      '@ui-sdk/react/toolbar',
       '@ui-sdk/react/tooltip',
       '@ui-sdk/react/label',
       '@ui-sdk/react/field',
@@ -42,14 +47,30 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'golden-contract',
-          include: ['fixtures/golden/*.test.ts'],
+          include: ['fixtures/golden/*.test.ts', 'fixtures/projection/*.test.ts'],
           testTimeout: 15_000,
         },
       },
       {
         extends: true,
         plugins: [storybookTest({ configDir: '.storybook', tags: { include: ['narys-catalog'] } })],
-        define: { 'import.meta.env.NARYS_CATALOG_TEST': 'true' },
+        // Exercise the real preview process and keep exports out of the browser bundle.
+        ...(connected && {
+          server: {
+            proxy: {
+              '^/__narys/live-overview(?:\\?|$)': {
+                target: 'http://127.0.0.1:6006',
+                changeOrigin: true,
+                rewrite: (path: string) =>
+                  path.replace('/__narys/live-overview', '/__narys/overview'),
+              },
+            },
+          },
+        }),
+        define: {
+          'import.meta.env.NARYS_CATALOG_TEST': 'true',
+          'import.meta.env.NARYS_CONNECTED_TEST': JSON.stringify(connected),
+        },
         test: {
           name: 'storybook',
           browser: {

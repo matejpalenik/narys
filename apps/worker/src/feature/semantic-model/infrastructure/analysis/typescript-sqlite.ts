@@ -7,6 +7,8 @@ import {
 import { AssociationKinds, ExtensionFields, RecordKinds } from '@narys/semantic-model/vocabulary';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import { sqliteLiteral, type SqliteStatement } from './sqlite-literal';
+import { TypeScriptClassUses } from './typescript-class-uses';
+import { TypeScriptValueReferences } from './typescript-value-references';
 
 type Span = RecordId<'SourceSpan'>;
 type SpanFor = (source: ts.SourceFile, start: number, end: number) => Span;
@@ -27,6 +29,7 @@ const kinds = RecordKinds.SqlDatabase;
 /** Establishes written effects against one statically identified SQLite allocation. */
 export class TypeScriptSqlite {
   readonly #checker: ts.TypeChecker;
+  readonly #classes: TypeScriptClassUses;
   readonly #origin: SourceOrigin;
   readonly #knowledge: StructuralKnowledge;
   readonly #span: SpanFor;
@@ -36,12 +39,13 @@ export class TypeScriptSqlite {
   readonly #executions = new Map<ts.CallExpression, ts.CallExpression[]>();
 
   public constructor(
-    checker: ts.TypeChecker,
+    program: ts.Program,
     origin: SourceOrigin,
     knowledge: StructuralKnowledge,
     span: SpanFor,
   ) {
-    this.#checker = checker;
+    this.#checker = program.getTypeChecker();
+    this.#classes = new TypeScriptClassUses(program);
     this.#origin = origin;
     this.#knowledge = knowledge;
     this.#span = span;
@@ -89,9 +93,76 @@ export class TypeScriptSqlite {
       ts.forEachChild(node, visit);
     };
     for (const source of sources) visit(source);
-    if (this.#connections.size) for (const call of calls) this.#statement(call);
+    if (!this.#connections.size) return this.#issued;
+    this.#checkReceivers(sources);
+    for (const call of calls) this.#statement(call);
     for (const [db, connection] of this.#connections) this.#publish(db, connection);
     return this.#issued;
+  }
+
+  // An allocation identifies the database, but does not guarantee that invocations
+  // still dispatch to the driver. Check all uses, including imports and injections,
+  // before classifying a literal. Do not rely on lexical order across functions.
+  #checkReceivers(sources: readonly ts.SourceFile[]): void {
+    const references = new TypeScriptValueReferences(this.#checker);
+    let driverEscape: ts.Expression | undefined;
+    const check = (node: ts.Expression) => {
+      if (ts.isIdentifier(node) && !TypeScriptValueReferences.isValueUse(node)) return;
+      const use = node.parent;
+      if (ts.isIdentifier(node)) {
+        const declaration = this.#checker.getSymbolAtLocation(node)?.declarations?.[0];
+        if (declaration && (ts.isNamespaceImport(declaration) || ts.isImportClause(declaration))) {
+          const from = (ts.isNamespaceImport(declaration) ? declaration.parent : declaration).parent
+            .moduleSpecifier;
+          if (ts.isStringLiteral(from) && from.text === 'node:sqlite') driverEscape ??= node;
+          return;
+        }
+        if (declaration && ts.isImportSpecifier(declaration)) {
+          const driver = (declaration.propertyName ?? declaration.name).text;
+          const from = declaration.parent.parent.parent.moduleSpecifier;
+          if (
+            ts.isStringLiteral(from) &&
+            from.text === 'node:sqlite' &&
+            (driver === 'StatementSync' ||
+              (driver === 'DatabaseSync' && !(ts.isNewExpression(use) && use.expression === node)))
+          )
+            driverEscape ??= node;
+        }
+      }
+      const declaration = references.symbol(node)?.valueDeclaration;
+      if (!declaration || !ts.isVariableDeclaration(declaration)) return;
+      const connection = this.#connections.get(declaration);
+      if (!connection) return;
+      if (
+        ts.isPropertyAccessExpression(use) &&
+        use.expression === node &&
+        ts.isCallExpression(use.parent) &&
+        use.parent.expression === use &&
+        ['exec', 'prepare', 'close'].includes(use.name.text)
+      )
+        return;
+      if (this.#classes.retainsDependency(node)) return;
+      connection.unknown.push(this.#location(node));
+    };
+    const visit = (node: ts.Node): void => {
+      if (ts.isTypeNode(node) || ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
+        return;
+      if (
+        ts.isIdentifier(node) ||
+        ts.isPropertyAccessExpression(node) ||
+        ts.isElementAccessExpression(node)
+      )
+        check(node);
+      ts.forEachChild(node, visit);
+    };
+    for (const source of sources) visit(source);
+    for (const [declaration, connection] of this.#connections) {
+      if (driverEscape) connection.unknown.push(this.#location(driverEscape));
+      if (connection.unknown.length) {
+        this.#publish(declaration, connection);
+        this.#connections.delete(declaration);
+      }
+    }
   }
 
   // Preparation alone does not issue SQL. Match the exact AST node, including

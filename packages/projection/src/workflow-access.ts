@@ -139,13 +139,6 @@ export class WorkflowAccess {
           }
         }
       }
-      // Compound decisions qualify a lexical call even when their individual operands
-      // carry the outgoing control transitions.
-      await scope.load(
-        [...scope.records.values()].flatMap((r) =>
-          r.kind === 'Decision' && r.guardId ? [r.guardId] : [],
-        ),
-      );
       const issues = await scope.relations('in', [...calls], [sql.HasStatementInvocation]);
       const statements = issues.map((a) => a.sourceId);
       await scope.load(statements);

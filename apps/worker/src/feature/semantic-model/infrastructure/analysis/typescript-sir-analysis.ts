@@ -202,11 +202,8 @@ export class TypeScriptSirAnalysis {
           )
         : [];
       const invocations = eligible.length
-        ? new TypeScriptSqlite(
-            program.getTypeChecker(),
-            input.origin,
-            knowledge,
-            (source, first, last) => evidence.establish(source, first, last),
+        ? new TypeScriptSqlite(program, input.origin, knowledge, (source, first, last) =>
+            evidence.establish(source, first, last),
           ).establish(eligible)
         : undefined;
       declarations.establishBodies(implementations, sharedInputs, invocations);

@@ -13,8 +13,8 @@ import {
 
 const projectName = z.enum(['chromium', 'scoped-chromium', 'scope-recovery-chromium']);
 const browserSpec = z.string().regex(/^tests\/browser\/[a-z0-9-]+\.spec\.ts$/);
-const defaultProject = 'scope-recovery-chromium';
-const defaultSpec = 'tests/browser/scope-recovery.spec.ts';
+const defaultProject = 'chromium';
+const defaultSpec = 'tests/browser/starter.spec.ts';
 
 const result = z.object({
   status: z.string(),

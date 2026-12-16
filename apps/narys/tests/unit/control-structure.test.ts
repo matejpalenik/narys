@@ -65,6 +65,32 @@ async function project(name: string, snapshot = repo, rows = 16000) {
   );
 }
 describe('scoped control structure', () => {
+  it.each(['a && b', 'a || b'])(
+    'retains the lexical guard for calls inside %s',
+    async (condition) => {
+      const snapshot = new TypeScriptSirAnalysis()
+        .extract({
+          origin: { repository: 'example/signals', revision: 'b'.repeat(40) },
+          startedAt: '2026-12-05T00:00:00Z',
+          files: [
+            {
+              path: 'signals.ts',
+              bytes: Buffer.from(`
+        import { DatabaseSync } from 'node:sqlite';
+        const log = new DatabaseSync(':memory:');
+        log.exec('CREATE TABLE pulses (id INTEGER PRIMARY KEY)');
+        function pulse(){log.exec('INSERT INTO pulses VALUES (1)');}
+        export function test(a:boolean,b:boolean){if(${condition}) pulse();}
+      `),
+            },
+          ],
+        })
+        .candidate();
+      const summary = ControlStructure.project(snapshot, query('test', snapshot));
+      expect(summary.calls).toHaveLength(1);
+      expect(await project('test', snapshot)).toEqual({ kind: 'ready', value: summary });
+    },
+  );
   it('counts each lexical construct once, preserving case, loop, and call boundaries', async () => {
     const summary = ControlStructure.project(repo, query('quote'));
     expect(await project('quote')).toEqual({ kind: 'ready', value: summary });

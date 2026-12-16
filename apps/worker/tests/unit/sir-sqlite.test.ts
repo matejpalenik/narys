@@ -39,6 +39,57 @@ function extract(queries: string) {
 }
 
 describe('literal SQLite statement effects', () => {
+  it.each([
+    ['store.exec = () => {};', ['read']],
+    ['store.prepare = () => ({ run() {} });', ['read']],
+    ["const alias = store; alias['exec'] = () => {};", ['read']],
+    ['Object.assign(store, { exec() {} });', ['read']],
+    [
+      'class Client {constructor(private readonly conn:any){} replace(){this.conn.exec = () => {};}} new Client(store).replace();',
+      ['read'],
+    ],
+    ["import { DatabaseSync as Driver } from 'node:sqlite'; Driver.prototype.exec = () => {};", []],
+    [
+      "import * as sqlite from 'node:sqlite'; sqlite.DatabaseSync.prototype.prepare = () => {};",
+      [],
+    ],
+  ] as const)('does not trust SQLite dispatch after %s', (replacement, expected) => {
+    const { snapshot, effects } = extract(`
+      ${replacement}
+      export function apply(){
+        store.exec('DELETE FROM parcels');
+        store.prepare('DELETE FROM parcels').run();
+        archive.prepare('SELECT * FROM parcels').all();
+      }
+    `);
+    const actions = effects.flatMap((e) => e.extensions?.['sql_database.actionKind']);
+    expect(actions).toEqual(expected);
+    const calls = snapshot.associations.filter(
+      (a) => a.kind === 'sql_database.HasStatementInvocation',
+    );
+    expect(calls).toHaveLength(expected.length);
+    expect(
+      snapshot.coverage.some(
+        (c) => c.analysis === 'sql_database' && c.status === 'partial' && c.gapIds.length > 0,
+      ),
+    ).toBe(true);
+  });
+  it('withholds the injected binding if a readonly field is replaced through an alias', () => {
+    const { snapshot, effects } = extract(`
+      class Repo { constructor(public readonly conn:any){} erase(){this.conn.exec('DELETE FROM parcels');} }
+      const live = new Repo(store);
+      const alias = live;
+      Object.assign(alias, {conn:archive});
+      export function entry(){live.erase();}
+    `);
+    expect(effects).toHaveLength(0);
+    expect(
+      snapshot.associations.some((a) => a.kind === 'sql_database.HasStatementInvocation'),
+    ).toBe(false);
+    expect(
+      snapshot.coverage.some((c) => c.analysis === 'sql_database' && c.status === 'partial'),
+    ).toBe(true);
+  });
   it('links the exact issuing call, including a stored statement, and excludes preparation', () => {
     const { snapshot, excerpt } = extract(`
       function dispatch(n:number){
@@ -98,6 +149,24 @@ describe('literal SQLite statement effects', () => {
     );
     expect(implementations).toHaveLength(3);
     expect(snapshot.contexts).toHaveLength(2);
+  });
+  it('rejects a method replaced through another consumer of the same dependency', () => {
+    const { snapshot } = extract(`
+      interface Port{ put():unknown }
+      class Depot implements Port{put(){store.exec('DELETE FROM parcels')}}
+      class Dispatch{constructor(public readonly port:Port){} send(){return this.port.put()}}
+      const depot=new Depot();
+      const b=new Dispatch(depot);
+      b.port.put=()=>0;
+      const a=new Dispatch(depot);
+      export function entry(){a.send()}
+    `);
+    expect(
+      snapshot.records.filter(
+        (row) =>
+          row.kind === 'TargetBinding' && row.bindingLevel === 'implementation' && row.contextId,
+      ),
+    ).toEqual([]);
   });
   it('distinguishes locally held module statements from exported handles', () => {
     const { snapshot, excerpt } = extract(`

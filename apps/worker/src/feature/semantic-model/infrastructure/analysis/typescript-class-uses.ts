@@ -16,6 +16,7 @@ export class TypeScriptClassUses {
     boolean
   >();
   readonly #checker: ts.TypeChecker;
+  readonly #retained = new WeakMap<ts.NewExpression, boolean>();
   #nativeBindUnchanged: boolean | undefined;
   readonly #program: ts.Program;
 
@@ -161,7 +162,60 @@ export class TypeScriptClassUses {
     return index;
   }
 
-  #closedValue(value: ts.Expression, owner: ts.ClassDeclaration): boolean {
+  public plainReceiver(owner: ts.ClassDeclaration): boolean {
+    if (!this.hasPlainConstruction(owner) || !this.preservesMethods(owner)) return false;
+    const constructor = owner.members.find(ts.isConstructorDeclaration);
+    if (
+      constructor &&
+      (constructor.body?.statements.length !== 0 ||
+        constructor.parameters.some((p) => p.initializer))
+    )
+      return false;
+    const escapes = (node: ts.Node): true | undefined => {
+      if (node.kind === ts.SyntaxKind.ThisKeyword) {
+        const field = node.parent;
+        if (!ts.isPropertyAccessExpression(field) || field.expression !== node) return true;
+        const use = field.parent;
+        const method = ts.isPropertyAccessExpression(use) && use.expression === field ? use : field;
+        if (!ts.isCallExpression(method.parent) || method.parent.expression !== method) return true;
+      }
+      return node.forEachChild(escapes);
+    };
+    return !escapes(owner);
+  }
+
+  /** A readonly reference is stable only while every holder keeps it inside checked calls. */
+  public retainsDependency(reference: ts.Expression, depth = 0): boolean {
+    const use = reference.parent;
+    if (
+      depth >= 16 ||
+      !ts.isNewExpression(use) ||
+      !use.arguments ||
+      use.arguments.some(ts.isSpreadElement)
+    )
+      return false;
+    const owner = this.classOf(use);
+    if (!owner || !this.plainReceiver(owner)) return false;
+    const constructor = owner.members.find(ts.isConstructorDeclaration);
+    const field = constructor?.parameters[use.arguments.indexOf(reference)];
+    if (
+      !constructor ||
+      !field ||
+      !ts.isParameterPropertyDeclaration(field, constructor) ||
+      !(ts.getCombinedModifierFlags(field) & ts.ModifierFlags.Readonly)
+    )
+      return false;
+    if (ts.isExpressionStatement(use.parent)) return true;
+    const cached = this.#retained.get(use);
+    if (cached !== undefined) return cached;
+    // Cycles and exhausted chains cannot establish a closed use.
+    this.#retained.set(use, false);
+    const safe = this.#closedValue(use, owner, depth + 1);
+    this.#retained.set(use, safe);
+    return safe;
+  }
+
+  #closedValue(value: ts.Expression, owner: ts.ClassDeclaration, retentionDepth?: number): boolean {
     if (this.directMethod(value, owner) !== undefined) return true;
     const declaration = value.parent;
     if (
@@ -170,7 +224,10 @@ export class TypeScriptClassUses {
       !ts.isVariableDeclarationList(declaration.parent) ||
       (declaration.parent.flags & ts.NodeFlags.Const) === 0 ||
       !ts.isVariableStatement(declaration.parent.parent) ||
-      !ts.isBlock(declaration.parent.parent.parent)
+      (!ts.isBlock(declaration.parent.parent.parent) &&
+        (retentionDepth === undefined ||
+          !ts.isSourceFile(declaration.parent.parent.parent) ||
+          declaration.parent.parent.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)))
     )
       return false;
     const { name } = declaration;
@@ -183,8 +240,9 @@ export class TypeScriptClassUses {
         ts.isIdentifier(node) &&
         node !== name &&
         node.text === name.text &&
-        this.symbol(node) === symbol &&
-        this.directMethod(node, owner) === undefined
+        this.#unalias(this.symbol(node)) === symbol &&
+        this.directMethod(node, owner) === undefined &&
+        (retentionDepth === undefined || !this.retainsDependency(node, retentionDepth))
       )
         return true;
       return node.forEachChild(unsafe);

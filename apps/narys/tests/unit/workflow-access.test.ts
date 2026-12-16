@@ -18,6 +18,7 @@ const snapshot = new TypeScriptSirAnalysis()
       const db=new DatabaseSync(':memory:');
       db.exec('CREATE TABLE parcels (id INTEGER PRIMARY KEY)');
       export function load(){return db.prepare('SELECT * FROM parcels').all();}
+      export function inspect(){db.exec('SELECT * FROM parcels');}
       export function discard(){const q=db.prepare('DELETE FROM parcels'); q.run();}
       export function ship(){db.prepare('INSERT INTO parcels VALUES (1)').run();}
     `),
@@ -25,12 +26,18 @@ const snapshot = new TypeScriptSirAnalysis()
       {
         path: 'jobs.ts',
         bytes: Buffer.from(`
-      import {load,discard as cleanup,ship} from './packages';
+      import {load,inspect,discard as cleanup,ship} from './packages';
       function archive(apply:boolean){const items=load(); if(apply)cleanup(); return items;}
       export function cycle(flag:boolean){return archive(flag);}
       export function early(){return load();ship();}
       export function recursive(stop:boolean){if(stop)return load();return recursive(true);}
       export function opaque(){with({}){ship();}}
+      export function unreachable(){
+        if(false) ship();
+        if(2 < 1) cleanup();
+        if(!false) return inspect(); else ship();
+      }
+      export function dispatch(){switch (2) {case 1: ship();break;case 2: return inspect();default: cleanup();}}
     `),
       },
     ],
@@ -64,6 +71,17 @@ async function read(query: WorkflowAccessQuery, input = snapshot, rows = 16000) 
   return WorkflowAccess.read(new InMemoryStructureFacts(input, budget), query, budget);
 }
 describe('workflow SQL access', () => {
+  it.each(['unreachable', 'dispatch'])(
+    'excludes impossible literal paths in %s on both readers',
+    async (entry) => {
+      const query = select(entry);
+      const projected = WorkflowAccess.project(snapshot, query);
+      expect(projected.reads.map((site) => site.action)).toEqual(['read']);
+      expect(projected.writes).toEqual([]);
+      expect(projected.incomplete).toBe(false);
+      expect(await read(query)).toEqual({ kind: 'ready', value: projected });
+    },
+  );
   it('keeps same-named implementations on different allocations separate in a fresh repository', async () => {
     const example = new TypeScriptSirAnalysis()
       .extract({

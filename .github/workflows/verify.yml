@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       record_demonstration:
-        description: Record the synthetic scope-recovery demonstration
+        description: Record the synthetic sign-in demonstration
         type: boolean
         default: false
 

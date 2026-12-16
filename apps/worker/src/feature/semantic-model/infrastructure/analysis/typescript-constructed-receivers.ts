@@ -543,7 +543,7 @@ export class TypeScriptConstructedReceivers {
     const allocation = declaration.initializer;
     if (!allocation || !ts.isNewExpression(allocation)) return false;
     const owner = this.#classes.classOf(allocation);
-    if (!owner || !this.#plainReceiver(owner)) return false;
+    if (!owner || !this.#classes.plainReceiver(owner)) return false;
     const use = reference.parent;
     if (
       ts.isPropertyAccessExpression(use) &&
@@ -553,41 +553,7 @@ export class TypeScriptConstructedReceivers {
     ) {
       return this.#checker.getResolvedSignature(use.parent)?.declaration?.parent === owner;
     }
-    if (!ts.isNewExpression(use) || !use.arguments || use.arguments.some(ts.isSpreadElement))
-      return false;
-    const consumer = this.#classes.classOf(use);
-    if (!consumer || !this.#plainReceiver(consumer)) return false;
-    const constructor = consumer.members.find(ts.isConstructorDeclaration);
-    const field = constructor?.parameters[use.arguments.indexOf(reference)];
-    return (
-      !!constructor &&
-      !!field &&
-      ts.isParameterPropertyDeclaration(field, constructor) &&
-      !!(ts.getCombinedModifierFlags(field) & ts.ModifierFlags.Readonly)
-    );
-  }
-
-  #plainReceiver(owner: ts.ClassDeclaration): boolean {
-    if (!this.#classes.hasPlainConstruction(owner) || !this.#classes.preservesMethods(owner))
-      return false;
-    const constructor = owner.members.find(ts.isConstructorDeclaration);
-    if (
-      constructor &&
-      (constructor.body?.statements.length !== 0 ||
-        constructor.parameters.some((p) => p.initializer))
-    )
-      return false;
-    const escapes = (node: ts.Node): true | undefined => {
-      if (node.kind === ts.SyntaxKind.ThisKeyword) {
-        const field = node.parent;
-        if (!ts.isPropertyAccessExpression(field) || field.expression !== node) return true;
-        const use = field.parent;
-        const method = ts.isPropertyAccessExpression(use) && use.expression === field ? use : field;
-        if (!ts.isCallExpression(method.parent) || method.parent.expression !== method) return true;
-      }
-      return node.forEachChild(escapes);
-    };
-    return !escapes(owner);
+    return this.#classes.retainsDependency(reference);
   }
 
   #singleReturn(factory: ts.FunctionDeclaration): ts.Expression | undefined {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { SqlAccess, WorkflowAccess } from '@narys/projection/engine';
+import { ControlStructure, SqlAccess, WorkflowAccess } from '@narys/projection/engine';
 import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
 import { PostgresDatabase } from '@narys/shared/architecture/infrastructure/adapters/postgres/database-postgres';
 import { PostgresStructureReads } from '../../src/feature/semantic-model/infrastructure/persistence/postgres-structure-reads';
@@ -26,7 +26,7 @@ it.skipIf(!process.env.NARYS_JENA_BIN || !process.env.NARYS_SIR_ONTOLOGY_DIR)(
       export function rename(){store.prepare('UPDATE labels SET title = ? WHERE id = ?').run('changed',1);}
       export function remove(){store.prepare('DELETE FROM labels WHERE id = ?').run(1);}
       export function lookup(sql:string){return store.prepare(sql);}
-      export function change(apply:boolean){const rows=list();if(apply)rename();return rows;}
+      export function change(apply:boolean){const rows=list();if(apply && rows)rename();if(false) remove();return rows;}
       `),
       ],
     ]);
@@ -74,6 +74,17 @@ it.skipIf(!process.env.NARYS_JENA_BIN || !process.env.NARYS_SIR_ONTOLOGY_DIR)(
       );
       if (!change) throw Error('Missing workflow.');
       const selection = { ...query, targetId: change.id };
+      const structure = ControlStructure.project(snapshot, selection);
+      const rename = snapshot.records.find(
+        (row) => row.kind === 'Callable' && row.descriptiveName === 'rename',
+      );
+      expect(structure.calls.some((call) => call.targetId === rename?.id)).toBe(true);
+      const structureBudget = ScopedStructureFixture.budget();
+      expect(
+        await store.read(seal.value, structureBudget, (reader) =>
+          ControlStructure.read(reader, selection, structureBudget),
+        ),
+      ).toEqual({ kind: 'ready', value: structure });
       const workflow = WorkflowAccess.project(snapshot, selection);
       expect(workflow.reads.map((r) => r.tableId)).toEqual([target.id]);
       expect(workflow.writes.map((r) => r.action)).toEqual(['update']);

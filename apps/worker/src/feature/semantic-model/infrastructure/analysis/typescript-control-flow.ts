@@ -8,6 +8,7 @@ import type {
 import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { RecordKinds } from '@narys/semantic-model/vocabulary';
+import { TypeScriptExpressionValue } from '../../application/typescript-expression-value';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
 import {
   TypeScriptFlowExpressions,
@@ -357,8 +358,10 @@ export class TypeScriptControlFlow {
     }
     const test = this.#guardEntry(region, expression);
     const guard = this.#input.guard(expression);
-    this.#link(test, whenTrue, 'true', expression, { guard });
-    this.#link(test, whenFalse, 'false', expression, { guard });
+    // Keep evaluation (including exceptions) even when only one result is possible.
+    const truth = TypeScriptExpressionValue.of(expression).truth;
+    if (truth !== false) this.#link(test, whenTrue, 'true', expression, { guard });
+    if (truth !== true) this.#link(test, whenFalse, 'false', expression, { guard });
     const skipped = TypeScriptFlowExpressions.skippedTest(expression, this.#input.checker);
     if (skipped)
       return this.#expression(skipped.chain, test, targets, skipped.result ? whenTrue : whenFalse);
@@ -646,14 +649,25 @@ export class TypeScriptControlFlow {
       this.#link(entry, body, 'normal', clause);
       continuation = entry;
     }
+    // Supported case tests are distinct literals. Restrict dispatch only, so
+    // fall-through between the selected case and following clauses stays intact.
+    const value = TypeScriptExpressionValue.of(statement.expression).primitive;
+    const match =
+      value &&
+      clauses.find(
+        ({ clause }) =>
+          ts.isCaseClause(clause) &&
+          TypeScriptExpressionValue.of(clause.expression).primitive?.value === value.value,
+      );
     for (const { clause, entry } of clauses) {
+      if (value && (match ? match.entry !== entry : !ts.isDefaultClause(clause))) continue;
       if (ts.isDefaultClause(clause)) this.#link(dispatch, entry, 'default', clause);
       else
         this.#link(dispatch, entry, 'case', clause.expression, {
           caseExpression: clause.expression.getText(),
         });
     }
-    if (!clauses.some(({ clause }) => ts.isDefaultClause(clause)))
+    if (!match && !clauses.some(({ clause }) => ts.isDefaultClause(clause)))
       this.#link(dispatch, next, 'case-unmatched', statement.expression);
     return this.#expression(statement.expression, dispatch, outer);
   }

@@ -1202,8 +1202,13 @@ export class StructureClosure {
     const records = [...members].map((id) => this.record(id));
     const transitions = await this.reader.transitions([...members].sort());
     this.add(transitions);
-    await this.load(
-      transitions.flatMap((record) =>
+    // Lexical decisions qualify calls even when the transitions test individual
+    // operands, or the decision has no reachable incoming transition.
+    await this.load([
+      ...records.flatMap((record) =>
+        record.kind === RecordKinds.Decision && record.guardId ? [record.guardId] : [],
+      ),
+      ...transitions.flatMap((record) =>
         record.kind === RecordKinds.ControlFlowTransition
           ? [
               record.sourceId,
@@ -1213,7 +1218,7 @@ export class StructureClosure {
             ]
           : [],
       ),
-    );
+    ]);
     await this.#callTargets(records);
     return [...members];
   }

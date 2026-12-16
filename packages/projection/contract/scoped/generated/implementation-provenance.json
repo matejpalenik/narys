@@ -1,7 +1,7 @@
 {
   "version": "0.1.0-draft.3",
   "policyDigest": "560fcb4c3b6041866a10dec53386cde9acbccb5953c3633cdcccd093de70a339",
-  "implementationDigest": "438bad1b435a29600f55811972152d9db2bde47ca748f63f317537460acaa05f",
+  "implementationDigest": "284c826c010d916dbf24b105fa07ec9780490153605664cba0b83509585ae109",
   "sources": {
     "packages/projection/contract/overview-model.ts": "4fdfe674c36b3608f0a47eb810633216efc3559d7fdb54e178d878a7a29e768f",
     "packages/projection/contract/scoped/generate.mjs": "72b195b03f208da79cc998bde05d757e5f58627d867dc30f981f302d0796c721",
@@ -36,9 +36,9 @@
     "packages/projection/src/sir-inspector.ts": "7b01d3a32a74cfa1286067c996f79d728852052371840658ab5f9ab236633cf9",
     "packages/projection/src/sir-projection.ts": "761c6f040b878b0c6ec3f972d6dc6b7b96faaae96045382ab8a8abf1d7afb096",
     "packages/projection/src/sql-access.ts": "f4506985e5b474960b24c35116b75584d0b51735abc75f1144b29cbe8a7d1438",
-    "packages/projection/src/structural-projection-read.ts": "4f407e39d10431bb78c5bab03364a41ca33c678abd12cb679d74680690ddcb18",
+    "packages/projection/src/structural-projection-read.ts": "52d3b08e8b648b152109d79e7817ba23c820f6c68d0cc3838718977c44b469bb",
     "packages/projection/src/structure-http-closure.ts": "fb212b7218df88fa863e9d065daaa7edfeb7777270e44d151176c50191ab37cb",
-    "packages/projection/src/workflow-access.ts": "deaa93aeccf7f32ea79714b1ab56581ef68f6bbb9982dc8aa8a9dc4f0b5ee849",
+    "packages/projection/src/workflow-access.ts": "197d4b6ac0790dc81e8d6ee61b5ddc18107e7d35347b10b640f0cea47e770b84",
     "packages/projection/src/workflow-control.ts": "c1921ce5bf50c697d155f38509b325df9a2951097853c092edde2260e686702c",
     "packages/projection/src/workflow-projection-premises.ts": "a8bb4569f0ce683fc6e9825af274104cc97db7ef4545343310a58a98aa26cf5e",
     "packages/semantic-model/contract/source-binding-policy.ts": "6a26d0e34b71418a2d885abcf3113b0ba086e805d44e45bb80104da430e8236a",

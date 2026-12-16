@@ -106,6 +106,18 @@ export class TypeScriptSqlite {
   #checkReceivers(sources: readonly ts.SourceFile[]): void {
     const references = new TypeScriptValueReferences(this.#checker);
     let driverEscape: ts.Expression | undefined;
+    let statementEscape: ts.Expression | undefined;
+    const checkHandle = (expression: ts.Expression) => {
+      if (statementEscape) return;
+      const handle = references.constantOrigin(expression);
+      if (
+        ts.isCallExpression(handle) &&
+        ts.isPropertyAccessExpression(handle.expression) &&
+        handle.expression.name.text === 'prepare' &&
+        this.#receiver(handle.expression.expression)
+      )
+        statementEscape = expression;
+    };
     const check = (node: ts.Expression) => {
       if (ts.isIdentifier(node) && !TypeScriptValueReferences.isValueUse(node)) return;
       const use = node.parent;
@@ -147,6 +159,24 @@ export class TypeScriptSqlite {
     const visit = (node: ts.Node): void => {
       if (ts.isTypeNode(node) || ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
         return;
+      if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
+        const [first] = node.arguments ?? [];
+        if (
+          first &&
+          ts.isStringLiteralLike(first) &&
+          first.text === 'node:sqlite' &&
+          (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+            (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
+        )
+          driverEscape ??= node;
+        // An escaped handle exposes the common StatementSync prototype, even
+        // when a later invocation uses a different, freshly prepared statement.
+        node.arguments?.forEach(checkHandle);
+      }
+      if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+        const key = references.accessKey(node);
+        if (key === 'constructor' || key === '__proto__') checkHandle(node.expression);
+      }
       if (
         ts.isIdentifier(node) ||
         ts.isPropertyAccessExpression(node) ||
@@ -161,8 +191,11 @@ export class TypeScriptSqlite {
       if (connection.unknown.length) {
         this.#publish(declaration, connection);
         this.#connections.delete(declaration);
+      } else if (statementEscape) {
+        connection.unknown.push(this.#location(statementEscape));
       }
     }
+    if (statementEscape) this.#executions.clear();
   }
 
   // Preparation alone does not issue SQL. Match the exact AST node, including

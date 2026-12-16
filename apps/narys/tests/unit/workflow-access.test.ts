@@ -38,6 +38,10 @@ const snapshot = new TypeScriptSirAnalysis()
         if(!false) return inspect(); else ship();
       }
       export function dispatch(){switch (2) {case 1: ship();break;case 2: return inspect();default: cleanup();}}
+      export function fixed(){const enabled=false; if(enabled)ship(); if(undefined)cleanup(); return inspect();}
+      export function empty(){for(const id of [])ship(); for(const c of '')cleanup(); return inspect();}
+      export function shadow(undefined:boolean){if(undefined) ship();}
+      export function growing(){const tasks=[]; tasks.push(1); for (const id of tasks) ship();}
     `),
       },
     ],
@@ -71,17 +75,52 @@ async function read(query: WorkflowAccessQuery, input = snapshot, rows = 16000) 
   return WorkflowAccess.read(new InMemoryStructureFacts(input, budget), query, budget);
 }
 describe('workflow SQL access', () => {
-  it.each(['unreachable', 'dispatch'])(
+  it.each(['unreachable', 'dispatch', 'fixed', 'empty'])(
     'excludes impossible literal paths in %s on both readers',
     async (entry) => {
       const query = select(entry);
       const projected = WorkflowAccess.project(snapshot, query);
       expect(projected.reads.map((site) => site.action)).toEqual(['read']);
       expect(projected.writes).toEqual([]);
-      expect(projected.incomplete).toBe(false);
+      expect(projected.incomplete).toBe(entry === 'empty');
       expect(await read(query)).toEqual({ kind: 'ready', value: projected });
     },
   );
+  it.each(['shadow', 'growing'])('preserves a possible write for %s', async (entry) => {
+    const query = select(entry);
+    const projected = WorkflowAccess.project(snapshot, query);
+    expect(projected.writes.map((site) => site.action)).toEqual(['insert']);
+    expect(await read(query)).toEqual({ kind: 'ready', value: projected });
+  });
+  it.each([
+    "Object.getPrototypeOf(db.prepare('SELECT * FROM parcels')).run=()=>{};",
+    "const prepared=db.prepare('SELECT * FROM parcels'); Reflect.getPrototypeOf(prepared).run=()=>{};",
+    "const {DatabaseSync:Alias}=require('node:sqlite'); Alias.prototype.exec=()=>{};",
+  ])('does not trust a shared SQLite prototype after %s', async (replacement) => {
+    const example = new TypeScriptSirAnalysis()
+      .extract({
+        origin: { repository: 'example/shipping', revision: '8'.repeat(40) },
+        startedAt: '2026-12-05T00:00:00Z',
+        files: [
+          {
+            path: 'packages.ts',
+            bytes: Buffer.from(`
+        import { DatabaseSync } from 'node:sqlite';
+        const db = new DatabaseSync(':memory:');
+        db.exec('CREATE TABLE parcels (id INTEGER PRIMARY KEY)');
+        ${replacement}
+        export function remove(){db.prepare('DELETE FROM parcels').run();}
+      `),
+          },
+        ],
+      })
+      .candidate();
+    const query = select('remove', example);
+    const projected = WorkflowAccess.project(example, query);
+    expect(projected.writes).toEqual([]);
+    expect(projected.incomplete).toBe(true);
+    expect(await read(query, example)).toEqual({ kind: 'ready', value: projected });
+  });
   it('keeps same-named implementations on different allocations separate in a fresh repository', async () => {
     const example = new TypeScriptSirAnalysis()
       .extract({

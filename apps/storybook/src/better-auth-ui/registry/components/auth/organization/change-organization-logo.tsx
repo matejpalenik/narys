@@ -10,17 +10,17 @@ import {
 } from "@better-auth-ui/react/plugins/organization"
 import { Trash2, Upload } from "lucide-react"
 import { type ChangeEvent, useRef, useState } from "react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Button, buttonVariants } from "../../ui/button"
+import { Button, buttonVariants } from "@narys/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger
-} from "../../ui/dropdown-menu"
-import { Label } from "../../ui/label"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/dropdown-menu"
+import { Label } from "@narys/ui/components/label"
+import { Spinner } from "@narys/ui/components/spinner"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { cn } from "cn"
 import { OrganizationLogo } from "./organization-logo"

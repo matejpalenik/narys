@@ -17,17 +17,17 @@ import {
   CardFooter,
   CardHeader,
   CardTitle
-} from "../../ui/card"
+} from "@narys/ui/components/card"
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel
-} from "../../ui/field"
-import { Input } from "../../ui/input"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs"
-import { Textarea } from "../../ui/textarea"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@narys/ui/components/tabs"
+import { Textarea } from "@narys/ui/components/textarea"
 import { ssoPlugin } from "@better-auth-ui/core/plugins/sso"
 import { cn } from "cn"
 import { isAuthFormFieldInvalid, useAuthForm } from "../auth-form"
@@ -160,8 +160,8 @@ export function SsoProviderSetup({
                         id="sso-provider-id"
                         name={field.name}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         required
                         value={field.state.value}
@@ -192,8 +192,8 @@ export function SsoProviderSetup({
                         id="sso-domain"
                         name={field.name}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         placeholder="example.com"
                         required
@@ -227,8 +227,8 @@ export function SsoProviderSetup({
                       id="sso-issuer"
                       name={field.name}
                       onBlur={field.handleBlur}
-                      onChange={(event) => {
-                        field.handleChange(event.target.value)
+                      onValueChange={(nextValue) => {
+                        field.handleChange(nextValue)
                       }}
                       placeholder="https://idp.example.com"
                       required
@@ -252,8 +252,8 @@ export function SsoProviderSetup({
                         id="sso-organization-id"
                         name={field.name}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         value={field.state.value}
                       />
@@ -317,8 +317,8 @@ export function SsoProviderSetup({
                               id="sso-client-id"
                               name={field.name}
                               onBlur={field.handleBlur}
-                              onChange={(event) => {
-                                field.handleChange(event.target.value)
+                              onValueChange={(nextValue) => {
+                                field.handleChange(nextValue)
                               }}
                               required
                               value={field.state.value}
@@ -355,8 +355,8 @@ export function SsoProviderSetup({
                               id="sso-client-secret"
                               name={field.name}
                               onBlur={field.handleBlur}
-                              onChange={(event) => {
-                                field.handleChange(event.target.value)
+                              onValueChange={(nextValue) => {
+                                field.handleChange(nextValue)
                               }}
                               required
                               type="password"
@@ -395,8 +395,8 @@ export function SsoProviderSetup({
                               id="sso-entry-point"
                               name={field.name}
                               onBlur={field.handleBlur}
-                              onChange={(event) => {
-                                field.handleChange(event.target.value)
+                              onValueChange={(nextValue) => {
+                                field.handleChange(nextValue)
                               }}
                               required
                               type="url"
@@ -434,8 +434,8 @@ export function SsoProviderSetup({
                               id="sso-idp-metadata"
                               name={field.name}
                               onBlur={field.handleBlur}
-                              onChange={(event) => {
-                                field.handleChange(event.target.value)
+                              onValueChange={(nextValue) => {
+                                field.handleChange(nextValue)
                               }}
                               required
                               value={field.state.value}

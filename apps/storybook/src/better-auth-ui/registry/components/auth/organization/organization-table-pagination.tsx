@@ -8,14 +8,14 @@ import {
   ChevronsRight
 } from "lucide-react"
 
-import { Button, buttonVariants } from "../../ui/button"
+import { Button, buttonVariants } from "@narys/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger
-} from "../../ui/dropdown-menu"
+} from "@narys/ui/components/dropdown-menu"
 import { cn } from "cn"
 import { ORGANIZATION_TABLE_PAGE_SIZE_OPTIONS } from "./organization-table-state"
 

@@ -22,22 +22,22 @@ import { useIsMutating } from "@tanstack/react-query"
 import { Eye, EyeOff } from "lucide-react"
 import { useState } from "react"
 
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
-import { Checkbox } from "../ui/checkbox"
+import { Card, CardContent, CardHeader, CardTitle } from "@narys/ui/components/card"
+import { Checkbox } from "@narys/ui/components/checkbox"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldSeparator
-} from "../ui/field"
-import { Input } from "../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../ui/input-group"
+} from "@narys/ui/components/input-group"
 import { useSignInContinuation } from "../../lib/auth/use-sign-in-continuation"
 import { cn } from "cn"
 import { isAuthFormFieldInvalid, useAuthForm } from "./auth-form"
@@ -199,8 +199,8 @@ export function SignIn({
                             disabled={isPending}
                             value={field.state.value}
                             onBlur={field.handleBlur}
-                            onChange={(event) => {
-                              field.handleChange(event.target.value)
+                            onValueChange={(nextValue) => {
+                              field.handleChange(nextValue)
                             }}
                             aria-invalid={isInvalid}
                           />
@@ -248,8 +248,8 @@ export function SignIn({
                               )}
                               value={field.state.value}
                               onBlur={field.handleBlur}
-                              onChange={(event) => {
-                                field.handleChange(event.target.value)
+                              onValueChange={(nextValue) => {
+                                field.handleChange(nextValue)
                               }}
                               placeholder={
                                 localization.auth.passwordPlaceholder

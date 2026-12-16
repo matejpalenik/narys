@@ -13,15 +13,15 @@ import { useSignInMagicLink } from "@better-auth-ui/react/plugins/magic-link"
 import { useIsMutating } from "@tanstack/react-query"
 import { useId } from "react"
 
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@narys/ui/components/card"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldSeparator
-} from "../ui/field"
-import { Input } from "../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import { magicLinkPlugin } from "@better-auth-ui/core/plugins/magic-link"
 import { cn } from "cn"
 import { isAuthFormFieldInvalid, useAuthForm } from "./auth-form"
@@ -151,8 +151,8 @@ export function MagicLink({
                           autoComplete="email"
                           value={field.state.value}
                           onBlur={field.handleBlur}
-                          onChange={(event) => {
-                            field.handleChange(event.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                           }}
                           placeholder={localization.auth.emailPlaceholder}
                           required

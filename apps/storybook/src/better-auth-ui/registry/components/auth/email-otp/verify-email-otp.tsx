@@ -9,23 +9,23 @@ import {
 } from "@better-auth-ui/react/plugins/email-otp"
 import { useSelector } from "@tanstack/react-form"
 import { useEffect, useState } from "react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle
-} from "../../ui/card"
+} from "@narys/ui/components/card"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel
-} from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import { emailOtpPlugin } from "@better-auth-ui/core/plugins/email-otp"
 import {
   RESEND_COOLDOWN_SECONDS,
@@ -185,8 +185,8 @@ export function VerifyEmailOtp({ className }: VerifyEmailOtpProps) {
                         disabled={isPending}
                         value={field.state.value}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                       />
 

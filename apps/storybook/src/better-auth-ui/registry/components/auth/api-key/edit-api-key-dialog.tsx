@@ -8,7 +8,7 @@ import type {
 import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useUpdateApiKey } from "@better-auth-ui/react/plugins/api-key"
 import { useEffect } from "react"
-import { buttonVariants } from "../../ui/button"
+import { buttonVariants } from "@narys/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -16,14 +16,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
+} from "@narys/ui/components/dialog"
 import {
   Field,
   FieldError,
   FieldGroup,
   FieldLabel
-} from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import { apiKeyPlugin } from "@better-auth-ui/core/plugins/api-key"
 import { useAuthForm } from "../auth-form"
 
@@ -76,8 +76,8 @@ export function EditApiKeyDialog({
                       name={field.name}
                       value={field.state.value}
                       onBlur={field.handleBlur}
-                      onChange={(event) => {
-                        field.handleChange(event.target.value)
+                      onValueChange={(nextValue) => {
+                        field.handleChange(nextValue)
                       }}
                     />
                   </Field>

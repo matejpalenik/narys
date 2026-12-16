@@ -47,8 +47,8 @@ import {
 } from "lucide-react"
 import { useEffect, useMemo } from "react"
 
-import { Badge } from "../../ui/badge"
-import { Button } from "../../ui/button"
+import { Badge } from "@narys/ui/components/badge"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardAction,
@@ -57,7 +57,7 @@ import {
   CardFooter,
   CardHeader,
   CardTitle
-} from "../../ui/card"
+} from "@narys/ui/components/card"
 import {
   Empty,
   EmptyContent,
@@ -65,22 +65,22 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
-} from "../../ui/empty"
-import { Field, FieldLabel } from "../../ui/field"
+} from "@narys/ui/components/empty"
+import { Field, FieldLabel } from "@narys/ui/components/field"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput
-} from "../../ui/input-group"
+} from "@narys/ui/components/input-group"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from "../../ui/select"
-import { Skeleton } from "../../ui/skeleton"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/select"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { Spinner } from "@narys/ui/components/spinner"
 import { cn } from "cn"
 import { useServerTableState } from "../server-table-state"
 
@@ -384,8 +384,8 @@ function ActivityFeed({
               </InputGroupAddon>
               <InputGroupInput
                 id="dash-identifier"
-                onChange={(event) => {
-                  table.setGlobalFilter(event.target.value)
+                onValueChange={(nextValue) => {
+                  table.setGlobalFilter(nextValue)
                 }}
                 placeholder={localization.identifierPlaceholder}
                 value={globalFilter}

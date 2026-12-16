@@ -16,16 +16,16 @@ import {
 } from "@tanstack/react-table"
 import { Fragment, useEffect, useMemo, useState } from "react"
 
-import { Button } from "../../ui/button"
-import { Card, CardContent } from "../../ui/card"
-import { ItemGroup, ItemSeparator } from "../../ui/item"
+import { Button } from "@narys/ui/components/button"
+import { Card, CardContent } from "@narys/ui/components/card"
+import { ItemGroup, ItemSeparator } from "@narys/ui/components/item"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from "../../ui/select"
+} from "@narys/ui/components/select"
 import { apiKeyPlugin } from "@better-auth-ui/core/plugins/api-key"
 import { cn } from "cn"
 import { useServerTableState } from "../server-table-state"

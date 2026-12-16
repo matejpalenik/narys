@@ -13,29 +13,29 @@ import {
 import { CheckIcon, CopyIcon } from "lucide-react"
 import { useState } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle
-} from "../../ui/card"
+} from "@narys/ui/components/card"
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel
-} from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../../ui/input-group"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/input-group"
+import { Spinner } from "@narys/ui/components/spinner"
 import { ssoPlugin } from "@better-auth-ui/core/plugins/sso"
 import { cn } from "cn"
 import { useAuthForm } from "../auth-form"
@@ -139,8 +139,8 @@ export function SsoDomainVerification({
                             name={field.name}
                             value={field.state.value}
                             onBlur={field.handleBlur}
-                            onChange={(event) => {
-                              field.handleChange(event.target.value.trim())
+                            onValueChange={(nextValue) => {
+                              field.handleChange(nextValue.trim())
                               setToken("")
                               setVerified(false)
                             }}

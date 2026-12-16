@@ -1,8 +1,0 @@
-{
-  "extends": "../tsconfig.json",
-  "compilerOptions": {
-    "types": ["node"],
-    "typeRoots": ["../../../../../apps/narys/node_modules/@types"]
-  },
-  "include": ["src"]
-}

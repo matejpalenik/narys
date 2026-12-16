@@ -6,9 +6,9 @@ import {
 } from "@better-auth-ui/core"
 import { useAuth, useSignOut } from "@better-auth-ui/react"
 import { useSyncExternalStore } from "react"
-import { Alert, AlertDescription, AlertTitle } from "../ui/alert"
-import { Button } from "../ui/button"
-import { Spinner } from "../ui/spinner"
+import { Alert, AlertDescription, AlertTitle } from "@narys/ui/components/alert"
+import { Button } from "@narys/ui/components/button"
+import { Spinner } from "@narys/ui/components/spinner"
 import { cn } from "cn"
 
 const subscribeToLocation = () => () => undefined

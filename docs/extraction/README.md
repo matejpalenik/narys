@@ -2,6 +2,10 @@
 
 Narys publishes one immutable canonical SIR for an admitted repository revision. It combines source-backed findings from one managed investigation with deterministic software knowledge computed by the application.
 
+The [architectural discovery audit](architectural-discovery.md) traces controlled findings through admission and projection. It also describes proposed changes for shared components, operation entries and repositories with multiple applications.
+
+[Explore the architecture overview](architecture-overview.md) to run the existing SIR through the projection reader and Storybook on a pinned repository.
+
 ```mermaid
 flowchart TD
   A[Acquire the pinned revision and complete inventory]

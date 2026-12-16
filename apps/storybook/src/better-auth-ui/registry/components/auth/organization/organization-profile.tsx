@@ -14,12 +14,12 @@ import {
   useUpdateOrganization
 } from "@better-auth-ui/react/plugins/organization"
 import { useEffect } from "react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Card, CardContent } from "../../ui/card"
-import { Field, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
-import { Skeleton } from "../../ui/skeleton"
+import { Card, CardContent } from "@narys/ui/components/card"
+import { Field, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
+import { Skeleton } from "@narys/ui/components/skeleton"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { cn } from "cn"
 import {
@@ -135,8 +135,8 @@ export function OrganizationProfile({
                           name={field.name}
                           value={field.state.value}
                           onBlur={field.handleBlur}
-                          onChange={(event) => {
-                            field.handleChange(event.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                           }}
                           autoComplete="organization"
                           placeholder={organizationLocalization.namePlaceholder}

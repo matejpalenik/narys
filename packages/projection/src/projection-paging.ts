@@ -66,7 +66,7 @@ export class ProjectionPaging {
     const binding = ProjectionKeys.scene(scopeId, unpinnedPage);
     let offset = 0;
     if (cursor !== undefined) {
-      const after = this.#verify(cursor, binding);
+      const after = this.verify(cursor, binding);
       const index = members.findIndex(({ recordId }) => recordId === after);
       if (index < 0 || index === members.length - 1)
         throw new ProjectionScopeError('Projection cursor has no continuation');
@@ -76,7 +76,7 @@ export class ProjectionPaging {
     const boundary = entries.at(-1);
     const nextCursor =
       boundary !== undefined && offset + entries.length < members.length
-        ? this.#issue(boundary.recordId, binding)
+        ? this.issue(boundary.recordId, binding)
         : undefined;
     return {
       entries,
@@ -85,11 +85,11 @@ export class ProjectionPaging {
     };
   }
 
-  #issue(recordId: string, binding: string): string {
+  public issue(recordId: string, binding: string): string {
     return recordId + '.' + this.#sign(recordId, binding).toString('base64url');
   }
 
-  #verify(cursor: string, binding: string): string {
+  public verify(cursor: string, binding: string): string {
     const [, recordId, signature] =
       /^(urn:narys:sir:record:[a-f0-9]{64})\.([A-Za-z0-9_-]{43})$/.exec(cursor) ?? [];
     if (recordId === undefined || signature === undefined)

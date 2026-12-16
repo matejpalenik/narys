@@ -20,3 +20,29 @@ export const Default: StoryObj<typeof meta> = {
     await expect(args.onClick).toHaveBeenCalledOnce();
   },
 };
+
+export const Variants: StoryObj<typeof meta> = {
+  render: () => (
+    <div className="flex flex-wrap gap-3">
+      {(['default', 'outline', 'secondary', 'ghost', 'destructive', 'link'] as const).map(
+        (variant) => (
+          <Button key={variant} variant={variant}>
+            {variant}
+          </Button>
+        ),
+      )}
+    </div>
+  ),
+};
+
+export const Sizes: StoryObj<typeof meta> = {
+  render: () => (
+    <div className="flex flex-wrap items-center gap-3">
+      {(['xs', 'sm', 'default', 'lg'] as const).map((size) => (
+        <Button key={size} size={size}>
+          {size}
+        </Button>
+      ))}
+    </div>
+  ),
+};

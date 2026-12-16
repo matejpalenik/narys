@@ -17,7 +17,7 @@ import {
 } from "lucide-react"
 import { useEffect, useMemo } from "react"
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@narys/ui/components/tabs"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { cn } from "cn"
 import { OrganizationPeople } from "./organization-people"
@@ -138,8 +138,11 @@ export function Organization({
       }}
       className={cn("w-full gap-4 md:gap-6", className)}
     >
-      <div className={cn(hideNav && "hidden")}>
-        <TabsList aria-label={localization.settings.settings}>
+      <div className={cn("@container", hideNav && "hidden")}>
+        <TabsList
+          aria-label={localization.settings.settings}
+          className="@max-xs:[&_svg]:hidden"
+        >
           <TabsTrigger value="settings" className="gap-1">
             <SettingsIcon className="text-muted-foreground" />
 

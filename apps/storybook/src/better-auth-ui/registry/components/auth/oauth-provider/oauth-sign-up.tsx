@@ -14,14 +14,14 @@ import {
 } from "@better-auth-ui/react/plugins/oauth-provider"
 import { useEffect, useState } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle
-} from "../../ui/card"
+} from "@narys/ui/components/card"
 import { cn } from "cn"
 import type { SocialLayout } from "../provider-buttons"
 import { SignUp } from "../sign-up"

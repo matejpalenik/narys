@@ -13,7 +13,7 @@ import {
 } from "lucide-react"
 import { isValidElement, type ReactElement, type ReactNode } from "react"
 
-import { buttonVariants } from "../../ui/button"
+import { buttonVariants } from "@narys/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,7 +22,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger
-} from "../../ui/dropdown-menu"
+} from "@narys/ui/components/dropdown-menu"
 import { cn } from "cn"
 import { UserAvatar } from "./user-avatar"
 import { UserView } from "./user-view"

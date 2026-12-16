@@ -6,15 +6,15 @@ import {
 } from "@better-auth-ui/core"
 import { useAuth, useListSessions, useSession } from "@better-auth-ui/react"
 import { Fragment } from "react"
-import { Card, CardContent } from "../../../ui/card"
+import { Card, CardContent } from "@narys/ui/components/card"
 import {
   Item,
   ItemContent,
   ItemGroup,
   ItemMedia,
   ItemSeparator
-} from "../../../ui/item"
-import { Skeleton } from "../../../ui/skeleton"
+} from "@narys/ui/components/item"
+import { Skeleton } from "@narys/ui/components/skeleton"
 import { cn } from "cn"
 import { ReauthenticationAction } from "../../reauthentication"
 import { ActiveSession } from "./active-session"
@@ -56,7 +56,7 @@ export function ActiveSessions({ className }: ActiveSessionsProps) {
           {isReauthenticationRequiredError(error) ? (
             <ReauthenticationAction />
           ) : error ? (
-            <div role="alert" className="p-4 text-destructive text-sm">
+            <div role="alert" className="p-4 text-danger text-sm">
               {getAuthErrorMessage(error, localization) ??
                 localization.errors.generic}
             </div>

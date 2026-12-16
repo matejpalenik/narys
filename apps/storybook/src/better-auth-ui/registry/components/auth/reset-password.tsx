@@ -9,22 +9,22 @@ import {
 import { useAuth, useResetPassword } from "@better-auth-ui/react"
 import { Eye, EyeOff } from "lucide-react"
 import { useEffect, useState } from "react"
-import { toast } from "../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Card, CardContent, CardHeader, CardTitle } from "../ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@narys/ui/components/card"
 import {
   Field,
   FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel
-} from "../ui/field"
+} from "@narys/ui/components/field"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../ui/input-group"
+} from "@narys/ui/components/input-group"
 import { cn } from "cn"
 import { isAuthFormFieldInvalid, useAuthForm } from "./auth-form"
 import { PasswordStrengthMeter } from "./password-strength-meter"
@@ -161,8 +161,8 @@ export function ResetPassword({ className }: ResetPasswordProps) {
                           disabled={isPending}
                           name={field.name}
                           onBlur={field.handleBlur}
-                          onChange={(e) => {
-                            field.handleChange(e.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                             setIsCompromised(false)
                           }}
                           aria-invalid={isInvalid}
@@ -256,8 +256,8 @@ export function ResetPassword({ className }: ResetPasswordProps) {
                             maxLength={emailAndPassword.maxPasswordLength}
                             disabled={isPending}
                             onBlur={field.handleBlur}
-                            onChange={(event) => {
-                              field.handleChange(event.target.value)
+                            onValueChange={(nextValue) => {
+                              field.handleChange(nextValue)
                             }}
                             aria-invalid={isInvalid}
                             value={field.state.value}

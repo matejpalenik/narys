@@ -8,8 +8,14 @@ import type {
 import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
 import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { RecordKinds } from '@narys/semantic-model/vocabulary';
+import { TypeScriptExpressionValue } from '../../application/typescript-expression-value';
+import { TypeScriptSourceConstants } from '../../application/typescript-source-constants';
 import type { StructuralKnowledge } from '../../domain/structural-knowledge';
-import { TypeScriptFlowExpressions, type FlowExpression } from './typescript-flow-expressions';
+import {
+  TypeScriptFlowExpressions,
+  type ChainStep,
+  type FlowExpression,
+} from './typescript-flow-expressions';
 
 type Endpoint = Record_ControlFlowTransition['sourceId'];
 type Region = Record_ControlPoint['regionId'];
@@ -48,6 +54,8 @@ export interface ExceptionRegion {
 }
 
 interface FlowKnowledge {
+  readonly checker: ts.TypeChecker;
+  readonly optional: ReadonlyMap<ChainStep, TestRegion>;
   readonly origin: SourceOrigin;
   readonly knowledge: StructuralKnowledge;
   readonly owner: RecordId<typeof RecordKinds.Callable>;
@@ -119,6 +127,7 @@ export class TypeScriptControlFlow {
   > = new Map<Endpoint, PlannedTransfer[]>();
   readonly #root: RecordId<typeof RecordKinds.Sequence>;
   readonly #body: ts.Block;
+  readonly #constants: TypeScriptSourceConstants;
   readonly #input: FlowKnowledge;
 
   public constructor(
@@ -127,6 +136,7 @@ export class TypeScriptControlFlow {
     input: FlowKnowledge,
   ) {
     this.#body = body;
+    this.#constants = new TypeScriptSourceConstants(body.getSourceFile(), input.checker);
     this.#root = root;
     this.#input = input;
   }
@@ -225,8 +235,64 @@ export class TypeScriptControlFlow {
     );
   }
 
+  // An unresolvable reference, a temporal dead zone and a nullish value have
+  // different semantics. Only use a binding whose initialization we can locate.
+  #knownBase(expression: ts.Expression): boolean {
+    let node = TypeScriptFlowExpressions.unwrap(expression);
+    while (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))
+      node = TypeScriptFlowExpressions.unwrap(node.expression);
+    if (
+      !ts.isIdentifier(node) ||
+      TypeScriptFlowExpressions.globalUndefined(node, this.#input.checker)
+    )
+      return true;
+    const declaration = this.#input.checker.getSymbolAtLocation(node)?.valueDeclaration;
+    return (
+      declaration !== undefined &&
+      (ts.isParameter(declaration) ||
+        (ts.isVariableDeclaration(declaration) &&
+          declaration.getSourceFile() === node.getSourceFile() &&
+          declaration.getStart() >= this.#body.getStart() &&
+          declaration.getEnd() < node.getStart()))
+    );
+  }
+
   #supportedValue(expression: FlowExpression): boolean {
     const node = TypeScriptFlowExpressions.unwrap(expression);
+    if (
+      (ts.isTypeOfExpression(node) || TypeScriptFlowExpressions.chain(node)) &&
+      !this.#knownBase(node.expression)
+    )
+      return false;
+    if (ts.isBinaryExpression(node) && TypeScriptFlowExpressions.compoundUpdate(node)) {
+      const declaration = this.#input.checker.getSymbolAtLocation(node.left)?.valueDeclaration;
+      return (
+        !!declaration &&
+        ts.findAncestor(declaration.parent, ts.isFunctionLike) === this.#body.parent &&
+        (ts.isParameter(declaration) ||
+          (ts.isVariableDeclaration(declaration) &&
+            ts.isVariableDeclarationList(declaration.parent) &&
+            !!(declaration.parent.flags & ts.NodeFlags.Let) &&
+            !!declaration.initializer)) &&
+        this.#knownBase(node.left) &&
+        this.#knownBase(node.right)
+      );
+    }
+    // At a grouped suffix or a membership test the skipped value would have
+    // to reach a shared operation with a distinct, obligatory exception.
+    if (
+      (ts.isPropertyAccessExpression(node) ||
+        ts.isElementAccessExpression(node) ||
+        ts.isCallExpression(node) ||
+        ts.isNewExpression(node)) &&
+      ts.isParenthesizedExpression(node.expression) &&
+      TypeScriptFlowExpressions.chain(TypeScriptFlowExpressions.unwrap(node.expression))
+    )
+      return false;
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword) {
+      const right = TypeScriptFlowExpressions.unwrap(node.right);
+      if (TypeScriptFlowExpressions.chain(right) || !this.#knownBase(right)) return false;
+    }
     if (ts.isConditionalExpression(node))
       return (
         this.#safeGuard(node.condition) &&
@@ -267,7 +333,8 @@ export class TypeScriptControlFlow {
       return this.#safeGuard(logical.left) && this.#safeGuard(logical.right);
     const node = TypeScriptFlowExpressions.unwrap(expression);
     return (
-      !(ts.isCallExpression(node) && ts.isIdentifier(node.expression)) && this.#supportedValue(node)
+      !(ts.isCallExpression(node) && !ts.isCallChain(node) && ts.isIdentifier(node.expression)) &&
+      this.#supportedValue(node)
     );
   }
 
@@ -276,6 +343,12 @@ export class TypeScriptControlFlow {
     return logical === undefined
       ? this.#point(region, 'test', expression)
       : this.#guardEntry(region, logical.left);
+  }
+
+  #value(expression: ts.Expression) {
+    return TypeScriptExpressionValue.of(expression, (reference) =>
+      this.#constants.resolve(reference),
+    );
   }
 
   #condition(
@@ -294,12 +367,22 @@ export class TypeScriptControlFlow {
     }
     const test = this.#guardEntry(region, expression);
     const guard = this.#input.guard(expression);
-    this.#link(test, whenTrue, 'true', expression, { guard });
-    this.#link(test, whenFalse, 'false', expression, { guard });
+    // Keep evaluation (including exceptions) even when only one result is possible.
+    const truth = this.#value(expression).truth;
+    if (truth !== false) this.#link(test, whenTrue, 'true', expression, { guard });
+    if (truth !== true) this.#link(test, whenFalse, 'false', expression, { guard });
+    const skipped = TypeScriptFlowExpressions.skippedTest(expression, this.#input.checker);
+    if (skipped)
+      return this.#expression(skipped.chain, test, targets, skipped.result ? whenTrue : whenFalse);
     return this.#expression(expression, test, targets);
   }
 
-  #expression(expression: FlowExpression, next: Endpoint, targets: CompletionTargets): Endpoint {
+  #expression(
+    expression: FlowExpression,
+    next: Endpoint,
+    targets: CompletionTargets,
+    skipped: Endpoint = next,
+  ): Endpoint {
     const node = TypeScriptFlowExpressions.unwrap(expression);
     if (ts.isConditionalExpression(node)) {
       const region = this.#input.alternatives.get(node);
@@ -315,12 +398,34 @@ export class TypeScriptControlFlow {
     let start = next;
     const occurrence = this.#input.occurrences.get(node);
     if (occurrence !== undefined) {
-      this.#link(occurrence, next, 'normal', node);
+      if (!TypeScriptFlowExpressions.failsMembership(node, this.#input.checker))
+        this.#link(occurrence, next, 'normal', node);
       if (this.#input.mayThrow(node)) this.#transfer(occurrence, targets.exception, node);
       start = occurrence;
     }
     const operands = TypeScriptFlowExpressions.operands(node);
     if (operands === undefined) throw new Error('Checked expression has no evaluation rule.');
+    if (TypeScriptFlowExpressions.chain(node)) {
+      // Keys and arguments run only on the taken path. A skip bypasses every
+      // suffix in this chain, but parentheses start a separate expression.
+      for (const operand of operands.slice(1).reverse())
+        start = this.#expression(operand, start, targets);
+      if (node.questionDotToken) {
+        const check = this.#input.optional.get(node);
+        if (!check) throw new Error('Checked optional access has no guard.');
+        const test = this.#point(check.id, 'test', node);
+        const { nullish } = this.#value(node.expression);
+        if (nullish !== true) this.#link(test, start, 'true', node, { guard: check.guard });
+        if (nullish !== false) this.#link(test, skipped, 'false', node, { guard: check.guard });
+        start = test;
+      }
+      return this.#expression(
+        node.expression,
+        start,
+        targets,
+        TypeScriptFlowExpressions.chain(node.expression) ? skipped : start,
+      );
+    }
     for (const operand of operands.toReversed()) start = this.#expression(operand, start, targets);
     return start;
   }
@@ -430,7 +535,13 @@ export class TypeScriptControlFlow {
       continue: { kind: 'continue', to: dispatch },
       break: { kind: 'break', to: next },
     });
-    this.#link(dispatch, body, 'iteration-next', statement.expression);
+    // A const binding to an array does not make the array immutable.
+    const source = TypeScriptFlowExpressions.unwrap(statement.expression);
+    if (
+      !(ts.isArrayLiteralExpression(source) && source.elements.length === 0) &&
+      this.#value(statement.expression).primitive?.value !== ''
+    )
+      this.#link(dispatch, body, 'iteration-next', statement.expression);
     this.#link(dispatch, next, 'iteration-exhausted', statement.expression);
     this.#transfer(dispatch, targets.exception, statement.expression);
     return this.#expression(statement.expression, dispatch, targets);
@@ -549,14 +660,25 @@ export class TypeScriptControlFlow {
       this.#link(entry, body, 'normal', clause);
       continuation = entry;
     }
+    // Supported case tests are distinct literals. Restrict dispatch only, so
+    // fall-through between the selected case and following clauses stays intact.
+    const value = this.#value(statement.expression).primitive;
+    const match =
+      value &&
+      clauses.find(
+        ({ clause }) =>
+          ts.isCaseClause(clause) &&
+          TypeScriptExpressionValue.of(clause.expression).primitive?.value === value.value,
+      );
     for (const { clause, entry } of clauses) {
+      if (value && (match ? match.entry !== entry : !ts.isDefaultClause(clause))) continue;
       if (ts.isDefaultClause(clause)) this.#link(dispatch, entry, 'default', clause);
       else
         this.#link(dispatch, entry, 'case', clause.expression, {
           caseExpression: clause.expression.getText(),
         });
     }
-    if (!clauses.some(({ clause }) => ts.isDefaultClause(clause)))
+    if (!match && !clauses.some(({ clause }) => ts.isDefaultClause(clause)))
       this.#link(dispatch, next, 'case-unmatched', statement.expression);
     return this.#expression(statement.expression, dispatch, outer);
   }

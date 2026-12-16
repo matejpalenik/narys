@@ -66,10 +66,10 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle
-} from "../../ui/alert-dialog"
-import { Badge } from "../../ui/badge"
-import { Button } from "../../ui/button"
-import { Checkbox } from "../../ui/checkbox"
+} from "@narys/ui/components/alert-dialog"
+import { Badge } from "@narys/ui/components/badge"
+import { Button } from "@narys/ui/components/button"
+import { Checkbox } from "@narys/ui/components/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -77,14 +77,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
+} from "@narys/ui/components/dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger
-} from "../../ui/dropdown-menu"
+} from "@narys/ui/components/dropdown-menu"
 import {
   Field,
   FieldContent,
@@ -93,23 +93,23 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet
-} from "../../ui/field"
+} from "@narys/ui/components/field"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput
-} from "../../ui/input-group"
-import { RadioGroup, RadioGroupItem } from "../../ui/radio-group"
+} from "@narys/ui/components/input-group"
+import { RadioGroup, RadioGroupItem } from "@narys/ui/components/radio-group"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from "../../ui/select"
-import { Separator } from "../../ui/separator"
-import { Skeleton } from "../../ui/skeleton"
-import { Switch } from "../../ui/switch"
+} from "@narys/ui/components/select"
+import { Separator } from "@narys/ui/components/separator"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { Switch } from "@narys/ui/components/switch"
 import {
   Table,
   TableBody,
@@ -117,8 +117,8 @@ import {
   TableHead,
   TableHeader,
   TableRow
-} from "../../ui/table"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs"
+} from "@narys/ui/components/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@narys/ui/components/tabs"
 import { getAuthAdditionalFieldValidators, useAuthForm } from "../auth-form"
 import { useServerTableState } from "../server-table-state"
 
@@ -394,8 +394,8 @@ export function AdminUsers({
                   ? localization.searchByEmail
                   : localization.searchByName
               }
-              onChange={(event) => {
-                table.setGlobalFilter(event.target.value)
+              onValueChange={(nextValue) => {
+                table.setGlobalFilter(nextValue)
               }}
               placeholder={
                 searchField === "email"
@@ -622,14 +622,15 @@ function SortButton({
   sorted: false | "asc" | "desc"
 }) {
   return (
-    <button
-      className="inline-flex items-center gap-1 hover:text-foreground"
+    <Button
+      variant="ghost"
+      size="xs"
       onClick={onClick}
       type="button"
     >
       {children}
       {sorted ? (sorted === "asc" ? "↑" : "↓") : null}
-    </button>
+    </Button>
   )
 }
 
@@ -795,8 +796,8 @@ function CreateUserDialog({
                       <InputGroupInput
                         id="admin-create-name"
                         name={field.name}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         required
                         value={field.state.value}
@@ -816,8 +817,8 @@ function CreateUserDialog({
                         autoComplete="off"
                         id="admin-create-email"
                         name={field.name}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         required
                         type="email"
@@ -838,8 +839,8 @@ function CreateUserDialog({
                         autoComplete="new-password"
                         id="admin-create-password"
                         name={field.name}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         required
                         type="password"
@@ -1376,8 +1377,8 @@ function UserInspector({
                                     id="admin-user-name"
                                     name={field.name}
                                     value={field.state.value}
-                                    onChange={(event) => {
-                                      field.handleChange(event.target.value)
+                                    onValueChange={(nextValue) => {
+                                      field.handleChange(nextValue)
                                     }}
                                   />
                                 </InputGroup>
@@ -1398,8 +1399,8 @@ function UserInspector({
                                     }
                                     id="admin-user-email"
                                     name={field.name}
-                                    onChange={(event) => {
-                                      field.handleChange(event.target.value)
+                                    onValueChange={(nextValue) => {
+                                      field.handleChange(nextValue)
                                     }}
                                     required
                                     type="email"
@@ -1835,8 +1836,8 @@ function UserInspector({
                 <InputGroup>
                   <InputGroupInput
                     id="admin-ban-reason"
-                    onChange={(event) => {
-                      setBanReason(event.target.value)
+                    onValueChange={(nextValue) => {
+                      setBanReason(nextValue)
                     }}
                     value={banReason}
                   />
@@ -1850,8 +1851,8 @@ function UserInspector({
                   <InputGroupInput
                     id="admin-ban-duration"
                     min="1"
-                    onChange={(event) => {
-                      setBanDuration(event.target.value)
+                    onValueChange={(nextValue) => {
+                      setBanDuration(nextValue)
                     }}
                     step="1"
                     type="number"
@@ -1956,8 +1957,8 @@ function PasswordDialog({
                 aria-invalid={Boolean(errorMessage)}
                 autoComplete="new-password"
                 id="admin-new-password"
-                onChange={(event) => {
-                  setPassword(event.target.value)
+                onValueChange={(nextValue) => {
+                  setPassword(nextValue)
                 }}
                 required
                 type="password"

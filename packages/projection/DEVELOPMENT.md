@@ -1,6 +1,6 @@
 # Develop and verify a projection
 
-The projection engine turns a verified Source Intermediate Representation (SIR) into an architecture, behavior, or membership view. The workspace authorizes the exact seal and its source origins. The canvas renders the resulting nodes, relationships, and navigation actions. The inspector binds an evidence request to one issued result and its exact selection. [Architecture](../../ARCHITECTURE.md#projection-engine-target) · [Projection specification](https://github.com/matejpalenik/narys/blob/f3d9f34d5fd19379c7978f4c8a8857849a4cc5e9/SPEC.md#10-scoped-semantic-projection-amendment)
+The projection engine turns a verified Source Intermediate Representation (SIR) into an architecture, behavior, or membership view. The workspace authorizes the exact seal and its source origins. The next canvas will use the resulting nodes, relationships and navigation actions. The inspector binds an evidence request to one issued result and its exact selection. [Architecture](../../ARCHITECTURE.md#projection-engine-target) · [Projection specification](https://github.com/matejpalenik/narys/blob/f3d9f34d5fd19379c7978f4c8a8857849a4cc5e9/SPEC.md#10-scoped-semantic-projection-amendment)
 
 ## Reproduce a scene offline
 
@@ -14,7 +14,7 @@ pnpm --filter @narys/app exec vitest run tests/unit/scoped-backend-sql.test.ts
 pnpm --filter @narys/app exec vitest run tests/unit/scoped-handler-relationships.test.ts
 ```
 
-The package checks include the Bank Account reference scenes and the pinned TaskBoard tests use six source files from the repository. Neither command needs a model API. The TaskBoard tests compare complete and scoped inputs through the same engine. The fixture identity is separate from the production admission identity. [Reference package](README.md) · [TaskBoard source and experiment](../../apps/storybook/TASKBOARD-EXPERIMENT.md)
+The package checks include the Bank Account reference scenes. The pinned TaskBoard tests use six [fixture source files](../../apps/storybook/fixtures/taskboard/src). These checks run without a model API. Run `pnpm --filter @narys/storybook verify:taskboard` to exercise the route handlers and compare the engine results with the saved journey. The TaskBoard tests compare complete and scoped inputs through the same engine. The fixture identity is separate from the production admission identity. [Reference package](README.md) · [TaskBoard SIR and expected results](../../apps/storybook/fixtures/taskboard)
 
 For a new reference case, first record the exact input files and independently identify the expected binding, relevant qualifiers, and byte intervals. Mark absent evidence and forbidden edges explicitly. Validate the SIR and source before replay. Use the existing in-memory reader for fixture verification. Use the isolated, restricted PostgreSQL harness for independent production-shaped inputs. [Evaluation methodology](../../apps/evals/docs/METHODOLOGY.md) · [PostgreSQL operations](../../docs/how-to/postgresql.md)
 
@@ -39,7 +39,7 @@ A permission check connects the mounted operation to the selected authorization 
 
 A configured browser event keeps the original action, registration element, and exact handler. Both elements need witnessed membership in the same frontend. The action and the element that owns the listener can differ. The Source tab cites the listener registration. Configured work needs an explicit association and applicable source evidence for the work declaration and implementation. Open the association's evidence to see the registration. [Event rule](src/projection-event-bindings.ts) · [Handler fixture checks](../../apps/narys/tests/unit/scoped-handler-relationships.test.ts)
 
-A contextless view uses applicable global support. A workflow destination can carry `eligibleContextIds`. Open the destination with one of those opaque IDs as the explicit context. Present the choices when several IDs are eligible. The saved scope retains its original context and selection. The Source tab cites the transition and its canonical witness separately. [Scoped contracts](contract/scoped/model.ts) · [Workflow interaction](../../apps/storybook/src/ScopedWorkflow.stories.tsx)
+A contextless view uses applicable global support. A workflow destination can carry `eligibleContextIds`. Open the destination with one of those opaque IDs as the explicit context. Present the choices when several IDs are eligible. The saved scope retains its original context and selection. Keep the source references for the transition and its canonical witness separate. [Scoped contracts](contract/scoped/model.ts) · [Workflow binding checks](../../apps/narys/tests/unit/sir-workflow-binding.test.ts)
 
 An exact fallback can list members when the output would exceed the graph budget. A work-limited result reports the supported extent and can carry a continuation. A verified page can contain zero visible entries when context excludes all records in that window. Use the issued continuation with the same scope. [Witnessed relationships](../../docs/adr/adr-0028-witnessed-projection-relations.md)
 
@@ -119,7 +119,7 @@ NARYS_MATRIX_BROWSER=1 NARYS_MATRIX_GIT_DIR="$PDF_GIT_DIR" NARYS_MATRIX_CASE="$r
 rm "$replay_case"
 ```
 
-The worker publication adapter retains both admitted structural snapshots. The test driver selects the exact seals in its disposable database and uses the pinned Git interval to issue one immutable comparison. Chromium uses the packaged workspace and the restricted PostgreSQL reader with a local GitHub transport fixture. Use the live acceptance plan for normal GitHub onboarding and first-map publication. [Browser driver](../../apps/narys/tests/browser/public-repository-replay.ts) · [Live acceptance](../../docs/implementation/projection-engine/LIVE-ACCEPTANCE.md)
+The worker publication adapter retains both admitted structural snapshots. The test driver selects the exact seals in its disposable database and uses the pinned Git interval to issue one immutable comparison. Chromium opens the session shell. The replay uses the authenticated browser context to exercise the workspace APIs with the restricted PostgreSQL reader and a local GitHub transport fixture. Use the live acceptance plan for normal GitHub onboarding and first-map publication. [Browser driver](../../apps/narys/tests/browser/public-repository-replay.ts) · [Live acceptance](../../docs/implementation/projection-engine/LIVE-ACCEPTANCE.md)
 
 To check the Marked renderer method, set `MARKED_GIT_DIR` to a bare Git store that contains both revisions in the Marked input. Use the same app build and isolated PostgreSQL and Jena settings.
 

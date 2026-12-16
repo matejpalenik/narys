@@ -9,14 +9,14 @@ import {
 import { Monitor, Moon, Sun } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import { Card, CardContent } from "../../ui/card"
+import { Card, CardContent } from "@narys/ui/components/card"
 import {
   Field,
   FieldContent,
   FieldLabel,
   FieldTitle
-} from "../../ui/field"
-import { RadioGroup, RadioGroupItem } from "../../ui/radio-group"
+} from "@narys/ui/components/field"
+import { RadioGroup, RadioGroupItem } from "@narys/ui/components/radio-group"
 import { themePluginBase } from "../../../lib/auth/theme-plugin-base"
 import { cn } from "cn"
 

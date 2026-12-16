@@ -6,9 +6,9 @@ import {
   useCopyToClipboard
 } from "@better-auth-ui/react"
 import { Check, Copy, Key } from "lucide-react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Dialog,
   DialogContent,
@@ -16,14 +16,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
+} from "@narys/ui/components/dialog"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../../ui/input-group"
-import { Label } from "../../ui/label"
+} from "@narys/ui/components/input-group"
+import { Label } from "@narys/ui/components/label"
 import { apiKeyPlugin } from "@better-auth-ui/core/plugins/api-key"
 
 export type NewApiKeyDialogProps = {

@@ -15,8 +15,8 @@ import { useIsMutating, useQueryClient } from "@tanstack/react-query"
 import { Fingerprint } from "lucide-react"
 import { useCallback, useMemo } from "react"
 
-import { Button } from "../../ui/button"
-import { Spinner } from "../../ui/spinner"
+import { Button } from "@narys/ui/components/button"
+import { Spinner } from "@narys/ui/components/spinner"
 import { passkeyPlugin } from "@better-auth-ui/core/plugins/passkey"
 import { cn } from "cn"
 

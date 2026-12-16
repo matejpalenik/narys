@@ -10,9 +10,9 @@ import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useUpdateMemberRole } from "@better-auth-ui/react/plugins/organization"
 import { ShieldCheck } from "lucide-react"
 import { useEffect } from "react"
-import { toast } from "../../ui/toast"
-import { buttonVariants } from "../../ui/button"
-import { Checkbox } from "../../ui/checkbox"
+import { toast } from "@narys/ui/components/toast"
+import { buttonVariants } from "@narys/ui/components/button"
+import { Checkbox } from "@narys/ui/components/checkbox"
 import {
   Dialog,
   DialogClose,
@@ -21,7 +21,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
+} from "@narys/ui/components/dialog"
 import {
   Field,
   FieldContent,
@@ -30,8 +30,8 @@ import {
   FieldLegend,
   FieldSet,
   FieldTitle
-} from "../../ui/field"
-import { RadioGroup, RadioGroupItem } from "../../ui/radio-group"
+} from "@narys/ui/components/field"
+import { RadioGroup, RadioGroupItem } from "@narys/ui/components/radio-group"
 import { useAuthForm } from "../auth-form"
 
 export type EditMemberRolesDialogProps = {

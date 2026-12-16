@@ -7,8 +7,8 @@ import type {
 import { useAuth } from "@better-auth-ui/react"
 import { useSetActiveSession } from "@better-auth-ui/react/plugins/multi-session"
 import { UserView } from "../user/user-view"
-import { DropdownMenuItem } from "../../ui/dropdown-menu"
-import { Spinner } from "../../ui/spinner"
+import { DropdownMenuItem } from "@narys/ui/components/dropdown-menu"
+import { Spinner } from "@narys/ui/components/spinner"
 
 export type SwitchAccountSubmenuItemProps = {
   deviceSession: ListDeviceSession

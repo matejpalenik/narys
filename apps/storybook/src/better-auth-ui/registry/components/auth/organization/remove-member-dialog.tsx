@@ -5,7 +5,7 @@ import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useRemoveMember } from "@better-auth-ui/react/plugins/organization"
 import type { Member, User } from "better-auth/client"
 import { Trash2 } from "lucide-react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
 import {
   AlertDialog,
@@ -16,11 +16,11 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle
-} from "../../ui/alert-dialog"
-import { Badge } from "../../ui/badge"
-import { Button } from "../../ui/button"
-import { Card, CardContent } from "../../ui/card"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/alert-dialog"
+import { Badge } from "@narys/ui/components/badge"
+import { Button } from "@narys/ui/components/button"
+import { Card, CardContent } from "@narys/ui/components/card"
+import { Spinner } from "@narys/ui/components/spinner"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { UserView } from "../user/user-view"
 
@@ -50,7 +50,7 @@ export function RemoveMemberDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogMedia className="bg-destructive/10 text-destructive">
+          <AlertDialogMedia className="bg-destructive/10 text-danger">
             <Trash2 />
           </AlertDialogMedia>
 

@@ -62,6 +62,24 @@ export interface StructureTargetPage {
   readonly limit: number;
 }
 
+/** Reads an ordered window from the snapshot/kind/identity index. */
+export interface StructureRecordPage {
+  readonly kinds: readonly SirRecord['kind'][];
+  readonly after?: RecordId;
+  readonly limit: number;
+}
+export interface StructureReferencePage extends Omit<StructureRecordPage, 'kinds'> {
+  readonly moduleId: RecordId;
+}
+
+export const boundaryKinds: readonly SirRecord['kind'][] = Object.freeze([
+  RecordKinds.System,
+  RecordKinds.Application,
+  RecordKinds.Component,
+  RecordKinds.Resource,
+  RecordKinds.DataResource,
+]);
+
 /** Selects exact canonical assertion subjects and associations. */
 export interface StructureProvenanceLookup {
   readonly subjectIds: readonly RecordId[];
@@ -222,6 +240,9 @@ export interface StructureFactsReader extends HttpPremiseReader {
   records(ids: readonly RecordId[]): CanonicalLookup<readonly SirRecord[]>;
   /** Loads canonical source modules for a pinned workspace inventory view. */
   sourceModules(): CanonicalLookup<readonly SirRecord[]>;
+  /** Older readers without this index cannot answer the architectural overview. */
+  orderedRecords?(page: StructureRecordPage): CanonicalLookup<readonly RecordId[]>;
+  orderedReferences?(page: StructureReferencePage): CanonicalLookup<readonly RecordId[]>;
   /** Returns every matching association, including a complete empty result where applicable. */
   associations(lookup: StructureAssociationLookup): CanonicalLookup<readonly Association[]>;
   /** Reads unique targets in ascending canonical ID order after the given position. */
@@ -232,6 +253,8 @@ export interface StructureFactsReader extends HttpPremiseReader {
   callableRoots(owners: readonly RecordId[]): CanonicalLookup<readonly SirRecord[]>;
   /** Returns call sites for the selected callers, including unplaced occurrences. */
   callSites(callers: readonly RecordId[]): CanonicalLookup<readonly SirRecord[]>;
+  /** Retrieves candidate occurrences by bound callable. Older stores may lack this index. */
+  incomingCalls?(target: RecordId): CanonicalLookup<readonly SirRecord[]>;
   /** Reads the written module references in the specified issuing modules. */
   moduleReferences(modules: readonly RecordId[]): CanonicalLookup<readonly SirRecord[]>;
   /** Reads the admitted resolutions for the exact written references. */
@@ -972,6 +995,12 @@ export class StructureClosure {
 
   public async invocations(callers: readonly RecordId[]): Promise<readonly SirRecord[]> {
     const calls = await this.reader.callSites(callers);
+    await this.invocationPremises(calls);
+    return calls;
+  }
+
+  /** Both traversal directions need the same written references, bindings and lexical path. */
+  public async invocationPremises(calls: readonly SirRecord[]): Promise<void> {
     this.add(calls);
     await this.#callTargets(calls);
     let children = calls;
@@ -995,11 +1024,9 @@ export class StructureClosure {
       return path === undefined ? [] : ProjectionRelations.qualifiers(path);
     });
     await this.load(qualifierIds.map((id) => CanonicalIdentity.decodeRecordId(id)));
-    return calls;
   }
 
-  public async modules(owners: readonly RecordId[]): Promise<void> {
-    const written = await this.reader.moduleReferences(owners);
+  public async modulePaths(written: readonly SirRecord[]): Promise<void> {
     this.add(written);
     let resolutions = await this.reader.moduleResolutions(written.map(({ id }) => id));
     const seen = new Set<RecordId>();
@@ -1017,6 +1044,11 @@ export class StructureClosure {
       await this.load(references);
       resolutions = await this.load([...continuation].filter((id) => !seen.has(id)));
     }
+  }
+
+  public async modules(owners: readonly RecordId[]): Promise<void> {
+    const written = await this.reader.moduleReferences(owners);
+    await this.modulePaths(written);
     const uses = await this.reader.componentUses(written.map(({ id }) => id));
     if (uses.length === 0) return;
     this.add(uses);
@@ -1170,8 +1202,13 @@ export class StructureClosure {
     const records = [...members].map((id) => this.record(id));
     const transitions = await this.reader.transitions([...members].sort());
     this.add(transitions);
-    await this.load(
-      transitions.flatMap((record) =>
+    // Lexical decisions qualify calls even when the transitions test individual
+    // operands, or the decision has no reachable incoming transition.
+    await this.load([
+      ...records.flatMap((record) =>
+        record.kind === RecordKinds.Decision && record.guardId ? [record.guardId] : [],
+      ),
+      ...transitions.flatMap((record) =>
         record.kind === RecordKinds.ControlFlowTransition
           ? [
               record.sourceId,
@@ -1181,7 +1218,7 @@ export class StructureClosure {
             ]
           : [],
       ),
-    );
+    ]);
     await this.#callTargets(records);
     return [...members];
   }

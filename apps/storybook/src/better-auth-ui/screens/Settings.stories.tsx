@@ -5,7 +5,7 @@ import { expect, waitFor } from 'storybook/test';
 import { AuthProvider } from '../registry/components/auth/auth-provider';
 import { Settings } from '../registry/components/auth/settings/settings';
 import { UserButton } from '../registry/components/auth/user/user-button';
-import { Toaster } from '../registry/components/ui/toast';
+import { Toaster } from '@narys/ui/components/toast';
 import {
   createStoryQueryClient,
   storyAuthClient,

@@ -23,8 +23,8 @@ import {
 } from "@better-auth-ui/react/plugins/organization"
 import { ChevronDown, UserPlus } from "lucide-react"
 import { useEffect, useMemo, useRef } from "react"
-import { toast } from "../../ui/toast"
-import { buttonVariants } from "../../ui/button"
+import { toast } from "@narys/ui/components/toast"
+import { buttonVariants } from "@narys/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -33,15 +33,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
+} from "@narys/ui/components/dialog"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger
-} from "../../ui/dropdown-menu"
-import { Field, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/dropdown-menu"
+import { Field, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   Select,
   SelectContent,
@@ -49,7 +49,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue
-} from "../../ui/select"
+} from "@narys/ui/components/select"
 import { cn } from "cn"
 import {
   getAuthAdditionalFieldValidators,
@@ -242,8 +242,8 @@ export function InviteMemberDialog({
                         disabled={isInviting}
                         value={field.state.value}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         aria-invalid={isInvalid}
                       />

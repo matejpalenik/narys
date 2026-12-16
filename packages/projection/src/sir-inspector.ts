@@ -1224,6 +1224,18 @@ export class SirInspector {
       throw new ProjectionScopeError('Selected edge has no matching canonical flow');
     }
     const { sourceId, targetId, guardId, cleanup } = transition;
+    const { qualifier } = edge;
+    if (
+      qualifier.transitionKind !== transition.transitionKind ||
+      qualifier.guardId !== guardId ||
+      qualifier.caseExpression !== transition.caseExpression ||
+      qualifier.contextId !== transition.contextId ||
+      qualifier.cleanup?.boundaryId !== cleanup?.boundaryId ||
+      qualifier.cleanup?.completionKind !== cleanup?.completionKind ||
+      qualifier.cleanup?.token !== cleanup?.token
+    ) {
+      throw new ProjectionScopeError('Selected edge qualifiers do not match canonical flow');
+    }
     if (
       this.#graph().ports.find((entry) => entry.id === edge.sourcePortId)?.endpointId !==
         sourceId ||

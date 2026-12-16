@@ -6,8 +6,8 @@ import type { User } from "better-auth"
 import { User2 } from "lucide-react"
 import type { ReactNode } from "react"
 
-import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar"
-import { Skeleton } from "../../ui/skeleton"
+import { Avatar, AvatarFallback, AvatarImage } from "@narys/ui/components/avatar"
+import { Skeleton } from "@narys/ui/components/skeleton"
 import { cn } from "cn"
 
 export type UserAvatarProps = {

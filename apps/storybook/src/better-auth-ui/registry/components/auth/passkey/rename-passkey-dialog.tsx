@@ -4,7 +4,7 @@ import type { PasskeyAuthClient } from "@better-auth-ui/core/plugins/passkey"
 import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useUpdatePasskey } from "@better-auth-ui/react/plugins/passkey"
 import { useEffect } from "react"
-import { buttonVariants } from "../../ui/button"
+import { buttonVariants } from "@narys/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -12,9 +12,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
-import { Field, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/dialog"
+import { Field, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import { passkeyPlugin } from "@better-auth-ui/core/plugins/passkey"
 import { useAuthForm } from "../auth-form"
 import type { ListedPasskey } from "./delete-passkey-dialog"
@@ -66,8 +66,8 @@ export function RenamePasskeyDialog({
                     name={field.name}
                     value={field.state.value}
                     onBlur={field.handleBlur}
-                    onChange={(event) => {
-                      field.handleChange(event.target.value)
+                    onValueChange={(nextValue) => {
+                      field.handleChange(nextValue)
                     }}
                     required
                   />

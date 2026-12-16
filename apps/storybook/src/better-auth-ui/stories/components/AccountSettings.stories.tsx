@@ -12,7 +12,7 @@ import { ChangePassword } from "../../registry/components/auth/settings/security
 import { LinkedAccounts } from "../../registry/components/auth/settings/security/linked-accounts"
 import { SecuritySettings } from "../../registry/components/auth/settings/security/security-settings"
 import { Settings } from "../../registry/components/auth/settings/settings"
-import { Toaster } from "../../registry/components/ui/toast"
+import { Toaster } from "@narys/ui/components/toast"
 
 import {
   createStoryQueryClient,

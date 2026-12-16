@@ -11,7 +11,7 @@ import type {
 import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useAddPasskey } from "@better-auth-ui/react/plugins/passkey"
 import { Fingerprint } from "lucide-react"
-import { buttonVariants } from "../../ui/button"
+import { buttonVariants } from "@narys/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -20,9 +20,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
-import { Field, FieldError, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/dialog"
+import { Field, FieldError, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import { passkeyPlugin } from "@better-auth-ui/core/plugins/passkey"
 import { useAuthForm } from "../auth-form"
 import { ReauthenticationAction } from "../reauthentication"
@@ -119,8 +119,8 @@ export function AddPasskeyDialog({
                       disabled={addPasskey.isPending}
                       value={field.state.value}
                       onBlur={field.handleBlur}
-                      onChange={(event) => {
-                        field.handleChange(event.target.value)
+                      onValueChange={(nextValue) => {
+                        field.handleChange(nextValue)
                       }}
                       aria-invalid={addPasskey.isError}
                     />

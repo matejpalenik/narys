@@ -31,7 +31,7 @@ import {
   Users
 } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,9 +42,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger
-} from "../../ui/alert-dialog"
-import { Button, buttonVariants } from "../../ui/button"
-import { Card, CardContent } from "../../ui/card"
+} from "@narys/ui/components/alert-dialog"
+import { Button, buttonVariants } from "@narys/ui/components/button"
+import { Card, CardContent } from "@narys/ui/components/card"
 import {
   Dialog,
   DialogClose,
@@ -53,17 +53,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
-import { Field, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/dialog"
+import { Field, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from "../../ui/select"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/select"
+import { Spinner } from "@narys/ui/components/spinner"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import {
   getAuthAdditionalFieldValidators,
@@ -123,7 +123,7 @@ export function OrganizationTeams() {
       </div>
 
       {teamLimitReached && canCreate.data?.success && (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {localization.teamLimitReached}
         </p>
       )}
@@ -363,8 +363,8 @@ function TeamDialog({
                         id="organization-team-name"
                         name={field.name}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         value={field.state.value}
                       />
@@ -459,7 +459,7 @@ function TeamDialog({
                 )}
 
                 {canAddMember.data?.success && memberLimitReached && (
-                  <p className="text-sm text-destructive" role="alert">
+                  <p className="text-sm text-danger" role="alert">
                     {localization.teamMemberLimitReached}
                   </p>
                 )}

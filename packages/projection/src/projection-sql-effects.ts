@@ -8,7 +8,10 @@ import {
 } from '@narys/semantic-model/vocabulary';
 import { ProjectionRelations, type RelationshipKnowledge } from './projection-relations';
 
-const statementActions = new Set(['read', 'insert', 'update', 'delete']);
+export type StatementAction = 'read' | 'insert' | 'update' | 'delete';
+function supported(action: string): action is StatementAction {
+  return action === 'read' || action === 'insert' || action === 'update' || action === 'delete';
+}
 const relationKinds = new Set<SirRecord['kind']>([
   RecordKinds.SqlDatabase.Table,
   RecordKinds.SqlDatabase.View,
@@ -36,7 +39,7 @@ export class ProjectionSqlEffects {
     definition: Association,
     knowledge: RelationshipKnowledge,
     direction: (source: string, target: string) => RelationContribution['scopeRelation'],
-  ): { readonly action: string; readonly contribution: RelationContribution } | undefined {
+  ): { readonly action: StatementAction; readonly contribution: RelationContribution } | undefined {
     const { records } = knowledge;
     if (definition.kind !== AssociationKinds.SqlDatabase.SpecifiesStatementEffect) return undefined;
     const statement = records.get(definition.sourceId);
@@ -53,7 +56,7 @@ export class ProjectionSqlEffects {
     if (
       actions.length !== 1 ||
       action === undefined ||
-      !statementActions.has(action) ||
+      !supported(action) ||
       references.length !== 1 ||
       refId === undefined
     )

@@ -7,7 +7,7 @@ import { AuthProvider } from "../../registry/components/auth/auth-provider"
 import { UserAvatar } from "../../registry/components/auth/user/user-avatar"
 import { UserButton } from "../../registry/components/auth/user/user-button"
 import { UserView } from "../../registry/components/auth/user/user-view"
-import { Toaster } from "../../registry/components/ui/toast"
+import { Toaster } from "@narys/ui/components/toast"
 
 import {
   createStoryQueryClient,

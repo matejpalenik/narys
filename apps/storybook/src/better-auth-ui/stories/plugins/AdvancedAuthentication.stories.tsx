@@ -13,7 +13,7 @@ import { BackupCodes } from "../../registry/components/auth/two-factor/backup-co
 import { TwoFactorSettings } from "../../registry/components/auth/two-factor/two-factor-settings"
 import { TwoFactorChallenge } from "../../registry/components/auth/two-factor/two-factor-challenge"
 import { SsoDomainVerification } from "../../registry/components/auth/sso/sso-domain-verification"
-import { Toaster } from "../../registry/components/ui/toast"
+import { Toaster } from "@narys/ui/components/toast"
 import { anonymousPlugin } from "../../registry/lib/auth/anonymous-plugin"
 import { deviceAuthorizationPlugin } from "../../registry/lib/auth/device-authorization-plugin"
 import { emailOtpPlugin } from "../../registry/lib/auth/email-otp-plugin"

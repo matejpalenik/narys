@@ -32,7 +32,7 @@ import { useIsMutating } from "@tanstack/react-query"
 import { Eye, EyeOff } from "lucide-react"
 import { useState } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardContent,
@@ -40,22 +40,22 @@ import {
   CardFooter,
   CardHeader,
   CardTitle
-} from "../../ui/card"
-import { Checkbox } from "../../ui/checkbox"
+} from "@narys/ui/components/card"
+import { Checkbox } from "@narys/ui/components/checkbox"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel,
   FieldSeparator
-} from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../../ui/input-group"
+} from "@narys/ui/components/input-group"
 import { useSignInContinuation } from "../../../lib/auth/use-sign-in-continuation"
 import { cn } from "cn"
 import { isAuthFormFieldInvalid, useAuthForm } from "../auth-form"
@@ -235,8 +235,8 @@ export function EmailFirstSignIn({
                           )}
                           value={field.state.value}
                           onBlur={field.handleBlur}
-                          onChange={(event) => {
-                            field.handleChange(event.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                           }}
                           placeholder={localization.auth.emailPlaceholder}
                           required
@@ -250,7 +250,7 @@ export function EmailFirstSignIn({
                 </form.AppField>
 
                 {discoveryError && (
-                  <FieldDescription role="alert" className="text-destructive">
+                  <FieldDescription role="alert" className="text-danger">
                     {discoveryError}
                   </FieldDescription>
                 )}
@@ -332,8 +332,8 @@ export function EmailFirstSignIn({
                                 )}
                                 value={field.state.value}
                                 onBlur={field.handleBlur}
-                                onChange={(event) => {
-                                  field.handleChange(event.target.value)
+                                onValueChange={(nextValue) => {
+                                  field.handleChange(nextValue)
                                 }}
                                 placeholder={
                                   localization.auth.passwordPlaceholder

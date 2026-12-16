@@ -15,14 +15,14 @@ import {
 } from "lucide-react"
 import { type ComponentProps, type ReactElement, useState } from "react"
 
-import { buttonVariants } from "../../ui/button"
+import { buttonVariants } from "@narys/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger
-} from "../../ui/dropdown-menu"
+} from "@narys/ui/components/dropdown-menu"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { cn } from "cn"
 import { UserView } from "../user/user-view"

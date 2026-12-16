@@ -9,8 +9,8 @@ import {
 import type { Invitation } from "better-auth/client"
 import { Check, Clock, X } from "lucide-react"
 
-import { Badge } from "../../ui/badge"
-import { Button } from "../../ui/button"
+import { Badge } from "@narys/ui/components/badge"
+import { Button } from "@narys/ui/components/button"
 import {
   Item,
   ItemActions,
@@ -18,8 +18,8 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle
-} from "../../ui/item"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/item"
+import { Spinner } from "@narys/ui/components/spinner"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 
 export type UserInvitationRowProps = {
@@ -76,7 +76,7 @@ export function UserInvitationRow({ invitation }: UserInvitationRowProps) {
         <Button
           variant="outline"
           size="icon"
-          className="size-8 text-destructive"
+          className="size-8 text-danger"
           disabled={isAccepting || isRejecting}
           onClick={() => {
             rejectInvitation({ invitationId: invitation.id })

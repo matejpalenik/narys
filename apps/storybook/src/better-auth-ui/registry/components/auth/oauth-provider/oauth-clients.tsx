@@ -37,7 +37,7 @@ import {
   Trash2
 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -46,10 +46,10 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle
-} from "../../ui/alert-dialog"
-import { Badge } from "../../ui/badge"
-import { Button, buttonVariants } from "../../ui/button"
-import { Card, CardContent } from "../../ui/card"
+} from "@narys/ui/components/alert-dialog"
+import { Badge } from "@narys/ui/components/badge"
+import { Button, buttonVariants } from "@narys/ui/components/button"
+import { Card, CardContent } from "@narys/ui/components/card"
 import {
   Dialog,
   DialogClose,
@@ -58,30 +58,30 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
+} from "@narys/ui/components/dialog"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel
-} from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../../ui/input-group"
+} from "@narys/ui/components/input-group"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from "../../ui/select"
-import { Spinner } from "../../ui/spinner"
-import { Switch } from "../../ui/switch"
-import { Textarea } from "../../ui/textarea"
+} from "@narys/ui/components/select"
+import { Spinner } from "@narys/ui/components/spinner"
+import { Switch } from "@narys/ui/components/switch"
+import { Textarea } from "@narys/ui/components/textarea"
 import { cn } from "cn"
 import { isAuthFormFieldInvalid, useAuthForm } from "../auth-form"
 
@@ -380,8 +380,8 @@ export function OAuthClients({
                         id="oauth-client-name"
                         name={field.name}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         required
                         value={field.state.value}
@@ -445,8 +445,8 @@ export function OAuthClients({
                         id="oauth-redirect-uris"
                         name={field.name}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                         required
                         rows={3}
@@ -485,8 +485,8 @@ export function OAuthClients({
                           id={id}
                           name={field.name}
                           onBlur={field.handleBlur}
-                          onChange={(event) => {
-                            field.handleChange(event.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                           }}
                           placeholder={
                             name === "scope"

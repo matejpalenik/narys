@@ -7,13 +7,13 @@ import { useDebouncer } from "@tanstack/react-pacer"
 import { Check, X } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import { Field, FieldError, FieldLabel } from "../../ui/field"
+import { Field, FieldError, FieldLabel } from "@narys/ui/components/field"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput
-} from "../../ui/input-group"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/input-group"
+import { Spinner } from "@narys/ui/components/spinner"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { sanitizeSlug } from "./sanitize-slug"
 
@@ -88,8 +88,8 @@ export function SlugField({
           id={id}
           name="slug"
           value={value}
-          onChange={(e) => {
-            onChange(sanitizeSlug(e.target.value))
+          onValueChange={(nextValue) => {
+            onChange(sanitizeSlug(nextValue))
             setSlugError(undefined)
           }}
           onInvalid={(e) => {
@@ -107,7 +107,7 @@ export function SlugField({
             {checkSlugData?.status ? (
               <Check className="size-4 text-foreground" />
             ) : checkSlugError ? (
-              <X className="size-4 text-destructive" />
+              <X className="size-4 text-danger" />
             ) : (
               <Spinner />
             )}

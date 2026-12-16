@@ -4,17 +4,17 @@ import { fileToAvatarDataUrl } from "@better-auth-ui/core"
 import { useAuth, useSession, useUpdateUser } from "@better-auth-ui/react"
 import { Trash2, Upload } from "lucide-react"
 import { type ChangeEvent, useRef, useState } from "react"
-import { toast } from "../../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 import { UserAvatar } from "../../user/user-avatar"
-import { Button, buttonVariants } from "../../../ui/button"
+import { Button, buttonVariants } from "@narys/ui/components/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger
-} from "../../../ui/dropdown-menu"
-import { Field, FieldLabel } from "../../../ui/field"
-import { Spinner } from "../../../ui/spinner"
+} from "@narys/ui/components/dropdown-menu"
+import { Field, FieldLabel } from "@narys/ui/components/field"
+import { Spinner } from "@narys/ui/components/spinner"
 import { cn } from "cn"
 
 export type ChangeAvatarProps = {

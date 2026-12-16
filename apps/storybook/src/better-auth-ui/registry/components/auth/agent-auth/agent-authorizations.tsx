@@ -22,12 +22,12 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle
-} from "../../ui/alert-dialog"
-import { Badge } from "../../ui/badge"
-import { Button } from "../../ui/button"
-import { Card, CardContent } from "../../ui/card"
-import { Skeleton } from "../../ui/skeleton"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/alert-dialog"
+import { Badge } from "@narys/ui/components/badge"
+import { Button } from "@narys/ui/components/button"
+import { Card, CardContent } from "@narys/ui/components/card"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { Spinner } from "@narys/ui/components/spinner"
 import { agentAuthPlugin } from "@better-auth-ui/core/plugins/agent-auth"
 import { cn } from "cn"
 

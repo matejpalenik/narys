@@ -8,8 +8,9 @@ export class TypeScriptSourceConstants {
   readonly #source: ts.SourceFile;
   #checker: ts.TypeChecker | undefined;
 
-  public constructor(source: ts.SourceFile) {
+  public constructor(source: ts.SourceFile, checker?: ts.TypeChecker) {
     this.#source = source;
+    this.#checker = checker;
   }
 
   public resolve(reference: ts.Identifier): SourceConstant | undefined {
@@ -20,6 +21,7 @@ export class TypeScriptSourceConstants {
     const declaration = symbol?.valueDeclaration;
     if (
       declaration === undefined ||
+      declaration.getSourceFile() !== this.#source ||
       !ts.isVariableDeclaration(declaration) ||
       !ts.isIdentifier(declaration.name) ||
       declaration.initializer === undefined ||

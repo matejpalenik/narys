@@ -1,3 +1,4 @@
+import { createAgent } from '@ui-sdk/react/agent';
 import { authQueryKeys, viewPaths, type AuthView, type NavigateFn } from '@better-auth-ui/core';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useCallback, useState } from 'react';
@@ -5,7 +6,7 @@ import { expect } from 'storybook/test';
 import { Auth } from '../registry/components/auth/auth';
 import { AuthProvider } from '../registry/components/auth/auth-provider';
 import { Settings } from '../registry/components/auth/settings/settings';
-import { Toaster } from '../registry/components/ui/toast';
+import { Toaster } from '@narys/ui/components/toast';
 import {
   createStoryQueryClient,
   StoryLink,
@@ -109,5 +110,33 @@ export const NavigateToSignUp: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole('link', { name: /sign up/i }));
     await expect(canvas.getByRole('textbox', { name: 'Name' })).toBeVisible();
+  },
+};
+
+export const SharedSignUpControls: Story = {
+  ...SignUp,
+  tags: ['!dev'],
+  play: async ({ canvas }) => {
+    const name = canvas.getByRole('textbox', { name: 'Name' });
+    const submit = canvas.getByRole('button', { name: 'Sign Up' });
+    await expect(submit).toHaveAttribute('data-variant', 'default');
+    await expect(submit).toHaveAttribute('data-size', 'default');
+    for (const control of [
+      name,
+      submit,
+      canvas.getByRole('button', { name: /Continue with GitHub/i }),
+    ]) {
+      const style = getComputedStyle(control);
+      await expect(style.fontSize).toBe('12px');
+      await expect(style.fontFamily).toContain('IBM Plex Sans');
+      await expect(style.borderRadius).toBe('0px');
+      await expect(style.height).toBe('32px');
+    }
+    const agent = createAgent();
+    const result = await agent.act({
+      steps: [{ ref: 'Name', action: 'setValue', args: ['Alex'] }],
+    });
+    await expect(result.ok).toBe(true);
+    await expect(name).toHaveValue('Alex');
   },
 };

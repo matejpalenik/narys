@@ -1,3 +1,4 @@
+import { Label } from '@narys/ui/components/label';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
@@ -13,9 +14,7 @@ const meta = {
     const id = useId();
     return (
       <div className="grid w-64 max-w-full gap-2">
-        <label htmlFor={id} className="text-sm font-medium">
-          Repository
-        </label>
+        <Label htmlFor={id}>Repository</Label>
         <Input {...args} id={id} />
       </div>
     );
@@ -36,3 +35,5 @@ export const EnterRepository: Story = {
     await expect(input).toHaveValue('acme/narys');
   },
 };
+
+export const Invalid: Story = { args: { 'aria-invalid': true } };

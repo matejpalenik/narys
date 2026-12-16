@@ -4,8 +4,8 @@ import { useAuth, useAuthPlugin, useSession } from "@better-auth-ui/react"
 import { ShieldCheck } from "lucide-react"
 import { useState } from "react"
 
-import { Button } from "../../ui/button"
-import { Card, CardContent } from "../../ui/card"
+import { Button } from "@narys/ui/components/button"
+import { Card, CardContent } from "@narys/ui/components/card"
 import {
   Empty,
   EmptyContent,
@@ -13,8 +13,8 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
-} from "../../ui/empty"
-import { Skeleton } from "../../ui/skeleton"
+} from "@narys/ui/components/empty"
+import { Skeleton } from "@narys/ui/components/skeleton"
 import { twoFactorPlugin } from "@better-auth-ui/core/plugins/two-factor"
 import { cn } from "cn"
 import { DisableTwoFactorDialog } from "./disable-two-factor-dialog"

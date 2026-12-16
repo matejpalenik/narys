@@ -9,7 +9,7 @@ import {
 import type { Organization } from "better-auth/client"
 import type { ComponentProps } from "react"
 
-import { Badge } from "../../ui/badge"
+import { Badge } from "@narys/ui/components/badge"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import { cn } from "cn"
 import {

@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuSubContent
-} from "../../ui/dropdown-menu"
+} from "@narys/ui/components/dropdown-menu"
 import { multiSessionPlugin } from "@better-auth-ui/core/plugins/multi-session"
 import { SwitchAccountSubmenuItem } from "./switch-account-submenu-item"
 

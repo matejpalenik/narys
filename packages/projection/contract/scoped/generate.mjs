@@ -284,6 +284,7 @@ const implementationFiles = [
   'packages/projection/contract/src/projection-wire-error.ts',
   'packages/projection/contract/src/wire-document.ts',
   'packages/projection/contract/workspace-inspection-provenance.ts',
+  'packages/projection/contract/overview-model.ts',
   'packages/semantic-model/contract/source-binding-policy.ts',
   'packages/semantic-model/executable/generated/vocabulary.ts',
 ];

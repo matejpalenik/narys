@@ -23,21 +23,9 @@ import type {
   IdentityKey,
   FactProvenance,
 } from '@narys/semantic-model';
+import { origin, revision, source } from './taskboard-source.mts';
 
-const sourceRoot = fileURLToPath(new URL('../taskboard/', import.meta.url));
 const ontologyRoot = fileURLToPath(new URL('../../../packages/ontology/', import.meta.url));
-const source = new Map(
-  readdirSync(join(sourceRoot, 'src'), { recursive: true, encoding: 'utf8' })
-    .filter((path) => /\.tsx?$/u.test(path))
-    .sort()
-    .map((path) => [`src/${path}`, readFileSync(join(sourceRoot, 'src', path))]),
-);
-const revision = CanonicalIdentity.sha256(
-  CanonicalIdentity.serialize(
-    [...source].map(([path, bytes]) => [path, CanonicalIdentity.sha256(bytes)]),
-  ),
-);
-const origin = { repository: 'fixture/taskboard', revision: `sha256:${revision}` };
 const seed = new TypeScriptSirAnalysis()
   .extract({
     origin,
@@ -281,7 +269,6 @@ const fixture = new TaskBoardFixtureBuilder({
 });
 
 const route = 'src/app/api/projects/[projectId]/tasks/route.ts';
-const taskFile = 'src/tasks.ts';
 const page = 'src/app/projects/[projectId]/page.tsx';
 const client = 'src/TaskBoard.tsx';
 const databaseFile = 'src/database.ts';
@@ -334,15 +321,11 @@ const backend = fixture.record(
 const auth = fixture.record('Component', 'logical-boundary', ['access', host], [authEvidence], {
   descriptiveName: 'Authentication',
 });
-const data = fixture.record(
-  'DataResource',
-  'logical-boundary',
-  ['sqlite', host],
-  [databaseEvidence],
-  {
-    descriptiveName: 'Database',
-  },
-);
+// SQLite facts and their source support come from the deterministic analyser.
+const database = fixture.all('DataResource').find((r) => r.evidenceIds.includes(databaseEvidence));
+assert(database, 'Expected the database allocated by the fixture.');
+const data = database.id;
+fixture.replace(data, { ...database, descriptiveName: 'Database' });
 for (const part of [frontend, backend, auth, data]) fixture.link('StructuralPart', host, part);
 fixture.link('DependsOn', frontend, backend);
 fixture.link('DependsOn', backend, auth);
@@ -629,59 +612,8 @@ fixture.record(
   },
 );
 
-for (const table of ['users', 'sessions', 'projects', 'project_members', 'tasks']) {
-  const evidence = fixture.span(databaseFile, `CREATE TABLE ${table} (`);
-  const id = fixture.record('sql_database.Table', 'logical-boundary', [data, table], [evidence], {
-    descriptiveName: table,
-    extensions: { 'sql_database.declaredName': [table] },
-  });
-  fixture.link('StructuralPart', data, id);
-}
-
-const tasksTable = fixture.named('sql_database.Table', 'tasks');
-for (const [action, sql] of [
-  [
-    'read',
-    'SELECT id, title, completed FROM tasks WHERE project_id = ? ORDER BY id',
-    'findByProjectId',
-  ],
-  ['insert', 'INSERT INTO tasks (id, project_id, title) VALUES (?, ?, ?)', 'create'],
-  ['update', 'UPDATE tasks SET completed = ? WHERE id = ? AND project_id = ?', 'saveAll'],
-] as const) {
-  const evidence = fixture.span(databaseFile, sql);
-  const def = fixture.record(
-    'sql_database.SqlStatementDefinition',
-    'source-declaration',
-    [fixture.sourceModule(databaseFile), evidence],
-    [evidence],
-    { descriptiveName: sql, writtenExpression: sql },
-  );
-  const target = fixture.record(
-    'sql_database.TargetReference',
-    'source-occurrence',
-    [def, tasksTable.id],
-    [evidence],
-    {
-      extensions: {
-        'sql_database.writtenTargetExpression': ['tasks'],
-        'sql_database.resolvesTo': [tasksTable.id],
-      },
-    },
-  );
-  const effect = fixture.record(
-    'sql_database.StatementEffect',
-    'contextual-finding',
-    [def, action, target],
-    [evidence],
-    {
-      extensions: {
-        'sql_database.actionKind': [action],
-        'sql_database.actionTargetReference': [target],
-      },
-    },
-  );
-  fixture.link('sql_database.SpecifiesStatementEffect', def, effect);
-}
+assert.equal(fixture.all('sql_database.Table').length, 5);
+assert.equal(fixture.all('sql_database.StatementEffect').length, 5);
 const handler = fixture.describeBody('PATCH', 'PATCH request body');
 handler('CallSite', 'access.resolveSession', 'Resolve session');
 handler('Assignment', 'command =', 'Validate task operations');
@@ -921,7 +853,7 @@ class TaskBoardOntologyVerification {
 
 await new TaskBoardOntologyVerification(jena, ontologyRoot).verify(snapshot);
 const artifact = JSON.stringify(snapshot);
-const destination = new URL('../src/taskboard/taskboard.draft4.sir.json', import.meta.url);
+const destination = new URL('../fixtures/taskboard/taskboard.draft4.sir.json', import.meta.url);
 const artifactDigest = CanonicalIdentity.sha256(artifact);
 if (process.argv.includes('--check')) {
   assert.equal(CanonicalIdentity.sha256(readFileSync(destination)), artifactDigest);

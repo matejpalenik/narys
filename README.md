@@ -1,5 +1,21 @@
 # Narys
 
+Open [TaskBoard · Expand in place](http://127.0.0.1:6006/?path=/story/narys-journeys-taskboard--expand-in-place) and expand **Backend**. The three operations connect to Frontend, Authentication and Database. Follow [Retrieve project tasks](http://127.0.0.1:6006/?path=/story/narys-journeys-taskboard--expand-in-place&args=start:retrieve) from top to bottom. At **Session missing?**, **Yes** goes right to **Return 401 Unauthorized**. **No** continues to the access check. The 403 return also ends the request. Expand **List tasks and return JSON** to see how the query loads and maps tasks.
+
+Select a decision to inspect its condition. Select **Yes** or **No** on the canvas to highlight the path. A chevron on the label opens the different ways to reach the same step. Try **No** on the [save decision](http://127.0.0.1:6006/iframe.html?viewMode=story&id=narys-journeys-taskboard--expand-in-place&args=start:save). Select one path to focus it, or select the label again to collapse the paths. Open **Source** to inspect the destination, or use the file link in the header to inspect the decision. Press Escape to clear the path, then again to close the inspector. Pan to follow a long branch, use **Fit canvas** for orientation or **Reset** for the overview.
+
+Open [TaskBoard · Workflow access](http://127.0.0.1:6006/?path=/story/narys-journeys-taskboard-investigation--workflow-access) and choose **GET**, **POST** or **PATCH**. Select **tasks UPDATE** in PATCH to inspect the save condition, the call that issues the update and the SQL definition. You can also follow **Show callers** from [Change project access](http://127.0.0.1:6006/?path=/story/narys-journeys-taskboard-investigation--change-project-access), open a caller and choose **Show data access**. Try the same investigation in [Warehouse · Workflow](http://127.0.0.1:6006/?path=/story/narys-journeys-sql-access--warehouse-workflow). The [workflow query](packages/projection/README.md#trace-a-workflow-to-its-possible-data-access) shows possible paths. No runtime execution or commit is implied.
+
+Open [TaskBoard · Table access](http://127.0.0.1:6006/?path=/story/narys-journeys-taskboard-investigation--table-access). Select a table in **Database** to see its possible reads and writes. Choose **Show statements**, then select **UPDATE** to inspect the exact SQL. Use **Back to system** to restore the previous selection. The [Warehouse example](http://127.0.0.1:6006/?path=/story/narys-journeys-sql-access--warehouse) uses the same lookup on a separate TypeScript project. It includes a join that the analyser leaves unresolved. Run `pnpm --filter @narys/storybook verify:sql-access` to check the source, projections and inspector. [Supported SQL and limits](packages/projection/README.md#find-possible-reads-and-writes)
+
+The [TaskBoard questions study](http://127.0.0.1:6006/?path=/story/narys-journeys-taskboard-questions--system) uses the same recorded map and a set of authored questions. Follow **Requests** to **Save rule** to see how a dry run skips the save. In [Validation](http://127.0.0.1:6006/?path=/story/narys-journeys-taskboard-questions--validation), follow the supported paths to **Return 400 Bad Request** or creation. Select **Compare earlier analysis** to see the old gap on the same source. Only that comparison offers **Show inferred paths**. Those arrows are illustrative. **Verified excerpt** applies to the selected source bytes. The [Figma study](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=207-7876) shows the same distinction. The study is a Storybook prototype. Its questions and suggested paths are outside the SIR.
+
+In the [PATCH loop](http://127.0.0.1:6006/?path=/story/narys-journeys-taskboard--expand-in-place&args=start:expanded), follow **Continue with next operation** back to the loop header. Expand **Select operation type** to compare the two cases. The projection includes an unmatched case. The HTTP handler accepts only `COMPLETE` and `REOPEN`. When the loop ends, the service saves changes only if it processed at least one operation and the command is not a dry run. Both paths lead to the result.
+
+The [fixture](apps/storybook/fixtures/taskboard/map.generated.ts) combines recorded projection scopes from one pinned SIR. Solid arrows show projected steps and branches. Dashed arrows inside the loop show repetition and the unmatched case. The [POST handler](http://127.0.0.1:6006/?path=/story/narys-journeys-taskboard--expand-in-place&args=start:create) and both access helpers now use projected transitions. Each body retains the complete transition inventory for its scene. **Exceptions hidden** identifies a simplified view. **Partial flow** marks an analysis limitation, for example iterator cleanup in the service. An operation dependency or a possible write alone cannot establish that a transaction committed.
+
+Connections between components summarize requests, call sites or dependencies at the nearest visible nodes. The storage labels describe possible repository calls. The source does not establish that a database operation ran. The inspector checks the scene, result and selected record before it shows source. The [original Figma exploration](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=188-931) shows the earlier interaction.
+
 **Understand the software your agents build.**
 
 Narys is an open-source architectural intelligence platform designed to reduce cognitive and intent debt in AI-driven software development.
@@ -10,7 +26,8 @@ Narys is designed for individual developers and engineering teams working with c
 
 [Product vision](#why-narys) · [How it works](#how-narys-works) · [Getting started](#getting-started) · [Architecture](ARCHITECTURE.md) · [Contributing](#contributing)
 
-> **Development status:** Narys is in active product design and early development. The architectural workspace is available as an interactive Storybook prototype. The first operational release is under development.
+> **Development status**
+> The app currently provides GitHub sign-in and sign-out. The architecture canvas and repository picker are being redesigned. Use Storybook to review shared components and the session shell.
 
 ## Why Narys?
 
@@ -111,7 +128,7 @@ flowchart TD
 
 Not every system requires every level of abstraction. The goal is to reveal complexity progressively rather than expose the entire codebase as a single dependency graph.
 
-Detailed architectural drill-down is a proposed V1 experience currently being explored through Storybook.
+Detailed architectural drill-down is a proposed V1 experience. The [Projection Engine](packages/projection/README.md) provides the views for the next implementation.
 
 ### Execution flows
 
@@ -319,8 +336,8 @@ flowchart LR
 | Layer | Technology |
 | --- | --- |
 | Application | TypeScript, Next.js |
-| Frontend | React, React Flow, shadcn/ui, TanStack Query for server data, nuqs for URL state |
-| Design system | Storybook, Carbon-inspired visual language |
+| Frontend | Next.js, React, shadcn/ui and UI SDK Lyra |
+| Design system | Narys Design System, shadcn/ui with UI SDK Lyra, Storybook |
 | Background analysis | Node.js |
 | Persistence | PostgreSQL 19, pgvector 0.8.7, Drizzle ORM, `pg`, Drizzle Kit migrations |
 | Inference | Managed Codex sessions via the OpenAI SDK |
@@ -371,7 +388,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and checks PostgreSQL before serving requests. Use an empty PostgreSQL database for a fresh onboarding exercise. Before switching an existing installation, use the [database operations and cutover guide](docs/how-to/postgresql.md).
+Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and checks PostgreSQL before serving requests. The session shell has no repository selector. Before switching an existing installation, use the [database operations and cutover guide](docs/how-to/postgresql.md).
 
 Create the test database once on your local Compose cluster.
 
@@ -398,15 +415,15 @@ The authentication starter exercises GitHub sign-in initiation and session stora
 
 The [verify workflow](.github/workflows/verify.yml) runs on pull requests targeting `main` and pushes to `main`. It uses read-only permissions and test fixtures. The future public workspace processes verified merges to `main` through the GitHub App and worker, with inference credentials available only to that worker.
 
-### Try pinned repository onboarding
+### Run the worker for configured repositories
 
 Grant the GitHub App installation read access to Contents for the repositories you want to analyze. Set the worker values in the environment template, then start the app and run `pnpm worker` in a separate terminal. The worker loads `apps/narys/.env.local` when present. [Environment template](apps/narys/.env.example) · [Worker setup](apps/worker/README.md)
 
-Sign in as the bootstrap maintainer, choose a repository and branch, and start analysis. Narys pins the exact Git revision and runs one managed Codex session for that revision in the default hosted environment. The canvas opens when a canonical snapshot passes schema, source, and ontology admission. The inspector resolves citations at their exact commit. Later verified branch intervals have before and after snapshots. The last admitted map stays available while a new revision is analyzed.
+The worker processes configured repositories through the existing workspace APIs. The web shell does not expose repository setup, analysis or inspection. Use the [browser suite](apps/narys/tests/browser) to verify setup, source inspection and comparisons against isolated fixtures.
 
 #### Export an ingested revision
 
-The worker publishes to PostgreSQL before the canvas reads the model. Check the jobs for the commit you selected. With the local Compose database, run this from the repository root.
+The worker publishes the model to PostgreSQL. Check the jobs for the commit you selected. With the local Compose database, run this from the repository root.
 
 ```sh
 docker compose exec -T db psql -U narys -d narys \
@@ -435,7 +452,6 @@ Commit a `.narysignore` file at the repository root to exclude paths from analys
 
 ```gitignore
 /apps/storybook/
-/packages/ui/src/legacy/catalog/
 ```
 
 The worker reads both policy files from the exact revision it analyzes. It verifies source against that revision before publishing a canonical snapshot.
@@ -449,9 +465,35 @@ pnpm --filter @narys/storybook dev
 
 Open [http://localhost:6006](http://localhost:6006) in your browser.
 
-Storybook runs from `apps/storybook`. It renders components from `@narys/ui`, including the projection canvas and inspector used by `apps/narys`. Stories and pinned fixture data live in the catalog app.
+The [catalog](apps/storybook/.storybook/main.ts) includes the design foundations, shared controls, canvas components and patterns, Better Auth UI, sidebar-07 and the app shell. Better Auth examples use local fixtures. Their presence does not enable these features in the app. The [design index](http://127.0.0.1:6006/?path=/story/narys-foundations--design-index) links the catalog to the corresponding Figma designs.
 
-New shadcn components live in `packages/ui/src/components` and use the UI SDK Lyra preset `b3lCH1tM8`. Both apps import them through `@narys/ui/components/...` and load `@narys/ui/globals.css`. Existing components live in `packages/ui/src/legacy`. [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo)
+Use **Figma ↗** in the Storybook toolbar to open a matching design. The [Figma overview](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=110-27) and review boards link back to local stories. Update the [node inventory](apps/storybook/.storybook/figma.json) whenever a visible story changes. The static build checks the story IDs against that file. Check the target nodes in Figma after design edits.
+
+Open the [architecture node](http://127.0.0.1:6006/?path=/story/narys-components-architecture-node--default) or compare [both themes in Figma](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=117-536). Use Tab to focus the node and Space or Enter to select it. Compare **Default** and **Scope Reference** to see how the same Frontend record appears in two scopes. The examples use one revision, so they show no change indicators.
+
+Open [Architecture Edge](http://127.0.0.1:6006/?path=/story/narys-components-architecture-edge--dependency) or [compare the eight examples in Figma](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=134-1008). The arrow points to the target. Click the path or its label, or use Tab and Enter to select it. Press Escape while the edge has focus to clear the selection. The handles are read-only. In **Dense Exception**, selection reveals the label. In **Aggregate**, the count refers to distinct call sites in the source. It cannot tell you how often the calls ran.
+
+Open [Inline Expansion](http://127.0.0.1:6006/?path=/story/narys-components-architecture-group--inline-expansion) or [compare the groups in Figma](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=141-1013). Expand **Request task operations** and then **Await application service**. The nested invocation is the call site. Following its target would open a separate scope. Select the call site, then collapse the inner group. Selection returns to the enclosing action. In [Siblings](http://127.0.0.1:6006/?path=/story/narys-components-architecture-group--siblings), all three members have the same parent. Their order on screen does not imply execution order.
+
+Open [Viewport Controls](http://127.0.0.1:6006/?path=/story/narys-components-viewport-controls--nested-group) or [compare the five examples in Figma](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=147-61). Drag the background to pan, then use **Zoom in** and **Fit canvas**. The selected invocation stays selected. Tab into the toolbar, use Left and Right to move between actions, and press Enter or Space to activate one. The percentage follows the current React Flow zoom.
+
+Open [Source Evidence](http://127.0.0.1:6006/?path=/story/narys-components-source-evidence--invocation) or [compare the seven examples in Figma](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=154-173). **Details** shows the fixture revision and the file digest. The GitHub action opens a separate, pinned copy of the file at line 88. Verification confirms the excerpt. The saved analysis found a declaration and could not establish which implementation the call uses or whether it ran.
+
+Open [Contextual Inspection](http://127.0.0.1:6006/?path=/story/narys-patterns-contextual-inspection--selected) or [compare the six states in Figma](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=165-499). Choose **Inspect source** to see line 88. Select **Continue with next operation** to switch to line 71. Press Escape inside the inspector to close it and keep your selection and zoom. Both nodes come from one TaskBoard scene. Three additional Projection Engine reads supply the second node’s inspection. The loading and retry stories simulate a delay and a failed request.
+
+Open [Architecture Exploration](http://127.0.0.1:6006/?path=/story/narys-journeys-architecture-exploration--task-update) or [review the four starting points in Figma](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=177-2188). Choose **Open Backend operations** and follow **Apply task operations** to the PATCH handler. Inspect its source, then open the body. Expand the two enclosing actions and follow the service call. Expand **Changes to persist?**, **Persist changed tasks** and **Await persistence** to inspect **Save changed tasks** at line 88. The source shows a call to a declared method. It cannot establish that the call ran or that the data changed.
+
+Use **Back** for one step or choose a scope in the path above the canvas. Select an expanded group to collapse it. The node count shows how much of the current projected view is visible. The **start** control opens TaskBoard, the PATCH handler, the service call or the save call directly.
+
+Run `pnpm --filter @narys/storybook verify:taskboard` to replay the [pinned SIR and expected results](apps/storybook/fixtures/taskboard) through the Projection Engine. The [journey generator](apps/storybook/scripts/generate-scoped-taskboard-journey.mts) checks four example nodes, seven connections, four group views and three verified source spans. It resolves both endpoints of each edge in the same scene and checks each inline action against a recorded destination. The [ten-step exploration](apps/storybook/fixtures/taskboard/exploration.generated.ts) uses three additional projections and three additional reads to inspect the save call in its own scene. Verification also covers missing and mismatched source bytes. The [size-limit example](apps/storybook/scripts/source-examples.mts) uses a separate synthetic module because all TaskBoard excerpts fit the response limit. Storybook needs no external database. Verification runs the real handlers against isolated in-memory SQLite. It also replays the [archived snapshot](apps/storybook/fixtures/taskboard/taskboard.missing-flow.sir.json.gz) under its own identity and checks the original journey digest. To reproduce the current fixture, set `NARYS_JENA_BIN` to the installed Jena bin directory. From the root run `pnpm --filter @narys/app exec node --import tsx ../storybook/scripts/generate-taskboard.mts --check` and `pnpm --filter @narys/app exec node --import tsx ../storybook/scripts/generate-scoped-taskboard-journey.mts --check`. The latter also accepts `--historical --check` for the archived comparison.
+
+Compare [Added](http://127.0.0.1:6006/?path=/story/narys-components-revision-marker--added) with [Undetermined](http://127.0.0.1:6006/?path=/story/narys-components-revision-marker--undetermined) or [review all seven markers in Figma](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=125-690). These stories use a separate pair of synthetic revisions. The fixture checks the complete module inventory, so the absence of `cache.ts` from the baseline establishes that it was added. Callable coverage is partial, so the comparison cannot establish whether `readCache` is new.
+
+Open [Revision Comparison](http://127.0.0.1:6006/?path=/story/narys-patterns-revision-comparison--overview) or [compare the seven states in Figma](https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=170-1533). Choose **Full IDs** to see both snapshot identifiers. Select **readCache** to inspect the coverage gap, then choose **Next** and select **heading.ts** to see the verified move. The preview omits two unchanged subjects. Its ten results include three undetermined outcomes. The unchanged, incompatible and work-limit stories show why an empty result needs an explanation.
+
+Run `pnpm --filter @narys/storybook verify:revisions` to repeat extraction, comparison and projection. The [generator](apps/storybook/scripts/generate-revision-nodes.mts) checks the marker examples, projected subjects and comparison outcomes. It exercises the work limit directly at the comparison boundary with a synthetic inventory. The [fixture adapter](apps/storybook/fixtures/projection/node-revision.ts) matches each primary node to its comparison side and snapshot before rendering. Pass that result to `ArchitectureNode` through the optional `revision` prop. An omitted result leaves the node unmarked.
+
+New shadcn components live in `packages/ui/src/components` and use the UI SDK Lyra preset `b3lCH1tM8`. Both apps import them through `@narys/ui/components/...` and load `@narys/ui/globals.css`. [shadcn monorepo guide](https://ui.shadcn.com/docs/monorepo)
 
 Run the shadcn CLI from the repository root to preview a new component in the shared package.
 

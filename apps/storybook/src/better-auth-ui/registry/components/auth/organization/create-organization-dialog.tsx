@@ -10,7 +10,7 @@ import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useCreateOrganization } from "@better-auth-ui/react/plugins/organization"
 import { Briefcase } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { buttonVariants } from "../../ui/button"
+import { buttonVariants } from "@narys/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -19,9 +19,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
-import { Field, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/dialog"
+import { Field, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 import {
   getAuthAdditionalFieldValidators,
@@ -133,8 +133,8 @@ export function CreateOrganizationDialog({
                         placeholder={organizationLocalization.namePlaceholder}
                         value={field.state.value}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          const value = event.target.value
+                        onValueChange={(nextValue) => {
+                          const value = nextValue
                           field.handleChange(value)
                           if (!slugEdited) {
                             form.setFieldValue("slug", sanitizeSlug(value))

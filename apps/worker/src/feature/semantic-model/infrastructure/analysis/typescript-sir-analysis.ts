@@ -41,6 +41,7 @@ import {
 } from './typescript-next-routes';
 import { TypeScriptProjects, type TypeScriptProject } from './typescript-projects';
 import { TypeScriptStaticDispatch } from './typescript-static-dispatch';
+import { TypeScriptSqlite, type StatementInvocations } from './typescript-sqlite';
 import { TypeScriptWorkspaceLinks } from './typescript-workspace-links';
 
 export type { TypeScriptProject } from './typescript-projects';
@@ -167,7 +168,7 @@ export class TypeScriptSirAnalysis {
         examined.add(path);
         return true;
       });
-      return { declarations, sources };
+      return { declarations, sources, program };
     });
     for (const { declarations, sources } of programs)
       for (const source of sources) declarations.establishTypes(source);
@@ -192,8 +193,21 @@ export class TypeScriptSirAnalysis {
     const sharedInputs = new Set(
       [...programCounts].flatMap(([path, count]) => (count > 1 ? [path] : [])),
     );
-    for (const { declarations } of programs)
-      declarations.establishBodies(implementations, sharedInputs);
+    for (const { program, sources, declarations } of programs) {
+      const eligible = sources.some((source) => source.text.includes('node:sqlite'))
+        ? sources.filter(
+            (source) =>
+              !sharedInputs.has(TypeScriptSirAnalysis.repositoryPath(source.fileName)) &&
+              program.getSyntacticDiagnostics(source).length === 0,
+          )
+        : [];
+      const invocations = eligible.length
+        ? new TypeScriptSqlite(program, input.origin, knowledge, (source, first, last) =>
+            evidence.establish(source, first, last),
+          ).establish(eligible)
+        : undefined;
+      declarations.establishBodies(implementations, sharedInputs, invocations);
+    }
     for (const { declarations, sources } of programs)
       declarations.establishBrowserRequests(sources);
     nextKnowledge.establishApplications();
@@ -508,7 +522,11 @@ class TypeScriptDeclarations {
   public establishBodies(
     implementations: ImplementationTargets,
     sharedInputs: ReadonlySet<string>,
+    invocations?: StatementInvocations,
   ): void {
+    const sql = invocations?.size
+      ? { invocations, accessors: this.#sqlAccessors(invocations, implementations) }
+      : undefined;
     for (const { source, body, owner } of this.#bodies) {
       const shared = sharedInputs.has(TypeScriptSirAnalysis.repositoryPath(source.fileName));
       new TypeScriptBodyAnalysis(
@@ -519,8 +537,44 @@ class TypeScriptDeclarations {
         (call) => this.#declaredTarget(call, shared),
         implementations,
         this.#checker,
+        sql,
       ).analyze(body);
     }
+  }
+
+  // Limit additional implementation proofs to the upstream callers of SQL issuers.
+  // This worklist only selects candidates. Static dispatch must still prove each hop.
+  #sqlAccessors(invocations: StatementInvocations, implementations: ImplementationTargets) {
+    type Owner = RecordId<'Callable'>;
+    const callers = new Map<Owner, Set<Owner>>();
+    const selected = new Set<Owner>();
+    for (const { body, owner, source } of this.#bodies) {
+      const remember = (id: Owner) => {
+        const from = callers.get(id) ?? new Set<Owner>();
+        from.add(owner);
+        callers.set(id, from);
+      };
+      const visit = (node: ts.Node): void => {
+        if (ts.isFunctionLike(node) || ts.isClassLike(node)) return;
+        if (ts.isCallExpression(node)) {
+          if (invocations.has(node)) selected.add(owner);
+          const signature = this.#checker.getResolvedSignature(node)?.declaration;
+          if (signature) {
+            const record = this.#knownDeclaration(signature);
+            if (record?.kind === RecordKinds.Callable) remember(record.id);
+            if (ts.isMethodSignature(signature)) {
+              const span = this.#evidence.establish(source, node.getStart(), node.getEnd());
+              for (const binding of implementations.get(span)?.values() ?? [])
+                remember(binding.callableId);
+            }
+          }
+        }
+        node.forEachChild(visit);
+      };
+      visit(body);
+    }
+    for (const id of selected) for (const caller of callers.get(id) ?? []) selected.add(caller);
+    return selected;
   }
 
   public establishBrowserRequests(sources: readonly ts.SourceFile[]): void {

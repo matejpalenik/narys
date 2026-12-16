@@ -10,7 +10,7 @@ import { SignIn } from "../../registry/components/auth/sign-in"
 import { SignOut } from "../../registry/components/auth/sign-out"
 import { SignUp } from "../../registry/components/auth/sign-up"
 import { VerifyEmail } from "../../registry/components/auth/verify-email"
-import { Toaster } from "../../registry/components/ui/toast"
+import { Toaster } from "@narys/ui/components/toast"
 
 import {
   createStoryQueryClient,

@@ -11,7 +11,7 @@ import { Passkeys } from "../../registry/components/auth/passkey/passkeys"
 import { ActiveSessions } from "../../registry/components/auth/settings/security/active-sessions"
 import { LinkedAccounts } from "../../registry/components/auth/settings/security/linked-accounts"
 import { SignIn } from "../../registry/components/auth/sign-in"
-import { Toaster } from "../../registry/components/ui/toast"
+import { Toaster } from "@narys/ui/components/toast"
 import { deleteUserPlugin } from "../../registry/lib/auth/delete-user-plugin"
 import { passkeyPlugin } from "../../registry/lib/auth/passkey-plugin"
 

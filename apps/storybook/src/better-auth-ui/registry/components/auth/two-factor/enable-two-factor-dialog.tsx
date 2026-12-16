@@ -16,8 +16,8 @@ import {
 } from "@better-auth-ui/react/plugins/two-factor"
 import { Check, Copy, Mail, ShieldCheck, Smartphone } from "lucide-react"
 import { useMemo, useState } from "react"
-import { toast } from "../../ui/toast"
-import { buttonVariants } from "../../ui/button"
+import { toast } from "@narys/ui/components/toast"
+import { buttonVariants } from "@narys/ui/components/button"
 import {
   Dialog,
   DialogClose,
@@ -26,16 +26,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle
-} from "../../ui/dialog"
-import { Field, FieldError, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/dialog"
+import { Field, FieldError, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../../ui/input-group"
-import { Tabs, TabsList, TabsTrigger } from "../../ui/tabs"
+} from "@narys/ui/components/input-group"
+import { Tabs, TabsList, TabsTrigger } from "@narys/ui/components/tabs"
 import { twoFactorPlugin } from "@better-auth-ui/core/plugins/two-factor"
 import { useTwoFactorPasswordRequirement } from "../../../lib/auth/use-two-factor-password"
 import { submitAuthForm, useAuthForm } from "../auth-form"
@@ -275,8 +275,8 @@ export function EnableTwoFactorDialog({
                           disabled={isPending}
                           value={field.state.value}
                           onBlur={field.handleBlur}
-                          onChange={(event) => {
-                            field.handleChange(event.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                           }}
                         />
 

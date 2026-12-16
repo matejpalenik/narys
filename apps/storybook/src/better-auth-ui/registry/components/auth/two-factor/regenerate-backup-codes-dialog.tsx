@@ -5,7 +5,7 @@ import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { useGenerateBackupCodes } from "@better-auth-ui/react/plugins/two-factor"
 import { KeyRound } from "lucide-react"
 import { useState } from "react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
 import {
   AlertDialog,
@@ -16,9 +16,9 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle
-} from "../../ui/alert-dialog"
-import { Field, FieldError, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
+} from "@narys/ui/components/alert-dialog"
+import { Field, FieldError, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import { twoFactorPlugin } from "@better-auth-ui/core/plugins/two-factor"
 import { useTwoFactorPasswordRequirement } from "../../../lib/auth/use-two-factor-password"
 import { useAuthForm } from "../auth-form"
@@ -128,8 +128,8 @@ export function RegenerateBackupCodesDialog({
                         disabled={isPending}
                         value={field.state.value}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                       />
 

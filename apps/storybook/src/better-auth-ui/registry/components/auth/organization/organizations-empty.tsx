@@ -3,7 +3,7 @@
 import { useAuthPlugin } from "@better-auth-ui/react"
 import { Briefcase } from "lucide-react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Empty,
   EmptyContent,
@@ -11,7 +11,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle
-} from "../../ui/empty"
+} from "@narys/ui/components/empty"
 import { organizationPlugin } from "@better-auth-ui/core/plugins/organization"
 
 export type OrganizationsEmptyProps = {

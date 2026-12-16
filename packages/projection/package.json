@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./overview-model": "./contract/overview-model.ts",
     "./engine": "./src/sir-projection.ts",
     "./inspector": "./src/sir-inspector.ts",
     "./wire": "./src/projection-wire.ts",

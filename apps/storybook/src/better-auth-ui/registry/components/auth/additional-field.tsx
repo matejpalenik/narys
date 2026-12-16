@@ -10,11 +10,11 @@ import { useAuth, useCopyToClipboard } from "@better-auth-ui/react"
 import { format, parseISO } from "date-fns"
 import { CalendarIcon, Check, ChevronDownIcon, Copy } from "lucide-react"
 import { type ComponentType, useId, useRef, useState } from "react"
-import { toast } from "../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { buttonVariants } from "../ui/button"
-import { Calendar } from "../ui/calendar"
-import { Checkbox } from "../ui/checkbox"
+import { buttonVariants } from "@narys/ui/components/button"
+import { Calendar } from "@narys/ui/components/calendar"
+import { Checkbox } from "@narys/ui/components/checkbox"
 import {
   Combobox,
   ComboboxContent,
@@ -22,35 +22,35 @@ import {
   ComboboxInput,
   ComboboxItem,
   ComboboxList
-} from "../ui/combobox"
+} from "@narys/ui/components/combobox"
 import {
   Field,
   FieldContent,
   FieldError,
   FieldLabel
-} from "../ui/field"
-import { Input } from "../ui/input"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../ui/input-group"
+} from "@narys/ui/components/input-group"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger
-} from "../ui/popover"
+} from "@narys/ui/components/popover"
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue
-} from "../ui/select"
-import { Slider } from "../ui/slider"
-import { Switch } from "../ui/switch"
-import { Textarea } from "../ui/textarea"
+} from "@narys/ui/components/select"
+import { Slider } from "@narys/ui/components/slider"
+import { Switch } from "@narys/ui/components/switch"
+import { Textarea } from "@narys/ui/components/textarea"
 import { cn } from "cn"
 
 export type AdditionalFieldProps = {
@@ -194,8 +194,8 @@ export function AdditionalField({
           name={name}
           value={valueToString(value)}
           onBlur={onBlur}
-          onChange={(event) => {
-            onChange(event.target.value || null)
+          onValueChange={(nextValue) => {
+            onChange(nextValue || null)
           }}
           placeholder={field.placeholder}
           required={field.required}
@@ -478,8 +478,8 @@ function InputField({
             step={nativeStep}
             value={valueToString(value)}
             onBlur={onBlur}
-            onChange={(event) => {
-              onChange(event.target.value || null)
+            onValueChange={(nextValue) => {
+              onChange(nextValue || null)
             }}
             placeholder={field.placeholder}
             required={field.required}
@@ -521,8 +521,8 @@ function InputField({
         step={nativeStep}
         value={valueToString(value)}
         onBlur={onBlur}
-        onChange={(event) => {
-          onChange(event.target.value || null)
+        onValueChange={(nextValue) => {
+          onChange(nextValue || null)
         }}
         placeholder={field.placeholder}
         required={field.required}

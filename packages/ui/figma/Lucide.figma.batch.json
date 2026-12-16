@@ -1,0 +1,195 @@
+{
+  "templateFile": "./Lucide.figma.batch.ts",
+  "components": [
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=6-2",
+      "component": "AppWindow",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-200",
+      "component": "ArrowRight",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=6-6",
+      "component": "ArrowUpRight",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-86",
+      "component": "Box",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-162",
+      "component": "Check",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-174",
+      "component": "ChevronDown",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-171",
+      "component": "ChevronRight",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-177",
+      "component": "CircleAlert",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-150",
+      "component": "CircleDot",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=6-33",
+      "component": "CircleHelp",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-80",
+      "component": "Component",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-136",
+      "component": "CornerDownRight",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=6-26",
+      "component": "Crosshair",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=6-12",
+      "component": "Database",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=20-89",
+      "component": "ExternalLink",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=6-9",
+      "component": "FileBox",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=6-38",
+      "component": "FileCode",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-165",
+      "component": "FileDiff",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-191",
+      "component": "Folder",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-110",
+      "component": "GitFork",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-182",
+      "component": "Info",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-140",
+      "component": "Layers",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-194",
+      "component": "LayoutDashboard",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-145",
+      "component": "Link2",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-96",
+      "component": "ListOrdered",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=6-23",
+      "component": "Minus",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-133",
+      "component": "MousePointer2",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-158",
+      "component": "MoveRight",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-154",
+      "component": "Pencil",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=6-19",
+      "component": "Plus",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-104",
+      "component": "Repeat",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-123",
+      "component": "Route",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-128",
+      "component": "ShieldAlert",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-117",
+      "component": "Split",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=6-16",
+      "component": "SquareFunction",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-91",
+      "component": "SquareTerminal",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=36-251",
+      "component": "TriangleAlert",
+      "source": "lucide-react"
+    },
+    {
+      "url": "https://www.figma.com/design/cJdCzvYlJVrjKhQux3pw1E/Narys-Design-System?node-id=24-187",
+      "component": "X",
+      "source": "lucide-react"
+    }
+  ]
+}

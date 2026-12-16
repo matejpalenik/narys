@@ -16,12 +16,12 @@ import {
 } from "@better-auth-ui/react/plugins/organization"
 import type { Invitation } from "better-auth/client"
 import { Send, X } from "lucide-react"
-import { toast } from "../../ui/toast"
+import { toast } from "@narys/ui/components/toast"
 
-import { Badge } from "../../ui/badge"
-import { Button } from "../../ui/button"
-import { Spinner } from "../../ui/spinner"
-import { TableCell, TableRow } from "../../ui/table"
+import { Badge } from "@narys/ui/components/badge"
+import { Button } from "@narys/ui/components/button"
+import { Spinner } from "@narys/ui/components/spinner"
+import { TableCell, TableRow } from "@narys/ui/components/table"
 import { cn } from "cn"
 import { OrganizationTableRowSkeleton } from "./organization-table-row-skeleton"
 import {
@@ -38,7 +38,7 @@ export type OrganizationInvitationRowProps = {
 const statusBadgeClasses: Record<string, string> = {
   pending: "bg-amber-500/10 text-amber-800 dark:text-amber-400",
   accepted: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  rejected: "bg-destructive/10 text-destructive",
+  rejected: "bg-destructive/10 text-danger",
   canceled: "bg-muted text-muted-foreground"
 }
 
@@ -175,7 +175,7 @@ export function OrganizationInvitationRow({
             <Button
               size="icon"
               variant="outline"
-              className="size-8 text-destructive"
+              className="size-8 text-danger"
               disabled={cancelPending}
               onClick={() => {
                 cancelInvitation({ invitationId: invitation.id })

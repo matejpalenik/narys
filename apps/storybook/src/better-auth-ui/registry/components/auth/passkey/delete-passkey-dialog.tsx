@@ -14,11 +14,11 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle
-} from "../../ui/alert-dialog"
-import { Button } from "../../ui/button"
-import { Field, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/alert-dialog"
+import { Button } from "@narys/ui/components/button"
+import { Field, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
+import { Spinner } from "@narys/ui/components/spinner"
 import { passkeyPlugin } from "@better-auth-ui/core/plugins/passkey"
 
 export type ListedPasskey = {

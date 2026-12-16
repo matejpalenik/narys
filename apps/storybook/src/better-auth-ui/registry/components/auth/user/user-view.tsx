@@ -4,7 +4,7 @@ import type { UsernameAuthClient } from "@better-auth-ui/core/plugins/username"
 import { useAuth, useSession } from "@better-auth-ui/react"
 import type { User } from "better-auth"
 
-import { Skeleton } from "../../ui/skeleton"
+import { Skeleton } from "@narys/ui/components/skeleton"
 import { cn } from "cn"
 import { UserAvatar } from "./user-avatar"
 

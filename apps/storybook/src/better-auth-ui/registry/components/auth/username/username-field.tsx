@@ -8,13 +8,13 @@ import { useDebouncer } from "@tanstack/react-pacer"
 import { Check, X } from "lucide-react"
 import { useState } from "react"
 import type { AdditionalFieldProps } from "../additional-field"
-import { Field, FieldError, FieldLabel } from "../../ui/field"
+import { Field, FieldError, FieldLabel } from "@narys/ui/components/field"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput
-} from "../../ui/input-group"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/input-group"
+import { Spinner } from "@narys/ui/components/spinner"
 import { usernamePlugin } from "@better-auth-ui/core/plugins/username"
 
 /**
@@ -108,8 +108,8 @@ export function UsernameField({
           readOnly={field.readOnly}
           value={username}
           onBlur={onBlur}
-          onChange={(e) => {
-            handleChange(e.target.value)
+          onValueChange={(nextValue) => {
+            handleChange(nextValue)
           }}
           onInvalid={(e) => {
             e.preventDefault()
@@ -145,7 +145,7 @@ export function UsernameField({
             {availability?.available ? (
               <Check className="size-4 text-foreground" />
             ) : availabilityError || availability?.available === false ? (
-              <X className="size-4 text-destructive" />
+              <X className="size-4 text-danger" />
             ) : (
               <Spinner />
             )}

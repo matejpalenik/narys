@@ -4,7 +4,7 @@ import { useAuth, useAuthPlugin } from "@better-auth-ui/react"
 import { Fingerprint, Pencil, X } from "lucide-react"
 import { useState } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Item,
   ItemActions,
@@ -12,7 +12,7 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle
-} from "../../ui/item"
+} from "@narys/ui/components/item"
 import { passkeyPlugin } from "@better-auth-ui/core/plugins/passkey"
 
 import {

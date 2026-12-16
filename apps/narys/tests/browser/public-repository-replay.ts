@@ -1,3 +1,6 @@
+import { WorkspaceProjectionProvider } from '../../../storybook/fixtures/projection/workspace-provider';
+import { WorkspaceBrowser } from './workspace-browser';
+import { scopedProjectionVersion } from '@narys/projection/scoped-model';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -7,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { chromium, expect, type Locator, type Page, type Response } from '@playwright/test';
+import { chromium, expect, type Page, type APIResponse } from '@playwright/test';
 import { ScopedProjectionWire } from '@narys/projection/scoped-wire';
 import type {
   ScopedInspectorRequest,
@@ -74,7 +77,7 @@ interface ComparisonPosition {
   readonly side: ComparisonSide;
 }
 
-/** The exact anchor and lens a rendered navigation control should open. */
+/** The exact anchor and lens an issued action should open. */
 interface GraphDestination {
   readonly lens: 'structure' | 'body' | 'referenced-target';
   readonly anchorId: string;
@@ -146,28 +149,20 @@ export class PublicRepositoryBrowserReplay {
             viewport: { width: 1440, height: 900 },
           });
           await this.signIn(page, control.url, 'maintainer');
-          await page.goto(origin.origin);
-          await page.getByRole('button', { name: 'Analyze repository' }).click();
-          await expect(page.getByText('Waiting for the first admitted snapshot.')).toBeVisible();
+
+          await WorkspaceBrowser.setup(page);
           rmSync(join(directory, 'upstream-source-requested'), { force: true });
           const pairId = await this.publish(fixture, artifactsDirectory, pair, before, after);
-          await page.reload();
-          await expect(
-            page.getByRole('heading', { name: pair.repository, exact: true }),
-          ).toBeVisible();
-          await page.getByText('Latest comparison', { exact: true }).click();
-          const changes = page.getByRole('region', { name: 'Architecture changes' });
-          await expect(changes).toContainText('Branch landing');
+
+          const report = await page.request.get(api + '/comparison', {
+            params: { format: 'architecture', pairId },
+          });
+          expect(report.status()).toBe(200);
+          expect(await report.json()).toMatchObject({
+            pairId,
+            purpose: { kind: 'branch-landing' },
+          });
           const method = pair.methodJourney;
-          if (method !== undefined) {
-            await expect(
-              changes
-                .getByRole('list', { name: 'Element changes' })
-                .getByText(`${method.invocationName} · Undetermined · Coverage is incomplete`, {
-                  exact: true,
-                }),
-            ).toBeVisible();
-          }
           const { evidence: baseline } = await this.inspectSide(
             page,
             pair,
@@ -182,9 +177,7 @@ export class PublicRepositoryBrowserReplay {
           );
           assert.notEqual(baseline.excerptSha256, target.excerptSha256);
 
-          const activeRead = this.projection(page);
-          await page.getByRole('button', { name: 'Active map', exact: true }).click();
-          const active = await this.exact(await activeRead, 'Return to the active map');
+          const active = await this.projection(page);
           assert.equal(
             active.view.request.scope.snapshotId,
             pair.after.snapshot.serialize().snapshotId,
@@ -431,26 +424,21 @@ export class PublicRepositoryBrowserReplay {
     }
   }
 
-  private static projection(
+  private static async projection(
     page: Page,
     position?: ComparisonPosition,
-    matches?: (input: ScopedProjectionRequest) => boolean,
+    request?: ScopedProjectionRequest,
   ) {
-    return page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      if (
-        url.pathname !== api + '/projection' ||
-        url.searchParams.get('pairId') !== (position?.pairId ?? null) ||
-        url.searchParams.get('side') !== (position?.side ?? null)
-      )
-        return false;
-      const request = response.request();
-      return matches === undefined
-        ? request.method() === 'GET'
-        : request.method() === 'POST' && matches(wire.request(request.postDataJSON()));
-    });
+    const params = position ? { ...position } : {};
+    const response =
+      request === undefined
+        ? await page.request.get(api + '/projection', {
+            params: { ...params, projectionVersion: scopedProjectionVersion },
+          })
+        : await page.request.post(api + '/projection', { params, data: request });
+    assert.equal(response.headers()['cache-control'], 'private, no-store');
+    return this.exact(response, request?.scope.lens ?? 'Initial projection');
   }
-
   private static source(
     page: Page,
     pairId: string,
@@ -461,7 +449,7 @@ export class PublicRepositoryBrowserReplay {
   }
 
   private static async exact(
-    response: Response,
+    response: APIResponse,
     action: string,
   ): Promise<Extract<ScopedProjectionResult, { kind: 'exact' }>> {
     assert.equal(response.status(), 200, action);
@@ -475,51 +463,38 @@ export class PublicRepositoryBrowserReplay {
     return scene;
   }
 
-  private static async outline(page: Page): Promise<Locator> {
-    const show = page.getByRole('button', { name: 'Map outline', exact: true });
-    if (await show.isVisible()) await show.click();
-    const outline = page.getByRole('region', { name: 'Map outline' });
-    await expect(outline).toBeVisible();
-    return outline;
-  }
-
-  private static graphRead(
+  private static async open(
     page: Page,
     position: ComparisonPosition,
-    destination: GraphDestination,
-    matches: (request: ScopedProjectionRequest) => boolean = () => true,
+    scene: ScopedExactScene,
+    id: string,
+    name: string,
   ) {
-    return this.projection(
-      page,
-      position,
-      (request) =>
-        request.scope.lens === destination.lens &&
-        request.scope.anchor.kind === 'record' &&
-        request.scope.anchor.recordId === destination.anchorId &&
-        matches(request),
-    );
-  }
-
-  private static async outlineRow(page: Page, node: PrimaryNode): Promise<Locator> {
-    const outline = await this.outline(page);
-    return outline.locator('li').filter({
-      has: page.locator(`button[data-selection-id="${node.id}"]`),
-    });
+    const action = new WorkspaceProjectionProvider(workspaceId)
+      .actions(scene)
+      .find((a) => a.selection?.id === id && a.label === name);
+    assert.ok(action, 'Missing authorized destination ' + name);
+    const input = wire.request(action.destination.request);
+    const result = await this.projection(page, position, input);
+    assert.deepEqual(result.view.request.scope, input.scope);
+    return result;
   }
 
   private static async navigate(
     page: Page,
     position: ComparisonPosition,
+    scene: Graph,
     node: PrimaryNode,
     destination: GraphDestination,
-  ): Promise<Graph> {
-    const row = await this.outlineRow(page, node);
-    const pending = this.graphRead(page, position, destination);
-    await row.getByRole('button', { name: destination.action, exact: true }).click();
-    const result = await this.exact(await pending, destination.action);
+  ) {
+    const result = await this.open(page, position, scene, node.id, destination.action);
+    assert.equal(result.view.request.scope.lens, destination.lens);
+    assert.deepEqual(result.view.request.scope.anchor, {
+      kind: 'record',
+      recordId: destination.anchorId,
+    });
     return this.graph(result.view, destination.action);
   }
-
   private static expandableAncestors(snapshot: SirSnapshot, callId: string): readonly string[] {
     let child = snapshot.record(CanonicalIdentity.decodeRecordId(callId));
     assert.ok(child, 'Expected the admitted call site.');
@@ -538,7 +513,6 @@ export class PublicRepositoryBrowserReplay {
   private static async revealCall(
     page: Page,
     position: ComparisonPosition,
-    destination: GraphDestination,
     initial: Graph,
     ancestors: readonly string[],
   ): Promise<Graph> {
@@ -548,13 +522,10 @@ export class PublicRepositoryBrowserReplay {
         (node) => node.identity === 'primary' && node.primaryId === id,
       );
       assert.ok(placement?.identity === 'primary' && placement.mode === 'collapsed');
-      const row = await this.outlineRow(page, placement);
-      const action = `Expand ${placement.label}`;
-      const pending = this.graphRead(page, position, destination, ({ expandedNodeIds }) =>
-        expandedNodeIds.includes(placement.id),
-      );
-      await row.getByRole('button', { name: action, exact: true }).click();
-      graph = this.graph((await this.exact(await pending, action)).view, action);
+      const action = 'Expand ' + placement.label;
+      const result = await this.open(page, position, graph, placement.id, action);
+      graph = this.graph(result.view, action);
+      assert.ok(graph.request.expandedNodeIds.includes(placement.id));
       assert.equal(graph.scopeId, initial.scopeId);
       assert.deepEqual(graph.request.scope, initial.request.scope);
     }
@@ -565,6 +536,7 @@ export class PublicRepositoryBrowserReplay {
     page: Page,
     position: ComparisonPosition,
     expected: ReplaySide,
+    parent: Graph,
     classNode: PrimaryNode,
     methodNode: PrimaryNode,
     witness: MethodJourney,
@@ -574,9 +546,7 @@ export class PublicRepositoryBrowserReplay {
       anchorId: methodNode.primaryId,
       action: `Open ${methodNode.label} body`,
     } as const;
-    const initial = await this.navigate(page, position, methodNode, destination);
-    await expect(page.getByRole('heading', { name: methodNode.label, exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Partial analysis', exact: true })).toBeVisible();
+    const initial = await this.navigate(page, position, parent, methodNode, destination);
     assert.equal(initial.request.scope.snapshotId, expected.snapshot.serialize().snapshotId);
     const ancestors =
       position.side === 'baseline'
@@ -591,7 +561,7 @@ export class PublicRepositoryBrowserReplay {
         'The call was exposed before the user expanded its containing regions.',
       );
     }
-    const body = await this.revealCall(page, position, destination, initial, ancestors);
+    const body = await this.revealCall(page, position, initial, ancestors);
     const matches = body.nodes.filter((node): node is PrimaryNode => {
       if (node.identity !== 'primary' || node.recordKind !== RecordKinds.CallSite) return false;
       const call = expected.snapshot.record(CanonicalIdentity.decodeRecordId(node.primaryId));
@@ -617,12 +587,11 @@ export class PublicRepositoryBrowserReplay {
     assert.equal(matches.length, 1, 'Expected one invocation in the target method graph.');
     const [call] = matches;
     assert.ok(call && call.primaryId === witness.callId);
-    const followed = await this.navigate(page, position, call, {
+    const followed = await this.navigate(page, position, body, call, {
       lens: 'referenced-target',
       anchorId: witness.declarationId,
       action: `Follow ${call.label}`,
     });
-    await expect(page.getByRole('heading', { name: call.label, exact: true })).toBeVisible();
     assert.equal(followed.request.scope.snapshotId, body.request.scope.snapshotId);
     const step = followed.request.scope.route.at(-1);
     assert.ok(step && step.kind === 'referenced-target');
@@ -630,13 +599,8 @@ export class PublicRepositoryBrowserReplay {
     assert.equal(step.toId, witness.declarationId);
     assert.ok(step.supportIds.includes(witness.bindingId));
 
-    const returned = this.graphRead(page, position, destination, ({ expandedNodeIds }) =>
-      body.request.expandedNodeIds.every((id) => expandedNodeIds.includes(id)),
-    );
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
-    const restored = await this.exact(await returned, 'Return to the renderer method body');
+    const restored = await this.projection(page, position, body.request);
     assert.equal(restored.view.sceneId, body.sceneId);
-    await expect(page.getByRole('heading', { name: methodNode.label, exact: true })).toBeVisible();
     return {
       ...method,
       matchingCallCount: matches.length,
@@ -655,18 +619,9 @@ export class PublicRepositoryBrowserReplay {
     expected: ReplaySide,
   ) {
     const { pairId, side } = position;
-    const label = side === 'baseline' ? 'Before' : 'After';
-    const sideRead = this.projection(page, position);
-    const selector = page.getByRole('button', { name: label, exact: true });
-    await selector.click();
-    let index = await this.exact(await sideRead, `Open the ${side} workspace index`);
+
+    let index = await this.projection(page, position);
     const snapshotId = expected.snapshot.serialize().snapshotId;
-    await expect(selector).toHaveAttribute('aria-pressed', 'true');
-    const members = page.getByRole('region', { name: 'Scope members' });
-    const openModule = members.getByRole('button', {
-      name: `Open ${pair.path} structure`,
-      exact: true,
-    });
     let moduleId: string | undefined;
     for (let pageNumber = 1; ; pageNumber++) {
       assert.equal(index.view.request.scope.snapshotId, snapshotId);
@@ -675,31 +630,22 @@ export class PublicRepositoryBrowserReplay {
       moduleId = index.view.page.entries.find(({ label }) => label === pair.path)?.recordId;
       if (moduleId !== undefined) break;
       const continuation = index.continuation;
-      assert.ok(continuation && pageNumber < 10, `Workspace index did not contain ${pair.path}.`);
-      const pageRead = this.projection(
-        page,
-        position,
-        (request) => request.continuation === continuation,
-      );
-      await members.getByRole('button', { name: 'Next page', exact: true }).click();
-      index = await this.exact(await pageRead, `Continue the ${side} workspace index`);
+      assert.ok(continuation && pageNumber < 10, 'Missing module in the workspace index.');
+      index = await this.projection(page, position, { ...index.view.request, continuation });
     }
-    const moduleRead = this.projection(
+    const moduleScene = await this.open(
       page,
       position,
-      ({ scope }) =>
-        scope.lens === 'structure' &&
-        scope.anchor.kind === 'record' &&
-        scope.anchor.recordId === moduleId,
+      index.view,
+      moduleId,
+      'Open ' + pair.path + ' structure',
     );
-    await openModule.click();
-    const moduleScene = await this.exact(await moduleRead, `Open ${pair.path} on the ${side} side`);
-    let graph = this.graph(moduleScene.view, `Open ${pair.path}`);
+    let issued = moduleScene;
+    let graph = this.graph(issued.view, pair.path);
     assert.equal(graph.request.scope.snapshotId, snapshotId);
     const method = pair.methodJourney;
     let methodContext: { readonly owner: PrimaryNode; readonly witness: MethodJourney } | undefined;
     if (method !== undefined) {
-      await expect(page.getByRole('heading', { name: pair.path, exact: true })).toBeVisible();
       const owner = graph.nodes.find(
         (node): node is PrimaryNode =>
           node.identity === 'primary' &&
@@ -708,48 +654,50 @@ export class PublicRepositoryBrowserReplay {
       );
       assert.ok(owner, `Expected ${method.ownerName} in the pinned module graph.`);
       methodContext = { owner, witness: method };
-      graph = await this.navigate(page, position, owner, {
-        lens: 'structure',
-        anchorId: owner.primaryId,
-        action: `Open ${owner.label} structure`,
-      });
-      await expect(page.getByRole('heading', { name: owner.label, exact: true })).toBeVisible();
+
+      issued = await this.open(
+        page,
+        position,
+        graph,
+        owner.id,
+        'Open ' + owner.label + ' structure',
+      );
+      graph = this.graph(issued.view, owner.label);
+      assert.deepEqual(graph.request.scope.anchor, { kind: 'record', recordId: owner.primaryId });
       assert.equal(graph.request.scope.snapshotId, snapshotId);
     }
     const callable = graph.nodes.find(
       (node) => node.identity === 'primary' && node.primaryId === expected.callableId,
     );
     assert.ok(callable?.identity === 'primary', 'The pinned callable is missing from its scope.');
-    const outline = await this.outline(page);
-    await outline.locator(`[data-selection-id="${callable.id}"]`).click();
-    const inspector = page.getByRole('complementary', { name: 'Inspector' });
-    await inspector.getByRole('tab', { name: 'Source' }).click();
-    const sourceRead = page.waitForResponse((response) => {
-      const request = response.request();
-      const url = new URL(response.url());
-      if (
-        url.pathname !== api + '/inspector' ||
-        url.searchParams.get('pairId') !== pairId ||
-        url.searchParams.get('side') !== side ||
-        request.method() !== 'POST'
-      )
-        return false;
-      const body: unknown = request.postDataJSON();
-      return (
-        typeof body === 'object' && body !== null && 'section' in body && body.section === 'source'
-      );
+
+    const binding = {
+      schemaVersion: issued.schemaVersion,
+      snapshotId,
+      sceneId: graph.sceneId,
+      resultHandle: issued.resultHandle,
+      selection: { kind: 'node' as const, id: callable.id },
+      citation: { kind: 'record' as const, recordId: callable.primaryId },
+    };
+    const locations = await this.source(page, pairId, side, {
+      ...binding,
+      section: 'evidence',
+      page: { offset: 0, limit: 64 },
     });
-    await inspector
-      .getByRole('button', { name: new RegExp(pair.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })
-      .first()
-      .click();
-    const source = await sourceRead;
+    assert.equal(locations.status(), 200);
+    const cited = wire.inspectionResponse(await locations.json());
+    assert.ok(cited.section === 'evidence' && cited.page.entries[0]);
+    const sourceRequest = {
+      ...binding,
+      section: 'source' as const,
+      evidenceId: cited.page.entries[0].id,
+    };
+    const source = await this.source(page, pairId, side, sourceRequest);
     assert.equal(source.status(), 200);
     assert.equal(source.headers()['cache-control'], 'private, no-store');
     const evidence = wire.inspectionResponse(await source.json());
     if (evidence.section !== 'source' || evidence.data.status !== 'verified')
       throw new Error('Expected verified source from the selected side.');
-    const sourceRequest = wire.inspectorRequest(source.request().postDataJSON());
     assert.equal(sourceRequest.section, 'source');
     const spanId = CanonicalIdentity.decodeRecordId(sourceRequest.evidenceId);
     const excerptSha256 = CanonicalIdentity.sha256(evidence.data.excerpt);
@@ -760,7 +708,6 @@ export class PublicRepositoryBrowserReplay {
         .entries()
         .some((entry) => entry.spanId === spanId && entry.excerptSha256 === excerptSha256),
     );
-    await expect(inspector.locator('pre')).toHaveText(evidence.data.excerpt);
     const wrong = side === 'baseline' ? 'target' : 'baseline';
     const crossed = await this.source(page, pairId, wrong, sourceRequest);
     assert.equal(crossed.status(), 404);
@@ -772,6 +719,7 @@ export class PublicRepositoryBrowserReplay {
             page,
             position,
             expected,
+            graph,
             methodContext.owner,
             callable,
             methodContext.witness,

@@ -20,8 +20,8 @@ import {
 import { useIsMutating } from "@tanstack/react-query"
 import type { ComponentProps } from "react"
 
-import { Button } from "../ui/button"
-import { Spinner } from "../ui/spinner"
+import { Button } from "@narys/ui/components/button"
+import { Spinner } from "@narys/ui/components/spinner"
 import { cn } from "cn"
 import { LastUsedBadge } from "./last-login-method/last-used-badge"
 

@@ -24,7 +24,7 @@ import { OAuthConsent } from "../../registry/components/auth/oauth-provider/oaut
 import { OAuthSelectAccount } from "../../registry/components/auth/oauth-provider/oauth-select-account"
 import { OAuthSignUp } from "../../registry/components/auth/oauth-provider/oauth-sign-up"
 import { WalletAccounts } from "../../registry/components/auth/siwe/wallet-accounts"
-import { Toaster } from "../../registry/components/ui/toast"
+import { Toaster } from "@narys/ui/components/toast"
 import { agentAuthPlugin } from "../../registry/lib/auth/agent-auth-plugin"
 import { billingPlugin } from "../../registry/lib/auth/billing-plugin"
 import { dashPlugin } from "../../registry/lib/auth/dash-plugin"

@@ -9,8 +9,8 @@ import {
 } from "@better-auth-ui/core/plugins/phone-number"
 import { useId, useMemo } from "react"
 
-import { Field, FieldError, FieldLabel } from "../../ui/field"
-import { Input } from "../../ui/input"
+import { Field, FieldError, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   Select,
   SelectContent,
@@ -18,7 +18,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue
-} from "../../ui/select"
+} from "@narys/ui/components/select"
 
 type InternationalPhoneFieldProps = {
   adapter: PhoneNumberAdapter
@@ -114,9 +114,9 @@ export function InternationalPhoneField({
           required
           type="tel"
           value={value.display}
-          onChange={(event) => {
+          onValueChange={(nextValue) => {
             onChange(
-              createPhoneNumberValue(event.target.value, value.country, adapter)
+              createPhoneNumberValue(nextValue, value.country, adapter)
             )
           }}
         />

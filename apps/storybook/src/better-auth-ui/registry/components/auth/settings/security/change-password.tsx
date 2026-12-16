@@ -23,19 +23,19 @@ import {
 } from "@better-auth-ui/react"
 import { Eye, EyeOff } from "lucide-react"
 import { useState } from "react"
-import { toast } from "../../../ui/toast"
-import { Button } from "../../../ui/button"
-import { Card, CardContent, CardFooter } from "../../../ui/card"
-import { Field, FieldError, FieldLabel } from "../../../ui/field"
-import { Input } from "../../../ui/input"
+import { toast } from "@narys/ui/components/toast"
+import { Button } from "@narys/ui/components/button"
+import { Card, CardContent, CardFooter } from "@narys/ui/components/card"
+import { Field, FieldError, FieldLabel } from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput
-} from "../../../ui/input-group"
-import { Skeleton } from "../../../ui/skeleton"
-import { Spinner } from "../../../ui/spinner"
+} from "@narys/ui/components/input-group"
+import { Skeleton } from "@narys/ui/components/skeleton"
+import { Spinner } from "@narys/ui/components/spinner"
 import { cn } from "cn"
 import { isAuthFormFieldInvalid, useAuthForm } from "../../auth-form"
 import { OpenEmailButton } from "../../open-email-button"
@@ -292,8 +292,8 @@ function ChangePasswordForm({
                           }
                           value={field.state.value}
                           onBlur={field.handleBlur}
-                          onChange={(e) => {
-                            field.handleChange(e.target.value)
+                          onValueChange={(nextValue) => {
+                            field.handleChange(nextValue)
                           }}
                           disabled={isPending}
                           required
@@ -375,8 +375,8 @@ function ChangePasswordForm({
                             }
                             value={field.state.value}
                             onBlur={field.handleBlur}
-                            onChange={(e) => {
-                              field.handleChange(e.target.value)
+                            onValueChange={(nextValue) => {
+                              field.handleChange(nextValue)
                               setIsCompromised(false)
                             }}
                             minLength={emailAndPassword.minPasswordLength}
@@ -470,8 +470,8 @@ function ChangePasswordForm({
                             }
                             value={field.state.value}
                             onBlur={field.handleBlur}
-                            onChange={(e) => {
-                              field.handleChange(e.target.value)
+                            onValueChange={(nextValue) => {
+                              field.handleChange(nextValue)
                             }}
                             minLength={emailAndPassword.minPasswordLength}
                             maxLength={emailAndPassword.maxPasswordLength}

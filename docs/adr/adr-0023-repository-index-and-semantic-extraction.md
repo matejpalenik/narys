@@ -16,7 +16,7 @@ superseded_by: ""
 
 ## Context
 
-The canvas needs repository-wide orientation and source-backed drill-down. The [full repository Storybook](../../apps/storybook/src/NarysRepositoryExtraction.stories.tsx) demonstrates the intended view with authored data. The existing bounded source reader can miss decisive files and does not establish repository coverage. [Repository analysis research](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/research/2026-12-02-managed-agents-repository-extraction.md)
+The canvas needs repository-wide orientation and source-backed drill-down. The [full repository Storybook](https://github.com/matejpalenik/narys/blob/0c0394960b039089643e4dc776e85ad394acab16/apps/storybook/src/NarysRepositoryExtraction.stories.tsx) demonstrates the intended view with authored data. The existing bounded source reader can miss decisive files and does not establish repository coverage. [Repository analysis research](https://github.com/matejpalenik/narys/blob/84f4d3eb95254e53902496a1d6b0a66125e66f71/docs/research/2026-12-02-managed-agents-repository-extraction.md)
 
 ## Decision
 

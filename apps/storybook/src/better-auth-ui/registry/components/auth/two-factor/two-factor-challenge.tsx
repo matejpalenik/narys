@@ -12,23 +12,23 @@ import {
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 
-import { Button } from "../../ui/button"
+import { Button } from "@narys/ui/components/button"
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle
-} from "../../ui/card"
-import { Checkbox } from "../../ui/checkbox"
+} from "@narys/ui/components/card"
+import { Checkbox } from "@narys/ui/components/checkbox"
 import {
   Field,
   FieldDescription,
   FieldGroup,
   FieldLabel
-} from "../../ui/field"
-import { Input } from "../../ui/input"
-import { Spinner } from "../../ui/spinner"
+} from "@narys/ui/components/field"
+import { Input } from "@narys/ui/components/input"
+import { Spinner } from "@narys/ui/components/spinner"
 import {
   clearTwoFactorMethods,
   readTwoFactorMethods,
@@ -242,8 +242,8 @@ export function TwoFactorChallenge({ className }: TwoFactorChallengeProps) {
                         disabled={isPending}
                         value={field.state.value}
                         onBlur={field.handleBlur}
-                        onChange={(event) => {
-                          field.handleChange(event.target.value)
+                        onValueChange={(nextValue) => {
+                          field.handleChange(nextValue)
                         }}
                       />
                     </Field>

@@ -73,6 +73,8 @@ export default defineConfig({
         },
         test: {
           name: 'storybook',
+          // Finish the golden projection checks before starting all four browser profiles.
+          sequence: { groupOrder: 1 },
           browser: {
             enabled: true,
             headless: true,

@@ -1,0 +1,5 @@
+# Physical read budget • follow-up
+
+Observed 552 physical block lookups for the first module page versus nine logical statements charged by the adapter. The application permits 400 statements. Keep that limit. Require physical database work plus logical overhead, rows and compressed bytes to be charged before or as received. Repeat the test to demonstrate failure with the unchanged catalog implementation. Try B with a disposable per-snapshot PostgreSQL public-ID btree only for SourceModule, reading through the same endpoint. Keep historical base membership tests. The derived search table is prepared separately against the existing signed snapshot. Count and disclose this preparation outside serving. No claim for trusted publication of that search index.
+
+Pass for this slice requires the same selection and correct first 18 public IDs in order, two visible pages, denied access without a permit, no full fallback, all per-request charges within existing limits. Retain all errors. No status as an approved contract or as a distributed service.

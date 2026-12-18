@@ -1,0 +1,5 @@
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/unit/sir-semantic-findings.test.ts > source-only investigation package > stages Narys runtime source and keeps evaluation and reference fixtures in inventory
+ Test Files  1 failed | 10 passed (11)
+      Tests  1 failed | 99 passed (100)
+   Duration  22.16s (tests 86%, import 12%, transform 2%)

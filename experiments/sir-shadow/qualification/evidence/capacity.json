@@ -1,0 +1,75 @@
+{
+  "warning": "Linear sensitivity calculations and assumed rates only. No measured 10M semantic capacity or hosted bill.",
+  "factor": 97.97581956773068,
+  "density": {
+    "records": 48394568.220563166,
+    "associations": 1888777.849626712,
+    "assertions": 287092175.6510493,
+    "triples": 334047773.0096212,
+    "spans": 17058178.041659318,
+    "stagingWireGB": 32.57430642917328,
+    "archiveGB": 5.343830070738542,
+    "pgHistoryGB": 7.446689005153528,
+    "mainGB": 444.2257394235103,
+    "lastEditMins": 69.90124976322511,
+    "lastGateMins": 171.77207551812876,
+    "compatibilityMiB": 511.83754568122583
+  },
+  "shapes": [
+    {
+      "lines": 5000000,
+      "wallMin": 15.296525045083333,
+      "coreHours": 0.33353024583333335,
+      "writerGB": 0.8097792,
+      "ipcGB": 26.34525,
+      "scratchGB": 8.53641848
+    },
+    {
+      "lines": 10000000,
+      "wallMin": 30.593050090166667,
+      "coreHours": 0.6670604916666667,
+      "writerGB": 1.6195584,
+      "ipcGB": 52.6905,
+      "scratchGB": 17.07283696
+    }
+  ],
+  "months": [
+    {
+      "editSeconds": 60,
+      "editMiB": 1,
+      "compute": 47.06400000000001,
+      "baseGB": 5.072047015812801,
+      "finalGB": 8.186317735812802,
+      "storage": 1.6572955939532004,
+      "combined": 48.72129559395321
+    },
+    {
+      "editSeconds": 60,
+      "editMiB": 10,
+      "compute": 47.06400000000001,
+      "baseGB": 5.072047015812801,
+      "finalGB": 36.2147542158128,
+      "storage": 5.1608501539532,
+      "combined": 52.224850153953206
+    },
+    {
+      "editSeconds": 600,
+      "editMiB": 10,
+      "compute": 310.80000000000007,
+      "baseGB": 5.072047015812801,
+      "finalGB": 36.2147542158128,
+      "storage": 5.1608501539532,
+      "combined": 315.9608501539533
+    },
+    {
+      "editSeconds": 3600,
+      "editMiB": 100,
+      "compute": 1776.0000000000002,
+      "baseGB": 5.072047015812801,
+      "finalGB": 316.4991190158128,
+      "storage": 40.196395753953205,
+      "combined": 1816.1963957539535
+    }
+  ],
+  "maximumSecondsAt100": 168.38656838656837
+}

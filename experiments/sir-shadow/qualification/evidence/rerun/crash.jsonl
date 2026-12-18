@@ -1,0 +1,10 @@
+{"stage":"plan","committed":false,"killed":true,"recovered":1065.8792080000003,"history":true,"unadmitted":true}
+{"stage":"prefix","committed":false,"killed":true,"recovered":973.0029579999991,"history":true,"unadmitted":true}
+{"stage":"frames","committed":false,"killed":true,"recovered":1031.605125,"history":true,"unadmitted":true}
+{"stage":"suffix","committed":false,"killed":true,"recovered":1039.3427919999995,"history":true,"unadmitted":true}
+{"stage":"members","committed":false,"killed":true,"recovered":965.3687089999985,"history":true,"unadmitted":true}
+{"stage":"joins","committed":false,"killed":true,"recovered":921.5877920000021,"history":true,"unadmitted":true}
+{"stage":"archive","committed":false,"killed":true,"recovered":1035.343584000002,"history":true,"unadmitted":true}
+{"stage":"indexes","committed":false,"killed":true,"recovered":905.7663339999999,"history":true,"unadmitted":true}
+{"stage":"receipt","committed":false,"killed":true,"recovered":921.1525409999995,"history":true,"unadmitted":true}
+{"stage":"closed","committed":true,"killed":true,"recovered":1.9026660000017728,"history":true,"unadmitted":true}

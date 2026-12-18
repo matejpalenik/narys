@@ -1,0 +1,21 @@
+{
+  "pressure": {
+    "capacity": 62,
+    "bytes": 1236,
+    "frames": 40,
+    "maxPending": 2
+  },
+  "cancelled": true,
+  "rejected": [
+    "bad ordinal",
+    "wrong partition",
+    "wrong stamp",
+    "dropped receipt",
+    "wrong length",
+    "mutated chunk",
+    "duplicated frame",
+    "oversize",
+    "different task",
+    "failed insert"
+  ]
+}

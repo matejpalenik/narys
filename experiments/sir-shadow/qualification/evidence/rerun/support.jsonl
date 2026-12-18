@@ -1,0 +1,6 @@
+{"label":"deterministic","key":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","result":"e07afa8f7c4266dc7b50046748e25a110f48a3d580554acc8dffca63967c1981","supports":1,"hold":null,"exact":true}
+{"label":"matching","key":"b8162aeb237aa4c03a0adea37614e52e4664e568a92f42c9f2b7aeeb5611f6c1","result":"d095a95ee82fd7cafba5ff697c1e394c01ae767341036c8c6c70a96bb38df18b","supports":2,"hold":null,"exact":true}
+{"label":"changed-finding","key":"55a43e999dd588f36bc797b9e803ce8bfaa72a418a255383c2c6b59da3c205c3","result":"fae8bd03acae6f93efc1c8138efe1d7f1cf6261e84181157f8764b195ae3a461","supports":1,"hold":"contradicts-established-fact","exact":true}
+{"label":"conflict-without-source","key":"d26756be542f0c02f358de10bf31b29bc635ebf58e4c6543f809593b22d23377","result":"9051b1821b7515b0ea5e0dc95cdaa4044bc326f1e1b69f53007d29df6d68af5c","supports":0,"hold":"conflicting-semantic-values","exact":true}
+{"label":"two-matching","key":"506c4f7cca5dd0ed7661567359ee7347bb4182d0b2129648662871c89166588e","result":"31584fc40ca4ac40dc412ac2ea3e68728c2f0d328e718c63fa5f304eda7031e3","supports":3,"hold":null,"exact":true}
+{"profile":"structural","secondRun":"rejected","foreignOrigin":"rejected","modelExecution":false}

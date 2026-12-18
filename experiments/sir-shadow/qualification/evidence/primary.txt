@@ -1,0 +1,11 @@
+ FAIL  tests/integration/sir-ontology.test.ts [ tests/integration/sir-ontology.test.ts ]
+ FAIL  tests/unit/sir-inspector.test.ts [ tests/unit/sir-inspector.test.ts ]
+ FAIL  tests/unit/sir-workspace-reads.test.ts [ tests/unit/sir-workspace-reads.test.ts ]
+ Test Files  3 failed | 7 passed (10)
+      Tests  22 passed (22)
+   Duration  39.15s (tests 97%, import 3%)
+  4 passed (27.6s)
+ Test Files  10 passed (10)
+      Tests  80 passed (80)
+   Duration  131.20s (tests 97%, import 3%)
+  4 passed (29.5s)

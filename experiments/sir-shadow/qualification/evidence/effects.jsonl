@@ -1,0 +1,5 @@
+{"stage":"full","assembly":"urn:narys:sir:assembly:v1:07d1a65d437ef66376c3467776b3d9dd0b4c7a4fa87223eff968f0b3ad206c78","reads":1,"writes":1,"digest":"f87995399aaa87a84f4b8de63f907704f5ae2c5561588f378fa86990b8af9612"}
+{"stage":"original","rejected":"invalid record key"}
+{"stage":"write","bodies":1,"records":73}
+{"stage":"admission","queries":3,"verified":20,"assembly":"urn:narys:sir:assembly:v1:07d1a65d437ef66376c3467776b3d9dd0b4c7a4fa87223eff968f0b3ad206c78"}
+{"stage":"effects","exact":true,"status":"ready","reads":1,"writes":1,"blocks":16,"digest":"f87995399aaa87a84f4b8de63f907704f5ae2c5561588f378fa86990b8af9612"}

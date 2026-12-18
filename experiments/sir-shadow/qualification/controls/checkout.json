@@ -1,0 +1,15 @@
+{
+  "head": "a3aca3adc0c8475eb7e692281d86e4ff7a9de7fc",
+  "staged": 0,
+  "modifiedAndUntracked": {
+    "before": {
+      "count": 119,
+      "sha256": "ed0f18c70063ea1f81d7a42a99e024003b130a90e8142077d19313ec3054d1b7"
+    },
+    "after": {
+      "count": 119,
+      "sha256": "ed0f18c70063ea1f81d7a42a99e024003b130a90e8142077d19313ec3054d1b7"
+    }
+  },
+  "node": "v26.14.0"
+}

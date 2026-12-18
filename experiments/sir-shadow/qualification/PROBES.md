@@ -1,0 +1,5 @@
+# Additional controls for A and C
+
+The real-commit workflow sample returned no SQL effects. Freeze an independent two-operation TypeScript workload using a local SQLite connection, a read and an update in one callable. Require nonempty read and write results, exact digest against the full in-memory Projection Engine and a separately verified native store. The native store uses a fresh temporary trust directory independent of every existing study. Retain all errors. This provides a positive control for the supported SQL slice.
+
+Test Jena on the actual emitted RDF from the tiny validation workload. Change only a local SHACL shape from permitting to forbidding an existing RDF type. Compare a cold invocation to a process-local check that hashes the input, rule bytes, validator and scope. Require an initial pass, exact retry without reexecution, and a rejection on the changed rule, even if the earlier result was cached. This private shape does not alter registered policies. Keep all earlier limits and failures.

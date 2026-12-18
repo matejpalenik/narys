@@ -1,0 +1,13 @@
+# Read-only replica trial
+
+## Scope and gate
+
+Hypothesis — a closed compact artifact with independent validation can be compared behind the existing public draft.4 identity. It can support ordered module pages and bare public record and association lookups after reopening without rescanning the repository. The primary service is always authoritative. Nothing may install a new publication head or expose the private alias.
+
+**Reference.** Use a real `SirSnapshot.admitNative` grant, fresh typed structure, production schema and Jena checks. Compare with `InMemoryStructureFacts`, the unmodified v1 Projection Engine and inspector. The candidate must additionally have a valid signed compact grant. Bind the exact primary repository, source revision, workspace, assembly, schema, ordered header and seven collection digests. Check retained excerpts byte for byte before accepting the binding. Unknown formats, missing evidence or conflicting contexts must stop the trial. A use requires a current grant before and after the read, including a failed replica read.
+
+**Inputs.** Generate independent TypeScript modules with a resolved import, an if, a caller and a switch. Use two commits with identical bytes and a third edited commit. Use the same four selected historical Narys inputs where available. Exercise full and compact application readers separately on the same query. Exercise resumed pages after reopening, a stale cursor, prior snapshots, a missing ID, a prefix collision, altered or unavailable storage, foreign workspace, revoked access, an unadmitted lookalike and a wrong receipt. Check that divergence returns only the primary answer and quarantines the candidate. A primary denial must never fall back to the replica.
+
+**Budget.** Apply the unchanged qualified reader caps, including 400 statements, 24,000 rows, 24 MiB logical payload, 48,000 items, 10 s, 8,192 block reads and 128 MiB decoded. Count the new side directory and all archive opens. Catalog serving must avoid both full directory walks and in-memory reverse-map preparation. Use disk-backed preparation and measure its wall time and physical bytes separately. Compare the point directory beyond the old map threshold. Do not remove any reader limit. Single-host runs have a 10-minute ceiling per pin and 12 GiB scratch. Report any omitted profiles or budget failures.
+
+**Decision.** Require the same ordered public response, all checks and all negative cases, no scan and no unexpected limit failures on the exercised scopes. Include latency and any failure. A successful result justifies additional experiments only. Authorization here is a local policy stand-in. The existing producer, admission protocol, UI, public contracts, publication and promotion decisions do not change.

@@ -1,0 +1,4 @@
+{"pointRows":512,"total":1000000,"prepared":6675.864541,"scratchBytes":18407424,"bytes":37240832,"probes":106,"maxCandidates":546,"maxReads":9,"peakKiB":564624}
+{"pointRows":224,"total":1000000,"prepared":6174.762833999999,"scratchBytes":18407424,"bytes":11698176,"probes":106,"maxCandidates":546,"maxReads":12,"peakKiB":578160}
+{"pointRows":224,"total":1000000,"prepared":5122.6849170000005,"scratchBytes":18407424,"bytes":11698176,"probes":106,"maxCandidates":546,"maxReads":12,"peakKiB":428576}
+{"pointRows":512,"total":1000000,"prepared":4825.291666,"scratchBytes":18407424,"bytes":37240832,"probes":106,"maxCandidates":546,"maxReads":9,"peakKiB":449120}

@@ -1,0 +1,5 @@
+[
+  { "pagetype": "internal", "pages": 74, "bytes": 1212416, "used": 1050757, "unused": 154567 },
+  { "pagetype": "leaf", "pages": 520, "bytes": 8519680, "used": 7193444, "unused": 1293768 },
+  { "pagetype": "overflow", "pages": 4035, "bytes": 66109440, "used": 9473528, "unused": 56619772 }
+]

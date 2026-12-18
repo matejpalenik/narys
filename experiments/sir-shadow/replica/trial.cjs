@@ -101,7 +101,7 @@ function* entries(view, snapshot, expected) {
   assert.equal(n, snapshot.associations.length);
 }
 
-function prepare(directory, view, identity, primary, source, pointRows) {
+function prepare(directory, view, identity, primary, source, pointRows, policy) {
   const snapshot = primary.serialize();
   const evidence = RetainedSourceEvidence.capture(snapshot, source).entries();
   const expected = new Map(evidence.map((e) => [e.spanId, e]));
@@ -110,13 +110,24 @@ function prepare(directory, view, identity, primary, source, pointRows) {
   const db = new Blocks(directory, true);
   try {
     db.begin();
-    const { count, scratchBytes, root } = build(db, entries(view, snapshot, expected), pointRows);
+    const { count, scratchBytes, root } = (policy?.build ?? build)(
+      db,
+      entries(view, snapshot, expected),
+      pointRows,
+    );
     const anchor = db.put(format, { identity, grant: view.grant, root });
     db.commit();
     return {
       anchor,
       stats: {
         count,
+        ...(policy && {
+          dataBlocks: Object.entries(db.counts).reduce(
+            (n, [k, v]) => n + (k === format ? 0 : v.added),
+            0,
+          ),
+          manifestBytes: db.counts[format].bytes,
+        }),
         retained: evidence.length,
         scratchBytes,
         archiveReads: view.db.reads,
@@ -128,9 +139,9 @@ function prepare(directory, view, identity, primary, source, pointRows) {
   }
 }
 
-// A fresh request owns all caches. Keep the signed alias inside the compact
+// A fresh request owns all decoded data. Keep the signed alias inside the compact
 // reader. The engine and the citation boundary both use the canonical ID.
-function openReader(binding, control) {
+function openReader(binding, control, policy, context) {
   const { identity, directory, anchor, archive, pin } = binding;
   const db = new Blocks(directory);
   let handle;
@@ -141,7 +152,9 @@ function openReader(binding, control) {
     const manifest = db.get(format, anchor);
     if (!isDeepStrictEqual(manifest.identity, identity) || !isDeepStrictEqual(manifest.grant, pin))
       throw Error('invalid directory binding');
-    const index = lookup(db, manifest.root, control);
+    const index = policy
+      ? policy.open(db, manifest.root, control, identity, context)
+      : lookup(db, manifest.root, control);
     handle = connect(archive, archive, pin, control, {
       compat: { bind: () => index.positions },
       get blocks() {
@@ -154,6 +167,8 @@ function openReader(binding, control) {
     const { snapshot } = handle.reader;
     if (snapshot.sourceRevisionId !== identity.sourceRevisionId) throw Error('revision mismatch');
     return {
+      index,
+      stage: (answer) => index.stage?.(answer, handle.locator),
       reader: {
         ...handle.reader,
         snapshot: { ...snapshot, snapshotId: identity.snapshotId },
@@ -169,6 +184,7 @@ function openReader(binding, control) {
         if (native.blocks + db.reads > 8192 || db.decoded + native.decodedBytes > 128 * 1024 * 1024)
           throw Error('combined budget exceeded');
         return {
+          ...(policy && { usage: index.usage }),
           blocks: native.blocks + db.reads,
           directoryReads: db.reads,
           decoded: db.decoded + native.decodedBytes,
@@ -198,6 +214,7 @@ async function trial({
   index,
   directory,
   pointRows,
+  policy,
   authorize,
 }) {
   const start = performance.now(),
@@ -210,7 +227,7 @@ async function trial({
   let prepared;
   try {
     verifyIdentity(primary, view, identity, await implementation());
-    prepared = prepare(directory, view, identity, primary, source, pointRows);
+    prepared = prepare(directory, view, identity, primary, source, pointRows, policy);
   } finally {
     view.db.close();
   }
@@ -227,7 +244,7 @@ async function trial({
   return Object.freeze({
     identity,
     preparation,
-    async compare(scope, readPrimary, observe) {
+    async compare(scope, readPrimary, observe, context) {
       if (!isDeepStrictEqual(scope, identity)) throw Error('wrong scope');
       await permitted();
       const result = await readPrimary();
@@ -236,25 +253,44 @@ async function trial({
         return { result, status: quarantined ? 'quarantined' : 'primary-only' };
       const control = budget({}),
         t = performance.now();
-      let reader, stats, status;
+      let reader, stats, status, publishHints;
       try {
-        reader = openReader(binding, control);
-        const shadow = await observe(reader.reader, control, reader.retained);
-        stats = reader.finish();
+        reader = openReader(binding, control, policy, context);
+        let shadow;
+        try {
+          await reader.index.prime?.();
+          shadow = await observe(reader.reader, control, reader.retained);
+        } finally {
+          stats = reader.finish();
+        }
         status =
           shadow?.kind === 'failed' && ['reader-limit', 'deadline'].includes(shadow.reason)
             ? 'budget'
             : isDeepStrictEqual(result, shadow)
               ? 'matched'
               : 'diverged';
+        if (status === 'matched' && policy) {
+          publishHints = reader.stage(shadow);
+          stats.charges = control.metrics();
+        }
+        if (stats.usage?.miss && shadow?.kind === 'failed' && status !== 'budget')
+          status = 'fallback';
       } catch (e) {
         status =
-          e?.reason === 'reader-limit' || e?.reason === 'deadline' ? 'budget' : 'unavailable';
+          e?.reason === 'reader-limit' || e?.reason === 'deadline'
+            ? 'budget'
+            : stats?.usage?.miss
+              ? 'fallback'
+              : 'unavailable';
       } finally {
         reader?.close();
       }
-      if (status !== 'matched' && status !== 'budget') quarantined = true;
+      // Only a missing private locator permits fallback. A broken binding,
+      // conflicting result or unreadable page must remain distinguishable.
+      if (stats?.usage?.miss && status === 'matched') status = 'diverged';
+      if (!['matched', 'budget', 'fallback'].includes(status)) quarantined = true;
       await permitted();
+      if (status === 'matched' && !quarantined) publishHints?.();
       return { result, status, stats, ms: performance.now() - t };
     },
   });

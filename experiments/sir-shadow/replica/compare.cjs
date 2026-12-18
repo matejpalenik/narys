@@ -6,7 +6,7 @@ const { workload } = require('../qualification/reference/workload.cjs');
 const { BranchNavigation, WorkflowAccess } = app('@narys/projection/engine');
 const { oracle } = require('./oracle.cjs');
 
-async function compare(replica, primary, source) {
+async function compare(replica, primary, source, onQuery) {
   const canonical = oracle(primary, source);
   const snapshot = primary.serialize();
   const { identity } = replica;
@@ -31,6 +31,7 @@ async function compare(replica, primary, source) {
       directoryReads: stats?.directoryReads,
       statements: stats?.charges.statements,
     });
+    await onQuery?.(label, request, limits, result);
     return result.result;
   }
   async function ask(q) {
@@ -44,10 +45,14 @@ async function compare(replica, primary, source) {
       res.value?.kind === 'graph' &&
       ['body', 'architecture'].includes(q.kind)
     ) {
-      const answer = await run('inspector', async (reader, c, retained) => ({
-        kind: 'ready',
-        value: await inspect(reader, c, q, { retained, origin, source }),
-      }));
+      const answer = await run(
+        'inspector',
+        async (reader, c, retained) => ({
+          kind: 'ready',
+          value: await inspect(reader, c, q, { retained, origin, source }),
+        }),
+        q,
+      );
       citations += answer.value.filter((v) => v.status === 'verified').length;
     }
     return res;
@@ -62,7 +67,7 @@ async function compare(replica, primary, source) {
       context: { kind: 'contextless' },
       targetId: rec.id,
     };
-    const outcome = await run(fn.name, (reader, c) => fn.read(reader, q, c));
+    const outcome = await run(fn.name, (reader, c) => fn.read(reader, q, c), q);
     if (outcome.kind === 'ready') ref.set(rec.kind, outcome.kind);
   }
   assert(ref.has('Decision') && ref.has('Callable') && ref.has('MultiWaySelection'));

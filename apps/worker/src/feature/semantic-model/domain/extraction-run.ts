@@ -1,7 +1,7 @@
 import type { SnapshotId } from '@narys/semantic-model';
-import type { SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
+import type { AssemblyId, SourceOrigin } from '@narys/semantic-model/domain/canonical-identity';
 import type { SirDraft } from '@narys/semantic-model/domain/sir-draft';
-import type { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
+import { SirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 /** Durable semantic analysis milestones, independent of job lease mechanics. */
@@ -68,6 +68,7 @@ export class ExtractionRun {
   #inventory: string | undefined;
   #structure: string | undefined;
   #candidateId: SnapshotId | undefined;
+  #nativeId: AssemblyId | undefined;
   #failure: AnalysisLimitation | undefined;
   readonly #semantic: Set<string> = new Set<string>();
   readonly #limitations: AnalysisLimitation[] = [];
@@ -155,7 +156,7 @@ export class ExtractionRun {
   }
 
   /** Records the exact candidate produced for this immutable repository revision. */
-  public registerCandidate(draft: SirDraft): void {
+  public registerCandidate(draft: SirDraft, mode: 'native' | 'legacy' = 'legacy'): AssemblyId {
     this.#requirePhase(ExtractionPhase.Reconciling);
     const candidate = draft.candidate();
     const primary = candidate.records.find((record) => record.id === candidate.sourceRevisionId);
@@ -170,19 +171,30 @@ export class ExtractionRun {
       );
     }
     this.#candidateId = candidate.snapshotId;
+    if (mode === 'native') this.#nativeId = draft.assembly.id;
     this.#phase = ExtractionPhase.CandidateReady;
+    return draft.assembly.id;
   }
 
   /** Accepts a production admission outcome only for the run's candidate. */
   public recordAdmission(snapshot: SirSnapshot): void {
     this.#requirePhase(ExtractionPhase.CandidateReady);
-    if (snapshot.serialize().snapshotId !== this.#candidateId) {
+    if (!this.matchesCandidate(snapshot)) {
       throw new ExtractionStateError(
         this.#phase,
         'Admission does not identify this run’s candidate',
       );
     }
     this.#phase = ExtractionPhase.Admitted;
+  }
+
+  /** A native run cannot substitute a legacy-only grant after recording admission. */
+  public matchesCandidate(snapshot: SirSnapshot): boolean {
+    return (
+      SirSnapshot.isAdmitted(snapshot) &&
+      snapshot.serialize().snapshotId === this.#candidateId &&
+      (this.#nativeId === undefined || snapshot.nativeId === this.#nativeId)
+    );
   }
 
   /** Records publication only after the storage transaction has advanced the intended generation. */

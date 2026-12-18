@@ -47,6 +47,9 @@ import {
   type SourceBindingPolicyId,
 } from '@narys/semantic-model/domain/source-binding-policy';
 import {
+  ArchitectureOverview,
+  type OverviewPage,
+  type OverviewQuery,
   type ProjectionInventory,
   ProjectionContextError,
   ProjectionScopeError,
@@ -112,6 +115,11 @@ type InitialSceneEntry = Pick<ProjectionRequest['scope'], 'anchor' | 'lens' | 'p
 
 /** Provides one scoped canonical read view and an exact server-issued scene binding. */
 export interface ScopedStructureStore {
+  /** Selects only the active production identity. The scoped read still verifies its seal. */
+  activeSnapshotId?(
+    workspaceId: string,
+    control: StructureReadControl,
+  ): Promise<StructureReadResult<SnapshotId>>;
   /** Selects a witnessed initial record or identifies a snapshot that needs an inventory. */
   initialAnchor?(
     workspaceId: string,
@@ -287,6 +295,42 @@ export class SirWorkspaceReads {
   /** Indicates whether the server selected the opt-in PostgreSQL reader. */
   public get scopedStructureEnabled(): boolean {
     return this.#structure !== undefined;
+  }
+
+  /** Opens a bounded page and checks every contributing repository again before disclosure. */
+  public async overview(
+    access: AccessGrant,
+    request: Pick<OverviewQuery, 'scope' | 'cursor'> & Partial<Pick<OverviewQuery, 'snapshotId'>>,
+    scoped: ScopedStructureAccess,
+  ): Promise<OverviewPage | undefined> {
+    const store = this.#structure;
+    const cursorSecret = this.#cursorSecret;
+    if (!store?.activeSnapshotId || !cursorSecret) return undefined;
+    const { workspaceId } = access;
+    const { scope } = request;
+    const snapshotId =
+      request.snapshotId ??
+      this.#scopedValue(await store.activeSnapshotId(workspaceId, scoped.control));
+    if (!snapshotId) return undefined;
+    const target = this.#scopedValue(await this.#scopedTarget(store, access, snapshotId, scoped));
+    if (!target) return undefined;
+    const origins = target.origins.map((origin) => this.#origin(origin));
+    const control = this.#semanticWork(scoped, origins.length, 1);
+    const page = await store.read(target, control, (reader) =>
+      ArchitectureOverview.read(
+        reader,
+        {
+          ...request,
+          snapshotId,
+          context: { kind: 'contextless' },
+          limit: ['overview', 'modules', 'structure'].includes(scope.kind) ? 9 : 4,
+        },
+        control,
+        { workspaceId, cursorSecret },
+      ),
+    );
+    if (!(await this.#authorizeOrigins(origins, scoped))) return undefined;
+    return this.#scopedValue(page);
   }
 
   /** Returns a schema-checked scene and records its input for later inspection. */

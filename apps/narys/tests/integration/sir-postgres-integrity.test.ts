@@ -41,7 +41,7 @@ class SnapshotFixture {
     fixture: PostgresTestDatabase,
     workspaceId: string,
     snapshot: Snapshot,
-    { seal = true, production = false } = {},
+    { seal = true, production = false, compact = false } = {},
   ): Promise<string> {
     return fixture.db.transaction(async (tx) => {
       await tx.execute(sql`INSERT INTO architecture_workspace
@@ -61,7 +61,7 @@ class SnapshotFixture {
           ${production ? 'fixture-only-receipt' : null}, 1, 0) RETURNING snapshot_pk AS key`,
       );
       if (created === undefined) throw new Error('Fixture snapshot insert returned no identity.');
-      await rows.write(tx, created.key, snapshot);
+      await rows.write(tx, created.key, snapshot, compact ? 'local-v1' : 'normalized');
       if (seal) {
         expect(CanonicalIdentity.serialize(await rows.read(tx, created.key))).toBe(
           CanonicalIdentity.serialize(snapshot),
@@ -133,6 +133,45 @@ describe('PostgreSQL SIR storage constraints', () => {
     expect((await SnapshotFixture.read(fixture, 'a', golden))?.snapshotId).toBe(golden.snapshotId);
     expect((await SnapshotFixture.read(fixture, 'a', changed))?.snapshotId).toBe(
       changed.snapshotId,
+    );
+  });
+
+  it('preserves independent support when just one local fact has another basis', async () => {
+    const [regular, mixed] = golden.records.filter(
+      (record) => record.kind === RecordKinds.SourceSpan,
+    );
+    if (!regular || !mixed) throw Error('Missing source spans');
+    const independent = golden.provenance.facts.find((fact) => fact.subjectId === mixed.id);
+    if (!independent) throw Error('Missing independently supported assertion');
+    const candidate = SnapshotFixture.identified({
+      ...golden,
+      provenance: {
+        ...golden.provenance,
+        facts: golden.provenance.facts.map((fact) => {
+          if (fact.subjectId !== regular.id && fact.subjectId !== mixed.id) return fact;
+          const direct = fact.supports.map((support) => ({
+            ...support,
+            basis: 'deterministic' as const,
+          }));
+          return {
+            ...fact,
+            supports: fact === independent ? [...direct, ...fact.supports] : direct,
+          };
+        }),
+      },
+    });
+    const key = await SnapshotFixture.write(fixture, 'a', candidate, { compact: true });
+    const result = await fixture.db.execute(sql`
+      SELECT record_id, local_fact_run_v1 IS NOT NULL AS compact
+      FROM sir_record WHERE snapshot_pk = ${key} AND record_id IN (${regular.id}, ${mixed.id})`);
+    expect(result.rows).toEqual(
+      expect.arrayContaining([
+        { record_id: regular.id, compact: true },
+        { record_id: mixed.id, compact: false },
+      ]),
+    );
+    expect(CanonicalIdentity.serialize(await SnapshotFixture.read(fixture, 'a', candidate))).toBe(
+      CanonicalIdentity.serialize(candidate),
     );
   });
 

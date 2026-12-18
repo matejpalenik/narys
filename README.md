@@ -27,7 +27,7 @@ Narys is designed for individual developers and engineering teams working with c
 [Product vision](#why-narys) · [How it works](#how-narys-works) · [Getting started](#getting-started) · [Architecture](ARCHITECTURE.md) · [Contributing](#contributing)
 
 > **Development status**
-> The app currently provides GitHub sign-in and sign-out. The architecture canvas and repository picker are being redesigned. Use Storybook to review shared components and the session shell.
+> The [private workspace](docs/extraction/architecture-overview.md#open-the-signed-in-workspace) supports GitHub selection, background analysis and architecture browsing with the scoped PostgreSQL reader. Storybook uses the same overview canvas with local snapshot exports.
 
 ## Why Narys?
 
@@ -388,7 +388,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and checks PostgreSQL before serving requests. The session shell has no repository selector. Before switching an existing installation, use the [database operations and cutover guide](docs/how-to/postgresql.md).
+Open [Narys on localhost](http://localhost:3000). Next.js loads the local dotenv files and checks PostgreSQL before serving requests. With scoped reads off, the shell supports sign-in and sign-out. To enable the picker and map, follow the [private workspace instructions](docs/extraction/architecture-overview.md#open-the-signed-in-workspace). Before switching an existing installation, use the [database operations and cutover guide](docs/how-to/postgresql.md).
 
 Create the test database once on your local Compose cluster.
 
@@ -419,7 +419,7 @@ The [verify workflow](.github/workflows/verify.yml) runs on pull requests target
 
 Grant the GitHub App installation read access to Contents for the repositories you want to analyze. Set the worker values in the environment template, then start the app and run `pnpm worker` in a separate terminal. The worker loads `apps/narys/.env.local` when present. [Environment template](apps/narys/.env.example) · [Worker setup](apps/worker/README.md)
 
-The worker processes configured repositories through the existing workspace APIs. The web shell does not expose repository setup, analysis or inspection. Use the [browser suite](apps/narys/tests/browser) to verify setup, source inspection and comparisons against isolated fixtures.
+Sign in as an eligible maintainer, choose a repository and branch and select **Build architecture map**. Once the worker publishes a verified snapshot, the workspace opens the map. **Modules** shows indexed source when higher-level boundaries are unknown. The [browser suite](apps/narys/tests/browser) covers the picker, background work, overview navigation and access checks with an isolated GitHub service.
 
 #### Export an ingested revision
 

@@ -24,6 +24,7 @@ import {
 } from '@narys/semantic-model/domain/canonical-identity';
 import { HttpRequestWitnesses } from '@narys/semantic-model/domain/http-request-witnesses';
 import { CapabilitySourceWitnesses } from '../domain/capability-source-witnesses';
+import { ResponsibilityMembership } from '../domain/responsibility-membership';
 import { OntologySelection, type OntologyModule } from '../domain/ontology-selection';
 import { SemanticContributions, type SemanticSupport } from '../domain/semantic-contributions';
 import { SirControlFlow } from '@narys/semantic-model/domain/sir-control-flow';
@@ -97,6 +98,7 @@ interface Binding {
   readonly describe?: string;
   readonly invocationId?: RecordId<typeof RecordKinds.CallSite>;
   readonly ownership?: readonly RecordId[];
+  readonly membership?: ResponsibilityMembership;
   readonly steps?: ReadonlyMap<string, Record_WorkflowStep>;
   readonly relatedRecords?: readonly SirRecord[];
   readonly limitations?: readonly BindingLimitation[];
@@ -330,8 +332,11 @@ class BindingAttempt {
       else this.#writer.record(binding.record, binding.support);
       for (const association of binding.associations ?? []) {
         const evidence = binding.implementationEvidence?.get(association.targetId);
+        const member = binding.membership?.evidence(association.targetId);
         if (association.kind === AssociationKinds.ImplementedBy && evidence !== undefined)
           this.#writer.associateImplementation(association, evidence);
+        else if (member !== undefined)
+          this.#writer.associate(association, { basis: 'inferred', evidenceIds: member });
         else this.#writer.associate(association, binding.support);
       }
       for (const related of binding.relatedRecords ?? [])
@@ -340,7 +345,10 @@ class BindingAttempt {
         binding.record.kind === RecordKinds.WorkflowDefinition ? binding.record : undefined;
       const limitations = [...(binding.limitations ?? [])];
       const gapSubject =
-        workflow?.id ?? (finding.kind === 'capability' ? binding.record.id : undefined);
+        workflow?.id ??
+        (finding.kind === 'capability' || finding.kind === 'responsibility'
+          ? binding.record.id
+          : undefined);
       for (const limitation of limitations)
         this.#writer.gap(limitation.reason, limitation.evidenceIds, gapSubject);
       if ('classifications' in finding) {
@@ -476,6 +484,7 @@ class BindingAttempt {
 
   #prepare(finding: SemanticFinding): Binding {
     if (finding.kind === 'capability') return this.#capability(finding);
+    if (finding.kind === 'responsibility') return this.#responsibility(finding);
     const evidenceIds = this.#verifiedEvidence(finding.evidence ?? []);
     this.#cited.set(finding.id, evidenceIds);
     if (finding.kind === 'limitation') throw new RejectedFinding(finding.reason);
@@ -491,8 +500,6 @@ class BindingAttempt {
           },
           support,
         };
-      case 'responsibility':
-        return this.#responsibility(finding, support);
       case 'behavior-group':
         return this.#behaviorGroup(finding, support);
       case 'interpretation': {
@@ -525,27 +532,60 @@ class BindingAttempt {
     }
   }
 
-  #responsibility(
-    finding: Extract<SemanticFinding, { kind: 'responsibility' }>,
-    support: SemanticSupport,
-  ): Binding {
+  #responsibility(finding: Extract<SemanticFinding, { kind: 'responsibility' }>): Binding {
+    const limitations: BindingLimitation[] = [];
+    const citations = this.#proposalCitations(finding.evidence, limitations);
+    this.#cited.set(finding.id, [...citations.keys()].sort());
     const scope = finding.scope === undefined ? undefined : this.#reference(finding.scope);
-    const members = finding.members.map(({ role, anchor }) => {
-      const record = this.#resolve(anchor);
-      if (!this.#structuralMember(record)) throw new RejectedFinding('invalid-structural-member');
-      return { role, record };
+    const proposed = this.#supportedClaims(
+      finding.members,
+      ({ role, anchor }) => {
+        const resolution = this.#resolveSource(anchor);
+        if (resolution.kind !== 'resolved')
+          throw new RejectedFinding(`source-anchor-${resolution.kind}`);
+        const { record, span } = resolution;
+        if (!this.#structuralMember(record)) throw new RejectedFinding('invalid-structural-member');
+        return { role, record, span };
+      },
+      (member) => member.anchor,
+      limitations,
+    );
+    const membership = new ResponsibilityMembership(proposed, citations, this.#sourceParents, () =>
+      this.#witnesses(),
+    );
+    const members = proposed.filter(({ record, span }) => {
+      if (membership.evidence(record.id)) return true;
+      limitations.push({ reason: 'responsibility-member-unconfirmed', evidenceIds: [span.id] });
+      return false;
     });
-    const membership = this.#normalizedIds(members.map(({ record }) => record));
+    if (members.length === 0)
+      throw new RejectedFinding('responsibility-members-unconfirmed', limitations);
+    const evidenceIds = [...citations.keys()].filter((id) => membership.cited(id)).sort();
+    for (const id of citations.keys()) {
+      if (!membership.cited(id))
+        limitations.push({ reason: 'responsibility-citation-unrelated', evidenceIds: [id] });
+    }
+    this.#activeEvidence?.verified.clear();
+    for (const { record } of members) {
+      for (const id of membership.evidence(record.id) ?? []) this.#activeEvidence?.verified.add(id);
+    }
+    if (finding.uncertainty !== undefined)
+      limitations.push({
+        reason: `Extraction reported uncertainty. ${finding.uncertainty}`,
+        evidenceIds,
+      });
+    const support: SemanticSupport = { basis: 'inferred', evidenceIds };
+    const ids = this.#normalizedIds(members.map(({ record }) => record));
     const record = {
       ...this.#identity(RecordKinds.Component, [
         scope?.id ?? this.#context.structure.sourceRevisionId,
-        ...membership,
+        ...ids,
       ]),
       descriptiveName: finding.name,
       semanticDescription: finding.purpose,
       evidenceIds: support.evidenceIds,
     };
-    const existing = new Set<string>(membership);
+    const existing = new Set<string>(ids);
     const associations: Association[] = [];
     for (const { role, record: member } of members) {
       if (role === 'participant') {
@@ -568,22 +608,41 @@ class BindingAttempt {
     const ownership = members.flatMap(({ role, record: member }) =>
       role === 'owner' ? [member.id] : [],
     );
-    return { record, support, associations, ownership };
+    return { record, support, associations, ownership, membership, limitations };
   }
 
-  #capability(finding: Extract<SemanticFinding, { kind: 'capability' }>): Binding {
-    const limitations: BindingLimitation[] = [];
-    const citations = this.#capabilityCitations(finding.evidence, limitations);
-    this.#cited.set(finding.id, [...citations.keys()].sort());
-    const scope = this.#reference(finding.exposedBy);
-    if (!this.#isExposingElement(scope)) throw new RejectedFinding('invalid-capability-owner');
-    const witnesses = (this.#capabilityWitnesses ??= new CapabilitySourceWitnesses(
+  #witnesses(): CapabilitySourceWitnesses {
+    return (this.#capabilityWitnesses ??= new CapabilitySourceWitnesses(
       this.#records,
       this.#existingOwners,
       this.#anchors,
       this.#context.structure.coverage,
       this.#sourceReachability,
     ));
+  }
+
+  #capability(finding: Extract<SemanticFinding, { kind: 'capability' }>): Binding {
+    const limitations: BindingLimitation[] = [];
+    const citations = this.#proposalCitations(finding.evidence, limitations);
+    this.#cited.set(finding.id, [...citations.keys()].sort());
+    const scope = this.#reference(finding.exposedBy);
+    if (!this.#isExposingElement(scope)) throw new RejectedFinding('invalid-capability-owner');
+    // A v1 citation locates source. It does not by itself establish an operation contract.
+    for (const [role, anchors] of [
+      ['input', finding.inputs],
+      ['outcome', finding.outcomes],
+    ] as const) {
+      for (const anchor of anchors ?? []) {
+        const checked = this.#anchors.verifyEvidence(anchor);
+        if (checked.kind === 'verified') {
+          limitations.push({
+            reason: `capability-${role}-unconfirmed`,
+            evidenceIds: [this.#addEvidence(checked.span, this.#activeEvidence?.rejected)],
+          });
+        } else limitations.push({ reason: `capability-${role}-${checked.kind}`, evidenceIds: [] });
+      }
+    }
+    const witnesses = this.#witnesses();
     const entryRecords = this.#supportedClaims(
       finding.entries,
       (anchor) => {
@@ -711,7 +770,7 @@ class BindingAttempt {
     };
   }
 
-  #capabilityCitations(
+  #proposalCitations(
     evidence: readonly FindingEvidenceAnchor[],
     limitations: BindingLimitation[],
   ): ReadonlyMap<Record_SourceSpan['id'], EvidenceSpan> {

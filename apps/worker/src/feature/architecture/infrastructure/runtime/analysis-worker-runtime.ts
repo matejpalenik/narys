@@ -2,10 +2,12 @@ import OpenAI from 'openai';
 import { resolve } from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import type { WorkerEnvironment } from '../../../../config/worker-environment';
+import { JenaSirOntology } from '../../../semantic-model/infrastructure/ontology/jena-sir-ontology';
+import { TypeScriptBodyCache } from '../../../semantic-model/infrastructure/analysis/typescript-body-cache';
 import { ManagedSemanticSession } from '../../../semantic-model/infrastructure/inference/managed-semantic-session';
 import { PostgresSirJobs } from '../../../semantic-model/infrastructure/persistence/postgres-sir-jobs';
 import { PostgresSirStore } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-store';
-import { SirSnapshotSchema } from '@narys/semantic-model/infrastructure/serialization/sir-snapshot-schema';
+import { SirDraftSchema } from '@narys/semantic-model/infrastructure/serialization/sir-draft-schema';
 import { CanonicalAnalysisRunner } from '../../application/canonical-analysis-runner';
 import { WorkerRunKind, type WorkerRunResult } from '../../application/worker-result';
 import type { AnalysisRunReference } from '@narys/shared/architecture';
@@ -28,10 +30,22 @@ import { PostgresIntegrationDiscoveryStore } from '@narys/shared/architecture/in
 export class WorkspaceWorker {
   readonly #environment: WorkerEnvironment;
   readonly #db: NarysDatabase;
+  #validationScope: { readonly repository: string } | undefined;
+  readonly #schema = new SirDraftSchema();
+  readonly #bodyCache: TypeScriptBodyCache;
 
   public constructor(environment: WorkerEnvironment, db: NarysDatabase) {
     this.#environment = environment;
+    this.#bodyCache = new TypeScriptBodyCache(undefined, {
+      assembly: environment.NARYS_SIR_ASSEMBLY_CACHE === 'on',
+    });
     this.#db = db;
+  }
+
+  /** Release any retained validation data when this worker or its authorization ends. */
+  public close(): void {
+    if (this.#validationScope) JenaSirOntology.release(this.#validationScope);
+    this.#validationScope = undefined;
   }
 
   /** Processes due workspace work using the database owned by the worker process. */
@@ -45,7 +59,11 @@ export class WorkspaceWorker {
       .from(architectureWorkspace)
       .where(eq(architectureWorkspace.id, workspaceId))
       .limit(1);
-    if (target === undefined || target.selectedPath !== '.') return { kind: WorkerRunKind.idle };
+    if (target === undefined || target.selectedPath !== '.') {
+      this.close();
+      return { kind: WorkerRunKind.idle };
+    }
+    if (this.#validationScope?.repository !== target.repositoryId) this.close();
     const {
       OPENAI_API_KEY: apiKey,
       NARYS_MODEL_NAME: model,
@@ -59,7 +77,7 @@ export class WorkspaceWorker {
       repositoryId: target.repositoryId,
       privateKey: environment.GITHUB_APP_PRIVATE_KEY,
     });
-    const schema = new SirSnapshotSchema();
+    const schema = this.#schema;
     const snapshots = new PostgresSirStore(db, schema);
     const jobs = new PostgresSirJobs(db, snapshots);
     await jobs.synchronize(
@@ -131,11 +149,23 @@ export class WorkspaceWorker {
     };
     try {
       const components = await CanonicalExtractionComponents.load(root);
+      if (!this.#validationScope)
+        this.#validationScope = Object.freeze({ repository: target.repositoryId });
       await new CanonicalAnalysisRunner({
-        ...components.admission({ jena, schema }),
+        ...components.admission({
+          jena,
+          signal,
+          schema,
+          bodyCache: this.#bodyCache,
+          validationScope: this.#validationScope,
+        }),
         source,
         authorize,
-        accessDenied: (error) => error instanceof GitHubRepositoryAccessDenied,
+        accessDenied: (error) => {
+          if (!(error instanceof GitHubRepositoryAccessDenied)) return false;
+          this.close();
+          return true;
+        },
         persistenceUnavailable: PostgresDatabase.retryable,
         jobs,
         model,
@@ -144,6 +174,7 @@ export class WorkspaceWorker {
         sessions: ManagedSemanticSession.connect(apiKey, { model, spendLimitCents }),
       }).advance(job, run, signal);
     } catch (error) {
+      this.close();
       // A connection can fail after commit. Let the next lease recover the durable outcome.
       if (PostgresDatabase.retryable(error)) throw error;
       if (

@@ -29,8 +29,16 @@ export class SirSnapshotSchema {
   readonly #scopedContext: ValidateFunction<Context>;
   readonly #scopedProvenance: ValidateFunction<Snapshot['provenance']>;
 
+  protected readonly ajv: Ajv2020;
+
   public constructor() {
-    const ajv = new Ajv2020({ strict: true, ownProperties: true, inlineRefs: false });
+    const ajv = new Ajv2020({
+      discriminator: true,
+      strict: true,
+      ownProperties: true,
+      inlineRefs: false,
+    });
+    this.ajv = ajv;
     addFormats(ajv);
     JsonSchemaUniqueItems.register(ajv);
     // The generator annotates reference fields; resolving their targets requires graph admission.

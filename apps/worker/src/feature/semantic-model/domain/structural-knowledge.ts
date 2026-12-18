@@ -3,7 +3,6 @@ import type {
   Association,
   Context,
   Coverage,
-  FactProvenance,
   RecordId,
   Record_SourceRevision,
   SirRecord,
@@ -13,15 +12,10 @@ import {
   CanonicalIdentity,
   type SourceOrigin,
 } from '@narys/semantic-model/domain/canonical-identity';
-import {
-  sirPins,
-  sirPredicates,
-  sirSchemaVersion,
-} from '@narys/semantic-model/domain/generated/sir-pins';
+import { sirPins, sirSchemaVersion } from '@narys/semantic-model/domain/generated/sir-pins';
 import { OntologySelection, type OntologyModule } from './ontology-selection';
-import { SirDraft } from '@narys/semantic-model/domain/sir-draft';
+import { SirDraft, type SirAssemblyCache } from '@narys/semantic-model/domain/sir-draft';
 import { SirIntegrityError } from '@narys/semantic-model/domain/sir-integrity-error';
-import { SirRdfStatements } from '@narys/semantic-model/domain/sir-rdf-statements';
 import { RecordKinds } from '@narys/semantic-model/vocabulary';
 
 type AssociationEndpoints = {
@@ -30,7 +24,6 @@ type AssociationEndpoints = {
 
 /** Assembles a deterministic producer's software records, associations and explicit coverage. */
 export class StructuralKnowledge {
-  static readonly #predicates: ReadonlySet<string> = new Set(sirPredicates);
   readonly #records: Map<RecordId, SirRecord> = new Map<RecordId, SirRecord>();
   readonly #relations: Map<Association['id'], Association> = new Map();
   readonly #contexts: Map<string, Context> = new Map<string, Context>();
@@ -125,7 +118,7 @@ export class StructuralKnowledge {
   }
 
   /** Builds canonical assertions and provenance directly from the established structural records. */
-  public assemble(): SirDraft {
+  public assemble(cache?: SirAssemblyCache): SirDraft {
     const body = {
       schemaVersion: sirSchemaVersion,
       sourceRevisionId: this.revision.id,
@@ -138,46 +131,13 @@ export class StructuralKnowledge {
       associations: [...this.#relations.values()],
       contexts: [...this.#contexts.values()],
       coverage: [...this.#coverage.values()],
-      provenance: { runs: [this.#run], facts: [], associations: [] },
-    } as const satisfies Omit<Snapshot, 'snapshotId'>;
-    const seed = { ...body, snapshotId: CanonicalIdentity.snapshotId(body) };
-    const ids = new Map<string, SirRecord>(body.records.map((record) => [record.id, record]));
-    const associations = new Set(
-      body.associations.map((relation) =>
-        SirRdfStatements.key(SirRdfStatements.association(relation)),
-      ),
-    );
-    const facts = SirRdfStatements.assertedBy(seed).flatMap((statement) => {
-      if (associations.has(SirRdfStatements.key(statement))) return [];
-      const record = ids.get(statement.subject);
-      if (record === undefined)
-        throw new SirIntegrityError(statement.subject, 'Assertion subject was not established');
-      const { predicate } = statement;
-      if (!StructuralKnowledge.#isRegistered(predicate))
-        throw new SirIntegrityError(statement.subject, 'Unregistered assertion predicate');
-      return [
-        {
-          subjectId: record.id,
-          predicateIri: predicate,
-          object: statement.object,
-          supports: [
-            {
-              runId: this.#run.id,
-              basis: 'deterministic' as const,
-              evidenceIds: record.evidenceIds,
-              ...(record.contextId === undefined ? {} : { contextId: record.contextId }),
-            },
-          ],
-        },
-      ];
-    });
+    } as const satisfies Omit<Snapshot, 'snapshotId' | 'provenance'>;
     const provenance = {
       runs: [this.#run],
-      facts,
       associations: body.associations.map((relation) => {
         const evidence = [
-          ...(ids.get(relation.sourceId)?.evidenceIds ?? []),
-          ...(ids.get(relation.targetId)?.evidenceIds ?? []),
+          ...(this.#records.get(relation.sourceId)?.evidenceIds ?? []),
+          ...(this.#records.get(relation.targetId)?.evidenceIds ?? []),
         ];
         return {
           associationId: relation.id,
@@ -191,14 +151,6 @@ export class StructuralKnowledge {
         };
       }),
     };
-    const completed = { ...body, provenance };
-    return SirDraft.reconstruct({
-      ...completed,
-      snapshotId: CanonicalIdentity.snapshotId(completed),
-    });
-  }
-
-  static #isRegistered(predicate: string): predicate is FactProvenance['predicateIri'] {
-    return StructuralKnowledge.#predicates.has(predicate);
+    return SirDraft.deterministic({ ...body, provenance }, cache);
   }
 }

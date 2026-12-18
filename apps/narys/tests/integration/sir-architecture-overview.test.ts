@@ -1,4 +1,9 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import { sql } from 'drizzle-orm';
+import { PostgresSirRows } from '@narys/shared/workspace-publication/infrastructure/persistence/postgres-sir-rows';
+import { ProjectionWire } from '@narys/projection/wire';
+import type { AccessGrant } from '@narys/shared/architecture';
+import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
 import {
   ArchitectureOverview,
   type OverviewQuery,
@@ -31,7 +36,16 @@ it.skipIf(!process.env.NARYS_JENA_BIN || !process.env.NARYS_SIR_ONTOLOGY_DIR)(
     const database = await PostgresTestDatabase.create();
     const browser = PostgresDatabase.open(await database.scopedReaderConnection());
     try {
-      await ScopedStructureFixture.publish(database.db, admitted);
+      const snapshots = await ScopedStructureFixture.publish(database.db, admitted);
+      const { rows } = await database.db.execute<{ explicit: number }>(sql`
+        SELECT count(*)::int AS explicit FROM sir_assertion WHERE kind = 'fact'`);
+      expect(rows[0]?.explicit).toBeLessThan(snapshot.provenance.facts.length);
+      expect((await snapshots.active(ScopedStructureFixture.workspaceId))?.snapshotId).toBe(
+        snapshot.snapshotId,
+      );
+      const restore = vi
+        .spyOn(PostgresSirRows.prototype, 'read')
+        .mockRejectedValue(Error('Overview must never restore the entire snapshot'));
       const store = new PostgresStructureReads(browser.db, new SirSnapshotSchema());
       await store.requireReadPrivileges();
       const resolved = await store.resolve(
@@ -41,6 +55,76 @@ it.skipIf(!process.env.NARYS_JENA_BIN || !process.env.NARYS_SIR_ONTOLOGY_DIR)(
       );
       if (resolved.kind !== 'ready') throw Error(resolved.reason);
       const seal = resolved.value;
+      const subject = snapshot.records.find(
+        (r) => r.kind === 'ControlFlowTransition' && r.evidenceIds.length > 0,
+      );
+      if (!subject) throw Error('Missing local evidence');
+      const lookup = { subjectIds: [subject.id], associationIds: [] };
+      const expectedFacts = snapshot.provenance.facts.filter(
+        (fact) => fact.subjectId === subject.id,
+      );
+      const load = (control: ReturnType<typeof ScopedStructureFixture.budget>) =>
+        store.read(seal, control, async (reader) => ({
+          kind: 'ready',
+          value: (await reader.provenance(lookup)).facts,
+        }));
+      const exact = await load(ScopedStructureFixture.budget());
+      if (exact.kind !== 'ready') throw Error(exact.reason);
+      expect(exact.value).toHaveLength(expectedFacts.length);
+      expect(exact.value).toEqual(expect.arrayContaining(expectedFacts));
+      const limited = ScopedStructureFixture.budget();
+      limited.charge('items', limited.remaining('items') - expectedFacts.length);
+      expect(await load(limited)).toEqual({ kind: 'failed', reason: 'reader-limit' });
+      // A single record row cannot allow its assertion, support and evidence rows
+      // to bypass a read limit intended to produce a bounded continuation.
+      expect(await load(ScopedStructureFixture.budget(expectedFacts.length + 5))).toEqual({
+        kind: 'failed',
+        reason: 'reader-limit',
+      });
+      expect(seal.seal.verifierVersion).toBe(2);
+
+      const reads = new SirWorkspaceReads(
+        new ProjectionWire(),
+        snapshots,
+        ScopedStructureFixture.paging.cursorSecret,
+        undefined,
+        store,
+      );
+      const grant: AccessGrant = {
+        workspaceId: ScopedStructureFixture.workspaceId,
+        repositoryId: ScopedStructureFixture.origin.repository,
+        sessionId: 'session',
+        userId: 'owner',
+        role: 'maintainer',
+        bootstrapMaintainer: false,
+        sessionExpiresAt: Date.now() + 60000,
+        repositoryVerifiedAt: Date.now(),
+      };
+      const authorize = vi.fn(() => Promise.resolve(Date.now() + 60000));
+      const scoped = () => ({ control: ScopedStructureFixture.budget(), now: Date.now, authorize });
+      const full = vi.spyOn(snapshots, 'find');
+      const view = await reads.overview(grant, { scope: { kind: 'overview' } }, scoped());
+      expect(view?.snapshotId).toBe(snapshot.snapshotId);
+      expect(view?.entries.map((item) => item.node.recordKind)).toContain('Application');
+      expect(authorize).toHaveBeenCalledTimes(2);
+      expect(authorize).toHaveBeenCalledWith(ScopedStructureFixture.origin);
+      expect(
+        await reads.overview(
+          { ...grant, repositoryId: 'another/repository' },
+          { scope: { kind: 'overview' } },
+          scoped(),
+        ),
+      ).toBeUndefined();
+      authorize.mockResolvedValueOnce(Date.now() + 60000).mockResolvedValueOnce(0);
+      expect(
+        await reads.overview(
+          grant,
+          { scope: { kind: 'modules' }, snapshotId: snapshot.snapshotId },
+          scoped(),
+        ),
+      ).toBeUndefined();
+      expect(full).not.toHaveBeenCalled();
+      expect(restore).not.toHaveBeenCalled();
       const compare = async (scope: OverviewScope) => {
         let cursor: string | undefined;
         const seen = new Set<string>();
@@ -95,7 +179,9 @@ it.skipIf(!process.env.NARYS_JENA_BIN || !process.env.NARYS_SIR_ONTOLOGY_DIR)(
           ),
         ),
       ).toMatchObject({ kind: 'failed', reason: 'reader-limit' });
+      expect(restore).not.toHaveBeenCalled();
     } finally {
+      vi.restoreAllMocks();
       await browser.close();
       await database.close();
     }

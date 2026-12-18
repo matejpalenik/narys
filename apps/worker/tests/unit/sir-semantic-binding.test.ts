@@ -31,6 +31,18 @@ const files = new Map([
     Buffer.from('export function put() {\n  const attempts = 0;\n  return attempts;\n}\n'),
   ],
   [
+    'other.ts',
+    Buffer.from(
+      [
+        'import { put as store } from "./queue.js";',
+        'export function put() { return 7; }',
+        'export function ignore() { if (false) store(); }',
+        'export function both() { return store() + put(); }',
+        'export function outer() { return both(); }',
+      ].join('\n'),
+    ),
+  ],
+  [
     'start.ts',
     Buffer.from(
       'import { put } from "./queue.js";\nexport function submit() {\n  return put();\n}\nexport function retry() {\n  return put();\n}\nexport function twice() { return put() + put(); }\n',
@@ -140,6 +152,232 @@ const invocation = {
     callOrRegistration: SemanticBindingFixture.lines('start.ts', 3),
   },
 };
+
+describe('evidence for proposed architecture', () => {
+  const proposal = {
+    ...support,
+    id: 'group',
+    kind: 'responsibility',
+    name: 'Batch processing',
+    purpose: 'Accept work',
+    members: [{ role: 'owner', anchor: queue }],
+  };
+  const capability = {
+    ...support,
+    id: 'accept',
+    kind: 'capability',
+    name: 'Accept a batch',
+    purpose: 'Accept work',
+    exposedBy: { kind: 'finding', id: proposal.id },
+    entries: [queue],
+    implementations: [queue],
+  };
+
+  it('keeps stated uncertainty attached to the inferred component', () => {
+    const result = SemanticBindingFixture.bind([
+      { ...proposal, uncertainty: 'The service owner is unclear.' },
+    ]).draft.candidate();
+    const component = result.records.find((record) => record.kind === RecordKinds.Component);
+    expect(component).toBeDefined();
+    expect(result.records).toContainEqual(
+      expect.objectContaining({
+        kind: RecordKinds.AnalysisGap,
+        subjectId: component?.id,
+        reason: 'Extraction reported uncertainty. The service owner is unclear.',
+      }),
+    );
+  });
+
+  it('withholds unrelated ownership and its dependent operation even when all locations exist', () => {
+    const result = SemanticBindingFixture.bind([
+      { ...proposal, evidence: [SemanticBindingFixture.lines('other.ts', 2)] },
+      capability,
+    ]);
+    expect(result.dispositions).toEqual(
+      expect.arrayContaining([
+        { id: proposal.id, status: 'withheld', reason: 'responsibility-members-unconfirmed' },
+        { id: capability.id, status: 'withheld', reason: 'local-reference-not-established' },
+      ]),
+    );
+    expect(
+      result.draft
+        .candidate()
+        .records.some(
+          (record) =>
+            record.kind === RecordKinds.Component || record.kind === RecordKinds.Operation,
+        ),
+    ).toBe(false);
+  });
+
+  it('keeps only evidenced members and scopes the limitation to their component', () => {
+    const members = [
+      ...proposal.members,
+      { role: 'participant', anchor: submit },
+      { role: 'participant', anchor: { ...queue, ...SemanticBindingFixture.lines('other.ts', 2) } },
+      {
+        role: 'owner',
+        anchor: {
+          ...SemanticBindingFixture.lines('other.ts', 3),
+          kind: 'callable',
+          qualifiedSymbol: 'ignore',
+        },
+      },
+    ];
+    const result = SemanticBindingFixture.bind([{ ...proposal, members }, capability]);
+    const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
+    const group = snapshot.records.find((record) => record.kind === RecordKinds.Component);
+    const expected = SemanticBindingFixture.bind([{ ...proposal, members: members.slice(0, 2) }]);
+    expect(group?.id).toBe(
+      expected.draft.candidate().records.find((record) => record.kind === RecordKinds.Component)
+        ?.id,
+    );
+    const links = snapshot.associations.filter((a) => a.sourceId === group?.id);
+    expect(links.map((a) => a.kind).sort()).toEqual([
+      'ComponentParticipation',
+      'ExposesOperation',
+      'StructuralPart',
+    ]);
+    const participation = links.find((a) => a.kind === AssociationKinds.ComponentParticipation);
+    const evidence = snapshot.provenance.associations.find(
+      (a) => a.associationId === participation?.id,
+    )?.supports;
+    expect(evidence).toMatchObject([{ basis: 'inferred' }]);
+    expect(
+      snapshot.records.filter(
+        (record) =>
+          record.kind === RecordKinds.SourceSpan && evidence?.[0]?.evidenceIds.includes(record.id),
+      ),
+    ).toContainEqual(expect.objectContaining({ path: 'start.ts', startLine: 3, endLine: 3 }));
+    expect(
+      snapshot.records.filter(
+        (record) =>
+          record.kind === RecordKinds.AnalysisGap &&
+          record.subjectId === group?.id &&
+          record.reason === 'responsibility-member-unconfirmed',
+      ),
+    ).toHaveLength(2);
+  });
+
+  it.each([
+    [6, 6],
+    [4, 6],
+  ])('does not count adjacent declarations on lines %i–%i as member support', (from, to) => {
+    const result = SemanticBindingFixture.bind([
+      {
+        ...proposal,
+        members: [{ role: 'participant', anchor: submit }],
+        evidence: [SemanticBindingFixture.lines('start.ts', from, to)],
+      },
+    ]);
+    expect(result.dispositions).toMatchObject([{ status: 'withheld' }]);
+  });
+
+  it('does not use a rejected citation as a call witness for a different member', () => {
+    const result = SemanticBindingFixture.bind([
+      {
+        ...proposal,
+        members: [
+          { role: 'owner', anchor: submit },
+          { role: 'participant', anchor: queue },
+        ],
+        evidence: [
+          SemanticBindingFixture.lines('start.ts', 2),
+          SemanticBindingFixture.lines('start.ts', 3, 5),
+        ],
+      },
+    ]);
+    expect(result.dispositions).toMatchObject([{ status: 'bound' }]);
+    expect(
+      result.findingEvidence
+        .get(proposal.id)
+        ?.limitations.map((item) => item.reason)
+        .sort(),
+    ).toEqual(['responsibility-citation-unrelated', 'responsibility-member-unconfirmed']);
+    expect(
+      result.draft
+        .candidate()
+        .associations.some((link) => link.kind === AssociationKinds.ComponentParticipation),
+    ).toBe(false);
+  });
+
+  it('keeps the same direct witness when two targets qualify and never spreads membership transitively', () => {
+    const member = (line: number, qualifiedSymbol: string) => ({
+      role: 'participant',
+      anchor: {
+        ...SemanticBindingFixture.lines('other.ts', line),
+        kind: 'callable',
+        qualifiedSymbol,
+      },
+    });
+    const members = [...proposal.members, member(2, 'put'), member(4, 'both'), member(5, 'outer')];
+    const evidence = [...proposal.evidence, SemanticBindingFixture.lines('other.ts', 2)];
+    const bind = (reverse: boolean) =>
+      SemanticBindingFixture.bind([
+        {
+          ...proposal,
+          evidence: reverse ? [...evidence].reverse() : evidence,
+          members: reverse ? [...members].reverse() : members,
+        },
+      ]).draft.candidate();
+    const result = bind(false);
+    expect(result.snapshotId).toBe(bind(true).snapshotId);
+    const participants = new Set(
+      result.associations.flatMap((link) =>
+        link.kind === AssociationKinds.ComponentParticipation ? [link.targetId] : [],
+      ),
+    );
+    expect(
+      result.records
+        .flatMap((record) =>
+          record.kind === RecordKinds.Callable && participants.has(record.id)
+            ? [record.callableName]
+            : [],
+        )
+        .sort(),
+    ).toEqual(['both', 'put']);
+  });
+
+  it('retains the established operation and discloses each unconfirmed input and outcome', () => {
+    const result = SemanticBindingFixture.bind([
+      proposal,
+      {
+        ...capability,
+        inputs: [
+          SemanticBindingFixture.lines('missing.ts', 1),
+          SemanticBindingFixture.lines('queue.ts', 1),
+        ],
+        outcomes: [
+          SemanticBindingFixture.lines('queue.ts', 3),
+          { ...SemanticBindingFixture.lines('queue.ts', 2), excerpt: 'wrong' },
+        ],
+      },
+    ]);
+    const snapshot = new SirSnapshotSchema().payload(result.draft.candidate());
+    const operation = snapshot.records.find((record) => record.kind === RecordKinds.Operation);
+    expect(operation).toBeDefined();
+    expect(
+      snapshot.associations.filter((a) => a.sourceId === operation?.id).map((a) => a.kind),
+    ).toEqual(['ImplementedBy']);
+    const gaps = snapshot.records.flatMap((record) =>
+      record.kind === RecordKinds.AnalysisGap && record.subjectId === operation?.id
+        ? [record.reason]
+        : [],
+    );
+    expect(gaps.sort()).toEqual([
+      'capability-input-unconfirmed',
+      'capability-input-unresolved',
+      'capability-outcome-invalid',
+      'capability-outcome-unconfirmed',
+    ]);
+    const review = result.findingEvidence.get(capability.id);
+    expect(review?.limitations).toHaveLength(4);
+    const unconfirmed = review?.limitations.find(
+      (x) => x.reason === 'capability-outcome-unconfirmed',
+    );
+    expect(unconfirmed?.evidenceIds).toHaveLength(1);
+    expect(operation?.evidenceIds).not.toContain(unconfirmed?.evidenceIds[0]);
+  });
+});
 
 describe('canonical knowledge contributed by source findings', () => {
   it('withholds the fabricated credit card encryption capability cited to an unrelated flag', () => {

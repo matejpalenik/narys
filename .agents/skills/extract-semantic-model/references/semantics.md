@@ -4,7 +4,11 @@
 
 Describe the system's purpose using source-backed evidence. Establish logical responsibility boundaries through the implementation they own or participate in. Use varied evidence across files when a responsibility spans several modules. Distinguish structural ownership from contribution across boundaries.
 
+For each responsibility, propose the smallest coherent group you can explain. Give each member an exact anchor. In the finding's evidence, cite the relevant implementation of each member or the direct call that connects it to the group. Mark a shared implementation as a participant when ownership is unclear. Leave disconnected scopes separate. Directory names and similar symbols alone cannot establish membership.
+
 Express a capability through the operation it offers, where it is exposed, and the existing callables that implement it. Identify its actual entries, inputs, and outcomes where visible.
+
+Keep the entry distinct from a helper it invokes. Cite the exposed contract separately for each proposed input or outcome. A local parameter, an attempted write or a possible return alone cannot establish the public contract or a committed change. Keep purpose and responsibility names as interpretations. Record uncertainty when the evidence leaves alternatives open.
 
 ## Implementation meaning
 

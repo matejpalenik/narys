@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identity';
 import { PinnedFilesRequestSchema } from '../../architecture';
 import type {
   ScopedWorkspaceBackend,
@@ -45,6 +47,31 @@ import {
   type SirComparisonSide,
 } from '../application/projection/sir-view-handles';
 
+const pin = z
+  .string()
+  .regex(/^urn:narys:sir:snapshot:[a-f0-9]{64}$/)
+  .transform((value) => CanonicalIdentity.decodeSnapshotId(value));
+const page = { snapshotId: pin, cursor: z.string().min(1).max(4096).optional() };
+const overviewAddress = z.union([
+  z.strictObject({ scope: z.literal('overview') }),
+  z.strictObject({ ...page, scope: z.enum(['overview', 'modules']) }),
+  z.strictObject({
+    ...page,
+    scope: z.enum([
+      'structure',
+      'references',
+      'dependencies',
+      'capabilities',
+      'implementations',
+      'participants',
+    ]),
+    anchorId: z
+      .string()
+      .regex(/^urn:narys:sir:record:[a-f0-9]{64}$/)
+      .transform((value) => CanonicalIdentity.decodeRecordId(value)),
+  }),
+]);
+
 const maxScopedRequestBytes = 4 * 1024 * 1024;
 const pilotLimits = {
   statements: 400,
@@ -75,6 +102,55 @@ export class SirReadEndpoint {
 
   public constructor(sources: WorkspaceReadServicesSource) {
     this.#sources = sources;
+  }
+
+  /** Serves the signed-in workspace overview without a full-snapshot fallback. */
+  public async overview(request: Request, workspaceId: string): Promise<NextResponse> {
+    const authorized = await this.#authorized(request, workspaceId, false);
+    if (!authorized || authorized.guest || !authorized.services.targetSaved)
+      return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
+    const params = new URL(request.url).searchParams;
+    const address = overviewAddress.safeParse(Object.fromEntries(params));
+    if (!address.success || params.size !== new Set(params.keys()).size)
+      return SirReadEndpoint.#json({ error: 'invalid-query' }, 400);
+    const scoped = SirReadEndpoint.#scoped(request, authorized);
+    if (!scoped) return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
+    const { services, grant } = authorized;
+    const query = address.data;
+    const scope =
+      'anchorId' in query ? { kind: query.scope, anchorId: query.anchorId } : { kind: query.scope };
+    try {
+      const view = await services.canonicalReads.overview(
+        grant,
+        {
+          scope,
+          ...('snapshotId' in query && { snapshotId: query.snapshotId }),
+          ...('cursor' in query && query.cursor ? { cursor: query.cursor } : {}),
+        },
+        scoped,
+      );
+      const state =
+        !view && !('snapshotId' in query)
+          ? await services.canonicalReads.initialStatus(grant)
+          : undefined;
+      const current = await this.#currentSignedIn(request, authorized);
+      return SirReadEndpoint.#observe(scoped, 'overview', () => {
+        if (current) {
+          if (view) return SirReadEndpoint.#json(view);
+          if (state === 'queued') return SirReadEndpoint.#json({ status: 'pending' }, 202);
+          if (state === 'failed')
+            return SirReadEndpoint.#json({ error: 'analysis-unavailable' }, 409);
+        }
+        return SirReadEndpoint.#json({ error: 'unavailable' }, 404);
+      });
+    } catch (error) {
+      return SirReadEndpoint.#observe(
+        scoped,
+        'overview',
+        () => SirReadEndpoint.#failure(error),
+        error,
+      );
+    }
   }
 
   /** Materializes a projection from an immutable, authorized SIR snapshot. */
@@ -465,7 +541,7 @@ export class SirReadEndpoint {
 
   static #observe(
     scoped: ScopedHttpRead | undefined,
-    route: 'initial' | 'projection' | 'inspector' | 'comparison',
+    route: 'initial' | 'projection' | 'inspector' | 'comparison' | 'overview',
     respond: () => NextResponse,
     failure?: unknown,
   ): NextResponse {

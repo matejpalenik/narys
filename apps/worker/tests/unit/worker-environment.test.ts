@@ -18,6 +18,15 @@ it('requires canonical worker settings and ignores retired model routes', () => 
   expect(
     WorkerEnvironmentParser.parse({ ...configuration, NARYS_MODEL_PROVIDER: 'ollama' }),
   ).toEqual({ ...configuration, NARYS_MANAGED_EXTRACTION_LIMIT_CENTS: 25 });
+  for (const setting of ['on', 'off']) {
+    expect(
+      WorkerEnvironmentParser.parse({ ...configuration, NARYS_SIR_ASSEMBLY_CACHE: setting })
+        .NARYS_SIR_ASSEMBLY_CACHE,
+    ).toBe(setting);
+  }
+  expect(() =>
+    WorkerEnvironmentParser.parse({ ...configuration, NARYS_SIR_ASSEMBLY_CACHE: 'enabled' }),
+  ).toThrow(/NARYS_SIR_ASSEMBLY_CACHE/);
   expect(() =>
     WorkerEnvironmentParser.parse({ ...configuration, OPENAI_API_KEY: '', NARYS_JENA_BIN: '' }),
   ).toThrow(/NARYS_JENA_BIN.*OPENAI_API_KEY/);

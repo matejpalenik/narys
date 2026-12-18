@@ -66,6 +66,7 @@ type TargetColumn = { readonly column_name: string; readonly data_type: string }
 // Match the defaults of PostgreSQL migrations 0007 and 0009 for the frozen SQLite histories.
 const postgresDefaults: Readonly<Partial<Record<Table, Readonly<Record<string, string>>>>> = {
   architecture_workspace: { published: '0', publication_generation: '1' },
+  sir_snapshot: { storage_version: '1', record_version: '1' },
   sir_worker_job: { attempt_generation: '1' },
 };
 
@@ -181,6 +182,7 @@ export class SqliteCutover {
       sql`
       SELECT column_name, data_type FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = ${table} AND is_generated = 'NEVER'
+        AND (table_name <> 'sir_record' OR column_name IN ('snapshot_pk','record_id','payload'))
       ORDER BY ordinal_position`,
     );
     if (columns.length === 0)

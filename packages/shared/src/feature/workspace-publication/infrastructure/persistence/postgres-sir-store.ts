@@ -19,6 +19,7 @@ import {
   type NarysTransaction,
 } from '../../../architecture/infrastructure/adapters/postgres/database-postgres';
 import { PostgresQuery } from '../../../architecture/infrastructure/adapters/postgres/postgres-query';
+import { PostgresSirPages } from './postgres-sir-pages';
 import { PostgresSirRows } from './postgres-sir-rows';
 import { PostgresComparisonIntervals } from './postgres-comparison-intervals';
 import { PostgresSirSealVerification } from './postgres-sir-seal-verification';
@@ -103,15 +104,21 @@ export class PostgresSirStore {
     transaction?: NarysTransaction,
   ): Promise<void> {
     return this.#write(target.workspaceId, transaction, async (tx) => {
-      const row = await PostgresQuery.first<{ key: string; revision: string }>(
+      const row = await PostgresQuery.first<{ key: string; revision: string; storage: number }>(
         tx,
-        sql`SELECT snapshot_pk AS key,
+        sql`SELECT snapshot_pk AS key,storage_version AS storage,
         revision_identifier AS revision FROM sir_snapshot WHERE workspace_id = ${target.workspaceId}
         AND snapshot_id = ${id} AND state = 'sealed' AND admission_mode = 'production'
         AND analysis_mode = 'repository-static'`,
       );
       if (row === undefined || row.revision !== target.origin.revision)
         throw new StaleSnapshotPublication(target.workspaceId);
+      if (row.storage === 2) {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock_shared(${row.key}::bigint)`);
+        const current = await PostgresSirSealVerification.current(tx, target.workspaceId, id);
+        if (current?.snapshotKey !== row.key)
+          throw new StaleSnapshotPublication(target.workspaceId);
+      }
       (await this.#head(tx, target.workspaceId)).advance(target, id, target.origin);
       const result =
         await tx.execute(sql`UPDATE sir_workspace_head SET active_snapshot_pk = ${row.key},
@@ -127,6 +134,7 @@ export class PostgresSirStore {
     snapshot: SirSnapshot,
     tx?: NarysTransaction,
     retained?: RetainedSourceEvidence,
+    onProgress?: () => Promise<void>,
   ): Promise<void> {
     const candidate = snapshot.serialize();
     const revision = snapshot.record(candidate.sourceRevisionId);
@@ -148,6 +156,7 @@ export class PostgresSirStore {
           { workspaceId, origin, generation: 1 },
           snapshot,
           retained,
+          onProgress,
         );
       } else {
         await this.#verifyReusedSeal(transaction, workspaceId, key, snapshot);
@@ -177,6 +186,7 @@ export class PostgresSirStore {
     snapshot: SirSnapshot,
     tx?: NarysTransaction,
     retained?: RetainedSourceEvidence,
+    onProgress?: () => Promise<void>,
   ): Promise<void> {
     const candidate = snapshot.serialize();
     const revision = snapshot.record(candidate.sourceRevisionId);
@@ -195,7 +205,8 @@ export class PostgresSirStore {
       const prior = head.snapshot();
       const activated = head.advance(target, candidate.snapshotId, origin);
       const key = await this.#sealedKey(transaction, target.workspaceId, candidate.snapshotId);
-      const snapshotKey = key ?? (await this.#persist(transaction, target, snapshot, retained));
+      const snapshotKey =
+        key ?? (await this.#persist(transaction, target, snapshot, retained, onProgress));
       if (key !== undefined)
         await this.#verifyReusedSeal(transaction, target.workspaceId, key, snapshot);
       if (key !== undefined && prior === candidate.snapshotId) {
@@ -377,7 +388,7 @@ export class PostgresSirStore {
         return {
           key,
           ...versions,
-          snapshot: CanonicalIdentity.freeze(await this.#rows.read(tx, key)),
+          snapshot: await this.#rows.read(tx, key),
         };
       },
       { isolationLevel: 'repeatable read', accessMode: 'read only' },
@@ -404,54 +415,45 @@ export class PostgresSirStore {
     target: PublicationTarget,
     admitted: SirSnapshot,
     retained?: RetainedSourceEvidence,
+    onProgress?: () => Promise<void>,
   ): Promise<string> {
     const now = Date.now();
     const snapshot = admitted.serialize();
     // The operation accepts only a production admission aggregate. Its reviewed pins and digest
     // bind the receipt to the exact candidate rather than to an independently editable status.
     const receipt = PostgresSirSealVerification.receipt(snapshot);
+    const incremental = admitted.nativeId !== undefined;
     const header = await PostgresQuery.first<{ key: string }>(
       transaction,
       sql`INSERT INTO sir_snapshot
       (workspace_id, snapshot_id, revision_identifier, source_revision_id, schema_version, analysis_mode,
-      ontology_json, admission_mode, admission_receipt_digest, build_fence, created_at)
+      ontology_json, admission_mode, admission_receipt_digest, build_fence, created_at,storage_version,record_version)
       VALUES (${target.workspaceId}, ${snapshot.snapshotId}, ${target.origin.revision}, ${snapshot.sourceRevisionId},
         ${snapshot.schemaVersion}, ${snapshot.analysisMode}, ${CanonicalIdentity.serialize(snapshot.ontology)},
-        'production', ${receipt}, ${target.generation}, ${now}) RETURNING snapshot_pk AS key`,
+        'production', ${receipt}, ${target.generation}, ${now},${incremental ? 2 : 1},${incremental ? 3 : 1}) RETURNING snapshot_pk AS key`,
     );
     if (header === undefined)
       throw new SirIntegrityError(snapshot.snapshotId, 'Snapshot header was not created');
     const { key } = header;
-    await this.#rows.write(transaction, key, snapshot);
+    const pages = incremental ? new PostgresSirPages(target.workspaceId, key, snapshot) : undefined;
+    await this.#rows.write(transaction, key, snapshot, 'local-v1', onProgress, pages);
     if (retained !== undefined) {
       if (retained.snapshotId !== snapshot.snapshotId)
         throw new SirIntegrityError(
           snapshot.snapshotId,
           'Retained evidence identifies a different snapshot',
         );
-      await PostgresQuery.insertRows(
-        transaction,
-        sql`INSERT INTO sir_retained_excerpt
-        (snapshot_pk, span_id, revision_id, location_json, excerpt_sha256, bytes)`,
-        retained.entries().map(({ spanId, revisionId, origin, span, excerptSha256, bytes }) => {
-          if (CanonicalIdentity.sha256(bytes) !== excerptSha256)
-            throw new SirIntegrityError(
-              snapshot.snapshotId,
-              'Staged source bytes changed before publication',
-            );
-          const {
-            path,
-            fileSha256,
-            startByte,
-            endByteExclusive,
-            startLine,
-            endLine,
-            startColumn,
-            endColumn,
-          } = span;
-          const location = JSON.stringify({
-            origin,
-            span: {
+      const entries = retained.entries();
+      for (let offset = 0; offset < entries.length; offset += 1024) {
+        const rows = entries
+          .slice(offset, offset + 1024)
+          .map(({ spanId, revisionId, origin, span, excerptSha256, bytes }) => {
+            if (CanonicalIdentity.sha256(bytes) !== excerptSha256)
+              throw new SirIntegrityError(
+                snapshot.snapshotId,
+                'Staged source bytes changed before publication',
+              );
+            const {
               path,
               fileSha256,
               startByte,
@@ -460,29 +462,54 @@ export class PostgresSirStore {
               endLine,
               startColumn,
               endColumn,
-            },
+            } = span;
+            const location = JSON.stringify({
+              origin,
+              span: {
+                path,
+                fileSha256,
+                startByte,
+                endByteExclusive,
+                startLine,
+                endLine,
+                startColumn,
+                endColumn,
+              },
+            });
+            return { span: spanId, revision: revisionId, location, digest: excerptSha256, bytes };
           });
-          return [
+        if (pages) await pages.writeBlocks(transaction, rows);
+        await PostgresQuery.insertRows(
+          transaction,
+          sql`INSERT INTO sir_retained_excerpt
+          (snapshot_pk, span_id, revision_id, location_json, excerpt_sha256, bytes,block_workspace_id)`,
+          rows.map(({ span, revision, location, digest, bytes }) => [
             key,
-            spanId,
-            revisionId,
+            span,
+            revision,
             location,
-            excerptSha256,
-            '\\x' + Buffer.from(bytes).toString('hex'),
-          ];
-        }),
-      );
+            digest,
+            pages ? null : '\\x' + Buffer.from(bytes).toString('hex'),
+            pages ? target.workspaceId : null,
+          ]),
+        );
+      }
     }
+    await onProgress?.();
     const sealed =
       await transaction.execute(sql`UPDATE sir_snapshot SET state = 'sealed', sealed_at = ${now}, write_epoch = 1
       WHERE snapshot_pk = ${key} AND state = 'building' AND build_fence = ${target.generation} AND write_epoch = 0`);
     if (sealed.rowCount !== 1) throw new StaleSnapshotPublication(target.workspaceId);
-    await this.#verification.verifyAndStamp(transaction, {
-      workspaceId: target.workspaceId,
-      snapshotKey: key,
-      snapshotId: snapshot.snapshotId,
-      authority: { kind: 'fresh-admission', snapshot: admitted },
-    });
+    await this.#verification.verifyAndStamp(
+      transaction,
+      {
+        workspaceId: target.workspaceId,
+        snapshotKey: key,
+        snapshotId: snapshot.snapshotId,
+        authority: { kind: 'fresh-admission', snapshot: admitted },
+      },
+      pages,
+    );
     return key;
   }
 
@@ -493,6 +520,7 @@ export class PostgresSirStore {
     snapshot: SirSnapshot,
   ): Promise<void> {
     const { snapshotId } = snapshot.serialize();
+    await transaction.execute(sql`SELECT pg_advisory_xact_lock_shared(${key}::bigint)`);
     if (
       (await PostgresSirSealVerification.current(transaction, workspaceId, snapshotId)) !==
       undefined

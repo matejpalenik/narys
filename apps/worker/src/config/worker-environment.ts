@@ -10,6 +10,7 @@ const workerEnvironmentSchema = z
       z.string().trim().min(1).default('.data/repository-artifacts'),
     ),
     NARYS_WORKSPACE_ID: z.string().trim().min(1),
+    NARYS_SIR_ASSEMBLY_CACHE: z.enum(['on', 'off']).optional(),
     NARYS_MANAGED_EXTRACTION_LIMIT_CENTS: ManagedExtractionLimitCentsSchema,
     NARYS_MANAGED_EXTRACTION_ROOT: z.string().startsWith('/'),
     NARYS_JENA_BIN: z.string().startsWith('/'),

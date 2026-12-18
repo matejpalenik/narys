@@ -84,6 +84,33 @@ describe('canonical PostgreSQL SIR rows', () => {
           );
           expect(payload.rows).toEqual([{ payload: encoded }]);
           await transaction.execute(sql`DELETE FROM sir_record WHERE record_id = 'opaque'`);
+          // Check the physical codec before loading the canonical inline fixture.
+          const special =
+            '\u0000\u0001\ud800\\u0000\\u005Cu' +
+            'urn:narys:sir:record:' +
+            'f'.repeat(64) +
+            ' ' +
+            'a'.repeat(40);
+          const literal = {
+            ...source,
+            identity: { ...source.identity, key: special },
+            semanticDescription: special,
+          };
+          const template = CanonicalIdentity.serialize(literal).replace(source.id, '\u0001');
+          const digest = CanonicalIdentity.sha256('narys:record-text:v1:' + template);
+          await transaction.execute(sql`
+            INSERT INTO sir_record_block(workspace_id,digest,body)
+            VALUES ('workspace',decode(${digest},'hex'),${template})`);
+          await transaction.execute(sql`
+            INSERT INTO sir_record(snapshot_pk,record_id,block_workspace_id,block_digest,record_args)
+            VALUES(1,${source.id},'workspace',decode(${digest},'hex'),decode('00','hex'))`);
+          const bound = await transaction.execute(sql`
+            SELECT record_json AS canonical, payload::text AS indexed FROM sir_resolved_record WHERE block_digest IS NOT NULL`);
+          expect(bound.rows[0]?.canonical).toBe(CanonicalIdentity.serialize(literal));
+          expect(JSON.parse(String(bound.rows[0]?.indexed))).toMatchObject({
+            semanticDescription: special,
+          });
+          await transaction.execute(sql`DELETE FROM sir_record WHERE block_digest IS NOT NULL`);
           await rows.write(transaction, '1', { ...golden, provenance: expected.provenance });
           const restored = await rows.read(transaction, '1');
           expect(CanonicalIdentity.serialize(restored)).toBe(CanonicalIdentity.serialize(expected));

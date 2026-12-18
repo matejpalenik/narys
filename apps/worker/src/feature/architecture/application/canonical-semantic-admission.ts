@@ -38,7 +38,7 @@ export class CanonicalSemanticAdmission {
       origin: SourceOrigin,
       source: PinnedSourceReader,
     ) => WorkflowEvidencePolicy;
-    readonly validate: (candidate: Snapshot) => void;
+    readonly validate: (candidate: Snapshot, draft?: SirDraft) => void;
     readonly ontology: SirOntologyAdmission;
   };
 
@@ -50,7 +50,7 @@ export class CanonicalSemanticAdmission {
       origin: SourceOrigin,
       source: PinnedSourceReader,
     ) => WorkflowEvidencePolicy;
-    readonly validate: (candidate: Snapshot) => void;
+    readonly validate: (candidate: Snapshot, draft?: SirDraft) => void;
     readonly ontology: SirOntologyAdmission;
   }) {
     this.#deps = deps;
@@ -246,10 +246,10 @@ export class CanonicalSemanticAdmission {
     extraction: ExtractionRun,
     primary: SourceOrigin,
   ): Promise<SirSnapshot> {
-    this.#deps.validate(draft.candidate());
-    extraction.registerCandidate(draft);
-    const admitted = await SirSnapshot.admit(
+    const root = extraction.registerCandidate(draft, 'native');
+    const admitted = await SirSnapshot.admitNative(
       draft,
+      root,
       {
         primary,
         dependencies: [],
@@ -257,10 +257,11 @@ export class CanonicalSemanticAdmission {
       },
       this.#deps.ontology,
       {
-        verify: (snapshot) =>
-          snapshot.snapshotId === reproduce().candidate().snapshotId
-            ? Promise.resolve()
-            : Promise.reject(new Error('Candidate differs from the authorized derivation')),
+        validate: (snapshot) => this.#deps.validate(snapshot, draft),
+        reproduce: () => {
+          const checked = reproduce();
+          return { id: checked.assembly.id, snapshotId: checked.candidate().snapshotId };
+        },
       },
     );
     extraction.recordAdmission(admitted);

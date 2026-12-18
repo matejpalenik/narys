@@ -39,6 +39,14 @@ Treat an authorized correction at the same commit as a distinct analysis generat
 - **IMP-001** Keep current callable results during migration and label each pair as branch landing or PR contribution according to its provenance. Test verified moves, ambiguous matches, incompatible versions, incomplete opposite coverage, and pair access during role or origin revocation.
 - **IMP-002** Verify same-commit stale replay and overlapping corrections and branch advancement with the PostgreSQL publication harness. Roll back the new path while preserving sealed history and evidence. A future purge requires a privileged, approved release and removal of retention references.
 
+## Shadow comparison amendment · 2026-12-17
+
+The worker can compute a versioned assembly root alongside the draft.4 identity. Within v1, compare roots only for equal logical snapshots, including source revisions, producer runs and every support. Equal local content across different roots establishes neither record continuity nor equivalent evidence. Compare different encodings by their complete draft.4 expansion. Reject unknown versions. The existing snapshot pair, authorization checks and publication protocol remain authoritative. Public references, native storage and activation require a later decision.
+
+## Native admission amendment · 2026-12-17
+
+The worker can admit an exact `assembly:v1` root and its draft.4 export together. Pin the root before validating the candidate. Require the authorized derivation to reproduce both identities. Reject an unknown version, mismatched export or changed derivation. An in-process grant applies to this pair only. Earlier draft.4 consumers retain their own admission and read paths. No public reference, storage format, comparison matcher or activation policy changes.
+
 ## References
 
 - **REF-001** [Canonical identity and persistence](../../packages/semantic-model/persistence/README.md#revision-comparison-and-retention-boundaries) · [Automated publication](adr-0018-automated-map-publication.md) · [Evidence retention](adr-0019-revision-bound-evidence.md)

@@ -22,7 +22,7 @@ COPY packages/shared packages/shared
 COPY .agents/skills/extract-semantic-model .agents/skills/extract-semantic-model
 
 FROM node:26.10.0-trixie-slim AS runtime
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git openjdk-21-jre-headless \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git openjdk-21-jdk-headless \
     && rm -rf /var/lib/apt/lists/* \
     && install -d -o node -g node /data
 COPY --from=build /opt/jena /opt/jena

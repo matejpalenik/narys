@@ -5,6 +5,7 @@ import type {
   RecordId,
   RecordKind,
   Record_ControlFlowTransition,
+  Record_CallSite,
 } from '@narys/semantic-model';
 import {
   CanonicalIdentity,
@@ -19,6 +20,16 @@ import {
   type ChainStep,
   type FlowExpression,
 } from './typescript-flow-expressions';
+import {
+  BodyIdentity,
+  BodyReplay,
+  type BodyRange,
+  type BodyCoverage,
+  type BodyCapture,
+  type LocalRecord,
+  type BodyFragment,
+} from './typescript-body-fragment';
+import { BodySyntax, type FlowChecker } from './typescript-body-dependencies';
 import { TypeScriptNumericLocals } from './typescript-numeric-locals';
 
 type ChildPlacement = Extract<Placement, { kind: 'child' }>;
@@ -126,7 +137,8 @@ export class TypeScriptBodyAnalysis {
   ) => DeclaredCallTarget | undefined;
   readonly #implementations: ImplementationTargets;
   readonly #sql: SqlDispatch | undefined;
-  readonly #checker: ts.TypeChecker;
+  readonly #checker: FlowChecker;
+  readonly #capture: BodyCapture | undefined;
 
   public constructor(
     origin: SourceOrigin,
@@ -139,31 +151,62 @@ export class TypeScriptBodyAnalysis {
     implementations: ImplementationTargets,
     checker: ts.TypeChecker,
     sql?: SqlDispatch,
+    capture?: BodyCapture,
   ) {
     this.#origin = origin;
     this.#knowledge = knowledge;
     this.#ownerId = ownerId;
-    this.#source = source;
+    this.#capture = capture;
+    this.#source = capture
+      ? (node) => {
+          const id = source(node);
+          capture.source(id, node, knowledge);
+          return id;
+        }
+      : source;
     this.#declaredTarget = declaredTarget;
     this.#implementations = implementations;
     this.#sql = sql;
-    this.#checker = checker;
+    this.#checker = capture?.checker ?? checker;
+  }
+
+  #emit(record: LocalRecord): void {
+    this.#capture?.record(record);
+    this.#knowledge.establish(record);
+  }
+
+  public replay(
+    fragment: BodyFragment,
+    syntax: BodySyntax,
+    source: (range: BodyRange) => RecordId<'SourceSpan'>,
+  ): void {
+    const root = new BodyReplay(
+      {
+        origin: this.#origin,
+        owner: this.#ownerId,
+        knowledge: this.#knowledge,
+        source,
+        call: (node, action, written) => this.#call(node, action, written),
+      },
+      syntax,
+    ).apply(fragment);
+    this.#assess(fragment.coverage, [root]);
   }
 
   /** Keeps unsupported control flow separate from structurally established occurrences. */
-  public analyze(body: ts.ConciseBody): void {
+  public analyze(body: ts.ConciseBody): BodyCoverage {
     const root = this.#occurrence(body, RecordKinds.Sequence, { kind: 'root' });
-    this.#knowledge.establish(root);
+    this.#emit(root);
     if (!ts.isBlock(body)) {
       this.#expression(body, root.id);
       this.#disclosePartialFlow(root.evidenceIds, false);
-      return;
+      return 'unavailable';
     }
     this.#statements(body.statements, root.id);
     const numbers = new TypeScriptNumericLocals(body, this.#checker);
     const flow = new TypeScriptControlFlow(body, root.id, {
       origin: this.#origin,
-      knowledge: this.#knowledge,
+      emit: (record) => this.#emit(record),
       owner: this.#ownerId,
       source: this.#source,
       tests: this.#tests,
@@ -180,6 +223,11 @@ export class TypeScriptBodyAnalysis {
         TypeScriptFlowExpressions.mayThrow(expression) && !numbers.provesNoException(expression),
     });
     const coverage = flow.establish();
+    this.#assess(coverage, root.evidenceIds);
+    return coverage;
+  }
+
+  #assess(coverage: BodyCoverage, evidenceIds: readonly RecordId<'SourceSpan'>[]): void {
     if (coverage === 'complete') {
       this.#knowledge.assess({
         subjectId: this.#ownerId,
@@ -189,7 +237,7 @@ export class TypeScriptBodyAnalysis {
       });
       return;
     }
-    this.#disclosePartialFlow(root.evidenceIds, coverage === 'partial');
+    this.#disclosePartialFlow(evidenceIds, coverage === 'partial');
   }
 
   #disclosePartialFlow(
@@ -226,14 +274,14 @@ export class TypeScriptBodyAnalysis {
   #statement(node: ts.Statement, parent: Parent): void {
     if (ts.isBlock(node)) {
       const sequence = this.#occurrence(node, RecordKinds.Sequence, this.#child(parent));
-      this.#knowledge.establish(sequence);
+      this.#emit(sequence);
       this.#statements(node.statements, sequence.id);
     } else if (ts.isIfStatement(node)) this.#decision(node, parent);
     else if (ts.isWhileStatement(node) || ts.isDoStatement(node) || ts.isForStatement(node))
       this.#loop(node, parent);
     else if (ts.isForOfStatement(node) || ts.isForInStatement(node)) {
       const region = this.#occurrence(node, RecordKinds.CollectionIteration, this.#child(parent));
-      this.#knowledge.establish({
+      this.#emit({
         ...region,
         loopKind: 'collection',
         iterationSource: node.expression.getText(),
@@ -247,20 +295,20 @@ export class TypeScriptBodyAnalysis {
       const transfer = ts.isReturnStatement(node)
         ? this.#occurrence(node, RecordKinds.Return, this.#child(parent))
         : this.#occurrence(node, RecordKinds.Throw, this.#child(parent));
-      this.#knowledge.establish(transfer);
+      this.#emit(transfer);
       this.#terminals.set(node, transfer.id);
       if (node.expression !== undefined) this.#expression(node.expression, transfer.id);
     } else if (ts.isBreakStatement(node) || ts.isContinueStatement(node)) {
       const transfer = ts.isBreakStatement(node)
         ? this.#occurrence(node, RecordKinds.Break, this.#child(parent))
         : this.#occurrence(node, RecordKinds.Continue, this.#child(parent));
-      this.#knowledge.establish(transfer);
+      this.#emit(transfer);
       this.#terminals.set(node, transfer.id);
     } else if (ts.isVariableStatement(node)) {
       for (const declaration of node.declarationList.declarations) {
         if (declaration.initializer === undefined) continue;
         const action = this.#occurrence(declaration, RecordKinds.Assignment, this.#child(parent));
-        this.#knowledge.establish(action);
+        this.#emit(action);
         this.#occurrences.set(declaration, action.id);
         this.#expression(declaration.initializer, action.id);
       }
@@ -270,7 +318,7 @@ export class TypeScriptBodyAnalysis {
   #decision(node: ts.IfStatement, parent: Parent): void {
     const region = this.#occurrence(node, RecordKinds.Decision, this.#child(parent));
     const guard = this.#guard(node.expression);
-    this.#knowledge.establish({ ...region, guardId: guard });
+    this.#emit({ ...region, guardId: guard });
     this.#expression(node.expression, region.id);
     const whenTrue = this.#branch(node.thenStatement, region.id, 'true');
     const whenFalse =
@@ -291,7 +339,7 @@ export class TypeScriptBodyAnalysis {
     branchKind: 'true' | 'false',
   ): RecordId<typeof RecordKinds.BranchRegion> {
     const branch = this.#occurrence(node, RecordKinds.BranchRegion, this.#child(parent));
-    this.#knowledge.establish({ ...branch, branchKind });
+    this.#emit({ ...branch, branchKind });
     this.#body(node, branch.id);
     return branch.id;
   }
@@ -300,7 +348,7 @@ export class TypeScriptBodyAnalysis {
     const region = this.#occurrence(node, RecordKinds.Loop, this.#child(parent));
     const condition = ts.isForStatement(node) ? node.condition : node.expression;
     const guardId = condition === undefined ? undefined : this.#guard(condition);
-    this.#knowledge.establish({
+    this.#emit({
       ...region,
       loopKind:
         guardId === undefined ? 'unconditional' : ts.isDoStatement(node) ? 'post-test' : 'pre-test',
@@ -313,20 +361,20 @@ export class TypeScriptBodyAnalysis {
 
   #selection(node: ts.SwitchStatement, parent: Parent): void {
     const region = this.#occurrence(node, RecordKinds.MultiWaySelection, this.#child(parent));
-    this.#knowledge.establish(region);
+    this.#emit(region);
     this.#expression(node.expression, region.id);
     const branches: RecordId<typeof RecordKinds.BranchRegion>[] = [];
     for (const clause of node.caseBlock.clauses) {
       const branch = this.#occurrence(clause, RecordKinds.BranchRegion, this.#child(region.id));
       branches.push(branch.id);
       if (ts.isCaseClause(clause)) {
-        this.#knowledge.establish({
+        this.#emit({
           ...branch,
           branchKind: 'case',
           caseExpression: clause.expression.getText(),
         });
         this.#expression(clause.expression, branch.id);
-      } else this.#knowledge.establish({ ...branch, branchKind: 'default' });
+      } else this.#emit({ ...branch, branchKind: 'default' });
       this.#statements(clause.statements, branch.id);
     }
     this.#switches.set(node, { id: region.id, branches });
@@ -334,13 +382,13 @@ export class TypeScriptBodyAnalysis {
 
   #exception(node: ts.TryStatement, parent: Parent): void {
     const region = this.#occurrence(node, RecordKinds.ExceptionBoundary, this.#child(parent));
-    this.#knowledge.establish(region);
+    this.#emit(region);
     const protectedBlock = this.#occurrence(
       node.tryBlock,
       RecordKinds.Sequence,
       this.#child(region.id, 'protected'),
     );
-    this.#knowledge.establish(protectedBlock);
+    this.#emit(protectedBlock);
     this.#body(node.tryBlock, protectedBlock.id);
     let catchId: RecordId<typeof RecordKinds.CatchClause> | undefined;
     if (node.catchClause !== undefined) {
@@ -349,7 +397,7 @@ export class TypeScriptBodyAnalysis {
         RecordKinds.CatchClause,
         this.#child(region.id, 'catch'),
       );
-      this.#knowledge.establish(handler);
+      this.#emit(handler);
       catchId = handler.id;
       this.#body(node.catchClause.block, handler.id);
     }
@@ -360,7 +408,7 @@ export class TypeScriptBodyAnalysis {
         RecordKinds.FinallyClause,
         this.#child(region.id, 'finally'),
       );
-      this.#knowledge.establish(cleanup);
+      this.#emit(cleanup);
       finallyId = cleanup.id;
       this.#body(node.finallyBlock, cleanup.id);
     }
@@ -382,9 +430,9 @@ export class TypeScriptBodyAnalysis {
       const guard = this.#guard(
         node,
         node.questionDotToken,
-        `(${node.expression.getText()}) ∉ {null, undefined}`,
+        BodySyntax.optionalTest(node.expression),
       );
-      this.#knowledge.establish({ ...decision, guardId: guard });
+      this.#emit({ ...decision, guardId: guard });
       this.#optional.set(node, { id: decision.id, guard });
       parent = decision.id;
       this.#expression(node.expression, parent);
@@ -392,7 +440,7 @@ export class TypeScriptBodyAnalysis {
     let enclosing = parent;
     if (ts.isConditionalExpression(node)) {
       const decision = this.#occurrence(node, RecordKinds.Decision, this.#child(parent));
-      this.#knowledge.establish({ ...decision, guardId: this.#guard(node.condition) });
+      this.#emit({ ...decision, guardId: this.#guard(node.condition) });
       this.#alternatives.set(node, decision.id);
       this.#expression(node.condition, decision.id);
       for (const [branchKind, value] of [
@@ -400,7 +448,7 @@ export class TypeScriptBodyAnalysis {
         ['false', node.whenFalse],
       ] as const) {
         const branch = this.#occurrence(value, RecordKinds.BranchRegion, this.#child(decision.id));
-        this.#knowledge.establish({ ...branch, branchKind });
+        this.#emit({ ...branch, branchKind });
         const expression = TypeScriptFlowExpressions.unwrap(value);
         this.#expression(expression, branch.id);
         if (TypeScriptFlowExpressions.operands(expression)?.length === 0) {
@@ -409,14 +457,14 @@ export class TypeScriptBodyAnalysis {
             RecordKinds.Evaluation,
             this.#child(branch.id),
           );
-          this.#knowledge.establish({ ...action, writtenExpression: expression.getText() });
+          this.#emit({ ...action, writtenExpression: expression.getText() });
           this.#occurrences.set(expression, action.id);
         }
       }
       return;
     } else if (ts.isAwaitExpression(node)) {
       const action = this.#occurrence(node, RecordKinds.Await, this.#child(parent));
-      this.#knowledge.establish(action);
+      this.#emit(action);
       this.#occurrences.set(node, action.id);
       enclosing = action.id;
     } else if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
@@ -426,7 +474,7 @@ export class TypeScriptBodyAnalysis {
         typeof RecordKinds.WrittenCallTargetReference
       >(this.#origin, identity);
       const written = this.#source(anchor);
-      this.#knowledge.establish({
+      this.#emit({
         kind: RecordKinds.WrittenCallTargetReference,
         id: targetReferenceId,
         identity,
@@ -434,60 +482,14 @@ export class TypeScriptBodyAnalysis {
         evidenceIds: [written],
       });
       const action = this.#occurrence(node, RecordKinds.CallSite, this.#child(parent));
-      const target = this.#declaredTarget(node);
-      const bindings =
-        target === undefined
-          ? []
-          : [
-              this.#bind(targetReferenceId, target.callableId, [
-                ...new Set([written, ...(target.receiverEvidence ?? [])]),
-              ]),
-            ];
-      const [callSpan] = action.evidenceIds;
-      if (ts.isCallExpression(node) && callSpan !== undefined) {
-        const statement = this.#sql?.invocations.get(node);
-        if (statement)
-          this.#knowledge.relate({
-            kind: AssociationKinds.SqlDatabase.HasStatementInvocation,
-            sourceId: statement,
-            targetId: action.id,
-          });
-        if (target?.receiverEvidence !== undefined && this.#sql?.accessors.has(target.callableId)) {
-          const body = this.#knowledge.find(target.callableId);
-          if (body?.kind === RecordKinds.Callable)
-            bindings.push(
-              this.#bind(
-                targetReferenceId,
-                target.callableId,
-                [...new Set([callSpan, ...target.receiverEvidence, ...body.evidenceIds])],
-                undefined,
-                'implementation',
-              ),
-            );
-        }
-        for (const resolved of this.#implementations.get(callSpan)?.values() ?? [])
-          bindings.push(
-            this.#bind(
-              targetReferenceId,
-              resolved.callableId,
-              resolved.evidenceIds,
-              resolved.contextId,
-            ),
-          );
-      }
-      this.#knowledge.establish({
+      const pending = {
         ...action,
         targetReferenceId,
         callerId: this.#ownerId,
-        applicableBindingIds: bindings,
-      });
-      if (target !== undefined && target.receiverEvidence === undefined)
-        this.#knowledge.discloseCoverageGap(
-          action.id,
-          'behavior',
-          'Source analysis could not establish a unique implementation for this call.',
-          action.evidenceIds,
-        );
+        applicableBindingIds: [],
+      };
+      this.#capture?.record(pending);
+      this.#call(node, pending, written);
       this.#occurrences.set(node, action.id);
       enclosing = action.id;
     } else if (
@@ -500,12 +502,12 @@ export class TypeScriptBodyAnalysis {
         node.operatorToken.kind <= ts.SyntaxKind.LastAssignment)
     ) {
       const action = this.#occurrence(node, RecordKinds.Assignment, this.#child(parent));
-      this.#knowledge.establish(action);
+      this.#emit(action);
       this.#occurrences.set(node, action.id);
       enclosing = action.id;
     } else if (TypeScriptFlowExpressions.mayThrow(node)) {
       const action = this.#occurrence(node, RecordKinds.Evaluation, this.#child(parent));
-      this.#knowledge.establish({ ...action, writtenExpression: node.getText() });
+      this.#emit({ ...action, writtenExpression: node.getText() });
       this.#occurrences.set(node, action.id);
       enclosing = action.id;
     }
@@ -527,6 +529,66 @@ export class TypeScriptBodyAnalysis {
     } else if (ts.isSpreadAssignment(node)) {
       this.#expression(node.expression, parent);
     }
+  }
+
+  #call(
+    node: ts.CallExpression | ts.NewExpression,
+    action: Record_CallSite,
+    written: RecordId<'SourceSpan'>,
+  ): void {
+    const targetReferenceId = action.targetReferenceId;
+    const target = this.#declaredTarget(node);
+    const bindings =
+      target === undefined
+        ? []
+        : [
+            this.#bind(targetReferenceId, target.callableId, [
+              ...new Set([written, ...(target.receiverEvidence ?? [])]),
+            ]),
+          ];
+    const [callSpan] = action.evidenceIds;
+    if (ts.isCallExpression(node) && callSpan !== undefined) {
+      const statement = this.#sql?.invocations.get(node);
+      if (statement)
+        this.#knowledge.relate({
+          kind: AssociationKinds.SqlDatabase.HasStatementInvocation,
+          sourceId: statement,
+          targetId: action.id,
+        });
+      if (target?.receiverEvidence !== undefined && this.#sql?.accessors.has(target.callableId)) {
+        const body = this.#knowledge.find(target.callableId);
+        if (body?.kind === RecordKinds.Callable)
+          bindings.push(
+            this.#bind(
+              targetReferenceId,
+              target.callableId,
+              [...new Set([callSpan, ...target.receiverEvidence, ...body.evidenceIds])],
+              undefined,
+              'implementation',
+            ),
+          );
+      }
+      for (const resolved of this.#implementations.get(callSpan)?.values() ?? [])
+        bindings.push(
+          this.#bind(
+            targetReferenceId,
+            resolved.callableId,
+            resolved.evidenceIds,
+            resolved.contextId,
+          ),
+        );
+    }
+    this.#knowledge.establish({
+      ...action,
+      applicableBindingIds: bindings,
+    });
+    if (target !== undefined && target.receiverEvidence === undefined)
+      this.#knowledge.discloseCoverageGap(
+        action.id,
+        'behavior',
+        'Source analysis could not establish a unique implementation for this call.',
+        action.evidenceIds,
+      );
   }
 
   #bind(
@@ -571,7 +633,7 @@ export class TypeScriptBodyAnalysis {
       this.#origin,
       identity,
     );
-    this.#knowledge.establish({
+    this.#emit({
       kind: RecordKinds.GuardCondition,
       id,
       identity,
@@ -611,7 +673,9 @@ export class TypeScriptBodyAnalysis {
   }
 
   #identity(node: ts.Node, kind: RecordKind): IdentityKey {
-    return TypeScriptBodyAnalysis.occurrenceKey(this.#ownerId, node, kind);
+    const identity = TypeScriptBodyAnalysis.occurrenceKey(this.#ownerId, node, kind);
+    this.#capture?.anchor(identity, node);
+    return identity;
   }
 
   /** Locates an already established occurrence without allocating a second structural fact. */
@@ -620,10 +684,7 @@ export class TypeScriptBodyAnalysis {
     node: ts.Node,
     kind: RecordKind,
   ): IdentityKey {
-    return {
-      policy: 'source-occurrence',
-      key: CanonicalIdentity.tuple([owner, node.getStart(), node.getEnd(), kind]),
-    };
+    return BodyIdentity.occurrence(owner, node, kind);
   }
 
   #child(parentId: Parent, exceptionRole?: ChildPlacement['exceptionRole']): ChildPlacement {

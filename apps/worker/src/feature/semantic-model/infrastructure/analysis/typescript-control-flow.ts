@@ -10,7 +10,8 @@ import { CanonicalIdentity } from '@narys/semantic-model/domain/canonical-identi
 import { RecordKinds } from '@narys/semantic-model/vocabulary';
 import { TypeScriptExpressionValue } from '../../application/typescript-expression-value';
 import { TypeScriptSourceConstants } from '../../application/typescript-source-constants';
-import type { StructuralKnowledge } from '../../domain/structural-knowledge';
+import type { FlowChecker } from './typescript-body-dependencies';
+import { BodyIdentity } from './typescript-body-fragment';
 import {
   TypeScriptFlowExpressions,
   type ChainStep,
@@ -54,10 +55,10 @@ export interface ExceptionRegion {
 }
 
 interface FlowKnowledge {
-  readonly checker: ts.TypeChecker;
+  readonly checker: FlowChecker;
   readonly optional: ReadonlyMap<ChainStep, TestRegion>;
   readonly origin: SourceOrigin;
-  readonly knowledge: StructuralKnowledge;
+  readonly emit: (record: Record_ControlPoint | Record_ControlFlowTransition) => void;
   readonly owner: RecordId<typeof RecordKinds.Callable>;
   readonly source: (node: ts.Node) => RecordId<typeof RecordKinds.SourceSpan>;
   readonly tests: ReadonlyMap<ts.Statement, TestRegion>;
@@ -708,21 +709,16 @@ export class TypeScriptControlFlow {
     source: ts.Node,
     discriminator?: string,
   ): RecordId<typeof RecordKinds.ControlPoint> {
-    const identity = {
-      policy: 'synthetic-control' as const,
-      key: CanonicalIdentity.tuple(
-        pointKind === 'test'
-          ? [regionId, pointKind, this.#input.source(source)]
-          : discriminator === undefined
-            ? [regionId, pointKind]
-            : [regionId, pointKind, discriminator],
-      ),
-    };
+    const identity = BodyIdentity.point(
+      regionId,
+      pointKind,
+      pointKind === 'test' ? this.#input.source(source) : discriminator,
+    );
     const id = CanonicalIdentity.recordId<typeof RecordKinds.ControlPoint>(
       this.#input.origin,
       identity,
     );
-    this.#input.knowledge.establish({
+    this.#input.emit({
       id,
       kind: RecordKinds.ControlPoint,
       identity,
@@ -784,15 +780,8 @@ export class TypeScriptControlFlow {
     caseExpression,
     cleanup,
   }: PlannedTransfer): void {
-    const identity = {
-      policy: 'synthetic-control' as const,
-      key: CanonicalIdentity.tuple(
-        cleanup === undefined
-          ? [this.#input.owner, from, to, kind]
-          : [this.#input.owner, from, to, kind, cleanup.token],
-      ),
-    };
-    this.#input.knowledge.establish({
+    const identity = BodyIdentity.transfer(this.#input.owner, from, to, kind, cleanup?.token);
+    this.#input.emit({
       kind: RecordKinds.ControlFlowTransition,
       id: CanonicalIdentity.recordId<typeof RecordKinds.ControlFlowTransition>(
         this.#input.origin,

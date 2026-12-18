@@ -315,15 +315,16 @@ export class SemanticContributions {
     const reconcile = new SirFactReconciliation(
       new Set([labelPredicate, descriptionPredicate].filter((value) => value !== undefined)),
     );
-    let result = reconcile.reconcile(this.#structure.provenance.facts, this.#claims);
+    let result = reconcile.reconcileEstablished(this.#structure.provenance.facts, this.#claims);
     for (const { reason } of result.withheld) this.gap(reason, []);
     if (result.withheld.length > 0)
-      result = reconcile.reconcile(this.#structure.provenance.facts, this.#claims);
+      result = reconcile.reconcileEstablished(this.#structure.provenance.facts, this.#claims);
     const names = this.#textValues(result.facts, labelPredicate);
     const descriptions = this.#textValues(result.facts, descriptionPredicate);
     const records = [...this.#structure.records, ...this.#added.values()].map((record) => {
       const name = names.get(record.id);
       const description = descriptions.get(record.id);
+      if (name === undefined && description === undefined) return record;
       return {
         ...record,
         ...(name === undefined ? {} : { descriptiveName: name }),
@@ -334,9 +335,7 @@ export class SemanticContributions {
       associationId,
       supports: this.#relationSupport.get(associationId) ?? [],
     }));
-    const { snapshotId: previous, ...base } = this.#structure;
-    if (previous !== CanonicalIdentity.snapshotId(base))
-      throw new SirIntegrityError(previous, 'Structural candidate changed before binding');
+    const base = SirDraft.structuralBody(this.#structure);
     const body = {
       ...base,
       ontology,
@@ -350,7 +349,7 @@ export class SemanticContributions {
         associations,
       },
     } as const satisfies Omit<Snapshot, 'snapshotId'>;
-    return SirDraft.reconstruct({ ...body, snapshotId: CanonicalIdentity.snapshotId(body) });
+    return SirDraft.assemble(body, this.#structure);
   }
 
   #coverage(): readonly Coverage[] {

@@ -24,20 +24,42 @@ pnpm db:migrate
 
 To add a migration, run `pnpm db:generate` for Drizzle-managed tables or use a custom migration for SIR constraints and operator SQL. Review the SQL and journal under [PostgreSQL migrations](../../packages/shared/src/feature/architecture/infrastructure/migrations/postgresql/). Keep applied migration files unchanged. Web and worker startup checks the journal.
 
+## Upgrade SIR provenance storage
+
+Apply migration `0018_local_fact_provenance` with the migration role before starting the updated services. It adds a nullable reference to a producer run in the same snapshot. Existing normalized rows require no rewrite. Keep the existing web and worker permission split.
+
+Apply `0019_incremental_publication` with the migration role. It marks existing snapshots as storage version 1. No historical payload needs conversion. Apply the following grants in addition to the existing role split. Keep the migration owner separate from application roles.
+
+- Grant both runtime roles `SELECT` on `sir_traversal_page`, `sir_traversal_binding`, `sir_excerpt_block`, `sir_page_reference`, `sir_published_reference` and `sir_published_class`. The views use the caller's table privileges.
+- Grant the worker `INSERT` on the three new tables. The writer also needs its existing permissions for the snapshot, legacy indexes, proof, evidence and job.
+- Remove direct and inherited write, trigger and truncate privileges from the web role on these tables and on `sir_reference_index`, `sir_class_index` and `sir_index_state`. Check startup with `NARYS_SCOPED_STRUCTURE_READS=pilot` before admitting traffic.
+
+Apply `0020_incremental_records` with the migration role. Plan for a table lock and constraint validation on `sir_record`. This retains existing stored columns and changes how PostgreSQL derives them on future writes. Grant both runtime roles `SELECT` on `sir_record_block` and `sir_resolved_record`. Grant the worker `INSERT` on `sir_record_block`. Keep both objects read-only for the web role, including inherited privileges. Keep the migration role as the owner of the view and functions. Use `sir_resolved_record.record_json` for record exports across all versions.
+
+Apply `0021_incremental_record_directory` with the migration role during a maintenance window. It takes table locks, validates existing rows, and rebuilds the identity, caller and region indexes. Allow space for index construction. It leaves historical payloads in place. Grant the web and worker roles `SELECT` on `sir_directory_binding` and `sir_directory_page`. Grant the worker `INSERT` on both tables. Check that the web role has no write, trigger or truncate privileges, including through role membership.
+
+Drain old readers and deploy the updated readers before starting the updated worker. They accept proof versions 1 and 2 for storage version 1. Storage version 2 with inline records keeps proof version 3. Storage version 2 with record format 2 keeps proof version 4. New native admissions use storage version 2 with record format 3 and proof version 5. A changed payload epoch invalidates any of these page-based proofs. Verify the backup or publish a new, independently admitted correction if a repair invalidates a seal. Do not relabel or re-stamp it.
+
+On rollback, stop new writes. Retain the compatible reader, the migration, the shared blocks, all directories and all historical proofs. Back them up together. After a format 3 record has been published, use a reader that supports migration 0021. Read logical ownership, placement and flow fields from `sir_resolved_record` across versions. Use `sir_published_reference` and `sir_published_class` for logical index audits across both encodings.
+
+Verify a newly published head, a pre-upgrade seal, one source inspection and a paged read. Include the locally expanded facts when comparing evidence. Counting `sir_assertion` rows alone undercounts the admitted facts. [Encoding and verification](../../packages/semantic-model/persistence/README.md#postgresql-implementation-for-draft4)
+
 ## Enable the protected structure pilot
 
 The pilot serves the protected draft.2 source-module path and versioned draft.3 structure, workflows, executable detail, membership, and evidence. It opens supported record-anchored views through indexed selection and module lists through the pinned workspace inventory. Exact architecture comparison and eligible guest reads also use the pilot. Historical requests retain their versioned compatibility paths. Keep `NARYS_SCOPED_STRUCTURE_READS=off` until the environment has the matching web and worker release, current proofs for its admitted snapshots, and distinct database credentials for the migration owner, worker, and web reader. The shared-owner Compose defaults use the compatibility path. [Scoped read decision](../adr/adr-0026-bounded-semantic-reader.md) · [Projection development](../../packages/projection/DEVELOPMENT.md)
 
 1. Apply the migrations and start the matching release with the pilot off.
 2. Grant the web and worker roles their ordinary application access. Give the web role read-only access to the sealed payload and proof tables, `sir_workspace_head`, `sir_revision`, `merge_scan`, `merge_integration`, `sir_comparison`, `sir_architecture_pair`, `sir_completed_revision`, and `sir_retained_excerpt`. The web role still needs workspace setup, webhook receipt insertion, and `sir_scene_request` writes. Grant `SELECT` on `sir_worker_job` and limit its initial job insertion to `workspace_id`, `revision_identifier`, `created_at`, and `next_attempt_at`. Give the trusted worker `SELECT` and `INSERT` on `sir_snapshot_verification` and `SELECT` on `sir_snapshot_payload_version`. Remove broader proof and version grants, including inherited grants. The migration owner owns the database guards. The application checks the web role's effective privileges when configured for the pilot.
-3. Backfill eligible existing production seals from a trusted publication record or controlled pre-migration backup. Create a JSON array with `workspaceId`, `snapshotId`, and `admissionReceipt` on each row. Take these values from the authorized historical record. The backfill verifies the complete stored payload and checks its receipt and current version before it inserts proof. A failed batch can be rerun against the same trusted file.
+3. Backfill eligible storage version 1 production seals from a trusted publication record or controlled pre-migration backup. Create a JSON array with `workspaceId`, `snapshotId`, and `admissionReceipt` on each row. Take these values from the authorized historical record. The backfill verifies the complete stored payload and checks its receipt and current version before it inserts proof. A failed batch can be rerun against the same trusted file.
 4. Verify the configured workspace's current and retained SIR draft.4 seals. Exercise a protected entry, continuation, source citation, unavailable proof, and exact comparison on a test deployment. Set `NARYS_SCOPED_STRUCTURE_READS=pilot` on the web process after rollout approval.
 
 ```sh
 pnpm --filter @narys/app exec tsx scripts/sir-seal-backfill.ts --allowlist "$NARYS_SEAL_ALLOWLIST"
 ```
 
-Set `NARYS_SEAL_ALLOWLIST` to an absolute path and use the owner-approved `DIRECT_DATABASE_URL`. Backfill takes at most 1,000 explicit entries per invocation. It verifies and commits each entry independently. The same canonical digest check runs inside the existing publication transaction for fresh admitted snapshots.
+Set `NARYS_SEAL_ALLOWLIST` to an absolute path and use the owner-approved `DIRECT_DATABASE_URL`. Storage version 2 requires the proof issued with the original directories. Restore it with the complete backup. Backfill cannot re-create it from a receipt alone. Backfill takes at most 1,000 explicit entries per invocation. It verifies and commits each entry independently. The same canonical digest check runs inside the existing publication transaction for fresh admitted snapshots.
+
+The row and byte budgets include the cost of expanding local assertions, supports and evidence links. The counters can differ between normalized and compact encodings. Each continuation must still identify the same ordered scope.
 
 The pilot logs scoped statement, row, byte and elapsed-time counts without source or request identifiers. Its initial per-request limits are 400 statements, 24,000 rows, 24 MiB, 48,000 semantic items, and 10 seconds after authentication. The POST transport cap is 4 MiB. Use the fixed-neighborhood and fan-out tests to review changes to those limits.
 

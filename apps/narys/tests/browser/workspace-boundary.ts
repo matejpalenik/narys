@@ -44,12 +44,36 @@ globalThis.fetch = async (input, init) => {
     publicRepositoryReplay.has('repository') && path.startsWith(base + '/contents/');
   if (replaySource) writeFileSync(join(directory, 'upstream-source-requested'), '');
   const anonymousPublic = login === '' && existsSync(join(directory, 'repository-is-public'));
+  if (
+    path === '/app/installations/456/access_tokens' &&
+    request.method === 'POST' &&
+    login.split('.').length === 3
+  ) {
+    const body: unknown = await request.json();
+    if (
+      JSON.stringify(body) !==
+      JSON.stringify({ repositories: [browserWorkspace.repository.split('/')[1]] })
+    )
+      return new Response(null, { status: 403 });
+    return Response.json({
+      token: 'test-read',
+      expires_at: new Date(Date.now() + 3600000).toISOString(),
+      permissions: { contents: 'read' },
+      repositories: [{ full_name: browserWorkspace.repository }],
+    });
+  }
   if (id === undefined && !anonymousPublic)
     return new Response(null, { status: login === '' ? 404 : 401 });
   if (replaySource) return new Response(null, { status: 503 });
   if (path === '/user') return Response.json({ id, login, name: login, email: null });
   if (path === '/user/emails')
     return Response.json([{ email: `${login}@example.test`, primary: true, verified: true }]);
+  if (path === '/user/installations/456/repositories' && id === 401)
+    return Response.json({
+      repositories: [{ full_name: browserWorkspace.repository, default_branch: 'stable' }],
+    });
+  if (path === base + '/branches' && id === 401)
+    return Response.json([{ name: 'stable' }, { name: 'main' }]);
   if (path === base)
     return Response.json({
       full_name: browserWorkspace.repository,

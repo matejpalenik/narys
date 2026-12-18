@@ -98,10 +98,10 @@ export class PostgresTestDatabase {
         await tx.execute(sql`GRANT INSERT ON sir_snapshot_verification TO ${runtime}`);
       } else {
         await tx.execute(sql`
-          REVOKE INSERT, UPDATE, DELETE ON sir_snapshot, sir_record, sir_association, sir_context,
+          REVOKE INSERT, UPDATE, DELETE ON sir_snapshot, sir_record, sir_record_block, sir_resolved_record, sir_directory_page,sir_directory_binding, sir_association, sir_context,
             sir_coverage, sir_coverage_gap, sir_assertion, sir_assertion_support,
             sir_support_evidence, sir_producer_run, sir_architecture_pair,
-            sir_completed_revision, sir_retained_excerpt, sir_workspace_head,
+            sir_completed_revision, sir_reference_index, sir_class_index, sir_index_state, sir_traversal_page, sir_traversal_binding, sir_excerpt_block, sir_retained_excerpt, sir_workspace_head,
             sir_revision, sir_comparison, merge_scan, merge_integration FROM ${runtime}`);
         await tx.execute(sql`
           REVOKE INSERT, UPDATE, DELETE ON sir_worker_job FROM ${runtime}`);

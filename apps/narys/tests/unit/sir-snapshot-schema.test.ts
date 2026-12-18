@@ -57,4 +57,19 @@ describe('canonical SIR transport boundary', () => {
     ];
     for (const input of cases) expect(fast(input)).toBe(standard(input));
   });
+
+  it('detects duplicates across a large input without treating a shared subject as a duplicate', () => {
+    const indexed = new Ajv2020({ strict: true });
+    JsonSchemaUniqueItems.register(indexed);
+    const unique = indexed.compile({ type: 'array', uniqueItems: true });
+    const facts = Array.from({ length: 17000 }, (_, i) => ({
+      subjectId: String(i % 37),
+      value: i,
+      support: ['a', 'b'],
+    }));
+    expect(unique(facts)).toBe(true);
+    expect(unique([...facts, { support: ['b', 'a'], value: 0, subjectId: '0' }])).toBe(true);
+    expect(unique([...facts, { support: ['a', 'b'], value: 0, subjectId: '0' }])).toBe(false);
+    expect(unique([...facts, { id: 'x', value: 1 }, { value: 1, id: 'x' }])).toBe(false);
+  });
 });

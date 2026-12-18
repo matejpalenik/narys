@@ -1,6 +1,10 @@
 import { PostgresTestDatabase } from '../support/postgres-test-database';
 import { sql } from 'drizzle-orm';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, mkdtempSync, symlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { JenaRuntimeIdentity } from '../../../worker/src/feature/semantic-model/infrastructure/ontology/jena-runtime-identity';
 import { describe, expect, it } from 'vitest';
 import type { ProjectionScene } from '@narys/projection/model';
 import { SirWorkspaceReads } from '../../src/feature/semantic-model/application/projection/sir-workspace-reads';
@@ -449,6 +453,306 @@ describe.skipIf(!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)('Jena SIR ontology a
     const unsupported = statements.filter((statement) => statement.subject !== span?.id);
     await expect(ontology.verify(fixture.ontology, unsupported)).rejects.toThrow(/SHACL/);
   }, 30_000);
+
+  it('preserves every canonical statement and literal spelling in the scoped Jena stream', () => {
+    if (!NARYS_JENA_BIN) throw Error('Missing Jena verification path');
+    const dir = mkdtempSync(join(tmpdir(), 'narys-riot-'));
+    try {
+      const data = join(dir, 'terms.nt');
+      const statements = SirRdfStatements.assertedBy(fixture);
+      const extras = [
+        '"0042"^^<http://www.w3.org/2001/XMLSchema#integer>',
+        '"-9007199254740991"^^<http://www.w3.org/2001/XMLSchema#integer>',
+        '"1"^^<http://www.w3.org/2001/XMLSchema#boolean>',
+        '"α\\n💡"^^<http://www.w3.org/2001/XMLSchema#string>',
+      ];
+      writeFileSync(
+        data,
+        [
+          [...JenaSirOntology.nTriples(statements)].join(''),
+          ...extras.map((term) => '<urn:example:s> <urn:example:p> ' + term + ' .'),
+        ].join('\n'),
+      );
+      const riot = (format: string, path: string) =>
+        execFileSync(join(NARYS_JENA_BIN, 'riot'), ['--output=' + format, path], {
+          maxBuffer: 8 * 1024 * 1024,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+      const terms = (path: string) => riot('NT', path).toString('utf8').trim().split('\n').sort();
+      const original = terms(data);
+      expect(original).toHaveLength(statements.length + extras.length);
+      for (const [format, extension] of [
+        ['TTL', 'ttl'],
+        ['RDFTHRIFT', 'rt'],
+      ] as const) {
+        const staged = join(dir, 'data.' + extension);
+        writeFileSync(staged, riot(format, data));
+        expect(terms(staged)).toEqual(original);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it('declines query reuse for a symlinked launcher directory', async () => {
+    if (!NARYS_JENA_BIN) throw new Error('Missing Jena verification path');
+    const dir = mkdtempSync(join(tmpdir(), 'narys-validation-'));
+    try {
+      symlinkSync(NARYS_JENA_BIN, join(dir, 'alias'), 'dir');
+      expect(await JenaRuntimeIdentity.digest(NARYS_JENA_BIN)).toBeDefined();
+      expect(await JenaRuntimeIdentity.digest(join(dir, 'alias'))).toBeUndefined();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('rechecks changed sibling order, missing types and scope after a successful whole graph', async () => {
+    if (!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)
+      throw new Error('Missing Jena verification paths');
+    const release = await PinnedOntologyRelease.load(NARYS_SIR_ONTOLOGY_DIR);
+    const scope = Object.freeze({ repository: 'synthetic:checking' });
+    const checker = (key = scope) =>
+      new JenaSirOntology(
+        NARYS_JENA_BIN,
+        NARYS_SIR_ONTOLOGY_DIR,
+        release.admission,
+        undefined,
+        key,
+      );
+    const statements = SirRdfStatements.assertedBy(fixture);
+    const first = checker();
+    await first.verify(fixture.ontology, statements);
+    expect(first.checks?.executed).toHaveLength(2);
+    expect(first.shapeChecks?.local?.reused).toBe(0);
+    expect(first.shapeChecks?.local?.evaluated).toBeGreaterThan(0);
+    // All occurrence names change, and a new predicate outside both read sets appears.
+    // The full reference and the incremental check must still agree on a nonempty graph.
+    const rename = (iri: string) =>
+      iri.startsWith('urn:narys:sir:record:')
+        ? 'urn:narys:sir:record:' + CanonicalIdentity.sha256(iri)
+        : iri;
+    const renamed = statements.map((s) => ({
+      ...s,
+      subject: rename(s.subject),
+      object: s.object.kind === 'iri' ? { ...s.object, value: rename(s.object.value) } : s.object,
+    }));
+    expect(renamed.some((s, i) => s.subject !== statements[i]?.subject)).toBe(true);
+    renamed.push({
+      subject: 'urn:example:article',
+      predicate: 'urn:example:annotation',
+      object: { kind: 'iri', value: 'urn:example:comment' },
+    });
+    const independent = checker({ repository: 'synthetic:checking' });
+    await independent.verify(fixture.ontology, renamed);
+    expect(independent.checks?.executed).toHaveLength(2);
+    expect(independent.shapeChecks?.local?.reused).toBe(0);
+    const warm = checker();
+    await warm.verify(fixture.ontology, renamed);
+    expect(warm.checks?.reused).toHaveLength(2);
+    expect(warm.shapeChecks?.local?.reused).toBeGreaterThan(0);
+    expect(warm.shapeChecks?.local?.retargetedShapes).toBeGreaterThan(0);
+    expect(warm.shapeChecks?.local?.globalShapes).toBeGreaterThan(0);
+    const cold = new JenaSirOntology(NARYS_JENA_BIN, NARYS_SIR_ONTOLOGY_DIR, release.admission);
+    // Loss of a referenced type also invalidates the unchanged evidence owner.
+    const type = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+    const evidence = 'urn:uuid:c4512662-4bdc-4721-971a-bb0540e210a4';
+    const referenced = statements.find((s) => s.predicate === evidence)?.object.value;
+    if (!referenced) throw Error('Missing evidence link');
+    const changed = statements.filter((s) => s.subject !== referenced || s.predicate !== type);
+    // A previously absent focus gets a new property target without a matching type.
+    const fresh = {
+      subject: rename(String(referenced)),
+      predicate: 'urn:uuid:32ea5358-8a10-4f3f-8d1e-ad8eac16e832',
+      object: {
+        kind: 'literal' as const,
+        datatype: 'http://www.w3.org/2001/XMLSchema#string' as const,
+        value: 'other.ts',
+      },
+    };
+    for (const candidate of [changed, [...statements, fresh]])
+      for (const check of [cold, warm]) {
+        await expect(check.verify(fixture.ontology, candidate)).rejects.toThrow(/SHACL/);
+        expect(check.shapeChecks).toBeUndefined();
+      }
+
+    const span = fixture.records.find((r) => r.kind === 'SourceSpan');
+    expect(span).toBeDefined();
+    await expect(
+      warm.verify(
+        fixture.ontology,
+        statements.filter((s) => s.subject !== span?.id),
+      ),
+    ).rejects.toThrow(/SHACL/);
+    expect(warm.checks).toBeUndefined();
+
+    const links = statements.filter(
+      (s) => s.predicate === 'urn:uuid:d382924a-aa4a-52a9-ab3e-ed1d8d9961f7',
+    );
+    const order = 'urn:uuid:f66d683e-984f-5a16-96e1-17b8fd194ef2';
+    const sibling = links.find((a) => links.some((b) => a !== b && a.subject === b.subject));
+    const other = links.find((b) => b !== sibling && b.subject === sibling?.subject);
+    const rank = statements.find((s) => s.subject === other?.object.value && s.predicate === order);
+    if (!rank || !sibling) throw new Error('Missing ordered siblings');
+    const invalid = statements.map((s) =>
+      s.subject === sibling.object.value && s.predicate === order
+        ? { ...s, object: rank.object }
+        : s,
+    );
+    for (const validator of [warm, checker({ repository: 'synthetic:checking' })])
+      await expect(validator.verify(fixture.ontology, invalid)).rejects.toThrow(/SPARQL/);
+    // A failed attempt cannot replace the last successful receipt.
+    await warm.verify(fixture.ontology, statements);
+    expect(warm.checks?.reused).toHaveLength(2);
+    await warm.verify({ ...fixture.ontology, modules: ['software', 'backend'] }, []);
+    expect(warm.checks?.executed).toHaveLength(3);
+    expect(warm.shapeChecks?.local?.reused).toBe(0);
+  }, 150_000);
+
+  it('updates one graph across revisions and discards failed or unrelated generations', async () => {
+    if (!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)
+      throw new Error('Missing Jena verification paths');
+    const release = await PinnedOntologyRelease.load(NARYS_SIR_ONTOLOGY_DIR);
+    const scope = Object.freeze({ repository: 'synthetic:ledger' });
+    const check = (key = scope, signal?: AbortSignal) =>
+      new JenaSirOntology(NARYS_JENA_BIN, NARYS_SIR_ONTOLOGY_DIR, release.admission, signal, key);
+    const short = 'export function cost(n:number){return n}';
+    const long = 'export function cost(n:number){if(n>5)return 0;return n}';
+    const graph = (revision: string, text: string) =>
+      new TypeScriptSirAnalysis()
+        .extract({
+          origin: { repository: scope.repository, revision: CanonicalIdentity.sha256(revision) },
+          files: [{ path: 'fees.ts', bytes: Buffer.from(text) }],
+          startedAt: '2026-12-01T00:00:00Z',
+        })
+        .candidate();
+    const first = graph('first', long),
+      second = graph('second', long),
+      last = graph('last', short);
+    expect(first.sourceRevisionId).not.toEqual(second.sourceRevisionId);
+    const base = check(),
+      warm = check();
+    const other = { repository: scope.repository };
+    try {
+      await base.verifyGraph(first);
+      expect(base.graphChecks).toMatchObject({ warm: false, retained: 0, queries: 2 });
+      await warm.verifyGraph(second);
+      expect(warm.graphChecks).toMatchObject({
+        warm: true,
+        retained: second.records.length - 1,
+        queries: 0,
+      });
+      expect(warm.graphChecks?.written).toBeLessThan(10);
+      await warm.verifyGraph(last);
+      expect(warm.graphChecks?.warm).toBe(true);
+      expect(warm.graphChecks?.triples).toBe(
+        SirRdfStatements.closure(SirRdfStatements.assertedBy(last)).length,
+      );
+      expect(warm.graphChecks?.queries).toBeGreaterThan(0);
+      await warm.verifyGraph(first);
+      expect(warm.graphChecks?.triples).toBe(base.graphChecks?.triples);
+
+      const foreign = check(other);
+      await foreign.verifyGraph(first);
+      expect(foreign.graphChecks).toMatchObject({ warm: false, retained: 0, queries: 2 });
+      const invalid = { ...first, records: [...first.records, ...first.records] };
+      await expect(foreign.verifyGraph(invalid)).rejects.toThrow(/subject/);
+      expect(foreign.graphChecks).toBeUndefined();
+      await foreign.verifyGraph(first);
+      expect(foreign.graphChecks?.warm).toBe(false);
+
+      await warm.verifyGraph(fixture);
+      const invalidOrdering = {
+        ...fixture,
+        records: fixture.records.map((r) =>
+          r.kind === 'Assignment' && r.placement?.kind === 'child'
+            ? { ...r, placement: { ...r.placement, sourceOrder: 2 } }
+            : r,
+        ),
+      };
+      const unscoped = new JenaSirOntology(
+        NARYS_JENA_BIN,
+        NARYS_SIR_ONTOLOGY_DIR,
+        release.admission,
+      );
+      for (const validator of [warm, unscoped])
+        await expect(validator.verifyGraph(invalidOrdering)).rejects.toThrow(/SPARQL/);
+      expect(warm.checks).toBeUndefined();
+      await warm.verifyGraph(fixture);
+      expect(warm.graphChecks?.warm).toBe(false);
+      expect(warm.checks?.reused).toHaveLength(2);
+      const missing = {
+        ...fixture,
+        records: fixture.records.filter((r) => r.kind !== 'SourceSpan'),
+      };
+      for (const validator of [warm, unscoped])
+        await expect(validator.verifyGraph(missing)).rejects.toThrow(/SHACL/);
+      const cancelled = new AbortController();
+      cancelled.abort();
+      await expect(check(scope, cancelled.signal).verifyGraph(first)).rejects.toThrow();
+      await warm.verifyGraph(first);
+      expect(warm.graphChecks?.warm).toBe(false);
+      await warm.verifyGraph({
+        ...first,
+        ontology: { ...first.ontology, modules: ['software', 'backend'] },
+      });
+      expect(warm.graphChecks).toMatchObject({ warm: false, retained: 0, queries: 3 });
+    } finally {
+      JenaSirOntology.release(scope);
+      JenaSirOntology.release(other);
+    }
+  }, 120_000);
+
+  it('exposes current RDF terms and hides index addresses in bound and unbound queries', async () => {
+    if (!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)
+      throw new Error('Missing Jena verification paths');
+    const software = (await PinnedOntologyRelease.load(NARYS_SIR_ONTOLOGY_DIR)).admission.software;
+    if (!software) throw new Error('Missing software module');
+    const dir = mkdtempSync(join(tmpdir(), 'narys-name-check-'));
+    const scope = { repository: 'synthetic:terms' };
+    try {
+      const current = fixture.sourceRevisionId;
+      const renamed = 'urn:narys:sir:record:' + CanonicalIdentity.sha256(current);
+      const address =
+        'urn:narys:slot:' +
+        CanonicalIdentity.sha256(JSON.stringify(['SourceRevision', null]) + '0');
+      const probe = `SELECT * WHERE {
+        { <${address}> ?p ?o } UNION { ?s ?p <${address}> }
+        UNION { ?s ?p ?o FILTER (STRSTARTS(STR(?s),"urn:narys:slot:")) }
+        UNION { <${renamed}> ?p ?o }
+        UNION { ?s ?p <${renamed}> }
+        UNION { ?s ?p ?o FILTER (?s = <${renamed}>) }
+      } LIMIT 1`;
+      for (const asset of [software.graph, software.shapes, ...software.integrity]) {
+        const target = join(dir, asset.path);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, readFileSync(join(NARYS_SIR_ONTOLOGY_DIR, asset.path)));
+      }
+      writeFileSync(join(dir, 'probe.rq'), probe);
+      const admission = {
+        software: {
+          ...software,
+          integrity: [
+            ...software.integrity,
+            { path: 'probe.rq', sha256: CanonicalIdentity.sha256(probe) },
+          ],
+        },
+      };
+      const warm = new JenaSirOntology(NARYS_JENA_BIN, dir, admission, undefined, scope);
+      const cold = new JenaSirOntology(NARYS_JENA_BIN, dir, admission);
+      const next = new SirSnapshotSchema().decode(
+        JSON.stringify(fixture).replaceAll(current, renamed),
+      );
+      await warm.verifyGraph(fixture);
+      expect(warm.graphChecks?.queries).toBe(3);
+      await warm.verifyGraph(fixture);
+      expect(warm.graphChecks).toMatchObject({ warm: true, written: 0, queries: 1 });
+      for (const validator of [warm, cold])
+        await expect(validator.verifyGraph(next)).rejects.toThrow(/probe.rq/);
+    } finally {
+      JenaSirOntology.release(scope);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 90_000);
 
   it('rejects altered, missing or unpinned ontology input', async () => {
     if (!NARYS_JENA_BIN || !NARYS_SIR_ONTOLOGY_DIR)

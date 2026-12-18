@@ -103,6 +103,8 @@ export class FirstMapEligibility {
 
 /** Stores durable work, session receipts and fenced publication results. */
 export interface CanonicalAnalysisJobs {
+  /** Extends a still-owned lease at a completed stage. A stale worker must stop. */
+  renew(job: SirJob, now: number): Promise<boolean>;
   submitting(
     job: SirJob,
     digest: string,

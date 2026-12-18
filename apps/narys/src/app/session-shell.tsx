@@ -1,12 +1,38 @@
 'use client';
 
 import { createAuthClient } from 'better-auth/react';
-import { useState } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import dynamic from 'next/dynamic';
+import type { WorkspaceEntry } from './workspace';
 import { WorkspaceShell } from '@narys/ui/components/workspace-shell';
+
+const darkTheme = '(prefers-color-scheme: dark)';
+function subscribeTheme(notify: () => void) {
+  const media = window.matchMedia(darkTheme);
+  media.addEventListener('change', notify);
+  return () => media.removeEventListener('change', notify);
+}
+
+const Workspace = dynamic(() => import('./workspace').then((m) => m.Workspace));
 
 const authClient = createAuthClient();
 
-export function SessionShell({ signedIn }: { readonly signedIn: boolean }) {
+export function SessionShell({
+  signedIn,
+  entry,
+}: {
+  readonly signedIn: boolean;
+  readonly entry?: WorkspaceEntry | undefined;
+}) {
+  const dark = useSyncExternalStore(
+    subscribeTheme,
+    () => window.matchMedia(darkTheme).matches,
+    () => false,
+  );
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+    return () => document.documentElement.classList.remove('dark');
+  }, [dark]);
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
   async function submit(): Promise<void> {
@@ -25,12 +51,15 @@ export function SessionShell({ signedIn }: { readonly signedIn: boolean }) {
     }
   }
 
-  return (
-    <WorkspaceShell
-      signedIn={signedIn}
-      pending={pending}
-      failure={failed}
-      onSessionAction={() => void submit()}
+  const props = { signedIn, pending, failure: failed, onSessionAction: () => void submit() };
+  return signedIn && entry ? (
+    <Workspace
+      key={entry.workspaceId}
+      entry={entry}
+      session={props}
+      colorScheme={dark ? 'dark' : 'light'}
     />
+  ) : (
+    <WorkspaceShell {...props} />
   );
 }

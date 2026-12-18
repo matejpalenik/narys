@@ -30,7 +30,7 @@ test('queues repository setup, opens sealed source and comparisons, and enforces
   browser,
 }) => {
   await ComparisonBrowserFixture.changeFixture(page, '/sign-in/maintainer', 303);
-  await WorkspaceBrowser.setup(page);
+  await WorkspaceBrowser.setup(page, 'legacy');
   expect((await page.request.get(api + '/projection')).status()).toBe(202);
   expect((await page.request.get(api + '/files')).status()).toBe(404);
   await ComparisonBrowserFixture.changeFixture(page, '/publish');

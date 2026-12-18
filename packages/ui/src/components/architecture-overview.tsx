@@ -205,10 +205,12 @@ export function ArchitectureOverviewCanvas({
   read,
   colorScheme,
   selector,
+  actions,
 }: {
   read: ReadOverview;
   colorScheme: 'light' | 'dark';
   selector?: ReactNode;
+  actions?: ReactNode;
 }) {
   const [frame, setFrame] = useState(start);
   const [history, setHistory] = useState<Frame[]>([]);
@@ -381,6 +383,7 @@ export function ArchitectureOverviewCanvas({
             ))}
           </div>
         )}
+        {actions}
       </header>
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-center gap-2 px-4 py-3 @min-[640px]:px-6">

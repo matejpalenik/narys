@@ -2,6 +2,10 @@
 
 **Audit and proposed design · 15 December 2026 · Decisions pending**
 
+**Worker update · 16 December 2026.** The [current replay](examples/architecture-discovery-replay.mjs) now separates a misplaced citation from a misleading title with correctly cited members. It runs eleven candidates. The [worker checks](README.md#what-a-proposed-responsibility-establishes) withhold the misplaced component and its dependent operation. Pricing and Reporting can still share a participant through their separate verified calls. When the cited members match, the wording stays inferred. The missing input and outcome produce two gaps on the operation. Neither citation establishes a contract.
+
+The original observations and snapshot digests below refer to the [ten-candidate baseline](https://github.com/matejpalenik/narys/blob/a3aca3adc0c8475eb7e692281d86e4ff7a9de7fc/docs/extraction/examples/architecture-discovery-replay.mjs). Both replays use authored proposals. Hosted discovery quality remains unmeasured.
+
 Use the existing managed investigation to propose responsibilities and capabilities. Let the worker check what those proposals refer to and what the source establishes. Give the Projection Engine the job of finding a useful overview across the admitted roots. Keep coordinates, layout and interaction state in the UI.
 
 **Fix the entry point first.** In the Warehouse replay, opening a capability at its implementing helper omitted both a read and the dry-run check. A second risk is that a real function can carry a completely misleading interpretation.
@@ -14,7 +18,7 @@ Use the existing managed investigation to propose responsibilities and capabilit
 
 This audit concerns different repositories analyzed independently. Each result belongs to one authorized source revision and snapshot. Combining knowledge across repositories would require separate evidence and access decisions.
 
-## What the pipeline does today
+## Pipeline at the time of the audit
 
 The model and the compiler are separate producers. Sending the compiler graph to the model would change the current [source-first design](README.md). Keep this separation for the discovery baseline, consistent with [ADR-0023](../adr/adr-0023-repository-index-and-semantic-extraction.md).
 
@@ -33,7 +37,7 @@ The [historical Narys implementation report](https://github.com/matejpalenik/nar
 
 ## What failed or survived the replay
 
-The [replay](examples/architecture-discovery-replay.mjs) replaces Git transport and hosted generation with a byte inventory and authored findings. It exercises the real staging policy, TypeScript analysis, strict decoding, binding, schema, pinned Jena checks, re-derivation and local admission. It evaluates first-map eligibility without calling the publication API. All ten candidates admitted locally, including candidates from which the worker withheld individual claims.
+The original replay replaced Git transport and hosted generation with a byte inventory and authored findings. It exercised the real staging policy, TypeScript analysis, strict decoding, binding, schema, pinned Jena checks, re-derivation and local admission. It evaluated first-map eligibility without calling the publication API. All ten candidates admitted locally, including candidates from which the worker withheld individual claims.
 
 | Case                                                                  | Observed result                                                                                                                                                                                                                                                                                                                                                                                          | Engineering implication                                                                                                                                                                                                           |
 | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -116,6 +120,8 @@ Keep the source-only baseline. Use the [existing evaluation workflow](evaluation
 Keep the existing first-map gate unless the product owner separately approves a structural-only first map. Keep [bounded reads](../adr/adr-0026-bounded-semantic-reader.md), [applicable context](../adr/adr-0027-projection-context-eligibility.md), [witnessed relationships](../adr/adr-0028-witnessed-projection-relations.md) and [revision comparison](../adr/adr-0029-immutable-revision-comparison.md) intact. A new root selection, membership or relationship meaning requires policy review and versioned compatibility. [ADR-0032](../adr/adr-0032-separate-projection-policy-and-implementation-identity.md) separates that change from implementation provenance. Leave existing policy pins and saved views reproducible.
 
 ## Reproduce the audit
+
+Use the tree at `a3aca3a` to reproduce the original ten cases. Use the same commands on the current checkout to verify the additional control and updated membership evidence.
 
 The checkout was dirty on `feat/verify-capability-evidence` at `c95f8f5e7f5134c88e940a95543acb7e88679526`. The working files included earlier analyzer, projection, UI and Storybook changes. The commit alone does not reproduce this run. Node was 26.14.0 and pnpm was 10.32.1. The checks used SIR draft.4 and scoped projection draft.3.
 

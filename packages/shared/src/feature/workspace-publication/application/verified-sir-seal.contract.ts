@@ -1,7 +1,8 @@
 import type { SnapshotId } from '@narys/semantic-model';
 import type { ReadableSirSnapshot } from '@narys/semantic-model/domain/sir-snapshot';
 
-export const sealVerifierVersion = 1;
+// Version 5 binds directory-backed records. Older seals keep their original interpretation.
+export const sealVerifierVersion = 5;
 
 /** Identifies the persisted payload certified by full verification of an admitted seal. */
 export interface VerifiedSirSeal {
@@ -12,5 +13,5 @@ export interface VerifiedSirSeal {
   readonly sourceRevisionId: string;
   readonly headerDigest: string;
   readonly payloadVersion: string;
-  readonly verifierVersion: typeof sealVerifierVersion;
+  readonly verifierVersion: 1 | 2 | 3 | 4 | typeof sealVerifierVersion;
 }

@@ -45,6 +45,7 @@ export interface WorkspaceRequestServices extends WorkspaceReadServices {
   readonly publication: WorkspacePublication;
   readonly publicationSettings: PostgresWorkspacePublication;
   readonly branch: string | undefined;
+  readonly initialRevision: string | undefined;
   readonly usesRepositoryPicker: boolean;
   readonly installationId: string | undefined;
 }
@@ -238,6 +239,7 @@ class WorkspaceRuntime {
           ? environment.NARYS_REPOSITORY_BRANCH
           : (target.trackedBranch ?? undefined),
       targetSaved: target !== undefined,
+      initialRevision: target?.initialRevision,
       usesRepositoryPicker: configuredRepository === undefined,
       installationId: pickerInstallationId,
       commands: new ConfigureCanonicalWorkspace({

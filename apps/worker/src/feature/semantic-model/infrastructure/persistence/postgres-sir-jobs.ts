@@ -211,6 +211,22 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
     );
   }
 
+  /** Retain the current token and attempt only while the original claim is still valid. */
+  public async renew(job: SirJob, now: number): Promise<boolean> {
+    return this.#renew(this.#db, job, now);
+  }
+
+  async #renew(
+    executor: Pick<NarysDatabase, 'execute'>,
+    job: SirJob,
+    now: number,
+  ): Promise<boolean> {
+    const result = await executor.execute(sql`
+      UPDATE sir_worker_job SET lease_expires_at = greatest(lease_expires_at, ${now + leaseDurationMs})
+      WHERE ${this.#current(job, now)}`);
+    return result.rowCount === 1;
+  }
+
   /** Records intent before a potentially billable remote session is created. */
   public async submitting(
     job: SirJob,
@@ -276,7 +292,7 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
     if (
       candidate.snapshotId !== declarations.snapshotId ||
       status.phase !== ExtractionPhase.Admitted ||
-      status.candidateId !== candidate.snapshotId ||
+      !extraction.matchesCandidate(snapshot) ||
       status.target.workspaceId !== job.workspaceId ||
       status.target.publicationGeneration !==
         (job.submission === null ? job.generation : job.submissionGeneration) ||
@@ -301,6 +317,12 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
         )) === undefined
       )
         throw new Error('Canonical job lease was lost before publication');
+      // Renew only after writing canonical rows and after building indexes and excerpts.
+      // The transaction holds the job lock and rolls renewals back with any failed seal.
+      const onProgress = async () => {
+        if (!(await this.#renew(tx, job, currentTime())))
+          throw new Error('Canonical job lease was lost before verification');
+      };
       const desired = await this.#snapshots.desired(job.workspaceId, tx);
       const current =
         eligible &&
@@ -313,7 +335,7 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
       if (current !== undefined) {
         const previous =
           attempt > 1 ? await this.#correctionBaseline(tx, job.workspaceId) : undefined;
-        await this.#snapshots.publish(current, snapshot, tx, retained);
+        await this.#snapshots.publish(current, snapshot, tx, retained, onProgress);
         if (previous !== undefined && previous.id !== candidate.snapshotId) {
           const known = (
             side: 'before' | 'after',
@@ -347,7 +369,7 @@ export class PostgresSirJobs implements CanonicalAnalysisJobs {
           await this.#storePair(tx, job.workspaceId, pair);
         }
       } else {
-        await this.#snapshots.retain(job.workspaceId, snapshot, tx, retained);
+        await this.#snapshots.retain(job.workspaceId, snapshot, tx, retained, onProgress);
       }
       const outcome = JSON.stringify({
         extraction: {

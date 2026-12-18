@@ -18,8 +18,10 @@ const grant = {
   role: 'viewer',
 };
 const result = { protected: true };
+const readOverview = vi.fn().mockResolvedValue(result);
 
 beforeEach(() => {
+  readOverview.mockClear();
   const signedIn = {
     workspaceId,
     repositoryId,
@@ -29,6 +31,7 @@ beforeEach(() => {
     canonicalReads: {
       scopedStructureEnabled: true,
       comparisons: () => Promise.resolve(result),
+      overview: readOverview,
     },
     files: () => Promise.resolve(result),
     publication: {
@@ -219,4 +222,55 @@ it('logs bounded diagnostics when an unexpected scoped error still propagates', 
   } finally {
     logs.mockRestore();
   }
+});
+
+it('rejects an overview after its signed-in grant changes, even if public reads are available', async () => {
+  const response = await endpoint.overview(
+    new Request('https://narys.test/overview?scope=overview'),
+    workspaceId,
+  );
+  expect(readOverview).toHaveBeenCalledOnce();
+  expect(response.status).toBe(404);
+  expect(await response.json()).toEqual({ error: 'unavailable' });
+});
+
+it.each([
+  'scope=modules',
+  'scope=overview&cursor=foo',
+  'scope=overview&scope=modules',
+  'scope=structure&snapshotId=x',
+  'scope=overview&anchorId=x',
+  'scope=overview&limit=10000',
+])('rejects an invalid or unpinned overview request %s', async (query) => {
+  expect(
+    (await endpoint.overview(new Request('https://narys.test/overview?' + query), workspaceId))
+      .status,
+  ).toBe(400);
+});
+
+it.each([
+  ['queued', 202],
+  ['failed', 409],
+] as const)('reports %s only for the signed-in initial overview', async (state, status) => {
+  const initialStatus = vi.fn().mockResolvedValue(state);
+  const overview = vi.fn().mockResolvedValue(undefined);
+  const service = {
+    workspaceId,
+    repositoryId,
+    targetSaved: true,
+    session: { sessionId: grant.sessionId },
+    access: { authorize: () => Promise.resolve({ kind: 'allow', grant }) },
+    canonicalReads: { scopedStructureEnabled: true, overview, initialStatus },
+  };
+  mocks.services.mockReset().mockResolvedValue(service);
+  const url = 'https://narys.test/overview?scope=overview';
+  const response = await endpoint.overview(new Request(url), workspaceId);
+  expect(response.status).toBe(status);
+  expect(response.headers.get('cache-control')).toBe('private, no-store');
+  const pin = url + '&snapshotId=urn:narys:sir:snapshot:' + 'a'.repeat(64);
+  expect((await endpoint.overview(new Request(pin), workspaceId)).status).toBe(404);
+  mocks.services.mockResolvedValue({ ...service, session: undefined });
+  expect((await endpoint.overview(new Request(url), workspaceId)).status).toBe(404);
+  expect(initialStatus).toHaveBeenCalledOnce();
+  expect(overview).toHaveBeenCalledTimes(2);
 });

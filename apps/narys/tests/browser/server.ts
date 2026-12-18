@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -111,8 +112,13 @@ try {
         NARYS_SCOPED_STRUCTURE_READS: scoped ? 'pilot' : 'off',
         NARYS_REPOSITORY_ARTIFACTS_DIR: artifactsDirectory,
         NARYS_WORKSPACE_ID: browserWorkspace.id,
-        NARYS_REPOSITORY_ID: browserWorkspace.repository,
-        NARYS_REPOSITORY_BRANCH: 'main',
+        NARYS_REPOSITORY_ID: fixtureVariant === 'scoped' ? '' : browserWorkspace.repository,
+        NARYS_REPOSITORY_BRANCH: fixtureVariant === 'scoped' ? '' : 'main',
+        GITHUB_APP_ID: '123',
+        GITHUB_INSTALLATION_ID: '456',
+        GITHUB_APP_PRIVATE_KEY: generateKeyPairSync('rsa', { modulusLength: 2048 })
+          .privateKey.export({ type: 'pkcs8', format: 'pem' })
+          .toString(),
         NARYS_BOOTSTRAP_GITHUB_IDS: '401',
         NARYS_TEST_FIXTURE_DIRECTORY: directory,
       },

@@ -63,7 +63,7 @@ interface CanonicalAnalysisDependencies {
     source: PinnedSourceReader,
   ) => WorkflowEvidencePolicy;
   readonly sessions: ManagedSemanticDiscovery;
-  readonly validate: (candidate: Snapshot) => void;
+  readonly validate: (candidate: Snapshot, draft?: SirDraft) => void;
   readonly ontology: SirOntologyAdmission;
   readonly investigable: readonly OntologyModule[];
   readonly artifacts: { write(bytes: Uint8Array): Promise<ArtifactDigest> };
@@ -181,6 +181,7 @@ export class CanonicalAnalysisRunner {
       extraction.completeStructuralAnalysis(
         structure.candidate().snapshotId.slice('urn:narys:sir:snapshot:'.length),
       );
+      if (!(await this.#renew(job, signal))) return;
       extraction.beginSemanticEnrichment();
       if (receipt === undefined) {
         const opened = await this.#discover(() => this.#deps.sessions.start(input, signal));
@@ -206,6 +207,7 @@ export class CanonicalAnalysisRunner {
           : { sourceScopeDigest: evidence.sourceScope.digest }),
       });
       evidence = { ...evidence, ...semantic.evidence };
+      if (!(await this.#renew(job, signal))) return;
       const snapshot = await this.#admission.admit(
         semantic.draft,
         semantic.reproduce,
@@ -220,7 +222,7 @@ export class CanonicalAnalysisRunner {
             : undefined,
       });
       await authorize(signal);
-      signal.throwIfAborted();
+      if (!(await this.#renew(job, signal))) return;
       await this.#deps.jobs.publish(
         job,
         snapshot,
@@ -249,6 +251,14 @@ export class CanonicalAnalysisRunner {
         evidence,
       });
     }
+  }
+
+  // Renew only after measurable progress. Stalled or crashed workers still expire.
+  async #renew(job: SirJob, signal: AbortSignal): Promise<boolean> {
+    signal.throwIfAborted();
+    const current = await this.#deps.jobs.renew(job, Date.now());
+    signal.throwIfAborted();
+    return current;
   }
 
   async #observe(

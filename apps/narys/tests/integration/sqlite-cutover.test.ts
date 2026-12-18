@@ -48,6 +48,13 @@ class SqliteBackupFixture {
       const grouped = Map.groupBy(columns.rows, ({ table_name }) => table_name);
       for (const [table, definition] of grouped) {
         const fields = definition.filter(({ column_name }) => {
+          if (
+            table === 'sir_snapshot' &&
+            ['record_version', 'storage_version'].includes(column_name)
+          )
+            return false;
+          if (table === 'sir_record')
+            return ['snapshot_pk', 'record_id', 'payload'].includes(column_name);
           if (table === 'architecture_workspace')
             return !['published', 'publication_generation'].includes(column_name);
           if (table === 'sir_worker_job')
@@ -232,6 +239,14 @@ it.each([
         expect(
           await PostgresSirSealVerification.current(tx, 'workspace', golden.snapshotId),
         ).toBeDefined();
+        // A pre-upgrade proof for normalized rows remains readable without re-stamping.
+        await tx.execute(
+          sql`UPDATE sir_snapshot_verification SET verifier_version = 1 WHERE snapshot_pk = 7`,
+        );
+        expect(
+          (await PostgresSirSealVerification.current(tx, 'workspace', golden.snapshotId))
+            ?.verifierVersion,
+        ).toBe(1);
         const copied = await new PostgresSirRows(schema).read(tx, '7');
         expect(CanonicalIdentity.serialize(copied)).toEqual(CanonicalIdentity.serialize(golden));
         const restored = await tx.execute(

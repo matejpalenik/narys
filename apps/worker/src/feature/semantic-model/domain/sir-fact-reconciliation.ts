@@ -23,6 +23,24 @@ export class SirFactReconciliation {
     this.#singleValued = new Set(singleValued);
   }
 
+  /** Reuses verified, unique structural facts outside the proposed and single-valued predicates. */
+  public reconcileEstablished(
+    established: readonly FactProvenance[],
+    authorized: readonly FactProvenance[],
+  ): ReconciledFacts {
+    const touched = new Set(authorized.map((fact) => fact.subjectId));
+    const unchanged: FactProvenance[] = [];
+    const affected: FactProvenance[] = [];
+    for (const fact of established) {
+      if (touched.has(fact.subjectId) || this.#singleValued.has(fact.predicateIri))
+        affected.push(fact);
+      else unchanged.push(fact);
+    }
+    const result = this.reconcile(affected, authorized);
+    for (const fact of result.facts) unchanged.push(fact);
+    return { facts: unchanged, withheld: result.withheld };
+  }
+
   /** Reuses an assertion when values agree, preserves independent support and withholds conflicts. */
   public reconcile(
     established: readonly FactProvenance[],

@@ -41,6 +41,16 @@ At reconciliation, the worker stores a private coverage report and saves its dig
 
 TypeScript analysis establishes supported declarations, modules, invocations and control flow. Binding checks exact pinned source coordinates, resolves each reference to an existing canonical identity, and establishes the additional semantic records the checked evidence supports. Workflow steps refer to existing behavior. Synchronous progress cites a canonical witness. A static handoff additionally needs work correlation, consumer eligibility, and dispatch of the claimed work.
 
+## What a proposed responsibility establishes
+
+The [investigation guidance](../../.agents/skills/extract-semantic-model/references/semantics.md) asks for citations to each member or to the direct call that connects it to the group. The [worker](../../apps/worker/src/feature/semantic-model/domain/responsibility-membership.ts) resolves each member against the pinned source. A citation must fit inside the member's source range. A proposed callable can also be the unique target of a cited call in a proposed member. Another proposed caller needs its own checked direct call to that cited target. The worker checks reachability and dispatch before using a call. It does not extend support along an arbitrary chain.
+
+Each ownership or participation link keeps its own evidence and remains inferred. Unsupported members are omitted and leave gaps. If none qualify, the worker withholds the component and its dependent capabilities. A verified excerpt establishes a source location. The business purpose of the code can still be misinterpreted.
+
+Optional capability input and outcome citations in `narys-semantic-findings/v1` identify locations. The worker records an operation gap for each unconfirmed contract claim and distinguishes unavailable or invalid source. It preserves any independently checked implementation. A location alone cannot establish an operation input, outcome or committed effect.
+
+## Other source checks
+
 For configured project roots, the compiler resolves an explicit `workspace:*` dependency when its package name is unique in the selected source and the compiler mode enforces the pinned package exports. The PostgreSQL work handoff recognizes a parameterized queue write and a single row-locking lease claim for the same composite key. Its proof checks the successful transaction path, the compiler-resolved database adapters, and dispatch of the complete claimed row after an absence check.
 
 Specialist coverage is scoped to the operation, receiver assessment, or handoff actually checked. A route module or receiver with an unresolved claim carries a source-backed gap. A rejected durable handoff is reported at revision scope, with the same gap in semantic and durable-work coverage. The inspector reads these assessments from the sealed SIR.

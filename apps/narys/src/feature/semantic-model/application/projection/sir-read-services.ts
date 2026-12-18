@@ -39,6 +39,7 @@ export interface WorkspaceReadServices {
     | 'comparisons'
     | 'initial'
     | 'initialStatus'
+    | 'overview'
     | 'inspect'
     | 'inspectScoped'
     | 'project'

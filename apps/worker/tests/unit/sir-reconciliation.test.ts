@@ -19,6 +19,27 @@ const fact = (value: string, runId: string, basis: AssertionSupport['basis']): F
 });
 
 describe('canonical fact reconciliation', () => {
+  it('matches full reconciliation while sharing untouched verified facts', () => {
+    const other = CanonicalIdentity.recordId<typeof RecordKinds.Operation>(origin, {
+      policy: 'logical-boundary',
+      key: 'other',
+    });
+    const untouched = {
+      ...fact('Other operation', 'typescript', 'deterministic'),
+      subjectId: other,
+    };
+    const existing = [untouched, fact('Lookup', 'typescript', 'deterministic')];
+    const proposals = [fact('Lookup', 'model', 'inferred'), fact('Erase', 'model', 'inferred')];
+    for (const policy of [new Set<string>(), new Set([predicateIri])]) {
+      const reconciliation = new SirFactReconciliation(policy);
+      const partial = reconciliation.reconcileEstablished(existing, proposals);
+      expect(CanonicalIdentity.serialize(partial)).toBe(
+        CanonicalIdentity.serialize(reconciliation.reconcile(existing, proposals)),
+      );
+      if (!policy.size) expect(partial.facts.find((f) => f.subjectId === other)).toBe(untouched);
+    }
+  });
+
   it('retains the established value and adds independent support only for the same fact', () => {
     const established = fact('Save account', 'typescript', 'deterministic');
     const matching = fact('Save account', 'semantic', 'inferred');

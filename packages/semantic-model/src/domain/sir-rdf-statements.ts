@@ -10,6 +10,18 @@ export interface SirRdfStatement {
   readonly object: FactObject;
 }
 
+export interface AssertionGroup {
+  readonly record: SirRecord;
+  readonly statements: readonly SirRdfStatement[];
+  readonly associations: ReadonlySet<string>;
+  readonly localOnly: boolean;
+}
+
+type Field = (typeof mapping.fields)[number];
+
+/** Only typed literal values and the primary type can be shared. Read all references anew. */
+export type AssertionPlan = readonly (Field | Pick<SirRdfStatement, 'predicate' | 'object'>)[];
+
 /** Maps canonical software records and relationships into their registered ontology assertions. */
 export class SirRdfStatements {
   static readonly #classes: ReadonlyMap<
@@ -27,12 +39,65 @@ export class SirRdfStatements {
     Object.entries(mapping.superPredicates),
   );
 
+  static readonly #directFields = this.#fields(false);
+  static readonly #inverseFields = this.#fields(true);
+
+  static #fields(inverse: boolean): ReadonlyMap<string, Field[]> {
+    return new Map(
+      [...this.#classes.keys()].map((kind) => [
+        kind,
+        mapping.fields.filter(
+          (rule) => rule.inverse === inverse && (rule.kinds === '*' || rule.kinds.includes(kind)),
+        ),
+      ]),
+    );
+  }
+
+  /** The reusable payload contains just these top-level literal fields, plus the record kind. */
+  public static literalFields(kind: SirRecord['kind']): readonly string[] {
+    return (this.#directFields.get(kind) ?? [])
+      .filter((rule) => rule.datatype !== null && !rule.path.includes('.'))
+      .map((rule) => rule.path);
+  }
+
+  /** Compile a plain record's direct assertions in registration order. Facets and extensions use the full mapper. */
+  public static plan(record: SirRecord, literals: ReadonlySet<string>): AssertionPlan {
+    const primary = this.#classes.get(record.kind);
+    if (!primary) throw new SirIntegrityError(record.id, 'Unregistered record class');
+    const plan: AssertionPlan[number][] = [
+      { predicate: mapping.rdfType, object: this.#iri(primary.iri) },
+    ];
+    for (const rule of this.#directFields.get(record.kind) ?? []) {
+      if (!literals.has(rule.path)) {
+        plan.push(rule);
+        continue;
+      }
+      const value = this.#read(record, rule.path);
+      // A tiny substring can retain a complete prior source buffer. Copy UTF-16 code
+      // units here so the cache also preserves unpaired surrogates exactly.
+      const detached =
+        typeof value === 'string' ? Buffer.from(value, 'utf16le').toString('utf16le') : value;
+      if (detached !== undefined)
+        plan.push({
+          predicate: rule.predicate,
+          object: this.#object(record.id, detached, rule.datatype),
+        });
+    }
+    return plan;
+  }
+  static readonly #classesByIri = new Map(
+    Object.values(mapping.classes).map((entry) => [entry.iri, entry]),
+  );
+
   private constructor() {}
 
   /** Exports explicitly asserted knowledge from canonical fields independently of support metadata. */
   public static assertedBy(snapshot: Snapshot): readonly SirRdfStatement[] {
     const statements = new Map<string, SirRdfStatement>();
-    for (const record of snapshot.records) SirRdfStatements.#writeRecord(record, statements);
+    for (const record of snapshot.records) {
+      SirRdfStatements.#writeRecord(record, statements);
+      SirRdfStatements.#writeInverse(record, statements);
+    }
     for (const association of snapshot.associations) {
       const rule = SirRdfStatements.#associations.get(association.kind);
       if (rule === undefined)
@@ -47,12 +112,63 @@ export class SirRdfStatements {
     return [...statements.values()];
   }
 
+  /** Groups a complete graph by subject. Only inverse links and associations cross record boundaries. */
+  public static *bySubject(
+    snapshot: Pick<Snapshot, 'records' | 'associations'>,
+    plans?: Pick<ReadonlyMap<SirRecord, AssertionPlan>, 'get'>,
+    verifiedLocal?: (record: SirRecord) => boolean,
+  ): Generator<AssertionGroup> {
+    const incoming = new Map<string, SirRdfStatement[]>();
+    const links = new Map<string, Set<string>>();
+    const remember = (statement: SirRdfStatement) => {
+      const group = incoming.get(statement.subject) ?? [];
+      group.push(statement);
+      incoming.set(statement.subject, group);
+    };
+    for (const record of snapshot.records) {
+      const inverse = new Map<string, SirRdfStatement>();
+      this.#writeInverse(record, inverse);
+      for (const statement of inverse.values()) remember(statement);
+    }
+    for (const relation of snapshot.associations) {
+      const statement = this.association(relation);
+      remember(statement);
+      const group = links.get(statement.subject) ?? new Set<string>();
+      group.add(this.key(statement));
+      links.set(statement.subject, group);
+    }
+    const empty = new Set<string>();
+    for (const record of snapshot.records) {
+      // Inverse fields and associations can change an otherwise identical subject.
+      const localOnly = !incoming.has(record.id);
+      if (localOnly && verifiedLocal?.(record)) continue;
+      const statements = new Map<string, SirRdfStatement>();
+      this.#writeRecord(record, statements, plans?.get(record));
+      for (const statement of incoming.get(record.id) ?? [])
+        statements.set(this.key(statement), statement);
+      incoming.delete(record.id);
+      yield {
+        record,
+        localOnly,
+        statements: [...statements.values()],
+        associations: links.get(record.id) ?? empty,
+      };
+    }
+    for (const id of incoming.keys())
+      throw new SirIntegrityError(id, 'Assertion subject was not established');
+  }
+
+  /** Statements whose complete premise is the one stored record. */
+  public static local(record: SirRecord): readonly SirRdfStatement[] {
+    const statements = new Map<string, SirRdfStatement>();
+    this.#writeRecord(record, statements);
+    return [...statements.values()];
+  }
+
   /** Expands only registered type and subproperty implications. */
   public static closure(asserted: readonly SirRdfStatement[]): readonly SirRdfStatement[] {
     const closed = new Map(asserted.map((statement) => [this.key(statement), statement]));
-    const classesByIri = new Map(
-      [...SirRdfStatements.#classes.values()].map((entry) => [entry.iri, entry]),
-    );
+    const classesByIri = this.#classesByIri;
     for (const { subject, predicate, object } of asserted) {
       if (predicate === mapping.rdfType && object.kind === 'iri') {
         for (const ancestor of classesByIri.get(object.value)?.ancestors ?? []) {
@@ -73,7 +189,18 @@ export class SirRdfStatements {
 
   /** Defines assertion equality independently of the producing analysis run. */
   public static key(this: void, statement: SirRdfStatement): string {
-    return CanonicalIdentity.serialize(statement);
+    // Emit the same canonical key without sorting the fixed statement shape on every pass.
+    const { subject, predicate, object } = statement;
+    if (
+      Object.keys(object).length !== (object.kind === 'literal' ? 3 : 2) ||
+      (typeof object.value === 'number' && !Number.isSafeInteger(object.value))
+    )
+      return CanonicalIdentity.serialize(statement);
+    const term =
+      object.kind === 'literal'
+        ? { datatype: object.datatype, kind: object.kind, value: object.value }
+        : { kind: object.kind, value: object.value };
+    return JSON.stringify({ object: term, predicate, subject });
   }
 
   /** Resolves the registered RDF statement for an ordinary association. */
@@ -87,7 +214,18 @@ export class SirRdfStatements {
     };
   }
 
-  static #writeRecord(record: SirRecord, statements: Map<string, SirRdfStatement>): void {
+  static #writeRecord(
+    record: SirRecord,
+    statements: Map<string, SirRdfStatement>,
+    plan?: AssertionPlan,
+  ): void {
+    if (plan) {
+      for (const field of plan) {
+        if ('object' in field) this.#add(statements, record.id, field.predicate, field.object);
+        else this.#writeField(record, statements, field);
+      }
+      return;
+    }
     const primary = SirRdfStatements.#classes.get(record.kind);
     if (primary === undefined) throw new SirIntegrityError(record.id, 'Unregistered record class');
     const facets = 'facets' in record ? (record.facets ?? []) : [];
@@ -114,8 +252,44 @@ export class SirRdfStatements {
         mapping.rdfType,
         SirRdfStatements.#iri(facet.iri),
       );
-    for (const rule of mapping.fields) {
-      if (rule.kinds !== '*' && !rule.kinds.includes(record.kind)) continue;
+    for (const rule of this.#directFields.get(record.kind) ?? [])
+      this.#writeField(record, statements, rule);
+    if ('extensions' in record && record.extensions !== undefined) {
+      for (const [field, values] of Object.entries(record.extensions)) {
+        const rule = SirRdfStatements.#extensions.get(field);
+        if (rule === undefined || !Array.isArray(values)) {
+          throw new SirIntegrityError(record.id, 'Unregistered specialist field');
+        }
+        for (const value of values) {
+          SirRdfStatements.#add(
+            statements,
+            record.id,
+            rule.predicate,
+            SirRdfStatements.#object(record.id, value, rule.datatype),
+          );
+        }
+      }
+    }
+  }
+
+  static #writeField(
+    record: SirRecord,
+    statements: Map<string, SirRdfStatement>,
+    rule: Field,
+  ): void {
+    const value = this.#read(record, rule.path);
+    if (value === undefined) return;
+    for (const item of Array.isArray(value) ? value : [value])
+      this.#add(
+        statements,
+        record.id,
+        rule.predicate,
+        this.#object(record.id, item, rule.datatype),
+      );
+  }
+
+  static #writeInverse(record: SirRecord, statements: Map<string, SirRdfStatement>): void {
+    for (const rule of this.#inverseFields.get(record.kind) ?? []) {
       const value = SirRdfStatements.#read(record, rule.path);
       if (value === undefined) continue;
       for (const item of Array.isArray(value) ? value : [value]) {
@@ -155,22 +329,6 @@ export class SirRdfStatements {
             parentId,
             mapping.derived[exceptionRole],
             SirRdfStatements.#iri(record.id),
-          );
-        }
-      }
-    }
-    if ('extensions' in record && record.extensions !== undefined) {
-      for (const [field, values] of Object.entries(record.extensions)) {
-        const rule = SirRdfStatements.#extensions.get(field);
-        if (rule === undefined || !Array.isArray(values)) {
-          throw new SirIntegrityError(record.id, 'Unregistered specialist field');
-        }
-        for (const value of values) {
-          SirRdfStatements.#add(
-            statements,
-            record.id,
-            rule.predicate,
-            SirRdfStatements.#object(record.id, value, rule.datatype),
           );
         }
       }

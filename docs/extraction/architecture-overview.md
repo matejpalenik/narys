@@ -2,6 +2,28 @@
 
 The [Storybook journey](http://127.0.0.1:6006/iframe.html?viewMode=story&id=narys-journeys-architecture-overview--explore) uses the [Projection Engine](../../packages/projection/src/architecture-overview.ts). It reads the architecture already established in an admitted draft.4 snapshot. There is no repository-specific layout, name matching or additional model call.
 
+## Open the signed-in workspace
+
+Use an empty private workspace for a first analysis. The maintainer selects one repository and one branch per workspace. The browser has no control over the GitHub App installation, model credentials or processing limit.
+
+1. Configure the [GitHub App and bootstrap maintainer](../how-to/run-private-pilot.md#configure-one-repository). Leave `NARYS_REPOSITORY_ID` and `NARYS_REPOSITORY_BRANCH` empty for the picker. Set the same workspace ID and absolute artifact directory on web and worker. Configure the worker's [trusted checkout, Jena, model and spending limit](../../apps/worker/README.md#run-locally).
+2. Apply migrations with the migration role. Configure the [restricted web and worker roles](../how-to/postgresql.md) for the same database. Keep their connection URLs separate. The web reader refuses ownership or mutation privileges over the sealed data. The compatibility configuration with scoped reads off provides only session controls in the browser.
+3. For local development, set `DATABASE_URL` to the web role and `NARYS_SCOPED_STRUCTURE_READS=pilot` for `pnpm --filter @narys/app dev`. In another terminal, set `DATABASE_URL` to the worker role and run `pnpm worker`. Use the same local origin for `BETTER_AUTH_URL` and the GitHub callback.
+4. Sign in at [localhost](http://localhost:3000). Search the eligible repositories, check the selected branch and choose **Build architecture map**. This queues work that can send eligible source to the configured provider. The worker must be running. Reopening the browser resumes the saved target.
+5. The map opens automatically after admission. Select a node, follow a destination in the inspector and use **Back** to return. The overview lists source locations. Detailed control-flow journeys still run separately in Storybook.
+
+### API and access boundaries
+
+| Step | Existing or new behavior under `/api/workspaces/{workspaceId}` |
+| --- | --- |
+| Discover | Existing `GET setup/choices` lists GitHub App repositories available to the user. Supply `repositoryId` to load branches. The route checks maintainer eligibility before and after the provider read. |
+| Confirm | Existing `POST setup` checks origin and access, resolves the branch head and saves the target, initial commit, grant and first job atomically. A duplicate target resumes existing work. |
+| Wait | New signed-in `GET overview?scope=overview` returns 202 while work is pending and 409 for a failed or withheld initial map. The client polls only pending work. Refreshing never submits another job. |
+| Explore | The same read serves a page of the active verified map. Further requests carry the exact snapshot ID, scope, anchor when required and optional cursor. The service rechecks every source origin and the original signed-in identity. A missing proof or lost grant withholds the view. |
+| Publication | Publishing a sealed map makes it available to authorized readers. This journey never calls the public visibility setting at `publication`. Existing `projection`, `files`, `inspector` and `comparison` contracts remain separate. |
+
+The initial selection is contextless. Context-specific results can be excluded and the view reports the limitation. Each request uses a bounded PostgreSQL transaction. The app does not load the Storybook catalog, accept local export paths, or restore a complete snapshot when a scoped read fails.
+
 ## Read the map
 
 1. Choose a repository and check its revision. An application with exposed operations can open directly on those operations when it is the only root. Use **Overview** to return to the root collection.

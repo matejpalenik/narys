@@ -4,8 +4,14 @@ import { CanonicalIdentity } from './canonical-identity';
 import mapping from './generated/admission-mapping.json';
 import { SirIntegrityError } from './sir-integrity-error';
 import { SirControlFlow } from './sir-control-flow';
-import { SirRdfStatements } from './sir-rdf-statements';
+import { type AssertionGroup, type AssertionPlan, SirRdfStatements } from './sir-rdf-statements';
 import { WorkflowWitnesses } from './workflow-witnesses';
+
+/** A structural producer checks its fact sequence against this same complete reference pass. */
+interface StructuralCheck {
+  get(record: SirRecord): AssertionPlan | undefined;
+  inspect(group: AssertionGroup): void;
+}
 
 type GraphLink = readonly [from: RecordId, to: RecordId];
 
@@ -25,7 +31,7 @@ export class SirGraphIntegrity {
   }
 
   /** Checks effective ontology types and graph-wide conditions not expressible in JSON Schema. */
-  public verify(snapshot: Snapshot): void {
+  public verify(snapshot: Snapshot, structural?: StructuralCheck): void {
     const active: ReadonlySet<string> = new Set(snapshot.ontology.modules);
     if (
       !active.has('software') ||
@@ -45,7 +51,7 @@ export class SirGraphIntegrity {
     this.#verifyCoverage(snapshot);
     for (const record of this.#records.values())
       this.#classify(record, active, snapshot.analysisMode);
-    this.#verifyReferences(snapshot, active);
+    this.#verifyReferences(snapshot, active, structural);
     this.#verifyWorkflows(snapshot);
   }
 
@@ -137,7 +143,11 @@ export class SirGraphIntegrity {
     this.#classifications.set(record.id, classification);
   }
 
-  #verifyReferences(snapshot: Snapshot, active: ReadonlySet<string>): void {
+  #verifyReferences(
+    snapshot: Snapshot,
+    active: ReadonlySet<string>,
+    structural?: StructuralCheck,
+  ): void {
     const fields = new Map(mapping.fields.map((field) => [field.predicate, field]));
     const extensions = new Map(mapping.extensions.map((field) => [field.predicate, field]));
     const associations = new Map(
@@ -165,18 +175,21 @@ export class SirGraphIntegrity {
       }
       this.#verifyEvidenceIds(record.id, record.evidenceIds);
     }
-    for (const assertion of SirRdfStatements.assertedBy(snapshot)) {
-      const { subject, object, predicate } = assertion;
-      const field = fields.get(predicate);
-      if (field !== undefined && object.kind === 'iri' && !field.vocabulary) {
-        this.#verifyEndpoint(subject, field.inverse ? subject : object.value, field.targets);
+    for (const group of SirRdfStatements.bySubject(snapshot, structural)) {
+      structural?.inspect(group);
+      for (const assertion of group.statements) {
+        const { subject, object, predicate } = assertion;
+        const field = fields.get(predicate);
+        if (field !== undefined && object.kind === 'iri' && !field.vocabulary) {
+          this.#verifyEndpoint(subject, field.inverse ? subject : object.value, field.targets);
+        }
+        const extension = extensions.get(predicate);
+        if (extension === undefined) continue;
+        if (!active.has(extension.module))
+          throw new SirIntegrityError(subject, 'Inactive specialist predicate');
+        this.#verifyEndpoint(subject, subject, extension.sources);
+        if (object.kind === 'iri') this.#verifyEndpoint(subject, object.value, extension.targets);
       }
-      const extension = extensions.get(predicate);
-      if (extension === undefined) continue;
-      if (!active.has(extension.module))
-        throw new SirIntegrityError(subject, 'Inactive specialist predicate');
-      this.#verifyEndpoint(subject, subject, extension.sources);
-      if (object.kind === 'iri') this.#verifyEndpoint(subject, object.value, extension.targets);
     }
     for (const association of snapshot.associations) {
       const rule = associations.get(association.kind);

@@ -32,6 +32,7 @@
     "./domain/source-evidence": "./src/domain/source-evidence.ts",
     "./domain/workflow-witnesses": "./src/domain/workflow-witnesses.ts",
     "./infrastructure/serialization/json-schema-unique-items": "./src/infrastructure/serialization/json-schema-unique-items.ts",
+    "./infrastructure/serialization/sir-draft-schema": "./src/infrastructure/serialization/sir-draft-schema.ts",
     "./infrastructure/serialization/sir-snapshot-schema": "./src/infrastructure/serialization/sir-snapshot-schema.ts",
     "./fixtures/bank-account.sir.json": "./executable/generated/bank-account.sir.json",
     "./fixtures/bank-account.rdf.json": "./executable/generated/bank-account.rdf.json",

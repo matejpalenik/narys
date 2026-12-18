@@ -6,9 +6,9 @@ export type SourceConstant =
 /** Resolves immutable names in one pinned file, without reading imports or library files. */
 export class TypeScriptSourceConstants {
   readonly #source: ts.SourceFile;
-  #checker: ts.TypeChecker | undefined;
+  #checker: Pick<ts.TypeChecker, 'getSymbolAtLocation'> | undefined;
 
-  public constructor(source: ts.SourceFile, checker?: ts.TypeChecker) {
+  public constructor(source: ts.SourceFile, checker?: Pick<ts.TypeChecker, 'getSymbolAtLocation'>) {
     this.#source = source;
     this.#checker = checker;
   }

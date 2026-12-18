@@ -68,6 +68,7 @@ export class CapabilitySourceWitnesses {
   readonly #owners: ReadonlyMap<string, string>;
   readonly #bodies: Map<string, Record_SourceSpan> = new Map<string, Record_SourceSpan>();
   readonly #calls: Map<string, Record_CallSite[]> = new Map<string, Record_CallSite[]>();
+  #incoming: ReadonlyMap<string, readonly CheckedCall[]> | undefined;
   readonly #bodySpans: Map<string, Record_SourceSpan[]> = new Map<string, Record_SourceSpan[]>();
   readonly #flow: {
     readonly completeOwners: ReadonlySet<string>;
@@ -138,6 +139,46 @@ export class CapabilitySourceWitnesses {
   /** An invocation claim must resolve to the same unique implementation as a path step. */
   public confirmsDispatch(site: Record_CallSite, targetId: Record_Callable['id']): boolean {
     return this.#uniqueTarget(site)?.target.id === targetId;
+  }
+
+  /** One reachable, unambiguous call between proposed members can explain a shared responsibility. */
+  public *directCallsTo(
+    target: Record_Callable,
+    memberOf: (caller: string) => string | undefined,
+    byMember: ReadonlyMap<string, ReadonlyMap<Record_SourceSpan['id'], EvidenceSpan>>,
+  ): Iterable<{
+    readonly memberId: string;
+    readonly cited: boolean;
+    readonly evidenceIds: readonly Record_SourceSpan['id'][];
+  }> {
+    if (this.#incoming === undefined) {
+      const incoming = new Map<string, CheckedCall[]>();
+      for (const calls of this.#calls.values()) {
+        for (const site of calls) {
+          const checked = this.#uniqueTarget(site);
+          if (!checked) continue;
+          const bucket = incoming.get(checked.target.id) ?? [];
+          bucket.push(checked);
+          incoming.set(checked.target.id, bucket);
+        }
+      }
+      for (const calls of incoming.values())
+        calls.sort((a, b) => a.site.id.localeCompare(b.site.id));
+      this.#incoming = incoming;
+    }
+    for (const { site, binding } of this.#incoming.get(target.id) ?? []) {
+      if (site.callerId === undefined) continue;
+      const memberId = memberOf(site.callerId);
+      if (memberId === undefined || memberId === target.id || !this.#reachableCall(site)) continue;
+      const evidence = [...this.#spans(site), ...this.#spans(binding)];
+      if (evidence.some((span) => this.#source.excerpt(span) === undefined)) continue;
+      const citations = byMember.get(memberId);
+      yield {
+        memberId,
+        cited: citations !== undefined && this.#matches(citations, site),
+        evidenceIds: evidence.map((span) => span.id),
+      };
+    }
   }
 
   public find(

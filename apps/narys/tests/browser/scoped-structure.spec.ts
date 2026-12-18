@@ -79,7 +79,15 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
 }) => {
   test.setTimeout(90_000);
   await ScopedBrowserFixture.fixture(page, '/sign-in/maintainer', 303);
-  await WorkspaceBrowser.setup(page);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await WorkspaceBrowser.setup(page, 'picker');
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  const overviewPath = api + '/overview?scope=overview';
+  const pending = await page.request.get(overviewPath);
+  expect(pending.status()).toBe(202);
+  expect(pending.headers()['cache-control']).toBe('private, no-store');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Analysis pending' })).toBeVisible();
   const publication = await ScopedBrowserFixture.fixture(page, '/publish-structure', 200);
   const data: unknown = await publication.json();
   if (
@@ -101,6 +109,28 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
   )
     throw new Error('Missing fixture snapshot and module identities.');
   const { snapshotId, moduleId, pagingModuleId, groupedCallsModuleId, requestApplicationId } = data;
+  const modules = page.getByRole('button', { name: 'Modules', exact: true });
+  await expect(modules).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('.react-flow')).toHaveClass(/dark/);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await expect(page.getByTitle(browserWorkspace.initialRevision)).toBeVisible();
+  await modules.click();
+  await expect(page.getByRole('heading', { name: 'Source modules' })).toBeVisible();
+  const inspectModule = page.getByRole('button', { name: /^Inspect / }).first();
+  await inspectModule.press('Enter');
+  const panel = page.getByRole('complementary', { name: 'Selection' });
+  const selected = await panel.getByRole('heading', { level: 2 }).innerText();
+  await panel.getByRole('button', { name: 'View declarations' }).click();
+  await expect(page.getByRole('heading', { name: 'Structure' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText(selected);
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(page.getByText('Page 2', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(modules).toBeVisible();
   const taskboard = (name: string): string => {
     const value: unknown = Object.getOwnPropertyDescriptor(data.journey, name)?.value;
     if (typeof value !== 'string') throw new Error(`Missing TaskBoard journey record ${name}.`);
@@ -753,6 +783,10 @@ test('serves exact scoped pages and a pinned witness under the restricted web ro
   });
   expect(oversized.status()).toBe(413);
   await ScopedBrowserFixture.fixture(page, '/remove-structure-proof', 204);
+  expect((await page.request.get(overviewPath)).status()).toBe(404);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Workspace unavailable' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Inspect / })).toHaveCount(0);
   expect((await page.request.get(`${comparisonPath}&pairId=${pair.pairId}`)).status()).toBe(404);
   for (const [path, body] of [
     ['projection', graphRequest],

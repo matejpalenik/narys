@@ -14,9 +14,9 @@ export class TypeScriptNumericLocals {
     ts.Symbol,
     ts.VariableDeclaration
   >();
-  readonly #checker: ts.TypeChecker;
+  readonly #checker: Pick<ts.TypeChecker, 'getSymbolAtLocation'>;
 
-  public constructor(body: ts.Block, checker: ts.TypeChecker) {
+  public constructor(body: ts.Block, checker: Pick<ts.TypeChecker, 'getSymbolAtLocation'>) {
     this.#checker = checker;
 
     for (const statement of body.statements) {

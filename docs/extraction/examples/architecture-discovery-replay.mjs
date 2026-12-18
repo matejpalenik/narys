@@ -1,5 +1,5 @@
-// Offline observations for ../architectural-discovery.md. Some expected results
-// capture limitations. This is a dated reproduction, not a normative test suite.
+// Offline observations for ../architectural-discovery.md. Includes negative
+// controls for membership, unchecked contracts and misleading interpretations.
 // Run via pnpm --filter @narys/app exec node --import tsx as documented.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -337,7 +337,38 @@ function inspect({ s, origin, prepared }, v, title) {
     inputs: [line('missing.ts', 9)],
     outcomes: [line('missing.ts', 17)],
   };
-  const falseClaims = await replay('rates', files, [root, mis, report, invented]);
+  const misplaced = await replay('rates', files, [root, mis, report, invented]);
+  assert(misplaced.eligible);
+  assert.equal(
+    misplaced.dispositions.find((x) => x.id === mis.id).reason,
+    'responsibility-members-unconfirmed',
+  );
+  assert.equal(misplaced.dispositions.find((x) => x.id === cap.id).status, 'withheld');
+  assert.deepEqual(
+    records(misplaced.s, 'Component').map((item) => item.descriptiveName),
+    [report.name],
+  );
+  assert.equal(records(misplaced.s, 'Operation').length, 0);
+  assert.equal(
+    records(misplaced.s, 'AnalysisGap').some(
+      (gap) => gap.reason === 'responsibility-members-unconfirmed',
+    ),
+    true,
+  );
+  assert(
+    !(await scene(misplaced.s, named(misplaced.s, 'Rates'))).nodes.some(
+      (node) => node.label === mis.name,
+    ),
+  );
+
+  // With valid member evidence the description is still an inference. It
+  // cannot establish a contract or prove payment execution.
+  const falseClaims = await replay('rates', files, [
+    root,
+    { ...mis, evidence: tariff.evidence },
+    report,
+    invented,
+  ]);
   assert(falseClaims.eligible);
   assert.equal(named(falseClaims.s, invented.name).id, named(normal.s, cap.name).id);
   assert.equal(named(falseClaims.s, invented.name).semanticDescription, invented.purpose);
@@ -347,8 +378,11 @@ function inspect({ s, origin, prepared }, v, title) {
     ),
   );
   assert.deepEqual(
-    records(falseClaims.s, 'AnalysisGap').map((r) => r.reason),
-    records(normal.s, 'AnalysisGap').map((r) => r.reason),
+    records(falseClaims.s, 'AnalysisGap')
+      .filter((gap) => gap.subjectId === named(falseClaims.s, invented.name).id)
+      .map((gap) => gap.reason)
+      .sort(),
+    ['capability-input-unresolved', 'capability-outcome-unresolved'],
   );
   inspect(falseClaims, await scene(falseClaims.s, named(falseClaims.s, 'Rates')), mis.name);
   inspect(

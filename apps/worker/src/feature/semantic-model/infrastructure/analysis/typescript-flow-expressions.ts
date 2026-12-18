@@ -1,3 +1,4 @@
+import type { FlowChecker } from './typescript-body-dependencies';
 import ts from 'typescript';
 import { TypeScriptLiteralTruth } from '../../application/typescript-literal-truth';
 
@@ -86,7 +87,7 @@ export class TypeScriptFlowExpressions {
   }
 
   /** A local parameter called undefined can hold any value. */
-  public static globalUndefined(node: ts.Expression, checker: ts.TypeChecker): boolean {
+  public static globalUndefined(node: ts.Expression, checker: FlowChecker): boolean {
     if (!ts.isIdentifier(node) || node.text !== 'undefined') return false;
     const symbol = checker.getSymbolAtLocation(node);
     return symbol !== undefined && checker.isUndefinedSymbol(symbol);
@@ -95,7 +96,7 @@ export class TypeScriptFlowExpressions {
   /** A skipped chain yields undefined. Resolve only tests with no further effectful operands. */
   public static skippedTest(
     expression: ts.Expression,
-    checker: ts.TypeChecker,
+    checker: FlowChecker,
   ): { chain: ChainStep; result: boolean } | undefined {
     const node = this.unwrap(expression);
     if (this.chain(node)) return { chain: node, result: false };
@@ -125,7 +126,7 @@ export class TypeScriptFlowExpressions {
   }
 
   /** A primitive right operand of 'in' always throws, after both operands were evaluated. */
-  public static failsMembership(node: FlowExpression, checker: ts.TypeChecker): boolean {
+  public static failsMembership(node: FlowExpression, checker: FlowChecker): boolean {
     if (!ts.isBinaryExpression(node) || node.operatorToken.kind !== ts.SyntaxKind.InKeyword)
       return false;
     const right = this.unwrap(node.right);

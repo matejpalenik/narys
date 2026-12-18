@@ -511,6 +511,44 @@ describe('PostgreSQL canonical snapshot publication', () => {
     }
   }, 30_000);
 
+  it('keeps a progressing job exclusive and never renews an expired or superseded lease', async () => {
+    const fixture = await PostgresTestDatabase.create();
+    const origin = { repository: 'sample/repository', revision: 'a'.repeat(40) };
+    try {
+      const { db } = fixture;
+      await db.execute(sql`INSERT INTO architecture_workspace
+        (id, repository_id, repository_owner, repository_name, repository_url, selected_path,
+         tracked_branch, initial_revision, configured_by, created_at)
+        VALUES ('workspace', ${origin.repository}, 'sample', 'repository',
+          'https://github.com/sample/repository', '.', 'main', ${origin.revision}, 'owner', 1)`);
+      const jobs = new PostgresSirJobs(db, new PostgresSirStore(db, schema));
+      await jobs.synchronize({ id: 'workspace', ...origin }, 10);
+      const job = await jobs.claim('workspace', 10);
+      const expiry = async () => {
+        const row = await PostgresQuery.first<{ until: number }>(
+          db,
+          sql`SELECT lease_expires_at::float8 AS until FROM sir_worker_job`,
+        );
+        if (!row) throw Error('Missing test lease');
+        return row.until;
+      };
+      if (!job) throw Error('No job to renew');
+      const first = await expiry();
+      expect(await jobs.renew({ ...job, attemptGeneration: 2 }, first - 1)).toBe(false);
+      expect(await jobs.renew(job, first - 1)).toBe(true);
+      expect(await jobs.claim('workspace', first)).toBeUndefined();
+      const renewed = await expiry();
+      expect(renewed).toBe(first - 1 + (first - 10));
+      expect(await jobs.renew(job, renewed)).toBe(false);
+      const replacement = await jobs.claim('workspace', renewed);
+      expect(replacement?.token).toBeDefined();
+      expect(await jobs.renew(job, renewed + 1)).toBe(false);
+      expect(await expiry()).toBe(renewed + (first - 10));
+    } finally {
+      await fixture.close();
+    }
+  });
+
   it('rejects expired and replaced worker leases and rolls back if job completion fails', async () => {
     const origin = { repository: 'sample/repository', revision: 'a'.repeat(40) };
     const bytes = Buffer.from('export function entry() { return 1; }');
@@ -589,20 +627,78 @@ describe('PostgreSQL canonical snapshot publication', () => {
       );
       expect(after.extraction.status().phase).toBe(ExtractionPhase.Admitted);
       await db.execute(sql`DROP TRIGGER fail_job_completion ON sir_worker_job`);
-      const preparations = vi.spyOn(PostgresQuery, 'insertRows');
-      await jobs.publish(
-        replacement,
-        admitted,
-        declarations,
-        expiry + 2,
-        after.extraction,
-        after.evidence,
-        retained,
+      const retry = () =>
+        jobs.publish(
+          replacement,
+          admitted,
+          declarations,
+          expiry + 2,
+          after.extraction,
+          after.evidence,
+          retained,
+        );
+      const deadline = async () =>
+        (
+          await PostgresQuery.first<{ until: number }>(
+            db,
+            sql`SELECT lease_expires_at::float8 AS until FROM sir_worker_job`,
+          )
+        )?.until;
+      const originalDeadline = await deadline();
+      if (!originalDeadline) throw Error('Missing replacement deadline');
+      // Each progress check and the final completion must reject expired jobs.
+      // The renewal, proof and head all belong to the same transaction.
+      await db.execute(sql`CREATE FUNCTION expire_job() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN UPDATE sir_worker_job SET lease_expires_at = 0; RETURN NULL; END; $$`);
+      for (const [table, failure] of [
+        ['sir_assertion', /lease.*before verification/i],
+        ['sir_retained_excerpt', /lease.*before verification/i],
+        ['sir_snapshot_verification', /lease.*during publication/i],
+      ] as const) {
+        const relation = sql.identifier(table);
+        await db.execute(sql`CREATE TRIGGER expire_job AFTER INSERT ON ${relation}
+          FOR EACH STATEMENT EXECUTE FUNCTION expire_job()`);
+        await expect(retry()).rejects.toThrow(failure);
+        expect(await deadline()).toBe(originalDeadline);
+        expect(await store.active('workspace')).toBeUndefined();
+        expect(
+          await PostgresQuery.rows(db, sql`SELECT snapshot_id FROM sir_snapshot_verification`),
+        ).toEqual([]);
+        await db.execute(sql`DROP TRIGGER expire_job ON ${relation}`);
+      }
+      await db.execute(
+        sql`CREATE TABLE observed_checkpoint (id serial, stage text, deadline bigint)`,
       );
+      await db.execute(sql`CREATE FUNCTION observe_checkpoint() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN INSERT INTO observed_checkpoint (stage, deadline) SELECT TG_TABLE_NAME, lease_expires_at FROM sir_worker_job; RETURN NEW; END; $$`);
+      await db.execute(sql`CREATE TRIGGER observe_renewal AFTER UPDATE OF lease_expires_at ON sir_worker_job
+        FOR EACH ROW WHEN (NEW.state = 'queued') EXECUTE FUNCTION observe_checkpoint()`);
+      await db.execute(sql`CREATE TRIGGER observe_indexes BEFORE INSERT ON sir_index_state
+        FOR EACH ROW EXECUTE FUNCTION observe_checkpoint()`);
+      await db.execute(sql`CREATE TRIGGER observe_seal BEFORE UPDATE OF state ON sir_snapshot
+        FOR EACH ROW WHEN (NEW.state = 'sealed') EXECUTE FUNCTION observe_checkpoint()`);
+      const preparations = vi.spyOn(PostgresQuery, 'insertRows');
+      await retry();
       const assertionInserts = preparations.mock.calls.filter(([, statement]) =>
         /INSERT INTO sir_assertion\s*\(/u.test(new PgDialect().sqlToQuery(statement).sql),
       );
       preparations.mockRestore();
+      const checkpoints = await PostgresQuery.rows<{ stage: string; until: number }>(
+        db,
+        sql`SELECT stage, deadline::float8 AS until FROM observed_checkpoint ORDER BY id`,
+      );
+      expect(checkpoints.map((row) => row.stage)).toEqual([
+        'sir_worker_job',
+        'sir_index_state',
+        'sir_worker_job',
+        'sir_snapshot',
+      ]);
+      let previousDeadline = originalDeadline;
+      for (const checkpoint of checkpoints) {
+        expect(checkpoint.until).toBeGreaterThan(originalDeadline);
+        expect(checkpoint.until).toBeGreaterThanOrEqual(previousDeadline);
+        previousDeadline = checkpoint.until;
+      }
       expect(assertionInserts).toHaveLength(1);
       expect(after.extraction.status().phase).toBe(ExtractionPhase.Published);
       expect((await store.active('workspace'))?.snapshotId).toBe(snapshotId);
@@ -622,7 +718,7 @@ describe('PostgreSQL canonical snapshot publication', () => {
           workspace_id: 'workspace',
           snapshot_id: snapshotId,
           payload_version: '0',
-          verifier_version: 1,
+          verifier_version: 2,
         },
       ]);
     } finally {
@@ -659,6 +755,19 @@ describe('PostgreSQL canonical snapshot publication', () => {
       expect((await store.active('workspace-1'))?.snapshotId).toBe(old.serialize().snapshotId);
       await expect(store.publish(initial, old)).rejects.toThrow(StaleSnapshotPublication);
       expect((await store.active('workspace-1'))?.snapshotId).toBe(old.serialize().snapshotId);
+      // Losing a compact support marker must fail complete readback before publishing
+      // any proof, job completion or head for the replacement snapshot.
+      await db.execute(sql`CREATE FUNCTION lose_local_fact() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN NEW.local_fact_run_v1 := NULL; RETURN NEW; END; $$`);
+      await db.execute(sql`CREATE TRIGGER lose_fact BEFORE INSERT ON sir_record
+        FOR EACH ROW EXECUTE FUNCTION lose_local_fact()`);
+      await expect(store.publish(next, latest)).rejects.toThrow(/digest does not match/i);
+      expect((await store.active('workspace-1'))?.snapshotId).toBe(old.serialize().snapshotId);
+      expect(await store.find('workspace-1', latest.serialize().snapshotId)).toBeUndefined();
+      expect(
+        await PostgresQuery.rows(db, sql`SELECT snapshot_id FROM sir_snapshot_verification`),
+      ).toEqual([{ snapshot_id: old.serialize().snapshotId }]);
+      await db.execute(sql`DROP TRIGGER lose_fact ON sir_record`);
       await db.execute(sql`CREATE FUNCTION fail_publication() RETURNS trigger LANGUAGE plpgsql AS $$
         BEGIN RAISE EXCEPTION 'forced publication failure'; END; $$`);
       await db.execute(sql`CREATE TRIGGER fail_head_update BEFORE UPDATE OF active_snapshot_pk ON sir_workspace_head

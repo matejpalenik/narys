@@ -22,9 +22,10 @@ class WorkspaceWorkerProcess {
 
     const environment = WorkerEnvironmentParser.parse(process.env);
     const database = PostgresDatabase.open(environment.DATABASE_URL);
+    let worker: WorkspaceWorker | undefined;
     try {
       await database.verify();
-      const worker = new WorkspaceWorker(environment, database.db);
+      worker = new WorkspaceWorker(environment, database.db);
       do {
         try {
           const result = await worker.runOnce(signal);
@@ -43,6 +44,7 @@ class WorkspaceWorkerProcess {
         }
       } while (watch && !signal.aborted);
     } finally {
+      worker?.close();
       await database.close();
     }
   }

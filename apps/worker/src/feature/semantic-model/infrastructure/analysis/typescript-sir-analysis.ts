@@ -29,6 +29,8 @@ import {
   type ImplementationTargets,
   TypeScriptBodyAnalysis,
 } from './typescript-body-analysis';
+import type { TypeScriptBodyCache, BodyMaterializer } from './typescript-body-cache';
+import type { BodyCapture } from './typescript-body-fragment';
 import { TypeScriptCallbackTargets } from './typescript-callback-targets';
 import { TypeScriptClassUses } from './typescript-class-uses';
 import { TypeScriptConstructedReceivers } from './typescript-constructed-receivers';
@@ -82,6 +84,11 @@ type CallableSyntax =
 export class TypeScriptSirAnalysis {
   static readonly #virtualRoot = '/narys-source' as const;
 
+  readonly #cache: TypeScriptBodyCache | undefined;
+  public constructor(cache?: TypeScriptBodyCache) {
+    this.#cache = cache;
+  }
+
   /** Converts the compiler's virtual path to its authorized repository identity. */
   public static repositoryPath(virtualPath: string): string {
     const root = `${TypeScriptSirAnalysis.#virtualRoot}/`;
@@ -90,6 +97,12 @@ export class TypeScriptSirAnalysis {
 
   /** Builds source-backed structural records without executing the analyzed application. */
   public extract(input: TypeScriptAnalysisInput): SirDraft {
+    return this.#cache
+      ? this.#cache.build(input.origin.repository, (build) => this.#extract(input, build))
+      : this.#extract(input);
+  }
+
+  #extract(input: TypeScriptAnalysisInput, build?: BodyMaterializer): SirDraft {
     const files = new Map<string, string>();
     const digests = new Map<string, ReturnType<typeof CanonicalIdentity.sha256>>();
     const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
@@ -206,7 +219,7 @@ export class TypeScriptSirAnalysis {
             evidence.establish(source, first, last),
           ).establish(eligible)
         : undefined;
-      declarations.establishBodies(implementations, sharedInputs, invocations);
+      declarations.establishBodies(implementations, sharedInputs, invocations, build);
     }
     for (const { declarations, sources } of programs)
       declarations.establishBrowserRequests(sources);
@@ -232,7 +245,7 @@ export class TypeScriptSirAnalysis {
           status: 'not-assessed',
           gapIds: [],
         });
-        return knowledge.assemble();
+        return knowledge.assemble(this.#cache?.assembly);
       }
       const identity = {
         policy: 'contextual-finding' as const,
@@ -265,7 +278,7 @@ export class TypeScriptSirAnalysis {
         gapIds: [gap],
       });
     }
-    return knowledge.assemble();
+    return knowledge.assemble(this.#cache?.assembly);
   }
 
   static #isSource(this: void, path: string): boolean {
@@ -523,22 +536,37 @@ class TypeScriptDeclarations {
     implementations: ImplementationTargets,
     sharedInputs: ReadonlySet<string>,
     invocations?: StatementInvocations,
+    build?: BodyMaterializer,
   ): void {
     const sql = invocations?.size
       ? { invocations, accessors: this.#sqlAccessors(invocations, implementations) }
       : undefined;
     for (const { source, body, owner } of this.#bodies) {
-      const shared = sharedInputs.has(TypeScriptSirAnalysis.repositoryPath(source.fileName));
-      new TypeScriptBodyAnalysis(
-        this.#origin,
-        this.#knowledge,
-        owner,
-        (node) => this.#evidence.establish(source, node.getStart(source), node.getEnd()),
-        (call) => this.#declaredTarget(call, shared),
-        implementations,
-        this.#checker,
-        sql,
-      ).analyze(body);
+      const path = TypeScriptSirAnalysis.repositoryPath(source.fileName);
+      const shared = sharedInputs.has(path);
+      const create = (capture?: BodyCapture) =>
+        new TypeScriptBodyAnalysis(
+          this.#origin,
+          this.#knowledge,
+          owner,
+          (node) => this.#evidence.establish(source, node.getStart(source), node.getEnd()),
+          (call) => this.#declaredTarget(call, shared),
+          implementations,
+          this.#checker,
+          sql,
+          capture,
+        );
+      const digest = this.#digests.get(path);
+      if (build && digest)
+        build(
+          source,
+          digest,
+          body,
+          this.#checker,
+          (range) => this.#evidence.bind(source, range),
+          create,
+        );
+      else create().analyze(body);
     }
   }
 
@@ -925,15 +953,37 @@ class TypeScriptSourceEvidence {
     last: number,
     file = false,
   ): RecordId<typeof RecordKinds.SourceSpan> {
-    const path = TypeScriptSirAnalysis.repositoryPath(source.fileName);
-    const fileSha256 = this.#digests.get(path);
-    if (fileSha256 === undefined)
-      throw new TypeError('Source file is not in the acquired analysis scope');
     const start = source.getLineAndCharacterOfPosition(first);
     const end = source.getLineAndCharacterOfPosition(last);
     const startByte = Buffer.byteLength(source.text.slice(0, first));
     const endByteExclusive = Buffer.byteLength(source.text.slice(0, last));
-    const granularity = file ? 'line' : 'column';
+    return this.bind(source, {
+      startByte,
+      endByteExclusive,
+      startLine: start.line + 1,
+      endLine: end.line + 1,
+      ...(file
+        ? {}
+        : {
+            startColumn: [...source.text.slice(first - start.character, first)].length + 1,
+            endColumn: [...source.text.slice(last - end.character, last)].length,
+          }),
+    });
+  }
+
+  public bind(
+    source: ts.SourceFile,
+    range: Pick<
+      Record_SourceSpan,
+      'startByte' | 'endByteExclusive' | 'startLine' | 'endLine' | 'startColumn' | 'endColumn'
+    >,
+  ): RecordId<'SourceSpan'> {
+    const path = TypeScriptSirAnalysis.repositoryPath(source.fileName);
+    const fileSha256 = this.#digests.get(path);
+    if (fileSha256 === undefined)
+      throw new TypeError('Source file is not in the acquired analysis scope');
+    const { startByte, endByteExclusive, startLine, endLine, startColumn, endColumn } = range;
+    const granularity = startColumn === undefined ? 'line' : 'column';
     const sourcePath = { path, startByte, endByteExclusive, granularity } as const;
     const identity = CanonicalIdentity.spanKey(this.#origin, sourcePath);
     const id = CanonicalIdentity.recordId<typeof RecordKinds.SourceSpan>(this.#origin, identity);
@@ -945,14 +995,9 @@ class TypeScriptSourceEvidence {
       evidenceIds: [],
       revisionId: this.#knowledge.revision.id,
       fileSha256,
-      startLine: start.line + 1,
-      endLine: end.line + 1,
-      ...(file
-        ? {}
-        : {
-            startColumn: [...source.text.slice(first - start.character, first)].length + 1,
-            endColumn: [...source.text.slice(last - end.character, last)].length,
-          }),
+      startLine,
+      endLine,
+      ...(startColumn === undefined || endColumn === undefined ? {} : { startColumn, endColumn }),
     };
     this.#knowledge.establish(value);
     return id;

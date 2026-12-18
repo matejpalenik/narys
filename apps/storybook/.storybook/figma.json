@@ -268,7 +268,10 @@
   "narys-screens-better-auth-plugins--wallet-accounts": "79:17377",
   "narys-screens-better-auth-settings--account": "79:18930",
   "narys-screens-better-auth-settings--security": "79:19064",
+  "narys-screens-workspace--analysis-unavailable": "104:2042",
+  "narys-screens-workspace--connect-repository": "104:1965",
   "narys-screens-workspace--failure": "104:2042",
+  "narys-screens-workspace--no-repositories": "104:1965",
   "narys-screens-workspace--pending": "104:1999",
   "narys-screens-workspace--signed-in": "104:1965",
   "narys-screens-workspace--signed-out": "104:1931"

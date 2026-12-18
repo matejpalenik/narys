@@ -25,6 +25,62 @@ const origin = {
 };
 
 describe('canonical SIR draft', () => {
+  it('owns all descendants even if the producer already froze a container', () => {
+    const input = structuredClone(body);
+    Object.freeze(input.provenance);
+    const candidate = SirDraft.assemble(input).candidate();
+    expect(candidate.snapshotId).toBe(goldenId);
+    const supports = input.provenance.facts[0]?.supports;
+    if (!supports) throw new Error('Missing fixture support');
+    expect(Reflect.set(supports, 'length', 0)).toBe(false);
+    expect(candidate.provenance.facts[0]?.supports).toEqual(golden.provenance.facts[0]?.supports);
+  });
+
+  it('rejects getter-backed facts that could change after freeze', () => {
+    const input = structuredClone(body);
+    Object.defineProperty(input.provenance, 'facts', { get: () => body.provenance.facts });
+    expect(() => SirDraft.assemble(input)).toThrow(TypeError);
+  });
+
+  it('rejects a producer body that includes a preassigned identity', () => {
+    expect(() => SirDraft.assemble(structuredClone(golden))).toThrow(SirIntegrityError);
+  });
+
+  it('preserves canonical set order and multiplicity across large mixed runs', () => {
+    const items = Array.from(
+      { length: 17000 },
+      (_, i) =>
+        [
+          { a: 1, b: [3, 2, 1] },
+          { a: 10 },
+          { a: 1 },
+          { a: '😀' },
+          { a: '\ue000' },
+          { a: { b: i } },
+          i,
+          [i % 3, i],
+          null,
+          false,
+          'quoted "value"',
+          {},
+          { b: i % 4, a: 1 },
+          { a: -10 },
+        ][i % 14],
+    );
+    const ordered = items.map((item) => CanonicalIdentity.serialize(item)).sort();
+    const expected = '[' + ordered.join(',') + ']';
+    expect(CanonicalIdentity.snapshotId(items)).toBe(
+      'urn:narys:sir:snapshot:' + CanonicalIdentity.sha256(expected),
+    );
+  });
+
+  it('keeps inverse assertions and associations exactly once when grouping by subject', () => {
+    const grouped = [...SirRdfStatements.bySubject(golden)].flatMap(({ statements }) => statements);
+    expect(grouped.map(SirRdfStatements.key).sort()).toEqual(
+      SirRdfStatements.assertedBy(golden).map(SirRdfStatements.key).sort(),
+    );
+  });
+
   it('reconstructs the golden graph without changing its digest or canonical identities', () => {
     const draft = SirDraft.reconstruct(golden);
     const candidate = draft.candidate();
@@ -79,6 +135,16 @@ describe('canonical SIR draft', () => {
     ).toThrow(/digest-mismatch/);
   });
 
+  it('replays a historical snapshot with explicit support from the v1 materialization', () => {
+    const draft = SirDraft.reconstruct(golden);
+    const replay = SirDraft.assemble(draft.compact().expand());
+    expect(replay.assembly.id).toBe(draft.assembly.id);
+    expect(replay.candidate().snapshotId).toBe(goldenId);
+    expect(CanonicalIdentity.serialize(replay.candidate())).toBe(
+      CanonicalIdentity.serialize(golden),
+    );
+  });
+
   it('requires supporting provenance for every asserted canonical fact', () => {
     const [removed, ...facts] = golden.provenance.facts;
     if (removed === undefined) throw new Error('Missing fixture provenance');
@@ -113,9 +179,15 @@ describe('canonical SIR draft', () => {
       ...body,
       provenance: { ...body.provenance, facts: [...body.provenance.facts, fact, fact] },
     } satisfies Omit<Snapshot, 'snapshotId'>;
-    expect(
-      SirDraft.reconstruct({ ...changed, snapshotId: CanonicalIdentity.snapshotId(changed) }),
-    ).toBeDefined();
+    const extended = SirDraft.reconstruct({
+      ...changed,
+      snapshotId: CanonicalIdentity.snapshotId(changed),
+    });
+    expect(extended).toBeDefined();
+    expect(extended.assembly.id).not.toBe(SirDraft.reconstruct(golden).assembly.id);
+    expect(SirDraft.assemble(extended.compact().expand()).candidate().snapshotId).toBe(
+      extended.candidate().snapshotId,
+    );
     expect(() =>
       SirDraft.reconstruct({ ...duplicate, snapshotId: CanonicalIdentity.snapshotId(duplicate) }),
     ).toThrow(/unique established fact/i);

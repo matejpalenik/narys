@@ -1,0 +1,18 @@
+✔ same inputs, different commit and clock, no target grant, no inherited approval (16625.839917ms)
+✔ 100 successive origins, constant receipt width, direct original grant and exact replay (376.850959ms)
+✔ one byte, a negative dependency, a path, a root or a different selection order invalidates work (129.5305ms)
+✔ all authority, compiler, dependency and validator contributions invalidate the receipt (3.599166ms)
+✔ unknown contributors, incomplete inventories and malformed requests cannot hit (1.307583ms)
+✔ overlapping programs produce actual revision-dependent contexts and block rebinding (2409.764167ms)
+✔ require live permissions for both origins, during fallback and on every read (17.25325ms)
+✔ stale or damaged private bindings cannot supply a read or a hit (1.321917ms)
+✔ recheck grant, content and index roots, then verify every accessed block (21.925292ms)
+✔ recover a non-adjacent earlier input through its key without a chain (5.945291ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22108.003083

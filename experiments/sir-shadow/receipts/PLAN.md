@@ -1,0 +1,16 @@
+# Incremental provenance and schema verification
+
+Freeze against `3b0439cf95cadfe0d6077b89ed01061308b35a15`. Limit the experiment to the same closed, single-producer TypeScript batch as [native admission](../admission/README.md). Keep all changes in the shadow. No grants, production imports, user-visible ID changes, publication or changes to ADR-0029.
+
+## Hypothesis and counterexamples
+
+Successful per-record schema checks and direct deterministic fact checks can survive a revision change. Bind them to the same validator session, release, ontology and typed record content. Recheck dynamic identities and references, including equality and multiplicity. An incoming assertion or association makes that subject ineligible. Require an independent check for every miss. Keep live source, endpoint, uniqueness, global graph, coverage, association, control flow, authorization and Jena obligations. Reject or recheck unsupported shapes. A rejected or interrupted pass may never authorize reuse. Limit storage to a bounded generation of digests. Eviction must be safe.
+
+Falsify the design with malformed records, changed literal content, missing or duplicate evidence, alias changes, association and inverse changes, stale or failed sessions, and forged native contents. Compare repeated inputs and a disabled cache. Require unchanged ordered collections, associations, facts, supports, retained evidence, scope, both snapshot IDs and lookup roots for every checked revision. An exact whole-input hit must retain a private revision binding only. No public identity shortcut. Run the prior independent comparison and the new differential checks separately from the candidate. A single disagreement disqualifies reuse.
+
+## Experiment
+
+- Stage a fresh writer archive from the four authorized revisions `4c7f0ab`, `0355fa0`, `521ffd9` and `a3aca3a`. Include all ten [generated inputs](../dependencies/cases.cjs). Keep input selection and expected results out of the validator. Use one process per pass, Node 7,850 MiB and the original Jena runtime with 8,500 MiB for history and 2,048 MiB for generated data.
+- Run the unchanged [admission validator](../admission/trial.cjs) between two fresh incremental verification sessions on the same history archive. Both sides retain the previous body, posting and ontology optimizations. Compare with the recorded full controls, native bindings and independent exports. For generated cases run with reuse enabled and disabled. Measure separately from acquisition, staging and process startup. Include canonical fact serialization and sorting in the timed path. No unsigned result is an admission.
+- Record wall time, Node CPU and peak RSS, sampled scratch, sort bytes, record and fact checks, hit counts, nonlocal fallbacks, and unchanged work. Report the two edits separately from the initial load and final rebind. A reduction in both complete item checks and fact checks on **each** real edit is required. Claim a local timing win only if both edit totals beat the matched control. Report slowdowns and failed attempts. No production or ten-million-line inference.
+- Recheck the branch scope, pinned implementation, existing shadow suites and applicable repository checks. Keep private source, archives, diagnostics and key material outside the commit.

@@ -1,0 +1,26 @@
+✔ reuse a typed subject across revisions only under the same evidence and alias rules (1365.139083ms)
+✔ matching field layout never excuses an invalid current binding (3222.041958ms)
+✔ closed record properties and cardinality remain enforced on a hit (8623.658166ms)
+✔ repeated inputs, capacity pressure and a changed ontology retain the full ordered digest (4151.956375ms)
+✔ record references preserve alias partitions and never rewrite similar-looking literals (1237.240375ms)
+✔ a new inverse or outgoing association invalidates only the direct-proof shortcut (6393.267417ms)
+✔ corrupt local cardinality, changed evidence and invalid support cannot pass a warm check (5772.84075ms)
+✔ reject a swapped branch before any success (2396.45325ms)
+✔ reject missing evidence before any success (1912.534875ms)
+✔ reject wrong association provenance before any success (2076.312541ms)
+✔ reject an omitted incoming edge before any success (2592.083917ms)
+✔ reject a stale class directory before any success (2391.986125ms)
+✔ reject a missing member page before any success (2385.580958ms)
+✔ recompute postings across an edit even with a matching directory header (7606.879375ms)
+✔ reject a stale root on a byte-identical input (8945.918208ms)
+✔ discard after a late denial, then prove a clean retry and a private rebind (14762.371792ms)
+✔ decline cancellation, wrong order, extra inputs and a modified batch (529.39425ms)
+✔ an edit with a substituted in-file evidence slot fails the independent comparison (7253.241292ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85096.939125

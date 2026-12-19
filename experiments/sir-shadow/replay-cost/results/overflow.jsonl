@@ -1,0 +1,18 @@
+{"factor":1,"stage":"insert","reference":4096,"sql":0,"writes":0,"resident":4096,"overflow":0,"regression":false}
+{"factor":1,"stage":"read","reference":4096,"sql":0,"writes":0,"resident":4096,"overflow":0,"regression":false}
+{"factor":1,"stage":"drop","reference":32,"sql":0,"writes":0,"resident":2048,"overflow":0,"regression":false}
+{"factor":1,"stage":"after drop","reference":4096,"sql":0,"writes":0,"resident":2048,"overflow":0,"regression":false}
+{"factor":1,"stage":"reinsert","reference":2048,"sql":0,"writes":0,"resident":4096,"overflow":0,"regression":false}
+{"factor":1,"stage":"after reinsert","reference":4096,"sql":0,"writes":0,"resident":4096,"overflow":0,"regression":false}
+{"factor":2,"stage":"insert","reference":8192,"sql":4096,"writes":4096,"resident":4096,"overflow":4096,"regression":false}
+{"factor":2,"stage":"read","reference":8192,"sql":4096,"writes":0,"resident":4096,"overflow":4096,"regression":false}
+{"factor":2,"stage":"drop","reference":32,"sql":32,"writes":0,"resident":2048,"overflow":2048,"regression":false}
+{"factor":2,"stage":"after drop","reference":8192,"sql":5335,"writes":0,"resident":2048,"overflow":2048,"regression":false}
+{"factor":2,"stage":"reinsert","reference":4096,"sql":3287,"writes":2048,"resident":4096,"overflow":4096,"regression":false}
+{"factor":2,"stage":"after reinsert","reference":8192,"sql":4096,"writes":0,"resident":4096,"overflow":4096,"regression":false}
+{"factor":8,"stage":"insert","reference":32768,"sql":28672,"writes":28672,"resident":4096,"overflow":28672,"regression":false}
+{"factor":8,"stage":"read","reference":32768,"sql":28672,"writes":0,"resident":4096,"overflow":28672,"regression":false}
+{"factor":8,"stage":"drop","reference":32,"sql":32,"writes":0,"resident":2048,"overflow":14336,"regression":false}
+{"factor":8,"stage":"after drop","reference":32768,"sql":30718,"writes":0,"resident":2048,"overflow":14336,"regression":false}
+{"factor":8,"stage":"reinsert","reference":16384,"sql":16382,"writes":14336,"resident":4096,"overflow":28672,"regression":false}
+{"factor":8,"stage":"after reinsert","reference":32768,"sql":28672,"writes":0,"resident":4096,"overflow":28672,"regression":false}

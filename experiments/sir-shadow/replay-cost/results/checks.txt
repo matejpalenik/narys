@@ -1,0 +1,48 @@
+✔ reuse a typed subject across revisions only under the same evidence and alias rules (8280.923958ms)
+✔ matching field layout never excuses an invalid current binding (6310.081167ms)
+✔ closed record properties and cardinality remain enforced on a hit (8483.063959ms)
+✔ repeated inputs, capacity pressure and a changed ontology retain the full ordered digest (7944.321625ms)
+✔ record references preserve alias partitions and never rewrite similar-looking literals (1570.305792ms)
+✔ a new inverse or outgoing association invalidates only the direct-proof shortcut (11168.594792ms)
+✔ corrupt local cardinality, changed evidence and invalid support cannot pass a warm check (9449.41725ms)
+✔ reject a swapped branch before any success (4296.011875ms)
+✔ reject missing evidence before any success (3621.203166ms)
+✔ reject wrong association provenance before any success (3287.815416ms)
+✔ reject an omitted incoming edge before any success (3377.614458ms)
+✔ reject a stale class directory before any success (3012.449375ms)
+✔ reject a missing member page before any success (2730.4225ms)
+✔ recompute postings across an edit even with a matching directory header (9260.29075ms)
+✔ reject a stale root on a byte-identical input (17602.134542ms)
+✔ discard after a late denial, then prove a clean retry and a private rebind (22618.084375ms)
+✔ decline cancellation, wrong order, extra inputs and a modified batch (804.669791ms)
+✔ an edit with a substituted in-file evidence slot fails the independent comparison (13037.099042ms)
+✔ private order binds every term, multiplicity, operand order and evidence sequence (48.412208ms)
+✔ seal detaches verification state and binds export to the exact input and live session (13730.414459ms)
+✔ recheck target and basis on rebind and never inherit the public identity (20577.324834ms)
+✔ discard staged bytes on late denial, cancellation, short write or corrupt readback (13728.484042ms)
+✔ retire a generation on archive change or a failed verification (19892.801875ms)
+✔ retain body links on the callable even though only its declaration is revisited (19078.346625ms)
+✔ reject a missing page first introduced on an edit despite valid manifests (12252.324708ms)
+✔ an earlier authorization remains necessary after an edit and a rebind (17128.046125ms)
+✔ changed rules or extra contexts disable partition reuse (640.922375ms)
+✔ unclassified kinds, cross-owner containment and inverse edges cannot be skipped (455.711708ms)
+✔ reject a forged branch inside an unchanged body after a valid seed (8781.799292ms)
+✔ a different identity profile requires full checks before reuse resumes (19378.773167ms)
+✔ reopen whole resolution chains and only the cited terminal and support slots (20.512917ms)
+✔ reject ambiguous module ownership even across skipped files (0.218458ms)
+✔ a different valid span in an unchanged declaration fails full and incremental verification (13720.755875ms)
+✔ a split directory cannot substitute for an original compressed page at the same logical root (1440.698791ms)
+✔ shared re-exports, missing target, addition, deletion, reversion and rebind match fresh full checks (75625.525125ms)
+✔ position insert, drop, reinsert and lookup agree with an independent model under collisions and spills (251.551916ms)
+✔ long chains spill, repeated reads keep exact ordinals and freed slots cannot shadow SQL keys (19.344042ms)
+✔ only independently derived addresses survive reopen and private rows hold zero payload bytes (8.541083ms)
+✔ a missing terminal page fails during derivation and rolls back its marker (5.148166ms)
+✔ a valid compressed substitute at an expected address fails before any root comparison (6.306583ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 375931.804042

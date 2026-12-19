@@ -1,0 +1,15 @@
+✔ changed bindings replace old postings, matching a clean build without re-encoding all members (1153.914375ms)
+✔ refuse changes of authority, repository and input shape (193.639542ms)
+✔ cross-file order, target movement, overflow and reversion agree with independent empty stores (2416.865166ms)
+✔ revocation after preparation rolls back and poisons the failed generation (319.98ms)
+✔ policy, implementation, input mutation and hidden basis are guarded on hits (668.2985ms)
+✔ reject a stale index, corrupt content and a damaged scratch fragment (161.193458ms)
+✔ a remote evidence slot shift invalidates a relation independent of file order (4.22ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5717.442125

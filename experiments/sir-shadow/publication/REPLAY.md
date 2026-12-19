@@ -1,0 +1,7 @@
+# Replay after the first failed latency check
+
+The first generated replay exceeded the frozen module budget. The primary constructed its application wire once. The observer created a new ProjectionWire for every request. Five standalone construction calls took 341.66, 288.10, 273.94, 294.98 and 295.97 ms on this host. Construction compiles four schemas. Retain the original results in `results/check-recompile.jsonl`.
+
+Freeze one correction before repeating. Give each arm a separate wire constructed once per application and charge both to application setup. The only shared policy is the existing scoped wire. Keep every request budget, permission check, reader, transaction, binding, primary registration, ordering comparison and timing cutoff. Retain a generated-only control that reconstructs the observer wire per request. Expect module time to fall and semantics to stay identical. Stop on any difference. Keep the 150 ms cutoff. A high first or repeat p95 disqualifies synchronous comparison.
+
+The first two generated attempts had required a verified excerpt on the first visible node in each body. Both stopped before completing the first revision. The application returned unavailable for unretained citations in both arms. The recorded replay keeps these node checks and also opens a visible control-flow edge per body when available. Require a verified citation on each revision, check exact source bytes and report unavailable citations separately.

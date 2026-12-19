@@ -1,0 +1,3188 @@
+[
+  {
+    "repository": "reduxjs/redux",
+    "count": 10,
+    "rawMismatches": 10,
+    "unchanged": 5,
+    "edits": 4,
+    "inventory": 1,
+    "sourceEdits": 2,
+    "fullFallbacks": 0,
+    "tip": {
+      "revision": "50b010210df25c470386f7e39a9389a4a77b3842",
+      "selected": 72,
+      "lines": 5271,
+      "sourceFiles": 53,
+      "tsx": 4,
+      "packageFiles": 14,
+      "tsconfigs": 5,
+      "modules": 51,
+      "gaps": 387
+    },
+    "checks": {
+      "records": 160608,
+      "associations": 8172,
+      "coverage": 5814,
+      "facts": 941486,
+      "spans": 53840,
+      "retained": 36186,
+      "gaps": 3864
+    },
+    "archive": {
+      "initialBytes": 1671168,
+      "finalBytes": 2195456,
+      "exportBytes": 525311870,
+      "writerStageMax": 6291456,
+      "writerEdgesMax": 712704,
+      "verificationScratchMax": 6195517,
+      "exportScratchMax": 67340076
+    },
+    "processes": {
+      "cold": {
+        "cpuMs": 100168.569,
+        "acquisitionMs": 193.301,
+        "peakKiB": 701584
+      },
+      "first-writer": {
+        "cpuMs": 16711.534,
+        "acquisitionMs": 227.308,
+        "peakKiB": 612048
+      },
+      "first": {
+        "cpuMs": 53698.748,
+        "acquisitionMs": 346.248,
+        "peakKiB": 702672
+      },
+      "second-writer": {
+        "cpuMs": 20444.932,
+        "acquisitionMs": 299.43,
+        "peakKiB": 607120
+      },
+      "second": {
+        "cpuMs": 55073.508,
+        "acquisitionMs": 314.539,
+        "peakKiB": 630112
+      },
+      "wire": {
+        "cpuMs": 51962.294,
+        "acquisitionMs": 327.583,
+        "peakKiB": 691216
+      }
+    },
+    "faster": false,
+    "changed": {
+      "count": 4,
+      "fullMs": {
+        "sum": 45769.235,
+        "p50": 11241.581,
+        "p95": 12990.543,
+        "max": 12990.543
+      },
+      "privateMs": [
+        {
+          "sum": 63773.297,
+          "p50": 15332.92,
+          "p95": 17930.96,
+          "max": 17930.96
+        },
+        {
+          "sum": 59893.143,
+          "p50": 12676.422,
+          "p95": 22448.706,
+          "max": 22448.706
+        }
+      ],
+      "secondWithExportMs": {
+        "sum": 84096.638,
+        "p50": 18620.564,
+        "p95": 28440.202,
+        "max": 28440.202
+      },
+      "exportMs": {
+        "sum": 24203.495,
+        "p50": 5326.065,
+        "p95": 7802.894,
+        "max": 7802.894
+      },
+      "writerMs": [
+        {
+          "sum": 6700.969,
+          "p50": 1480.689,
+          "p95": 2242.378,
+          "max": 2242.378
+        },
+        {
+          "sum": 12748.011,
+          "p50": 2408.535,
+          "p95": 5211.869,
+          "max": 5211.869
+        }
+      ],
+      "verifyMs": [
+        {
+          "sum": 57072.328,
+          "p50": 13133.422,
+          "p95": 16245.028,
+          "max": 16245.028
+        },
+        {
+          "sum": 47145.132,
+          "p50": 9735.696,
+          "p95": 17236.837,
+          "max": 17236.837
+        }
+      ],
+      "secondVerifierMs": {
+        "independentReplay": 16547.389,
+        "ontology": 20679.067
+      },
+      "exceeds60Seconds": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "bodies": {
+        "full": 3384,
+        "built": 41,
+        "verification": 41
+      },
+      "programs": {
+        "full": 32,
+        "built": 16,
+        "replay": 16
+      },
+      "checkedRecords": 12256,
+      "checkedFacts": 76277,
+      "checkedGraphs": 4,
+      "newBlocks": 257,
+      "payloadBytes": 387773
+    },
+    "all": {
+      "count": 10,
+      "fullMs": {
+        "sum": 102851.89,
+        "p50": 9422.524,
+        "p95": 12990.543,
+        "max": 12990.543
+      },
+      "privateMs": [
+        {
+          "sum": 89594.661,
+          "p50": 413.65,
+          "p95": 23912.485,
+          "max": 23912.485
+        },
+        {
+          "sum": 86860.636,
+          "p50": 460.018,
+          "p95": 24920.787,
+          "max": 24920.787
+        }
+      ],
+      "secondWithExportMs": {
+        "sum": 139844.545,
+        "p50": 6926.871,
+        "p95": 28440.202,
+        "max": 28440.202
+      },
+      "exportMs": {
+        "sum": 52983.266,
+        "p50": 5083.041,
+        "p95": 7802.894,
+        "max": 7802.894
+      },
+      "writerMs": [
+        {
+          "sum": 11303.076,
+          "p50": 23.222,
+          "p95": 4495.383,
+          "max": 4495.383
+        },
+        {
+          "sum": 16666.278,
+          "p50": 37.948,
+          "p95": 5211.869,
+          "max": 5211.869
+        }
+      ],
+      "verifyMs": [
+        {
+          "sum": 78291.585,
+          "p50": 390.428,
+          "p95": 19417.102,
+          "max": 19417.102
+        },
+        {
+          "sum": 70194.358,
+          "p50": 422.07,
+          "p95": 21164.317,
+          "max": 21164.317
+        }
+      ],
+      "secondVerifierMs": {
+        "independentReplay": 22258.798,
+        "ontology": 27093.543
+      },
+      "exceeds60Seconds": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "bodies": {
+        "full": 8448,
+        "built": 463,
+        "verification": 885
+      },
+      "programs": {
+        "full": 80,
+        "built": 20,
+        "replay": 20
+      },
+      "checkedRecords": 28312,
+      "checkedFacts": 170400,
+      "checkedGraphs": 5,
+      "newBlocks": 1677,
+      "payloadBytes": 1577822
+    },
+    "byClass": {
+      "seed": {
+        "count": 1,
+        "fullMs": {
+          "sum": 11622.206,
+          "p50": 11622.206,
+          "p95": 11622.206,
+          "max": 11622.206
+        },
+        "privateMs": [
+          {
+            "sum": 23912.485,
+            "p50": 23912.485,
+            "p95": 23912.485,
+            "max": 23912.485
+          },
+          {
+            "sum": 24920.787,
+            "p50": 24920.787,
+            "p95": 24920.787,
+            "max": 24920.787
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 28417.132,
+          "p50": 28417.132,
+          "p95": 28417.132,
+          "max": 28417.132
+        },
+        "exportMs": {
+          "sum": 3495.702,
+          "p50": 3495.702,
+          "p95": 3495.702,
+          "max": 3495.702
+        },
+        "writerMs": [
+          {
+            "sum": 4495.383,
+            "p50": 4495.383,
+            "p95": 4495.383,
+            "max": 4495.383
+          },
+          {
+            "sum": 3756.469,
+            "p50": 3756.469,
+            "p95": 3756.469,
+            "max": 3756.469
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 19417.102,
+            "p50": 19417.102,
+            "p95": 19417.102,
+            "max": 19417.102
+          },
+          {
+            "sum": 21164.317,
+            "p50": 21164.317,
+            "p95": 21164.317,
+            "max": 21164.317
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 5711.409,
+          "ontology": 6414.476
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 844,
+          "built": 422,
+          "verification": 844
+        },
+        "programs": {
+          "full": 8,
+          "built": 4,
+          "replay": 4
+        },
+        "checkedRecords": 16056,
+        "checkedFacts": 94123,
+        "checkedGraphs": 1,
+        "newBlocks": 1420,
+        "payloadBytes": 1190049
+      },
+      "unchanged": {
+        "count": 5,
+        "fullMs": {
+          "sum": 45460.449,
+          "p50": 9046.249,
+          "p95": 9835.153,
+          "max": 9835.153
+        },
+        "privateMs": [
+          {
+            "sum": 1908.879,
+            "p50": 398.29,
+            "p95": 413.65,
+            "max": 413.65
+          },
+          {
+            "sum": 2046.706,
+            "p50": 419.246,
+            "p95": 460.018,
+            "max": 460.018
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 27330.774,
+          "p50": 5439.153,
+          "p95": 6926.871,
+          "max": 6926.871
+        },
+        "exportMs": {
+          "sum": 25284.069,
+          "p50": 5016.026,
+          "p95": 6507.625,
+          "max": 6507.625
+        },
+        "writerMs": [
+          {
+            "sum": 106.723,
+            "p50": 20.878,
+            "p95": 23.222,
+            "max": 23.222
+          },
+          {
+            "sum": 161.797,
+            "p50": 33.229,
+            "p95": 37.948,
+            "max": 37.948
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 1802.156,
+            "p50": 377.735,
+            "p95": 390.428,
+            "max": 390.428
+          },
+          {
+            "sum": 1884.909,
+            "p50": 389.897,
+            "p95": 422.07,
+            "max": 422.07
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 0,
+          "ontology": 0
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 4220,
+          "built": 0,
+          "verification": 0
+        },
+        "programs": {
+          "full": 40,
+          "built": 0,
+          "replay": 0
+        },
+        "checkedRecords": 0,
+        "checkedFacts": 0,
+        "checkedGraphs": 0,
+        "newBlocks": 0,
+        "payloadBytes": 0
+      },
+      "source": {
+        "count": 2,
+        "fullMs": {
+          "sum": 20664.104,
+          "p50": 9422.524,
+          "p95": 11241.581,
+          "max": 11241.581
+        },
+        "privateMs": [
+          {
+            "sum": 33263.879,
+            "p50": 15332.92,
+            "p95": 17930.96,
+            "max": 17930.96
+          },
+          {
+            "sum": 36399.052,
+            "p50": 13950.346,
+            "p95": 22448.706,
+            "max": 22448.706
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 47716.612,
+          "p50": 19276.41,
+          "p95": 28440.202,
+          "max": 28440.202
+        },
+        "exportMs": {
+          "sum": 11317.561,
+          "p50": 5326.065,
+          "p95": 5991.496,
+          "max": 5991.496
+        },
+        "writerMs": [
+          {
+            "sum": 3928.31,
+            "p50": 1685.932,
+            "p95": 2242.378,
+            "max": 2242.378
+          },
+          {
+            "sum": 7398.75,
+            "p50": 2186.881,
+            "p95": 5211.869,
+            "max": 5211.869
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 29335.569,
+            "p50": 13090.542,
+            "p95": 16245.028,
+            "max": 16245.028
+          },
+          {
+            "sum": 29000.301,
+            "p50": 11763.464,
+            "p95": 17236.837,
+            "max": 17236.837
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 10020.026,
+          "ontology": 12469.375
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 1692,
+          "built": 31,
+          "verification": 31
+        },
+        "programs": {
+          "full": 16,
+          "built": 8,
+          "replay": 8
+        },
+        "checkedRecords": 12254,
+        "checkedFacts": 76271,
+        "checkedGraphs": 2,
+        "newBlocks": 249,
+        "payloadBytes": 378997
+      },
+      "inventory": {
+        "count": 1,
+        "fullMs": {
+          "sum": 12114.588,
+          "p50": 12114.588,
+          "p95": 12114.588,
+          "max": 12114.588
+        },
+        "privateMs": [
+          {
+            "sum": 14614.111,
+            "p50": 14614.111,
+            "p95": 14614.111,
+            "max": 14614.111
+          },
+          {
+            "sum": 12676.422,
+            "p50": 12676.422,
+            "p95": 12676.422,
+            "max": 12676.422
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 17759.462,
+          "p50": 17759.462,
+          "p95": 17759.462,
+          "max": 17759.462
+        },
+        "exportMs": {
+          "sum": 5083.041,
+          "p50": 5083.041,
+          "p95": 5083.041,
+          "max": 5083.041
+        },
+        "writerMs": [
+          {
+            "sum": 1480.689,
+            "p50": 1480.689,
+            "p95": 1480.689,
+            "max": 1480.689
+          },
+          {
+            "sum": 2940.726,
+            "p50": 2940.726,
+            "p95": 2940.726,
+            "max": 2940.726
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 13133.422,
+            "p50": 13133.422,
+            "p95": 13133.422,
+            "max": 13133.422
+          },
+          {
+            "sum": 9735.696,
+            "p50": 9735.696,
+            "p95": 9735.696,
+            "max": 9735.696
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 3334.038,
+          "ontology": 4554.132
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 846,
+          "built": 5,
+          "verification": 5
+        },
+        "programs": {
+          "full": 8,
+          "built": 4,
+          "replay": 4
+        },
+        "checkedRecords": 1,
+        "checkedFacts": 3,
+        "checkedGraphs": 1,
+        "newBlocks": 4,
+        "payloadBytes": 4718
+      },
+      "configuration": {
+        "count": 1,
+        "fullMs": {
+          "sum": 12990.543,
+          "p50": 12990.543,
+          "p95": 12990.543,
+          "max": 12990.543
+        },
+        "privateMs": [
+          {
+            "sum": 15895.306,
+            "p50": 15895.306,
+            "p95": 15895.306,
+            "max": 15895.306
+          },
+          {
+            "sum": 10817.67,
+            "p50": 10817.67,
+            "p95": 10817.67,
+            "max": 10817.67
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 18620.564,
+          "p50": 18620.564,
+          "p95": 18620.564,
+          "max": 18620.564
+        },
+        "exportMs": {
+          "sum": 7802.894,
+          "p50": 7802.894,
+          "p95": 7802.894,
+          "max": 7802.894
+        },
+        "writerMs": [
+          {
+            "sum": 1291.97,
+            "p50": 1291.97,
+            "p95": 1291.97,
+            "max": 1291.97
+          },
+          {
+            "sum": 2408.535,
+            "p50": 2408.535,
+            "p95": 2408.535,
+            "max": 2408.535
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 14603.336,
+            "p50": 14603.336,
+            "p95": 14603.336,
+            "max": 14603.336
+          },
+          {
+            "sum": 8409.135,
+            "p50": 8409.135,
+            "p95": 8409.135,
+            "max": 8409.135
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 3193.324,
+          "ontology": 3655.56
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 846,
+          "built": 5,
+          "verification": 5
+        },
+        "programs": {
+          "full": 8,
+          "built": 4,
+          "replay": 4
+        },
+        "checkedRecords": 1,
+        "checkedFacts": 3,
+        "checkedGraphs": 1,
+        "newBlocks": 4,
+        "payloadBytes": 4058
+      }
+    }
+  },
+  {
+    "repository": "pmndrs/zustand",
+    "count": 10,
+    "rawMismatches": 10,
+    "unchanged": 1,
+    "edits": 8,
+    "inventory": 0,
+    "sourceEdits": 6,
+    "fullFallbacks": 0,
+    "tip": {
+      "revision": "01749b01c756a86a476024c1e89aa1fc20a50c79",
+      "selected": 38,
+      "lines": 8164,
+      "sourceFiles": 33,
+      "tsx": 12,
+      "packageFiles": 3,
+      "tsconfigs": 2,
+      "modules": 32,
+      "gaps": 808
+    },
+    "checks": {
+      "records": 300282,
+      "associations": 16324,
+      "coverage": 11364,
+      "facts": 1745433,
+      "spans": 114971,
+      "retained": 60491,
+      "gaps": 8013
+    },
+    "archive": {
+      "initialBytes": 2457600,
+      "finalBytes": 5226496,
+      "exportBytes": 957992922,
+      "writerStageMax": 11288576,
+      "writerEdgesMax": 1265664,
+      "verificationScratchMax": 10491366,
+      "exportScratchMax": 124327161
+    },
+    "processes": {
+      "cold": {
+        "cpuMs": 190909.355,
+        "acquisitionMs": 334.081,
+        "peakKiB": 764048
+      },
+      "first-writer": {
+        "cpuMs": 41020.307,
+        "acquisitionMs": 289.439,
+        "peakKiB": 598960
+      },
+      "first": {
+        "cpuMs": 110401.048,
+        "acquisitionMs": 456.367,
+        "peakKiB": 759136
+      },
+      "second-writer": {
+        "cpuMs": 44843.969,
+        "acquisitionMs": 459.131,
+        "peakKiB": 577488
+      },
+      "second": {
+        "cpuMs": 110909.329,
+        "acquisitionMs": 373.846,
+        "peakKiB": 596016
+      },
+      "wire": {
+        "cpuMs": 96517.153,
+        "acquisitionMs": 359.058,
+        "peakKiB": 596992
+      }
+    },
+    "faster": true,
+    "changed": {
+      "count": 8,
+      "fullMs": {
+        "sum": 203341.175,
+        "p50": 23877.93,
+        "p95": 34363.602,
+        "max": 34363.602
+      },
+      "privateMs": [
+        {
+          "sum": 159205.448,
+          "p50": 18930.594,
+          "p95": 27879.699,
+          "max": 27879.699
+        },
+        {
+          "sum": 163291.682,
+          "p50": 19034.548,
+          "p95": 26648.466,
+          "max": 26648.466
+        }
+      ],
+      "secondWithExportMs": {
+        "sum": 259522.151,
+        "p50": 30798.52,
+        "p95": 41579.338,
+        "max": 41579.338
+      },
+      "exportMs": {
+        "sum": 96230.469,
+        "p50": 12244.723,
+        "p95": 15096.112,
+        "max": 15096.112
+      },
+      "writerMs": [
+        {
+          "sum": 32259.317,
+          "p50": 3222.594,
+          "p95": 7648.1,
+          "max": 7648.1
+        },
+        {
+          "sum": 33509.562,
+          "p50": 3142.168,
+          "p95": 6675.687,
+          "max": 6675.687
+        }
+      ],
+      "verifyMs": [
+        {
+          "sum": 126946.131,
+          "p50": 14753.128,
+          "p95": 20231.599,
+          "max": 20231.599
+        },
+        {
+          "sum": 129782.12,
+          "p50": 14998.898,
+          "p95": 21549.896,
+          "max": 21549.896
+        }
+      ],
+      "secondVerifierMs": {
+        "independentReplay": 51158.649,
+        "ontology": 53895.822
+      },
+      "exceeds60Seconds": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "bodies": {
+        "full": 17704,
+        "built": 714,
+        "verification": 714
+      },
+      "programs": {
+        "full": 32,
+        "built": 16,
+        "replay": 16
+      },
+      "checkedRecords": 25122,
+      "checkedFacts": 164787,
+      "checkedGraphs": 8,
+      "newBlocks": 2045,
+      "payloadBytes": 2026316
+    },
+    "all": {
+      "count": 10,
+      "fullMs": {
+        "sum": 247278.919,
+        "p50": 23877.93,
+        "p95": 34363.602,
+        "max": 34363.602
+      },
+      "privateMs": [
+        {
+          "sum": 200665.93,
+          "p50": 18930.594,
+          "p95": 40933.581,
+          "max": 40933.581
+        },
+        {
+          "sum": 210778.795,
+          "p50": 19034.548,
+          "p95": 46870.956,
+          "max": 46870.956
+        }
+      ],
+      "secondWithExportMs": {
+        "sum": 327731.887,
+        "p50": 30798.52,
+        "p95": 57120.248,
+        "max": 57120.248
+      },
+      "exportMs": {
+        "sum": 116949.325,
+        "p50": 10473.332,
+        "p95": 15096.112,
+        "max": 15096.112
+      },
+      "writerMs": [
+        {
+          "sum": 39386.549,
+          "p50": 3222.594,
+          "p95": 7648.1,
+          "max": 7648.1
+        },
+        {
+          "sum": 44007.88,
+          "p50": 3142.168,
+          "p95": 10450.214,
+          "max": 10450.214
+        }
+      ],
+      "verifyMs": [
+        {
+          "sum": 161279.381,
+          "p50": 14753.128,
+          "p95": 33857.335,
+          "max": 33857.335
+        },
+        {
+          "sum": 166770.915,
+          "p50": 14998.898,
+          "p95": 36420.742,
+          "max": 36420.742
+        }
+      ],
+      "secondVerifierMs": {
+        "independentReplay": 61010.836,
+        "ontology": 65494.813
+      },
+      "exceeds60Seconds": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "bodies": {
+        "full": 22068,
+        "built": 1805,
+        "verification": 2896
+      },
+      "programs": {
+        "full": 40,
+        "built": 18,
+        "replay": 18
+      },
+      "checkedRecords": 54682,
+      "checkedFacts": 336577,
+      "checkedGraphs": 9,
+      "newBlocks": 3925,
+      "payloadBytes": 3797603
+    },
+    "byClass": {
+      "seed": {
+        "count": 1,
+        "fullMs": {
+          "sum": 16507.752,
+          "p50": 16507.752,
+          "p95": 16507.752,
+          "max": 16507.752
+        },
+        "privateMs": [
+          {
+            "sum": 40933.581,
+            "p50": 40933.581,
+            "p95": 40933.581,
+            "max": 40933.581
+          },
+          {
+            "sum": 46870.956,
+            "p50": 46870.956,
+            "p95": 46870.956,
+            "max": 46870.956
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 57120.248,
+          "p50": 57120.248,
+          "p95": 57120.248,
+          "max": 57120.248
+        },
+        "exportMs": {
+          "sum": 10245.524,
+          "p50": 10245.524,
+          "p95": 10245.524,
+          "max": 10245.524
+        },
+        "writerMs": [
+          {
+            "sum": 7076.245,
+            "p50": 7076.245,
+            "p95": 7076.245,
+            "max": 7076.245
+          },
+          {
+            "sum": 10450.214,
+            "p50": 10450.214,
+            "p95": 10450.214,
+            "max": 10450.214
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 33857.335,
+            "p50": 33857.335,
+            "p95": 33857.335,
+            "max": 33857.335
+          },
+          {
+            "sum": 36420.742,
+            "p50": 36420.742,
+            "p95": 36420.742,
+            "max": 36420.742
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 9852.187,
+          "ontology": 11598.992
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 2182,
+          "built": 1091,
+          "verification": 2182
+        },
+        "programs": {
+          "full": 4,
+          "built": 2,
+          "replay": 2
+        },
+        "checkedRecords": 29560,
+        "checkedFacts": 171790,
+        "checkedGraphs": 1,
+        "newBlocks": 1880,
+        "payloadBytes": 1771287
+      },
+      "unchanged": {
+        "count": 1,
+        "fullMs": {
+          "sum": 27429.992,
+          "p50": 27429.992,
+          "p95": 27429.992,
+          "max": 27429.992
+        },
+        "privateMs": [
+          {
+            "sum": 526.901,
+            "p50": 526.901,
+            "p95": 526.901,
+            "max": 526.901
+          },
+          {
+            "sum": 616.156,
+            "p50": 616.156,
+            "p95": 616.156,
+            "max": 616.156
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 11089.488,
+          "p50": 11089.488,
+          "p95": 11089.488,
+          "max": 11089.488
+        },
+        "exportMs": {
+          "sum": 10473.332,
+          "p50": 10473.332,
+          "p95": 10473.332,
+          "max": 10473.332
+        },
+        "writerMs": [
+          {
+            "sum": 50.987,
+            "p50": 50.987,
+            "p95": 50.987,
+            "max": 50.987
+          },
+          {
+            "sum": 48.103,
+            "p50": 48.103,
+            "p95": 48.103,
+            "max": 48.103
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 475.915,
+            "p50": 475.915,
+            "p95": 475.915,
+            "max": 475.915
+          },
+          {
+            "sum": 568.053,
+            "p50": 568.053,
+            "p95": 568.053,
+            "max": 568.053
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 0,
+          "ontology": 0
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 2182,
+          "built": 0,
+          "verification": 0
+        },
+        "programs": {
+          "full": 4,
+          "built": 0,
+          "replay": 0
+        },
+        "checkedRecords": 0,
+        "checkedFacts": 0,
+        "checkedGraphs": 0,
+        "newBlocks": 0,
+        "payloadBytes": 0
+      },
+      "source": {
+        "count": 6,
+        "fullMs": {
+          "sum": 158926.52,
+          "p50": 26882.507,
+          "p95": 34363.602,
+          "max": 34363.602
+        },
+        "privateMs": [
+          {
+            "sum": 128293.753,
+            "p50": 18989.423,
+            "p95": 27879.699,
+            "max": 27879.699
+          },
+          {
+            "sum": 130616.666,
+            "p50": 19128.121,
+            "p95": 26648.466,
+            "max": 26648.466
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 200664.238,
+          "p50": 33237.178,
+          "p95": 41579.338,
+          "max": 41579.338
+        },
+        "exportMs": {
+          "sum": 70047.571,
+          "p50": 9024.436,
+          "p95": 15096.112,
+          "max": 15096.112
+        },
+        "writerMs": [
+          {
+            "sum": 27268.424,
+            "p50": 4177.465,
+            "p95": 7648.1,
+            "max": 7648.1
+          },
+          {
+            "sum": 27906.455,
+            "p50": 4324.585,
+            "p95": 6675.687,
+            "max": 6675.687
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 101025.329,
+            "p50": 15766.829,
+            "p95": 20231.599,
+            "max": 20231.599
+          },
+          {
+            "sum": 102710.211,
+            "p50": 16240.267,
+            "p95": 21549.896,
+            "max": 21549.896
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 40110.964,
+          "ontology": 42874.674
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 13252,
+          "built": 714,
+          "verification": 714
+        },
+        "programs": {
+          "full": 24,
+          "built": 12,
+          "replay": 12
+        },
+        "checkedRecords": 25120,
+        "checkedFacts": 164781,
+        "checkedGraphs": 6,
+        "newBlocks": 2037,
+        "payloadBytes": 2020900
+      },
+      "configuration": {
+        "count": 2,
+        "fullMs": {
+          "sum": 44414.655,
+          "p50": 20536.726,
+          "p95": 23877.93,
+          "max": 23877.93
+        },
+        "privateMs": [
+          {
+            "sum": 30911.695,
+            "p50": 15080.409,
+            "p95": 15831.285,
+            "max": 15831.285
+          },
+          {
+            "sum": 32675.016,
+            "p50": 15814.671,
+            "p95": 16860.346,
+            "max": 16860.346
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 58857.914,
+          "p50": 28059.394,
+          "p95": 30798.52,
+          "max": 30798.52
+        },
+        "exportMs": {
+          "sum": 26182.898,
+          "p50": 12244.723,
+          "p95": 13938.175,
+          "max": 13938.175
+        },
+        "writerMs": [
+          {
+            "sum": 4990.893,
+            "p50": 2370.748,
+            "p95": 2620.145,
+            "max": 2620.145
+          },
+          {
+            "sum": 5603.107,
+            "p50": 2761.628,
+            "p95": 2841.48,
+            "max": 2841.48
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 25920.802,
+            "p50": 12460.264,
+            "p95": 13460.537,
+            "max": 13460.537
+          },
+          {
+            "sum": 27071.909,
+            "p50": 12973.191,
+            "p95": 14098.718,
+            "max": 14098.718
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 11047.685,
+          "ontology": 11021.147
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 4452,
+          "built": 0,
+          "verification": 0
+        },
+        "programs": {
+          "full": 8,
+          "built": 4,
+          "replay": 4
+        },
+        "checkedRecords": 2,
+        "checkedFacts": 6,
+        "checkedGraphs": 2,
+        "newBlocks": 8,
+        "payloadBytes": 5416
+      }
+    }
+  },
+  {
+    "repository": "colinhacks/zod",
+    "count": 10,
+    "rawMismatches": 10,
+    "unchanged": 6,
+    "edits": 3,
+    "inventory": 1,
+    "sourceEdits": 1,
+    "fullFallbacks": 0,
+    "tip": {
+      "revision": "e30870369d5b8f31ff4d0130d4439fd997deb523",
+      "selected": 176,
+      "lines": 31581,
+      "sourceFiles": 169,
+      "tsx": 0,
+      "packageFiles": 1,
+      "tsconfigs": 1,
+      "modules": 85,
+      "gaps": 2629
+    },
+    "checks": {
+      "records": 824284,
+      "associations": 24366,
+      "coverage": 34052,
+      "facts": 4852390,
+      "spans": 245328,
+      "retained": 169692,
+      "gaps": 26258
+    },
+    "archive": {
+      "initialBytes": 7340032,
+      "finalBytes": 9322496,
+      "exportBytes": 2739833292,
+      "writerStageMax": 26705920,
+      "writerEdgesMax": 3731456,
+      "verificationScratchMax": 28627397,
+      "exportScratchMax": 350799740
+    },
+    "processes": {
+      "cold": {
+        "cpuMs": 407428.427,
+        "acquisitionMs": 355.896,
+        "peakKiB": 1299536
+      },
+      "first-writer": {
+        "cpuMs": 45814.864,
+        "acquisitionMs": 399.759,
+        "peakKiB": 577536
+      },
+      "first": {
+        "cpuMs": 129185.521,
+        "acquisitionMs": 404.068,
+        "peakKiB": 809584
+      },
+      "second-writer": {
+        "cpuMs": 60512.187,
+        "acquisitionMs": 803.359,
+        "peakKiB": 569008
+      },
+      "second": {
+        "cpuMs": 164268.374,
+        "acquisitionMs": 1084.251,
+        "peakKiB": 932944
+      },
+      "wire": {
+        "cpuMs": 313621.132,
+        "acquisitionMs": 1109.447,
+        "peakKiB": 932944
+      }
+    },
+    "faster": false,
+    "changed": {
+      "count": 3,
+      "fullMs": {
+        "sum": 180887.133,
+        "p50": 52222.597,
+        "p95": 81139.877,
+        "max": 81139.877
+      },
+      "privateMs": [
+        {
+          "sum": 143518.063,
+          "p50": 42811.345,
+          "p95": 72353.762,
+          "max": 72353.762
+        },
+        {
+          "sum": 250752.869,
+          "p50": 59175.312,
+          "p95": 150982.692,
+          "max": 150982.692
+        }
+      ],
+      "secondWithExportMs": {
+        "sum": 403421.328,
+        "p50": 105451.891,
+        "p95": 195818.075,
+        "max": 195818.075
+      },
+      "exportMs": {
+        "sum": 152668.459,
+        "p50": 44835.383,
+        "p95": 64857.026,
+        "max": 64857.026
+      },
+      "writerMs": [
+        {
+          "sum": 24721.874,
+          "p50": 7933.421,
+          "p95": 11224.961,
+          "max": 11224.961
+        },
+        {
+          "sum": 51161.648,
+          "p50": 15816.828,
+          "p95": 26093.79,
+          "max": 26093.79
+        }
+      ],
+      "verifyMs": [
+        {
+          "sum": 118796.189,
+          "p50": 37247.853,
+          "p95": 61128.801,
+          "max": 61128.801
+        },
+        {
+          "sum": 199591.221,
+          "p50": 49924.282,
+          "p95": 124888.902,
+          "max": 124888.902
+        }
+      ],
+      "secondVerifierMs": {
+        "independentReplay": 65834.413,
+        "ontology": 89501.93
+      },
+      "exceeds60Seconds": [
+        1,
+        1,
+        1,
+        3
+      ],
+      "bodies": {
+        "full": 8782,
+        "built": 339,
+        "verification": 339
+      },
+      "programs": {
+        "full": 6,
+        "built": 3,
+        "replay": 3
+      },
+      "checkedRecords": 76023,
+      "checkedFacts": 447090,
+      "checkedGraphs": 3,
+      "newBlocks": 1189,
+      "payloadBytes": 1318507
+    },
+    "all": {
+      "count": 10,
+      "fullMs": {
+        "sum": 540070.357,
+        "p50": 47524.659,
+        "p95": 81139.877,
+        "max": 81139.877
+      },
+      "privateMs": [
+        {
+          "sum": 261427.454,
+          "p50": 514.452,
+          "p95": 115130.474,
+          "max": 115130.474
+        },
+        {
+          "sum": 419681.682,
+          "p50": 1517.419,
+          "p95": 161062.345,
+          "max": 161062.345
+        }
+      ],
+      "secondWithExportMs": {
+        "sum": 913494.819,
+        "p50": 58062.153,
+        "p95": 201977.819,
+        "max": 201977.819
+      },
+      "exportMs": {
+        "sum": 493787.329,
+        "p50": 42992.324,
+        "p95": 64857.026,
+        "max": 64857.026
+      },
+      "writerMs": [
+        {
+          "sum": 51315.271,
+          "p50": 50.328,
+          "p95": 26337.969,
+          "max": 26337.969
+        },
+        {
+          "sum": 93150.298,
+          "p50": 117.962,
+          "p95": 41297.145,
+          "max": 41297.145
+        }
+      ],
+      "verifyMs": [
+        {
+          "sum": 210112.183,
+          "p50": 460.302,
+          "p95": 88792.505,
+          "max": 88792.505
+        },
+        {
+          "sum": 326531.384,
+          "p50": 1409.848,
+          "p95": 124888.902,
+          "max": 124888.902
+        }
+      ],
+      "secondVerifierMs": {
+        "independentReplay": 96258.61,
+        "ontology": 126524.049
+      },
+      "exceeds60Seconds": [
+        3,
+        2,
+        2,
+        5
+      ],
+      "bodies": {
+        "full": 29236,
+        "built": 1800,
+        "verification": 3261
+      },
+      "programs": {
+        "full": 20,
+        "built": 4,
+        "replay": 4
+      },
+      "checkedRecords": 158415,
+      "checkedFacts": 932114,
+      "checkedGraphs": 4,
+      "newBlocks": 6883,
+      "payloadBytes": 6527140
+    },
+    "byClass": {
+      "seed": {
+        "count": 1,
+        "fullMs": {
+          "sum": 34971.433,
+          "p50": 34971.433,
+          "p95": 34971.433,
+          "max": 34971.433
+        },
+        "privateMs": [
+          {
+            "sum": 115130.474,
+            "p50": 115130.474,
+            "p95": 115130.474,
+            "max": 115130.474
+          },
+          {
+            "sum": 161062.345,
+            "p50": 161062.345,
+            "p95": 161062.345,
+            "max": 161062.345
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 201977.819,
+          "p50": 201977.819,
+          "p95": 201977.819,
+          "max": 201977.819
+        },
+        "exportMs": {
+          "sum": 40889.665,
+          "p50": 40889.665,
+          "p95": 40889.665,
+          "max": 40889.665
+        },
+        "writerMs": [
+          {
+            "sum": 26337.969,
+            "p50": 26337.969,
+            "p95": 26337.969,
+            "max": 26337.969
+          },
+          {
+            "sum": 41297.145,
+            "p50": 41297.145,
+            "p95": 41297.145,
+            "max": 41297.145
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 88792.505,
+            "p50": 88792.505,
+            "p95": 88792.505,
+            "max": 88792.505
+          },
+          {
+            "sum": 119765.201,
+            "p50": 119765.201,
+            "p95": 119765.201,
+            "max": 119765.201
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 30424.197,
+          "ontology": 37022.119
+        },
+        "exceeds60Seconds": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "bodies": {
+          "full": 2922,
+          "built": 1461,
+          "verification": 2922
+        },
+        "programs": {
+          "full": 2,
+          "built": 1,
+          "replay": 1
+        },
+        "checkedRecords": 82392,
+        "checkedFacts": 485024,
+        "checkedGraphs": 1,
+        "newBlocks": 5694,
+        "payloadBytes": 5208633
+      },
+      "unchanged": {
+        "count": 6,
+        "fullMs": {
+          "sum": 324211.791,
+          "p50": 43037.519,
+          "p95": 80788.361,
+          "max": 80788.361
+        },
+        "privateMs": [
+          {
+            "sum": 2778.918,
+            "p50": 398.672,
+            "p95": 650.562,
+            "max": 650.562
+          },
+          {
+            "sum": 7866.468,
+            "p50": 1185.59,
+            "p95": 1668.921,
+            "max": 1668.921
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 308095.673,
+          "p50": 44661.245,
+          "p95": 63713.806,
+          "max": 63713.806
+        },
+        "exportMs": {
+          "sum": 300229.205,
+          "p50": 42992.324,
+          "p95": 62566.501,
+          "max": 62566.501
+        },
+        "writerMs": [
+          {
+            "sum": 255.428,
+            "p50": 35.968,
+            "p95": 54.15,
+            "max": 54.15
+          },
+          {
+            "sum": 691.506,
+            "p50": 104.294,
+            "p95": 216.305,
+            "max": 216.305
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 2523.49,
+            "p50": 362.752,
+            "p95": 604.506,
+            "max": 604.506
+          },
+          {
+            "sum": 7174.963,
+            "p50": 1102.844,
+            "p95": 1564.627,
+            "max": 1564.627
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 0,
+          "ontology": 0
+        },
+        "exceeds60Seconds": [
+          2,
+          0,
+          0,
+          1
+        ],
+        "bodies": {
+          "full": 17532,
+          "built": 0,
+          "verification": 0
+        },
+        "programs": {
+          "full": 12,
+          "built": 0,
+          "replay": 0
+        },
+        "checkedRecords": 0,
+        "checkedFacts": 0,
+        "checkedGraphs": 0,
+        "newBlocks": 0,
+        "payloadBytes": 0
+      },
+      "inventory": {
+        "count": 1,
+        "fullMs": {
+          "sum": 81139.877,
+          "p50": 81139.877,
+          "p95": 81139.877,
+          "max": 81139.877
+        },
+        "privateMs": [
+          {
+            "sum": 28352.956,
+            "p50": 28352.956,
+            "p95": 28352.956,
+            "max": 28352.956
+          },
+          {
+            "sum": 40594.865,
+            "p50": 40594.865,
+            "p95": 40594.865,
+            "max": 40594.865
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 105451.891,
+          "p50": 105451.891,
+          "p95": 105451.891,
+          "max": 105451.891
+        },
+        "exportMs": {
+          "sum": 64857.026,
+          "p50": 64857.026,
+          "p95": 64857.026,
+          "max": 64857.026
+        },
+        "writerMs": [
+          {
+            "sum": 7933.421,
+            "p50": 7933.421,
+            "p95": 7933.421,
+            "max": 7933.421
+          },
+          {
+            "sum": 15816.828,
+            "p50": 15816.828,
+            "p95": 15816.828,
+            "max": 15816.828
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 20419.535,
+            "p50": 20419.535,
+            "p95": 20419.535,
+            "max": 20419.535
+          },
+          {
+            "sum": 24778.036,
+            "p50": 24778.036,
+            "p95": 24778.036,
+            "max": 24778.036
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 10858.102,
+          "ontology": 10037.285
+        },
+        "exceeds60Seconds": [
+          1,
+          0,
+          0,
+          1
+        ],
+        "bodies": {
+          "full": 2922,
+          "built": 5,
+          "verification": 5
+        },
+        "programs": {
+          "full": 2,
+          "built": 1,
+          "replay": 1
+        },
+        "checkedRecords": 1,
+        "checkedFacts": 3,
+        "checkedGraphs": 1,
+        "newBlocks": 4,
+        "payloadBytes": 2830
+      },
+      "source": {
+        "count": 1,
+        "fullMs": {
+          "sum": 47524.659,
+          "p50": 47524.659,
+          "p95": 47524.659,
+          "max": 47524.659
+        },
+        "privateMs": [
+          {
+            "sum": 72353.762,
+            "p50": 72353.762,
+            "p95": 72353.762,
+            "max": 72353.762
+          },
+          {
+            "sum": 150982.692,
+            "p50": 150982.692,
+            "p95": 150982.692,
+            "max": 150982.692
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 195818.075,
+          "p50": 195818.075,
+          "p95": 195818.075,
+          "max": 195818.075
+        },
+        "exportMs": {
+          "sum": 44835.383,
+          "p50": 44835.383,
+          "p95": 44835.383,
+          "max": 44835.383
+        },
+        "writerMs": [
+          {
+            "sum": 11224.961,
+            "p50": 11224.961,
+            "p95": 11224.961,
+            "max": 11224.961
+          },
+          {
+            "sum": 26093.79,
+            "p50": 26093.79,
+            "p95": 26093.79,
+            "max": 26093.79
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 61128.801,
+            "p50": 61128.801,
+            "p95": 61128.801,
+            "max": 61128.801
+          },
+          {
+            "sum": 124888.902,
+            "p50": 124888.902,
+            "p95": 124888.902,
+            "max": 124888.902
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 25370.892,
+          "ontology": 64931.572
+        },
+        "exceeds60Seconds": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "bodies": {
+          "full": 2930,
+          "built": 329,
+          "verification": 329
+        },
+        "programs": {
+          "full": 2,
+          "built": 1,
+          "replay": 1
+        },
+        "checkedRecords": 76021,
+        "checkedFacts": 447084,
+        "checkedGraphs": 1,
+        "newBlocks": 1181,
+        "payloadBytes": 1312447
+      },
+      "configuration": {
+        "count": 1,
+        "fullMs": {
+          "sum": 52222.597,
+          "p50": 52222.597,
+          "p95": 52222.597,
+          "max": 52222.597
+        },
+        "privateMs": [
+          {
+            "sum": 42811.345,
+            "p50": 42811.345,
+            "p95": 42811.345,
+            "max": 42811.345
+          },
+          {
+            "sum": 59175.312,
+            "p50": 59175.312,
+            "p95": 59175.312,
+            "max": 59175.312
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 102151.361,
+          "p50": 102151.361,
+          "p95": 102151.361,
+          "max": 102151.361
+        },
+        "exportMs": {
+          "sum": 42976.049,
+          "p50": 42976.049,
+          "p95": 42976.049,
+          "max": 42976.049
+        },
+        "writerMs": [
+          {
+            "sum": 5563.492,
+            "p50": 5563.492,
+            "p95": 5563.492,
+            "max": 5563.492
+          },
+          {
+            "sum": 9251.03,
+            "p50": 9251.03,
+            "p95": 9251.03,
+            "max": 9251.03
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 37247.853,
+            "p50": 37247.853,
+            "p95": 37247.853,
+            "max": 37247.853
+          },
+          {
+            "sum": 49924.282,
+            "p50": 49924.282,
+            "p95": 49924.282,
+            "max": 49924.282
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 29605.42,
+          "ontology": 14533.073
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "bodies": {
+          "full": 2930,
+          "built": 5,
+          "verification": 5
+        },
+        "programs": {
+          "full": 2,
+          "built": 1,
+          "replay": 1
+        },
+        "checkedRecords": 1,
+        "checkedFacts": 3,
+        "checkedGraphs": 1,
+        "newBlocks": 4,
+        "payloadBytes": 3230
+      }
+    }
+  },
+  {
+    "repository": "changesets/changesets",
+    "count": 10,
+    "rawMismatches": 10,
+    "unchanged": 2,
+    "edits": 7,
+    "inventory": 0,
+    "sourceEdits": 5,
+    "fullFallbacks": 0,
+    "tip": {
+      "revision": "c11391bc43be1b1c1afcad15b4abb6cf8ad6e354",
+      "selected": 127,
+      "lines": 19278,
+      "sourceFiles": 102,
+      "tsx": 0,
+      "packageFiles": 24,
+      "tsconfigs": 1,
+      "modules": 101,
+      "gaps": 607
+    },
+    "checks": {
+      "records": 633194,
+      "associations": 17850,
+      "coverage": 12480,
+      "facts": 3755324,
+      "spans": 200614,
+      "retained": 130514,
+      "gaps": 6070
+    },
+    "archive": {
+      "initialBytes": 5816320,
+      "finalBytes": 6684672,
+      "exportBytes": 2113365803,
+      "writerStageMax": 19230720,
+      "writerEdgesMax": 2842624,
+      "verificationScratchMax": 22187849,
+      "exportScratchMax": 269726059
+    },
+    "processes": {
+      "cold": {
+        "cpuMs": 291484.7,
+        "acquisitionMs": 429.839,
+        "peakKiB": 1149440
+      },
+      "first-writer": {
+        "cpuMs": 59699.63,
+        "acquisitionMs": 945.257,
+        "peakKiB": 457744
+      },
+      "first": {
+        "cpuMs": 158552.701,
+        "acquisitionMs": 688.734,
+        "peakKiB": 632800
+      },
+      "second-writer": {
+        "cpuMs": 50889.629,
+        "acquisitionMs": 658.24,
+        "peakKiB": 513248
+      },
+      "second": {
+        "cpuMs": 125161.599,
+        "acquisitionMs": 443.642,
+        "peakKiB": 878768
+      },
+      "wire": {
+        "cpuMs": 189791.938,
+        "acquisitionMs": 443.968,
+        "peakKiB": 878768
+      }
+    },
+    "faster": true,
+    "changed": {
+      "count": 7,
+      "fullMs": {
+        "sum": 260821.63,
+        "p50": 38016.978,
+        "p95": 42129.853,
+        "max": 42129.853
+      },
+      "privateMs": [
+        {
+          "sum": 236283.079,
+          "p50": 29264.637,
+          "p95": 49049.652,
+          "max": 49049.652
+        },
+        {
+          "sum": 128002.869,
+          "p50": 19203.622,
+          "p95": 23905.613,
+          "max": 23905.613
+        }
+      ],
+      "secondWithExportMs": {
+        "sum": 252811.952,
+        "p50": 34408.382,
+        "p95": 42638.706,
+        "max": 42638.706
+      },
+      "exportMs": {
+        "sum": 124809.083,
+        "p50": 18129.407,
+        "p95": 20177.416,
+        "max": 20177.416
+      },
+      "writerMs": [
+        {
+          "sum": 61694.302,
+          "p50": 7400.191,
+          "p95": 19714.189,
+          "max": 19714.189
+        },
+        {
+          "sum": 34817.215,
+          "p50": 5435.38,
+          "p95": 7003.317,
+          "max": 7003.317
+        }
+      ],
+      "verifyMs": [
+        {
+          "sum": 174588.778,
+          "p50": 21801.114,
+          "p95": 38950.351,
+          "max": 38950.351
+        },
+        {
+          "sum": 93185.653,
+          "p50": 12200.305,
+          "p95": 18086.71,
+          "max": 18086.71
+        }
+      ],
+      "secondVerifierMs": {
+        "independentReplay": 35387.274,
+        "ontology": 40295.044
+      },
+      "exceeds60Seconds": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "bodies": {
+        "full": 14000,
+        "built": 1148,
+        "verification": 1148
+      },
+      "programs": {
+        "full": 14,
+        "built": 7,
+        "replay": 7
+      },
+      "checkedRecords": 17210,
+      "checkedFacts": 104820,
+      "checkedGraphs": 7,
+      "newBlocks": 539,
+      "payloadBytes": 625963
+    },
+    "all": {
+      "count": 10,
+      "fullMs": {
+        "sum": 368338.558,
+        "p50": 36948.713,
+        "p95": 42129.853,
+        "max": 42129.853
+      },
+      "privateMs": [
+        {
+          "sum": 369493.285,
+          "p50": 27169.477,
+          "p95": 131558.808,
+          "max": 131558.808
+        },
+        {
+          "sum": 226373.407,
+          "p50": 14890.203,
+          "p95": 97294.987,
+          "max": 97294.987
+        }
+      ],
+      "secondWithExportMs": {
+        "sum": 402503.109,
+        "p50": 33340.744,
+        "p95": 113974.933,
+        "max": 113974.933
+      },
+      "exportMs": {
+        "sum": 176122.567,
+        "p50": 17061.752,
+        "p95": 20177.416,
+        "max": 20177.416
+      },
+      "writerMs": [
+        {
+          "sum": 89718.422,
+          "p50": 6604.416,
+          "p95": 27852.052,
+          "max": 27852.052
+        },
+        {
+          "sum": 63757.089,
+          "p50": 3934.183,
+          "p95": 28734.118,
+          "max": 28734.118
+        }
+      ],
+      "verifyMs": [
+        {
+          "sum": 279774.863,
+          "p50": 21174.679,
+          "p95": 103706.756,
+          "max": 103706.756
+        },
+        {
+          "sum": 162616.319,
+          "p50": 10956.02,
+          "p95": 68560.868,
+          "max": 68560.868
+        }
+      ],
+      "secondVerifierMs": {
+        "independentReplay": 53657.138,
+        "ontology": 61135.69
+      },
+      "exceeds60Seconds": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "bodies": {
+        "full": 20000,
+        "built": 2148,
+        "verification": 3148
+      },
+      "programs": {
+        "full": 20,
+        "built": 8,
+        "replay": 8
+      },
+      "checkedRecords": 80517,
+      "checkedFacts": 480278,
+      "checkedGraphs": 8,
+      "newBlocks": 4838,
+      "payloadBytes": 4690067
+    },
+    "byClass": {
+      "seed": {
+        "count": 1,
+        "fullMs": {
+          "sum": 35087.178,
+          "p50": 35087.178,
+          "p95": 35087.178,
+          "max": 35087.178
+        },
+        "privateMs": [
+          {
+            "sum": 131558.808,
+            "p50": 131558.808,
+            "p95": 131558.808,
+            "max": 131558.808
+          },
+          {
+            "sum": 97294.987,
+            "p50": 97294.987,
+            "p95": 97294.987,
+            "max": 97294.987
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 113974.933,
+          "p50": 113974.933,
+          "p95": 113974.933,
+          "max": 113974.933
+        },
+        "exportMs": {
+          "sum": 16672.812,
+          "p50": 16672.812,
+          "p95": 16672.812,
+          "max": 16672.812
+        },
+        "writerMs": [
+          {
+            "sum": 27852.052,
+            "p50": 27852.052,
+            "p95": 27852.052,
+            "max": 27852.052
+          },
+          {
+            "sum": 28734.118,
+            "p50": 28734.118,
+            "p95": 28734.118,
+            "max": 28734.118
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 103706.756,
+            "p50": 103706.756,
+            "p95": 103706.756,
+            "max": 103706.756
+          },
+          {
+            "sum": 68560.868,
+            "p50": 68560.868,
+            "p95": 68560.868,
+            "max": 68560.868
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 18269.864,
+          "ontology": 20840.647
+        },
+        "exceeds60Seconds": [
+          0,
+          1,
+          1,
+          1
+        ],
+        "bodies": {
+          "full": 2000,
+          "built": 1000,
+          "verification": 2000
+        },
+        "programs": {
+          "full": 2,
+          "built": 1,
+          "replay": 1
+        },
+        "checkedRecords": 63307,
+        "checkedFacts": 375458,
+        "checkedGraphs": 1,
+        "newBlocks": 4299,
+        "payloadBytes": 4064104
+      },
+      "source": {
+        "count": 5,
+        "fullMs": {
+          "sum": 179473.732,
+          "p50": 36948.713,
+          "p95": 39463.034,
+          "max": 39463.034
+        },
+        "privateMs": [
+          {
+            "sum": 183015.226,
+            "p50": 36671.315,
+            "p95": 49049.652,
+            "max": 49049.652
+          },
+          {
+            "sum": 101777.555,
+            "p50": 21316.828,
+            "p95": 23905.613,
+            "max": 23905.613
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 189323.022,
+          "p50": 38378.58,
+          "p95": 42638.706,
+          "max": 42638.706
+        },
+        "exportMs": {
+          "sum": 87545.468,
+          "p50": 17061.752,
+          "p95": 20177.416,
+          "max": 20177.416
+        },
+        "writerMs": [
+          {
+            "sum": 48925.747,
+            "p50": 8089.958,
+            "p95": 19714.189,
+            "max": 19714.189
+          },
+          {
+            "sum": 28205.6,
+            "p50": 5818.903,
+            "p95": 7003.317,
+            "max": 7003.317
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 134089.479,
+            "p50": 27497.684,
+            "p95": 38950.351,
+            "max": 38950.351
+          },
+          {
+            "sum": 73571.955,
+            "p50": 15303.01,
+            "p95": 18086.71,
+            "max": 18086.71
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 27900.282,
+          "ontology": 31707.544
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 10000,
+          "built": 1142,
+          "verification": 1142
+        },
+        "programs": {
+          "full": 10,
+          "built": 5,
+          "replay": 5
+        },
+        "checkedRecords": 17208,
+        "checkedFacts": 104814,
+        "checkedGraphs": 5,
+        "newBlocks": 530,
+        "payloadBytes": 618344
+      },
+      "unchanged": {
+        "count": 2,
+        "fullMs": {
+          "sum": 72429.75,
+          "p50": 31358.089,
+          "p95": 41071.661,
+          "max": 41071.661
+        },
+        "privateMs": [
+          {
+            "sum": 1651.397,
+            "p50": 686.521,
+            "p95": 964.876,
+            "max": 964.876
+          },
+          {
+            "sum": 1075.552,
+            "p50": 453.297,
+            "p95": 622.255,
+            "max": 622.255
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 35716.224,
+          "p50": 16657.646,
+          "p95": 19058.578,
+          "max": 19058.578
+        },
+        "exportMs": {
+          "sum": 34640.672,
+          "p50": 16035.391,
+          "p95": 18605.281,
+          "max": 18605.281
+        },
+        "writerMs": [
+          {
+            "sum": 172.068,
+            "p50": 85.822,
+            "p95": 86.246,
+            "max": 86.246
+          },
+          {
+            "sum": 205.755,
+            "p50": 90.691,
+            "p95": 115.064,
+            "max": 115.064
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 1479.329,
+            "p50": 600.699,
+            "p95": 878.63,
+            "max": 878.63
+          },
+          {
+            "sum": 869.797,
+            "p50": 362.607,
+            "p95": 507.19,
+            "max": 507.19
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 0,
+          "ontology": 0
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 4000,
+          "built": 0,
+          "verification": 0
+        },
+        "programs": {
+          "full": 4,
+          "built": 0,
+          "replay": 0
+        },
+        "checkedRecords": 0,
+        "checkedFacts": 0,
+        "checkedGraphs": 0,
+        "newBlocks": 0,
+        "payloadBytes": 0
+      },
+      "configuration": {
+        "count": 2,
+        "fullMs": {
+          "sum": 81347.897,
+          "p50": 39218.045,
+          "p95": 42129.853,
+          "max": 42129.853
+        },
+        "privateMs": [
+          {
+            "sum": 53267.853,
+            "p50": 26098.377,
+            "p95": 27169.477,
+            "max": 27169.477
+          },
+          {
+            "sum": 26225.314,
+            "p50": 12730.08,
+            "p95": 13495.234,
+            "max": 13495.234
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 63488.929,
+          "p50": 30859.487,
+          "p95": 32629.443,
+          "max": 32629.443
+        },
+        "exportMs": {
+          "sum": 37263.616,
+          "p50": 18129.407,
+          "p95": 19134.209,
+          "max": 19134.209
+        },
+        "writerMs": [
+          {
+            "sum": 12768.554,
+            "p50": 5368.363,
+            "p95": 7400.191,
+            "max": 7400.191
+          },
+          {
+            "sum": 6611.616,
+            "p50": 2897.342,
+            "p95": 3714.274,
+            "max": 3714.274
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 40499.299,
+            "p50": 18698.186,
+            "p95": 21801.114,
+            "max": 21801.114
+          },
+          {
+            "sum": 19613.698,
+            "p50": 9780.96,
+            "p95": 9832.738,
+            "max": 9832.738
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 7486.991,
+          "ontology": 8587.499
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 4000,
+          "built": 6,
+          "verification": 6
+        },
+        "programs": {
+          "full": 4,
+          "built": 2,
+          "replay": 2
+        },
+        "checkedRecords": 2,
+        "checkedFacts": 6,
+        "checkedGraphs": 2,
+        "newBlocks": 9,
+        "payloadBytes": 7619
+      }
+    }
+  },
+  {
+    "repository": "lujakob/nestjs-realworld-example-app",
+    "count": 10,
+    "rawMismatches": 10,
+    "unchanged": 3,
+    "edits": 6,
+    "inventory": 0,
+    "sourceEdits": 2,
+    "fullFallbacks": 0,
+    "tip": {
+      "revision": "c1c2cc4e448b279ff083272df1ac50d20c3304fa",
+      "selected": 37,
+      "lines": 1191,
+      "sourceFiles": 35,
+      "tsx": 0,
+      "packageFiles": 1,
+      "tsconfigs": 1,
+      "modules": 34,
+      "gaps": 53
+    },
+    "checks": {
+      "records": 45370,
+      "associations": 2520,
+      "coverage": 1440,
+      "facts": 267566,
+      "spans": 15068,
+      "retained": 10583,
+      "gaps": 530
+    },
+    "archive": {
+      "initialBytes": 573440,
+      "finalBytes": 835584,
+      "exportBytes": 149153206,
+      "writerStageMax": 1810432,
+      "writerEdgesMax": 212992,
+      "verificationScratchMax": 1937197,
+      "exportScratchMax": 19195262
+    },
+    "processes": {
+      "cold": {
+        "cpuMs": 63997.18,
+        "acquisitionMs": 430.639,
+        "peakKiB": 341664
+      },
+      "first-writer": {
+        "cpuMs": 5281.681,
+        "acquisitionMs": 303.986,
+        "peakKiB": 292944
+      },
+      "first": {
+        "cpuMs": 47988.217,
+        "acquisitionMs": 378.755,
+        "peakKiB": 365696
+      },
+      "second-writer": {
+        "cpuMs": 5722.736,
+        "acquisitionMs": 339.241,
+        "peakKiB": 306736
+      },
+      "second": {
+        "cpuMs": 45075.962,
+        "acquisitionMs": 391.679,
+        "peakKiB": 468624
+      },
+      "wire": {
+        "cpuMs": 27782.795,
+        "acquisitionMs": 254.375,
+        "peakKiB": 468624
+      }
+    },
+    "faster": true,
+    "changed": {
+      "count": 6,
+      "fullMs": {
+        "sum": 73107.224,
+        "p50": 12260.345,
+        "p95": 14118.933,
+        "max": 14118.933
+      },
+      "privateMs": [
+        {
+          "sum": 69388.956,
+          "p50": 10794.159,
+          "p95": 13991.184,
+          "max": 13991.184
+        },
+        {
+          "sum": 65098.424,
+          "p50": 10287.603,
+          "p95": 13100.792,
+          "max": 13100.792
+        }
+      ],
+      "secondWithExportMs": {
+        "sum": 79096.109,
+        "p50": 12647.848,
+        "p95": 15072.307,
+        "max": 15072.307
+      },
+      "exportMs": {
+        "sum": 13997.685,
+        "p50": 2214.377,
+        "p95": 2955.717,
+        "max": 2955.717
+      },
+      "writerMs": [
+        {
+          "sum": 2549.092,
+          "p50": 307.095,
+          "p95": 639.158,
+          "max": 639.158
+        },
+        {
+          "sum": 3425.558,
+          "p50": 448.052,
+          "p95": 791.636,
+          "max": 791.636
+        }
+      ],
+      "verifyMs": [
+        {
+          "sum": 66839.864,
+          "p50": 10487.064,
+          "p95": 13359.241,
+          "max": 13359.241
+        },
+        {
+          "sum": 61672.866,
+          "p50": 9839.551,
+          "p95": 12340.938,
+          "max": 12340.938
+        }
+      ],
+      "secondVerifierMs": {
+        "independentReplay": 16030.354,
+        "ontology": 34085.79
+      },
+      "exceeds60Seconds": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "bodies": {
+        "full": 960,
+        "built": 49,
+        "verification": 49
+      },
+      "programs": {
+        "full": 12,
+        "built": 6,
+        "replay": 6
+      },
+      "checkedRecords": 2653,
+      "checkedFacts": 16293,
+      "checkedGraphs": 6,
+      "newBlocks": 240,
+      "payloadBytes": 238457
+    },
+    "all": {
+      "count": 10,
+      "fullMs": {
+        "sum": 121652.47,
+        "p50": 12260.345,
+        "p95": 14118.933,
+        "max": 14118.933
+      },
+      "privateMs": [
+        {
+          "sum": 89048.465,
+          "p50": 10758.576,
+          "p95": 18318.322,
+          "max": 18318.322
+        },
+        {
+          "sum": 84107.772,
+          "p50": 9441.866,
+          "p95": 17699.156,
+          "max": 17699.156
+        }
+      ],
+      "secondWithExportMs": {
+        "sum": 107710.289,
+        "p50": 12397.583,
+        "p95": 20341.062,
+        "max": 20341.062
+      },
+      "exportMs": {
+        "sum": 23601.421,
+        "p50": 2220.798,
+        "p95": 2955.717,
+        "max": 2955.717
+      },
+      "writerMs": [
+        {
+          "sum": 4355.536,
+          "p50": 306.335,
+          "p95": 1728.775,
+          "max": 1728.775
+        },
+        {
+          "sum": 5177.933,
+          "p50": 424.339,
+          "p95": 1657.945,
+          "max": 1657.945
+        }
+      ],
+      "verifyMs": [
+        {
+          "sum": 84692.93,
+          "p50": 10452.241,
+          "p95": 16589.547,
+          "max": 16589.547
+        },
+        {
+          "sum": 78929.838,
+          "p50": 9026.861,
+          "p95": 16041.211,
+          "max": 16041.211
+        }
+      ],
+      "secondVerifierMs": {
+        "independentReplay": 17454.148,
+        "ontology": 42031.519
+      },
+      "exceeds60Seconds": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "bodies": {
+        "full": 1600,
+        "built": 129,
+        "verification": 209
+      },
+      "programs": {
+        "full": 20,
+        "built": 7,
+        "replay": 7
+      },
+      "checkedRecords": 7199,
+      "checkedFacts": 43106,
+      "checkedGraphs": 7,
+      "newBlocks": 803,
+      "payloadBytes": 643636
+    },
+    "byClass": {
+      "seed": {
+        "count": 1,
+        "fullMs": {
+          "sum": 11263.618,
+          "p50": 11263.618,
+          "p95": 11263.618,
+          "max": 11263.618
+        },
+        "privateMs": [
+          {
+            "sum": 18318.322,
+            "p50": 18318.322,
+            "p95": 18318.322,
+            "max": 18318.322
+          },
+          {
+            "sum": 17699.156,
+            "p50": 17699.156,
+            "p95": 17699.156,
+            "max": 17699.156
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 20341.062,
+          "p50": 20341.062,
+          "p95": 20341.062,
+          "max": 20341.062
+        },
+        "exportMs": {
+          "sum": 2640.81,
+          "p50": 2640.81,
+          "p95": 2640.81,
+          "max": 2640.81
+        },
+        "writerMs": [
+          {
+            "sum": 1728.775,
+            "p50": 1728.775,
+            "p95": 1728.775,
+            "max": 1728.775
+          },
+          {
+            "sum": 1657.945,
+            "p50": 1657.945,
+            "p95": 1657.945,
+            "max": 1657.945
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 16589.547,
+            "p50": 16589.547,
+            "p95": 16589.547,
+            "max": 16589.547
+          },
+          {
+            "sum": 16041.211,
+            "p50": 16041.211,
+            "p95": 16041.211,
+            "max": 16041.211
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 1423.794,
+          "ontology": 7945.729
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 160,
+          "built": 80,
+          "verification": 160
+        },
+        "programs": {
+          "full": 2,
+          "built": 1,
+          "replay": 1
+        },
+        "checkedRecords": 4546,
+        "checkedFacts": 26813,
+        "checkedGraphs": 1,
+        "newBlocks": 563,
+        "payloadBytes": 405179
+      },
+      "source": {
+        "count": 2,
+        "fullMs": {
+          "sum": 23004.472,
+          "p50": 10352.351,
+          "p95": 12652.121,
+          "max": 12652.121
+        },
+        "privateMs": [
+          {
+            "sum": 26680.421,
+            "p50": 12689.237,
+            "p95": 13991.184,
+            "max": 13991.184
+          },
+          {
+            "sum": 25443.272,
+            "p50": 12342.48,
+            "p95": 13100.792,
+            "max": 13100.792
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 29629.164,
+          "p50": 14556.857,
+          "p95": 15072.307,
+          "max": 15072.307
+        },
+        "exportMs": {
+          "sum": 4185.893,
+          "p50": 1971.515,
+          "p95": 2214.377,
+          "max": 2214.377
+        },
+        "writerMs": [
+          {
+            "sum": 1271.101,
+            "p50": 631.943,
+            "p95": 639.158,
+            "max": 639.158
+          },
+          {
+            "sum": 1551.49,
+            "p50": 759.854,
+            "p95": 791.636,
+            "max": 791.636
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 25409.32,
+            "p50": 12050.079,
+            "p95": 13359.241,
+            "max": 13359.241
+          },
+          {
+            "sum": 23891.782,
+            "p50": 11550.843,
+            "p95": 12340.938,
+            "max": 12340.938
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 6090.814,
+          "ontology": 12847.667
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 320,
+          "built": 49,
+          "verification": 49
+        },
+        "programs": {
+          "full": 4,
+          "built": 2,
+          "replay": 2
+        },
+        "checkedRecords": 2649,
+        "checkedFacts": 16281,
+        "checkedGraphs": 2,
+        "newBlocks": 222,
+        "payloadBytes": 225298
+      },
+      "configuration": {
+        "count": 4,
+        "fullMs": {
+          "sum": 50102.752,
+          "p50": 12260.345,
+          "p95": 14118.933,
+          "max": 14118.933
+        },
+        "privateMs": [
+          {
+            "sum": 42708.534,
+            "p50": 10758.576,
+            "p95": 10879.075,
+            "max": 10879.075
+          },
+          {
+            "sum": 39655.152,
+            "p50": 9441.866,
+            "p95": 11332.851,
+            "max": 11332.851
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 49466.945,
+          "p50": 12397.583,
+          "p95": 13342.816,
+          "max": 13342.816
+        },
+        "exportMs": {
+          "sum": 9811.792,
+          "p50": 2360.246,
+          "p95": 2955.717,
+          "max": 2955.717
+        },
+        "writerMs": [
+          {
+            "sum": 1277.991,
+            "p50": 306.335,
+            "p95": 378.054,
+            "max": 378.054
+          },
+          {
+            "sum": 1874.068,
+            "p50": 424.339,
+            "p95": 586.672,
+            "max": 586.672
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 41430.543,
+            "p50": 10452.241,
+            "p95": 10501.021,
+            "max": 10501.021
+          },
+          {
+            "sum": 37781.084,
+            "p50": 9026.861,
+            "p95": 10908.512,
+            "max": 10908.512
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 9939.541,
+          "ontology": 21238.123
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 640,
+          "built": 0,
+          "verification": 0
+        },
+        "programs": {
+          "full": 8,
+          "built": 4,
+          "replay": 4
+        },
+        "checkedRecords": 4,
+        "checkedFacts": 12,
+        "checkedGraphs": 4,
+        "newBlocks": 18,
+        "payloadBytes": 13159
+      },
+      "unchanged": {
+        "count": 3,
+        "fullMs": {
+          "sum": 37281.627,
+          "p50": 12928.274,
+          "p95": 13014.285,
+          "max": 13014.285
+        },
+        "privateMs": [
+          {
+            "sum": 1341.188,
+            "p50": 434.736,
+            "p95": 508.871,
+            "max": 508.871
+          },
+          {
+            "sum": 1310.192,
+            "p50": 429.414,
+            "p95": 452.097,
+            "max": 452.097
+          }
+        ],
+        "secondWithExportMs": {
+          "sum": 8273.118,
+          "p50": 2649.479,
+          "p95": 3247.39,
+          "max": 3247.39
+        },
+        "exportMs": {
+          "sum": 6962.926,
+          "p50": 2220.798,
+          "p95": 2795.294,
+          "max": 2795.294
+        },
+        "writerMs": [
+          {
+            "sum": 77.669,
+            "p50": 25.241,
+            "p95": 27.92,
+            "max": 27.92
+          },
+          {
+            "sum": 94.43,
+            "p50": 31.347,
+            "p95": 32.96,
+            "max": 32.96
+          }
+        ],
+        "verifyMs": [
+          {
+            "sum": 1263.519,
+            "p50": 410.227,
+            "p95": 480.95,
+            "max": 480.95
+          },
+          {
+            "sum": 1215.761,
+            "p50": 397.334,
+            "p95": 421.973,
+            "max": 421.973
+          }
+        ],
+        "secondVerifierMs": {
+          "independentReplay": 0,
+          "ontology": 0
+        },
+        "exceeds60Seconds": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bodies": {
+          "full": 480,
+          "built": 0,
+          "verification": 0
+        },
+        "programs": {
+          "full": 6,
+          "built": 0,
+          "replay": 0
+        },
+        "checkedRecords": 0,
+        "checkedFacts": 0,
+        "checkedGraphs": 0,
+        "newBlocks": 0,
+        "payloadBytes": 0
+      }
+    }
+  }
+]

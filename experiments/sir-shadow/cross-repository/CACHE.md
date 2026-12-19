@@ -1,0 +1,7 @@
+# Follow-up on a full body rebuild
+
+During the fourth writer run, an edit rebuilt all 1,000 visited bodies while changing only two file groups. This observation and the compiler option diff motivated a secondary check. They remain in the main comparison.
+
+Before running the diagnostic, freeze this selection. Inspect **every** non-seed transition across the five histories where the writer built every visited body and visited at least one. Replay just the adjacent pair with a fresh production TypeScript body cache. Count the fields of the [file key](../../../apps/worker/src/feature/semantic-model/infrastructure/analysis/typescript-body-cache.ts) that differ for files with bodies at the same path. Count bodies with unchanged source digest and changed implied module format. A file may change several fields. Separate added files and files that own no bodies. Do not retain source or paths.
+
+Hypothesis: a compiler configuration change can change the implied module format for otherwise unchanged files. Reject this explanation for files whose format stays equal. Check both draft assembly and public identities against the original independent full observations, compare actual rebuild counts and record disagreement. No rewriting keys, disabling guards, substituting this run for the cold verifier or including it in timing results. Run serially after the main study under the same local resource limits. A two-revision cache has a different history and cannot establish the exact reason for all earlier misses.

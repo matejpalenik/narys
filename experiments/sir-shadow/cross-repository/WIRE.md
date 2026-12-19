@@ -1,0 +1,7 @@
+# Wire diagnostic before the first shadow run
+
+Reading the source identified a potential mismatch. The current [producer](../../../apps/worker/src/feature/semantic-model/domain/structural-knowledge.ts) puts `sourceRevisionId` second. The existing [shadow reader](../qualification/reference/lanes.cjs) constructs the same header in a different property order. Check whether this reaches the actual wire.
+
+Keep the [original](PLAN.md) byte comparison unchanged, including any failure. Also compute a second digest, in a separate pass over each exported file after timing. Take only the shadow's own typed header, place the four keys in producer order, verify the original prefix, copy the remaining file into both hash streams without alteration and require the original digest to match independent readback. Never sort arbitrary keys or reorder any array. No cold result may enter this transformation. Report raw and reordered matches separately. A difference anywhere else must fail the diagnostic. A passing diagnostic cannot grant a passing verdict to the original wire.
+
+Use the same pass to check every retained span in producer order against the original acquired bytes after the last append. Count and hash span ID, source revision ID and excerpt digest. Compare with the production evidence capture from each independent full snapshot. This extra independent audit is outside timed admission and export.

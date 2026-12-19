@@ -1,0 +1,31 @@
+✔ reuse a typed subject across revisions only under the same evidence and alias rules (2376.383667ms)
+✔ matching field layout never excuses an invalid current binding (5570.118833ms)
+✔ closed record properties and cardinality remain enforced on a hit (6698.728417ms)
+✔ repeated inputs, capacity pressure and a changed ontology retain the full ordered digest (6094.64875ms)
+✔ record references preserve alias partitions and never rewrite similar-looking literals (1694.238333ms)
+✔ a new inverse or outgoing association invalidates only the direct-proof shortcut (10842.697875ms)
+✔ corrupt local cardinality, changed evidence and invalid support cannot pass a warm check (8653.8015ms)
+✔ reject a swapped branch before any success (3060.221125ms)
+✔ reject missing evidence before any success (2678.588375ms)
+✔ reject wrong association provenance before any success (2942.409708ms)
+✔ reject an omitted incoming edge before any success (2964.796833ms)
+✔ reject a stale class directory before any success (2764.537417ms)
+✔ reject a missing member page before any success (2615.301708ms)
+✔ recompute postings across an edit even with a matching directory header (10930.912666ms)
+✔ reject a stale root on a byte-identical input (17593.022917ms)
+✔ discard after a late denial, then prove a clean retry and a private rebind (22103.692625ms)
+✔ decline cancellation, wrong order, extra inputs and a modified batch (1149.3545ms)
+✔ an edit with a substituted in-file evidence slot fails the independent comparison (12267.029375ms)
+✔ private order binds every term, multiplicity, operand order and evidence sequence (37.913833ms)
+✔ seal detaches verification state and binds export to the exact input and live session (11261.535792ms)
+✔ recheck target and basis on rebind and never inherit the public identity (18025.775583ms)
+✔ discard staged bytes on late denial, cancellation, short write or corrupt readback (14018.833417ms)
+✔ retire a generation on archive change or a failed verification (21070.682375ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 189243.144833

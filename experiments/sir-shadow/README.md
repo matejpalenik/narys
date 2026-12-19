@@ -2,6 +2,7 @@
 
 **Decision on 18 December 2026 — NO-GO for primary promotion.** The compressed layout deserves a further read-only trial behind existing admission, authorization, public snapshot IDs and fallback. Production code does not import these experiments. They have no release authority.
 
+- [Dependency-aware analysis and validation on changes](dependencies/README.md)
 - [Reusing validated content before unchanged-input analysis](reuse/README.md)
 - [Revision-independent lookup indexes and versioned references](references/README.md)
 - [Published PostgreSQL positions and scoped application reads](publication/README.md)
@@ -21,6 +22,7 @@ bash experiments/sir-shadow/locators/run.sh verify
 bash experiments/sir-shadow/publication/run.sh verify
 bash experiments/sir-shadow/references/run.sh verify
 bash experiments/sir-shadow/reuse/run.sh verify
+bash experiments/sir-shadow/dependencies/run.sh verify
 ```
 
 The expected counterexamples are part of the test. Commit `3a38891` includes the 119 working-tree changes present during qualification on `a3aca3a`. Its producer, projection and implementation hashes match [controls](qualification/controls). On that checkout with dependencies installed, run `bash experiments/sir-shadow/qualification/prototype/run.sh smoke`. The offline check verifies the archived evidence. Historical reruns also require the original authorized sources and private control store. Never substitute newer producer outputs for the frozen reference.

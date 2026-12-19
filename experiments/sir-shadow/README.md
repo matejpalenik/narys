@@ -2,6 +2,7 @@
 
 **Decision on 18 December 2026 — NO-GO for primary promotion.** The compressed layout deserves a further read-only trial behind existing admission, authorization, public snapshot IDs and fallback. Production code does not import these experiments. They have no release authority.
 
+- [Separate declaration and body storage and verify affected declarations](declarations/README.md)
 - [Verify changed graph partitions in an isolated session](graph-delta/README.md)
 - [Separate private verification from draft.4 export](export-split/README.md)
 - [Incremental provenance and schema verification](receipts/README.md)
@@ -32,6 +33,8 @@ bash experiments/sir-shadow/assembly/run.sh verify
 bash experiments/sir-shadow/admission/run.sh verify
 bash experiments/sir-shadow/receipts/run.sh verify
 bash experiments/sir-shadow/export-split/run.sh verify
+bash experiments/sir-shadow/graph-delta/run.sh verify
+bash experiments/sir-shadow/declarations/run.sh verify
 ```
 
 The expected counterexamples are part of the test. Commit `3a38891` includes the 119 working-tree changes present during qualification on `a3aca3a`. Its producer, projection and implementation hashes match [controls](qualification/controls). On that checkout with dependencies installed, run `bash experiments/sir-shadow/qualification/prototype/run.sh smoke`. The offline check verifies the archived evidence. Historical reruns also require the original authorized sources and private control store. Never substitute newer producer outputs for the frozen reference.

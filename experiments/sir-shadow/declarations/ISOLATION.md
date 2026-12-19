@@ -1,0 +1,7 @@
+# Separating the effects of graph selection and physical layout
+
+The original timing criterion failed. The smaller edit showed a sharp reduction in member slots. The larger one required more archive requests. Both the graph selection and layout changed, so the primary comparison cannot assign either effect to one change.
+
+Freeze this diagnostic before writing the control. Keep the primary result and both original candidates. Run the new declaration selector once on the current mixed batch, then run the original split candidate once on the split batch. Use separate processes in that order, the same history, policies, ceilings and instrumentation. Do not export new documents in this diagnostic. The original exporter comparison remains mandatory.
+
+Require equality of every selected graph witness, inventory, partition, validation count, logical root, query roster and historical binding across layouts. Compare physical member slots with the earlier all-declaration control and across the two layouts. Count actual compressed member bytes loaded across the two stores, including repeated loads. Split byte counts must include routing directories. Compare archive block requests, edit pair time, cold time and Node CPU. Report any failed attempts. A single diagnostic pair can attribute deterministic work counts to the two mechanisms. It cannot establish a latency win or reverse either prior timing verdict.

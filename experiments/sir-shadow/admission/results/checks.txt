@@ -1,0 +1,18 @@
+✔ reject a swapped branch before any success (1632.76625ms)
+✔ reject missing evidence before any success (1329.057791ms)
+✔ reject wrong association provenance before any success (1293.00375ms)
+✔ reject an omitted incoming edge before any success (1357.632833ms)
+✔ reject a stale class directory before any success (1345.984542ms)
+✔ reject a missing member page before any success (1523.256041ms)
+✔ recompute postings across an edit even with a matching directory header (5940.84225ms)
+✔ reject a stale root on a byte-identical input (6828.878417ms)
+✔ discard after a late denial, then prove a clean retry and a private rebind (18615.771417ms)
+✔ decline cancellation, wrong order, extra inputs and a modified batch (571.593917ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 41149.625875

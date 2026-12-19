@@ -2,6 +2,7 @@
 
 **Decision on 18 December 2026 — NO-GO for primary promotion.** The compressed layout deserves a further read-only trial behind existing admission, authorization, public snapshot IDs and fallback. Production code does not import these experiments. They have no release authority.
 
+- [Verify changed graph partitions in an isolated session](graph-delta/README.md)
 - [Separate private verification from draft.4 export](export-split/README.md)
 - [Incremental provenance and schema verification](receipts/README.md)
 - [Incremental native admission checks on a closed archive](admission/README.md)

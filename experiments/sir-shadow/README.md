@@ -1,7 +1,8 @@
 # Compact SIR experiments
 
-**Decision on 20 December 2026 — NO-GO for primary promotion.** The worker can now publish to a separate catalog. The trial depends on prepared compact bases and full canonical admission. Production code does not import these experiments. They have no release authority.
+**Decision on 20 December 2026 — NO-GO for primary promotion.** The shadow worker now builds compact bases from Git source and publishes to a separate catalog. It still runs full canonical admission and a separate compatibility reduction. Production code does not import these experiments. They have no release authority.
 
+- [Generate and publish compact structural bases from source](source-worker/README.md)
 - [Publish independent worker results with primary SIR writes disabled](standalone-worker/README.md)
 - [Rehearse reads without primary semantic payloads and check activation](payload-free/README.md)
 - [Qualify native worker publication and historical reads](native-worker/README.md)

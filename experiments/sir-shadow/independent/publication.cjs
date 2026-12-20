@@ -63,49 +63,53 @@ async function stage(db, table, p, entries) {
   return { count, bytes, inserted, added };
 }
 async function publish(db, key, job, interrupt = async () => {}) {
+  return transaction(db, () => append(db, key, job, interrupt));
+}
+
+// Use the worker's existing lease-checked transaction when the base and
+// delivery must become visible in the same commit.
+async function append(db, key, job, interrupt = async () => {}) {
   const { signed, blocks, compat, generation } = job;
   const p = decode(key, { ...job.identity, ...signed });
   const { space, snapshot, n, revision, parent } = p;
-  return transaction(db, async () => {
-    const head = (
-      await db.query(
-        'select n from compact.head where space=$1 and generation=$2 and expires>clock_timestamp() for update',
-        [space, generation],
-      )
-    ).rows[0];
-    assert(head, 'stale lease');
-    if (n <= head.n) {
-      const old = (await db.query('select * from compact.pin where space=$1 and n=$2', [space, n]))
-        .rows[0];
-      assert.deepEqual(decode(key, old), p, 'conflicting delivery');
-      return { duplicate: true };
-    }
-    assert.equal(n, head.n + 1, 'gap');
-    const prev = (
-      await db.query('select * from compact.pin where space=$1 and n=$2', [space, head.n])
-    ).rows[0];
-    assert.equal(parent, prev ? decode(key, prev).revision : null, 'wrong parent');
+  const head = (
     await db.query(
-      'insert into compact.pin(space,n,snapshot,revision,parent,body,signature) values($1,$2,$3,$4,$5,$6,$7)',
-      [space, n, snapshot, revision, parent, signed.body, signed.signature],
-    );
-    await interrupt('manifest');
-    const written = await stage(db, 'block', p, blocks);
-    assert.equal(written.count, p.blocks);
-    assert.equal(written.bytes, p.bytes);
-    assert.equal(written.inserted, p.blocks);
-    await interrupt('content');
-    const aux = await stage(db, 'compat', p, compat);
-    assert.equal(aux.count, p.aux);
-    await interrupt('index');
-    const advanced = await db.query(
-      'update compact.head set n=$1 where space=$2 and generation=$3 and n=$4 and expires>clock_timestamp() returning n',
-      [n, space, generation, head.n],
-    );
-    assert.equal(advanced.rowCount, 1, 'expired while publishing');
-    await interrupt('advance');
-    return { written, aux };
-  });
+      'select n from compact.head where space=$1 and generation=$2 and expires>clock_timestamp() for update',
+      [space, generation],
+    )
+  ).rows[0];
+  assert(head, 'stale lease');
+  if (n <= head.n) {
+    const old = (await db.query('select * from compact.pin where space=$1 and n=$2', [space, n]))
+      .rows[0];
+    assert.deepEqual(decode(key, old), p, 'conflicting delivery');
+    return { duplicate: true };
+  }
+  assert.equal(n, head.n + 1, 'gap');
+  const prev = (
+    await db.query('select * from compact.pin where space=$1 and n=$2', [space, head.n])
+  ).rows[0];
+  assert.equal(parent, prev ? decode(key, prev).revision : null, 'wrong parent');
+  await db.query(
+    'insert into compact.pin(space,n,snapshot,revision,parent,body,signature) values($1,$2,$3,$4,$5,$6,$7)',
+    [space, n, snapshot, revision, parent, signed.body, signed.signature],
+  );
+  await interrupt('manifest');
+  const written = await stage(db, 'block', p, blocks);
+  assert.equal(written.count, p.blocks);
+  assert.equal(written.bytes, p.bytes);
+  assert.equal(written.inserted, p.blocks);
+  await interrupt('content');
+  const aux = await stage(db, 'compat', p, compat);
+  assert.equal(aux.count, p.aux);
+  await interrupt('index');
+  const advanced = await db.query(
+    'update compact.head set n=$1 where space=$2 and generation=$3 and n=$4 and expires>clock_timestamp() returning n',
+    [n, space, generation, head.n],
+  );
+  assert.equal(advanced.rowCount, 1, 'expired while publishing');
+  await interrupt('advance');
+  return { written, aux };
 }
 async function sizes(db) {
   const { rows } = await db.query(
@@ -114,4 +118,4 @@ async function sizes(db) {
   return Object.fromEntries(rows.map(({ relname, ...rest }) => [relname, rest]));
 }
 const key = (dir) => fs.readFileSync(path.join(dir, 'verify.pem'));
-module.exports = { stage, publish, sizes, key, verifyBlock };
+module.exports = { stage, publish, append, sizes, key, verifyBlock };

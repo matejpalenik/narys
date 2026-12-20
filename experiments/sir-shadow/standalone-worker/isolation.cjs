@@ -34,7 +34,7 @@ function settings() {
   assert.notEqual(shadow.database, primary.database);
   return { primary, shadow };
 }
-async function check(stage) {
+async function check(stage, checkOriginal = false) {
   const { shadow, primary } = settings();
   const db = await connect(shadow);
   try {
@@ -88,6 +88,14 @@ async function check(stage) {
           ).rows[0].ok,
           true,
         );
+        if (checkOriginal) {
+          const {
+            rows: [r],
+          } = await s.query("select has_database_privilege($1,'connect') as granted", [
+            config(root).database,
+          ]);
+          assert.equal(r.granted, false, 'can connect to original compact store');
+        }
         for (const { name, kind } of tables) {
           await assert.rejects(s.query('select * from public.' + name + ' limit 1'), {
             code: '42501',
@@ -115,6 +123,8 @@ async function check(stage) {
  (select count(*)::int from native.sir_scene_request) scenes,
  (select count(*)::int from native.sir_worker_job where state='complete') completed`)
     ).rows[0];
+    if (stage === 'empty')
+      assert.deepEqual(state, { bases: 0, headers: 0, scenes: 0, deliveries: 0, completed: 0 });
     if (stage === 'initial')
       assert.deepEqual(state, {
         bases: pins.length * 10,
@@ -123,10 +133,22 @@ async function check(stage) {
         deliveries: 0,
         completed: 0,
       });
-    return { stage, absent, clients: clients.length, denied, insertsDenied, writes: 0, ...state };
+    return {
+      stage,
+      absent,
+      clients: clients.length,
+      denied,
+      insertsDenied,
+      writes: 0,
+      ...state,
+      ...(checkOriginal ? { compactDenied: clients.length } : {}),
+    };
   } finally {
     await db.end();
   }
 }
 module.exports = { root, settings, check };
-if (require.main === module) check(process.argv[2]).then(log).catch(fail);
+if (require.main === module)
+  check(process.argv[2], process.argv[3] === 'source')
+    .then(log)
+    .catch(fail);

@@ -62,6 +62,7 @@ function publisher({ id, n, workspace, store, writer }, independent) {
     timings.writeMs = Math.round(performance.now() - started);
     timings.bytes = result.bytes;
     if (interrupt) {
+      await independent?.base?.hidden(writer.db.$client);
       const observer = await visitor(workspace);
       try {
         const found = await observer.query('select 1 from native.delivery where snapshot=$1', [
@@ -94,7 +95,7 @@ function publisher({ id, n, workspace, store, writer }, independent) {
       const start = performance.now();
       assert(SirSnapshot.isAdmitted(snapshot));
       const s = snapshot.serialize();
-      const stage = prepared(id, n, space);
+      const stage = independent?.base?.stage ?? prepared(id, n, space);
       const { pin } = stage;
       assert.equal(job.workspaceId, workspace);
       assert.equal(job.revision, pin.revision);
@@ -133,6 +134,7 @@ function publisher({ id, n, workspace, store, writer }, independent) {
         interrupt = true;
         await assert.rejects(attempt(job), /injected abort after shadow insert/);
         interrupt = false;
+        await independent?.base?.hidden(writer.db.$client);
         const after = await writer.db.$client.query(
           `select state,
        exists(select 1 from native.delivery where workspace=$1 and snapshot=$3) as native,

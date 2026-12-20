@@ -14,7 +14,7 @@ const text = (f) => fs.readFileSync(f, 'utf8').trim();
 const save = (name, data) =>
   fs.writeFileSync(shadow + '/' + name, data, { mode: 0o600, flag: 'wx' });
 const hex = (n) => randomBytes(n).toString('hex');
-async function setup() {
+async function setup(source) {
   const parent = path.resolve('experiments/sir-shadow/private');
   for (const d of [old, root]) assert.equal(path.dirname(fs.realpathSync(d)), parent);
   assert.match(path.basename(root), /^standalone\.[a-zA-Z0-9]+$/);
@@ -31,11 +31,12 @@ async function setup() {
   for (const dir of [left, shadow]) {
     fs.mkdirSync(dir);
     fs.mkdirSync(dir + '/worker');
-    fs.copyFileSync(old + '/verify.pem', dir + '/verify.pem');
+    if (!source || dir === left) fs.copyFileSync(old + '/verify.pem', dir + '/verify.pem');
     for (const id of pins.keys()) {
       fs.mkdirSync(dir + '/worker/' + id);
       for (const name of ['target.json', 'revisions'])
         fs.copyFileSync(old + '/worker/' + id + '/' + name, dir + '/worker/' + id + '/' + name);
+      if (source && dir === shadow) continue;
       for (const name of ['control', 'oracle', ...(dir === left ? ['job', 'active'] : [])])
         fs.copyFileSync(
           old + '/' + name + '-' + id + '.jsonl',
@@ -44,10 +45,9 @@ async function setup() {
     }
   }
   fs.cpSync(old + '/artifacts', left + '/artifacts', { recursive: true });
-  // This is the existing disposable experiment issuer. Neither reader
-  // receives the signing key.
   fs.mkdirSync(root + '/signer');
-  fs.copyFileSync(old + '/issuer.pem', root + '/signer/issuer.pem');
+  if (source) source.createIssuer(root, save);
+  else fs.copyFileSync(old + '/issuer.pem', root + '/signer/issuer.pem');
   const primaryRoles = [];
   for (const purpose of ['reader', 'writer']) {
     const u = new URL(text(old + '/' + purpose));
@@ -60,6 +60,10 @@ async function setup() {
   }
   const db = await connect(cfg);
   try {
+    if (source) {
+      assert.match(cfg.database, /^[a-zA-Z0-9_]+$/);
+      await db.query('revoke connect on database ' + cfg.database + ' from public');
+    }
     await db.query('revoke connect on database ' + src + ' from public');
     await db.query('grant connect on database ' + src + ' to ' + primaryRoles.join(','));
     await db.query('create database ' + dst + ' template template0');
@@ -78,12 +82,16 @@ async function setup() {
       },
       stdio: ['ignore', 'ignore', 'pipe'],
     });
-  for (const [name, source, options] of [
+  for (const [name, database, options] of [
     ['app', src, ['--schema-only', '--no-acl', '--exclude-schema=native']],
-    ['compact', cfg.database, ['--schema=compact', '--exclude-table-data=compact.scene']],
+    [
+      'compact',
+      cfg.database,
+      ['--schema=compact', source ? '--schema-only' : '--exclude-table-data=compact.scene'],
+    ],
   ]) {
     const archive = root + '/' + name + '.dump';
-    pg('pg_dump', ['-Fc', '-Z0', ...options, '-f', archive, source]);
+    pg('pg_dump', ['-Fc', '-Z0', ...options, '-f', archive, database]);
     pg('pg_restore', ['--single-transaction', '--exit-on-error', '-d', dst, archive]);
   }
   const target = await connect({ ...cfg, database: dst });
@@ -126,6 +134,7 @@ async function setup() {
     grant insert,select,update on public.merge_scan,native.sir_worker_job,native.sir_completed_revision,native.sir_workspace_head to ${publisher};
     create policy writer_read on native.delivery for select to ${publisher} using(true);
     create policy writer_insert on native.delivery for insert to ${publisher} with check(true)`);
+    if (source) await source.install(target, publisher);
     for (const id of pins.keys()) {
       const space = 'w' + id,
         viewer = JSON.parse(text(old + '/' + space + '.json'));
@@ -135,6 +144,7 @@ async function setup() {
         flag: 'wx',
         mode: 0o600,
       });
+      if (source) await source.provision(target, space, viewer);
       save(space + '.json', JSON.stringify({ ...viewer, database: dst }));
       for (const prefix of ['job', 'active']) {
         const workspace = prefix + id,
@@ -159,6 +169,7 @@ async function setup() {
         );
       }
     }
+    if (source) return log(await source.empty(target));
     const stats = await transaction(target, () =>
       load(target, old, key(shadow), save, pins.length),
     );
@@ -167,9 +178,11 @@ async function setup() {
     await target.end();
   }
 }
-setup().catch((e) => {
-  fail(e);
-  console.error(
-    e.stderr?.toString().slice(0, 164) ?? String(e.message).split('\n')[0].slice(0, 133),
-  );
-});
+module.exports = { setup };
+if (require.main === module)
+  setup().catch((e) => {
+    fail(e);
+    console.error(
+      e.stderr?.toString().slice(0, 164) ?? String(e.message).split('\n')[0].slice(0, 133),
+    );
+  });

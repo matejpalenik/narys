@@ -64,7 +64,6 @@ function bundle(lab, id, report, rows, n, cacheDir) {
     privateView: true,
     maxMemo: 32768,
   });
-  let cache;
   try {
     const wire = rows.wire[n],
       row = rows['first-writer'][n],
@@ -87,6 +86,43 @@ function bundle(lab, id, report, rows, n, cacheDir) {
       parent: n ? rows.inputs[n - 1].revision : null,
     };
     const keys = fs.readFileSync(path.join(dir, 'first-build', 'delta-' + n));
+    return packBase({
+      view,
+      identity,
+      keys,
+      row,
+      cacheDir,
+      signer: lab,
+      start,
+      fields: {
+        format: 1,
+        root,
+        indexRoot,
+        run,
+        origin,
+        version: m.schemaVersion,
+        release: report.release,
+        input: wire.inputScope,
+        binding: wire.binding,
+        assembly: wire.proof.assembly,
+        ordered: wire.proof.ordered,
+        evidence: wire.proof.excerpts,
+        policy: validation.kind,
+        receipt: hash('sha256', JSON.stringify(validation.proof ?? validation.basis)),
+      },
+      entryCount: wire.proof.lanes.records.n + wire.proof.lanes.associations.n,
+    });
+  } catch (e) {
+    view.db.close();
+    throw e;
+  }
+}
+
+// The caller owns the source view on errors. A successful packet owns
+// both handles until the publication transaction has finished or aborted.
+function packBase({ view, identity, keys, row, cacheDir, signer, start, fields, entryCount }) {
+  let cache;
+  try {
     assert.equal(keys.length, row.blocks * 32);
     function* blocks() {
       for (let i = 0; i < keys.length; i += 32) {
@@ -96,7 +132,7 @@ function bundle(lab, id, report, rows, n, cacheDir) {
       }
     }
     const aux = directory(view, cacheDir);
-    assert.equal(aux.count, wire.proof.lanes.records.n + wire.proof.lanes.associations.n);
+    assert.equal(aux.count, entryCount);
     cache = new Blocks(cacheDir);
     const compat = () => cache.db.prepare('select k,v from blocks order by k').iterate();
     let auxCount = 0;
@@ -105,22 +141,9 @@ function bundle(lab, id, report, rows, n, cacheDir) {
       h.update(k);
       auxCount++;
     }
-    const signed = seal(lab, {
+    const signed = seal(signer, {
       ...identity,
-      format: 1,
-      root,
-      indexRoot,
-      run,
-      origin,
-      version: m.schemaVersion,
-      release: report.release,
-      input: wire.inputScope,
-      binding: wire.binding,
-      assembly: wire.proof.assembly,
-      ordered: wire.proof.ordered,
-      evidence: wire.proof.excerpts,
-      policy: validation.kind,
-      receipt: hash('sha256', JSON.stringify(validation.proof ?? validation.basis)),
+      ...fields,
       blocks: row.blocks,
       bytes: row.payloadBytes,
       delta: hash('sha256', keys),
@@ -148,8 +171,7 @@ function bundle(lab, id, report, rows, n, cacheDir) {
     };
   } catch (e) {
     cache?.close();
-    view.db.close();
     throw e;
   }
 }
-module.exports = { bundle, directory };
+module.exports = { bundle, directory, packBase };

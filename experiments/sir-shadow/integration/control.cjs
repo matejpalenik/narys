@@ -38,7 +38,9 @@ const lines = (path) =>
 async function history(id, run, limit, ports) {
   const { input, revisions } = require('../qualification/reference/git-input.cjs');
   assert.match(id, /^\d+$/);
-  const expected = lines(__dirname + '/../cross-repository/results/' + id + '/cold.jsonl');
+  const expected = ports?.source
+    ? revisions.map((revision) => ({ revision }))
+    : lines(__dirname + '/../cross-repository/results/' + id + '/cold.jsonl');
   assert.deepEqual(
     revisions,
     expected.map((x) => x.revision),
@@ -51,8 +53,17 @@ async function history(id, run, limit, ports) {
   try {
     for (const [n, row] of expected.slice(0, limit).entries()) {
       const data = input(row.revision);
-      assert.equal(scope(data), row.inputScope);
-      await run({ id, n, row, data, db, writer, store, deps });
+      const source = await ports?.source?.(data, n);
+      try {
+        if (ports?.source) {
+          assert.equal(scope(data), source.stage.pin.input);
+          assert.equal(data.origin.revision, source.stage.pin.revision);
+        } else assert.equal(scope(data), row.inputScope);
+        await run({ id, n, row, data, db, writer, store, deps, source });
+        source?.committed();
+      } finally {
+        source?.close();
+      }
       global.gc?.();
     }
   } finally {

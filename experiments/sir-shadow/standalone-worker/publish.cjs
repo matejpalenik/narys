@@ -109,4 +109,4 @@ if (require.main === module)
         .slice(0, 128),
     );
   });
-module.exports = { writer, activate, seal };
+module.exports = { writer, activate, seal, finish, signing };

@@ -45,7 +45,7 @@ function extract(evidence) {
   assert(Number.isFinite(structuralMilliseconds) && structuralMilliseconds >= 0);
   return rest;
 }
-async function inspect(connection, arm, workspace, space, job) {
+async function inspect(connection, arm, workspace, space, job, base) {
   const { snapshot, revision } = job;
   const schema = arm === 'primary' ? 'public' : 'native';
   const args = [workspace, revision, snapshot];
@@ -74,7 +74,7 @@ async function inspect(connection, arm, workspace, space, job) {
     'select * from native.delivery where workspace=$1 and revision=$2 and snapshot=$3',
     args,
   );
-  const authority = key(dir);
+  const authority = key(root + '/' + arm);
   const p = decode(authority, record, space, workspace, snapshot);
   assert.equal(p.revision, revision);
   assert.equal(p.mode, job.native.mode);
@@ -116,6 +116,13 @@ async function inspect(connection, arm, workspace, space, job) {
   // locally, then compare the entire remaining signed worker contribution.
   const { seal, ...publicTarget } = p.target;
   const proof = { ...p, target: publicTarget, evidence: extract(evidence) };
+  // Only a separately verified pair can have different physical manifests.
+  if (base) {
+    assert.equal(p.binding, base[arm]);
+    assert.equal(p.base, base.snapshot);
+    assert.equal(p.root, base.root);
+    proof.binding = base.content;
+  }
   return {
     structuralMs: evidence.structuralMilliseconds,
     artifacts,
@@ -133,7 +140,7 @@ function compareJob(left, right) {
   assert.deepEqual(timing(native), timing(old));
   return { ms, oldMs, ...native };
 }
-async function audit(id) {
+async function audit(id, bases) {
   const db = settings(),
     a = await connect(db.primary),
     b = await connect(db.shadow);
@@ -157,8 +164,8 @@ async function audit(id) {
       assert.equal(state.snapshot_id, positive ? jobs[0].snapshot : null);
       for (const [n, job] of jobs.entries()) {
         const measured = compareJob(old[n], job);
-        const control = await inspect(a, 'primary', workspace, space, old[n]);
-        const trial = await inspect(b, 'shadow', workspace, space, job);
+        const control = await inspect(a, 'primary', workspace, space, old[n], bases?.[n]);
+        const trial = await inspect(b, 'shadow', workspace, space, job, bases?.[n]);
         const { structuralMs: oldStructuralMs, ...reference } = control;
         const { structuralMs, ...tested } = trial;
         assert.deepEqual(tested, reference);
@@ -200,6 +207,7 @@ async function run() {
     await audit(id);
   }
 }
+module.exports = { audit };
 if (require.main === module)
   run().catch((e) => {
     fail(e);

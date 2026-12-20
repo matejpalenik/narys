@@ -78,49 +78,54 @@ async function load(db, old, authority, save, count) {
         }
         assert.equal(expected.size, 0, 'incomplete signed base');
       }
-      if (!n)
-        await workspace(db, space, {
-          repository: p.origin.repositoryIdentifier,
-          revision: p.revision,
-        });
-      await db.query('insert into native.base(space,snapshot,binding) values ($1,$2,$3)', [
-        space,
-        p.snapshot,
-        stage.binding,
-      ]);
-      await db.query('insert into native.sir_revision values($1,$2,$3)', [
-        space,
-        p.revision,
-        p.origin.repositoryIdentifier,
-      ]);
-      const snapshotKey = (await db.query("select nextval('native.snapshot_keys')::text as k"))
-        .rows[0].k;
-      const seal = {
-        workspaceId: space,
-        snapshotKey,
-        snapshotId: p.snapshot,
-        sourceRevisionId: p.origin.id,
-        schemaVersion: p.version,
-        payloadVersion: '1',
-        verifierVersion: 'compact-base/1',
-        headerDigest: stage.binding,
-      };
-      await db.query("insert into native.sir_snapshot values($1,$2,$3,$4,$5,$2,$3,$6,'sealed')", [
-        snapshotKey,
-        space,
-        p.snapshot,
-        p.revision,
-        p.origin.id,
-        seal,
-      ]);
-      await db.query(
-        `insert into native.sir_workspace_head(workspace_id,desired_revision_identifier,target_generation,activated_generation,active_snapshot_pk) values($1,$2,$3,$3,$4)
-   on conflict(workspace_id) do update set desired_revision_identifier=excluded.desired_revision_identifier,target_generation=excluded.target_generation,activated_generation=excluded.activated_generation,active_snapshot_pk=excluded.active_snapshot_pk`,
-        [space, p.revision, n + 1, snapshotKey],
-      );
+      await catalog(db, stage);
       totals.pins++;
     }
   }
   return totals;
 }
-module.exports = { load };
+async function catalog(db, stage) {
+  const { pin: p } = stage;
+  const { space, n } = p;
+  if (!n)
+    await workspace(db, space, {
+      repository: p.origin.repositoryIdentifier,
+      revision: p.revision,
+    });
+  await db.query('insert into native.base(space,snapshot,binding) values ($1,$2,$3)', [
+    space,
+    p.snapshot,
+    stage.binding,
+  ]);
+  await db.query('insert into native.sir_revision values($1,$2,$3)', [
+    space,
+    p.revision,
+    p.origin.repositoryIdentifier,
+  ]);
+  const snapshotKey = (await db.query("select nextval('native.snapshot_keys')::text as k")).rows[0]
+    .k;
+  const seal = {
+    workspaceId: space,
+    snapshotKey,
+    snapshotId: p.snapshot,
+    sourceRevisionId: p.origin.id,
+    schemaVersion: p.version,
+    payloadVersion: '1',
+    verifierVersion: 'compact-base/1',
+    headerDigest: stage.binding,
+  };
+  await db.query("insert into native.sir_snapshot values($1,$2,$3,$4,$5,$2,$3,$6,'sealed')", [
+    snapshotKey,
+    space,
+    p.snapshot,
+    p.revision,
+    p.origin.id,
+    seal,
+  ]);
+  await db.query(
+    `insert into native.sir_workspace_head(workspace_id,desired_revision_identifier,target_generation,activated_generation,active_snapshot_pk) values($1,$2,$3,$3,$4)
+   on conflict(workspace_id) do update set desired_revision_identifier=excluded.desired_revision_identifier,target_generation=excluded.target_generation,activated_generation=excluded.activated_generation,active_snapshot_pk=excluded.active_snapshot_pk`,
+    [space, p.revision, n + 1, snapshotKey],
+  );
+}
+module.exports = { load, catalog };

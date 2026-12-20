@@ -15,6 +15,10 @@ export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
 export CI=1 TURBO_TELEMETRY_DISABLED=1 NEXT_TELEMETRY_DISABLED=1
 export NARYS_SIR_ONTOLOGY_DIR="$PWD/packages/ontology"
 engine(){ nice -n 10 node --expose-gc --max-old-space-size=7850 --import ./apps/worker/node_modules/tsx/dist/loader.mjs "$@"; }
+mode="$here"
+initial=initial
+original=skip
+unset BASE_REPORT
 case "${1:-verify}" in
   verify)
     (cd "$here" && shasum -c checksums.sha256 >/dev/null)
@@ -23,6 +27,7 @@ case "${1:-verify}" in
     node --test "$here/check.test.cjs"
     exit 0 ;;
   run) ;;
+  run-source) mode="$here/../source-worker"; initial=empty; original=source ;;
   *) echo 'Use verify or run.' >&2; exit 2 ;;
 esac
 : "${PGBIN:?provide the same PostgreSQL binaries and extensions as the native trial}"
@@ -60,18 +65,29 @@ arm(){
   if [[ $1 == shadow ]];then export NARYS_SHADOW_PAYLOAD_FREE=1 NARYS_SHADOW_INDEPENDENT_WRITER=1
   else unset NARYS_SHADOW_PAYLOAD_FREE NARYS_SHADOW_INDEPENDENT_WRITER; fi
 }
-engine "$here/prepare.cjs" "$old" > "$lab/provision.json"
+engine "$mode/prepare.cjs" "$old" > "$lab/provision.json"
 (
   arm shadow
-  engine "$here/isolation.cjs" initial > "$lab/initial.json"
+  if [[ "$mode" != "$here" ]];then engine "$mode/trust.cjs";fi
+  engine "$here/isolation.cjs" "$initial" > "$lab/initial.json"
   export S="$OUTPUT/worker" PROFILE=history
   for ((i=0;i<count;i++)); do
     export E="$S/$i" STUDY_TARGET="$S/$i/target.json"
-    engine --no-turbo-fast-api-calls "$here/publish.cjs" "$i" history > "$OUTPUT/job-$i.jsonl" 2> "$OUTPUT/job-$i.err"
+    engine --no-turbo-fast-api-calls "$mode/publish.cjs" "$i" history > "$OUTPUT/job-$i.jsonl" 2> "$OUTPUT/job-$i.err"
     if (( i == 0 ));then engine "$here/isolation.cjs" during > "$lab/during.json";fi
-    engine --no-turbo-fast-api-calls "$here/publish.cjs" "$i" positive > "$OUTPUT/active-$i.jsonl" 2> "$OUTPUT/active-$i.err"
+    engine --no-turbo-fast-api-calls "$mode/publish.cjs" "$i" positive > "$OUTPUT/active-$i.jsonl" 2> "$OUTPUT/active-$i.err"
   done
 )
+if [[ "$mode" != "$here" ]];then
+  for ((i=0;i<count;i++)); do
+    cp "$lab/primary/control-$i.jsonl" "$lab/primary/oracle-$i.jsonl" "$lab/shadow/"
+  done
+fi
+audit(){
+  export S="$OUTPUT/worker"
+  if [[ "$mode" != "$here" ]];then export BASE_REPORT="$lab/${1}bases.jsonl";fi
+  engine "$mode/audit.cjs" > "$lab/${1}audit.jsonl"
+}
 for reader in primary shadow;do
   (
     arm "$reader"
@@ -86,8 +102,9 @@ engine "$reads/compare.cjs" > "$lab/compare.json"
   for ((i=0;i<count;i++)); do
     engine "$integration/windows.cjs" "$i" "$old/audit-$i.jsonl" > "$lab/windows-$i.jsonl"
   done
-  engine "$here/audit.cjs" > "$lab/preaudit.jsonl"
-  engine "$here/isolation.cjs" published > "$lab/published.json"
+  if [[ "$mode" != "$here" ]];then engine "$mode/faults.cjs" > "$lab/faults.jsonl";fi
+  audit pre
+  engine "$here/isolation.cjs" published "$original" > "$lab/published.json"
 )
 db stop
 db start
@@ -95,7 +112,7 @@ node "$integration/next-fixture.cjs" "$lab"
 (cd "$lab/next" && RAYON_NUM_THREADS=2 nice -n 10 node node_modules/next/dist/bin/next build --webpack) >"$lab/next-build.log" 2>&1
 (
   arm shadow
-  engine "$here/audit.cjs" > "$lab/audit.jsonl"
+  audit ""
   for ((i=0;i<count;i++)); do
     engine --no-turbo-fast-api-calls "$reads/inventory.cjs" "$i" > "$lab/inventory-$i.jsonl"
   done
@@ -110,9 +127,9 @@ done
 (
   arm shadow
   engine "$here/recovery.cjs" > "$lab/recovery.jsonl" 2> "$lab/recovery.err"
-  engine "$here/isolation.cjs" after > "$lab/after.json"
+  engine "$here/isolation.cjs" after "$original" > "$lab/after.json"
   engine "$here/storage.cjs" > "$lab/storage.json"
 )
-node "$here/report.cjs"
-node "$here/check.cjs" "$lab/results"
-REHEARSAL_RESULTS="$lab/results" node --test "$here/check.test.cjs"
+node "$mode/report.cjs"
+node "$mode/check.cjs" "$lab/results"
+REHEARSAL_RESULTS="$lab/results" node --test "$mode/check.test.cjs"

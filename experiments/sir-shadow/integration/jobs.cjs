@@ -23,7 +23,7 @@ const { execFileSync } = require('node:child_process');
 const { inventory } = require('./inventory.cjs');
 
 const positive = process.argv[3] === 'positive';
-async function workerJob({ id, n, row, data, db, writer, store, deps }, publication) {
+async function workerJob({ id, n, row, data, db, writer, store, deps, source: base }, publication) {
   const started = performance.now();
   const pg = writer.db.$client;
   const space = (positive ? 'active' : 'job') + id;
@@ -46,7 +46,7 @@ async function workerJob({ id, n, row, data, db, writer, store, deps }, publicat
  on conflict (workspace_id) do update set frontier=excluded.frontier`,
     [space, revision],
   );
-  const shadow = publication?.({ id, n, workspace: space, store, writer });
+  const shadow = publication?.({ id, n, workspace: space, store, writer, base });
   const jobs = new PostgresSirJobs(writer.db, shadow?.store ?? store);
   await jobs.synchronize(
     { id: space, repository, revision: revisions[0] },
@@ -164,7 +164,7 @@ async function workerJob({ id, n, row, data, db, writer, store, deps }, publicat
     files,
     authorizations,
     structural,
-    structuralMatches: structural === row.proof.snapshotId,
+    structuralMatches: structural === (base?.stage.pin.snapshot ?? row.proof.snapshotId),
     active: active.kind,
     ms: Math.round(performance.now() - started),
   };

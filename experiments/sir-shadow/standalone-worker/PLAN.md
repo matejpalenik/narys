@@ -1,0 +1,14 @@
+# Independent worker publication trial
+
+Frozen on 20 December 2026 against `ecb6d5e52013d32132594d51816d6a4f71f4417e`. No primary application or public contract changes.
+
+**Question.** Can the actual worker publish to an empty native catalog without a primary SIR payload, job outcome or verification stamp, while preserving historical identities, evidence and scoped app behavior?
+
+- Use the existing five public mirrors, ten locked first-parent revisions each, 50 independently checked compact bases and five extra eligible controls. The original signed base and excerpt commitments are inputs. Do not copy a primary worker result, artifact, header or admission stamp into the candidate. Start fresh jobs. Preserve full canonical admission, provider-offline behavior and the existing saved proposal control. No paid calls.
+- Use durable disposable PostgreSQL on loopback. Provision a separate database, roles with no primary SIR privileges, and empty native job, receipt and scene tables. Reject unauthorized writes, wrong workspace or revision, stale leases, invalid proofs, unsupported deltas, changed bases, mismatched signatures, duplicate conflicts and partial visibility. Check primary tables and permissions before and after the run. Exercise rollback, idempotence, activation, corruption, restart and revocation.
+- Run the same 50 primary and candidate structural journeys, 50 paired historical worker journeys, five eligible controls and independent large caller walks. Match frozen identities, ordered lanes, disclosures and exact retained evidence including artifacts. Compare the stored job descriptors with the separate primary database. Run full reconstruction offline and check the same Next routes and browser journeys after restart. Fail on any lost evidence, changed served result or newly unserved request. Preserve the existing budget refusals separately.
+- Measure timings and encoded and physical storage including job metadata. Count failed attempts. Limit each Node process to the previous 7,850 MiB heap and run one sequential stream per history, reducing parallelism under pressure on this shared host. Reuse the primary publication as an immutable control and rerun its reads. No comparative throughput, production suitability or capacity claim. This tests publication from admitted TypeScript snapshots using prebuilt compact structural bases. It does not replace full analysis, prove arbitrary contribution support or qualify merge intervals and deletion.
+
+## Additional control before the recovery run
+
+While a read of each eligible snapshot is in progress, withdraw the base on a second connection. Require the read to discard its result. Require subsequent activation and the explicit historical request to fail until the unchanged base is available again. This tests a specific interleaving under the original resource limits. A successful result cannot establish that the reader uses one database view.

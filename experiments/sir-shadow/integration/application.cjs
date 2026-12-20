@@ -31,7 +31,13 @@ async function application(settings, key, space, secret, arm, workspaceId = spac
   assert(['primary', 'shadow'].includes(arm));
   const restricted = process.env.NARYS_SHADOW_PAYLOAD_FREE === '1';
   if (restricted) assert(arm === 'shadow' && process.env.NARYS_SHADOW_NATIVE_WORKER === '1');
-  const primary = restricted ? await require('../payload-free/authority.cjs').open() : await web();
+  const standalone = process.env.NARYS_SHADOW_INDEPENDENT_WRITER === '1';
+  if (standalone) assert(restricted);
+  const primary = standalone
+    ? await require('../standalone-worker/reader.cjs').open()
+    : restricted
+      ? await require('../payload-free/authority.cjs').open()
+      : await web();
   let last, db;
   const close = async () => {
     if (db && arm === 'shadow') await db.close();

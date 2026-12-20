@@ -10,7 +10,7 @@ const { failed, ready } = require('../independent/store.cjs');
 // The active map and issued scenes are still controlled by the app. Resolution
 // uses only the seal header and the workspace-restricted native publication.
 // The production resolver would also fetch the primary SourceRevision rows.
-async function delivery(key, space, workspace) {
+async function delivery(key, space, workspace, resolveSeal = Seal.current.bind(Seal)) {
   const db = await visitor(workspace);
   const authority = connect('reader');
   async function load(snapshot, c) {
@@ -33,7 +33,7 @@ async function delivery(key, space, workspace) {
       throw new StructureReadError('storage-failure', { cause });
     }
     c.charge('statements', 1);
-    const current = await Seal.current(authority.db, workspace, snapshot);
+    const current = await resolveSeal(authority.db, workspace, snapshot);
     if (!current) return;
     c.charge('rows', 1);
     c.charge('bytes', Buffer.byteLength(JSON.stringify(current)));

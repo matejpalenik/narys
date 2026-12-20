@@ -257,7 +257,7 @@ async function run() {
     await compact.end();
   }
 }
-module.exports = { candidate, controller, withClient, rows };
+module.exports = { candidate, controller, withClient, rows, faults };
 if (require.main === module)
   run().catch((e) => {
     fail(e);

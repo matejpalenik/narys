@@ -6,7 +6,7 @@ const { pack, unpack } = require('../integration/receipts.cjs');
 // The reader needs one bounded, signed manifest. Reject a larger contribution
 // until there is an indexed format for it. Never silently omit a fact.
 const max = 4 * 1024 * 1024;
-function record(publication) {
+function record(publication, issuer) {
   const { delta, ...head } = publication;
   const { plan, ...metadata } = delta;
   const { facts, ...parts } = plan;
@@ -21,7 +21,7 @@ function record(publication) {
   );
   assert(raw.length <= max, 'unindexed contribution exceeds manifest budget');
   const body = zstdCompressSync(raw);
-  const signature = sign(null, body, fs.readFileSync(dir + '/issuer.pem'));
+  const signature = sign(null, body, issuer ?? fs.readFileSync(dir + '/issuer.pem'));
   return { body, signature };
 }
 function decode(key, row, space, workspace, snapshot, control) {

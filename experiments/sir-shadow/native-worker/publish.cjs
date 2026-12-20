@@ -11,9 +11,9 @@ const { record, decode } = require('./receipt.cjs');
 const { visitor } = require('./database.cjs');
 const { execute } = require('../integration/jobs.cjs');
 
-async function persist(tx, p, authority) {
+async function persist(tx, p, authority, issuer) {
   const { space, workspace, snapshot, base, revision } = p;
-  const { body, signature } = record(p);
+  const { body, signature } = record(p, issuer);
   const result =
     await tx.execute(sql`insert into native.delivery(space,workspace,snapshot,base,revision,body,signature)
    values(${space},${workspace},${snapshot},${base},${revision},${body},${signature})
@@ -26,7 +26,7 @@ async function persist(tx, p, authority) {
   assert.deepEqual(saved, JSON.parse(JSON.stringify(p)), 'conflicting shadow publication');
   return { bytes: body.length + signature.length, inserted: result.rowCount };
 }
-function publisher({ id, n, workspace, store, writer }) {
+function publisher({ id, n, workspace, store, writer }, independent) {
   const space = 'w' + id,
     authority = key(dir);
   const timings = {};
@@ -40,10 +40,12 @@ function publisher({ id, n, workspace, store, writer }) {
     assert.equal(mode === 'publish' ? target.workspaceId : target, workspace);
     assert.equal(request.snapshot, snapshot.serialize().snapshotId);
     assert.equal(request.snapshot, retained.snapshotId);
-    await store[mode](...args);
+    if (!independent) await store[mode](...args);
     const started = performance.now();
-    const seal = await Seal.current(tx, workspace, request.snapshot);
-    assert(seal, 'missing production admission stamp');
+    const seal = independent
+      ? await independent.seal(tx, request, mode, snapshot)
+      : await Seal.current(tx, workspace, request.snapshot);
+    assert(seal, 'missing admission stamp');
     const { snapshotId, sourceRevisionId, schemaVersion } = seal;
     const p = {
       ...request,
@@ -54,8 +56,9 @@ function publisher({ id, n, workspace, store, writer }) {
         snapshot: { snapshotId, sourceRevisionId, schemaVersion },
       },
     };
-    const result = await persist(tx, p, authority);
+    const result = await persist(tx, p, authority, independent?.issuer);
     assert.equal(result.inserted, 1);
+    if (independent) await independent.finish(tx, p, target, args[4]);
     timings.writeMs = Math.round(performance.now() - started);
     timings.bytes = result.bytes;
     if (interrupt) {
@@ -68,9 +71,9 @@ function publisher({ id, n, workspace, store, writer }) {
       } finally {
         await observer.end();
       }
-      assert.equal((await persist(tx, p, authority)).inserted, 0);
+      assert.equal((await persist(tx, p, authority, independent?.issuer)).inserted, 0);
       await assert.rejects(
-        persist(tx, { ...p, attempt: p.attempt + 1 }, authority),
+        persist(tx, { ...p, attempt: p.attempt + 1 }, authority, independent?.issuer),
         /conflicting shadow publication/,
       );
       // A rejected, differently signed payload must never replace a receipt.
@@ -82,7 +85,7 @@ function publisher({ id, n, workspace, store, writer }) {
     store: {
       desired: store.desired.bind(store),
       request: store.request.bind(store),
-      activate: store.activate.bind(store),
+      activate: independent ? independent.activate : store.activate.bind(store),
       retain: (...args) => write('retain', args),
       publish: (...args) => write('publish', args),
     },
@@ -149,7 +152,9 @@ function publisher({ id, n, workspace, store, writer }) {
           rollback: true,
         };
       }
+      const startCommit = performance.now();
       await attempt(job);
+      timings.commitMs = Math.round(performance.now() - startCommit);
       request = undefined;
     },
     observations: () => timings,

@@ -71,7 +71,12 @@ async function scoped(primary, settings, key, space, workspace, stats) {
   const compact = await store(settings, key, stats);
   const native =
     workspace !== space && process.env.NARYS_SHADOW_NATIVE_WORKER === '1'
-      ? await require('../native-worker/reader.cjs').delivery(key, space, workspace)
+      ? await require('../native-worker/reader.cjs').delivery(
+          key,
+          space,
+          workspace,
+          primary.resolveSeal,
+        )
       : undefined;
   const db = native ? undefined : await connect(settings);
   const permitted = (c) => compact.allowed(space, c);

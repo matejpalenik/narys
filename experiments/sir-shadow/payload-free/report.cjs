@@ -66,48 +66,56 @@ function evidence(row) {
     limit,
   };
 }
-const primary = web('primary');
-assert.deepEqual(primary, web('shadow'));
-const snapshots = [];
-for (const id of pins.keys()) {
-  const read = (arm) => list(arm + '/measured-' + id + '.jsonl');
-  const left = read('primary'),
-    right = read('shadow'),
-    offline = list('inventory-' + id + '.jsonl');
-  const windows = list('windows-' + id + '.jsonl');
-  assert.equal(left.length, 21);
-  assert.equal(right.length, 21);
-  assert.equal(offline.length, 10);
-  for (const [n, inventory] of offline.entries()) {
-    const [i, j, source] = primary[id * 10 + n];
-    assert.deepEqual([i, j], [id, n]);
-    const pair = (k) => ({ primary: evidence(left[k]), shadow: evidence(right[k]) });
-    snapshots.push({
-      id,
-      n,
-      source,
-      structural: pair(n),
-      worker: pair(n + 10),
-      eligible: n === 0 ? pair(20) : undefined,
-      inventory,
-      window: windows.find((r) => r.n === n),
+function report(checks, publications) {
+  const primary = web('primary');
+  assert.deepEqual(primary, web('shadow'));
+  const snapshots = [];
+  for (const id of pins.keys()) {
+    const read = (arm) => list(arm + '/measured-' + id + '.jsonl');
+    const left = read('primary'),
+      right = read('shadow'),
+      offline = list('inventory-' + id + '.jsonl');
+    const windows = list('windows-' + id + '.jsonl');
+    assert.equal(left.length, 21);
+    assert.equal(right.length, 21);
+    assert.equal(offline.length, 10);
+    for (const [n, inventory] of offline.entries()) {
+      const [i, j, source] = primary[id * 10 + n];
+      assert.deepEqual([i, j], [id, n]);
+      const pair = (k) => ({ primary: evidence(left[k]), shadow: evidence(right[k]) });
+      snapshots.push({
+        id,
+        n,
+        source,
+        structural: pair(n),
+        worker: pair(n + 10),
+        eligible: n === 0 ? pair(20) : undefined,
+        inventory,
+        window: windows.find((r) => r.n === n),
+      });
+    }
+    assert.equal(windows.length, snapshots.filter((s) => s.id === id && s.window).length);
+  }
+  checks.httpPerReader = primary.length;
+  checks.browserPerReader = pins.length * 3;
+  fs.mkdirSync(dest, { mode: 0o700 });
+  function save(name, lines) {
+    fs.writeFileSync(dest + '/' + name, lines.map((x) => JSON.stringify(x) + '\n').join(''), {
+      flag: 'wx',
+      mode: 0o600,
     });
   }
-  assert.equal(windows.length, snapshots.filter((s) => s.id === id && s.window).length);
+  save('snapshots.jsonl', snapshots);
+  save('checks.json', [checks]);
+  if (publications) save('publications.jsonl', publications);
 }
-const checks = {};
-for (const name of ['provision', 'before', 'compare', 'separate', 'colocate', 'after'])
-  checks[name] = get(name);
-checks.recovery = list('recovery.jsonl');
-checks.activation = list('activations.jsonl');
-checks.httpPerReader = primary.length;
-checks.browserPerReader = pins.length * 3;
-fs.mkdirSync(dest, { mode: 0o700 });
-function save(name, lines) {
-  fs.writeFileSync(dest + '/' + name, lines.map((x) => JSON.stringify(x) + '\n').join(''), {
-    flag: 'wx',
-    mode: 0o600,
-  });
+module.exports = { report, list, get };
+if (require.main === module) {
+  const checks = {};
+  for (const name of ['provision', 'before', 'compare', 'separate', 'colocate', 'after'])
+    checks[name] = get(name);
+  checks.recovery = list('recovery.jsonl');
+  checks.activation = list('activations.jsonl');
+
+  report(checks);
 }
-save('snapshots.jsonl', snapshots);
-save('checks.json', [checks]);

@@ -208,11 +208,12 @@ async function workerJob({ id, n, row, data, db, writer, store, deps }, publicat
     historical: readable.kind,
   });
 }
-function execute(publication) {
+function execute(publication, ports) {
   return history(
     process.argv[2],
     (context) => workerJob(context, publication),
     positive ? 1 : undefined,
+    ports,
   );
 }
 if (require.main === module) execute().catch(fail);

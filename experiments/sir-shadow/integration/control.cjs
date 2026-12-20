@@ -35,7 +35,7 @@ const lines = (path) =>
     .trim()
     .split('\n')
     .map((l) => JSON.parse(l));
-async function history(id, run, limit) {
+async function history(id, run, limit, ports) {
   const { input, revisions } = require('../qualification/reference/git-input.cjs');
   assert.match(id, /^\d+$/);
   const expected = lines(__dirname + '/../cross-repository/results/' + id + '/cold.jsonl');
@@ -43,8 +43,8 @@ async function history(id, run, limit) {
     revisions,
     expected.map((x) => x.revision),
   );
-  const writer = connect('writer');
-  const db = await web();
+  const writer = ports ? ports.writer() : connect('writer');
+  const db = ports ? await ports.open(id) : await web();
   const schema = new SirDraftSchema();
   const store = new PostgresSirStore(writer.db, schema);
   const { deps, close } = await validators(input(revisions[0]));

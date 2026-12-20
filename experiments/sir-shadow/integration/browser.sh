@@ -6,7 +6,12 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=${OUTPUT:?Missing private trial directory}
 count=$(node -p "require('./experiments/sir-shadow/independent/worker.cjs').pins.length")
 export PLAYWRIGHT_CLI_SESSION="trial-$$"
-for arm in primary shadow; do
+arms=(primary shadow)
+if (( $# )); then
+  [[ $# == 1 && ( $1 == primary || $1 == shadow ) ]] || exit 2
+  arms=("$1")
+fi
+for arm in "${arms[@]}"; do
   client="$root/browser-$arm"
   mkdir "$client"
   NODE_ENV=production nice -n 10 node --expose-gc --max-old-space-size=7850 \

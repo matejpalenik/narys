@@ -1,6 +1,7 @@
 'use strict';
 const { isDeepStrictEqual: same } = require('node:util');
-const { connect, shared } = require('../publication/common.cjs');
+const { app, connect, shared } = require('../publication/common.cjs');
+const { StructureReadError } = app('@narys/projection/structural-projection-read');
 const { PostgresSirSealVerification: Seal } = shared('postgres-sir-seal-verification');
 const { visitor } = require('./database.cjs');
 const { decode, overlay } = require('./receipt.cjs');
@@ -22,7 +23,15 @@ async function delivery(key, space, workspace) {
     const [row] = saved.rows;
     c.charge('rows', 1);
     c.charge('bytes', row.body.length + row.signature.length);
-    const p = decode(key, row, space, workspace, snapshot, c);
+    let p;
+    try {
+      p = decode(key, row, space, workspace, snapshot, c);
+    } catch (cause) {
+      // Keep budget errors distinct. A damaged persisted receipt is a
+      // storage failure, even if its payload fails JSON decoding.
+      if (cause instanceof StructureReadError) throw cause;
+      throw new StructureReadError('storage-failure', { cause });
+    }
     c.charge('statements', 1);
     const current = await Seal.current(authority.db, workspace, snapshot);
     if (!current) return;

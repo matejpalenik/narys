@@ -245,4 +245,4 @@ if (require.main === module)
     fail(e);
     console.error(e.message.split('\n')[0].slice(0, 100));
   });
-module.exports = { inputs, resolved, reproduce, install, observe };
+module.exports = { original, inputs, resolved, reproduce, install, observe };

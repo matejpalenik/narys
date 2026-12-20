@@ -29,7 +29,9 @@ const { scoped } = require('./scoped.cjs');
 
 async function application(settings, key, space, secret, arm, workspaceId = space, source, walk) {
   assert(['primary', 'shadow'].includes(arm));
-  const primary = await web();
+  const restricted = process.env.NARYS_SHADOW_PAYLOAD_FREE === '1';
+  if (restricted) assert(arm === 'shadow' && process.env.NARYS_SHADOW_NATIVE_WORKER === '1');
+  const primary = restricted ? await require('../payload-free/authority.cjs').open() : await web();
   let last, db;
   const close = async () => {
     if (db && arm === 'shadow') await db.close();
@@ -64,7 +66,7 @@ async function application(settings, key, space, secret, arm, workspaceId = spac
         : await scoped(primary.store, settings, key, space, workspaceId, (s) => {
             last = s;
           });
-    const metadata = new PostgresSirStore(database, new SirDraftSchema());
+    const metadata = restricted ? primary : new PostgresSirStore(database, new SirDraftSchema());
     const inventory = new PinnedInventoryFiles(
       new LocalExtractionArtifacts(dir + '/artifacts'),
       secret,

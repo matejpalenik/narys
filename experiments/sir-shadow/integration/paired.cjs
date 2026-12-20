@@ -143,12 +143,14 @@ async function paired(id, from, to, positive) {
     }
   }
 }
-paired(
-  process.argv[2],
-  Number(process.argv[3] ?? 0),
-  Number(process.argv[4] ?? 10),
-  process.argv[5] === 'positive',
-).catch((e) => {
-  fail(e);
-  console.error(e.message.split('\n')[0].slice(0, 94));
-});
+module.exports = { trial };
+if (require.main === module)
+  paired(
+    process.argv[2],
+    Number(process.argv[3] ?? 0),
+    Number(process.argv[4] ?? 10),
+    process.argv[5] === 'positive',
+  ).catch((e) => {
+    fail(e);
+    console.error(e.message.split('\n')[0].slice(0, 94));
+  });

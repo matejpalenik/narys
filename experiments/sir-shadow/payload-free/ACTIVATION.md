@@ -1,0 +1,10 @@
+# Follow-up experiment on activation
+
+Freeze before implementation on 20 December 2026. A valid header in one database can advance while its compact pin in another database is beyond that store's visible head. The negative control uses an aborted activation. A separate availability check can reject the missing pin, but a check performed before the transaction can become stale.
+
+Test whether a single PostgreSQL transaction can prevent that failure on the same five structural histories. Reuse the read trial's heap limit, local cluster, access checks and public snapshots. After the split-database checks, restore the compact schema and its contents except scenes to the isolated authority database. Retain the restricted reader roles. Use one controller with one concurrent connection for lock contention.
+
+- Bind an already sealed structural snapshot to an authenticated compact pin, workspace, source revision and visible compact head. Lock the pin and head while using the existing activation code. Count refusals, interrupted activations and immediate readbacks.
+- Hide a pin after preflight. Reject activation and retain the prior active snapshot. Damage a signature in an aborted transaction. Reject it as well. A second connection attempting to move the head during activation must time out on the lock. Check the same transaction really rolled back and the second connection can update after release.
+- Check every structural revision through the restricted application. Verify the retained and eligible worker reads still resolve in the same database. Re-export the full corpus offline through restricted readers after restart. Fail on any lost identity, evidence, reachable ordering or authority check.
+- This is a feasibility test of the activation boundary for pre-existing sealed data. Keep the primary writer. New admission, block completeness before initial publication, invalidation, concurrent worker scheduling, merge intervals, arbitrary post-publication corruption and garbage collection are separate obligations.

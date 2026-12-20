@@ -77,7 +77,9 @@ async function scoped(primary, settings, key, space, workspace, stats) {
   const permitted = (c) => compact.allowed(space, c);
   const resolve = async (w, s, c) => {
     if (w !== workspace || !(await permitted(c))) return unavailable();
-    return native ? native.resolve(s, c) : primary.resolve(w, s, c);
+    if (native) return native.resolve(s, c);
+    if (primary.resolveCompact) return primary.resolveCompact(compact, w, s, c);
+    return primary.resolve(w, s, c);
   };
   async function bound(target, c, action) {
     const { snapshotId: snapshot, workspaceId: w } = target.seal;

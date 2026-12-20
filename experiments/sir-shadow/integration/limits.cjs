@@ -80,4 +80,5 @@ async function run(id) {
     log({ id, n, snapshot, ...observed });
   }
 }
-run(process.argv[2]).catch(fail);
+module.exports = { trial };
+if (require.main === module) run(process.argv[2]).catch(fail);

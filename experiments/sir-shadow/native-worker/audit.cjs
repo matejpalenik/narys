@@ -56,6 +56,7 @@ async function verify(_db, expected, key, view, job) {
   assert.equal(snapshotId, I.snapshotId(body), 'native replay changed canonical identity');
   return row.body.length + row.signature.length;
 }
+module.exports = { retained };
 if (require.main === module) {
   const [, , id, mode] = process.argv;
   (mode === 'positive' ? active(id, verify) : observe(id, undefined, verify)).catch((e) => {

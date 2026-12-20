@@ -2,6 +2,7 @@
 
 **Decision on 18 December 2026 — NO-GO for primary promotion.** The compressed layout deserves a further read-only trial behind existing admission, authorization, public snapshot IDs and fallback. Production code does not import these experiments. They have no release authority.
 
+- [Rehearse reads without primary semantic payloads and check activation](payload-free/README.md)
 - [Qualify native worker publication and historical reads](native-worker/README.md)
 - [Compare the app and worker against both stores](integration/README.md)
 - [Measure batched PostgreSQL reads over delayed connections](network/README.md) and [review the remaining promotion decisions](network/READINESS.md)

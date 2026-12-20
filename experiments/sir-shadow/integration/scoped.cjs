@@ -69,18 +69,25 @@ function excerpt(p, location, c) {
 }
 async function scoped(primary, settings, key, space, workspace, stats) {
   const compact = await store(settings, key, stats);
-  const db = await connect(settings);
+  const native =
+    workspace !== space && process.env.NARYS_SHADOW_NATIVE_WORKER === '1'
+      ? await require('../native-worker/reader.cjs').delivery(key, space, workspace)
+      : undefined;
+  const db = native ? undefined : await connect(settings);
   const permitted = (c) => compact.allowed(space, c);
   const resolve = async (w, s, c) => {
     if (w !== workspace || !(await permitted(c))) return unavailable();
-    return primary.resolve(w, s, c);
+    return native ? native.resolve(s, c) : primary.resolve(w, s, c);
   };
   async function bound(target, c, action) {
     const { snapshotId: snapshot, workspaceId: w } = target.seal;
     const current = await resolve(w, snapshot, c);
     if (current.kind !== 'ready' || !same(current.value, target)) return unavailable();
     let p;
-    if (workspace !== space) {
+    if (native) {
+      p = await native.read(target, c);
+      if (!p) return unavailable();
+    } else if (workspace !== space) {
       c.charge('statements', 1);
       const row = (
         await db.query(
@@ -96,6 +103,7 @@ async function scoped(primary, settings, key, space, workspace, stats) {
     const base = await compact.resolve(space, p?.base ?? snapshot, c);
     if (
       base.kind !== 'ready' ||
+      (native && base.value.seal.headerDigest !== p.binding) ||
       !same(target.origins, base.value.origins) ||
       target.snapshot.schemaVersion !== base.value.snapshot.schemaVersion ||
       target.snapshot.sourceRevisionId !== base.value.snapshot.sourceRevisionId
@@ -125,7 +133,8 @@ async function scoped(primary, settings, key, space, workspace, stats) {
     },
     async close() {
       await compact.close();
-      await db.end();
+      await db?.end();
+      await native?.close();
     },
   };
 }

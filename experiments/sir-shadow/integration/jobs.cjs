@@ -23,7 +23,7 @@ const { execFileSync } = require('node:child_process');
 const { inventory } = require('./inventory.cjs');
 
 const positive = process.argv[3] === 'positive';
-async function workerJob({ id, n, row, data, db, writer, store, deps }) {
+async function workerJob({ id, n, row, data, db, writer, store, deps }, publication) {
   const started = performance.now();
   const pg = writer.db.$client;
   const space = (positive ? 'active' : 'job') + id;
@@ -46,7 +46,8 @@ async function workerJob({ id, n, row, data, db, writer, store, deps }) {
  on conflict (workspace_id) do update set frontier=excluded.frontier`,
     [space, revision],
   );
-  const jobs = new PostgresSirJobs(writer.db, store);
+  const shadow = publication?.({ id, n, workspace: space, store, writer });
+  const jobs = new PostgresSirJobs(writer.db, shadow?.store ?? store);
   await jobs.synchronize(
     { id: space, repository, revision: revisions[0] },
     Date.parse(data.startedAt),
@@ -72,6 +73,7 @@ async function workerJob({ id, n, row, data, db, writer, store, deps }) {
   const source = mirror(run, artifacts);
   const components = await CanonicalExtractionComponents.load(process.cwd());
   let structural,
+    acceptedStructure,
     accepted,
     authorizations = 0,
     files,
@@ -92,6 +94,7 @@ async function workerJob({ id, n, row, data, db, writer, store, deps }) {
       const draft = deps.structure(...args);
       files = args[1].size;
       structural = draft.candidate().snapshotId;
+      if (shadow) acceptedStructure = draft.candidate();
       return draft;
     },
     source,
@@ -117,7 +120,8 @@ async function workerJob({ id, n, row, data, db, writer, store, deps }) {
       defer: jobs.defer.bind(jobs),
       async publish(...args) {
         try {
-          await jobs.publish(...args);
+          if (shadow) await shadow.publish(jobs, args, acceptedStructure);
+          else await jobs.publish(...args);
         } catch (e) {
           publicationError = e;
           throw e;
@@ -197,10 +201,19 @@ async function workerJob({ id, n, row, data, db, writer, store, deps }) {
   log({
     ...output,
     ...accepted,
+    ...(shadow && { native: shadow.observations() }),
     eligibility,
     phase: extraction.phase,
     artifactsChecked,
     historical: readable.kind,
   });
 }
-history(process.argv[2], workerJob, positive ? 1 : undefined).catch(fail);
+function execute(publication) {
+  return history(
+    process.argv[2],
+    (context) => workerJob(context, publication),
+    positive ? 1 : undefined,
+  );
+}
+if (require.main === module) execute().catch(fail);
+module.exports = { execute };

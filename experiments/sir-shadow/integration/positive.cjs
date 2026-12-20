@@ -104,7 +104,7 @@ function extended(view, p) {
     excerpt: (k) => additions.get(k) ?? view.excerpt(k),
   };
 }
-async function run(id) {
+async function run(id, accept = install) {
   const space = 'w' + id,
     workspace = 'active' + id;
   const [job] = lines(dir + '/active-' + id + '.jsonl');
@@ -149,7 +149,7 @@ async function run(id) {
     );
     const proof = await excerpts(app.pool, target.seal, extended(view, extra));
     assert.equal(proof.count, job.retained);
-    const bytes = await install(
+    const bytes = await accept(
       db,
       {
         version: 1,
@@ -164,6 +164,8 @@ async function run(id) {
         ...extra,
       },
       authority,
+      view,
+      job,
     );
     log({
       id,
@@ -181,7 +183,9 @@ async function run(id) {
     await db.end();
   }
 }
-run(process.argv[2]).catch((e) => {
-  fail(e);
-  console.error(e.message.slice(0, 255));
-});
+module.exports = { run };
+if (require.main === module)
+  run(process.argv[2]).catch((e) => {
+    fail(e);
+    console.error(e.message.slice(0, 255));
+  });

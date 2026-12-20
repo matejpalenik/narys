@@ -133,7 +133,7 @@ async function install(db, p, authority) {
   return Buffer.byteLength(body) + signature.length;
 }
 
-async function observe(id, step) {
+async function observe(id, step, accept = install) {
   const space = 'w' + id,
     workspace = 'job' + id;
   const db = await connect(config(dir)),
@@ -192,7 +192,7 @@ async function observe(id, step) {
         const { source } = acquired(input(job.revision));
         callers = require('../callers/control.cjs').control(candidate, source, prior.plan, {});
       });
-      const bytes = await install(
+      const bytes = await accept(
         db,
         {
           version: 1,
@@ -207,6 +207,8 @@ async function observe(id, step) {
           ...extra,
         },
         authority,
+        view,
+        job,
       );
       log({
         id,
@@ -243,4 +245,4 @@ if (require.main === module)
     fail(e);
     console.error(e.message.split('\n')[0].slice(0, 100));
   });
-module.exports = { inputs, resolved, reproduce, install };
+module.exports = { inputs, resolved, reproduce, install, observe };

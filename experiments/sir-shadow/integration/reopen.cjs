@@ -23,7 +23,7 @@ const { retained } = require('./evidence.cjs');
 const { checked } = require('./receipts.cjs');
 const { scoped } = require('./scoped.cjs');
 
-async function reopen(count) {
+async function reopen(count, native) {
   const authority = key(dir),
     artifacts = new LocalExtractionArtifacts(dir + '/artifacts');
   const admin = await connect(config(dir)),
@@ -37,6 +37,8 @@ async function reopen(count) {
           workspace = (positive ? 'active' : 'job') + id;
         const settings = config(dir, space);
         const visitor = await connect(settings);
+        const records = native ? await native.visitor(workspace) : visitor;
+        const table = native ? 'native.delivery' : 'compact.delivery';
         const reader = await scoped(view.store, settings, authority, space, workspace);
         try {
           const history = lines(dir + (positive ? '/active-' : '/job-') + id + '.jsonl');
@@ -44,16 +46,15 @@ async function reopen(count) {
           assert.equal(history.length, positive ? 1 : 10);
           assert.equal(receipts.length, history.length);
           assert.equal(
-            (await visitor.query('select space from compact.delivery where space<>$1', [space]))
-              .rowCount,
+            (await records.query(`select space from ${table} where space<>$1`, [space])).rowCount,
             0,
           );
           assert.equal(
             (
-              await visitor.query(
-                'select space from compact.delivery where space=$1 and workspace=$2',
-                [space, workspace],
-              )
+              await records.query(`select space from ${table} where space=$1 and workspace=$2`, [
+                space,
+                workspace,
+              ])
             ).rowCount,
             history.length,
           );
@@ -88,14 +89,24 @@ async function reopen(count) {
                 .rows[0],
             );
             const record = (
-              await visitor.query(
-                'select * from compact.delivery where space=$1 and workspace=$2 and snapshot=$3',
+              await records.query(
+                `select * from ${table} where space=$1 and workspace=$2 and snapshot=$3`,
                 [space, workspace, snapshot],
               )
             ).rows[0];
             const target = await reader.resolve(workspace, snapshot, budget({}));
             assert.equal(target.kind, 'ready');
-            const binding = checked(authority, record, target.value, space);
+            const binding = native
+              ? native.verify({
+                  authority,
+                  record,
+                  workspace,
+                  space,
+                  job,
+                  out,
+                  target: target.value,
+                })
+              : checked(authority, record, target.value, space);
             assert.equal(record.base, base.snapshot);
             assert.equal(binding.base, base.snapshot);
             assert.equal(binding.originalRun, base.run.id);
@@ -136,7 +147,14 @@ async function reopen(count) {
           assert.equal(before.kind, 'ready');
           await set(false);
           try {
-            assert.equal((await visitor.query('select space from compact.delivery')).rowCount, 0);
+            assert.equal(
+              (
+                await visitor.query(
+                  native ? 'select space from compact.pin' : 'select space from compact.delivery',
+                )
+              ).rowCount,
+              0,
+            );
             assert.equal((await reader.resolve(workspace, snapshot, budget({}))).kind, 'failed');
             assert.equal(
               (
@@ -150,18 +168,27 @@ async function reopen(count) {
             await set(true);
           }
           assert.deepEqual(await reader.resolve(workspace, snapshot, budget({})), before);
+          if (native) await native.revoke({ records, reader, workspace, snapshot, before });
         } finally {
+          if (native) await records.end();
           await visitor.end();
           await reader.close();
         }
       }
     }
     const { bytes, indexes } = await size(view.pool);
-    log({ primary: { bytes, indexes }, revoked: count * 2, results });
+    log({
+      primary: { bytes, indexes },
+      revoked: count * 2,
+      results,
+      native: await native?.report(),
+    });
   } finally {
     await jobs.close();
     await view.connection.close();
     await admin.end();
   }
 }
-reopen(process.argv[2] === undefined ? pins.length : Number(process.argv[2])).catch(fail);
+if (require.main === module)
+  reopen(process.argv[2] === undefined ? pins.length : Number(process.argv[2])).catch(fail);
+module.exports = { reopen };

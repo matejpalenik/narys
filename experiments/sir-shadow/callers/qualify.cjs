@@ -77,7 +77,12 @@ function session(lab, id, name, control) {
     ],
     {
       input: JSON.stringify(coords),
-      env: { PATH: process.env.PATH, HOME: dir, TMPDIR: dir },
+      env: {
+        PATH: process.env.PATH,
+        HOME: dir,
+        TMPDIR: dir,
+        NARYS_SHADOW_BATCH: process.env.NARYS_SHADOW_BATCH,
+      },
       encoding: 'utf8',
       timeout: 600000,
       maxBuffer: 64000000,

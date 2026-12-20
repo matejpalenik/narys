@@ -23,6 +23,10 @@ async function server({ settings, port, status }) {
         port.close();
         return;
       }
+      if (q.keys) {
+        reply(await require('../network/batches.cjs').selectBatch(db, q));
+        return;
+      }
       const table = q.aux ? 'compat' : 'block';
       const r = await db.query({
         name: 'fetch_' + table,
@@ -35,7 +39,7 @@ async function server({ settings, port, status }) {
     }
   });
 }
-function channel(settings) {
+function channel(settings, measure = () => {}) {
   const { port1, port2 } = new MessageChannel(),
     status = new Int32Array(new SharedArrayBuffer(4));
   const worker = new Worker(__filename, {
@@ -50,20 +54,37 @@ function channel(settings) {
   worker.on('exit', () => {
     failed = true;
   });
+  function exchange(q) {
+    if (failed) throw Error('reader offline');
+    Atomics.store(status, 0, 0);
+    port1.postMessage(q);
+    measure('sql', 1);
+    if (Atomics.wait(status, 0, 0, 10000) === 'timed-out') {
+      failed = true;
+      void worker.terminate();
+      throw Error('block timeout');
+    }
+    const v = receiveMessageOnPort(port1)?.message;
+    if (!v) throw Error('unavailable block');
+    return v;
+  }
   return {
     get(p, k, aux) {
-      if (failed) throw Error('reader offline');
-      Atomics.store(status, 0, 0);
-      port1.postMessage({ space: p.space, n: p.n, k, aux });
-      if (Atomics.wait(status, 0, 0, 10000) === 'timed-out') {
-        failed = true;
-        void worker.terminate();
-        throw Error('block timeout');
-      }
-      const v = receiveMessageOnPort(port1)?.message;
-      if (!v) throw Error('unavailable block');
+      const v = exchange({ space: p.space, n: p.n, k, aux });
+      measure('rows', 1);
+      measure('bytes', v.byteLength);
       return { v };
     },
+    ...(['1', 'evidence'].includes(process.env.NARYS_SHADOW_BATCH) && {
+      evidence: process.env.NARYS_SHADOW_BATCH === 'evidence',
+      many(p, aux, keys, limit) {
+        const rows = exchange({ space: p.space, n: p.n, keys, limit, aux });
+        measure('sets', 1);
+        measure('rows', rows.length);
+        for (const row of rows) measure('bytes', row.key.byteLength + (row.v?.byteLength ?? 0));
+        return rows;
+      },
+    }),
     async close() {
       if (!failed) {
         const done = new Promise((resolve) => worker.once('exit', resolve));

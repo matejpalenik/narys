@@ -5,8 +5,10 @@ set -euo pipefail
 umask 077
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$here/../../.."
-unset NARYS_SHADOW_CALLERS
+unset NARYS_SHADOW_CALLERS NARYS_SHADOW_BATCH NARYS_SHADOW_NETWORK
 if [[ "${3:-}" == --callers ]]; then export NARYS_SHADOW_CALLERS=1; fi
+if [[ "${3:-}" == --batch ]]; then export NARYS_SHADOW_BATCH=1 NARYS_SHADOW_CALLERS=1; fi
+if [[ "${3:-}" == --evidence-batch ]];then export NARYS_SHADOW_BATCH=evidence NARYS_SHADOW_CALLERS=1;fi
 unset DATABASE_URL DIRECT_DATABASE_URL NARYS_TEST_DATABASE_URL PGHOST PGPORT PGPASSWORD PGDATABASE PGUSER PGSERVICE PGSERVICEFILE PGOPTIONS ARCHIVE PIN QP QH STUDY_TARGET
 unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS GIT_DIR GIT_WORK_TREE GIT_ALTERNATE_OBJECT_DIRECTORIES
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
@@ -17,6 +19,7 @@ verify(){
   bash "$here/../cross-repository/run.sh" verify >/dev/null
   bash "$here/../references/run.sh" verify >/dev/null
   node --test "$here"/*.test.cjs
+  if [[ -n "${NARYS_SHADOW_BATCH:-}" ]];then node --import ./apps/worker/node_modules/tsx/dist/loader.mjs --test "$here/../network"/*.test.cjs;fi
   if [[ -n "${NARYS_SHADOW_CALLERS:-}" ]];then bash "$here/../callers/check.sh";fi
 }
 case "${1:-verify}" in

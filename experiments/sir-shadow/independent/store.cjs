@@ -30,10 +30,19 @@ function target(p, body) {
 }
 async function store(settings, key, stats = () => {}) {
   const db = await connect(settings);
-  const port = channel(settings);
+  let counters;
+  function measure(name, n) {
+    if (counters) counters[name] += n;
+  }
+  const port = channel(settings, measure);
   async function select(sql, args, c) {
     c?.charge('statements', 1);
+    measure('sql', 1);
     const { rows } = await db.query(sql, args);
+    if (counters) {
+      measure('rows', rows.length);
+      for (const row of rows) measure('bytes', Buffer.byteLength(JSON.stringify(row)));
+    }
     c?.charge('rows', rows.length);
     for (const r of rows) c?.charge('bytes', Buffer.byteLength(JSON.stringify(r)));
     return rows;
@@ -81,6 +90,17 @@ async function store(settings, key, stats = () => {}) {
     return r ? ready(JSON.parse(r.request)) : failed();
   }
   return {
+    measure() {
+      counters = { sql: 0, sets: 0, rows: 0, bytes: 0 };
+    },
+    observed: () => counters && { ...counters },
+    ...(process.env.NARYS_SHADOW_NETWORK === '1' && {
+      async calibrate() {
+        const start = performance.now();
+        await db.query('select 1');
+        return performance.now() - start;
+      },
+    }),
     async close() {
       await port.close();
       await db.end();

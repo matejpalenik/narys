@@ -62,6 +62,7 @@ async function journey(a, plan, source) {
       item.ms = performance.now() - start;
       item.metrics = control.metrics();
       item.stats = a.stats?.();
+      if (db.observed?.()) item.transport = db.observed();
     }
   }
   const page = (scope, cursor) =>

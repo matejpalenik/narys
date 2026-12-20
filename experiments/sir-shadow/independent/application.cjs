@@ -79,6 +79,7 @@ async function application(settings, publicKey, space, secret) {
       endpoint,
       reset: () => {
         last = undefined;
+        if (process.env.NARYS_SHADOW_NETWORK === '1') db.measure();
       },
       stats: () => last,
       close: () => db.close(),

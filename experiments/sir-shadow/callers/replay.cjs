@@ -124,6 +124,8 @@ async function replay(dir, id, queries) {
             });
           },
         );
+        if (process.env.NARYS_SHADOW_BATCH)
+          pages.at(-1).answer = digest({ ...p, cursor: !!p.cursor });
         assert.equal(p.hasMore, !!p.cursor);
         assert(p.scanned <= q.limit && (!p.hasMore || p.scanned === q.limit));
         target ??= p.target;

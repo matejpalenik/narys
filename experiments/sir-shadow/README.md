@@ -2,6 +2,8 @@
 
 **Decision on 18 December 2026 — NO-GO for primary promotion.** The compressed layout deserves a further read-only trial behind existing admission, authorization, public snapshot IDs and fallback. Production code does not import these experiments. They have no release authority.
 
+- [Page high-volume direct callers and compare every cited excerpt](callers/README.md)
+- [Qualify independent PostgreSQL publication, projections and browser reads](independent/README.md)
 - [Compare full and compact replay across public Git histories](cross-repository/README.md)
 - [Reduce independent replay costs](replay-cost/README.md) and [assess production readiness](replay-cost/READINESS.md)
 - [Qualify incremental declaration checks on the original compact pages](declaration-validation/README.md)

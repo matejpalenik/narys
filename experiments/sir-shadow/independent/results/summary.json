@@ -1,0 +1,562 @@
+{
+  "qualification": "NO-GO",
+  "repositories": [
+    {
+      "repository": "reduxjs/redux",
+      "tip": "50b010210df25c470386f7e39a9389a4a77b3842",
+      "archive": "e83f41d713284eb68d5174b1db7f1c8bde623874e36233acd5a79f86fd4ce52d",
+      "unchanged": 5,
+      "core": 1577822,
+      "compatibility": 1448801,
+      "served": 230,
+      "limits": 0,
+      "stale": 9,
+      "http": 40,
+      "browser": true
+    },
+    {
+      "repository": "pmndrs/zustand",
+      "tip": "01749b01c756a86a476024c1e89aa1fc20a50c79",
+      "archive": "51072ec2e52e9d65e8638c2f1a31a49518f51a9b7251f7168c62020b8a9beda7",
+      "unchanged": 1,
+      "core": 3797603,
+      "compatibility": 2691899,
+      "served": 219,
+      "limits": 0,
+      "stale": 9,
+      "http": 40,
+      "browser": true
+    },
+    {
+      "repository": "colinhacks/zod",
+      "tip": "e30870369d5b8f31ff4d0130d4439fd997deb523",
+      "archive": "1b6654fc5428ebbe93dfff57752320ee87382a26d01cd018dd9ce3cbab944a8e",
+      "unchanged": 6,
+      "core": 6527140,
+      "compatibility": 7435141,
+      "served": 290,
+      "limits": 10,
+      "stale": 9,
+      "http": 40,
+      "browser": true
+    },
+    {
+      "repository": "changesets/changesets",
+      "tip": "c11391bc43be1b1c1afcad15b4abb6cf8ad6e354",
+      "archive": "ff018c30e5cff1eb08dc805ab38dc04bb2fbf0b0ec971cfa384026dd00ba7657",
+      "unchanged": 2,
+      "core": 4690067,
+      "compatibility": 5709808,
+      "served": 308,
+      "limits": 0,
+      "stale": 9,
+      "http": 40,
+      "browser": true
+    },
+    {
+      "repository": "lujakob/nestjs-realworld-example-app",
+      "tip": "c1c2cc4e448b279ff083272df1ac50d20c3304fa",
+      "archive": "362abc6f570e8b0b079c8434cbd6b4b7476f52b1a9dc902879989ea1aad384b0",
+      "unchanged": 3,
+      "core": 643636,
+      "compatibility": 416520,
+      "served": 200,
+      "limits": 0,
+      "stale": 9,
+      "http": 40,
+      "browser": true
+    }
+  ],
+  "storage": {
+    "seed": {
+      "n": 5,
+      "core": 12639252,
+      "compatibility": 1778988,
+      "manifest": 11443,
+      "wal": 19570864,
+      "verified": 62794,
+      "retained": 40645,
+      "writerMs": {
+        "n": 5,
+        "p50": 2048.92,
+        "p95": 4627.57,
+        "p99": 4627.57,
+        "max": 4627.57
+      },
+      "validationMs": {
+        "n": 5,
+        "p50": 7933.25,
+        "p95": 19481.94,
+        "p99": 19481.94,
+        "max": 19481.94
+      },
+      "prepareMs": {
+        "n": 5,
+        "p50": 239.36,
+        "p95": 500.15,
+        "p99": 500.15,
+        "max": 500.15
+      },
+      "publishMs": {
+        "n": 5,
+        "p50": 175.81,
+        "p95": 369.49,
+        "p99": 369.49,
+        "max": 369.49
+      }
+    },
+    "unchanged": {
+      "n": 17,
+      "core": 0,
+      "compatibility": 6709258,
+      "manifest": 39350,
+      "wal": 7716344,
+      "verified": 229987,
+      "retained": 155091,
+      "writerMs": {
+        "n": 17,
+        "p50": 12.97,
+        "p95": 21.99,
+        "p99": 21.99,
+        "max": 21.99
+      },
+      "validationMs": {
+        "n": 17,
+        "p50": 170.94,
+        "p95": 228.35,
+        "p99": 228.35,
+        "max": 228.35
+      },
+      "prepareMs": {
+        "n": 17,
+        "p50": 230.94,
+        "p95": 830.67,
+        "p99": 830.67,
+        "max": 830.67
+      },
+      "publishMs": {
+        "n": 17,
+        "p50": 10.7,
+        "p95": 56.84,
+        "p99": 56.84,
+        "max": 56.84
+      }
+    },
+    "changed": {
+      "n": 28,
+      "core": 4597016,
+      "compatibility": 9213923,
+      "manifest": 65079,
+      "wal": 16638824,
+      "verified": 337040,
+      "retained": 211730,
+      "writerMs": {
+        "n": 28,
+        "p50": 605.4,
+        "p95": 1160.61,
+        "p99": 2015.29,
+        "max": 2015.29
+      },
+      "validationMs": {
+        "n": 28,
+        "p50": 3672.74,
+        "p95": 5532.17,
+        "p99": 13620.23,
+        "max": 13620.23
+      },
+      "prepareMs": {
+        "n": 28,
+        "p50": 184.47,
+        "p95": 703,
+        "p99": 779.7,
+        "max": 779.7
+      },
+      "publishMs": {
+        "n": 28,
+        "p50": 12.69,
+        "p95": 46.47,
+        "p99": 150,
+        "max": 150
+      }
+    },
+    "all": {
+      "n": 50,
+      "core": 17236268,
+      "compatibility": 17702169,
+      "manifest": 115872,
+      "wal": 43926032,
+      "verified": 629821,
+      "retained": 407466,
+      "writerMs": {
+        "n": 50,
+        "p50": 510.02,
+        "p95": 2048.92,
+        "p99": 4627.57,
+        "max": 4627.57
+      },
+      "validationMs": {
+        "n": 50,
+        "p50": 3237.51,
+        "p95": 13620.23,
+        "p99": 19481.94,
+        "max": 19481.94
+      },
+      "prepareMs": {
+        "n": 50,
+        "p50": 185.12,
+        "p95": 747.64,
+        "p99": 830.67,
+        "max": 830.67
+      },
+      "publishMs": {
+        "n": 50,
+        "p50": 12.76,
+        "p95": 175.81,
+        "p99": 369.49,
+        "max": 369.49
+      }
+    }
+  },
+  "audit": {
+    "pins": 50,
+    "inventory": {
+      "block": {
+        "blocks": 18126,
+        "bytes": 17236268
+      },
+      "compat": {
+        "blocks": 9405,
+        "bytes": 17702169
+      }
+    },
+    "relations": {
+      "block": {
+        "bytes": 21274624,
+        "indexes": 1392640
+      },
+      "compat": {
+        "bytes": 20062208,
+        "indexes": 761856
+      },
+      "head": {
+        "bytes": 65536,
+        "indexes": 16384
+      },
+      "permit": {
+        "bytes": 49152,
+        "indexes": 32768
+      },
+      "pin": {
+        "bytes": 294912,
+        "indexes": 49152
+      },
+      "scene": {
+        "bytes": 122880,
+        "indexes": 32768
+      }
+    },
+    "scenes": 50
+  },
+  "sessions": [
+    {
+      "catalog": {
+        "overview/served": 50,
+        "modules/served": 410,
+        "structure/served": 100,
+        "references/served": 100,
+        "records/ready": 50,
+        "provenance/ready": 50,
+        "callers/ready": 40,
+        "summary/ready": 50,
+        "branch/ready": 50,
+        "switch/ready": 40,
+        "workflow/ready": 50,
+        "body/exact": 50,
+        "node-record/ready": 50,
+        "node-overview/served": 50,
+        "node-source/verified": 22,
+        "node-source/unavailable": 28,
+        "edge-record/ready": 19,
+        "edge-overview/served": 19,
+        "edge-source/verified": 19,
+        "callers/reader-limit": 10
+      },
+      "requests": 1257,
+      "matched": 1247,
+      "refused": 10,
+      "stale": 45,
+      "latencyMs": {
+        "n": 1247,
+        "p50": 24.23,
+        "p95": 103.67,
+        "p99": 185.43,
+        "max": 2206.26
+      },
+      "firstOverviewMs": {
+        "n": 5,
+        "p50": 1116.91,
+        "p95": 2206.26,
+        "p99": 2206.26,
+        "max": 2206.26
+      },
+      "modulesMs": {
+        "n": 410,
+        "p50": 38.28,
+        "p95": 117.15,
+        "p99": 180.05,
+        "max": 197.1
+      },
+      "blocks": {
+        "n": 1247,
+        "p50": 37,
+        "p95": 278,
+        "p99": 285,
+        "max": 295
+      },
+      "statements": {
+        "n": 1247,
+        "p50": 65,
+        "p95": 292,
+        "p99": 299,
+        "max": 309
+      }
+    },
+    {
+      "catalog": {
+        "overview/served": 50,
+        "modules/served": 410,
+        "structure/served": 100,
+        "references/served": 100,
+        "records/ready": 50,
+        "provenance/ready": 50,
+        "callers/ready": 40,
+        "summary/ready": 50,
+        "branch/ready": 50,
+        "switch/ready": 40,
+        "workflow/ready": 50,
+        "body/exact": 50,
+        "node-record/ready": 50,
+        "node-overview/served": 50,
+        "node-source/verified": 22,
+        "node-source/unavailable": 28,
+        "edge-record/ready": 19,
+        "edge-overview/served": 19,
+        "edge-source/verified": 19,
+        "callers/reader-limit": 10
+      },
+      "requests": 1257,
+      "matched": 1247,
+      "refused": 10,
+      "stale": 45,
+      "latencyMs": {
+        "n": 1247,
+        "p50": 11.91,
+        "p95": 46.71,
+        "p99": 72.68,
+        "max": 665.01
+      },
+      "firstOverviewMs": {
+        "n": 5,
+        "p50": 591.9,
+        "p95": 665.01,
+        "p99": 665.01,
+        "max": 665.01
+      },
+      "modulesMs": {
+        "n": 410,
+        "p50": 18.65,
+        "p95": 51.58,
+        "p99": 70.5,
+        "max": 103.65
+      },
+      "blocks": {
+        "n": 1247,
+        "p50": 37,
+        "p95": 278,
+        "p99": 285,
+        "max": 295
+      },
+      "statements": {
+        "n": 1247,
+        "p50": 65,
+        "p95": 292,
+        "p99": 299,
+        "max": 309
+      }
+    }
+  ],
+  "endpointRequests": 200,
+  "httpSource": {
+    "verified": 22,
+    "unavailable": 28
+  },
+  "recoverability": {
+    "exits": ["manifest", "content", "index", "advance"],
+    "concurrent": 2,
+    "duplicates": 1,
+    "cleanManifest": true,
+    "wrongScope": true,
+    "revocationPaths": 6,
+    "midReadRevoked": true,
+    "corruptionPaths": 2,
+    "restored": true,
+    "failures": {
+      "rollbacks": {
+        "manifest": true,
+        "content": true,
+        "index": true,
+        "advance": true
+      },
+      "outOfOrder": true,
+      "stale": true,
+      "expired": true,
+      "signature": true,
+      "missing": true,
+      "badIndex": true,
+      "corruption": true
+    },
+    "wal": 6787200
+  },
+  "rebuild": [
+    {
+      "i": 0,
+      "n": 0,
+      "revision": "cfc31458f87a74b682865940726444533aa3a163",
+      "rebuildMs": 321.0731659999999,
+      "contentReads": 295,
+      "contentBytes": 450827,
+      "cacheBlocks": 81,
+      "cacheBytes": 146640,
+      "workingBytes": 311296,
+      "sqliteBytes": 229376,
+      "lookupBlocks": 96,
+      "matched": true
+    },
+    {
+      "i": 0,
+      "n": 1,
+      "revision": "4bdb8aca102f6982b156e1942e200fdc88022eba",
+      "rebuildMs": 193.32891599999994,
+      "contentReads": 295,
+      "contentBytes": 450827,
+      "cacheBlocks": 81,
+      "cacheBytes": 146720,
+      "workingBytes": 307200,
+      "sqliteBytes": 245760,
+      "lookupBlocks": 89,
+      "matched": true
+    },
+    {
+      "i": 1,
+      "n": 0,
+      "revision": "9a58ca9c9563799b622ae6eeb07b29e5c7f7221a",
+      "rebuildMs": 330.26533400000017,
+      "contentReads": 350,
+      "contentBytes": 737347,
+      "cacheBlocks": 147,
+      "cacheBytes": 266293,
+      "workingBytes": 552960,
+      "sqliteBytes": 376832,
+      "lookupBlocks": 90,
+      "matched": true
+    },
+    {
+      "i": 1,
+      "n": 1,
+      "revision": "37878da019d2697b9023bd057a24b870c0bfdebb",
+      "rebuildMs": 287.99979099999973,
+      "contentReads": 350,
+      "contentBytes": 737347,
+      "cacheBlocks": 147,
+      "cacheBytes": 266225,
+      "workingBytes": 552960,
+      "sqliteBytes": 376832,
+      "lookupBlocks": 89,
+      "matched": true
+    },
+    {
+      "i": 2,
+      "n": 0,
+      "revision": "e376cda8e14d3caa09bc2148ffc668748118db6b",
+      "rebuildMs": 780.714125,
+      "contentReads": 1478,
+      "contentBytes": 2478123,
+      "cacheBlocks": 389,
+      "cacheBytes": 748910,
+      "workingBytes": 1511424,
+      "sqliteBytes": 1015808,
+      "lookupBlocks": 281,
+      "matched": true
+    },
+    {
+      "i": 2,
+      "n": 1,
+      "revision": "8a099deaef71b3d8bd65986a745b88f08cb28ba5",
+      "rebuildMs": 752.1537500000004,
+      "contentReads": 1478,
+      "contentBytes": 2478123,
+      "cacheBlocks": 389,
+      "cacheBytes": 749117,
+      "workingBytes": 1503232,
+      "sqliteBytes": 999424,
+      "lookupBlocks": 276,
+      "matched": true
+    },
+    {
+      "i": 3,
+      "n": 0,
+      "revision": "41988ceb8c1cedd3857c939448bf3965494ff0a4",
+      "rebuildMs": 564.2250000000004,
+      "contentReads": 1124,
+      "contentBytes": 2019398,
+      "cacheBlocks": 299,
+      "cacheBytes": 574177,
+      "workingBytes": 1167360,
+      "sqliteBytes": 770048,
+      "lookupBlocks": 89,
+      "matched": true
+    },
+    {
+      "i": 3,
+      "n": 2,
+      "revision": "47016fc6cb43a8dad6c155b7a1191c8f5613d7aa",
+      "rebuildMs": 494.7604160000001,
+      "contentReads": 1124,
+      "contentBytes": 2019333,
+      "cacheBlocks": 299,
+      "cacheBytes": 574331,
+      "workingBytes": 1159168,
+      "sqliteBytes": 786432,
+      "lookupBlocks": 98,
+      "matched": true
+    },
+    {
+      "i": 4,
+      "n": 0,
+      "revision": "8f5ab171f34a14de325de18788d891c4cbde39ce",
+      "rebuildMs": 76.79762500000015,
+      "contentReads": 131,
+      "contentBytes": 159165,
+      "cacheBlocks": 28,
+      "cacheBytes": 42968,
+      "workingBytes": 94208,
+      "sqliteBytes": 81920,
+      "lookupBlocks": 65,
+      "matched": true
+    },
+    {
+      "i": 4,
+      "n": 5,
+      "revision": "10e957e1d87b3aecda64e63ece26499fc49196e0",
+      "rebuildMs": 40.63633299999947,
+      "contentReads": 131,
+      "contentBytes": 158562,
+      "cacheBlocks": 28,
+      "cacheBytes": 43037,
+      "workingBytes": 94208,
+      "sqliteBytes": 81920,
+      "lookupBlocks": 70,
+      "matched": true
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Optional versioned navigation trial
+
+Test the next lookup priority separately from JSON parity. The [existing v2 experiment](../references/README.md) already implements private versioned references and cursors. Test whether the module traversal also works with the signed deterministic PostgreSQL histories from this trial. Keep all v1 lookups, their storage costs and existing checks intact. No public ordering, policy, frontend, SIR or authority change.
+
+Use the same 50 revisions in order. Build the disposable v2 directory from the PostgreSQL native blocks alone, with one private SQLite sidecar per workspace. Serve every module window, including resumed and final pages, after appending the whole history. Choose 12 entries per window. On the first and last entries read records by the returned references. Deny any read of a v1 compatibility page. Recheck the authorized database pin before and after each request. Require a previous pin's reference and continuation to fail on its successor, even when no selected source changed.
+
+Use the full producer's own module identities in the private revision domain to select each window independently. Compare the ordered IDs, complete unmodified Projection Engine responses for those windows, and point results. The engine receives each selected window in public ID order. Only the private envelope uses the new order. Whole-page equality to a differently ordered v1 query is not expected.
+
+A refusal, lost or duplicate module, wrong public record, wrong page, successful stale read, budget overrun or fallback fails this separate trial. Retain the same reader budgets. Report new bytes including directory roots separately from the required v1 store. Account for offline preparation independently. No claim about O(1), general navigation or a public migration.
